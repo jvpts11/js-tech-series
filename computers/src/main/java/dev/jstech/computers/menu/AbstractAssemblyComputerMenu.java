@@ -13,7 +13,10 @@ import dev.jstech.computers.blockentity.IAssemblyComputer;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.hardware.CaseCooling;
+import dev.jstech.computers.hardware.GpuLink;
+import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
@@ -120,6 +123,12 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         // The bays the case has, which take their drives whatever the board.
         for (int i = 0; i < be.caseBays(); i++) {
             hardwareSlots.add(faced(hw, map.bayStart() + i, layout.slotAt("bay_" + i), board));
+        }
+        // The bridge across linked graphics cards, on its outline while two cards that link are in or it is.
+        if (map.bridgeSlot() >= 0 && layout.hasSlot("bridge")) {
+            final int bridge = map.bridgeSlot();
+            hardwareSlots.add(faced(hw, bridge, layout.slotAt("bridge"), () -> board.getAsBoolean()
+                    && (!hw.getStackInSlot(bridge).isEmpty() || linkingCards(hw, map) >= 2)));
         }
         machineSlots.add(hardwareSlots, layout, board);
         addCoolingSlots(hardwareSlots, hw, geometry, be);
@@ -329,6 +338,18 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
             into.add(slot);
             coolingSlots.add(slot);
         }
+    }
+
+    /* How many of the graphics cards in the machine's card slots link with others. */
+    private static int linkingCards(final IItemHandler hw, final ComputerHardwareLayout map) {
+        int cards = 0;
+        for (int i = 0; i < map.pcieCount(); i++) {
+            final GpuSpec gpu = HardwareRegistry.gpu(hw.getStackInSlot(map.pcieStart() + i));
+            if (gpu != null && gpu.link() != GpuLink.NONE) {
+                cards++;
+            }
+        }
+        return cards;
     }
 
     /* A slot shown while {@code shown} says so. */

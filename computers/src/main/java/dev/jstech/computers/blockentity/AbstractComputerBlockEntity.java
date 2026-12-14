@@ -38,6 +38,8 @@ import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionCardKind;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
+import dev.jstech.computers.hardware.GpuBridgeSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
@@ -49,6 +51,7 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.item.BayDriveItem;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
@@ -539,7 +542,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             return isValidRam(stack);
         }
         if (layout().isPcie(slot)) {
-            return isValidPcieCard(stack) && !(isSoundCard(stack) && anotherSoundCardSeated(slot));
+            return isValidPcieCard(stack) && seatHolds(slot, stack)
+                    && !(isSoundCard(stack) && anotherSoundCardSeated(slot));
         }
         if (layout().isDisk(slot)) {
             return acceptsDisk(stack);
@@ -553,6 +557,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         if (layout().isFan(slot)) {
             return fanRefusal(slot - layout().fanStart(), stack) == null;
+        }
+        if (layout().isBridge(slot)) {
+            return bridgeRefusal(stack) == null;
         }
         return false;
     }
@@ -592,6 +599,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         if (layout().isFan(slot)) {
             return fanRefusal(slot - layout().fanStart(), stack);
+        }
+        if (layout().isBridge(slot)) {
+            return bridgeRefusal(stack);
         }
         return PartRefusals.NOT_THIS_SLOT;
     }
@@ -752,7 +762,52 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (isValidPcieCard(stack) && isSoundCard(stack) && anotherSoundCardSeated(slot)) {
             return PartRefusals.ONE_SOUND_CARD;
         }
+        final ExpansionSlotGroup seat = seatGroup(slot);
+        if (seat != null && card.fits(seat.bus()) && !seat.takes(card)) {
+            return PartRefusals.tooWide(card.width());
+        }
         return PartRefusals.CARD_BUS;
+    }
+
+    /*
+     * Whether the board's slot at expansion slot {@code slot} holds {@code stack}'s card: of its bus, and as long as
+     * the card or on a riser. A board's own check says only that some slot of it would.
+     */
+    private boolean seatHolds(final int slot, final ItemStack stack) {
+        final IExpansionCardSpec card = HardwareRegistry.card(stack);
+        final ExpansionSlotGroup seat = seatGroup(slot);
+        return card == null || seat == null || seat.takes(card);
+    }
+
+    /*
+     * Why a bridge held over the bridge seat stays out, or null when it goes in: across cards that link by its link
+     * (computers/docs/design/hardware.md), each in a slot wired with eight lanes or more.
+     */
+    @Nullable
+    private TextKey bridgeRefusal(final ItemStack stack) {
+        final GpuBridgeSpec bridge = GpuBridgeItem.of(stack);
+        if (bridge == null) {
+            return PartRefusals.NOT_THIS_SLOT;
+        }
+        final ComputerBuild build = currentBuild();
+        if (build == null) {
+            return PartRefusals.BRIDGE_NO_PAIR;
+        }
+        return switch (build.linkCheck(bridge).why()) {
+            case LINKED -> null;
+            case NO_PAIR -> PartRefusals.BRIDGE_NO_PAIR;
+            case MISMATCH -> bridge.link().sameChip() ? PartRefusals.BRIDGE_ONE_CHIP : PartRefusals.BRIDGE_ONE_FAMILY;
+            case LANES -> PartRefusals.BRIDGE_LANES;
+            case OTHER_LINK -> PartRefusals.BRIDGE_OTHER_LINK;
+            case BRIDGELESS -> PartRefusals.BRIDGE_NOT_WANTED;
+        };
+    }
+
+    /* The seated board's slot at expansion slot {@code slot}, or null with no board or past its slots. */
+    @Nullable
+    private ExpansionSlotGroup seatGroup(final int slot) {
+        final MotherboardSpec board = seatedBoard();
+        return board == null ? null : board.slotAt(slot - layout().pcieStart());
     }
 
     /** Where this computer's slots are: which one takes the board, which ones take disks, and how many. */
@@ -1560,6 +1615,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     public int boardPcieSlots() {
         return hardware.boardPcieSlots();
+    }
+
+    /** The hardware slot of the bridge across linked graphics cards; below zero for a machine with no seat for one. */
+    public int bridgeSlot() {
+        return layout().bridgeSlot();
     }
 
     public int boardDiskSlots() {

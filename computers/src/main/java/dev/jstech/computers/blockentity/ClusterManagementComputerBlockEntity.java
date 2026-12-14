@@ -17,8 +17,6 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
-import dev.jstech.computers.hardware.MotherboardSpec;
-import dev.jstech.computers.hardware.PcieGeneration;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.os.HostScope;
@@ -99,7 +97,9 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
      */
     public static final int COOLER_SLOTS_START = 20;
     public static final int FAN_SLOTS_START = 22;
-    public static final int HARDWARE_SLOTS = 28;
+    /* The bridge across linked graphics cards, after all of those for the same reason. */
+    public static final int BRIDGE_SLOT = 28;
+    public static final int HARDWARE_SLOTS = 29;
     public static final int STORAGE_SLOTS = 18;
     /**
      * What a Cluster Management Computer's case counts, whatever its era: a processor and its four modules, and a
@@ -211,20 +211,16 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
     }
 
     /**
-     * How many nodes a bulk install writes at once: the card's lanes, cut by the bandwidth penalty of a
-     * card sitting in an older slot than it was made for (the same rule the GPUs follow), never below one.
+     * How many nodes a bulk install writes at once: the card's lanes, cut by the bandwidth penalty of a card sitting
+     * in an older or a narrower slot than it was made for (the same rule the GPUs follow), never below one.
      */
     public int parallelLanes() {
         final ClusterInterfaceCardSpec card = clusterCard();
         if (card == null) {
             return 0;
         }
-        double factor = 1.0;
-        final MotherboardSpec board = HardwareRegistry.board(getHardware().getStackInSlot(MOTHERBOARD_SLOT));
-        if (board != null) {
-            final PcieGeneration slot = board.slotFor(card.bus());
-            factor = card.bus().bandwidthFactorIn(slot);
-        }
+        final ComputerBuild build = currentBuild();
+        final double factor = build == null ? 1.0 : build.slotFactor(card);
         return Math.max(1, (int) Math.floor(card.parallelNodes() * factor));
     }
 

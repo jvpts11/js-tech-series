@@ -34,6 +34,8 @@ import dev.jstech.computers.hardware.CaseParts;
  * @param coolerCount   the cooler slots, one for each processor, or none
  * @param fanStart      the first fan slot, the seats numbered as the case numbers them: rear, top, front
  * @param fanCount      the fan slots, as many as the case with the most seats has, or none
+ * @param bridgeSlot    the slot of the bridge across linked graphics cards, after all the others for the same reason,
+ *                      or -1 in a case with fewer than two card slots
  */
 public record ComputerHardwareLayout(
         int motherboardSlot,
@@ -46,6 +48,7 @@ public record ComputerHardwareLayout(
         int laterStart, int ramPerCpu,
         int coolerStart, int coolerCount,
         int fanStart, int fanCount,
+        int bridgeSlot,
         int totalSlots) {
 
     /**
@@ -67,10 +70,13 @@ public record ComputerHardwareLayout(
         final int coolerStart = laterStart + (parts.processors() - firstCpus) + (parts.memory() - firstRam);
         final int coolers = cooling.equals(CaseCooling.NONE) ? 0 : parts.processors();
         final int fanStart = coolerStart + coolers;
-        final int total = fanStart + cooling.fanSlots();
+        final int afterFans = fanStart + cooling.fanSlots();
+        final int bridge = parts.cards() >= 2 ? afterFans : -1;
+        final int total = afterFans + (bridge >= 0 ? 1 : 0);
         return new ComputerHardwareLayout(0, cpuStart, parts.processors(), firstCpus, ramStart, parts.memory(),
                 firstRam, pcieStart, parts.cards(), psuSlot, diskStart, parts.disks(), bayStart, parts.bays(),
-                laterStart, parts.memoryPerProcessor(), coolerStart, coolers, fanStart, cooling.fanSlots(), total);
+                laterStart, parts.memoryPerProcessor(), coolerStart, coolers, fanStart, cooling.fanSlots(), bridge,
+                total);
     }
 
     /** The slot of processor {@code index}, from 0. */
@@ -128,5 +134,9 @@ public record ComputerHardwareLayout(
 
     public boolean isFan(final int slot) {
         return slot >= fanStart && slot < fanStart + fanCount;
+    }
+
+    public boolean isBridge(final int slot) {
+        return bridgeSlot >= 0 && slot == bridgeSlot;
     }
 }

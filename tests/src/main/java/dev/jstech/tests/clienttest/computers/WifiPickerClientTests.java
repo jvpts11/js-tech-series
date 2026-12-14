@@ -322,7 +322,8 @@ public final class WifiPickerClientTests {
         final ComputerHardwareLayout map = machine.hardwareLayout();
         final ItemStackHandler hardware = machine.getHardware();
         for (int slot = map.pcieStart(); slot < map.pcieStart() + map.pcieCount(); slot++) {
-            if (hardware.getStackInSlot(slot).isEmpty()) {
+            // The first free slot that takes the card, of its bus and as long as it, as a player would find it.
+            if (hardware.getStackInSlot(slot).isEmpty() && machine.isValidForSlot(slot, new ItemStack(card))) {
                 hardware.setStackInSlot(slot, new ItemStack(card));
                 return;
             }

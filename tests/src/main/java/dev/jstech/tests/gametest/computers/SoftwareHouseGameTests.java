@@ -10,6 +10,8 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.Branding;
+import dev.jstech.computers.os.HardwareMaker;
+import dev.jstech.computers.os.HouseMarks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.SoftwareHouse;
 import dev.jstech.computers.os.media.InstallerProjection;
@@ -25,8 +27,12 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Every system, desktop and program names the house that wrote it, the way every machine names its maker.
@@ -103,6 +109,26 @@ public final class SoftwareHouseGameTests {
         helper.assertTrue(fedora.contains("Red Cap"), "the Fedora installer's README names Red Cap: " + fedora);
         final String manager = readme(installer(ComputingModule.CD_ROM.get(), MediaKind.PROGRAM_INSTALL, "crafting_manager"));
         helper.assertTrue(manager.contains("Autodeck"), "the Crafting Manager disc's README names Autodeck: " + manager);
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void everyMark_isTheMarkOfADeclaredHouse(final GameTestHelper helper) {
+        final Set<String> houses = new HashSet<>();
+        HardwareMaker.ALL.forEach(maker -> houses.add(maker.name()));
+        for (final Field field : SoftwareHouse.class.getFields()) {
+            if (Modifier.isStatic(field.getModifiers()) && field.getType() == SoftwareHouse.class) {
+                try {
+                    houses.add(((SoftwareHouse) field.get(null)).name());
+                } catch (final IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+        for (final String name : HouseMarks.all().keySet()) {
+            helper.assertTrue(houses.contains(name), "the mark of \"" + name + "\" belongs to no declared house");
+        }
+        helper.assertTrue(HouseMarks.of(SoftwareHouse.CLOSEDAI.name()).isPresent(), "ClosedAI wears its mark");
         helper.succeed();
     }
 

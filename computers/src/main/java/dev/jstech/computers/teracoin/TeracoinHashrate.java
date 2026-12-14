@@ -9,7 +9,6 @@ package dev.jstech.computers.teracoin;
 
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
-import dev.jstech.computers.hardware.GpuSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,13 +48,12 @@ public final class TeracoinHashrate {
         return total;
     }
 
-    /** Each graphics card's hashrate, in the order they sit. */
+    /** Each graphics card's hashrate, in the order they sit, cards linked into one as one. */
     public static List<Long> cards(final ComputerBuild build, final boolean onRisers) {
         final List<Long> out = new ArrayList<>();
-        for (final GpuSpec gpu : build.gpus()) {
-            final double cut = onRisers ? 1.0
-                    : gpu.bus().bandwidthFactorIn(build.motherboard().slotFor(gpu.bus()));
-            out.add(Math.round(gpu.power() * PER_POWER * cut));
+        for (final ComputerBuild.Graphics unit : build.graphics()) {
+            final double cut = onRisers ? 1.0 : unit.cut();
+            out.add(Math.round(unit.card().power() * PER_POWER * cut * unit.gain()));
         }
         return out;
     }

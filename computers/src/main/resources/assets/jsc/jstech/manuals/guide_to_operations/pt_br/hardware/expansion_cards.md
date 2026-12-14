@@ -8,6 +8,18 @@ covers_family: jsc:expansion_cards
 
 Além de gráficos e som, os slots de expansão de uma placa-mãe aceitam placas que dão a um computador um trabalho que ele não podia fazer antes. Cada placa entra em um slot da sua própria família de barramento ([família de barramento](jsc:build_refusals)).
 
+## Os slots e suas larguras
+
+Um slot PCI Express tem uma largura, o comprimento do seu conector: x1, x4, x8 ou x16. Uma placa entra em um slot tão largo quanto ela ou mais, nunca em um mais estreito: uma placa de vídeo é x16, um array RAID ou uma placa WAN x8, uma placa de rede x4 a partir da Transition, a maioria das outras x1. A tela de montagem desenha cada slot na sua largura, com a largura impressa na placa-mãe ao lado.
+
+Um slot é ligado com tantas pistas quanto a sua largura, ou menos: um slot longo x16 ligado com quatro pistas aceita uma placa de vídeo, que então roda como uma placa em um slot duas larguras mais estreito. Uma placa que depende da velocidade mantém metade do que resta a cada vez que as pistas caem pela metade e a cada geração mais antiga do slot, nunca menos de um oitavo; uma placa cuja velocidade nada lê (uma placa de som, uma placa do Workshop) mantém tudo.
+
+Em uma placa-mãe feita para duas placas de vídeo, os dois primeiros slots longos dividem as dezesseis pistas do primeiro: uma placa sozinha no primeiro roda em x16, duas placas rodam em x8 cada. Os slots x1 de uma placa de mineração aceitam uma placa de vídeo em pé sobre um riser. Passe o cursor sobre um slot vazio na tela de montagem e a dica diz a largura, quantas pistas ele tem e o que divide.
+
+## Placas de processador neural
+
+A TPX da Doodle, a Trainium da Amazone e a Maia da Midsoft são placas de um processador neural, feitas para multiplicar as matrizes do trabalho de IA: a dica delas mostra seus trilhões de operações por segundo. Cada uma entra em um slot longo x16, não acende monitor e consome seus watts. As primeiras, a TPX 7, a Trainium 3 e a Maia 200, são da Advanced; as outras são da Exa.
+
 ## Placas do Workshop
 
 A Placa de Bancada de Trabalho, a Placa de Fornalha, a Placa de Encantamento e a Placa de Bigorna dão, cada uma, um trabalho a um Computador Pessoal no programa Workshop. Só um Computador Pessoal as aceita, e cada uma consome 15 W.

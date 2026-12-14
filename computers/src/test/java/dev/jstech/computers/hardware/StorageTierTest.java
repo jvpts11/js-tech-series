@@ -68,4 +68,25 @@ class StorageTierTest {
     void faster_sameTierReturnsItself() {
         assertEquals(StorageTier.SSD, StorageTier.SSD.faster(StorageTier.SSD));
     }
+
+    @Test
+    void mbPerSecond_isTheRealOnes() {
+        assertEquals(120, StorageTier.HDD.mbPerSecond());
+        assertEquals(500, StorageTier.SSD.mbPerSecond());
+        assertEquals(3500, StorageTier.NVME.mbPerSecond());
+    }
+
+    @Test
+    void seekMicros_isTheRealOnes() {
+        assertEquals(10_000, StorageTier.HDD.seekMicros());
+        assertEquals(100, StorageTier.SSD.seekMicros());
+        assertEquals(20, StorageTier.NVME.seekMicros());
+    }
+
+    @Test
+    void itemsPerSecond_weighsEachItemAtFourMegabytes() {
+        assertEquals(30, StorageTier.HDD.itemsPerSecond());
+        assertEquals(125, StorageTier.SSD.itemsPerSecond());
+        assertEquals(875, StorageTier.NVME.itemsPerSecond());
+    }
 }

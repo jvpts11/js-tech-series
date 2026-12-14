@@ -119,7 +119,8 @@ public final class Styles {
     public static EraTheme eraTheme(final Style style) {
         return THEMES.computeIfAbsent(style.id(), id -> new EraTheme(() -> eraPalette(style), new EraStyle(
                 style.finish().scanlines(), style.finish().doubleBevel(), style.finish().glowAccent(),
-                style.finish().glassBands(), style.finish().accentRule(), style.metrics().smallScale())));
+                style.finish().glassBands(), style.finish().accentRule(), style.metrics().smallScale(),
+                style.finish().hudPanels())));
     }
 
     /** What was wrong in the style files last read, a line each. */

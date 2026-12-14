@@ -1,0 +1,47 @@
+{
+  "type": "jsc:advanced_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_pakard_hyperdome_2_i6_cell"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:populated_board_advanced"
+    },
+    {
+      "count": 4,
+      "item": "jsc:socket_lga_1248"
+    },
+    {
+      "count": 32,
+      "item": "jsc:memory_slot_ddr3"
+    },
+    {
+      "count": 4,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx24"
+    },
+    {
+      "count": 4,
+      "item": "jsc:power_eps"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:pakard_board_hyperdome_2_i6_cell"
+    }
+  ]
+}

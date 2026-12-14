@@ -44,9 +44,36 @@ class DiskSizeTest {
     }
 
     @Test
-    void comesAs_everySizeIsAHardDisk() {
+    void comesAs_everySizeUpTo24TerabytesIsAHardDisk() {
         for (final DiskSize size : DiskSize.values()) {
+            if (size.capacityItems() <= DiskSize.TB_24.capacityItems()) {
+                assertTrue(size.comesAs(StorageTier.HDD), () -> size + " should come as a hard disk");
+            }
+        }
+    }
+
+    @Test
+    void comesAs_theExaFlashSizesAreNvmeOnly() {
+        for (final DiskSize size : new DiskSize[] {DiskSize.TB_64, DiskSize.TB_256, DiskSize.TB_512, DiskSize.PB_8}) {
+            assertTrue(size.comesAs(StorageTier.NVME), () -> size + " should come as an NVMe drive");
+            assertFalse(size.comesAs(StorageTier.HDD), () -> size + " should not come as a hard disk");
+            assertFalse(size.comesAs(StorageTier.SSD), () -> size + " should not come as a SATA SSD");
+        }
+    }
+
+    @Test
+    void comesAs_the16TerabyteSizeIsEveryKind() {
+        // The last SATA SSD and the first consumer NVMe of the Exa share the helium disks' 16 TB.
+        assertTrue(DiskSize.TB_16.comesAs(StorageTier.HDD));
+        assertTrue(DiskSize.TB_16.comesAs(StorageTier.SSD));
+        assertTrue(DiskSize.TB_16.comesAs(StorageTier.NVME));
+    }
+
+    @Test
+    void comesAs_theHeatAssistedSizesAreHardDisksOnly() {
+        for (final DiskSize size : new DiskSize[] {DiskSize.TB_36, DiskSize.TB_100, DiskSize.TB_320}) {
             assertTrue(size.comesAs(StorageTier.HDD), () -> size + " should come as a hard disk");
+            assertFalse(size.comesAs(StorageTier.NVME), () -> size + " should not come as an NVMe drive");
         }
     }
 

@@ -40,9 +40,26 @@ Table: Tamanhos de disco
 | 4 TB | 16.384 itens | Disco rígido, SSD e NVMe |
 | 8 TB | 32.768 itens | Disco rígido, SSD e NVMe |
 | 12 TB | 49.152 itens | Somente disco rígido |
-| 16 TB | 65.536 itens | Somente disco rígido |
+| 16 TB | 65.536 itens | Disco rígido, SSD e NVMe |
 | 20 TB | 81.920 itens | Somente disco rígido |
 | 24 TB | 98.304 itens | Somente disco rígido |
+| 36 TB | 147.456 itens | Somente disco rígido |
+| 44 TB | 180.224 itens | Somente disco rígido |
+| 60 TB | 245.760 itens | Somente disco rígido |
+| 64 TB | 262.144 itens | Somente NVMe |
+| 100 TB | 409.600 itens | Somente disco rígido |
+| 192 TB | 786.432 itens | Somente disco rígido |
+| 256 TB | 1.048.576 itens | Somente NVMe |
+| 320 TB | 1.310.720 itens | Somente disco rígido |
+| 512 TB | 2.097.152 itens | Somente NVMe |
+| 1 PB | 4.194.304 itens | Somente NVMe |
+| 2 PB | 8.388.608 itens | Somente NVMe |
+| 4 PB | 16.777.216 itens | Somente NVMe |
+| 8 PB | 33.554.432 itens | Somente NVMe |
+
+Os discos rígidos acima de 24 TB e os SSDs e NVMe acima de 8 TB são da Exa. A Exa também tem três drives computacionais, os Vaultis Bolt NVMe CS de 16, 64 e 256 TB: drives NVMe com um processador próprio, que guardam o mesmo que um NVMe do seu tamanho.
+
+A dica de um disco diz o quanto ele lê por segundo e quanto tempo leva para achar o que vai ler, pelo seu tipo: um disco rígido 120 MB/s e 10 ms, um SSD 500 MB/s e 0,1 ms, um NVMe 3.500 MB/s e 0,02 ms.
 
 Os discos Vintage são unidades Vaultis Trench HDD de 20M, 100M e 200M. Os discos rígidos Legacy são unidades Vaultis Link IDE-HDD de 4G, 20G e 40G, e o SSD Transition é um Vaultis Link SATA-SSD de 64G.
 

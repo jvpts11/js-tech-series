@@ -430,9 +430,14 @@ public final class TestWorldBuilder extends ScenarioBuilder {
         hw.setStackInSlot(CraftingComputerBlockEntity.MOTHERBOARD_SLOT, new ItemStack(parts.board()));
         hw.setStackInSlot(CraftingComputerBlockEntity.CPU_SLOT, new ItemStack(parts.cpu()));
         fillRam(be, CraftingComputerBlockEntity.RAM_SLOTS_START, parts.ram());
-        hw.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START,
-                new ItemStack(ComputingModule.CRAFTING_CARD_T2.get()));
-        hw.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1, new ItemStack(parts.gpu()));
+        // The graphics card in the board's second slot that takes it, a slot apart from the first as a second x16
+        // stands; on a board with no such slot, in the first, the Crafting Card in the next slot that takes it.
+        final ItemLike card = ComputingModule.CRAFTING_CARD_T2.get();
+        final int gpuSeat = EraParts.hasSeat(parts.board(), parts.gpu(), 1)
+                ? EraParts.seatFor(parts.board(), parts.gpu(), 1) : 0;
+        final int cardSeat = gpuSeat == 0 ? EraParts.seatFor(parts.board(), card, 1) : 0;
+        hw.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + cardSeat, new ItemStack(card));
+        hw.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + gpuSeat, new ItemStack(parts.gpu()));
         hw.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(parts.psu()));
         hw.setStackInSlot(CraftingComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(ComputingModule.disk(parts.disk(), DiskSize.GB_500)));

@@ -65,6 +65,16 @@
       },
       "count": 8,
       "id": "jsc:memory_chip_standard"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 5
+        }
+      },
+      "count": 8,
+      "id": "jsc:memory_chip_standard"
     }
   ]
 }

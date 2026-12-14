@@ -40,9 +40,26 @@ Table: Disk sizes
 | 4 TB | 16,384 items | Hard disk, SSD and NVMe |
 | 8 TB | 32,768 items | Hard disk, SSD and NVMe |
 | 12 TB | 49,152 items | Hard disk only |
-| 16 TB | 65,536 items | Hard disk only |
+| 16 TB | 65,536 items | Hard disk, SSD and NVMe |
 | 20 TB | 81,920 items | Hard disk only |
 | 24 TB | 98,304 items | Hard disk only |
+| 36 TB | 147,456 items | Hard disk only |
+| 44 TB | 180,224 items | Hard disk only |
+| 60 TB | 245,760 items | Hard disk only |
+| 64 TB | 262,144 items | NVMe only |
+| 100 TB | 409,600 items | Hard disk only |
+| 192 TB | 786,432 items | Hard disk only |
+| 256 TB | 1,048,576 items | NVMe only |
+| 320 TB | 1,310,720 items | Hard disk only |
+| 512 TB | 2,097,152 items | NVMe only |
+| 1 PB | 4,194,304 items | NVMe only |
+| 2 PB | 8,388,608 items | NVMe only |
+| 4 PB | 16,777,216 items | NVMe only |
+| 8 PB | 33,554,432 items | NVMe only |
+
+The hard disks past 24 TB and the SSDs and NVMe drives past 8 TB are the Exa's. The Exa also has three computational drives, the Vaultis Bolt NVMe CS of 16, 64 and 256 TB: NVMe drives with a processor of their own, which hold what an NVMe drive of their size holds.
+
+A disk's tooltip says how fast it reads and how long it takes to find what it reads, by its kind: a hard disk 120 MB/s and 10 ms, an SSD 500 MB/s and 0.1 ms, an NVMe drive 3,500 MB/s and 0.02 ms.
 
 The Vintage disks are Vaultis Trench HDD drives of 20M, 100M and 200M. The Legacy hard disks are Vaultis Link IDE-HDD drives of 4G, 20G and 40G, and the Transition SSD is a Vaultis Link SATA-SSD of 64G.
 

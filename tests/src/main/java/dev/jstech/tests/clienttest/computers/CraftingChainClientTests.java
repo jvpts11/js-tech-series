@@ -104,7 +104,7 @@ public final class CraftingChainClientTests {
     public static void patternStudio_burnsATransferredMachineRecipeAtTheEncoder(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.PATTERN_STUDIO);
                     net.cc().togglePower();
@@ -209,7 +209,7 @@ public final class CraftingChainClientTests {
     public static void patternStudio_outputsComeByTheChanceBroughtOrTypedIn(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.PATTERN_STUDIO);
                     net.cc().togglePower();
@@ -261,7 +261,7 @@ public final class CraftingChainClientTests {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
                     // The computer hosts a monitor (needs a GPU) and boots Frames XP with the Crafting Manager.
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();
@@ -355,7 +355,7 @@ public final class CraftingChainClientTests {
     public static void craftingManager_seesADiscInsertedAfterItsWindowOpened(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();
@@ -416,7 +416,7 @@ public final class CraftingChainClientTests {
     public static void craftingManager_loadsARecipeFromAFolderOfTheComputersOwnDisk(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();
@@ -486,7 +486,7 @@ public final class CraftingChainClientTests {
     public static void networkInteractor_requestDrivesTheKilnThroughItsInterface(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();
@@ -579,7 +579,7 @@ public final class CraftingChainClientTests {
     public static void commandPrompt_iqlCraftRunsAMultiStageRecipe(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_95, Programs.COMMAND_PROMPT);
                     net.cc().togglePower();
@@ -657,7 +657,7 @@ public final class CraftingChainClientTests {
     public static void craftingManager_interfaceRecipesSurviveSaveAndReload(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();

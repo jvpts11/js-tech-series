@@ -8,6 +8,8 @@
 package dev.jstech.computers.item;
 
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.GpuBridgeSpec;
+import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.PcieGeneration;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
@@ -50,8 +52,23 @@ public final class HardwareTooltip {
     private static final TextKey FITS_PCI = TextKey.of("jsc.item.hardware_tooltip.fits_pci", "Fits a PCI slot");
     private static final TextKey FITS_AGP = TextKey.of("jsc.item.hardware_tooltip.fits_agp", "Fits an AGP slot");
     private static final TextKey FITS_PCIE = TextKey.of("jsc.item.hardware_tooltip.fits_pcie", "Fits a PCI-e slot");
+    private static final TextKey FITS_SBUS = TextKey.of("jsc.item.hardware_tooltip.fits_sbus", "Fits an SBus slot");
+    private static final TextKey BRIDGE = TextKey.of("jsc.item.hardware_tooltip.bridge", "Links %s %s cards into one");
+    private static final TextKey LINKS = TextKey.of("jsc.item.hardware_tooltip.links", "Links with other cards: %s");
 
     private HardwareTooltip() {
+    }
+
+    /** What a bridge links: "Links 2 SLX cards into one". */
+    public static Component bridgeLine(final GpuBridgeSpec bridge) {
+        return GameText.component(BRIDGE.with(bridge.ways(), bridge.link().label()));
+    }
+
+    /** Appends how a graphics card links with others, when it does: "Links with other cards: SLX". */
+    public static void appendLink(final List<Component> tooltip, final GpuLink link) {
+        if (link != GpuLink.NONE) {
+            tooltip.add(GameText.component(LINKS.with(link.label())).withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 
     /** Appends the slot a card fits, by the family of its bus: "Fits a PCI slot". */
@@ -61,6 +78,7 @@ public final class HardwareTooltip {
             case PCI -> FITS_PCI;
             case AGP -> FITS_AGP;
             case PCIE -> FITS_PCIE;
+            case SBUS -> FITS_SBUS;
         };
         tooltip.add(GameText.component(fits).withStyle(ChatFormatting.DARK_GRAY));
     }

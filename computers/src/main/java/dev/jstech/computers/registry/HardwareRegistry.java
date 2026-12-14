@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.DeclarationError;
@@ -30,9 +31,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The hardware every mod brings, by the item that is the part: an item is a processor, a graphics card, a memory
- * module, a disk, a motherboard, a power supply, an expansion card, a processor's cooler or a case fan because an entry
- * here says so, with the sheet of
- * what it is. This mod's own parts are declared through the register event as an add-on's are, so the way in is the
+ * module, a disk, a motherboard, a power supply, an expansion card, a processor's cooler, a case fan or a quantum
+ * processor module because an entry here says so, with the sheet of what it is. This mod's own parts are declared through the register event as an add-on's are, so the way in is the
  * one that always runs; the entries close once the game has loaded, and a lookup is one read of a map by the item.
  */
 public final class HardwareRegistry {
@@ -99,6 +99,11 @@ public final class HardwareRegistry {
         put(item, new Part(Kind.CASE_FAN, spec, spec.era()));
     }
 
+    /** Declares {@code item} a quantum processor module, while the game loads. */
+    public static void quantumModule(final ItemLike item, final QpuSpec spec) {
+        put(item, new Part(Kind.QUANTUM_MODULE, spec, spec.era()));
+    }
+
     /** The processor {@code stack} is, or null when it is none. */
     public static @Nullable CpuSpec cpu(final ItemStack stack) {
         return of(stack, Kind.PROCESSOR, CpuSpec.class);
@@ -148,6 +153,11 @@ public final class HardwareRegistry {
     /** The case fan {@code stack} is, or null when it is none. */
     public static @Nullable CaseFanSpec caseFan(final ItemStack stack) {
         return of(stack, Kind.CASE_FAN, CaseFanSpec.class);
+    }
+
+    /** The quantum processor module {@code stack} is, or null when it is none. */
+    public static @Nullable QpuSpec quantumModule(final ItemStack stack) {
+        return of(stack, Kind.QUANTUM_MODULE, QpuSpec.class);
     }
 
     /** What part {@code item} is, or null when it is no part. */
@@ -220,7 +230,8 @@ public final class HardwareRegistry {
         POWER_SUPPLY("power supply"),
         EXPANSION_CARD("expansion card"),
         COOLER("processor cooler"),
-        CASE_FAN("case fan");
+        CASE_FAN("case fan"),
+        QUANTUM_MODULE("quantum processor module");
 
         private final String word;
 

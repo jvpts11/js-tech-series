@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
@@ -19,6 +20,7 @@ import dev.jstech.computers.registry.ComputingContent;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -73,14 +75,47 @@ public final class EraParts {
         return cardFor(board, kind, item -> true);
     }
 
-    /** The first card of {@code kind} of {@code board}'s era whose bus fits its slots and that passes {@code also}. */
+    /**
+     * The first card of {@code kind} of {@code board}'s era that one of its slots takes and that passes {@code also},
+     * one its first slot takes before any other: a graphics card goes in a board's video slot.
+     */
     public static Item cardFor(final ItemLike board, final Class<? extends IExpansionCardSpec> kind,
                                final Predicate<Item> also) {
         final MotherboardSpec spec = board(board);
-        final Optional<Item> card = items().filter(item -> kind.isInstance(card(item)) && also.test(item)
-                && inEra(item, spec.era()) && spec.takes(card(item))).findFirst();
+        final List<Item> fitting = items().filter(item -> kind.isInstance(card(item)) && also.test(item)
+                && inEra(item, spec.era()) && spec.takes(card(item))).toList();
+        final ExpansionSlotGroup first = spec.slotAt(0);
+        final Optional<Item> card = fitting.stream().filter(item -> first != null && first.takes(card(item)))
+                .findFirst().or(() -> fitting.stream().findFirst());
         return card.orElseThrow(() -> new IllegalStateException("no " + kind.getSimpleName() + " fits "
                 + name(board)));
+    }
+
+    /** Whether one of {@code board}'s slots from {@code from} on takes {@code card}. */
+    public static boolean hasSeat(final ItemLike board, final ItemLike card, final int from) {
+        final MotherboardSpec spec = board(board);
+        for (int seat = from; seat < spec.pcieSlots(); seat++) {
+            final ExpansionSlotGroup group = spec.slotAt(seat);
+            if (group != null && group.takes(card(card.asItem()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The first of {@code board}'s slots, counted from 0, from {@code from} on, that takes {@code card}: where a test
+     * puts a card beside the ones before it, as a player would.
+     */
+    public static int seatFor(final ItemLike board, final ItemLike card, final int from) {
+        final MotherboardSpec spec = board(board);
+        for (int seat = from; seat < spec.pcieSlots(); seat++) {
+            final ExpansionSlotGroup group = spec.slotAt(seat);
+            if (group != null && group.takes(card(card.asItem()))) {
+                return seat;
+            }
+        }
+        throw new IllegalStateException("no slot of " + name(board) + " from " + from + " takes " + card.asItem());
     }
 
     /** The strongest power supply on {@code era}'s creative tab. */

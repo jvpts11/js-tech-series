@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.hardware;
 
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Physical bus families for expansion cards. Cards are keyed to their family and can only be
@@ -19,7 +20,10 @@ public enum ExpansionBus {
     ISA("ISA"),
     PCI("PCI"),
     AGP("AGP"),
-    PCIE("PCI-e");
+    PCIE("PCI-e"),
+    /** Sun's SBus, the SPARKstations' bus of the Vintage. */
+    @ApiStatus.Experimental
+    SBUS("SBus");
 
     private final String label;
 

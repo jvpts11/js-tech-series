@@ -16,6 +16,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraParts;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,11 +63,13 @@ public final class ServerCardSlotGameTests {
 
     /**
      * The same with every server board of each era, not only the one its kit builds with: a player may seat any board
-     * the server takes, and each opens a card slot that takes its era's Vaultis Array.
+     * the server takes, and each opens a card slot that takes its era's Vaultis Array, or, a board with no slot of its
+     * era's array's bus (Sun's, which never had ISA), the array of a bus it has.
      */
     @GameTest(template = ARENA)
     public static void everyServerBoard_opensACardSlotForItsErasArray(final GameTestHelper helper) {
         final List<String> refused = new ArrayList<>();
+        final List<Item> arrays = Arrays.stream(EraKit.values()).map(EraKit::array).toList();
         int tried = 0;
         for (final EraKit kit : EraKit.values()) {
             for (final Item server : List.of(kit.server(), kit.storageServer(), kit.computeServer())) {
@@ -76,7 +79,8 @@ public final class ServerCardSlotGameTests {
                         continue;
                     }
                     tried++;
-                    if (!takes(helper, server, item, kit.array())) {
+                    if (!takes(helper, server, item, kit.array())
+                            && arrays.stream().noneMatch(array -> takes(helper, server, item, array))) {
                         refused.add(server + " with " + item + " (" + board.pcieSlots() + " slots)");
                     }
                 }

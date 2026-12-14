@@ -11,6 +11,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,6 +46,13 @@ public record PcieGeneration(String id, int generation, Text label, Text slotNam
     public static final PcieGeneration PCIE_4_0 = express("pcie_4_0", 8, "4.0");
     public static final PcieGeneration PCIE_5_0 = express("pcie_5_0", 9, "5.0");
     public static final PcieGeneration PCIE_6_0 = express("pcie_6_0", 10, "6.0");
+    @ApiStatus.Experimental
+    public static final PcieGeneration PCIE_7_0 = express("pcie_7_0", 11, "7.0");
+    @ApiStatus.Experimental
+    public static final PcieGeneration PCIE_8_0 = express("pcie_8_0", 12, "8.0");
+    /** Sun's SBus, the SPARKstations' own bus: its cards go in its slots alone, and no other card does. */
+    @ApiStatus.Experimental
+    public static final PcieGeneration SBUS = own("sbus", 1, "SBus", "SBus", ExpansionBus.SBUS);
 
     public PcieGeneration {
         HardwareIds.requireNamespaced(id, "a slot generation");

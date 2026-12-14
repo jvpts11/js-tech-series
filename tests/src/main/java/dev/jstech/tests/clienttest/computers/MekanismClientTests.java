@@ -123,7 +123,7 @@ public final class MekanismClientTests {
     public static void networkInteractor_requestPlansTheAlloyChainThroughTheInfuser(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = MekanismRig.place(world, INFUSER);
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
                     TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
                     net.cc().togglePower();

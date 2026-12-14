@@ -15,11 +15,13 @@ import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CoolingFit;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.GpuBridgeSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.RamSpec;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -301,8 +303,15 @@ final class ComputerHardware {
             add(rams, HardwareRegistry.ram(this.handler.getStackInSlot(this.layout.ramSlot(i))));
         }
         final List<IExpansionCardSpec> pcieCards = new ArrayList<>();
+        // Each card keeps the seat it was put in, whose slot of the board it sits in.
+        final List<Integer> cardSeats = new ArrayList<>();
         for (int i = 0; i < Math.min(this.layout.pcieCount(), motherboard.pcieSlots()); i++) {
-            add(pcieCards, HardwareRegistry.card(this.handler.getStackInSlot(this.layout.pcieStart() + i)));
+            final IExpansionCardSpec card = HardwareRegistry.card(this.handler.getStackInSlot(
+                    this.layout.pcieStart() + i));
+            if (card != null) {
+                pcieCards.add(card);
+                cardSeats.add(i);
+            }
         }
         final List<DiskSpec> disks = new ArrayList<>();
         for (int i = 0; i < Math.min(this.layout.diskCount(), motherboard.diskSlots()); i++) {
@@ -313,7 +322,10 @@ final class ComputerHardware {
         for (int bay = 0; bay < this.machine.frontDiskSlots(); bay++) {
             add(frontDisks, HardwareRegistry.disk(this.machine.frontDisk(bay)));
         }
-        return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks);
+        // The bridge across the linked graphics cards, in the case's own slot when it has one.
+        final GpuBridgeSpec bridge = this.layout.bridgeSlot() < 0 ? null
+                : GpuBridgeItem.of(this.handler.getStackInSlot(this.layout.bridgeSlot()));
+        return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, cardSeats, bridge);
     }
 
     /*

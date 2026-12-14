@@ -17,10 +17,13 @@ import static dev.jstech.computers.PartItems.psu;
 import static dev.jstech.computers.PartItems.ram;
 
 import dev.jstech.computers.hardware.BayDriveSpec;
+import dev.jstech.computers.hardware.ChipsetSlots;
 import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.GpuBridgeSpec;
+import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IntegratedGraphics;
 import dev.jstech.computers.hardware.Microarchitectures;
@@ -32,8 +35,10 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.item.BayDriveItem;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.item.MiningRiserItem;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.core.content.ItemBuilder;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -185,7 +190,8 @@ public final class HardwareItems {
             new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.PCI, 2, 4, 12).on(Microarchitectures.NV3, "", 100))
             .named("Envya Prism 4").register();
     public static final DeferredItem<Item> GPU_VOODOO_GFX = gpu("gpu_voodoo_gfx",
-            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.PCI, 3, 8, 18).on(Microarchitectures.THREEDFX, "", 90))
+            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.PCI, 3, 8, 18).on(Microarchitectures.THREEDFX, "", 90)
+                    .linking(GpuLink.SLI))
             .named("Tridex Voodoo GFX").register();
     public static final DeferredItem<Item> GPU_PRISM_TNT = gpu("gpu_prism_tnt",
             new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.AGP_2X, 2, 16, 15)
@@ -203,24 +209,26 @@ public final class HardwareItems {
             new MotherboardSpec(FormFactor.BABY_AT, HardwareEra.VINTAGE,
                     CpuSocketId.SOCKET_3, 1, Set.of(RamGeneration.SIMM), 4, PcieGeneration.ISA, 4, 2))
             .named("MF Baby-AT I Motherboard").register();
+    // A 430TX board: four PCI slots and three ISA ones beside them.
     public static final DeferredItem<Item> MOTHERBOARD_AT_VINTAGE = board("motherboard_at_vintage",
-            new MotherboardSpec(FormFactor.AT, HardwareEra.VINTAGE,
-                    CpuSocketId.SOCKET_7, 1, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 8,
-                    PcieGeneration.PCI, 7, 4))
+            MotherboardSpec.grouped(FormFactor.AT, HardwareEra.VINTAGE,
+                    CpuSocketId.SOCKET_7, 1, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 8, 4,
+                    ChipsetSlots.pciAndIsa(4, 3)))
             .named("MF AT Classic Motherboard").register();
     /*
-     * The top of the Vintage: a 440BX board for the Slot 1 cartridges, with SDRAM and the first AGP. A board has one
-     * bus, and this one's is the AGP its graphics card needs.
+     * The top of the Vintage: a 440BX board for the Slot 1 cartridges, with SDRAM and the first AGP: one AGP slot for
+     * its graphics card, five PCI and one ISA, as the 440BX boards had.
      */
     public static final DeferredItem<Item> MOTHERBOARD_AT_VINTAGE_SLOT1 =
-            board("motherboard_at_vintage_slot1", new MotherboardSpec(FormFactor.AT, HardwareEra.VINTAGE,
-                    CpuSocketId.SLOT_1, 1, Set.of(RamGeneration.SDRAM), 8, PcieGeneration.AGP_2X, 7, 4))
+            board("motherboard_at_vintage_slot1", MotherboardSpec.grouped(FormFactor.AT, HardwareEra.VINTAGE,
+                    CpuSocketId.SLOT_1, 1, Set.of(RamGeneration.SDRAM), 8, 4,
+                    ChipsetSlots.agp(PcieGeneration.AGP_2X, 5, 1)))
                     .named("MF AT Slot 1 Motherboard").register();
-    // The Mainframe's board: four Pentium Pros, as the 450GX boards of the time held.
+    // The Mainframe's board: four Pentium Pros, as the 450GX boards of the time held, with six PCI slots and two ISA.
     public static final DeferredItem<Item> MOTHERBOARD_MTX_VINTAGE = board("motherboard_mtx_vintage",
-            new MotherboardSpec(FormFactor.MTX, HardwareEra.VINTAGE,
-                    CpuSocketId.SOCKET_8, 4, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 16,
-                    PcieGeneration.PCI, 8, 4))
+            MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.VINTAGE,
+                    CpuSocketId.SOCKET_8, 4, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 16, 4,
+                    ChipsetSlots.pciAndIsa(6, 2)))
             .named("MF MTX-V Motherboard").register();
     /*
      * Dual-socket server board for vintage-era rack hardware, two Pentium Pros as on a 440FX board; more RAM slots
@@ -451,11 +459,11 @@ public final class HardwareItems {
             .named("Atrion Radiance X300").register();
     public static final DeferredItem<Item> GPU_VERTEX_6600_GT = gpu("gpu_vertex_6600_gt",
             new GpuSpec(HardwareEra.LEGACY, PcieGeneration.PCIE_1_0, 8, 128, 48)
-                    .on(Microarchitectures.CURIE, "NV43", 500))
+                    .on(Microarchitectures.CURIE, "NV43", 500).linking(GpuLink.SLX))
             .named("Envya Vertex 6600 GT").register();
     public static final DeferredItem<Item> GPU_RADIANCE_X800_XT = gpu("gpu_radiance_x800_xt",
             new GpuSpec(HardwareEra.LEGACY, PcieGeneration.PCIE_1_0, 16, 256, 70)
-                    .on(Microarchitectures.R400, "R423", 500))
+                    .on(Microarchitectures.R400, "R423", 500).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance X800 XT").register();
 
     public static final DeferredItem<Item> PSU_350 =
@@ -471,30 +479,35 @@ public final class HardwareItems {
      * pre-date PCIe and seat their graphics card on AGP.
      */
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_S370 =
-            board("motherboard_atx_legacy_s370", new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_370, 1, Set.of(RamGeneration.SDRAM), 4, PcieGeneration.AGP_4X, 4, 4))
+            board("motherboard_atx_legacy_s370", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_370, 1, Set.of(RamGeneration.SDRAM), 4, 4,
+                    ChipsetSlots.agp(PcieGeneration.AGP_4X, 3, 0)))
                     .named("MF ATX Legacy Motherboard (Socket 370)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_SKA = board("motherboard_atx_legacy_ska",
-            new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_A, 1, Set.of(RamGeneration.SDRAM, RamGeneration.DDR), 4,
-                    PcieGeneration.AGP_8X, 4, 4))
+            MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_A, 1, Set.of(RamGeneration.SDRAM, RamGeneration.DDR), 4, 4,
+                    ChipsetSlots.agp(PcieGeneration.AGP_8X, 3, 0)))
             .named("MF ATX Legacy Motherboard (Socket A)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_478 =
-            board("motherboard_atx_legacy_478", new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_478, 1, Set.of(RamGeneration.DDR), 4, PcieGeneration.AGP_8X, 4, 4))
+            board("motherboard_atx_legacy_478", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_478, 1, Set.of(RamGeneration.DDR), 4, 4,
+                    ChipsetSlots.agp(PcieGeneration.AGP_8X, 3, 0)))
                     .named("MF ATX Legacy Motherboard (Socket 478)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_754 =
-            board("motherboard_atx_legacy_754", new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_754, 1, Set.of(RamGeneration.DDR), 4, PcieGeneration.AGP_8X, 4, 4))
+            board("motherboard_atx_legacy_754", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_754, 1, Set.of(RamGeneration.DDR), 4, 4,
+                    ChipsetSlots.agp(PcieGeneration.AGP_8X, 3, 0)))
                     .named("MF ATX Legacy Motherboard (Socket 754)").register();
+    // The i915 and nForce4 boards: the first PCI Express x16 for graphics, an x1 slot, and PCI for the rest.
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_LGA775 =
-            board("motherboard_atx_legacy_lga775", new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR, RamGeneration.DDR2), 4,
-                    PcieGeneration.PCIE_1_0, 4, 4))
+            board("motherboard_atx_legacy_lga775", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR, RamGeneration.DDR2), 4, 4,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_1_0, false, 1, 2)))
                     .named("MF ATX Legacy Motherboard (LGA 775)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_LEGACY_939 =
-            board("motherboard_atx_legacy_939", new MotherboardSpec(FormFactor.ATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_939, 1, Set.of(RamGeneration.DDR), 4, PcieGeneration.PCIE_1_0, 4, 4))
+            board("motherboard_atx_legacy_939", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_939, 1, Set.of(RamGeneration.DDR), 4, 4,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_1_0, false, 1, 2)))
                     .named("MF ATX Legacy Motherboard (Socket 939)").register();
     /*
      * The server boards: two Servos on Socket 604, two Opteras on Socket 940, four on the Mainframe's, all on DDR. The
@@ -502,19 +515,19 @@ public final class HardwareItems {
      * cards.
      */
     public static final DeferredItem<Item> MOTHERBOARD_EATX_LEGACY_604 =
-            board("motherboard_eatx_legacy_604", new MotherboardSpec(FormFactor.EATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_604, 2, Set.of(RamGeneration.DDR), 8, PcieGeneration.PCIE_1_0, 6, 6,
-                    PcieGeneration.PCI))
+            board("motherboard_eatx_legacy_604", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_604, 2, Set.of(RamGeneration.DDR), 8, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 1, 3, 2)))
                     .named("MF EATX Legacy Motherboard (2x Socket 604)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_LEGACY_S940 =
-            board("motherboard_eatx_legacy_s940", new MotherboardSpec(FormFactor.EATX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_940, 2, Set.of(RamGeneration.DDR), 8,
-                    PcieGeneration.PCIE_1_0, 6, 6, PcieGeneration.PCI))
+            board("motherboard_eatx_legacy_s940", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_940, 2, Set.of(RamGeneration.DDR), 8, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 1, 3, 2)))
                     .named("MF EATX Legacy Motherboard (2x Socket 940)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_LEGACY = board("motherboard_mtx_legacy",
-            new MotherboardSpec(FormFactor.MTX, HardwareEra.LEGACY,
-                    CpuSocketId.SOCKET_940, 4, Set.of(RamGeneration.DDR), 24,
-                    PcieGeneration.PCIE_1_0, 8, 6))
+            MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.LEGACY,
+                    CpuSocketId.SOCKET_940, 4, Set.of(RamGeneration.DDR), 24, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 2, 6, 0)))
             .named("MF MTX-L Motherboard").register();
 
     /*
@@ -718,51 +731,51 @@ public final class HardwareItems {
             .named("Envya Vertex 7300 GS").register();
     public static final DeferredItem<Item> GPU_RADIANCE_X1300 = gpu("gpu_radiance_x1300",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 4, 128, 15)
-                    .on(Microarchitectures.R500, "RV515", 450))
+                    .on(Microarchitectures.R500, "RV515", 450).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance X1300").register();
     public static final DeferredItem<Item> GPU_VERTEX_7600_GT = gpu("gpu_vertex_7600_gt",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 12, 256, 36)
-                    .on(Microarchitectures.CURIE, "G73", 560))
+                    .on(Microarchitectures.CURIE, "G73", 560).linking(GpuLink.SLX))
             .named("Envya Vertex 7600 GT").register();
     public static final DeferredItem<Item> GPU_VERTEX_7800_GTX = gpu("gpu_vertex_7800_gtx",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 24, 256, 86)
-                    .on(Microarchitectures.CURIE, "G70", 430))
+                    .on(Microarchitectures.CURIE, "G70", 430).linking(GpuLink.SLX))
             .named("Envya Vertex 7800 GTX").register();
     public static final DeferredItem<Item> GPU_RADIANCE_X1950_XTX = gpu("gpu_radiance_x1950_xtx",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 16, 512, 125)
-                    .on(Microarchitectures.R500, "R580", 650))
+                    .on(Microarchitectures.R500, "R580", 650).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance X1950 XTX").register();
     public static final DeferredItem<Item> GPU_VERTEX_8600_GT = gpu("gpu_vertex_8600_gt",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 32, 256, 47)
-                    .on(Microarchitectures.TESLA, "G84", 1190))
+                    .on(Microarchitectures.TESLA, "G84", 1190).linking(GpuLink.SLX))
             .named("Envya Vertex 8600 GT").register();
     public static final DeferredItem<Item> GPU_VERTEX_8800_GT = gpu("gpu_vertex_8800_gt",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 112, 512, 110)
-                    .on(Microarchitectures.TESLA, "G92", 1500))
+                    .on(Microarchitectures.TESLA, "G92", 1500).linking(GpuLink.SLX))
             .named("Envya Vertex 8800 GT").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_3850 = gpu("gpu_radiance_hd_3850",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 320, 256, 95)
-                    .on(Microarchitectures.TERASCALE, "RV670", 670))
+                    .on(Microarchitectures.TERASCALE, "RV670", 670).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance HD 3850").register();
     public static final DeferredItem<Item> GPU_VERTEX_9600_GT = gpu("gpu_vertex_9600_gt",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 64, 512, 95)
-                    .on(Microarchitectures.TESLA, "G94", 1625))
+                    .on(Microarchitectures.TESLA, "G94", 1625).linking(GpuLink.SLX))
             .named("Envya Vertex 9600 GT").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_4670 = gpu("gpu_radiance_hd_4670",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 320, 512, 59)
-                    .on(Microarchitectures.TERASCALE, "RV730", 750))
+                    .on(Microarchitectures.TERASCALE, "RV730", 750).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance HD 4670").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_280 = gpu("gpu_vertex_gtx_280",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 240, 1024, 236)
-                    .on(Microarchitectures.TESLA, "GT200", 1296))
+                    .on(Microarchitectures.TESLA, "GT200", 1296).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 280").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_4870 = gpu("gpu_radiance_hd_4870",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 800, 512, 150)
-                    .on(Microarchitectures.TERASCALE, "RV770", 750))
+                    .on(Microarchitectures.TERASCALE, "RV770", 750).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance HD 4870").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_5770 = gpu("gpu_radiance_hd_5770",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 800, 1024, 108)
-                    .on(Microarchitectures.TERASCALE_2, "Juniper", 850))
+                    .on(Microarchitectures.TERASCALE_2, "Juniper", 850).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance HD 5770").register();
     public static final DeferredItem<Item> GPU_VERTEX_GT_240 = gpu("gpu_vertex_gt_240",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 96, 512, 69)
@@ -770,15 +783,15 @@ public final class HardwareItems {
             .named("Envya Vertex GT 240").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_6850 = gpu("gpu_radiance_hd_6850",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 960, 1024, 127)
-                    .on(Microarchitectures.TERASCALE_2, "Barts", 775))
+                    .on(Microarchitectures.TERASCALE_2, "Barts", 775).linking(GpuLink.CROSSWIRE))
             .named("Velocion Radiance HD 6850").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_480 = gpu("gpu_vertex_gtx_480",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 480, 1536, 250)
-                    .on(Microarchitectures.FERMI, "GF100", 1401))
+                    .on(Microarchitectures.FERMI, "GF100", 1401).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 480").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_5870 = gpu("gpu_radiance_hd_5870",
             new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_2_0, 1600, 1024, 188)
-                    .on(Microarchitectures.TERASCALE_2, "Cypress", 850))
+                    .on(Microarchitectures.TERASCALE_2, "Cypress", 850).linking(GpuLink.CROSSWIRE))
             .named("Atrion Radiance HD 5870").register();
 
     public static final DeferredItem<Item> PSU_450B =
@@ -790,46 +803,54 @@ public final class HardwareItems {
      * DDR3, the AM2 board with DDR2, and the AM3 and LGA 1156 boards with DDR3.
      */
     public static final DeferredItem<Item> MOTHERBOARD_ATX_TRANSITION_775 =
-            board("motherboard_atx_transition_775", new MotherboardSpec(FormFactor.ATX, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2, RamGeneration.DDR3), 4, PcieGeneration.PCIE_2_0,
-                    4, 4))
+            board("motherboard_atx_transition_775", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2, RamGeneration.DDR3), 4, 4,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_2_0, true, 1, 1)))
                     .named("MF ATX Transition Motherboard (LGA 775)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_TRANSITION_AM2 =
-            board("motherboard_atx_transition_am2", new MotherboardSpec(FormFactor.ATX, HardwareEra.TRANSITION,
-                    CpuSocketId.AM2, 1, Set.of(RamGeneration.DDR2), 4, PcieGeneration.PCIE_2_0, 4, 4))
+            board("motherboard_atx_transition_am2", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.TRANSITION,
+                    CpuSocketId.AM2, 1, Set.of(RamGeneration.DDR2), 4, 4,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_2_0, true, 1, 1)))
                     .named("MF ATX Transition Motherboard (AM2)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_TRANSITION_AM3 =
-            board("motherboard_atx_transition_am3", new MotherboardSpec(FormFactor.ATX, HardwareEra.TRANSITION,
-                    CpuSocketId.AM3, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_2_0, 4, 2))
+            board("motherboard_atx_transition_am3", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.TRANSITION,
+                    CpuSocketId.AM3, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_2_0, true, 1, 1)))
                     .named("MF ATX Transition Motherboard (AM3)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_TRANSITION_1156 =
-            board("motherboard_atx_transition_1156", new MotherboardSpec(FormFactor.ATX, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_1156, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_2_0, 4, 4))
+            board("motherboard_atx_transition_1156", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_1156, 1, Set.of(RamGeneration.DDR3), 4, 4,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_2_0, true, 1, 1)))
                     .named("MF ATX Transition Motherboard (LGA 1156)").register();
     // The workstation board of the LGA 1366 Centro c7.
     public static final DeferredItem<Item> MOTHERBOARD_EATX_TRANSITION_1366 =
-            board("motherboard_eatx_transition_1366", new MotherboardSpec(FormFactor.EATX, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_1366, 1, Set.of(RamGeneration.DDR3), 6, PcieGeneration.PCIE_2_0, 7, 6))
+            board("motherboard_eatx_transition_1366", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_1366, 1, Set.of(RamGeneration.DDR3), 6, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_2_0, 2, 2, 3)))
                     .named("MF EATX Transition Motherboard (LGA 1366)").register();
     /*
      * The server boards: two Servos on LGA 771 or LGA 1366, two Opteras on Socket F, four on the Mainframe's. The
      * LGA 771 and Socket F boards are of 2006 and 2007, still on DDR2 and PCIe 1.0.
      */
     public static final DeferredItem<Item> MOTHERBOARD_TRANSITION_771 =
-            board("motherboard_transition_771", new MotherboardSpec(FormFactor.EATX, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_771, 2, Set.of(RamGeneration.DDR2), 8, PcieGeneration.PCIE_1_0, 6, 6))
+            board("motherboard_transition_771", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_771, 2, Set.of(RamGeneration.DDR2), 8, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 2, 2, 2)))
                     .named("MF EATX Transition Motherboard (2x LGA 771)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_T_1366 =
-            board("motherboard_eeb_t_1366", new MotherboardSpec(FormFactor.EEB, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_1366, 2, Set.of(RamGeneration.DDR3), 12, PcieGeneration.PCIE_2_0, 6, 6))
+            board("motherboard_eeb_t_1366", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_1366, 2, Set.of(RamGeneration.DDR3), 12, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_2_0, 2, 4, 0)))
                     .named("MF EEB-T Server Board (2x LGA 1366)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_T_F =
-            board("motherboard_eeb_t_f", new MotherboardSpec(FormFactor.EEB, HardwareEra.TRANSITION,
-                    CpuSocketId.SOCKET_F, 2, Set.of(RamGeneration.DDR2), 16, PcieGeneration.PCIE_1_0, 6, 6))
+            board("motherboard_eeb_t_f", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.TRANSITION,
+                    CpuSocketId.SOCKET_F, 2, Set.of(RamGeneration.DDR2), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 2, 4, 0)))
                     .named("MF EEB-T Server Board (2x Socket F)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_T =
-            board("motherboard_mtx_t", new MotherboardSpec(FormFactor.MTX, HardwareEra.TRANSITION,
-                    CpuSocketId.SOCKET_F, 4, Set.of(RamGeneration.DDR2), 32, PcieGeneration.PCIE_1_0, 8, 6))
+            board("motherboard_mtx_t", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.TRANSITION,
+                    CpuSocketId.SOCKET_F, 4, Set.of(RamGeneration.DDR2), 32, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_1_0, 2, 6, 0)))
                     .named("MF MTX-T Motherboard (4x Socket F)").register();
 
     /*
@@ -986,6 +1007,10 @@ public final class HardwareItems {
     public static final DeferredItem<Item> RAM_DDR3_16384_RDIMM = ram("ram_ddr3_16384_rdimm",
             new RamSpec(HardwareEra.STANDARD, RamGeneration.DDR3, 4096, 18))
             .named("Stratix Layer DDR3-16384 RDIMM").register();
+    /* DDR4 reached the servers in 2015, before the desks: the SPARC M7's boards took it. */
+    public static final DeferredItem<Item> RAM_DDR4_32768_RDIMM = ram("ram_ddr4_32768_rdimm",
+            new RamSpec(HardwareEra.STANDARD, RamGeneration.DDR4, 8192, 16))
+            .named("Stratix Layer DDR4-32768 RDIMM").register();
 
     /*
      * Standard GPU ladder, PCIe 2.0 at the floor and PCIe 3.0 above it. The Vertex GT 730 and the Radiance HD 7750
@@ -1003,7 +1028,7 @@ public final class HardwareItems {
             .named("Velocion Radiance HD 7750").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_550_TI = gpu("gpu_vertex_gtx_550_ti",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_2_0, 192, 1024, 116)
-                    .on(Microarchitectures.FERMI, "GF116", 1800))
+                    .on(Microarchitectures.FERMI, "GF116", 1800).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 550 Ti").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_750_TI = gpu("gpu_vertex_gtx_750_ti",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 640, 2048, 60)
@@ -1011,11 +1036,11 @@ public final class HardwareItems {
             .named("Envya Vertex GTX 750 Ti").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_7850 = gpu("gpu_radiance_hd_7850",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 1024, 2048, 130)
-                    .on(Microarchitectures.GCN, "Pitcairn", 860))
+                    .on(Microarchitectures.GCN, "Pitcairn", 860).linking(GpuLink.CROSSWIRE))
             .named("Velocion Radiance HD 7850").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_660 = gpu("gpu_vertex_gtx_660",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 960, 2048, 140)
-                    .on(Microarchitectures.KEPLER, "GK106", 980))
+                    .on(Microarchitectures.KEPLER, "GK106", 980).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 660").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_1060 = gpu("gpu_vertex_gtx_1060",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 1280, 6144, 120)
@@ -1023,36 +1048,36 @@ public final class HardwareItems {
             .named("Envya Vertex GTX 1060").register();
     public static final DeferredItem<Item> GPU_RADIANCE_RX_480 = gpu("gpu_radiance_rx_480",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2304, 8192, 150)
-                    .on(Microarchitectures.GCN, "Polaris 10", 1120))
+                    .on(Microarchitectures.GCN, "Polaris 10", 1120).linking(GpuLink.CROSSWIRE_XDMA))
             .named("Velocion Radiance RX 480").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_970 = gpu("gpu_vertex_gtx_970",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 1664, 4096, 145)
-                    .on(Microarchitectures.MAXWELL, "GM204", 1050))
+                    .on(Microarchitectures.MAXWELL, "GM204", 1050).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 970").register();
     public static final DeferredItem<Item> GPU_RADIANCE_HD_7970 = ComputingModule.GPU_HD_7970;
     public static final DeferredItem<Item> GPU_VERTEX_GTX_780_TI = gpu("gpu_vertex_gtx_780_ti",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2880, 3072, 250)
-                    .on(Microarchitectures.KEPLER, "GK110", 875))
+                    .on(Microarchitectures.KEPLER, "GK110", 875).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 780 Ti").register();
     public static final DeferredItem<Item> GPU_RADIANCE_R9_290X = gpu("gpu_radiance_r9_290x",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2816, 4096, 290)
-                    .on(Microarchitectures.GCN, "Hawaii", 1000))
+                    .on(Microarchitectures.GCN, "Hawaii", 1000).linking(GpuLink.CROSSWIRE_XDMA))
             .named("Velocion Radiance R9 290X").register();
     public static final DeferredItem<Item> GPU_RADIANCE_R9_FURY_X = gpu("gpu_radiance_r9_fury_x",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 4096, 4096, 275)
-                    .on(Microarchitectures.GCN, "Fiji", 1050))
+                    .on(Microarchitectures.GCN, "Fiji", 1050).linking(GpuLink.CROSSWIRE_XDMA))
             .named("Velocion Radiance R9 Fury X").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_980_TI = gpu("gpu_vertex_gtx_980_ti",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2816, 6144, 250)
-                    .on(Microarchitectures.MAXWELL, "GM200", 1000))
+                    .on(Microarchitectures.MAXWELL, "GM200", 1000).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 980 Ti").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_1080 = gpu("gpu_vertex_gtx_1080",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2560, 8192, 180)
-                    .on(Microarchitectures.PASCAL, "GP104", 1607))
+                    .on(Microarchitectures.PASCAL, "GP104", 1607).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 1080").register();
     public static final DeferredItem<Item> GPU_TESSERA_K40 = gpu("gpu_tessera_k40",
             new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2880, 12288, 235)
-                    .on(Microarchitectures.KEPLER, "GK110B", 875))
+                    .on(Microarchitectures.KEPLER, "GK110B", 875).computeOnly())
             .named("Envya Tessera K40").register();
 
     public static final DeferredItem<Item> PSU_850G =
@@ -1063,38 +1088,47 @@ public final class HardwareItems {
      * chipset had, and the FM2+ board; and the LGA 2011 workstation board.
      */
     public static final DeferredItem<Item> MOTHERBOARD_ATX_STANDARD_1155 =
-            board("motherboard_atx_standard_1155", new MotherboardSpec(FormFactor.ATX, HardwareEra.STANDARD,
-                    CpuSocketId.LGA_1155, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_3_0, 4, 2))
+            board("motherboard_atx_standard_1155", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                    CpuSocketId.LGA_1155, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, true, 2, 0)))
                     .named("MF ATX Standard Motherboard (LGA 1155)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_STANDARD_LGA1150 =
-            board("motherboard_atx_standard_lga1150", new MotherboardSpec(FormFactor.ATX, HardwareEra.STANDARD,
-                    CpuSocketId.LGA_1150, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_3_0, 4, 2))
+            board("motherboard_atx_standard_lga1150", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                    CpuSocketId.LGA_1150, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, true, 2, 0)))
                     .named("MF ATX Standard Motherboard (LGA 1150)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_STANDARD_AM3P =
-            board("motherboard_atx_standard_am3p", new MotherboardSpec(FormFactor.ATX, HardwareEra.STANDARD,
-                    CpuSocketId.AM3_PLUS, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_2_0, 4, 2))
+            board("motherboard_atx_standard_am3p", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                    CpuSocketId.AM3_PLUS, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_2_0, true, 2, 0)))
                     .named("MF ATX Standard Motherboard (AM3+)").register();
+    // The A88X boards kept a PCI slot beside their PCI Express ones.
     public static final DeferredItem<Item> MOTHERBOARD_ATX_STANDARD_FM2P =
-            board("motherboard_atx_standard_fm2p", new MotherboardSpec(FormFactor.ATX, HardwareEra.STANDARD,
-                    CpuSocketId.FM2_PLUS, 1, Set.of(RamGeneration.DDR3), 4, PcieGeneration.PCIE_3_0, 4, 2))
+            board("motherboard_atx_standard_fm2p", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                    CpuSocketId.FM2_PLUS, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                    ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, false, 2, 1)))
                     .named("MF ATX Standard Motherboard (FM2+)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_STANDARD_2011 =
-            board("motherboard_eatx_standard_2011", new MotherboardSpec(FormFactor.EATX, HardwareEra.STANDARD,
-                    CpuSocketId.LGA_2011, 1, Set.of(RamGeneration.DDR3), 8, PcieGeneration.PCIE_3_0, 7, 4))
+            board("motherboard_eatx_standard_2011", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.STANDARD,
+                    CpuSocketId.LGA_2011, 1, Set.of(RamGeneration.DDR3), 8, 4,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 3, 4, 0)))
                     .named("MF EATX Standard Motherboard (LGA 2011)").register();
     // The two-socket workstation board: a second Integra on LGA 2011 and four more DDR3 modules.
     public static final DeferredItem<Item> MOTHERBOARD_EATX_STANDARD_DUAL_2011 =
-            board("motherboard_eatx_standard_dual_2011", new MotherboardSpec(FormFactor.EATX, HardwareEra.STANDARD,
-                    CpuSocketId.LGA_2011, 2, Set.of(RamGeneration.DDR3), 16, PcieGeneration.PCIE_3_0, 7, 6))
+            board("motherboard_eatx_standard_dual_2011", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.STANDARD,
+                    CpuSocketId.LGA_2011, 2, Set.of(RamGeneration.DDR3), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 3, 4, 0)))
                     .named("MF EATX Standard WS Motherboard (2x LGA 2011)").register();
     // The G34 server boards, two Opteras or four, on the PCIe 2.0 of their chipset.
     public static final DeferredItem<Item> MOTHERBOARD_EEB_S_G34 =
-            board("motherboard_eeb_s_g34", new MotherboardSpec(FormFactor.EEB, HardwareEra.STANDARD,
-                    CpuSocketId.G34, 2, Set.of(RamGeneration.DDR3), 16, PcieGeneration.PCIE_2_0, 6, 6))
+            board("motherboard_eeb_s_g34", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.STANDARD,
+                    CpuSocketId.G34, 2, Set.of(RamGeneration.DDR3), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_2_0, 2, 4, 0)))
                     .named("MF EEB-S Server Board (2x G34)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_S_G34 =
-            board("motherboard_mtx_s_g34", new MotherboardSpec(FormFactor.MTX, HardwareEra.STANDARD,
-                    CpuSocketId.G34, 4, Set.of(RamGeneration.DDR3), 32, PcieGeneration.PCIE_2_0, 8, 6))
+            board("motherboard_mtx_s_g34", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.STANDARD,
+                    CpuSocketId.G34, 4, Set.of(RamGeneration.DDR3), 32, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_2_0, 2, 6, 0)))
                     .named("MF MTX-S Motherboard (4x G34)").register();
 
     //  ADVANCED: PCIe 4.0 and 5.0, DDR4 and DDR5, the Way and hybrid Centro processors, the Epic and Servo servers
@@ -1286,6 +1320,18 @@ public final class HardwareItems {
             cpu("cpu_velocion_threadkiller_7995wx", new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.STR5, 96, 2500, 350,
                     false).on(Microarchitectures.WAY_4, "Storm Peak").withSmt())
             .named("Velocion Threadkiller 7995WX").register();
+    public static final DeferredItem<Item> CPU_VELOCION_THREADKILLER_9960X = cpu("cpu_velocion_threadkiller_9960x",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.STR5, 24, 4200, 350, false)
+                    .on(Microarchitectures.WAY_5, "Shimada Peak").withSmt())
+            .named("Velocion Threadkiller 9960X").register();
+    public static final DeferredItem<Item> CPU_VELOCION_THREADKILLER_9980X = cpu("cpu_velocion_threadkiller_9980x",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.STR5, 64, 3200, 350, false)
+                    .on(Microarchitectures.WAY_5, "Shimada Peak").withSmt())
+            .named("Velocion Threadkiller 9980X").register();
+    public static final DeferredItem<Item> CPU_VELOCION_THREADKILLER_9995WX = cpu("cpu_velocion_threadkiller_9995wx",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.STR5, 96, 2500, 350, false)
+                    .on(Microarchitectures.WAY_5, "Shimada Peak").withSmt())
+            .named("Velocion Threadkiller 9995WX").register();
 
     // SP3 and SP5: the Epic, two to a server board and four to the Mainframe's.
     public static final DeferredItem<Item> CPU_VELOCION_EPIC_7251 = cpu("cpu_velocion_epic_7251",
@@ -1316,6 +1362,22 @@ public final class HardwareItems {
             new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.SP5, 96, 2400, 360, false)
                     .on(Microarchitectures.WAY_4, "Genoa").withSmt())
             .named("Velocion Epic 9654").register();
+    public static final DeferredItem<Item> CPU_VELOCION_EPIC_9115 = cpu("cpu_velocion_epic_9115",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.SP5, 16, 2600, 125, false)
+                    .on(Microarchitectures.WAY_5, "Turin").withSmt())
+            .named("Velocion Epic 9115").register();
+    public static final DeferredItem<Item> CPU_VELOCION_EPIC_9375F = cpu("cpu_velocion_epic_9375f",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.SP5, 32, 3800, 320, false)
+                    .on(Microarchitectures.WAY_5, "Turin").withSmt())
+            .named("Velocion Epic 9375F").register();
+    public static final DeferredItem<Item> CPU_VELOCION_EPIC_9755 = cpu("cpu_velocion_epic_9755",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.SP5, 128, 2700, 500, false)
+                    .on(Microarchitectures.WAY_5, "Turin").withSmt())
+            .named("Velocion Epic 9755").register();
+    public static final DeferredItem<Item> CPU_VELOCION_EPIC_9965 = cpu("cpu_velocion_epic_9965",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.SP5, 192, 2250, 500, false)
+                    .on(Microarchitectures.WAY_5, "Turin Dense").withSmt())
+            .named("Velocion Epic 9965").register();
 
     // LGA 3647: the Servo Bronzo, Plata, Oro and Platina of the first scalable servers, and the W-3175X.
     public static final DeferredItem<Item> CPU_INTEGRA_SERVO_BRONZO_3106 = cpu("cpu_integra_servo_bronzo_3106",
@@ -1378,6 +1440,10 @@ public final class HardwareItems {
             new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.LGA_4677, 64, 1900, 350, false)
                     .on(Microarchitectures.EMERALD_RAPIDS, "").withSmt())
             .named("Integra Servo Platina 8592+").register();
+    public static final DeferredItem<Item> CPU_INTEGRA_SERVO_6980P = cpu("cpu_integra_servo_6980p",
+            new CpuSpec(HardwareEra.ADVANCED, CpuSocketId.LGA_7529, 128, 2000, 500, false)
+                    .on(Microarchitectures.GRANITE_RAPIDS, "Granite Rapids-AP").withSmt())
+            .named("Integra Servo 6980P").register();
 
     /*
      * Advanced memory: DDR4 for the AM4, LGA 1151, 1200, 2066, sTR4, SP3, 3647 and 4189 boards, DDR5 for the AM5,
@@ -1395,6 +1461,10 @@ public final class HardwareItems {
     public static final DeferredItem<Item> RAM_DDR4_65536_RDIMM = ram("ram_ddr4_65536_rdimm",
             new RamSpec(HardwareEra.ADVANCED, RamGeneration.DDR4, 16384, 18))
             .named("Stratix Layer DDR4-65536 RDIMM").register();
+    /* Pakard's last Itanic boards stayed on DDR3 to the end, as the real ones did. */
+    public static final DeferredItem<Item> RAM_DDR3_32768_RDIMM = ram("ram_ddr3_32768_rdimm",
+            new RamSpec(HardwareEra.ADVANCED, RamGeneration.DDR3, 8192, 20))
+            .named("Stratix Layer DDR3-32768 RDIMM").register();
     public static final DeferredItem<Item> RAM_DDR5_16384 = ram("ram_ddr5_16384",
             new RamSpec(HardwareEra.ADVANCED, RamGeneration.DDR5, 4096, 12))
             .named("Stratix Layer DDR5-16384").register();
@@ -1423,7 +1493,7 @@ public final class HardwareItems {
             .named("Envya Vertex GTX 1650").register();
     public static final DeferredItem<Item> GPU_RADIANCE_RX_580 = gpu("gpu_radiance_rx_580",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 2304, 8192, 185)
-                    .on(Microarchitectures.GCN, "Polaris 20", 1257))
+                    .on(Microarchitectures.GCN, "Polaris 20", 1257).linking(GpuLink.CROSSWIRE_XDMA))
             .named("Velocion Radiance RX 580").register();
     public static final DeferredItem<Item> GPU_VERTEX_RTX_2060 = gpu("gpu_vertex_rtx_2060",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 1920, 6144, 160)
@@ -1431,11 +1501,11 @@ public final class HardwareItems {
             .named("Envya Vertex RTX 2060").register();
     public static final DeferredItem<Item> GPU_VERTEX_GTX_1080_TI = gpu("gpu_vertex_gtx_1080_ti",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 3584, 11264, 250)
-                    .on(Microarchitectures.PASCAL, "GP102", 1480))
+                    .on(Microarchitectures.PASCAL, "GP102", 1480).linking(GpuLink.SLX))
             .named("Envya Vertex GTX 1080 Ti").register();
     public static final DeferredItem<Item> GPU_RADIANCE_RX_VEGA_64 = gpu("gpu_radiance_rx_vega_64",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 4096, 8192, 295)
-                    .on(Microarchitectures.GCN, "Vega 10", 1247))
+                    .on(Microarchitectures.GCN, "Vega 10", 1247).linking(GpuLink.CROSSWIRE_XDMA))
             .named("Velocion Radiance RX Vega 64").register();
     public static final DeferredItem<Item> GPU_RADIANCE_RX_5700_XT = gpu("gpu_radiance_rx_5700_xt",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0, 2560, 8192, 225)
@@ -1487,16 +1557,37 @@ public final class HardwareItems {
      */
     public static final DeferredItem<Item> GPU_TESSERA_V100 = gpu("gpu_tessera_v100",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 5120, 16384, 250)
-                    .on(Microarchitectures.VOLTA, "GV100", 1380))
+                    .on(Microarchitectures.VOLTA, "GV100", 1380).linking(GpuLink.EVLINK)
+                    .computeOnly())
             .named("Envya Tessera V100").register();
     public static final DeferredItem<Item> GPU_TESSERA_A100 = gpu("gpu_tessera_a100",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0, 6912, 40960, 250)
-                    .on(Microarchitectures.AMPERE, "GA100", 1410))
+                    .on(Microarchitectures.AMPERE, "GA100", 1410).linking(GpuLink.EVLINK)
+                    .computeOnly())
             .named("Envya Tessera A100").register();
     public static final DeferredItem<Item> GPU_TESSERA_H100 = gpu("gpu_tessera_h100",
             new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_5_0, 14592, 81920, 350)
-                    .on(Microarchitectures.HOPPER, "GH100", 1755))
+                    .on(Microarchitectures.HOPPER, "GH100", 1755).linking(GpuLink.EVLINK)
+                    .computeOnly())
             .named("Envya Tessera H100").register();
+    /*
+     * Blackwell's and CDNA 4's data centre cards, sold in 2025: their matrix engines run at the Exa's compute cards'
+     * scale, not at the consumer Blackwell's (computers/docs/design/new-parts.md).
+     */
+    public static final DeferredItem<Item> GPU_TESSERA_B200 = gpu("gpu_tessera_b200",
+            new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_5_0, 20480, 196608, 1000)
+                    .on(Microarchitectures.BLACKWELL, "GB100", 1665).matrixOf(23).linking(GpuLink.EVLINK)
+                    .computeOnly())
+            .named("Envya Tessera B200").register();
+    public static final DeferredItem<Item> GPU_TESSERA_B300 = gpu("gpu_tessera_b300",
+            new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_5_0, 20480, 294912, 1100)
+                    .on(Microarchitectures.BLACKWELL, "GB110", 1665).matrixOf(23).linking(GpuLink.EVLINK)
+                    .computeOnly())
+            .named("Envya Tessera B300").register();
+    public static final DeferredItem<Item> GPU_RADIANCE_MI355X = gpu("gpu_radiance_mi355x",
+            new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_5_0, 16384, 294912, 1400)
+                    .on(Microarchitectures.CDNA_4, "MI355", 2400).matrixOf(23).computeOnly())
+            .named("Velocion Radiance MI355X").register();
 
     // The Advanced power supplies: the desktop PowerGold and PowerPlat, and the hot-swap server modules.
     public static final DeferredItem<Item> PSU_1000G =
@@ -1519,99 +1610,125 @@ public final class HardwareItems {
      * AM4, 5.0 on AM5, LGA 1700 and 1851. The LGA 1700 board takes DDR4 or DDR5, as the boards of its socket did.
      */
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_AM4 =
-            board("motherboard_atx_advanced_am4", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.AM4, 1, Set.of(RamGeneration.DDR4), 4, PcieGeneration.PCIE_4_0, 4, 2))
+            board("motherboard_atx_advanced_am4", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.AM4, 1, Set.of(RamGeneration.DDR4), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_4_0, PcieGeneration.PCIE_3_0, 2)))
                     .named("MF ATX Advanced Motherboard (AM4)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_AM5 =
-            board("motherboard_atx_advanced_am5", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.AM5, 1, Set.of(RamGeneration.DDR5), 4, PcieGeneration.PCIE_5_0, 4, 2))
+            board("motherboard_atx_advanced_am5", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.AM5, 1, Set.of(RamGeneration.DDR5), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_5_0, PcieGeneration.PCIE_4_0, 2)))
                     .named("MF ATX Advanced Motherboard (AM5)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_1151 =
-            board("motherboard_atx_advanced_1151", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 4, PcieGeneration.PCIE_3_0, 4, 2))
+            board("motherboard_atx_advanced_1151", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_3_0, PcieGeneration.PCIE_3_0, 2)))
                     .named("MF ATX Advanced Motherboard (LGA 1151)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_1200 =
-            board("motherboard_atx_advanced_1200", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_1200, 1, Set.of(RamGeneration.DDR4), 4, PcieGeneration.PCIE_3_0, 4, 2))
+            board("motherboard_atx_advanced_1200", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_1200, 1, Set.of(RamGeneration.DDR4), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_3_0, PcieGeneration.PCIE_3_0, 2)))
                     .named("MF ATX Advanced Motherboard (LGA 1200)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_1700 =
-            board("motherboard_atx_advanced_1700", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_1700, 1, Set.of(RamGeneration.DDR4, RamGeneration.DDR5), 4,
-                    PcieGeneration.PCIE_5_0, 4, 2))
+            board("motherboard_atx_advanced_1700", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_1700, 1, Set.of(RamGeneration.DDR4, RamGeneration.DDR5), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_5_0, PcieGeneration.PCIE_4_0, 2)))
                     .named("MF ATX Advanced Motherboard (LGA 1700)").register();
     public static final DeferredItem<Item> MOTHERBOARD_ATX_ADVANCED_1851 =
-            board("motherboard_atx_advanced_1851", new MotherboardSpec(FormFactor.ATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_1851, 1, Set.of(RamGeneration.DDR5), 4, PcieGeneration.PCIE_5_0, 4, 2))
+            board("motherboard_atx_advanced_1851", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_1851, 1, Set.of(RamGeneration.DDR5), 4, 2,
+                    ChipsetSlots.modern(PcieGeneration.PCIE_5_0, PcieGeneration.PCIE_4_0, 2)))
                     .named("MF ATX Advanced Motherboard (LGA 1851)").register();
     // The workstation boards.
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_2066 =
-            board("motherboard_eatx_advanced_2066", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_2066, 1, Set.of(RamGeneration.DDR4), 8, PcieGeneration.PCIE_3_0, 7, 4))
+            board("motherboard_eatx_advanced_2066", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_2066, 1, Set.of(RamGeneration.DDR4), 8, 4,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (LGA 2066)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_STR4 =
-            board("motherboard_eatx_advanced_str4", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.STR4, 1, Set.of(RamGeneration.DDR4), 8, PcieGeneration.PCIE_3_0, 7, 4))
+            board("motherboard_eatx_advanced_str4", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.STR4, 1, Set.of(RamGeneration.DDR4), 8, 4,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (sTR4)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_STR5 =
-            board("motherboard_eatx_advanced_str5", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.STR5, 1, Set.of(RamGeneration.DDR5), 8, PcieGeneration.PCIE_5_0, 7, 4))
+            board("motherboard_eatx_advanced_str5", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.STR5, 1, Set.of(RamGeneration.DDR5), 8, 4,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (sTR5)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_4677 =
-            board("motherboard_eatx_advanced_4677", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_4677, 1, Set.of(RamGeneration.DDR5), 8, PcieGeneration.PCIE_5_0, 7, 4))
+            board("motherboard_eatx_advanced_4677", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_4677, 1, Set.of(RamGeneration.DDR5), 8, 4,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (LGA 4677)").register();
     /*
      * The two-socket workstation boards, a Personal or Cluster Management Computer's second processor and its four
      * more modules: two Integra Servos on LGA 4677, and two Velocion Epics on SP5.
      */
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_DUAL_4677 =
-            board("motherboard_eatx_advanced_dual_4677", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_4677, 2, Set.of(RamGeneration.DDR5), 16, PcieGeneration.PCIE_5_0, 7, 6))
+            board("motherboard_eatx_advanced_dual_4677", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_4677, 2, Set.of(RamGeneration.DDR5), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (2x LGA 4677)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EATX_ADVANCED_DUAL_SP5 =
-            board("motherboard_eatx_advanced_dual_sp5", new MotherboardSpec(FormFactor.EATX, HardwareEra.ADVANCED,
-                    CpuSocketId.SP5, 2, Set.of(RamGeneration.DDR5), 16, PcieGeneration.PCIE_5_0, 7, 6))
+            board("motherboard_eatx_advanced_dual_sp5", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.ADVANCED,
+                    CpuSocketId.SP5, 2, Set.of(RamGeneration.DDR5), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 3, 0)))
                     .named("MF EATX Advanced WS Motherboard (2x SP5)").register();
     // The two-way server boards.
     public static final DeferredItem<Item> MOTHERBOARD_EEB_A_SP3 =
-            board("motherboard_eeb_a_sp3", new MotherboardSpec(FormFactor.EEB, HardwareEra.ADVANCED,
-                    CpuSocketId.SP3, 2, Set.of(RamGeneration.DDR4), 16, PcieGeneration.PCIE_4_0, 6, 6))
+            board("motherboard_eeb_a_sp3", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.SP3, 2, Set.of(RamGeneration.DDR4), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_4_0, 4, 2, 0)))
                     .named("MF EEB-A Server Board (2x SP3)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_A_SP5 =
-            board("motherboard_eeb_a_sp5", new MotherboardSpec(FormFactor.EEB, HardwareEra.ADVANCED,
-                    CpuSocketId.SP5, 2, Set.of(RamGeneration.DDR5), 24, PcieGeneration.PCIE_5_0, 6, 6))
+            board("motherboard_eeb_a_sp5", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.SP5, 2, Set.of(RamGeneration.DDR5), 24, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 2, 0)))
                     .named("MF EEB-A Server Board (2x SP5)").register();
+    /* Granite Rapids' platform, twelve DDR5 channels a socket; it looks as the SP5 board does until it is drawn. */
+    public static final DeferredItem<Item> MOTHERBOARD_EEB_A_7529 =
+            board("motherboard_eeb_a_7529", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_7529, 2, Set.of(RamGeneration.DDR5), 24, 8,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 6, 0, 0)), "motherboard_eeb_a_sp5")
+                    .named("MF EEB-A Server Board (2x LGA 7529)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_A_3647 =
-            board("motherboard_eeb_a_3647", new MotherboardSpec(FormFactor.EEB, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_3647, 2, Set.of(RamGeneration.DDR4), 16, PcieGeneration.PCIE_3_0, 6, 6))
+            board("motherboard_eeb_a_3647", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_3647, 2, Set.of(RamGeneration.DDR4), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 2, 4, 0)))
                     .named("MF EEB-A Server Board (2x LGA 3647)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_A_4189 =
-            board("motherboard_eeb_a_4189", new MotherboardSpec(FormFactor.EEB, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_4189, 2, Set.of(RamGeneration.DDR4), 16, PcieGeneration.PCIE_4_0, 6, 6))
+            board("motherboard_eeb_a_4189", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_4189, 2, Set.of(RamGeneration.DDR4), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_4_0, 4, 2, 0)))
                     .named("MF EEB-A Server Board (2x LGA 4189)").register();
     public static final DeferredItem<Item> MOTHERBOARD_EEB_A_4677 =
-            board("motherboard_eeb_a_4677", new MotherboardSpec(FormFactor.EEB, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_4677, 2, Set.of(RamGeneration.DDR5), 16, PcieGeneration.PCIE_5_0, 6, 6))
+            board("motherboard_eeb_a_4677", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_4677, 2, Set.of(RamGeneration.DDR5), 16, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 2, 0)))
                     .named("MF EEB-A Server Board (2x LGA 4677)").register();
     /*
      * The Mainframe's four-way boards: real four-socket Xeon boards on LGA 3647 and 4189, and four Epics on SP3 and
      * SP5, which no board of the time held; the Mainframe is the machine's own design.
      */
     public static final DeferredItem<Item> MOTHERBOARD_MTX_A_SP3 =
-            board("motherboard_mtx_a_sp3", new MotherboardSpec(FormFactor.MTX, HardwareEra.ADVANCED,
-                    CpuSocketId.SP3, 4, Set.of(RamGeneration.DDR4), 64, PcieGeneration.PCIE_4_0, 8, 6))
+            board("motherboard_mtx_a_sp3", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.ADVANCED,
+                    CpuSocketId.SP3, 4, Set.of(RamGeneration.DDR4), 64, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_4_0, 4, 4, 0)))
                     .named("MF MTX-A Motherboard (4x SP3)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_A_SP5 =
-            board("motherboard_mtx_a_sp5", new MotherboardSpec(FormFactor.MTX, HardwareEra.ADVANCED,
-                    CpuSocketId.SP5, 4, Set.of(RamGeneration.DDR5), 64, PcieGeneration.PCIE_5_0, 8, 6))
+            board("motherboard_mtx_a_sp5", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.ADVANCED,
+                    CpuSocketId.SP5, 4, Set.of(RamGeneration.DDR5), 64, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_5_0, 4, 4, 0)))
                     .named("MF MTX-A Motherboard (4x SP5)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_A_3647 =
-            board("motherboard_mtx_a_3647", new MotherboardSpec(FormFactor.MTX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_3647, 4, Set.of(RamGeneration.DDR4), 48, PcieGeneration.PCIE_3_0, 8, 6))
+            board("motherboard_mtx_a_3647", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_3647, 4, Set.of(RamGeneration.DDR4), 48, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 4, 0)))
                     .named("MF MTX-A Motherboard (4x LGA 3647)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MTX_A_4189 =
-            board("motherboard_mtx_a_4189", new MotherboardSpec(FormFactor.MTX, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_4189, 4, Set.of(RamGeneration.DDR4), 48, PcieGeneration.PCIE_3_0, 8, 6))
+            board("motherboard_mtx_a_4189", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_4189, 4, Set.of(RamGeneration.DDR4), 48, 6,
+                    ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 4, 0)))
                     .named("MF MTX-A Motherboard (4x LGA 4189)").register();
 
     /*
@@ -1619,16 +1736,19 @@ public final class HardwareItems {
      * era, two memory slots, one disk, and a row of x1 slots, one for each riser the rig carries.
      */
     public static final DeferredItem<Item> MOTHERBOARD_MNG_TRANSITION =
-            board("motherboard_mng_transition", new MotherboardSpec(FormFactor.MNG, HardwareEra.TRANSITION,
-                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2), 2, PcieGeneration.PCIE_2_0, 4, 1))
+            board("motherboard_mng_transition", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.TRANSITION,
+                    CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2), 2, 1,
+                    ChipsetSlots.mining(PcieGeneration.PCIE_2_0, 3)))
                     .named("MF Mining Board (Transition)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MNG_STANDARD =
-            board("motherboard_mng_standard", new MotherboardSpec(FormFactor.MNG, HardwareEra.STANDARD,
-                    CpuSocketId.LGA_1150, 1, Set.of(RamGeneration.DDR3), 2, PcieGeneration.PCIE_3_0, 6, 1))
+            board("motherboard_mng_standard", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.STANDARD,
+                    CpuSocketId.LGA_1150, 1, Set.of(RamGeneration.DDR3), 2, 1,
+                    ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 5)))
                     .named("MF Mining Board (Standard)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MNG_ADVANCED =
-            board("motherboard_mng_advanced", new MotherboardSpec(FormFactor.MNG, HardwareEra.ADVANCED,
-                    CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 2, PcieGeneration.PCIE_4_0, 8, 1))
+            board("motherboard_mng_advanced", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.ADVANCED,
+                    CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 2, 1,
+                    ChipsetSlots.mining(PcieGeneration.PCIE_4_0, 7)))
                     .named("MF Mining Board (Advanced)").register();
     /* The risers that carry a graphics card to a mining board's x1 slot, one for each era's board. */
     public static final DeferredItem<MiningRiserItem> MINING_RISER_TRANSITION =
@@ -1639,9 +1759,31 @@ public final class HardwareItems {
             riser("mining_riser_advanced", HardwareEra.ADVANCED).named("Mining Riser (Advanced)").register();
 
     /*
-     * The sound cards: one for each bus the boards of their era have. The ones of an era sound the same and differ
-     * in the slot they take and how they look. The Vintage ones are really lo-fi, eight bits in one channel at 22
-     * kHz, making their notes by FM; the Legacy ones play recordings at CD quality from a bank of instruments. The
+     * The bridges that link graphics cards into one (computers/docs/design/hardware.md), by their real dates: Tridex's
+     * SLI cable, the ribbon two Voodoo GFX share their lines over; Envya's SLX bridges for two, three and four cards
+     * and the high-bandwidth one of its Pascal cards, two-way only; Atrion's CrossWire ribbon for two; and the EVLink
+     * bridge of the Tessera cards.
+     */
+    public static final DeferredItem<GpuBridgeItem> SLI_CABLE = bridge("sli_cable", HardwareEra.VINTAGE,
+            new GpuBridgeSpec(GpuLink.SLI, 2, false)).named("Tridex SLI Cable").register();
+    public static final DeferredItem<GpuBridgeItem> SLX_BRIDGE_2WAY = bridge("slx_bridge_2way", HardwareEra.TRANSITION,
+            new GpuBridgeSpec(GpuLink.SLX, 2, false)).named("SLX Bridge, 2-way").register();
+    public static final DeferredItem<GpuBridgeItem> SLX_BRIDGE_3WAY = bridge("slx_bridge_3way", HardwareEra.TRANSITION,
+            new GpuBridgeSpec(GpuLink.SLX, 3, false)).named("SLX Bridge, 3-way").register();
+    public static final DeferredItem<GpuBridgeItem> CROSSWIRE_BRIDGE = bridge("crosswire_bridge",
+            HardwareEra.TRANSITION, new GpuBridgeSpec(GpuLink.CROSSWIRE, 2, false)).named("CrossWire Bridge")
+            .register();
+    public static final DeferredItem<GpuBridgeItem> SLX_BRIDGE_4WAY = bridge("slx_bridge_4way", HardwareEra.STANDARD,
+            new GpuBridgeSpec(GpuLink.SLX, 4, false)).named("SLX Bridge, 4-way").register();
+    public static final DeferredItem<GpuBridgeItem> SLX_HB_BRIDGE = bridge("slx_hb_bridge", HardwareEra.STANDARD,
+            new GpuBridgeSpec(GpuLink.SLX, 2, true)).named("SLX HB Bridge").register();
+    public static final DeferredItem<GpuBridgeItem> EVLINK_BRIDGE = bridge("evlink_bridge", HardwareEra.ADVANCED,
+            new GpuBridgeSpec(GpuLink.EVLINK, 2, false)).named("EVLink Bridge").register();
+
+    /*
+     * The sound cards. The ones of an era sound the same and differ in the slot they take and how they look. The
+     * Vintage ones are really lo-fi, eight bits in one channel at 22 kHz, making their notes by FM, on ISA and on PCI;
+     * the Legacy ones play recordings at CD quality from a bank of instruments, on PCI as the real ones were. The
      * boards have their sound built in from the Transition on, where the Hi-Fi is the one card, and there is no
      * Standard card.
      */
@@ -1653,11 +1795,11 @@ public final class HardwareItems {
                     SoundCardSpec.Synthesis.FM, 9, 8, false, SoundCardSpec.SampleRate.KHZ_22))
                     .named("Artisan Tone Blaster 128").register();
     public static final DeferredItem<Item> SOUND_CARD_TONE_BLASTER_LIVE =
-            soundCard("sound_card_tone_blaster_live", new SoundCardSpec(HardwareEra.LEGACY, PcieGeneration.AGP_8X, 8,
+            soundCard("sound_card_tone_blaster_live", new SoundCardSpec(HardwareEra.LEGACY, PcieGeneration.PCI, 8,
                     SoundCardSpec.Synthesis.WAVETABLE, 32, 16, true, SoundCardSpec.SampleRate.KHZ_44))
                     .named("Artisan Tone Blaster Live").register();
     public static final DeferredItem<Item> SOUND_CARD_TONE_BLASTER_AUDIGY =
-            soundCard("sound_card_tone_blaster_audigy", new SoundCardSpec(HardwareEra.LEGACY, PcieGeneration.PCIE_1_0,
+            soundCard("sound_card_tone_blaster_audigy", new SoundCardSpec(HardwareEra.LEGACY, PcieGeneration.PCI,
                     8, SoundCardSpec.Synthesis.WAVETABLE, 32, 16, true, SoundCardSpec.SampleRate.KHZ_44))
                     .named("Artisan Tone Blaster Audigy").register();
     public static final DeferredItem<Item> SOUND_CARD_TONE_BLASTER_HI_FI =
@@ -1681,6 +1823,20 @@ public final class HardwareItems {
             new BayDriveSpec(BayDriveSpec.Kind.BLU_RAY, HardwareEra.ADVANCED)).named("Internal Blu-ray Drive")
             .register();
 
+    static {
+        // Until their own models are drawn, the Advanced's late parts look inside a case as their nearest kin do.
+        OwnHardware.drawnAs("cpu_velocion_threadkiller_9960x", "cpu_velocion_threadkiller_7960x");
+        OwnHardware.drawnAs("cpu_velocion_threadkiller_9980x", "cpu_velocion_threadkiller_7980x");
+        OwnHardware.drawnAs("cpu_velocion_threadkiller_9995wx", "cpu_velocion_threadkiller_7995wx");
+        OwnHardware.drawnAs("cpu_velocion_epic_9115", "cpu_velocion_epic_9124");
+        OwnHardware.drawnAs("cpu_velocion_epic_9375f", "cpu_velocion_epic_9374f");
+        OwnHardware.drawnAs("cpu_velocion_epic_9755", "cpu_velocion_epic_9654");
+        OwnHardware.drawnAs("cpu_velocion_epic_9965", "cpu_velocion_epic_9654");
+        OwnHardware.drawnAs("cpu_integra_servo_6980p", "cpu_integra_servo_platina_8592");
+        OwnHardware.drawnAs("ram_ddr4_32768_rdimm", "ram_ddr4_65536_rdimm");
+        OwnHardware.drawnAs("ram_ddr3_32768_rdimm", "ram_ddr3_16384_rdimm");
+    }
+
     private HardwareItems() {
     }
 
@@ -1701,6 +1857,10 @@ public final class HardwareItems {
 
     private static ItemBuilder<MiningRiserItem> riser(final String id, final Era era) {
         return onShelf(id, era, properties -> new MiningRiserItem(properties, era));
+    }
+
+    private static ItemBuilder<GpuBridgeItem> bridge(final String id, final Era era, final GpuBridgeSpec spec) {
+        return onShelf(id, era, properties -> new GpuBridgeItem(properties, spec));
     }
 
     private static ItemBuilder<BayDriveItem> bayDrive(final String id, final BayDriveSpec spec) {

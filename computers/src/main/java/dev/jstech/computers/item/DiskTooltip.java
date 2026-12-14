@@ -21,6 +21,7 @@ import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.math.BigDecimal;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -39,6 +40,8 @@ final class DiskTooltip {
     /* The drive's size, the word size of its era and what an item costs on it. */
     private static final TextKey NAMEPLATE = TextKey.of("jsc.item.disk.nameplate", "%s drive  -  %s-bit: %s");
     private static final TextKey SPEED = TextKey.of("jsc.item.disk.speed", "%s  -  %st latency  -  %sx speed");
+    private static final TextKey THROUGHPUT = TextKey.of("jsc.item.disk.throughput",
+            "%s MB/s  -  %s ms to seek  -  %s items a second");
     private static final TextKey SYSTEM = TextKey.of("jsc.item.disk.system", "System: %s");
     private static final TextKey DESKTOP = TextKey.of("jsc.item.disk.desktop", "Desktop: %s");
     private static final TextKey PROGRAMS_ONE = TextKey.of("jsc.item.disk.programs_one", "%s program installed");
@@ -62,6 +65,8 @@ final class DiskTooltip {
         HardwareTooltip.appendEra(tooltip, spec.era());
         tooltip.add(GameText.component(SPEED.with(spec.tier(), spec.tier().latencyTicks(),
                 spec.tier().speedMultiplier())).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(GameText.component(THROUGHPUT.with(spec.tier().mbPerSecond(), seek(spec.tier().seekMicros()),
+                spec.tier().itemsPerSecond())).withStyle(ChatFormatting.DARK_GRAY));
         appendSystem(stack, tooltip);
         /*
          * Files on the disk's filesystem (e.g. .iql scripts, .craft recipes), separate from the
@@ -69,6 +74,11 @@ final class DiskTooltip {
          */
         FilesystemTooltip.append(DiskFiles.summary(stack), tooltip);
         appendContents(stack, tooltip, spec.capacityItems());
+    }
+
+    /* A seek in milliseconds as a sheet prints it: "10", "0.1", "0.02". */
+    private static String seek(final int micros) {
+        return BigDecimal.valueOf(micros, 3).stripTrailingZeros().toPlainString();
     }
 
     /**

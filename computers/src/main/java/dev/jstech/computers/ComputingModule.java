@@ -86,6 +86,7 @@ import dev.jstech.computers.hardware.QuinceBoards;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.hardware.QuinceMachines;
 import dev.jstech.computers.hardware.AnchorCardSpec;
+import dev.jstech.computers.hardware.ChipsetSlots;
 import dev.jstech.computers.hardware.ClusterInterfaceCardSpec;
 import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
@@ -93,6 +94,7 @@ import dev.jstech.computers.hardware.CraftingCardSpec;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.Microarchitectures;
 import dev.jstech.computers.hardware.MotherboardSpec;
@@ -1239,12 +1241,12 @@ public final class ComputingModule {
      */
 
     public static final ItemEntry<Item> MOTHERBOARD_MTX_S_2011 = PartItems.board("motherboard_mtx_s_2011",
-                    new MotherboardSpec(FormFactor.MTX, HardwareEra.STANDARD, CpuSocketId.LGA_2011, 4,
-                            Set.of(RamGeneration.DDR3), 48, PcieGeneration.PCIE_3_0, 8, 6))
+                    MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.STANDARD, CpuSocketId.LGA_2011, 4,
+                            Set.of(RamGeneration.DDR3), 48, 6, ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 4, 0)))
             .named("MF MTX-S Motherboard (4x LGA 2011)").register();
     public static final ItemEntry<Item> MOTHERBOARD_EEB_S_2011 = PartItems.board("motherboard_eeb_s_2011",
-                    new MotherboardSpec(FormFactor.EEB, HardwareEra.STANDARD, CpuSocketId.LGA_2011, 2,
-                            Set.of(RamGeneration.DDR3), 16, PcieGeneration.PCIE_3_0, 6, 6))
+                    MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.STANDARD, CpuSocketId.LGA_2011, 2,
+                            Set.of(RamGeneration.DDR3), 16, 6, ChipsetSlots.server(PcieGeneration.PCIE_3_0, 4, 2, 0)))
             .named("MF EEB-S Server Board (2x LGA 2011)").register();
     public static final ItemEntry<Item> CPU_SERVO_2620 = PartItems.cpu("cpu_integra_servo_2620",
                     new CpuSpec(HardwareEra.STANDARD, CpuSocketId.LGA_2011, 6, 2000, 95, false)
@@ -1264,7 +1266,7 @@ public final class ComputingModule {
             .named("Stratix Layer DDR3-8192").register();
     public static final ItemEntry<Item> GPU_HD_7970 = PartItems.gpu("gpu_radiance_hd_7970",
                     new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2048, 3072, 250)
-                            .on(Microarchitectures.GCN, "Tahiti", 925))
+                            .on(Microarchitectures.GCN, "Tahiti", 925).linking(GpuLink.CROSSWIRE))
             .named("Velocion Radiance HD 7970").register();
     /*
      * The Crafting Cards, one or two for each era on that era's slot: the ISA card of the Vintage boards, the PCI card
@@ -1423,6 +1425,13 @@ public final class ComputingModule {
 
     /** Every disk of every tier and size, in that order. */
     public static final List<DiskEntry> DISKS_BY_SIZE = registerDisks();
+    /**
+     * The Exa's computational drives, Vaultis NVMe drives with a processor of their own on which a query's filtering
+     * and sums run (computers/docs/design/databases.md), apart from the grid of plain disks.
+     */
+    public static final List<DeferredItem<Item>> COMPUTATIONAL_DRIVES = List.of(
+            computationalDrive(DiskSize.TB_16), computationalDrive(DiskSize.TB_64),
+            computationalDrive(DiskSize.TB_256));
 
     private ComputingModule() {
     }
@@ -1443,6 +1452,12 @@ public final class ComputingModule {
          * event bus below.
          */
         HardwareItems.init();
+        ExaProcessors.init();
+        ExaGraphics.init();
+        ExaModules.init();
+        ExaBoards.init();
+        HouseParts.init();
+        SoDimms.init();
         QuinceItems.init();
         PortableItems.init();
         CoolingItems.init();
@@ -1481,13 +1496,24 @@ public final class ComputingModule {
         return List.copyOf(disks);
     }
 
+    /* A computational drive of {@code size}: an NVMe drive of the Exa, its own processor counted with the databases. */
+    private static DeferredItem<Item> computationalDrive(final DiskSize size) {
+        return PartItems.disk("disk_nvme_cs_" + size.id(), new DiskSpec(StorageTier.NVME, HardwareEra.EXA,
+                size.capacityItems(), StorageTier.NVME.tdpWatts())).named("Vaultis Bolt NVMe CS " + size.displayName())
+                .register();
+    }
+
     /*
      * Each disk belongs to the years it sold in: the hard disks up to 2 TB to the Transition and the helium ones above
-     * 8 TB to the Advanced, the SATA SSD of 8 TB and the NVMe drives from 4 TB to the Advanced as well, and the rest of
-     * the grid to the Standard.
+     * 8 TB to the Advanced, the SATA SSD of 8 TB and the NVMe drives from 4 TB to the Advanced as well, the rest of the
+     * grid to the Standard; the hard disks past 24 TB and the flash past 8 TB to the Exa.
      */
     private static Era diskEra(final StorageTier tier, final DiskSize size) {
         final long items = size.capacityItems();
+        final long lastAdvanced = (tier == StorageTier.HDD ? DiskSize.TB_24 : DiskSize.TB_8).capacityItems();
+        if (items > lastAdvanced) {
+            return HardwareEra.EXA;
+        }
         final long lastStandard = switch (tier) {
             case HDD -> DiskSize.TB_8.capacityItems();
             case SSD -> DiskSize.TB_4.capacityItems();

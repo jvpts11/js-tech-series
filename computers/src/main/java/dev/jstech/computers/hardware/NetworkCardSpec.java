@@ -8,6 +8,7 @@
 package dev.jstech.computers.hardware;
 
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 import java.util.Objects;
 
@@ -33,5 +34,11 @@ public record NetworkCardSpec(Era era, PcieGeneration bus, int tdpWatts) impleme
     @Override
     public ExpansionCardKind kind() {
         return ExpansionCardKind.NETWORK;
+    }
+
+    /** x1 for the gigabit cards of the eras before the Transition, x4 for the 10 Gb fibre cards of those after. */
+    @Override
+    public SlotWidth width() {
+        return era.isAtLeast(HardwareEra.TRANSITION) ? SlotWidth.X4 : SlotWidth.X1;
     }
 }

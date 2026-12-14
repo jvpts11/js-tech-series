@@ -52,8 +52,10 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.NetworkCardSpec;
+import dev.jstech.computers.hardware.NpuCardSpec;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.StorageCardSpec;
@@ -61,6 +63,7 @@ import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.item.BayDriveItem;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.item.PrintedPaperItem;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerCaseItem;
@@ -103,15 +106,16 @@ final class ComputersFamilies {
     /** Registers every family, once, as the mod is built. */
     static void register() {
         family("motherboards", hardwareOf(MotherboardSpec.class));
-        family("processors", hardwareOf(CpuSpec.class));
+        family("processors", hardwareOf(CpuSpec.class, QpuSpec.class));
         family("memory", hardwareOf(RamSpec.class));
-        family("graphics_cards", hardwareOf(GpuSpec.class));
+        family("graphics_cards", hardwareOf(GpuSpec.class), itemsOf(GpuBridgeItem.class));
         family("disks", hardwareOf(DiskSpec.class));
         family("power_supplies", hardwareOf(PsuSpec.class));
         family("cooling", hardwareOf(CoolerSpec.class, CaseFanSpec.class));
         family("sound_cards", hardwareOf(SoundCardSpec.class));
         family("expansion_cards", hardwareOf(WorkshopCardSpec.class, ClusterInterfaceCardSpec.class,
-                NetworkCardSpec.class, AnchorCardSpec.class, PhiCoprocessorSpec.class, WanCardSpec.class));
+                NetworkCardSpec.class, AnchorCardSpec.class, PhiCoprocessorSpec.class, WanCardSpec.class,
+                NpuCardSpec.class));
         family("crafting_cards", hardwareOf(CraftingCardSpec.class));
         family("raid_arrays", hardwareOf(StorageCardSpec.class));
         family("case_front", itemsOf(BayDriveItem.class));

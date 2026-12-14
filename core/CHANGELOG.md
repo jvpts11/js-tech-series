@@ -15,11 +15,17 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   and `BlockEntry.withMod()` names that mod. The data generator, which declares such a block for every game, writes
   it into its tags as an entry they may go without, and its loot table with a condition on that mod
   (`ContentModLootProvider`), so a game without the mod loads every tag and table the block is in.
+- Screens (version 116): `EraStyle` gains `hudPanels` (set by `withHudPanels()`), panels framed as a head-up
+  display's, the glass over their upper half and a tick of the accent at each corner, and a window with a hairline of
+  the accent inside its frame; a style file sets it as `"hud_panels"` in its `finish`, `StyleFinish.hudPanels()`. The
+  six-argument `EraStyle` constructor stays. `EraThemes.EXA` and `EXA_COLOURS` are the Exa's skin.
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
 
 ### Added
+- Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
+  each corner ticked; the machine screens of the Exa wear it, and it is among the styles a player picks.
 - Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no
   port says so under its status, while it waits for what the line brings or cannot give out what it makes:
   "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine

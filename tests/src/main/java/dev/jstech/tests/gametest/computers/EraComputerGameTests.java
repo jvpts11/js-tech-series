@@ -184,16 +184,21 @@ public final class EraComputerGameTests {
                 ComputingModule.PERSONAL_COMPUTER.get(), HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get());
         final ItemStack isa = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER.get());
         final ItemStack pci = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_128.get());
-        final ItemStack agp = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_LIVE.get());
-        final ItemStack pcie = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_AUDIGY.get());
+        final ItemStack live = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_LIVE.get());
+        final ItemStack audigy = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_AUDIGY.get());
+        final ItemStack hiFi = new ItemStack(HardwareItems.SOUND_CARD_TONE_BLASTER_HI_FI.get());
         final int card = PersonalComputerBlockEntity.GPU_SLOTS_START;
+        // The Legacy board's slots: its video slot, an x1 slot, then its PCI slots.
+        final int legacyPci = card + 2;
 
         helper.assertTrue(vintage.isValidForSlot(card, isa), "the ISA card fits the Vintage ISA board");
         helper.assertFalse(vintage.isValidForSlot(card, pci), "the PCI card does not fit an ISA board");
-        helper.assertFalse(vintage.isValidForSlot(card, agp), "a Legacy card does not fit a Vintage board");
-        helper.assertTrue(legacy.isValidForSlot(card, pcie), "the PCIe card fits the Legacy PCIe board");
-        helper.assertFalse(legacy.isValidForSlot(card, agp), "the AGP card does not fit a PCIe board");
-        helper.assertFalse(standard.isValidForSlot(card, pcie),
+        helper.assertFalse(vintage.isValidForSlot(card, live), "a Legacy card does not fit a Vintage board");
+        helper.assertTrue(legacy.isValidForSlot(legacyPci, live), "the Live fits the Legacy board's PCI slot");
+        helper.assertTrue(legacy.isValidForSlot(legacyPci, audigy), "so does the Audigy, PCI as the real one was");
+        helper.assertFalse(legacy.isValidForSlot(card, audigy), "a PCI card does not fit the PCI Express video slot");
+        helper.assertFalse(legacy.isValidForSlot(legacyPci, hiFi), "a Transition card does not fit a Legacy board");
+        helper.assertFalse(standard.isValidForSlot(card, hiFi),
                 "a Standard board has its sound built in and takes no card, though the bus would fit");
         helper.succeed();
     }

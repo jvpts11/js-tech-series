@@ -12,6 +12,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.IsaFit;
 import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.IsaTranslator;
+import dev.jstech.computers.hardware.IsaTranslators;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -272,10 +273,18 @@ public final class MachineListing {
         return isas;
     }
 
-    /** What the machine's system carries to run the programs of another processor; nothing with no system. */
+    /**
+     * What runs the programs of another processor here: the translators the machine's system carries, and the one its
+     * processor carries on its own die, as an Itanic runs the x86's.
+     */
     private static List<IsaTranslator> translatorsOf(final IOsHost computer) {
         final OsDef os = computer.installedOs();
-        return os == null ? List.of() : os.translators();
+        final List<IsaTranslator> out = new ArrayList<>(os == null ? List.of() : os.translators());
+        final ComputerBuild build = computer.currentBuild();
+        if (build != null && !build.cpus().isEmpty()) {
+            IsaTranslators.ofProcessor(build.cpus().getFirst()).ifPresent(out::add);
+        }
+        return out;
     }
 
     /**

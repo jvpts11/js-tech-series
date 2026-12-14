@@ -60,9 +60,9 @@ public final class AssemblyGeometry {
         RIG
     }
 
-    /** What a seat takes. */
+    /** What a seat takes. The bridge's is a dotted outline across the cards it links, not a seat of its own. */
     public enum SeatKind {
-        BOARD, CPU, RAM, CARD, PSU, BAY, DISK, COOLER, FAN, RISER
+        BOARD, CPU, RAM, CARD, PSU, BAY, DISK, COOLER, FAN, RISER, BRIDGE
     }
 
     /**
@@ -168,6 +168,9 @@ public final class AssemblyGeometry {
     public static final int BRACKET_X = 10;
     public static final int BRACKET_W = 18;
     public static final int BRACKET_H = 13;
+    /** Where a tower's bridge runs across its cards, from their seats' left, and half its seat's width. */
+    public static final int BRIDGE_DX = 96;
+    public static final int BRIDGE_HALF = 6;
 
     private static final int TOWER_W = 268;
     private static final int BIG_W = 292;
@@ -544,6 +547,7 @@ public final class AssemblyGeometry {
                 case BAY -> "bay_" + seat.index();
                 case DISK -> "disk_" + seat.index();
                 case RISER -> "riser_" + seat.index();
+                case BRIDGE -> "bridge";
                 case COOLER, FAN -> throw new IllegalStateException("a cooling seat on the board's face");
             };
             l.slot(key, seat.x(), seat.y());
@@ -709,6 +713,9 @@ public final class AssemblyGeometry {
             for (int k = 0; k < TOWER_CARDS; k++) {
                 out.add(new Seat(SeatKind.CARD, k, BOARD_X, cardsTop + (k + 1) * PITCH + 4));
             }
+            // The bridge across the first and the third card, near their far end, as the real ones clip on: its slot
+            // over the second card's row, past the card's picture.
+            out.add(new Seat(SeatKind.BRIDGE, 0, BOARD_X + BRIDGE_DX - BRIDGE_HALF, cardsTop + 2 * PITCH + 4));
             final int lastCard = cardsTop + TOWER_CARDS * PITCH + 4;
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, supplyAtTop ? TOP : lastCard));
             for (int i = 0; i < bays; i++) {
@@ -730,6 +737,8 @@ public final class AssemblyGeometry {
             }
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, CAGE_Y));
             if (kind == Kind.MAINFRAME) {
+                // The bridge over the risers' tops, across the cards it links: its slot over the first riser's top.
+                out.add(new Seat(SeatKind.BRIDGE, 0, CAGE_X[0], CAGE_Y - PITCH + 2));
                 for (int i = 0; i < MAINFRAME_DISKS; i++) {
                     out.add(new Seat(SeatKind.DISK, i, frontX, TOP + i * PITCH));
                 }

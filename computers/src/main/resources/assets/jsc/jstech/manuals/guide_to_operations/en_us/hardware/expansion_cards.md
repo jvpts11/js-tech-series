@@ -8,6 +8,18 @@ covers_family: jsc:expansion_cards
 
 Besides graphics and sound, the expansion slots of a board take cards that give a computer a job it could not do before. Each card goes in a slot of its own bus family ([the bus family](jsc:build_refusals)).
 
+## Slots and their widths
+
+A PCI Express slot has a width, the length of its connector: x1, x4, x8 or x16. A card goes in a slot as wide as it is or wider, never in a narrower one: a graphics card is x16, a RAID array or a WAN card x8, a network card x4 from the Transition, most other cards x1. The assembly screen draws each slot at its width, with its width printed on the board beside it.
+
+A slot is wired with as many lanes as its width or fewer: a long x16 slot wired with four lanes takes a graphics card, which then runs as a card in a slot two widths narrower. A card that cares for its speed keeps half of what is left for each halving of its lanes and each generation its slot is older, never less than an eighth; a card whose speed nothing reads (a sound card, a Workshop card) keeps all of it.
+
+On a board made for two graphics cards, the first two long slots share the first's sixteen lanes: one card alone in the first runs at x16, two cards run at x8 each. A mining board's x1 slots take a graphics card standing on a riser. Hover an empty slot in the assembly screen and its tooltip says how wide it is, how many lanes it has and what it shares.
+
+## Neural processor cards
+
+Doodle's TPX, Amazone's Trainium and Midsoft's Maia are cards of a neural processor, made to multiply the matrices of AI work: their tooltip shows their trillions of operations a second. Each goes in a long x16 slot, lights no monitor and draws its watts. The first of them, the TPX 7, the Trainium 3 and the Maia 200, are the Advanced's; the rest are the Exa's.
+
 ## Workshop cards
 
 The Crafting Table Card, the Furnace Card, the Enchanting Card and the Anvil Card each give a Personal Computer one job in the Workshop program. Only a Personal Computer takes them, and each one draws 15 W.

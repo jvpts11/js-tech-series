@@ -32,7 +32,7 @@ public final class PeripheralLine {
     public static final TextKey JOB = TextKey.of("jscore.cable.line.peripheral",
             "Peripheral line: joins a computer to its own screens, speakers and devices");
     /* How many cables a run of each era's cable reaches. */
-    private static final EraTable<Integer> RANGE = EraTable.ofFive(8, 12, 14, 16, 20);
+    private static final EraTable<Integer> RANGE = EraTable.ofFive(8, 12, 14, 16, 20).from(HardwareEra.EXA, 24);
 
     private PeripheralLine() {
     }

@@ -74,6 +74,9 @@ public final class Microarchitectures {
             new Microarchitecture("sapphire_rapids", "Sapphire Rapids", 3400);
     public static final Microarchitecture EMERALD_RAPIDS =
             new Microarchitecture("emerald_rapids", "Emerald Rapids", 3400);
+    /* Between Emerald Rapids and the Exa's Diamond Rapids, the generation between them. */
+    public static final Microarchitecture GRANITE_RAPIDS =
+            new Microarchitecture("granite_rapids", "Granite Rapids", 3700);
     /*
      * The designs of Quince's machines (computers/docs/design/quince.md): the 68000, which took eight clocks or so to
      * an instruction, a fifth of what a 486 did a clock; the G3's 750 and the G4's 7450, a little ahead of the P6 a
@@ -89,6 +92,69 @@ public final class Microarchitectures {
     public static final Microarchitecture BLIZZARD = new Microarchitecture("blizzard", "Blizzard", 2200);
     public static final Microarchitecture EVEREST = new Microarchitecture("everest", "Everest", 4150);
     public static final Microarchitecture SAWTOOTH = new Microarchitecture("sawtooth", "Sawtooth", 2400);
+    /*
+     * The Exa's designs (computers/docs/design/new-parts.md): each a step over the one before it by what its maker
+     * gains a generation, the gains shrinking as the real ones have; the E designs a step over Skymont.
+     */
+    public static final Microarchitecture NOVA_LAKE = new Microarchitecture("nova_lake", "Nova Lake", 4300);
+    public static final Microarchitecture ARCTIC_WOLF = new Microarchitecture("arctic_wolf", "Arctic Wolf", 3200);
+    public static final Microarchitecture RAZOR_LAKE = new Microarchitecture("razor_lake", "Razor Lake", 4600);
+    public static final Microarchitecture RAZOR_LAKE_E = new Microarchitecture("razor_lake_e", "Razor Lake E", 3400);
+    public static final Microarchitecture HAMMER_LAKE = new Microarchitecture("hammer_lake", "Hammer Lake", 4900);
+    public static final Microarchitecture HAMMER_LAKE_E =
+            new Microarchitecture("hammer_lake_e", "Hammer Lake E", 3600);
+    public static final Microarchitecture JUNIPER_LAKE = new Microarchitecture("juniper_lake", "Juniper Lake", 5200);
+    public static final Microarchitecture JUNIPER_LAKE_E =
+            new Microarchitecture("juniper_lake_e", "Juniper Lake E", 3850);
+    public static final Microarchitecture SPRUCE_LAKE = new Microarchitecture("spruce_lake", "Spruce Lake", 5450);
+    public static final Microarchitecture SPRUCE_LAKE_E =
+            new Microarchitecture("spruce_lake_e", "Spruce Lake E", 4050);
+    public static final Microarchitecture LARCH_LAKE = new Microarchitecture("larch_lake", "Larch Lake", 5700);
+    public static final Microarchitecture LARCH_LAKE_E = new Microarchitecture("larch_lake_e", "Larch Lake E", 4250);
+    public static final Microarchitecture WAY_6 = new Microarchitecture("way_6", "Way 6", 4500);
+    public static final Microarchitecture WAY_7 = new Microarchitecture("way_7", "Way 7", 4850);
+    public static final Microarchitecture WAY_8 = new Microarchitecture("way_8", "Way 8", 5200);
+    public static final Microarchitecture WAY_9 = new Microarchitecture("way_9", "Way 9", 5500);
+    public static final Microarchitecture WAY_10 = new Microarchitecture("way_10", "Way 10", 5800);
+    public static final Microarchitecture WAY_11 = new Microarchitecture("way_11", "Way 11", 6050);
+    public static final Microarchitecture DIAMOND_RAPIDS =
+            new Microarchitecture("diamond_rapids", "Diamond Rapids", 4000);
+    public static final Microarchitecture CORAL_RAPIDS = new Microarchitecture("coral_rapids", "Coral Rapids", 4300);
+    public static final Microarchitecture RUBY_RAPIDS = new Microarchitecture("ruby_rapids", "Ruby Rapids", 4600);
+    public static final Microarchitecture TOPAZ_RAPIDS = new Microarchitecture("topaz_rapids", "Topaz Rapids", 4900);
+    public static final Microarchitecture OPAL_RAPIDS = new Microarchitecture("opal_rapids", "Opal Rapids", 5150);
+    public static final Microarchitecture ONYX_RAPIDS = new Microarchitecture("onyx_rapids", "Onyx Rapids", 5400);
+    public static final Microarchitecture DARKMONT = new Microarchitecture("darkmont", "Darkmont", 3100);
+    public static final Microarchitecture CEDAR_FOREST = new Microarchitecture("cedar_forest", "Cedar Forest", 3350);
+    public static final Microarchitecture MAPLE_FOREST = new Microarchitecture("maple_forest", "Maple Forest", 3750);
+    public static final Microarchitecture ASPEN_FOREST = new Microarchitecture("aspen_forest", "Aspen Forest", 4050);
+    /*
+     * Sun's SPARC designs and Integra's Itanic (computers/docs/design/new-parts.md), on the same scale as the x86 ones:
+     * the SPARC's carry their many threads' gain, and the Itanic's floating point, which the formula does not count,
+     * leaves them a little under the x86 of their years.
+     */
+    public static final Microarchitecture SPARC_V8_DESIGN = new Microarchitecture("sparc_v8", "SPARC V8", 450);
+    public static final Microarchitecture MICROSPARK_II = new Microarchitecture("microspark_ii", "microSPARK-II", 550);
+    public static final Microarchitecture SUPERSPARK = new Microarchitecture("superspark", "SuperSPARK", 600);
+    public static final Microarchitecture SUPERSPARK_II = new Microarchitecture("superspark_ii", "SuperSPARK-II", 750);
+    public static final Microarchitecture ULTRASPARK_I = new Microarchitecture("ultraspark_i", "UltraSPARK I", 950);
+    public static final Microarchitecture ULTRASPARK_II = new Microarchitecture("ultraspark_ii", "UltraSPARK II", 1000);
+    public static final Microarchitecture ULTRASPARK_III =
+            new Microarchitecture("ultraspark_iii", "UltraSPARK III", 1250);
+    public static final Microarchitecture NIAGARA = new Microarchitecture("niagara", "Niagara", 1000);
+    public static final Microarchitecture NIAGARA_2 = new Microarchitecture("niagara_2", "Niagara 2", 2000);
+    public static final Microarchitecture S3 = new Microarchitecture("s3", "S3", 1800);
+    public static final Microarchitecture S3_PLUS = new Microarchitecture("s3_plus", "S3+", 2000);
+    public static final Microarchitecture S4 = new Microarchitecture("s4", "S4", 2400);
+    public static final Microarchitecture S5 = new Microarchitecture("s5", "S5", 2600);
+    public static final Microarchitecture MERCED = new Microarchitecture("merced", "Merced", 900);
+    public static final Microarchitecture MCKINLEY = new Microarchitecture("mckinley", "McKinley", 1300);
+    public static final Microarchitecture MADISON = new Microarchitecture("madison", "Madison", 1800);
+    public static final Microarchitecture MONTECITO = new Microarchitecture("montecito", "Montecito", 2100);
+    public static final Microarchitecture MONTVALE = new Microarchitecture("montvale", "Montvale", 2100);
+    public static final Microarchitecture TUKWILA = new Microarchitecture("tukwila", "Tukwila", 2100);
+    public static final Microarchitecture POULSON = new Microarchitecture("poulson", "Poulson", 2600);
+    public static final Microarchitecture KITTSON = new Microarchitecture("kittson", "Kittson", 2600);
 
     // Graphics cards, oldest first.
 
@@ -160,16 +226,52 @@ public final class Microarchitectures {
     public static final Microarchitecture RDNA_3 = new Microarchitecture("rdna_3", "RDNA 3", 2000);
     public static final Microarchitecture BLACKWELL = new Microarchitecture("blackwell", "Blackwell", 1350);
     public static final Microarchitecture RDNA_4 = new Microarchitecture("rdna_4", "RDNA 4", 2100);
+    /*
+     * The Exa's graphics designs (computers/docs/design/new-parts.md): NVIDIA's keep the 1.35 of Ampere to Blackwell,
+     * their gain showing in cores, clocks and the matrix factor; RDNA gains a tenth a generation; AMD's compute designs
+     * are Hopper's class.
+     */
+    public static final Microarchitecture RUBIN = new Microarchitecture("rubin", "Rubin", 1350);
+    public static final Microarchitecture FEYNMAN = new Microarchitecture("feynman", "Feynman", 1350);
+    public static final Microarchitecture DIRAC = new Microarchitecture("dirac", "Dirac", 1350);
+    public static final Microarchitecture PLANCK = new Microarchitecture("planck", "Planck", 1350);
+    public static final Microarchitecture NOETHER = new Microarchitecture("noether", "Noether", 1350);
+    public static final Microarchitecture BORN = new Microarchitecture("born", "Born", 1350);
+    public static final Microarchitecture RDNA_5 = new Microarchitecture("rdna_5", "RDNA 5", 2200);
+    public static final Microarchitecture RDNA_6 = new Microarchitecture("rdna_6", "RDNA 6", 2300);
+    public static final Microarchitecture RDNA_7 = new Microarchitecture("rdna_7", "RDNA 7", 2400);
+    public static final Microarchitecture RDNA_8 = new Microarchitecture("rdna_8", "RDNA 8", 2500);
+    public static final Microarchitecture RDNA_9 = new Microarchitecture("rdna_9", "RDNA 9", 2600);
+    public static final Microarchitecture RDNA_10 = new Microarchitecture("rdna_10", "RDNA 10", 2700);
+    public static final Microarchitecture CDNA_4 = new Microarchitecture("cdna_4", "CDNA 4", 1350);
+    public static final Microarchitecture CDNA_5 = new Microarchitecture("cdna_5", "CDNA 5", 1350);
+    public static final Microarchitecture CDNA_6 = new Microarchitecture("cdna_6", "CDNA 6", 1350);
+    public static final Microarchitecture CDNA_7 = new Microarchitecture("cdna_7", "CDNA 7", 1350);
+    public static final Microarchitecture CDNA_8 = new Microarchitecture("cdna_8", "CDNA 8", 1350);
+    public static final Microarchitecture CDNA_9 = new Microarchitecture("cdna_9", "CDNA 9", 1350);
+    public static final Microarchitecture CDNA_10 = new Microarchitecture("cdna_10", "CDNA 10", 1350);
+    public static final Microarchitecture CDNA_11 = new Microarchitecture("cdna_11", "CDNA 11", 1350);
+    public static final Microarchitecture CDNA_12 = new Microarchitecture("cdna_12", "CDNA 12", 1350);
+    public static final Microarchitecture CDNA_13 = new Microarchitecture("cdna_13", "CDNA 13", 1350);
 
     private static final List<Microarchitecture> ALL = List.of(UNSPECIFIED,
             I486, P5, K5, K6, P6, K7, NETBURST, K8, CENTRO, K10, NEHALEM, WESTMERE, SANDY_BRIDGE, IVY_BRIDGE, HASWELL,
             BULLDOZER, PILEDRIVER, SKYLAKE, KABY_LAKE, COFFEE_LAKE, COMET_LAKE, WAY_1, WAY_1_PLUS, WAY_2, WAY_3, WAY_4,
             WAY_5, ALDER_LAKE, RAPTOR_LAKE, ARROW_LAKE, GRACEMONT, SKYMONT, SKYLAKE_SP, CASCADE_LAKE, ICE_LAKE_SP,
-            COOPER_LAKE, SAPPHIRE_RAPIDS, EMERALD_RAPIDS, M68000, PPC_750, PPC_7450, FIRESTORM, ICESTORM, AVALANCHE,
-            BLIZZARD, EVEREST, SAWTOOTH,
+            COOPER_LAKE, SAPPHIRE_RAPIDS, EMERALD_RAPIDS, GRANITE_RAPIDS, M68000, PPC_750, PPC_7450, FIRESTORM, ICESTORM,
+            AVALANCHE, BLIZZARD, EVEREST, SAWTOOTH,
+            NOVA_LAKE, ARCTIC_WOLF, RAZOR_LAKE, RAZOR_LAKE_E, HAMMER_LAKE, HAMMER_LAKE_E, JUNIPER_LAKE, JUNIPER_LAKE_E,
+            SPRUCE_LAKE, SPRUCE_LAKE_E, LARCH_LAKE, LARCH_LAKE_E, WAY_6, WAY_7, WAY_8, WAY_9, WAY_10, WAY_11,
+            DIAMOND_RAPIDS, CORAL_RAPIDS, RUBY_RAPIDS, TOPAZ_RAPIDS, OPAL_RAPIDS, ONYX_RAPIDS, DARKMONT, CEDAR_FOREST,
+            MAPLE_FOREST, ASPEN_FOREST,
+            SPARC_V8_DESIGN, MICROSPARK_II, SUPERSPARK, SUPERSPARK_II, ULTRASPARK_I, ULTRASPARK_II, ULTRASPARK_III,
+            NIAGARA, NIAGARA_2, S3, S3_PLUS, S4, S5, MERCED, MCKINLEY, MADISON, MONTECITO, MONTVALE, TUKWILA, POULSON,
+            KITTSON,
             VGA, RENDITION, NV3, RAGE, THREEDFX, FAHRENHEIT, CELSIUS, R100, R200, KELVIN, R300, RANKINE, CURIE, R400,
             R500, TESLA, TERASCALE, FERMI, TERASCALE_2, GCN, KEPLER, MAXWELL, PASCAL, VOLTA, TURING, RDNA, AMPERE,
-            RDNA_2, ADA, HOPPER, RDNA_3, BLACKWELL, RDNA_4);
+            RDNA_2, ADA, HOPPER, RDNA_3, BLACKWELL, RDNA_4,
+            RUBIN, FEYNMAN, DIRAC, PLANCK, NOETHER, BORN, RDNA_5, RDNA_6, RDNA_7, RDNA_8, RDNA_9, RDNA_10, CDNA_4,
+            CDNA_5, CDNA_6, CDNA_7, CDNA_8, CDNA_9, CDNA_10, CDNA_11, CDNA_12, CDNA_13);
 
     private Microarchitectures() {
     }

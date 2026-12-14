@@ -8,7 +8,7 @@ covers_family: jsc:power_supplies
 
 A maioria das peças consome energia, e a fonte de alimentação a fornece. Os processadores, a memória, as placas de vídeo, os discos e as placas de expansão consomem watts cada um. A fonte precisa fornecer pelo menos o total deles.
 
-Há doze fontes, de 200 W a 3.000 W, cada uma com a sua própria eficiência.
+Há dezessete fontes, de 200 W a 33.000 W, cada uma com a sua própria eficiência.
 
 > [!DEFINE] Eficiência
 > A parcela da energia que a fonte puxa da linha e que chega às peças: 300 W de peças numa fonte de 80% puxam 375 W da linha. A verificação da montagem não usa esse valor.
@@ -31,6 +31,11 @@ Table: As fontes de alimentação
 | MF PowerPlat 1600P | Advanced | 1.600 W | 92% |
 | MF ServerPSU 2000P | Advanced | 2.000 W | 94% |
 | MF ServerPSU 3000P (Redundante) | Advanced | 3.000 W | 94% |
+| MF PowerTitan 1600T | Exa | 1.600 W | 94% |
+| MF PowerTitan 2200T | Exa | 2.200 W | 94% |
+| MF ServerPSU 5500T (Redundante) | Exa | 5.500 W | 96% |
+| MF ServerPSU 12000T (Redundante) | Exa | 12.000 W | 96% |
+| MF ServerPSU 33000T (Redundante) | Exa | 33.000 W | 97% |
 
 A montagem soma o consumo dos processadores, da memória, dos discos e das placas de expansão. Se a soma for maior do que a fonte fornece, a montagem falha com PSU insufficient ([Quando a montagem é recusada](jsc:build_refusals)).
 
@@ -40,7 +45,7 @@ Um computador cuja fonte fornece menos do que as peças consomem não liga. Ele 
 
 Um computador ligado puxa sua energia da rede elétrica através da fonte: os watts das peças sobre a eficiência da fonte, como J's Energy na classe de baixa tensão ou como FE, de qualquer cabo que traga energia. O cabo pode chegar a qualquer face do computador, e um nobreak em que o computador está encostado também o alimenta ([](jsc:upses)). Sem energia ele não liga. Quando a energia para de chegar, ele se apaga na hora, e o log de eventos da rede registra isso. Um servidor pode desligar o consumo.
 
-Uma fonte se desgasta enquanto está ligada, e por fim falha. Quanto mais perto do seu limite trabalha, mais depressa se desgasta: até metade do limite ela vive oito vezes mais do que em carga total, até quatro quintos três vezes. Em carga total uma PowerBasic dura 60 dias de jogo, uma PowerGold 100, uma PowerPlat 150 e uma ServerPSU 250, e um rack quente demais corta isso pela metade. O desgaste aparece numa barra embaixo da fonte, como a durabilidade de um item. A partir de 80% de desgaste a fonte fica degradada, e você é avisado a cada boot; a 100% ela falha, e o computador se apaga até você pôr uma nova. A 3000P tem duas unidades: uma pode falhar, e a outra aguenta a carga.
+Uma fonte se desgasta enquanto está ligada, e por fim falha. Quanto mais perto do seu limite trabalha, mais depressa se desgasta: até metade do limite ela vive oito vezes mais do que em carga total, até quatro quintos três vezes. Em carga total uma PowerBasic dura 60 dias de jogo, uma PowerGold 100, uma PowerPlat 150, uma ServerPSU 250, a PowerTitan da Exa 150 e a ServerPSU da Exa 300, e um rack quente demais corta isso pela metade. O desgaste aparece numa barra embaixo da fonte, como a durabilidade de um item. A partir de 80% de desgaste a fonte fica degradada, e você é avisado a cada boot; a 100% ela falha, e o computador se apaga até você pôr uma nova. A 3000P e as ServerPSU da Exa têm duas unidades: uma pode falhar, e a outra aguenta a carga.
 
 Um computador que perde a energia em vez de ser desligado desliga de repente. Uma linha que ainda traz alguma coisa, mas menos do que o computador consome, é energia instável: o sistema cai primeiro na sua página vermelha, e uma fonte que falha mostra a dela. O que as Operations do Mainframe carregavam se perde, e o log diz o quê. Na próxima vez que o sistema ligar, ele verifica os discos que estavam em uso: dois segundos com um journal, até um minuto sem, e nada no MC-DOS. Desligue os seus computadores pelo botão e você não perde nada.
 

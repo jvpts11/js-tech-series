@@ -32,6 +32,7 @@ import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PcieGeneration;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
@@ -53,6 +54,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -73,7 +75,7 @@ public final class JsComputersApi {
      * <p>How settled it is, and how long something lives once it is marked as going, are the series'
      * answers rather than this mod's: see the Core's.
      */
-    public static final int VERSION = 23;
+    public static final int VERSION = 24;
 
     /* The languages the computers of a world can be programmed in. */
     private static final LanguageRegistry LANGUAGES = new LanguageRegistry();
@@ -271,6 +273,12 @@ public final class JsComputersApi {
     /** Makes {@code item} a case fan of that sheet. */
     public static void registerCaseFan(final ItemLike item, final CaseFanSpec spec) {
         HardwareRegistry.caseFan(item, spec);
+    }
+
+    /** Makes {@code item} a quantum processor module of that sheet. */
+    @ApiStatus.Experimental
+    public static void registerQuantumModule(final ItemLike item, final QpuSpec spec) {
+        HardwareRegistry.quantumModule(item, spec);
     }
 
     /** Adds a generation of memory, which modules are made in and boards take. */

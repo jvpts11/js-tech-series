@@ -44,6 +44,7 @@ One tag per era, holding everything of that era (the tab of the same name):
 | `#jsc:era/transition` | Everything in the tab J's Computers - Transition. |
 | `#jsc:era/standard` | Everything in the tab J's Computers - Standard. |
 | `#jsc:era/advanced` | Everything in the tab J's Computers - Advanced. |
+| `#jsc:era/exa` | Everything in the tab J's Computers - Exa. |
 
 One tag per kind of thing, holding it in every era:
 

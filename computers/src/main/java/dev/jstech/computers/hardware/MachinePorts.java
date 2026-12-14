@@ -23,6 +23,7 @@ public final class MachinePorts {
 
     /** An audio output drives a pair of speakers, the left and the right. */
     public static final int SPEAKERS_PER_AUDIO_OUTPUT = 2;
+    private static final int EXA_DEVICE_PORTS = 12;
 
     private MachinePorts() {
     }
@@ -46,9 +47,9 @@ public final class MachinePorts {
         return ports;
     }
 
-    /** The device ports on a board of {@code era}. */
+    /** The device ports on a board of {@code era}: two more each era, twelve on the Exa's. */
     public static int devicePorts(final Era era) {
-        return byEra(era, 2, 4, 6, 8, 10);
+        return era.isAtLeast(HardwareEra.EXA) ? EXA_DEVICE_PORTS : byEra(era, 2, 4, 6, 8, 10);
     }
 
     /** The video outputs on one graphics card of {@code era}. */
@@ -57,14 +58,15 @@ public final class MachinePorts {
     }
 
     /**
-     * Every video output of the machine: each graphics card's, by the card's own era; on a server board one of its
-     * own, the plain screen output of the management controller that server boards carry for their console; and the
-     * board's own output when its processor carries graphics on its die, which drives a screen without a card.
+     * Every video output of the machine: each graphics card's, by the card's own era, a compute card having none; on
+     * a server board one of its own, the plain screen output of the management controller that server boards carry
+     * for their console; and the board's own output when its processor carries graphics on its die, which drives a
+     * screen without a card.
      */
     public static int videoOutputs(final ComputerBuild build) {
         int outputs = build.motherboard().hasOwnVideo() ? 1 : 0;
         for (final GpuSpec gpu : build.gpus()) {
-            outputs += videoOutputs(gpu.era());
+            outputs += gpu.outputs() ? videoOutputs(gpu.era()) : 0;
         }
         for (final CpuSpec cpu : build.cpus()) {
             if (cpu.hasIntegratedGraphics()) {

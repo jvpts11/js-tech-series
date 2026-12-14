@@ -77,6 +77,25 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse ROXA = new SoftwareHouse("Roxa", "Roxa Inc.");
     /** Teracoin's house, whose mark is a block being cut true: the wallet, the miner, the pool and the ASICs. */
     public static final SoftwareHouse BLOCKWRIGHT = new SoftwareHouse("Blockwright", "Blockwright Inc.");
+    /** Solarix's house, and its SPARC machines', until Prophet buys it in 2010. */
+    public static final SoftwareHouse SUN_MESOSYSTEMS = new SoftwareHouse("Sun Mesosystems", "");
+    /** PK-UX's house, the UNIX of its Itanic machines. */
+    public static final SoftwareHouse PAKARD = new SoftwareHouse("Pakard", "");
+    /** Droidix's house, and the Chromo browser's, TensorStream's and TensorServe's. */
+    public static final SoftwareHouse DOODLE = new SoftwareHouse("Doodle", "");
+    /** PyLantern's house. */
+    public static final SoftwareHouse METTA = new SoftwareHouse("Metta", "");
+    /** A university lab, the house of the AI frameworks of the Vintage to the Standard: NeuroSim to Espresso. */
+    public static final SoftwareHouse STUTTGARD_LAB = new SoftwareHouse("Stuttgard Lab", "");
+    /** OpenCompute's house, the compute toolkit for every maker's cards. */
+    public static final SoftwareHouse CHRONOS_GROUP = new SoftwareHouse("Chronos Group", "the Chronos Group");
+    /** NetBSD's house. */
+    public static final SoftwareHouse FLAGSTAFF_FOUNDATION =
+            new SoftwareHouse("Flagstaff Foundation", "the Flagstaff Foundation");
+    /** The house of the Brent models. */
+    public static final SoftwareHouse NEUROTIC = new SoftwareHouse("Neurotic", "");
+    /** The house of the GFT models. */
+    public static final SoftwareHouse CLOSEDAI = new SoftwareHouse("ClosedAI", "");
 
     /** Not a house: the program is credited to the system or desktop that ships it. */
     public static final SoftwareHouse BUNDLED = new SoftwareHouse("", "");

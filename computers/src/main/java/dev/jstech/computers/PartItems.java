@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.registry.ComputingContent;
 import dev.jstech.computers.registry.ComputingContent.Shelf;
@@ -77,6 +78,11 @@ final class PartItems {
     static ItemBuilder<Item> board(final String id, final MotherboardSpec spec, final String like) {
         OwnHardware.drawnAs(id, like);
         return board(id, spec).look(IItemLook.parent("item/" + like));
+    }
+
+    static ItemBuilder<Item> qpu(final String id, final QpuSpec spec) {
+        OwnHardware.add(id, (event, item) -> event.quantumModule(item, spec));
+        return onShelf(id, spec.era(), Item::new);
     }
 
     static ItemBuilder<Item> disk(final String id, final DiskSpec spec) {

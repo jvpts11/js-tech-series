@@ -10,7 +10,10 @@ package dev.jstech.computers.menu;
 import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
+import dev.jstech.computers.hardware.GpuLink;
+import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
@@ -96,6 +99,12 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
             final GuiLayout.SlotPosition at = layout.slotAt("disk_" + i);
             hardwareSlots.add(new BoardSlot(hardware, DISK_SLOTS_START + i, at.x(), at.y(), i, be::boardDiskSlots,
                     board));
+        }
+        // The bridge across linked graphics cards, over the risers' tops while two cards that link are in or it is.
+        final int bridge = be.bridgeSlot();
+        if (bridge >= 0 && layout.hasSlot("bridge")) {
+            hardwareSlots.add(faced(hardware, bridge, layout.slotAt("bridge"), () -> board.getAsBoolean()
+                    && (!hardware.getStackInSlot(bridge).isEmpty() || linkingCards(hardware) >= 2)));
         }
         // A cooler over each socket the board seats, on the cooling face.
         final GuiLayout cooling = geometry.coolingLayout();
@@ -217,5 +226,17 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
     private static Slot faced(final IItemHandler handler, final int index, final GuiLayout.SlotPosition at,
                               final BooleanSupplier shown) {
         return new FacedSlot(handler, index, at.x(), at.y(), shown);
+    }
+
+    /* How many of the cage's cards link with another of their maker's. */
+    private static int linkingCards(final IItemHandler hardware) {
+        int cards = 0;
+        for (int i = 0; i < GPU_SLOTS; i++) {
+            final GpuSpec gpu = HardwareRegistry.gpu(hardware.getStackInSlot(GPU_SLOTS_START + i));
+            if (gpu != null && gpu.link() != GpuLink.NONE) {
+                cards++;
+            }
+        }
+        return cards;
     }
 }

@@ -178,8 +178,15 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
                 menu.isRunning() ? JsTechTheme.accent() : JsTechTheme.text(), tooltip);
     }
 
-    /** The network readout: linked, lit, or a dash. */
+    /**
+     * The network readout: linked, lit, or a dash. With two graphics cards or more the GRAPHICS row stands in its
+     * place, their lanes or their link.
+     */
     protected Readout network(final List<Component> tooltip) {
+        final Readout graphics = graphicsReadout();
+        if (graphics != null) {
+            return graphics;
+        }
         return new Readout(GameText.resolve(AssemblyTexts.NETWORK),
                 menu.isOnNetwork() ? GameText.resolve(AssemblyTexts.LINKED) : "--",
                 menu.isOnNetwork() ? JsTechTheme.accent() : JsTechTheme.dim(), tooltip);

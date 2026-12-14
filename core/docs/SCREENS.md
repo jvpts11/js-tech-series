@@ -145,9 +145,9 @@ only for the values that changed. `menu.bound("energy")` reads one by name, whic
 *Added 2026-10-15.*
 
 Everything a screen declared in a file draws comes from a **style**: the sprites its pieces are cut from, its
-colours by role, the font, the spacing, the finish (scanlines, bevels, glass) and the sound of a press. The player
-picks it under **This player** in the Core's settings: one for every screen and, if they want, another for a given
-mod's, changed at once with a preview. The server imposes nothing.
+colours by role, the font, the spacing, the finish (scanlines, bevels, glass, a head-up display's ticked panels) and
+the sound of a press. The player picks it under **This player** in the Core's settings: one for every screen and, if
+they want, another for a given mod's, changed at once with a preview. The server imposes nothing.
 
 The styles that come with the Core are **Game** (the default: drawn from the game's own widgets, so a resource pack
 that repaints them repaints the Core's too), **J's Tech**, **high contrast**, three for **colour blindness**, and the
@@ -316,7 +316,8 @@ void layout_isClean() {
 
 A screen of a block (a machine's window) paints through a **theme** of its era. `EraThemes.of(era)` gives it:
 colours (panel, slots, lines, accent, text) from a palette a resource pack can change, and a style (scanlines on a
-Vintage screen, glass bands on a Transition one, a thin accent line under an Advanced one's headers). Bind it while
+Vintage screen, glass bands on a Transition one, a thin accent line under an Advanced one's headers, an Exa one's
+panels framed as a head-up display's, with a tick of the accent at each corner). Bind it while
 the screen paints, and draw through `JsTechTheme`:
 
 ```java

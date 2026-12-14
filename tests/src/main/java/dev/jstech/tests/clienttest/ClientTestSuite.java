@@ -13,6 +13,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.clienttest.computers.AdvancementTabsClientTests;
 import dev.jstech.tests.clienttest.computers.AnchorCardClientTests;
 import dev.jstech.tests.clienttest.computers.AssemblyScreensClientTests;
+import dev.jstech.tests.clienttest.computers.LinkedGraphicsClientTests;
 import dev.jstech.tests.clienttest.computers.RackCoolingClientTests;
 import dev.jstech.tests.clienttest.computers.CduClientTests;
 import dev.jstech.tests.clienttest.computers.AutomationManagerClientTests;
@@ -376,6 +377,7 @@ public final class ClientTestSuite {
             CabinetItemClientTests.class,
             ChainMachineIconsClientTests.class,
             AssemblyScreensClientTests.class,
+            LinkedGraphicsClientTests.class,
             RackCoolingClientTests.class,
             CduClientTests.class,
             CdeClientTests.class,

@@ -120,8 +120,9 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
         hardware.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(EraParts.psuFor(kit.era())));
         hardware.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START,
                 new ItemStack(EraParts.cardFor(board, GpuSpec.class)));
-        hardware.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
-                new ItemStack(EraParts.cardFor(board, CraftingCardSpec.class)));
+        final Item craftingCard = EraParts.cardFor(board, CraftingCardSpec.class);
+        hardware.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + EraParts.seatFor(board, craftingCard, 1),
+                new ItemStack(craftingCard));
         hardware.setStackInSlot(CraftingComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(EraParts.diskFor(kit.era())));
         if (!computer.installOs(kit.desktopOs())) {
@@ -261,8 +262,9 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
                 new ItemStack(EraParts.cardFor(board, GpuSpec.class)));
         // Before the Transition a board had no sound of its own: the era's player put a sound card in beside it.
         if (!EraParts.board(board).hasOnBoardAudio()) {
-            hardware.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + 1,
-                    new ItemStack(EraParts.cardFor(board, SoundCardSpec.class)));
+            final Item sound = EraParts.cardFor(board, SoundCardSpec.class);
+            hardware.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + EraParts.seatFor(board, sound, 1),
+                    new ItemStack(sound));
         }
         hardware.setStackInSlot(PersonalComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(EraParts.diskFor(kit.era())));

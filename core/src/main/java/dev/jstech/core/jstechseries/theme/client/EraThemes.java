@@ -13,9 +13,11 @@ import dev.jstech.core.client.gui.theme.EraStyle;
 import dev.jstech.core.client.gui.theme.EraTheme;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -100,6 +102,22 @@ public final class EraThemes {
                     0xFFE5F0FB, 0xFF0067C0, 0xFFEEF4FB,
                     0, 0, 0, 0, 0));
 
+    /**
+     * The Exa's dark glass: a navy screen, panels and buttons with a faint sheen over their upper half, the Exa's cyan
+     * as the accent with a line of it under each header, violet as the second colour, mint, amber and a rose red for
+     * the states, and a faint halo round what is filled with the accent.
+     */
+    @ApiStatus.Experimental
+    public static final Palette<EraPalette> EXA_COLOURS = Palettes.declare(JsCore.MODID, "era/exa",
+            new EraPalette(
+                    0xFF03060C, 0xFF070C16, 0xFF0A1220, 0xFF0C1626, 0xFF1E3A52, 0xFF060B14,
+                    0xFF050A12, 0xFF1E4A66,
+                    0xFF3FD6F0, 0xFF9A7CFF,
+                    0xFF5CF2A8, 0xFFFFB547, 0xFFFF5C7A,
+                    0xFFE6F6FF, 0xFF7F98B0,
+                    0xFF0F2236, 0xFF3FD6F0, 0xFF12304A,
+                    0, 0, 0, 0x2A3FD6F0, 0x163FD6F0));
+
     /** The original flat-dark skin. */
     public static final EraTheme STANDARD = new EraTheme(STANDARD_COLOURS, EraStyle.flat(SMALL));
 
@@ -116,17 +134,21 @@ public final class EraThemes {
     /** Light and flat, with a thin accent line under each header. */
     public static final EraTheme ADVANCED = new EraTheme(ADVANCED_COLOURS, EraStyle.flat(SMALL).withAccentRule());
 
-    /* Each era's skin; the Exa, the Singularity and an add-on's eras wear that of the series' era before them. */
+    /** Navy glass framed as a head-up display: its panels' corners ticked, the accent with a halo. */
+    @ApiStatus.Experimental
+    public static final EraTheme EXA = new EraTheme(EXA_COLOURS,
+            EraStyle.flat(SMALL).withGlassBands().withAccentRule().withGlowAccent().withHudPanels());
+
+    /* Each era's skin; the Singularity and an add-on's eras wear that of the series' era before them. */
     private static final EraTable<EraTheme> BY_ERA = EraTable.ofFive(VINTAGE, LEGACY, TRANSITION, STANDARD,
-            ADVANCED);
+            ADVANCED).from(HardwareEra.EXA, EXA);
 
     private EraThemes() {
     }
 
     /**
-     * The skin for a given hardware era. The Exa and Singularity eras have no content yet, so they wear the skin of
-     * the Advanced era, the nearest before them, until they do; an era an add-on brings wears that of the era before
-     * it.
+     * The skin for a given hardware era. The Singularity has no content yet, so it wears the skin of the Exa, the
+     * nearest era before it, until it does; an era an add-on brings wears that of the era before it.
      */
     public static EraTheme of(final Era era) {
         return BY_ERA.get(era);

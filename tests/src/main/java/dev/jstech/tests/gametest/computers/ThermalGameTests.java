@@ -54,8 +54,8 @@ public final class ThermalGameTests {
     private static final BlockPos PC = new BlockPos(2, 2, 2);
     private static final BlockPos RACK = new BlockPos(2, 2, 1);
     private static final double KELVIN = 273.15;
-    /* The graphics cards a hot machine carries, with the supply that feeds them all. */
-    private static final int HOT_CARDS = 4;
+    /* The slots a hot machine's graphics cards go in: its board's two x16 slots, an x1 between them. */
+    private static final int[] HOT_SEATS = {0, 2};
 
     private ThermalGameTests() {
     }
@@ -177,7 +177,7 @@ public final class ThermalGameTests {
                     hw.setStackInSlot(pc.hardwareLayout().coolerStart(),
                             stack(CoolingItems.STANDARD_STOCK_COOLER.get()));
                     hw.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, stack(HardwareItems.PSU_1600P.get()));
-                    hw.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + 1,
+                    hw.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + HOT_SEATS[1],
                             stack(ComputingModule.GPU_HD_7970.get()));
                 })
                 .thenExecuteAfter(1, pc::settleHeat)
@@ -223,7 +223,7 @@ public final class ThermalGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> overheat(pc))
                 .thenExecuteAfter(1, () -> {
-                    helper.assertTrue(pc.isRunning(), "four graphics cards on a supply that carries them run");
+                    helper.assertTrue(pc.isRunning(), "two graphics cards on a supply that carries them run");
                     pc.settleHeat();
                 })
                 .thenExecuteAfter(1, () -> {
@@ -351,15 +351,16 @@ public final class ThermalGameTests {
     }
 
     /*
-     * Leaves the computer far hotter than its case alone takes away: no cooler, no fans, and four graphics cards on a
-     * supply that carries them. The supply goes in first: a card more on the old one would ask more than it gives.
+     * Leaves the computer far hotter than its case alone takes away: no cooler, no fans, and a graphics card in each
+     * of its board's two x16 slots, the first and the third, on a supply that carries them. The supply goes in first:
+     * a card more on the old one would ask more than it gives.
      */
     private static void overheat(final PersonalComputerBlockEntity pc) {
         uncool(pc);
         final ItemStackHandler hw = pc.getHardware();
         hw.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, stack(HardwareItems.PSU_1600P.get()));
-        for (int card = 0; card < HOT_CARDS; card++) {
-            hw.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + card,
+        for (final int seat : HOT_SEATS) {
+            hw.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + seat,
                     stack(ComputingModule.GPU_HD_7970.get()));
         }
     }

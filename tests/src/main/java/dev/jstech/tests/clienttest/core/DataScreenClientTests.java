@@ -80,6 +80,18 @@ public final class DataScreenClientTests {
     }
 
     @ClientTest(timeoutTicks = 400)
+    public static void testMachine_wearsTheExaGlassWithItsPanelsTicked(final ClientTestContext ctx) {
+        ctx.afterTest(() -> choose(""));
+        open(ctx).then(2, () -> {
+            choose("jscore:era/exa");
+            ctx.screen(DataContainerScreen.class).rebuild();
+        }).thenScreenshot(2, "exa").thenAssert(0, () -> {
+            final Style style = ctx.screen(DataContainerScreen.class).view().style();
+            return style.id().toString().equals("jscore:era/exa") && style.finish().hudPanels();
+        }, "the screen wears the Exa style, its panels framed as a head-up display's");
+    }
+
+    @ClientTest(timeoutTicks = 400)
     public static void boundValues_arriveWholeByName(final ClientTestContext ctx) {
         open(ctx).thenWaitUntil(() -> menu(ctx).big() == TestScreens.BIG, 100,
                         "a number past a short's reach to arrive whole")

@@ -8,6 +8,7 @@
 package dev.jstech.computers.registry;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.ExaProcessors;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.integration.IntegrationBlocks;
@@ -47,7 +48,7 @@ public final class ComputingContent {
 
     /*
      * The tabs, declared in the order they stand. Each era's icon is the thing that era is remembered by: the floppy,
-     * the CD, the GeForce 8800 GT, a Haswell board and the RTX 5090.
+     * the CD, the GeForce 8800 GT, a Haswell board, the RTX 5090, and the Exa's processor with a neural processor in it.
      */
     private static final ContentTab SHARED_TAB =
             CONTENT.tab("computing", "J's Computers", () -> ComputingModule.MAINFRAME);
@@ -144,7 +145,7 @@ public final class ComputingContent {
     }
 
     private static Map<Era, ContentTab> eraTabs() {
-        // Only the five eras with parts have a tab; an add-on's era shows its parts in the add-on's own tab.
+        // Only the six eras with parts have a tab; an add-on's era shows its parts in the add-on's own tab.
         final Map<Era, ContentTab> tabs = new LinkedHashMap<>();
         tabs.put(HardwareEra.VINTAGE, CONTENT.tab("computing_vintage", "J's Computers - Vintage",
                 () -> ComputingModule.FLOPPY_DISK));
@@ -156,6 +157,8 @@ public final class ComputingContent {
                 () -> HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150));
         tabs.put(HardwareEra.ADVANCED, CONTENT.tab("computing_advanced", "J's Computers - Advanced",
                 () -> HardwareItems.GPU_VERTEX_RTX_5090));
+        tabs.put(HardwareEra.EXA, CONTENT.tab("computing_exa", "J's Computers - Exa",
+                () -> ExaProcessors.CPU_INTEGRA_CENTRO_ULTRA_C9_4970K));
         tabs.forEach((era, tab) -> tab.tagging(eraTag(era)));
         return tabs;
     }

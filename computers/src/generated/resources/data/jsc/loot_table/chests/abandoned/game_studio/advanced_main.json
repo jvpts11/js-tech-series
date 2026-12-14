@@ -66,7 +66,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "jsc:gpu_vertex_rtx_5090",
+          "name": "jsc:gpu_tessera_bn200",
           "weight": 2
         }
       ],

@@ -16,10 +16,11 @@ import org.jetbrains.annotations.Nullable;
  * How much more memory the same program holds on a machine of a later era: software grows with the machines it is
  * written for, and what was a light tool on a machine of one age is a heavy one on the next.
  *
- * <p>A program declares what it holds on a machine of the Legacy era. On every other era that is multiplied by how much
- * more memory a typical machine of that era has than a Legacy one: a sixteenth on the Vintage, eight times on the
- * Transition, thirty-two on the Standard and a hundred and twenty-eight on the Advanced, each era four times the last
- * past that. So a typical machine of any era holds its system and about the same number of programs.
+ * <p>A program declares what it holds on a machine of the Legacy era. On every other era that doubles: a sixteenth on
+ * the Vintage, then twice on the Transition, four times on the Standard, eight on the Advanced, sixteen on the Exa and
+ * thirty-two on the Singularity (computers/docs/design/eras.md). Programs grow more slowly than the machines, whose
+ * memory grows thirty-two times from the Legacy to the Standard alone, so a later machine holds more of them: a tool a
+ * system ships holds 64 MB on Frames 10.
  */
 public final class EraMemory {
 
@@ -30,11 +31,11 @@ public final class EraMemory {
     private static final int SIXTEENTHS_PER_ONE = 16;
     private static final EraTable<Integer> SIXTEENTHS = EraTable.of(1)
             .from(HardwareEra.LEGACY, 16)
-            .from(HardwareEra.TRANSITION, 128)
-            .from(HardwareEra.STANDARD, 512)
-            .from(HardwareEra.ADVANCED, 2_048)
-            .from(HardwareEra.EXA, 8_192)
-            .from(HardwareEra.SINGULARITY, 32_768);
+            .from(HardwareEra.TRANSITION, 32)
+            .from(HardwareEra.STANDARD, 64)
+            .from(HardwareEra.ADVANCED, 128)
+            .from(HardwareEra.EXA, 256)
+            .from(HardwareEra.SINGULARITY, 512);
 
     private EraMemory() {
     }
@@ -51,7 +52,7 @@ public final class EraMemory {
         return (int) Math.max(1L, Math.min(Integer.MAX_VALUE, mb));
     }
 
-    /** How many times a Legacy machine's memory a typical machine of {@code era} has, in sixteenths. */
+    /** How many times what it holds on a Legacy machine a program holds on a machine of {@code era}, in sixteenths. */
     public static int sixteenths(final Era era) {
         return SIXTEENTHS.get(era);
     }

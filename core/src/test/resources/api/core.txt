@@ -2450,12 +2450,14 @@ stable 113
 10 dev.jstech.core.client.gui.style.Styles  static void onReload(Runnable)
 10 dev.jstech.core.client.gui.style.Styles  static void setModDefault(String, ResourceLocation)
 10 dev.jstech.core.client.gui.theme.EraPalette  type record(int outer, int screen, int rail, int panel, int line, int track, int slotBg, int slotEdge, int accent, int accent2, int green, int amber, int red, int text, int dim, int tabOn, int tabLabelOn, int hover, int bevelLight, int bevelDark, int scanline, int glow, int sheen)
-10 dev.jstech.core.client.gui.theme.EraStyle  type record(boolean scanlines, boolean doubleBevel, boolean glowAccent, boolean glassBands, boolean accentRule, float fontScaleSmall)
+116 dev.jstech.core.client.gui.theme.EraStyle  type record(boolean scanlines, boolean doubleBevel, boolean glowAccent, boolean glassBands, boolean accentRule, float fontScaleSmall, boolean hudPanels)
 10 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withAccentRule()
 10 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withDoubleBevel()
 10 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withGlassBands()
 10 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withGlowAccent()
+116 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withHudPanels()
 10 dev.jstech.core.client.gui.theme.EraStyle  EraStyle withScanlines()
+116 dev.jstech.core.client.gui.theme.EraStyle  new(boolean, boolean, boolean, boolean, boolean, float)
 10 dev.jstech.core.client.gui.theme.EraStyle  static EraStyle flat(float)
 10 dev.jstech.core.client.gui.theme.EraTheme  type final class
 10 dev.jstech.core.client.gui.theme.EraTheme  EraPalette palette()
@@ -5258,6 +5260,7 @@ stable 113
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey SCREENS_OF
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_DEUTERANOPIA
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_ERA_ADVANCED
+116 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_ERA_EXA
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_ERA_LEGACY
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_ERA_STANDARD
 10 dev.jstech.core.gui.screen.InterfaceTexts  static final TextKey STYLE_ERA_TRANSITION
@@ -5310,10 +5313,10 @@ stable 113
 10 dev.jstech.core.gui.style.StyleFiles  static String camel(String)
 10 dev.jstech.core.gui.style.StyleFiles  static StyleSprite defaultPiece(StylePiece)
 10 dev.jstech.core.gui.style.StyleFiles  static final ResourceLocation GAME
-10 dev.jstech.core.gui.style.StyleFinish  type record(boolean scanlines, boolean doubleBevel, boolean glowAccent, boolean glassBands, boolean accentRule)
+116 dev.jstech.core.gui.style.StyleFinish  type record(boolean scanlines, boolean doubleBevel, boolean glowAccent, boolean glassBands, boolean accentRule, boolean hudPanels)
 10 dev.jstech.core.gui.style.StyleFinish  StyleFinish with(Partial)
 10 dev.jstech.core.gui.style.StyleFinish  static final StyleFinish FLAT
-10 dev.jstech.core.gui.style.StyleFinish.Partial  type record(Optional<Boolean> scanlines, Optional<Boolean> doubleBevel, Optional<Boolean> glowAccent, Optional<Boolean> glassBands, Optional<Boolean> accentRule)
+116 dev.jstech.core.gui.style.StyleFinish.Partial  type record(Optional<Boolean> scanlines, Optional<Boolean> doubleBevel, Optional<Boolean> glowAccent, Optional<Boolean> glassBands, Optional<Boolean> accentRule, Optional<Boolean> hudPanels)
 10 dev.jstech.core.gui.style.StyleFinish.Partial  static final Codec<Partial> CODEC
 10 dev.jstech.core.gui.style.StyleFinish.Partial  static final Partial NONE
 10 dev.jstech.core.gui.style.StyleMetrics  type record(int gap, int padding, int rowHeight, int controlHeight, float smallScale, int titleGap)
@@ -7382,11 +7385,13 @@ stable 113
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static EraTheme of(Era)
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static EraTheme ofNullable(Era)
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme ADVANCED
+116 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme EXA
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme LEGACY
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme STANDARD
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme TRANSITION
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final EraTheme VINTAGE
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final Palette<EraPalette> ADVANCED_COLOURS
+116 dev.jstech.core.jstechseries.theme.client.EraThemes  static final Palette<EraPalette> EXA_COLOURS
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final Palette<EraPalette> LEGACY_COLOURS
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final Palette<EraPalette> STANDARD_COLOURS
 12 dev.jstech.core.jstechseries.theme.client.EraThemes  static final Palette<EraPalette> TRANSITION_COLOURS

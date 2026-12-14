@@ -103,7 +103,9 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      */
     public static final int COOLER_SLOTS_START = 20;
     public static final int FAN_SLOTS_START = 22;
-    public static final int HARDWARE_SLOTS = 28;
+    /* The bridge across linked graphics cards, after all of those for the same reason. */
+    public static final int BRIDGE_SLOT = 28;
+    public static final int HARDWARE_SLOTS = 29;
 
     public static final int STORAGE_SLOTS = 18;
     /**

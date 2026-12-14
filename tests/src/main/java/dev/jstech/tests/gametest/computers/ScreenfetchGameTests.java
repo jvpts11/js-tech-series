@@ -146,7 +146,8 @@ public final class ScreenfetchGameTests {
                             TermBuffer.MONITOR_COLUMNS).stream().map(CliLine::text).toList());
                     helper.assertTrue(all.contains(machine.ramTotalMb() + " MB"),
                             "its memory in megabytes, " + machine.ramTotalMb() + "; got\n" + all);
-                    helper.assertTrue(all.contains("root@"), "the BSD's shell is root; got\n" + all);
+                    helper.assertTrue(all.contains("player@"),
+                            "the BSD's shell is the signed-in player's; got\n" + all);
                     final var info = new ServerCliComputer(machine, helper.getLevel()).systemInfo();
                     helper.assertTrue(info.diskUsedMb() <= info.diskTotalMb() && info.diskTotalMb() > 0L,
                             "the disk used is part of the disk; got " + info.diskUsedMb() + " of "

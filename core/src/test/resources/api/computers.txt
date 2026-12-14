@@ -38,6 +38,7 @@ stable 23
 8 dev.jstech.computers.api.ComputersRegisterEvent  void powerSupply(ItemLike, PsuSpec, Era)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void processor(ItemLike, CpuSpec)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void program(ProgramSpec)
+24 dev.jstech.computers.api.ComputersRegisterEvent  void quantumModule(ItemLike, QpuSpec)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void server(ItemLike, RackChassis)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void slotGeneration(PcieGeneration)
 15 dev.jstech.computers.api.ComputersRegisterEvent  void translator(IsaTranslator)
@@ -76,6 +77,7 @@ stable 23
 8 dev.jstech.computers.api.JsComputersApi  static void registerPowerSupply(ItemLike, PsuSpec, Era)
 8 dev.jstech.computers.api.JsComputersApi  static void registerProcessor(ItemLike, CpuSpec)
 1 dev.jstech.computers.api.JsComputersApi  static void registerProgram(ProgramSpec)
+24 dev.jstech.computers.api.JsComputersApi  static void registerQuantumModule(ItemLike, QpuSpec)
 8 dev.jstech.computers.api.JsComputersApi  static void registerServer(ItemLike, RackChassis)
 8 dev.jstech.computers.api.JsComputersApi  static void registerSlotGeneration(PcieGeneration)
 1 dev.jstech.computers.api.JsComputersApi  static void registerSpace(OperatingSpaceDef)
@@ -283,13 +285,15 @@ stable 23
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  TOWER
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  WATER
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  int radiatorFans()
-15 dev.jstech.computers.hardware.CpuDesign  type record(Microarchitecture arch, String codename, boolean smt, int efficiencyCores, int efficiencyMhz, Microarchitecture efficiencyArch, IntegratedGraphics graphics, long memoryItems, int heatSinkWatts)
+24 dev.jstech.computers.hardware.CpuDesign  type record(Microarchitecture arch, String codename, boolean smt, int efficiencyCores, int efficiencyMhz, Microarchitecture efficiencyArch, IntegratedGraphics graphics, long memoryItems, int heatSinkWatts, int npuTops)
 8 dev.jstech.computers.hardware.CpuDesign  CpuDesign withEfficiencyCores(int, int, Microarchitecture)
 8 dev.jstech.computers.hardware.CpuDesign  CpuDesign withGraphics(IntegratedGraphics)
 15 dev.jstech.computers.hardware.CpuDesign  CpuDesign withHeatSink(int)
 15 dev.jstech.computers.hardware.CpuDesign  CpuDesign withMemory(long)
+24 dev.jstech.computers.hardware.CpuDesign  CpuDesign withNpu(int)
 8 dev.jstech.computers.hardware.CpuDesign  CpuDesign withSmt()
 8 dev.jstech.computers.hardware.CpuDesign  String label()
+24 dev.jstech.computers.hardware.CpuDesign  new(Microarchitecture, String, boolean, int, int, Microarchitecture, IntegratedGraphics, long, int)
 8 dev.jstech.computers.hardware.CpuDesign  static CpuDesign of(Microarchitecture, String)
 8 dev.jstech.computers.hardware.CpuDesign  static final CpuDesign UNSPECIFIED
 8 dev.jstech.computers.hardware.CpuSocketId  type record(String id)
@@ -299,24 +303,45 @@ stable 23
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM3_PLUS
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM4
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM5
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM6
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM7
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId AM8
 14 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId DIP_64
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId FIREPLANE
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId FM2_PLUS
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId G34
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_10200
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_10500
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_11000
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1150
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1151
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1155
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1156
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1200
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1248
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1366
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1700
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1831
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1851
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1933
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_1954
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2011
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2066
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2178
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2400
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2650
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_2900
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_3647
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_4189
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_4677
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_7529
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_771
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_775
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId LGA_9324
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId MBUS
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId MPGA_959
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId PAC418
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId PAC611
 14 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId POWERQ_G3
 14 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId POWERQ_G4
 14 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId QUINCE_Q
@@ -336,16 +361,26 @@ stable 23
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SOCKET_Q
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP3
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP5
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP7
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP8
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP9
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SPARC_M
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SPARC_T
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId STR4
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId STR5
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId STR6
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId STR7
+24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId UPA
 8 dev.jstech.computers.hardware.CpuSpec  type record(Era era, IsaSpec isa, CpuSocketId socket, int cores, int freqMhz, int tdpWatts, boolean alien, CpuDesign design)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec on(Microarchitecture, String)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec withEfficiencyCores(int, int, Microarchitecture)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec withGraphics(IntegratedGraphics)
 15 dev.jstech.computers.hardware.CpuSpec  CpuSpec withHeatSink(int)
 15 dev.jstech.computers.hardware.CpuSpec  CpuSpec withMemory(long)
+24 dev.jstech.computers.hardware.CpuSpec  CpuSpec withNpu(int)
 8 dev.jstech.computers.hardware.CpuSpec  CpuSpec withSmt()
 8 dev.jstech.computers.hardware.CpuSpec  boolean hasIntegratedGraphics()
+24 dev.jstech.computers.hardware.CpuSpec  int npuTops()
 8 dev.jstech.computers.hardware.CpuSpec  long orchestrationCapacity()
 8 dev.jstech.computers.hardware.CpuSpec  new(Era, CpuSocketId, int, int, int, boolean)
 8 dev.jstech.computers.hardware.CpuSpec  new(Era, IsaSpec, CpuSocketId, int, int, int, boolean)
@@ -357,6 +392,7 @@ stable 23
 8 dev.jstech.computers.hardware.ExpansionBus  ISA
 8 dev.jstech.computers.hardware.ExpansionBus  PCI
 8 dev.jstech.computers.hardware.ExpansionBus  PCIE
+24 dev.jstech.computers.hardware.ExpansionBus  SBUS
 8 dev.jstech.computers.hardware.ExpansionBus  String label()
 8 dev.jstech.computers.hardware.ExpansionCardKind  type record(String id, List<HostScope> machines, TextKey refusal)
 8 dev.jstech.computers.hardware.ExpansionCardKind  ExpansionCardKind onlyIn(TextKey, HostScope...)
@@ -370,6 +406,7 @@ stable 23
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind CRAFTING
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind GPU
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind NETWORK
+24 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind NPU
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind PHI
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind RAID_CONTROLLER
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind READ_CACHE
@@ -377,6 +414,13 @@ stable 23
 13 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WAN_INTERFACE
 17 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WIFI
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WORKSHOP
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  type record(int count, PcieGeneration bus, SlotWidth width, SlotWidth wired, int pair, boolean riser)
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  ExpansionSlotGroup sharing(int)
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  ExpansionSlotGroup wiredAs(SlotWidth)
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  ExpansionSlotGroup withRisers()
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  boolean takes(IExpansionCardSpec)
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  static ExpansionSlotGroup legacy(int, PcieGeneration)
+24 dev.jstech.computers.hardware.ExpansionSlotGroup  static ExpansionSlotGroup of(int, PcieGeneration, SlotWidth)
 23 dev.jstech.computers.hardware.FormFactor  type record(String id, String label, boolean drivesAScreen, boolean carriesWifi)
 14 dev.jstech.computers.hardware.FormFactor  new(String, String)
 23 dev.jstech.computers.hardware.FormFactor  new(String, String, boolean)
@@ -392,19 +436,40 @@ stable 23
 8 dev.jstech.computers.hardware.FormFactor  static final FormFactor MTX
 8 dev.jstech.computers.hardware.FormFactor  static final FormFactor SIM
 8 dev.jstech.computers.hardware.FormFactor  static final FormFactor SOCKET_Q
-8 dev.jstech.computers.hardware.GpuSpec  type record(Era era, PcieGeneration bus, int cores, int vramMb, int tdpWatts, int clockMhz, Microarchitecture arch, String chip) implements IExpansionCardSpec
+24 dev.jstech.computers.hardware.GpuLink  type enum
+24 dev.jstech.computers.hardware.GpuLink  CROSSWIRE
+24 dev.jstech.computers.hardware.GpuLink  CROSSWIRE_XDMA
+24 dev.jstech.computers.hardware.GpuLink  EVLINK
+24 dev.jstech.computers.hardware.GpuLink  NONE
+24 dev.jstech.computers.hardware.GpuLink  SLI
+24 dev.jstech.computers.hardware.GpuLink  SLX
+24 dev.jstech.computers.hardware.GpuLink  String label()
+24 dev.jstech.computers.hardware.GpuLink  boolean bridged()
+24 dev.jstech.computers.hardware.GpuLink  boolean pooled()
+24 dev.jstech.computers.hardware.GpuLink  boolean sameChip()
+24 dev.jstech.computers.hardware.GpuLink  int most()
+24 dev.jstech.computers.hardware.GpuLink  static double gain(int)
+24 dev.jstech.computers.hardware.GpuSpec  type record(Era era, PcieGeneration bus, int cores, int vramMb, int tdpWatts, int clockMhz, Microarchitecture arch, String chip, GpuLink link, int matrix, boolean outputs) implements IExpansionCardSpec
 8 dev.jstech.computers.hardware.GpuSpec  ExpansionCardKind kind()
+24 dev.jstech.computers.hardware.GpuSpec  GpuSpec computeOnly()
+24 dev.jstech.computers.hardware.GpuSpec  GpuSpec linking(GpuLink)
+24 dev.jstech.computers.hardware.GpuSpec  GpuSpec matrixOf(int)
 8 dev.jstech.computers.hardware.GpuSpec  GpuSpec on(Microarchitecture, String, int)
 8 dev.jstech.computers.hardware.GpuSpec  String designLabel()
+24 dev.jstech.computers.hardware.GpuSpec  int matrixFactor()
 8 dev.jstech.computers.hardware.GpuSpec  long power()
 8 dev.jstech.computers.hardware.GpuSpec  long threads()
 8 dev.jstech.computers.hardware.GpuSpec  new(Era, PcieGeneration, int, int, int)
+24 dev.jstech.computers.hardware.GpuSpec  new(Era, PcieGeneration, int, int, int, int, Microarchitecture, String)
+24 dev.jstech.computers.hardware.GpuSpec  static final int CHIPS_OWN
 8 dev.jstech.computers.hardware.IExpansionCardSpec  type interface
 8 dev.jstech.computers.hardware.IExpansionCardSpec  abstract ExpansionCardKind kind()
 8 dev.jstech.computers.hardware.IExpansionCardSpec  abstract PcieGeneration bus()
 8 dev.jstech.computers.hardware.IExpansionCardSpec  abstract int tdpWatts()
+24 dev.jstech.computers.hardware.IExpansionCardSpec  default SlotWidth width()
 8 dev.jstech.computers.hardware.IExpansionCardSpec  default String controlPlug()
 8 dev.jstech.computers.hardware.IExpansionCardSpec  default boolean fits(PcieGeneration)
+24 dev.jstech.computers.hardware.IExpansionCardSpec  default boolean hasSpeed()
 8 dev.jstech.computers.hardware.IExpansionCardSpec  default int controlPorts()
 8 dev.jstech.computers.hardware.IntegratedGraphics  type record(String model, int units, int mhz)
 8 dev.jstech.computers.hardware.IntegratedGraphics  boolean present()
@@ -417,13 +482,16 @@ stable 23
 8 dev.jstech.computers.hardware.Microarchitecture  type record(String id, String name, int efficiencyMilli, int coresPerUnit)
 8 dev.jstech.computers.hardware.Microarchitecture  int unitsOf(int)
 8 dev.jstech.computers.hardware.Microarchitecture  new(String, String, int)
-8 dev.jstech.computers.hardware.MotherboardSpec  type record(FormFactor formFactor, Era era, CpuSocketId socket, int cpuSlots, Set<RamGeneration> acceptedRam, int ramSlots, PcieGeneration pcieGeneration, int pcieSlots, int diskSlots, PcieGeneration olderBus)
+24 dev.jstech.computers.hardware.MotherboardSpec  type record(FormFactor formFactor, Era era, CpuSocketId socket, int cpuSlots, Set<RamGeneration> acceptedRam, int ramSlots, PcieGeneration pcieGeneration, int pcieSlots, int diskSlots, PcieGeneration olderBus, List<ExpansionSlotGroup> slotGroups)
+24 dev.jstech.computers.hardware.MotherboardSpec  ExpansionSlotGroup slotAt(int)
 8 dev.jstech.computers.hardware.MotherboardSpec  PcieGeneration slotFor(PcieGeneration)
 23 dev.jstech.computers.hardware.MotherboardSpec  boolean hasBuiltInWifi()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean hasOnBoardAudio()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean hasOwnVideo()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean takes(IExpansionCardSpec)
 8 dev.jstech.computers.hardware.MotherboardSpec  new(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, PcieGeneration, int, int)
+24 dev.jstech.computers.hardware.MotherboardSpec  new(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, PcieGeneration, int, int, PcieGeneration)
+24 dev.jstech.computers.hardware.MotherboardSpec  static MotherboardSpec grouped(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, int, ExpansionSlotGroup...)
 8 dev.jstech.computers.hardware.PcieGeneration  type record(String id, int generation, Text label, Text slotName, ExpansionBus family)
 8 dev.jstech.computers.hardware.PcieGeneration  ExpansionBus busFamily()
 8 dev.jstech.computers.hardware.PcieGeneration  boolean compatibleWith(PcieGeneration)
@@ -442,6 +510,9 @@ stable 23
 8 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration PCIE_4_0
 8 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration PCIE_5_0
 8 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration PCIE_6_0
+24 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration PCIE_7_0
+24 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration PCIE_8_0
+24 dev.jstech.computers.hardware.PcieGeneration  static final PcieGeneration SBUS
 8 dev.jstech.computers.hardware.PlainCardSpec  type record(ExpansionCardKind kind, Era era, PcieGeneration bus, int tdpWatts) implements IExpansionCardSpec
 10 dev.jstech.computers.hardware.PsuSpec  type record(int wattage, int efficiencyPercent, boolean autoScaling, int lifeDays, int units)
 10 dev.jstech.computers.hardware.PsuSpec  boolean redundant()
@@ -449,6 +520,10 @@ stable 23
 10 dev.jstech.computers.hardware.PsuSpec  new(int, int, boolean)
 10 dev.jstech.computers.hardware.PsuSpec  new(int, int, int)
 10 dev.jstech.computers.hardware.PsuSpec  static final int DEFAULT_LIFE_DAYS
+24 dev.jstech.computers.hardware.QpuSpec  type record(Era era, int logicalQubits, long gateBudget, int watts)
+24 dev.jstech.computers.hardware.RamForm  type enum
+24 dev.jstech.computers.hardware.RamForm  DIMM
+24 dev.jstech.computers.hardware.RamForm  SO_DIMM
 8 dev.jstech.computers.hardware.RamGeneration  type record(String id, Text label, int latencyTicks)
 8 dev.jstech.computers.hardware.RamGeneration  static List<RamGeneration> all()
 8 dev.jstech.computers.hardware.RamGeneration  static RamGeneration byId(String)
@@ -463,17 +538,33 @@ stable 23
 8 dev.jstech.computers.hardware.RamGeneration  static final RamGeneration HBM
 8 dev.jstech.computers.hardware.RamGeneration  static final RamGeneration SDRAM
 8 dev.jstech.computers.hardware.RamGeneration  static final RamGeneration SIMM
-8 dev.jstech.computers.hardware.RamSpec  type record(Era era, RamGeneration generation, long bufferItems, int tdpWatts)
+24 dev.jstech.computers.hardware.RamSpec  type record(Era era, RamGeneration generation, long bufferItems, int tdpWatts, RamForm form)
 8 dev.jstech.computers.hardware.RamSpec  int latencyTicks()
+24 dev.jstech.computers.hardware.RamSpec  new(Era, RamGeneration, long, int)
+24 dev.jstech.computers.hardware.SlotWidth  type enum
+24 dev.jstech.computers.hardware.SlotWidth  SlotWidth halved()
+24 dev.jstech.computers.hardware.SlotWidth  String label()
+24 dev.jstech.computers.hardware.SlotWidth  String word()
+24 dev.jstech.computers.hardware.SlotWidth  X1
+24 dev.jstech.computers.hardware.SlotWidth  X16
+24 dev.jstech.computers.hardware.SlotWidth  X4
+24 dev.jstech.computers.hardware.SlotWidth  X8
+24 dev.jstech.computers.hardware.SlotWidth  boolean holds(SlotWidth)
+24 dev.jstech.computers.hardware.SlotWidth  int lanes()
+24 dev.jstech.computers.hardware.SlotWidth  int stepsShortOf(SlotWidth)
 8 dev.jstech.computers.hardware.StorageTier  type enum
 8 dev.jstech.computers.hardware.StorageTier  HDD
 8 dev.jstech.computers.hardware.StorageTier  NVME
 8 dev.jstech.computers.hardware.StorageTier  SSD
 8 dev.jstech.computers.hardware.StorageTier  StorageTier faster(StorageTier)
 8 dev.jstech.computers.hardware.StorageTier  String productName()
+24 dev.jstech.computers.hardware.StorageTier  int itemsPerSecond()
 8 dev.jstech.computers.hardware.StorageTier  int latencyTicks()
+24 dev.jstech.computers.hardware.StorageTier  int mbPerSecond()
+24 dev.jstech.computers.hardware.StorageTier  int seekMicros()
 8 dev.jstech.computers.hardware.StorageTier  int speedMultiplier()
 8 dev.jstech.computers.hardware.StorageTier  int tdpWatts()
+24 dev.jstech.computers.hardware.StorageTier  static final int MB_PER_ITEM
 11 dev.jstech.computers.os.DesktopEnvironmentDef  type record(ResourceLocation id, String displayName, PanelStyle panelStyle, List<ResourceLocation> bundledPrograms, Map<ResourceLocation, TextKey> nativeNames, SoftwareHouse house, Set<ResourceLocation> menuOnly)
 1 dev.jstech.computers.os.DesktopEnvironmentDef  SoftwareHouse houseOf(ProgramSpec)
 2 dev.jstech.computers.os.DesktopEnvironmentDef  TextKey launcherLabel(ProgramSpec)

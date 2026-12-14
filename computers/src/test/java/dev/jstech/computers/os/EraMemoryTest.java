@@ -15,12 +15,19 @@ import org.junit.jupiter.api.Test;
 class EraMemoryTest {
 
     @Test
-    void scaled_growsByTheRatioOfEachErasTypicalMemory() {
+    void scaled_isASixteenthOnTheVintageAndDoublesEveryEraFromTheLegacy() {
         assertEquals(3, EraMemory.scaled(48, HardwareEra.VINTAGE));
         assertEquals(48, EraMemory.scaled(48, HardwareEra.LEGACY));
-        assertEquals(384, EraMemory.scaled(48, HardwareEra.TRANSITION));
-        assertEquals(1_536, EraMemory.scaled(48, HardwareEra.STANDARD));
-        assertEquals(6_144, EraMemory.scaled(48, HardwareEra.ADVANCED));
+        assertEquals(96, EraMemory.scaled(48, HardwareEra.TRANSITION));
+        assertEquals(192, EraMemory.scaled(48, HardwareEra.STANDARD));
+        assertEquals(384, EraMemory.scaled(48, HardwareEra.ADVANCED));
+        assertEquals(768, EraMemory.scaled(48, HardwareEra.EXA));
+        assertEquals(1_536, EraMemory.scaled(48, HardwareEra.SINGULARITY));
+    }
+
+    @Test
+    void scaled_holdsASystemToolAt64MegabytesOnAStandardMachine() {
+        assertEquals(64, EraMemory.scaled(16, HardwareEra.STANDARD));
     }
 
     @Test

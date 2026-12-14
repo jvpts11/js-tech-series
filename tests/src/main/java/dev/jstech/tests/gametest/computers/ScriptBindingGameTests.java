@@ -87,7 +87,7 @@ public final class ScriptBindingGameTests {
         helper.assertFalse(JsComputersScripts.programInstaller("isms").isEmpty(),
                 "the ISMS, the page's example, is a program a player installs");
         helper.assertTrue(JsComputersScripts.eras().equals(List.of("vintage", "legacy", "transition", "standard",
-                "advanced")), "the eras with things in the game, oldest first; got " + JsComputersScripts.eras());
+                "advanced", "exa")), "the eras with things in the game, oldest first; got " + JsComputersScripts.eras());
         helper.assertTrue(JsComputersScripts.systems("legacy").contains(frames95.toString()),
                 "Frames 95 is a Legacy system; got " + JsComputersScripts.systems("legacy"));
         helper.assertFalse(JsComputersScripts.systems("vintage").contains(frames95.toString()),

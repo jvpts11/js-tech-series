@@ -8,6 +8,7 @@
 package dev.jstech.core.client.gui.theme;
 
 import dev.jstech.core.client.gui.component.Grounds;
+import dev.jstech.core.effect.EffectCurves;
 import dev.jstech.core.palette.Palette;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,6 +29,12 @@ public final class EraTheme {
 
     private final Supplier<EraPalette> colours;
     private final EraStyle s;
+
+    /* A head-up display's corner tick: its length along each side, and how far its accent is dimmed to the panel. */
+    private static final int TICK = 4;
+    private static final double TICK_DIM = 0.35;
+    /* How far a head-up display's window edge is dimmed from the accent to the screen. */
+    private static final double GLASS_EDGE_DIM = 0.6;
 
     public EraTheme(final Supplier<EraPalette> colours, final EraStyle style) {
         this.colours = colours;
@@ -138,6 +145,11 @@ public final class EraTheme {
                 g.fill(x, ly, x + w, ly + 1, p.scanline());
             }
         }
+        if (s.hudPanels()) {
+            // The glass's own edge: a hairline of the accent, dimmed toward the screen, inside the outer frame.
+            final int edge = EffectCurves.blend(p.accent(), p.screen(), GLASS_EDGE_DIM);
+            edges(g, x, y, w, h, edge, edge);
+        }
     }
 
     public void slot(final GuiGraphics g, final int x, final int y) {
@@ -154,6 +166,28 @@ public final class EraTheme {
         g.fill(x, y, x + w, y + 1, p.line());
         // Panels use a sunken bevel (inverted edges) on double-bevel themes to convey a recessed display area.
         bevelSunken(g, p, x, y, w, h);
+        if (s.hudPanels()) {
+            if (p.sheen() != 0) {
+                g.fill(x, y, x + w, y + h / 2, p.sheen());
+            }
+            ticks(g, p, x, y, w, h);
+        }
+    }
+
+    /* The head-up display's ticks: a short line of the accent, dimmed toward the panel, along each corner's sides. */
+    private void ticks(final GuiGraphics g, final EraPalette p, final int x, final int y, final int w, final int h) {
+        if (w < TICK * 2 || h < TICK * 2) {
+            return;
+        }
+        final int tick = EffectCurves.blend(p.accent(), p.panel(), TICK_DIM);
+        g.fill(x, y, x + TICK, y + 1, tick);
+        g.fill(x, y, x + 1, y + TICK, tick);
+        g.fill(x + w - TICK, y, x + w, y + 1, tick);
+        g.fill(x + w - 1, y, x + w, y + TICK, tick);
+        g.fill(x, y + h - 1, x + TICK, y + h, tick);
+        g.fill(x, y + h - TICK, x + 1, y + h, tick);
+        g.fill(x + w - TICK, y + h - 1, x + w, y + h, tick);
+        g.fill(x + w - 1, y + h - TICK, x + w, y + h, tick);
     }
 
     public void hLine(final GuiGraphics g, final int x, final int y, final int w) {

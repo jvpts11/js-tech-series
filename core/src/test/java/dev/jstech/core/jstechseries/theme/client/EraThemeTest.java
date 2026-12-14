@@ -115,7 +115,7 @@ class EraThemeTest {
                 .filter(id -> id.startsWith("jscore:era/"))
                 .collect(Collectors.toSet());
         assertEquals(Set.of("jscore:era/standard", "jscore:era/vintage", "jscore:era/legacy", "jscore:era/transition",
-                "jscore:era/advanced"), eras);
+                "jscore:era/advanced", "jscore:era/exa"), eras);
     }
 
     @Test
@@ -222,10 +222,20 @@ class EraThemeTest {
     }
 
     @Test
-    void of_erasWithNoContentYet_wearTheAdvancedSkin() {
-        // Exa and Singularity ship no content yet, so they wear the skin of the era nearest to them.
-        assertSame(EraThemes.ADVANCED, EraThemes.of(HardwareEra.EXA));
-        assertSame(EraThemes.ADVANCED, EraThemes.of(HardwareEra.SINGULARITY));
+    void of_singularity_wearsTheExaSkin() {
+        // The Singularity ships no content yet, so it wears the skin of the era nearest before it.
+        assertSame(EraThemes.EXA, EraThemes.of(HardwareEra.SINGULARITY));
+    }
+
+    @Test
+    void of_exa_isNavyGlassFramedAsAHeadUpDisplay() {
+        final EraTheme exa = EraThemes.of(HardwareEra.EXA);
+        assertSame(EraThemes.EXA, exa);
+        assertEquals(true, exa.style().hudPanels());
+        assertEquals(true, exa.style().glassBands());
+        assertEquals(true, exa.style().glowAccent());
+        assertNotEquals(0, exa.palette().sheen());
+        assertNotEquals(0, exa.palette().glow());
     }
 
     @Test

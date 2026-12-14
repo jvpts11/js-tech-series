@@ -22,6 +22,8 @@ import java.util.Objects;
  * @param disks      the disks in the slots the board wires, which its disk slots are counted against
  * @param frontDisks the disks slid into the case's hot-swap bays, which hold, draw and run as the others do but take
  *                   none of the board's disk slots
+ * @param cardSeats  the seat each card sits in, counted from 0 along the board, in the cards' order
+ * @param bridge     the bridge across its linked graphics cards, or null
  */
 @TextHolder
 public record ComputerBuild(MotherboardSpec motherboard,
@@ -30,7 +32,9 @@ public record ComputerBuild(MotherboardSpec motherboard,
                             List<RamSpec> rams,
                             PsuSpec psu,
                             List<DiskSpec> disks,
-                            List<DiskSpec> frontDisks) {
+                            List<DiskSpec> frontDisks,
+                            List<Integer> cardSeats,
+                            @Nullable GpuBridgeSpec bridge) {
 
     /* What keeps a build from being a working computer. */
     /** What one of a graphics card's threads adds to what a server sends out, in items per tick. */
@@ -48,6 +52,10 @@ public record ComputerBuild(MotherboardSpec motherboard,
             TextKey.of("jsc.build.too_many_cards", "too many PCI-e cards: %s installed, %s PCI-e slots");
     private static final TextKey WRONG_BUS = TextKey.of("jsc.build.wrong_bus",
             "expansion card bus family %s is not compatible with board bus %s");
+    private static final TextKey TOO_WIDE = TextKey.of("jsc.build.too_wide",
+            "an %s card does not go in an %s slot");
+    /* The least of its throughput a card keeps however old or narrow its slot: slow, not a wall. */
+    private static final double SLOT_FLOOR = 0.125;
     private static final TextKey SOUND_CARD_ERA = TextKey.of("jsc.build.sound_card_era",
             "a sound card of the %s era does not sit on a board of the %s era");
     private static final TextKey TOO_MANY_SOUND_CARDS = TextKey.of("jsc.build.too_many_sound_cards",
@@ -69,6 +77,26 @@ public record ComputerBuild(MotherboardSpec motherboard,
         rams = List.copyOf(rams);
         disks = List.copyOf(disks);
         frontDisks = List.copyOf(frontDisks);
+        cardSeats = List.copyOf(cardSeats);
+        if (cardSeats.size() != pcieCards.size()) {
+            throw new IllegalArgumentException("every card has its seat: " + pcieCards.size() + " cards, "
+                    + cardSeats.size() + " seats");
+        }
+    }
+
+    /** A build with no bridge across its cards. */
+    public ComputerBuild(final MotherboardSpec motherboard, final List<CpuSpec> cpus,
+                         final List<IExpansionCardSpec> pcieCards, final List<RamSpec> rams,
+                         final PsuSpec psu, final List<DiskSpec> disks, final List<DiskSpec> frontDisks,
+                         final List<Integer> cardSeats) {
+        this(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, cardSeats, null);
+    }
+
+    /** A build whose cards sit in the board's first seats, one after another. */
+    public ComputerBuild(final MotherboardSpec motherboard, final List<CpuSpec> cpus,
+                         final List<IExpansionCardSpec> pcieCards, final List<RamSpec> rams,
+                         final PsuSpec psu, final List<DiskSpec> disks, final List<DiskSpec> frontDisks) {
+        this(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, inOrder(pcieCards.size()));
     }
 
     /** A build whose disks are all in the slots the board wires. */
@@ -123,20 +151,106 @@ public record ComputerBuild(MotherboardSpec motherboard,
      */
     public int effectiveVramMb() {
         double sum = 0;
-        for (final GpuSpec gpu : gpus()) {
-            sum += gpu.vramMb() * gpu.bus().bandwidthFactorIn(motherboard.slotFor(gpu.bus()));
+        for (final Graphics unit : graphics()) {
+            sum += unit.vramMb() * unit.cut();
         }
         return (int) Math.round(sum);
     }
 
-    /** Whether any card is seated in a slot older than itself, and so held below its rated speed. */
+    /**
+     * The machine's graphics as its queues see them (computers/docs/design/hardware.md): each card on its own, and
+     * the cards linked into one as one, where its first card sits.
+     */
+    public List<Graphics> graphics() {
+        final LinkedGraphics linked = linkedGraphics();
+        final List<Graphics> out = new ArrayList<>();
+        for (int i = 0; i < pcieCards.size(); i++) {
+            if (!(pcieCards.get(i) instanceof GpuSpec gpu)) {
+                continue;
+            }
+            if (linked == null || !linked.joins(i)) {
+                out.add(new Graphics(gpu, 1, slotFactorAt(i), 1.0, gpu.vramMb()));
+            } else if (i == linked.cards().getFirst()) {
+                double cut = 1.0;
+                for (final int at : linked.cards()) {
+                    cut = Math.min(cut, slotFactorAt(at));
+                }
+                out.add(new Graphics(gpu, linked.cards().size(), cut, linked.gain(), linked.vramMb()));
+            }
+        }
+        return out;
+    }
+
+    /** The graphics cards linked into one, or null when none are. */
+    @Nullable
+    public LinkedGraphics linkedGraphics() {
+        return linkCheck(bridge).linked();
+    }
+
+    /** Whether the cards link with {@code over} across them in place of the build's own bridge, and why not. */
+    public LinkedGraphics.Check linkCheck(@Nullable final GpuBridgeSpec over) {
+        return LinkedGraphics.check(pcieCards, lanes(motherboard, cardSeats), over);
+    }
+
+    /**
+     * The lanes each card gets from its slot on {@code board}, the cards sitting in {@code seats}: those its slot is
+     * wired with, fewer when it shares them with a filled slot of its pair; x16 for a slot of a bus before PCI
+     * Express, which has no lanes to count.
+     */
+    public static List<SlotWidth> lanes(final MotherboardSpec board, final List<Integer> seats) {
+        final List<SlotWidth> out = new ArrayList<>(seats.size());
+        for (int i = 0; i < seats.size(); i++) {
+            final ExpansionSlotGroup group = board.slotAt(seats.get(i));
+            out.add(group == null || group.bus().family() != ExpansionBus.PCIE ? SlotWidth.X16
+                    : lanesOf(board, seats, i, group));
+        }
+        return out;
+    }
+
+    /** Whether any card is seated in a slot older or narrower than itself, and so held below its rated speed. */
     public boolean hasBandwidthLimitedCard() {
-        for (final IExpansionCardSpec card : pcieCards) {
-            if (card.bus().bandwidthFactorIn(motherboard.slotFor(card.bus())) < 1.0) {
+        for (int i = 0; i < pcieCards.size(); i++) {
+            if (slotFactorAt(i) < 1.0) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Each graphics card's {@link #slotFactor}, in the order {@link #gpus} lists them, each in its own slot. */
+    public List<Double> gpuSlotFactors() {
+        final List<Double> out = new ArrayList<>();
+        for (int i = 0; i < pcieCards.size(); i++) {
+            if (pcieCards.get(i) instanceof GpuSpec) {
+                out.add(slotFactorAt(i));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * How much of its throughput {@code card} keeps in the slot it sits in (computers/docs/design/hardware.md): each
+     * generation the slot is older than the card halves it, and so does each halving of the card's lanes the slot is
+     * wired short of, a slot sharing its lanes with a filled one of its pair giving half; never below an eighth. A
+     * card with no speed of its own keeps it all. Of two cards alike, it is the first one's.
+     */
+    public double slotFactor(final IExpansionCardSpec card) {
+        final int at = pcieCards.indexOf(card);
+        return at < 0 ? card.bus().bandwidthFactorIn(motherboard.slotFor(card.bus())) : slotFactorAt(at);
+    }
+
+    /* The slot factor of the card at {@code at} in the card list, in the slot it sits in. */
+    private double slotFactorAt(final int at) {
+        final IExpansionCardSpec card = pcieCards.get(at);
+        final ExpansionSlotGroup group = motherboard.slotAt(cardSeats.get(at));
+        if (group == null) {
+            return card.bus().bandwidthFactorIn(motherboard.slotFor(card.bus()));
+        }
+        int steps = Math.max(0, card.bus().generation() - group.bus().generation());
+        if (card.hasSpeed() && group.bus().busFamily() == ExpansionBus.PCIE) {
+            steps += card.width().stepsShortOf(lanesOf(motherboard, cardSeats, at, group));
+        }
+        return steps == 0 ? 1.0 : Math.max(SLOT_FLOOR, Math.pow(0.5, steps));
     }
 
     public List<IExpansionCardSpec> cardsOfKind(final ExpansionCardKind kind) {
@@ -178,10 +292,10 @@ public record ComputerBuild(MotherboardSpec motherboard,
 
     public int parallelQueues() {
         /*
-         * One base CPU queue plus one extra parallel queue per installed GPU. GPUs are detected
-         * the single canonical way, through gpus(), so this never drifts from the GPU accessor.
+         * One base CPU queue plus one extra parallel queue per graphics card, cards linked into one counting as one:
+         * separate cards give more queues, linked ones a stronger single queue.
          */
-        return 1 + gpus().size();
+        return 1 + graphics().size();
     }
 
     /** The machine's memory, in buffer items: its modules', and what its processors carry in their packages. */
@@ -299,10 +413,14 @@ public record ComputerBuild(MotherboardSpec motherboard,
         if (pcieCards.size() > motherboard.pcieSlots()) {
             problems.add(TOO_MANY_CARDS.with(pcieCards.size(), motherboard.pcieSlots()));
         }
-        for (final IExpansionCardSpec card : pcieCards) {
-            if (!motherboard.takes(card)) {
-                problems.add(WRONG_BUS.with(card.bus().busFamily().label(),
-                        motherboard.pcieGeneration().busFamily().label()));
+        for (int i = 0; i < pcieCards.size(); i++) {
+            final IExpansionCardSpec card = pcieCards.get(i);
+            // The slot of the card's own seat: a card goes where it was put, as on a real board.
+            final ExpansionSlotGroup slot = motherboard.slotAt(cardSeats.get(i));
+            if (slot != null && !card.fits(slot.bus())) {
+                problems.add(WRONG_BUS.with(card.bus().busFamily().label(), slot.bus().busFamily().label()));
+            } else if (slot != null && !slot.takes(card)) {
+                problems.add(TOO_WIDE.with(card.width().label(), slot.width().label()));
             }
             if (card instanceof SoundCardSpec sound && sound.era() != motherboard.era()) {
                 problems.add(SOUND_CARD_ERA.with(sound.era().named(), motherboard.era().named()));
@@ -317,7 +435,7 @@ public record ComputerBuild(MotherboardSpec motherboard,
             problems.add(TOO_MANY_RAM.with(rams.size(), motherboard.ramSlots()));
         }
         for (final RamSpec ram : rams) {
-            if (!motherboard.acceptedRam().contains(ram.generation())) {
+            if (ram.form() != RamForm.DIMM || !motherboard.acceptedRam().contains(ram.generation())) {
                 problems.add(WRONG_RAM.with(ram.generation().label()));
             }
         }
@@ -343,5 +461,53 @@ public record ComputerBuild(MotherboardSpec motherboard,
 
     public boolean isPowered() {
         return validate().valid();
+    }
+
+    /*
+     * The lanes the card at {@code at} gets from its slot {@code group}: those it is wired with, or, when its group
+     * shares them with another of its pair that holds a card too, no more than half the wider one's, as a board made
+     * for two linked cards runs both at x8 and its first slot at x16 alone.
+     */
+    private static SlotWidth lanesOf(final MotherboardSpec board, final List<Integer> seats, final int at,
+                                     final ExpansionSlotGroup group) {
+        if (group.pair() == 0) {
+            return group.wired();
+        }
+        for (int i = 0; i < seats.size(); i++) {
+            final ExpansionSlotGroup other = board.slotAt(seats.get(i));
+            if (i != at && other != null && other != group && other.pair() == group.pair()) {
+                final SlotWidth wider = other.wired().lanes() > group.wired().lanes() ? other.wired() : group.wired();
+                final SlotWidth shared = wider.halved();
+                return shared.lanes() < group.wired().lanes() ? shared : group.wired();
+            }
+        }
+        return group.wired();
+    }
+
+    /* The seats 0 to {@code count} - 1, a card in each in the order they stand. */
+    private static List<Integer> inOrder(final int count) {
+        final List<Integer> seats = new ArrayList<>(count);
+        for (int seat = 0; seat < count; seat++) {
+            seats.add(seat);
+        }
+        return seats;
+    }
+
+    /**
+     * One of the machine's graphics queues (computers/docs/design/hardware.md): a card on its own, or cards linked
+     * into one.
+     *
+     * @param card   the card, the first of a linked group
+     * @param cards  how many cards it is
+     * @param cut    what its slot leaves it, the least a linked card's slot leaves
+     * @param gain   what its cards give together, times one; 1 for a card on its own
+     * @param vramMb its video memory: the card's, or the group's, mirrored or pooled
+     */
+    public record Graphics(GpuSpec card, int cards, double cut, double gain, int vramMb) {
+
+        /** What it does in items per tick, its slot's cut and its link's gain counted; never below one. */
+        public long power() {
+            return Math.max(1L, Math.round(card.power() * cut * gain));
+        }
     }
 }

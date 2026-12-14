@@ -34,14 +34,15 @@ public final class HardwareEra {
      * Each era's colour is the one its screens are remembered by: the green phosphor of a CRT terminal for Vintage, the
      * blue of the Legacy desktop's chrome, the sky blue of the glass desktops of the Transition, the accent blue of
      * the Standard desktop, and a colder cast for each generation past that. Its year is the one its machines were
-     * built in, as a firmware banner prints it.
+     * built in, as a firmware banner prints it: one inside the years the era spans (computers/docs/design/eras.md),
+     * the Standard 2011 to 2016, the Advanced 2017 to 2026, the Exa 2027 to 2037.
      */
     public static final Era VINTAGE = series("vintage", VINTAGE_NAME, 0x33FF33, 1987);
     public static final Era LEGACY = series("legacy", LEGACY_NAME, 0x245EDC, 1998);
     public static final Era TRANSITION = series("transition", TRANSITION_NAME, 0x3FA9E0, 2008);
-    public static final Era STANDARD = series("standard", STANDARD_NAME, 0x0078D4, 2026);
-    public static final Era ADVANCED = series("advanced", ADVANCED_NAME, 0x9B59FF, 2044);
-    public static final Era EXA = series("exa", EXA_NAME, 0x00E5FF, 2071);
+    public static final Era STANDARD = series("standard", STANDARD_NAME, 0x0078D4, 2014);
+    public static final Era ADVANCED = series("advanced", ADVANCED_NAME, 0x9B59FF, 2022);
+    public static final Era EXA = series("exa", EXA_NAME, 0x00E5FF, 2032);
     public static final Era SINGULARITY = series("singularity", SINGULARITY_NAME, 0xF2F2F2, 2099);
     /** The seven, earliest first. */
     public static final List<Era> SERIES = List.of(VINTAGE, LEGACY, TRANSITION, STANDARD, ADVANCED, EXA, SINGULARITY);

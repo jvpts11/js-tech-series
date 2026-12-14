@@ -5,8 +5,9 @@ code that declares the parts, so it always matches the mod. A processor's capaci
 are in items per tick, worked out with the formulas in [Hardware](hardware.md); a memory module's buffer is its size
 at 4 MB per item; a disk's room is in items, at the item size of its era ([Storage devices](storage-devices.md)).
 
-In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and compute cards,
-5 sound cards, 12 power supplies and 26 disks. The compute cards are marked; they belong to the AI
+In all: 284 processors, 107 motherboards, 63 memory modules, 116 graphics and compute cards,
+9 neural processor cards, 5 sound cards, 17 power supplies, 44 disks and 7 quantum processor modules. The compute
+cards are marked; they and the neural processor cards belong to the AI
 ([Artificial intelligence](ai.md)).
 
 ## Vintage
@@ -33,6 +34,13 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Integra Pentix II 300 | Slot 1 | 1 | 300 MHz | P6 Klamath | 43 | 12 |
 | Integra Pentix II 450 | Slot 1 | 1 | 450 MHz | P6 Deschutes | 27 | 18 |
 | Integra Pentix III 600 | Slot 1 | 1 | 600 MHz | P6 Katmai | 35 | 24 |
+| Motoroller 68000 | DIP 64 | 1 | 8 MHz | 68000 | 2 | 1 |
+| Sun SuperSPARK 60 | MBUS | 1 | 60 MHz | SuperSPARK Viking | 15 | 1 |
+| Sun SuperSPARK-II 85 | MBUS | 1 | 85 MHz | SuperSPARK-II Voyager | 16 | 3 |
+| Sun UltraSPARK I 167 | UPA | 1 | 167 MHz | UltraSPARK I Spitfire | 30 | 6 |
+| Sun UltraSPARK II 300 | UPA | 1 | 300 MHz | UltraSPARK II Blackbird | 25 | 12 |
+| Sun UltraSPARK II 400 | UPA | 1 | 400 MHz | UltraSPARK II Sapphire-Black | 23 | 16 |
+| Sun UltraSPARK IIi 440 | UPA | 1 | 440 MHz | UltraSPARK II Sabre | 20 | 18 |
 
 ### Motherboards
 
@@ -42,7 +50,11 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF AT Classic Motherboard | AT | Socket 7 | 1 | SIMM, EDO | 8 | PCI | 7 | 4 |
 | MF AT Slot 1 Motherboard | AT | Slot 1 | 1 | SDRAM | 8 | AGP 2x | 7 | 4 |
 | MF MTX-V Motherboard | MTX | Socket 8 | 4 | SIMM, EDO | 16 | PCI | 8 | 4 |
-| MF EEB-V Server Board | EEB | Socket 8 | 2 | SIMM, EDO | 16 | PCI | 10 | 8 |
+| Sun MBus Board | ATX | MBUS | 4 | SIMM | 8 | SBus | 4 | 2 |
+| Sun UPA Board | ATX | UPA | 2 | SIMM | 8 | SBus | 4 | 2 |
+| Sun PCI Board | ATX | UPA | 2 | SDRAM | 16 | PCI | 4 | 2 |
+| Sun Gigaplane Board | EATX | UPA | 4 | SDRAM | 20 | PCI | 10 | 8 |
+| Sun Starflare System Board | MTX | UPA | 4 | SDRAM | 16 | SBus | 2 | 0 |
 
 ### Memory
 
@@ -55,6 +67,9 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Stratix Layer EDO-64 | EDO | 64 MB | 16 | 4 |
 | Stratix Layer SDRAM-32 | SDRAM | 32 MB | 8 | 3 |
 | Stratix Layer SDRAM-64 | SDRAM | 64 MB | 16 | 4 |
+| EDO SO-DIMM 16 MB | EDO | 16 MB | 4 | 2 |
+| SDRAM SO-DIMM 32 MB | SDRAM | 32 MB | 8 | 3 |
+| SDRAM SO-DIMM 64 MB | SDRAM | 64 MB | 16 | 4 |
 
 ### Graphics cards
 
@@ -123,6 +138,19 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Velocion Optera 244 | Socket 940 | 1 | 1.8 GHz | K8 SledgeHammer | 89 | 94 |
 | Velocion Optera 248 | Socket 940 | 1 | 2.2 GHz | K8 SledgeHammer | 89 | 114 |
 | Velocion Optera 250 | Socket 940 | 1 | 2.4 GHz | K8 SledgeHammer | 89 | 125 |
+| PowerQ G3 | POWERQ G3 | 1 | 400 MHz | 750 Arthur | 8 | 18 |
+| PowerQ G4 | POWERQ G4 | 1 | 1.25 GHz | 7450 Apollo | 30 | 60 |
+| Sun UltraSPARK III 750 | FIREPLANE | 1 | 750 MHz | UltraSPARK III Cheetah | 70 | 38 |
+| Sun UltraSPARK III Cu 900 | FIREPLANE | 1 | 900 MHz | UltraSPARK III Cheetah+ | 65 | 45 |
+| Sun UltraSPARK III Cu 1200 | FIREPLANE | 1 | 1.2 GHz | UltraSPARK III Cheetah+ | 55 | 60 |
+| Sun UltraSPARK IIIi 1593 | MPGA 959 | 1 | 1.59 GHz | UltraSPARK III Jalapeno | 52 | 80 |
+| Integra Itanic 733 | PAC418 | 1 | 733 MHz | Merced Merced | 116 | 26 |
+| Integra Itanic 800 | PAC418 | 1 | 800 MHz | Merced Merced | 130 | 29 |
+| Integra Itanic 2 900 | PAC611 | 1 | 900 MHz | McKinley McKinley | 130 | 47 |
+| Integra Itanic 2 1000 | PAC611 | 1 | 1 GHz | McKinley McKinley | 130 | 52 |
+| Integra Itanic 2 1300 | PAC611 | 1 | 1.3 GHz | Madison Madison | 130 | 94 |
+| Integra Itanic 2 1500 | PAC611 | 1 | 1.5 GHz | Madison Madison | 130 | 108 |
+| Integra Itanic 2 1600 | PAC611 | 1 | 1.6 GHz | Madison Madison 9M | 130 | 115 |
 
 ### Motherboards
 
@@ -137,6 +165,12 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF EATX Legacy Motherboard (2x Socket 604) | EATX | Socket 604 | 2 | DDR | 8 | PCIe 1.0 | 6 | 6 |
 | MF EATX Legacy Motherboard (2x Socket 940) | EATX | Socket 940 | 2 | DDR | 8 | PCIe 1.0 | 6 | 6 |
 | MF MTX-L Motherboard | MTX | Socket 940 | 4 | DDR | 24 | PCIe 1.0 | 8 | 6 |
+| Sun Fireplane Board | ATX | FIREPLANE | 2 | SDRAM | 8 | PCI | 4 | 2 |
+| Sun Fireplane Board (8-way) | EEB | FIREPLANE | 8 | SDRAM | 32 | PCI | 9 | 6 |
+| Sun IIIi Board | EEB | MPGA 959 | 2 | DDR | 8 | PCI | 3 | 4 |
+| Pakard i2000 Board | EATX | PAC418 | 2 | SDRAM | 16 | PCI | 6 | 2 |
+| Pakard zx1 Board | EATX | PAC611 | 2 | DDR | 12 | PCI | 4 | 4 |
+| Pakard sx1000 Cell Board | MTX | PAC611 | 4 | DDR | 32 | PCI | 4 | 0 |
 
 ### Memory
 
@@ -148,6 +182,10 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Stratix Layer DDR-512 | DDR | 512 MB | 128 | 10 |
 | Stratix Layer DDR-1024 | DDR | 1 GB | 256 | 12 |
 | Stratix Layer DDR2-512 | DDR2 | 512 MB | 128 | 9 |
+| SDRAM SO-DIMM 128 MB | SDRAM | 128 MB | 32 | 5 |
+| SDRAM SO-DIMM 256 MB | SDRAM | 256 MB | 64 | 6 |
+| DDR SO-DIMM 256 MB | DDR | 256 MB | 64 | 7 |
+| DDR SO-DIMM 512 MB | DDR | 512 MB | 128 | 10 |
 
 ### Graphics cards
 
@@ -174,8 +212,8 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 
 | Card | Slot | Synthesis | Voices | Recording | Watts |
 | --- | --- | --- | ---: | --- | ---: |
-| Artisan Tone Blaster Live | AGP 8x | Wavetable | 32 | 16-bit stereo, 44 kHz | 8 |
-| Artisan Tone Blaster Audigy | PCIe 1.0 | Wavetable | 32 | 16-bit stereo, 44 kHz | 8 |
+| Artisan Tone Blaster Live | PCI | Wavetable | 32 | 16-bit stereo, 44 kHz | 8 |
+| Artisan Tone Blaster Audigy | PCI | Wavetable | 32 | 16-bit stereo, 44 kHz | 8 |
 
 ### Power supplies
 
@@ -233,6 +271,12 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Velocion Optera 8356 | Socket F | 4 | 2.3 GHz | K10 Barcelona | 95 | 552 |
 | Velocion Optera 8384 | Socket F | 4 | 2.7 GHz | K10 Shanghai | 75 | 648 |
 | Velocion Optera 8435 | Socket F | 6 | 2.6 GHz | K10 Istanbul | 75 | 936 |
+| Sun UltraSPARK T1 1000 | LGA 1933 | 8 (2 threads each) | 1 GHz | Niagara Niagara | 72 | 384 |
+| Sun UltraSPARK T1 1400 | LGA 1933 | 8 (2 threads each) | 1.4 GHz | Niagara Niagara | 72 | 538 |
+| Sun UltraSPARK T2 1400 | LGA 1831 | 8 (2 threads each) | 1.4 GHz | Niagara 2 Niagara 2 | 95 | 1,075 |
+| Integra Itanic 2 9050 | PAC611 | 2 (2 threads each) | 1.6 GHz | Montecito Montecito | 104 | 323 |
+| Integra Itanic 2 9150M | PAC611 | 2 (2 threads each) | 1.66 GHz | Montvale Montvale | 104 | 335 |
+| Integra Itanic 9350 | LGA 1248 | 4 (2 threads each) | 1.73 GHz | Tukwila Tukwila | 185 | 698 |
 
 ### Motherboards
 
@@ -247,6 +291,13 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF EEB-T Server Board (2x LGA 1366) | EEB | LGA 1366 | 2 | DDR3 | 12 | PCIe 2.0 | 6 | 6 |
 | MF EEB-T Server Board (2x Socket F) | EEB | Socket F | 2 | DDR2 | 16 | PCIe 1.0 | 6 | 6 |
 | MF MTX-T Motherboard (4x Socket F) | MTX | Socket F | 4 | DDR2 | 32 | PCIe 1.0 | 8 | 6 |
+| MF Mining Board (Transition) | MNG | LGA 775 | 1 | DDR2 | 2 | PCIe 2.0 | 4 | 1 |
+| Sun Niagara Board | EEB | LGA 1933 | 1 | DDR2 | 16 | PCIe 1.0 | 5 | 4 |
+| Sun Niagara 2 Board | EEB | LGA 1831 | 1 | DDR2 | 16 | PCIe 1.0 | 6 | 8 |
+| Pakard zx2 Board | EEB | PAC611 | 2 | DDR2 | 8 | PCIe 1.0 | 4 | 4 |
+| Pakard sx2000 Cell Board | MTX | PAC611 | 4 | DDR2 | 32 | PCIe 1.0 | 6 | 0 |
+| Pakard Boxboro Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
+| Pakard Hyperdome 2 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -258,6 +309,10 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Stratix Layer DDR3-1024 | DDR3 | 1 GB | 256 | 8 |
 | Stratix Layer DDR3-2048 | DDR3 | 2 GB | 512 | 10 |
 | Stratix Layer DDR3-4096 | DDR3 | 4 GB | 1,024 | 12 |
+| DDR2 SO-DIMM 512 MB | DDR2 | 512 MB | 128 | 9 |
+| DDR2 SO-DIMM 1 GB | DDR2 | 1 GB | 256 | 10 |
+| DDR2 SO-DIMM 2 GB | DDR2 | 2 GB | 512 | 12 |
+| DDR3 SO-DIMM 2 GB | DDR3 | 2 GB | 512 | 10 |
 
 ### Graphics cards
 
@@ -339,6 +394,11 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Integra Servo 2620 | LGA 2011 | 6 (2 threads each) | 2 GHz | Sandy Bridge | 95 | 1,382 |
 | Integra Servo 2690 | LGA 2011 | 8 (2 threads each) | 2.9 GHz | Sandy Bridge | 135 | 2,673 |
 | Integra Servo 2697 v2 | LGA 2011 | 12 (2 threads each) | 2.7 GHz | Ivy Bridge | 130 | 3,732 |
+| Prophet SPARC T4 3000 | SPARC T | 8 (2 threads each) | 3 GHz | S3 T4 | 120 | 2,074 |
+| Prophet SPARC T5 3600 | SPARC T | 16 (2 threads each) | 3.6 GHz | S3+ T5 | 140 | 5,530 |
+| Prophet SPARC M7 4130 | SPARC M | 32 (2 threads each) | 4.13 GHz | S4 M7 | 250 | 15,225 |
+| Integra Itanic 9540 | LGA 1248 | 8 (2 threads each) | 2.13 GHz | Poulson Poulson | 170 | 2,127 |
+| Integra Itanic 9560 | LGA 1248 | 8 (2 threads each) | 2.53 GHz | Poulson Poulson | 170 | 2,526 |
 
 ### Motherboards
 
@@ -349,10 +409,16 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF ATX Standard Motherboard (AM3+) | ATX | AM3+ | 1 | DDR3 | 4 | PCIe 2.0 | 4 | 2 |
 | MF ATX Standard Motherboard (FM2+) | ATX | FM2+ | 1 | DDR3 | 4 | PCIe 3.0 | 4 | 2 |
 | MF EATX Standard Motherboard (LGA 2011) | EATX | LGA 2011 | 1 | DDR3 | 8 | PCIe 3.0 | 7 | 4 |
+| MF EATX Standard WS Motherboard (2x LGA 2011) | EATX | LGA 2011 | 2 | DDR3 | 16 | PCIe 3.0 | 7 | 6 |
 | MF EEB-S Server Board (2x G34) | EEB | G34 | 2 | DDR3 | 16 | PCIe 2.0 | 6 | 6 |
 | MF MTX-S Motherboard (4x G34) | MTX | G34 | 4 | DDR3 | 32 | PCIe 2.0 | 8 | 6 |
+| MF Mining Board (Standard) | MNG | LGA 1150 | 1 | DDR3 | 2 | PCIe 3.0 | 6 | 1 |
 | MF MTX-S Motherboard (4x LGA 2011) | MTX | LGA 2011 | 4 | DDR3 | 48 | PCIe 3.0 | 8 | 6 |
 | MF EEB-S Server Board (2x LGA 2011) | EEB | LGA 2011 | 2 | DDR3 | 16 | PCIe 3.0 | 6 | 6 |
+| Prophet SPARC T Board | EEB | SPARC T | 2 | DDR3 | 16 | PCIe 2.0 | 6 | 8 |
+| Prophet SPARC M7 Board | EEB | SPARC M | 8 | DDR4 | 64 | PCIe 3.0 | 8 | 8 |
+| Pakard i4 Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
+| Pakard Hyperdome 2 i4 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -360,7 +426,11 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | --- | --- | ---: | ---: | ---: |
 | Stratix Layer DDR3L-4096 | DDR3 | 4 GB | 1,024 | 10 |
 | Stratix Layer DDR3-16384 RDIMM | DDR3 | 16 GB | 4,096 | 18 |
+| Stratix Layer DDR4-32768 RDIMM | DDR4 | 32 GB | 8,192 | 16 |
 | Stratix Layer DDR3-8192 | DDR3 | 8 GB | 2,048 | 15 |
+| DDR3 SO-DIMM 4 GB | DDR3 | 4 GB | 1,024 | 12 |
+| DDR3L SO-DIMM 8 GB | DDR3 | 8 GB | 2,048 | 10 |
+| DDR4 SO-DIMM 8 GB | DDR4 | 8 GB | 2,048 | 12 |
 
 ### Graphics cards
 
@@ -451,6 +521,9 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Velocion Threadkiller 7960X | sTR5 | 24 (2 threads each) | 4.2 GHz | Way 4 Storm Peak | 350 | 18,386 |
 | Velocion Threadkiller 7980X | sTR5 | 64 (2 threads each) | 3.2 GHz | Way 4 Storm Peak | 350 | 37,356 |
 | Velocion Threadkiller 7995WX | sTR5 | 96 (2 threads each) | 2.5 GHz | Way 4 Storm Peak | 350 | 43,776 |
+| Velocion Threadkiller 9960X | sTR5 | 24 (2 threads each) | 4.2 GHz | Way 5 Shimada Peak | 350 | 19,837 |
+| Velocion Threadkiller 9980X | sTR5 | 64 (2 threads each) | 3.2 GHz | Way 5 Shimada Peak | 350 | 40,305 |
+| Velocion Threadkiller 9995WX | sTR5 | 96 (2 threads each) | 2.5 GHz | Way 5 Shimada Peak | 350 | 47,232 |
 | Velocion Epic 7251 | SP3 | 8 (2 threads each) | 2.1 GHz | Way 1 Naples | 120 | 2,177 |
 | Velocion Epic 7302 | SP3 | 16 (2 threads each) | 3 GHz | Way 2 Rome | 155 | 7,142 |
 | Velocion Epic 7452 | SP3 | 32 (2 threads each) | 2.35 GHz | Way 2 Rome | 155 | 11,190 |
@@ -458,6 +531,10 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Velocion Epic 9124 | SP5 | 16 (2 threads each) | 3 GHz | Way 4 Genoa | 200 | 8,755 |
 | Velocion Epic 9374F | SP5 | 32 (2 threads each) | 3.85 GHz | Way 4 Genoa | 320 | 22,472 |
 | Velocion Epic 9654 | SP5 | 96 (2 threads each) | 2.4 GHz | Way 4 Genoa | 360 | 42,025 |
+| Velocion Epic 9115 | SP5 | 16 (2 threads each) | 2.6 GHz | Way 5 Turin | 125 | 8,187 |
+| Velocion Epic 9375F | SP5 | 32 (2 threads each) | 3.8 GHz | Way 5 Turin | 320 | 23,931 |
+| Velocion Epic 9755 | SP5 | 128 (2 threads each) | 2.7 GHz | Way 5 Turin | 500 | 68,014 |
+| Velocion Epic 9965 | SP5 | 192 (2 threads each) | 2.25 GHz | Way 5 Turin Dense | 500 | 85,018 |
 | Integra Servo Bronzo 3106 | LGA 3647 | 8 | 1.7 GHz | Skylake-SP | 85 | 1,523 |
 | Integra Servo Plata 4114 | LGA 3647 | 10 (2 threads each) | 2.2 GHz | Skylake-SP | 85 | 2,957 |
 | Integra Servo Oro 6148 | LGA 3647 | 20 (2 threads each) | 2.4 GHz | Skylake-SP | 150 | 6,451 |
@@ -472,6 +549,13 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Integra Servo w9-3495X | LGA 4677 | 56 (2 threads each) | 1.9 GHz | Sapphire Rapids | 350 | 17,364 |
 | Integra Servo Platina 8490H | LGA 4677 | 60 (2 threads each) | 1.9 GHz | Sapphire Rapids | 350 | 18,605 |
 | Integra Servo Platina 8592+ | LGA 4677 | 64 (2 threads each) | 1.9 GHz | Emerald Rapids | 350 | 19,845 |
+| Integra Servo 6980P | LGA 7529 | 128 (2 threads each) | 2 GHz | Granite Rapids Granite Rapids-AP | 500 | 45,466 |
+| Quince Q1 (graphics on the die) | Quince Q | 4 P + 4 E | 3.2 GHz (E 2.06 GHz) | Firestorm | 20 | 2,657 |
+| Quince Q2 (graphics on the die) | Quince Q | 4 P + 4 E | 3.49 GHz (E 2.42 GHz) | Avalanche | 22 | 3,085 |
+| Quince Q3 (graphics on the die) | Quince Q | 4 P + 4 E | 4.05 GHz (E 2.75 GHz) | Everest | 22 | 3,745 |
+| Prophet SPARC M8 5060 | SPARC M | 32 (2 threads each) | 5.06 GHz | S5 M8 | 300 | 20,208 |
+| Integra Itanic 9740 | LGA 1248 | 8 (2 threads each) | 2.13 GHz | Kittson Kittson | 170 | 2,127 |
+| Integra Itanic 9760 | LGA 1248 | 8 (2 threads each) | 2.66 GHz | Kittson Kittson | 170 | 2,656 |
 
 ### Motherboards
 
@@ -487,8 +571,11 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF EATX Advanced WS Motherboard (sTR4) | EATX | sTR4 | 1 | DDR4 | 8 | PCIe 3.0 | 7 | 4 |
 | MF EATX Advanced WS Motherboard (sTR5) | EATX | sTR5 | 1 | DDR5 | 8 | PCIe 5.0 | 7 | 4 |
 | MF EATX Advanced WS Motherboard (LGA 4677) | EATX | LGA 4677 | 1 | DDR5 | 8 | PCIe 5.0 | 7 | 4 |
+| MF EATX Advanced WS Motherboard (2x LGA 4677) | EATX | LGA 4677 | 2 | DDR5 | 16 | PCIe 5.0 | 7 | 6 |
+| MF EATX Advanced WS Motherboard (2x SP5) | EATX | SP5 | 2 | DDR5 | 16 | PCIe 5.0 | 7 | 6 |
 | MF EEB-A Server Board (2x SP3) | EEB | SP3 | 2 | DDR4 | 16 | PCIe 4.0 | 6 | 6 |
 | MF EEB-A Server Board (2x SP5) | EEB | SP5 | 2 | DDR5 | 24 | PCIe 5.0 | 6 | 6 |
+| MF EEB-A Server Board (2x LGA 7529) | EEB | LGA 7529 | 2 | DDR5 | 24 | PCIe 5.0 | 6 | 8 |
 | MF EEB-A Server Board (2x LGA 3647) | EEB | LGA 3647 | 2 | DDR4 | 16 | PCIe 3.0 | 6 | 6 |
 | MF EEB-A Server Board (2x LGA 4189) | EEB | LGA 4189 | 2 | DDR4 | 16 | PCIe 4.0 | 6 | 6 |
 | MF EEB-A Server Board (2x LGA 4677) | EEB | LGA 4677 | 2 | DDR5 | 16 | PCIe 5.0 | 6 | 6 |
@@ -496,6 +583,10 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | MF MTX-A Motherboard (4x SP5) | MTX | SP5 | 4 | DDR5 | 64 | PCIe 5.0 | 8 | 6 |
 | MF MTX-A Motherboard (4x LGA 3647) | MTX | LGA 3647 | 4 | DDR4 | 48 | PCIe 3.0 | 8 | 6 |
 | MF MTX-A Motherboard (4x LGA 4189) | MTX | LGA 4189 | 4 | DDR4 | 48 | PCIe 3.0 | 8 | 6 |
+| MF Mining Board (Advanced) | MNG | LGA 1151 | 1 | DDR4 | 2 | PCIe 4.0 | 8 | 1 |
+| Prophet SPARC M Board | EEB | SPARC M | 8 | DDR4 | 64 | PCIe 3.0 | 8 | 8 |
+| Pakard i6 Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
+| Pakard Hyperdome 2 i6 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |
 
 ### Memory
 
@@ -505,10 +596,15 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Stratix Layer DDR4-16384 | DDR4 | 16 GB | 4,096 | 13 |
 | Stratix Layer DDR4-32768 | DDR4 | 32 GB | 8,192 | 15 |
 | Stratix Layer DDR4-65536 RDIMM | DDR4 | 64 GB | 16,384 | 18 |
+| Stratix Layer DDR3-32768 RDIMM | DDR3 | 32 GB | 8,192 | 20 |
 | Stratix Layer DDR5-16384 | DDR5 | 16 GB | 4,096 | 12 |
 | Stratix Layer DDR5-32768 | DDR5 | 32 GB | 8,192 | 14 |
 | Stratix Layer DDR5-65536 RDIMM | DDR5 | 64 GB | 16,384 | 18 |
 | Stratix Layer DDR5-131072 RDIMM | DDR5 | 128 GB | 32,768 | 22 |
+| DDR4 SO-DIMM 16 GB | DDR4 | 16 GB | 4,096 | 13 |
+| DDR5 SO-DIMM 16 GB | DDR5 | 16 GB | 4,096 | 12 |
+| DDR5 SO-DIMM 32 GB | DDR5 | 32 GB | 8,192 | 14 |
+| DDR5 SO-DIMM 48 GB | DDR5 | 48 GB | 12,288 | 14 |
 
 ### Graphics cards
 
@@ -534,6 +630,17 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Envya Tessera V100 (compute) | PCIe 3.0 | 5,120 | 1,380 MHz | 16 GB | Volta GV100 | 250 | 11,305 |
 | Envya Tessera A100 (compute) | PCIe 4.0 | 6,912 | 1,410 MHz | 40 GB | Ampere GA100 | 250 | 13,157 |
 | Envya Tessera H100 (compute) | PCIe 5.0 | 14,592 | 1,755 MHz | 80 GB | Hopper GH100 | 350 | 34,572 |
+| Envya Tessera B200 (compute) | PCIe 5.0 | 20,480 | 1,665 MHz | 192 GB | Blackwell GB100 | 1000 | 46,034 |
+| Envya Tessera B300 (compute) | PCIe 5.0 | 20,480 | 1,665 MHz | 288 GB | Blackwell GB110 | 1100 | 46,034 |
+| Velocion Radiance MI355X (compute) | PCIe 5.0 | 16,384 | 2,400 MHz | 288 GB | CDNA 4 MI355 | 1400 | 53,084 |
+
+### Neural processor cards
+
+| Card | Slot | TOPS | Memory | Watts |
+| --- | --- | ---: | ---: | ---: |
+| Doodle TPX 7 Ironwood | PCIe 6.0 | 4,614 | 192 GB | 1000 |
+| Amazone Trainium 3 | PCIe 6.0 | 2,520 | 144 GB | 700 |
+| Midsoft Maia 200 | PCIe 6.0 | 5,000 | 216 GB | 900 |
 
 ### Power supplies
 
@@ -556,3 +663,225 @@ In all: 173 processors, 51 motherboards, 30 memory modules, 76 graphics and comp
 | Vaultis Swift SSD 8T | SSD | 32,768 | 8 TB | 3 |
 | Vaultis Bolt NVMe 4T | NVMe | 16,384 | 4 TB | 5 |
 | Vaultis Bolt NVMe 8T | NVMe | 32,768 | 8 TB | 5 |
+
+## Exa
+
+### Processors
+
+| Processor | Socket | Cores | Clock | Design | Watts | Capacity |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| Integra Centro Ultra c5 4650K | LGA 1954 | 8 P + 12 E | 3.9 GHz (E 3.1 GHz) | Nova Lake Nova Lake-S | 125 | 10,128 |
+| Integra Centro Ultra c7 4870K | LGA 1954 | 14 P + 24 E | 3.7 GHz (E 3 GHz) | Nova Lake Nova Lake-S | 150 | 18,126 |
+| Integra Centro Ultra c9 4970K | LGA 1954 | 16 P + 32 E | 3.6 GHz (E 2.9 GHz) | Nova Lake Nova Lake-S | 150 | 21,786 |
+| Integra Centro Ultra c9 4990KX bLLC | LGA 1954 | 16 P + 32 E | 3.5 GHz (E 2.8 GHz) | Nova Lake Nova Lake-S | 175 | 21,101 |
+| Integra Centro Ultra c7 5870K | LGA 1954 | 16 P + 32 E | 3.8 GHz (E 3 GHz) | Razor Lake Razor Lake-S | 150 | 24,243 |
+| Integra Centro Ultra c9 5970K | LGA 1954 | 20 P + 44 E | 3.7 GHz (E 2.9 GHz) | Razor Lake Razor Lake-S | 150 | 30,970 |
+| Integra Centro Ultra c9 5990KX bLLC | LGA 1954 | 20 P + 44 E | 3.6 GHz (E 2.8 GHz) | Razor Lake Razor Lake-S | 175 | 30,003 |
+| Integra Centro Ultra c7 6870K | LGA 2178 | 20 P + 36 E | 3.9 GHz (E 3.1 GHz) | Hammer Lake Hammer Lake-S | 150 | 31,358 |
+| Integra Centro Ultra c9 6970K | LGA 2178 | 24 P + 48 E | 3.8 GHz (E 3 GHz) | Hammer Lake Hammer Lake-S | 150 | 38,611 |
+| Integra Centro Ultra c5 7650K | LGA 2400 | 14 P + 24 E | 4.1 GHz (E 3.3 GHz) | Juniper Lake Juniper Lake-S | 125 | 24,136 |
+| Integra Centro Ultra c9 7970K | LGA 2400 | 28 P + 60 E | 3.9 GHz (E 3.1 GHz) | Juniper Lake Juniper Lake-S | 150 | 51,358 |
+| Integra Centro Ultra c9 8970K | LGA 2650 | 32 P + 68 E | 3.95 GHz (E 3.15 GHz) | Spruce Lake Spruce Lake-S | 150 | 62,256 |
+| Integra Centro Ultra c5 8650K | LGA 2650 | 16 P + 28 E | 4.15 GHz (E 3.35 GHz) | Spruce Lake Spruce Lake-S | 125 | 29,671 |
+| Integra Centro Ultra c9 9970K | LGA 2900 | 36 P + 76 E | 4 GHz (E 3.2 GHz) | Larch Lake Larch Lake-S | 150 | 74,176 |
+| Velocion Awayken 5 10600X | AM5 | 6 (2 threads each) | 4.6 GHz | Way 6 Olympic Ridge | 105 | 5,962 |
+| Velocion Awayken 7 10800X3D | AM5 | 12 (2 threads each) | 4.3 GHz | Way 6 Olympic Ridge | 120 | 11,146 |
+| Velocion Awayken 9 10900X | AM5 | 12 (2 threads each) | 4.5 GHz | Way 6 Olympic Ridge | 120 | 11,664 |
+| Velocion Awayken 9 10950X | AM5 | 16 (2 threads each) | 4.4 GHz | Way 6 Olympic Ridge | 170 | 15,206 |
+| Velocion Awayken 9 10990X3D | AM5 | 24 (2 threads each) | 4.1 GHz | Way 6 Olympic Ridge | 170 | 21,254 |
+| Velocion Awayken 7 11700X | AM6 | 12 (2 threads each) | 4.7 GHz | Way 7 Cascade Ridge | 105 | 13,130 |
+| Velocion Awayken 9 11900X | AM6 | 16 (2 threads each) | 4.6 GHz | Way 7 Cascade Ridge | 120 | 17,134 |
+| Velocion Awayken 9 11990X3D | AM6 | 32 (2 threads each) | 4.2 GHz | Way 7 Cascade Ridge | 170 | 31,288 |
+| Velocion Awayken 7 12700X | AM6 | 16 (2 threads each) | 4.8 GHz | Way 8 Aurora Ridge | 105 | 19,169 |
+| Velocion Awayken 9 12990X3D | AM6 | 40 (2 threads each) | 4.2 GHz | Way 8 Aurora Ridge | 170 | 41,933 |
+| Velocion Awayken 9 13990X | AM7 | 48 (2 threads each) | 4.2 GHz | Way 9 Teton Ridge | 170 | 53,222 |
+| Velocion Awayken 7 13700X | AM7 | 24 (2 threads each) | 4.9 GHz | Way 9 Teton Ridge | 105 | 31,046 |
+| Velocion Awayken 9 14990X | AM7 | 56 (2 threads each) | 4.25 GHz | Way 10 Denali Ridge | 170 | 66,259 |
+| Velocion Awayken 9 15990X | AM8 | 64 (2 threads each) | 4.3 GHz | Way 11 Rainier Ridge | 170 | 79,918 |
+| Velocion Threadkiller 10970X | sTR5 | 48 (2 threads each) | 3.7 GHz | Way 6 | 350 | 38,362 |
+| Velocion Threadkiller 10990X | sTR5 | 96 (2 threads each) | 3.3 GHz | Way 6 | 350 | 68,429 |
+| Velocion Threadkiller 10995WX | sTR5 | 144 (2 threads each) | 2.7 GHz | Way 6 | 400 | 83,981 |
+| Velocion Threadkiller 11990X | sTR6 | 128 (2 threads each) | 3.3 GHz | Way 7 | 400 | 98,335 |
+| Velocion Threadkiller 11995WX | sTR6 | 192 (2 threads each) | 2.8 GHz | Way 7 | 450 | 125,153 |
+| Velocion Threadkiller 12995WX | sTR6 | 256 (2 threads each) | 2.9 GHz | Way 8 | 450 | 185,303 |
+| Velocion Threadkiller 13995WX | sTR7 | 320 (2 threads each) | 3 GHz | Way 9 | 500 | 253,440 |
+| Integra Servo w9 5990X | LGA 9324 | 96 | 2.6 GHz | Diamond Rapids Diamond Rapids-WS | 400 | 39,936 |
+| Integra Servo w9 5995X | LGA 9324 | 128 | 2.4 GHz | Diamond Rapids Diamond Rapids-WS | 450 | 49,152 |
+| Integra Servo w9 6995X | LGA 9324 | 160 (2 threads each) | 2.7 GHz | Coral Rapids Coral Rapids-WS | 450 | 89,165 |
+| Integra Servo w9 8995X | LGA 10500 | 256 (2 threads each) | 3 GHz | Topaz Rapids Topaz Rapids-WS | 500 | 180,634 |
+| Integra Servo Plata 6+ 288E | LGA 7529 | 288 | 2 GHz | Darkmont Clearwater Forest | 450 | 71,424 |
+| Integra Servo Plata 6+ 144E | LGA 7529 | 144 | 2.3 GHz | Darkmont Clearwater Forest | 300 | 41,069 |
+| Integra Servo Platina 7256 | LGA 9324 | 256 | 2.3 GHz | Diamond Rapids Diamond Rapids | 650 | 94,208 |
+| Integra Servo Platina 7192 | LGA 9324 | 192 | 2.4 GHz | Diamond Rapids Diamond Rapids | 500 | 73,728 |
+| Integra Servo Oro 7128 | LGA 9324 | 128 | 2.8 GHz | Diamond Rapids Diamond Rapids | 400 | 57,344 |
+| Integra Servo Plata 7064 | LGA 9324 | 64 | 3.2 GHz | Diamond Rapids Diamond Rapids | 300 | 32,768 |
+| Integra Servo Bronzo 7032F | LGA 9324 | 32 | 3.8 GHz | Diamond Rapids Diamond Rapids | 270 | 19,456 |
+| Velocion Epic 9996 | SP7 | 256 (2 threads each) | 2.55 GHz | Way 6 Venice | 600 | 141,005 |
+| Velocion Epic 9846 | SP7 | 168 (2 threads each) | 2.85 GHz | Way 6 Venice | 500 | 103,421 |
+| Velocion Epic 9756 | SP7 | 128 (2 threads each) | 2.7 GHz | Way 6 Venice | 500 | 74,650 |
+| Velocion Epic 9656 | SP7 | 96 (2 threads each) | 3.1 GHz | Way 6 Venice | 400 | 64,282 |
+| Velocion Epic 9476F | SP7 | 48 (2 threads each) | 3.9 GHz | Way 6 Venice | 360 | 40,435 |
+| Velocion Epic 9176F | SP7 | 16 (2 threads each) | 4.7 GHz | Way 6 Venice | 320 | 16,243 |
+| Velocion Epic 9876X | SP7 | 96 (2 threads each) | 3 GHz | Way 6 Venice-X | 400 | 62,208 |
+| Velocion Epic 9997 | SP7 | 384 (2 threads each) | 2.5 GHz | Way 7 Florence | 700 | 223,488 |
+| Velocion Epic 9957 | SP7 | 192 (2 threads each) | 3 GHz | Way 7 Florence | 500 | 134,093 |
+| Velocion Epic 9737F | SP7 | 64 (2 threads each) | 4.1 GHz | Way 7 Florence | 400 | 61,087 |
+| Integra Servo Platina 8320 | LGA 9324 | 320 (2 threads each) | 2.3 GHz | Coral Rapids Coral Rapids | 700 | 151,910 |
+| Integra Servo Oro 8128 | LGA 9324 | 128 (2 threads each) | 3 GHz | Coral Rapids Coral Rapids | 400 | 79,258 |
+| Velocion Epic 9998 | SP8 | 512 (2 threads each) | 2.4 GHz | Way 8 Ravenna | 800 | 306,708 |
+| Velocion Epic 9958 | SP8 | 256 (2 threads each) | 3 GHz | Way 8 Ravenna | 600 | 191,693 |
+| Integra Servo Platina 9400 | LGA 10200 | 400 (2 threads each) | 2.5 GHz | Ruby Rapids Ruby Rapids | 800 | 220,800 |
+| Integra Servo Platina 9576E | LGA 10200 | 576 | 2 GHz | Cedar Forest Cedar Forest | 500 | 154,368 |
+| Velocion Epic 9999 | SP8 | 640 (2 threads each) | 2.5 GHz | Way 9 Verona | 900 | 422,400 |
+| Velocion Epic 10996 | SP9 | 768 (2 threads each) | 2.6 GHz | Way 10 Padua | 1000 | 555,909 |
+| Integra Servo Platina 11640 | LGA 11000 | 640 (2 threads each) | 2.8 GHz | Opal Rapids Opal Rapids | 1000 | 442,982 |
+| Velocion Epic 11996 | SP9 | 896 (2 threads each) | 2.7 GHz | Way 11 Bologna | 1100 | 702,536 |
+
+### Motherboards
+
+| Board | Form factor | Socket | CPUs | Memory | Memory slots | Bus | Expansion slots | Disks |
+| --- | --- | --- | ---: | --- | ---: | --- | ---: | ---: |
+| MF ATX Exa Motherboard (LGA 1954) | ATX | LGA 1954 | 1 | DDR5 | 4 | PCIe 5.0 | 4 | 4 |
+| MF ATX Exa Motherboard (AM5) | ATX | AM5 | 1 | DDR5 | 4 | PCIe 5.0 | 4 | 4 |
+| MF ATX Exa Motherboard (AM6) | ATX | AM6 | 1 | DDR6 | 4 | PCIe 6.0 | 4 | 4 |
+| MF ATX Exa Motherboard (LGA 2178) | ATX | LGA 2178 | 1 | DDR6 | 4 | PCIe 6.0 | 4 | 4 |
+| MF ATX Exa Motherboard (LGA 2400) | ATX | LGA 2400 | 1 | DDR6 | 4 | PCIe 7.0 | 4 | 4 |
+| MF ATX Exa Motherboard (AM7) | ATX | AM7 | 1 | DDR6 | 4 | PCIe 7.0 | 4 | 4 |
+| MF ATX Exa Motherboard (LGA 2650) | ATX | LGA 2650 | 1 | DDR6 | 4 | PCIe 7.0 | 4 | 4 |
+| MF ATX Exa Motherboard (LGA 2900) | ATX | LGA 2900 | 1 | DDR6 | 4 | PCIe 8.0 | 4 | 4 |
+| MF ATX Exa Motherboard (AM8) | ATX | AM8 | 1 | DDR6 | 4 | PCIe 8.0 | 4 | 4 |
+| MF EATX Exa WS Motherboard (sTR5) | EATX | sTR5 | 1 | DDR5 | 8 | PCIe 5.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (LGA 9324) | EATX | LGA 9324 | 1 | DDR5 | 8 | PCIe 6.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (sTR6) | EATX | sTR6 | 1 | DDR6 | 8 | PCIe 7.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (sTR7) | EATX | sTR7 | 1 | DDR6 | 8 | PCIe 8.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (LGA 10500) | EATX | LGA 10500 | 1 | DDR6 | 8 | PCIe 8.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (2x SP7) | EATX | SP7 | 2 | DDR5 | 16 | PCIe 6.0 | 7 | 6 |
+| MF EATX Exa WS Motherboard (2x LGA 9324) | EATX | LGA 9324 | 2 | DDR5 | 16 | PCIe 6.0 | 7 | 6 |
+| MF EEB-A Exa Server Board (2x SP7) | EEB | SP7 | 2 | DDR5 | 32 | PCIe 6.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x LGA 9324) | EEB | LGA 9324 | 2 | DDR5 | 32 | PCIe 6.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x LGA 7529) | EEB | LGA 7529 | 2 | DDR5 | 24 | PCIe 5.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x SP8) | EEB | SP8 | 2 | DDR6 | 32 | PCIe 7.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x LGA 10200) | EEB | LGA 10200 | 2 | DDR6 | 32 | PCIe 7.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x SP9) | EEB | SP9 | 2 | DDR6 | 48 | PCIe 8.0 | 6 | 8 |
+| MF EEB-A Exa Server Board (2x LGA 11000) | EEB | LGA 11000 | 2 | DDR6 | 48 | PCIe 8.0 | 6 | 8 |
+| MF MTX-A Exa Motherboard (4x SP7) | MTX | SP7 | 4 | DDR5 | 64 | PCIe 6.0 | 8 | 8 |
+| MF MTX-A Exa Motherboard (4x LGA 9324) | MTX | LGA 9324 | 4 | DDR5 | 64 | PCIe 6.0 | 8 | 8 |
+| MF MTX-A Exa Motherboard (4x SP8) | MTX | SP8 | 4 | DDR6 | 96 | PCIe 7.0 | 8 | 8 |
+
+### Memory
+
+| Module | Generation | Size | Buffer (items) | Watts |
+| --- | --- | ---: | ---: | ---: |
+| Stratix Layer DDR5-49152 | DDR5 | 48 GB | 12,288 | 14 |
+| Stratix Layer DDR5-98304 | DDR5 | 96 GB | 24,576 | 16 |
+| Stratix Layer DDR5-262144 RDIMM | DDR5 | 256 GB | 65,536 | 24 |
+| Stratix Layer DDR5-MR12800 MRDIMM | DDR5 | 128 GB | 32,768 | 28 |
+| Stratix Layer DDR5-524288 RDIMM | DDR5 | 512 GB | 131,072 | 30 |
+| Stratix Layer DDR6-65536 | DDR6 | 64 GB | 16,384 | 14 |
+| Stratix Layer DDR6-131072 | DDR6 | 128 GB | 32,768 | 18 |
+| Stratix Layer DDR6-262144 RDIMM | DDR6 | 256 GB | 65,536 | 26 |
+| Stratix Layer DDR6-524288 RDIMM | DDR6 | 512 GB | 131,072 | 32 |
+| Stratix Layer DDR6-1048576 RDIMM | DDR6 | 1024 GB | 262,144 | 40 |
+| Stratix Layer DDR6-2097152 RDIMM | DDR6 | 2048 GB | 524,288 | 48 |
+| Stratix Layer DDR6-PIM 131072 | DDR6 | 128 GB | 32,768 | 30 |
+| Stratix Layer DDR6-PIM 524288 | DDR6 | 512 GB | 131,072 | 44 |
+
+### Graphics cards
+
+| Card | Slot | Cores | Clock | VRAM | Design | Watts | Power |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| Envya Vertex RTX 6090 | PCIe 5.0 | 24,576 | 2,200 MHz | 32 GB | Rubin GR202 | 600 | 72,991 |
+| Envya Vertex RTX 6080 | PCIe 5.0 | 15,360 | 2,250 MHz | 24 GB | Rubin GR203 | 380 | 46,656 |
+| Envya Vertex RTX 6070 | PCIe 5.0 | 7,680 | 2,300 MHz | 18 GB | Rubin GR204 | 250 | 23,846 |
+| Envya Vertex RTX 6060 | PCIe 5.0 | 4,608 | 2,400 MHz | 12 GB | Rubin GR206 | 150 | 14,930 |
+| Envya Vertex RTX 7090 | PCIe 6.0 | 39,168 | 2,300 MHz | 48 GB | Feynman GF202 | 600 | 121,617 |
+| Envya Vertex RTX 7070 | PCIe 6.0 | 10,496 | 2,400 MHz | 24 GB | Feynman GF204 | 275 | 34,007 |
+| Envya Vertex RTX 7060 | PCIe 6.0 | 4,992 | 2,500 MHz | 16 GB | Feynman GF206 | 170 | 16,848 |
+| Envya Vertex RTX 8090 | PCIe 6.0 | 62,336 | 2,400 MHz | 64 GB | Dirac GD202 | 650 | 201,969 |
+| Envya Vertex RTX 8070 | PCIe 6.0 | 16,768 | 2,500 MHz | 32 GB | Dirac GD204 | 300 | 56,592 |
+| Envya Vertex RTX 9090 | PCIe 7.0 | 80,768 | 2,450 MHz | 96 GB | Noether GN202 | 700 | 267,140 |
+| Envya Vertex RTX 10090 | PCIe 7.0 | 104,704 | 2,500 MHz | 96 GB | Planck GP202 | 700 | 353,376 |
+| Envya Vertex RTX 11090 | PCIe 8.0 | 135,808 | 2,550 MHz | 128 GB | Born GB202 | 700 | 467,519 |
+| Velocion Radiance RX 10900 XT | PCIe 5.0 | 9,856 | 2,400 MHz | 36 GB | RDNA 5 AT0 | 450 | 52,040 |
+| Velocion Radiance RX 10700 XT | PCIe 5.0 | 6,144 | 2,500 MHz | 24 GB | RDNA 5 AT2 | 320 | 33,792 |
+| Velocion Radiance RX 10600 XT | PCIe 5.0 | 3,072 | 2,700 MHz | 16 GB | RDNA 5 AT3 | 180 | 18,248 |
+| Velocion Radiance RX 11900 XT | PCIe 6.0 | 15,232 | 2,500 MHz | 48 GB | RDNA 6 AT0-6 | 450 | 87,584 |
+| Velocion Radiance RX 11700 XT | PCIe 6.0 | 4,416 | 2,600 MHz | 24 GB | RDNA 6 AT2-6 | 320 | 26,408 |
+| Velocion Radiance RX 12900 XT | PCIe 6.0 | 23,296 | 2,600 MHz | 64 GB | RDNA 7 AT0-7 | 500 | 145,367 |
+| Velocion Radiance RX 13900 XT | PCIe 7.0 | 29,056 | 2,650 MHz | 96 GB | RDNA 8 AT0-8 | 550 | 192,496 |
+| Velocion Radiance RX 14900 XT | PCIe 7.0 | 36,288 | 2,700 MHz | 96 GB | RDNA 9 AT0-9 | 600 | 254,742 |
+| Velocion Radiance RX 15900 XT | PCIe 8.0 | 45,312 | 2,750 MHz | 128 GB | RDNA 10 AT0-10 | 650 | 336,442 |
+| Envya Tessera R200 (compute) | PCIe 6.0 | 28,672 | 1,800 MHz | 288 GB | Rubin GR100 | 1800 | 69,673 |
+| Envya Tessera R300 (compute) | PCIe 6.0 | 57,344 | 1,800 MHz | 1024 GB | Rubin GR300 | 3600 | 139,346 |
+| Velocion Radiance MI455X (compute) | PCIe 6.0 | 24,576 | 2,400 MHz | 432 GB | CDNA 5 MI455 | 2300 | 79,626 |
+| Velocion Radiance MI500X (compute) | PCIe 7.0 | 31,488 | 2,500 MHz | 576 GB | CDNA 6 MI500 | 2600 | 106,272 |
+| Envya Tessera F200 (compute) | PCIe 7.0 | 72,448 | 1,850 MHz | 1536 GB | Feynman GF100 | 4200 | 180,939 |
+| Velocion Radiance MI600X (compute) | PCIe 7.0 | 38,272 | 2,500 MHz | 768 GB | CDNA 7 MI600 | 3000 | 129,168 |
+| Velocion Radiance MI700X (compute) | PCIe 7.0 | 46,592 | 2,550 MHz | 1024 GB | CDNA 8 MI700 | 3400 | 160,393 |
+| Envya Tessera D200 (compute) | PCIe 7.0 | 117,888 | 1,900 MHz | 2304 GB | Dirac GD100 | 4800 | 302,383 |
+| Velocion Radiance MI800X (compute) | PCIe 7.0 | 55,296 | 2,600 MHz | 1280 GB | CDNA 9 MI800 | 3600 | 194,089 |
+| Velocion Radiance MI900X (compute) | PCIe 8.0 | 63,488 | 2,600 MHz | 1536 GB | CDNA 10 MI900 | 3800 | 222,843 |
+| Envya Tessera N200 (compute) | PCIe 8.0 | 169,728 | 2,000 MHz | 3584 GB | Noether GN100 | 5200 | 458,266 |
+| Velocion Radiance MI1000X (compute) | PCIe 8.0 | 84,992 | 2,650 MHz | 2048 GB | CDNA 11 MI1000 | 4000 | 304,059 |
+| Envya Tessera P200 (compute) | PCIe 8.0 | 252,416 | 2,050 MHz | 6144 GB | Planck GP100 | 5600 | 698,561 |
+| Velocion Radiance MI1100X (compute) | PCIe 8.0 | 118,784 | 2,700 MHz | 2560 GB | CDNA 12 MI1100 | 4200 | 432,968 |
+| Envya Tessera BN200 (compute) | PCIe 8.0 | 341,760 | 2,100 MHz | 8192 GB | Born GBN100 | 6000 | 968,890 |
+| Velocion Radiance MI1200X (compute) | PCIe 8.0 | 146,432 | 2,750 MHz | 3072 GB | CDNA 13 MI1200 | 4400 | 543,629 |
+
+### Neural processor cards
+
+| Card | Slot | TOPS | Memory | Watts |
+| --- | --- | ---: | ---: | ---: |
+| Doodle TPX 8t Sunfish | PCIe 6.0 | 9,200 | 288 GB | 1100 |
+| Doodle TPX 8i Zebrafish | PCIe 6.0 | 6,000 | 288 GB | 800 |
+| Amazone Trainium 4 | PCIe 6.0 | 7,500 | 288 GB | 900 |
+| Doodle TPX 9 | PCIe 7.0 | 21,000 | 576 GB | 1300 |
+| Amazone Trainium 5 | PCIe 7.0 | 20,000 | 576 GB | 1200 |
+| Doodle TPX 10 | PCIe 8.0 | 55,000 | 1,152 GB | 1600 |
+
+### Power supplies
+
+| Power supply | Watts | Efficiency |
+| --- | ---: | ---: |
+| MF PowerTitan 1600T | 1,600 | 94% |
+| MF PowerTitan 2200T | 2,200 | 94% |
+| MF ServerPSU 5500T (Redundant) | 5,500 | 96% |
+| MF ServerPSU 12000T (Redundant) | 12,000 | 96% |
+| MF ServerPSU 33000T (Redundant) | 33,000 | 97% |
+
+### Disks
+
+| Disk | Kind | Items | Size | Watts |
+| --- | --- | ---: | ---: | ---: |
+| Vaultis Keep HDD 36T | HDD | 147,456 | 36 TB | 6 |
+| Vaultis Keep HDD 44T | HDD | 180,224 | 44 TB | 6 |
+| Vaultis Keep HDD 60T | HDD | 245,760 | 60 TB | 6 |
+| Vaultis Keep HDD 100T | HDD | 409,600 | 100 TB | 6 |
+| Vaultis Keep HDD 192T | HDD | 786,432 | 192 TB | 6 |
+| Vaultis Keep HDD 320T | HDD | 1,310,720 | 320 TB | 6 |
+| Vaultis Swift SSD 16T | SSD | 65,536 | 16 TB | 3 |
+| Vaultis Bolt NVMe 16T | NVMe | 65,536 | 16 TB | 5 |
+| Vaultis Bolt NVMe 64T | NVMe | 262,144 | 64 TB | 5 |
+| Vaultis Bolt NVMe 256T | NVMe | 1,048,576 | 256 TB | 5 |
+| Vaultis Bolt NVMe 512T | NVMe | 2,097,152 | 512 TB | 5 |
+| Vaultis Bolt NVMe 1P | NVMe | 4,194,304 | 1 PB | 5 |
+| Vaultis Bolt NVMe 2P | NVMe | 8,388,608 | 2 PB | 5 |
+| Vaultis Bolt NVMe 4P | NVMe | 16,777,216 | 4 PB | 5 |
+| Vaultis Bolt NVMe 8P | NVMe | 33,554,432 | 8 PB | 5 |
+| Vaultis Bolt NVMe CS 16T | NVMe | 65,536 | 16 TB | 5 |
+| Vaultis Bolt NVMe CS 64T | NVMe | 262,144 | 64 TB | 5 |
+| Vaultis Bolt NVMe CS 256T | NVMe | 1,048,576 | 256 TB | 5 |
+
+### Quantum processor modules
+
+Not parts of a computer: each is set in a quantum computer ([Quantum computing](quantum.md)).
+
+| Module | Logical qubits | Gate budget | Watts |
+| --- | ---: | ---: | ---: |
+| IMB Kookaburra | 24 | 1,000,000 | 25,000 |
+| IMB Cockatoo | 48 | 5,000,000 | 30,000 |
+| IMB Starling | 200 | 100,000,000 | 60,000 |
+| IMB Kestrel | 630 | 316,000,000 | 90,000 |
+| IMB Blue Jay | 2,000 | 1,000,000,000 | 150,000 |
+| IMB Peregrine | 4,000 | 3,000,000,000 | 220,000 |
+| IMB Albatross | 8,000 | 10,000,000,000 | 320,000 |

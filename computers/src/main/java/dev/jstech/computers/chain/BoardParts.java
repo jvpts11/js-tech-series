@@ -83,6 +83,7 @@ public final class BoardParts {
             socket(HardwareEra.ADVANCED, "lga_4677", 4677, Mechanism.LGA).named("LGA 4677"),
             socket(HardwareEra.ADVANCED, "str5", 4844, Mechanism.LGA).named("sTR5"),
             socket(HardwareEra.ADVANCED, "sp5", 6096, Mechanism.LGA).named("SP5"),
+            socket(HardwareEra.ADVANCED, "lga_7529", 7529, Mechanism.LGA).named("LGA 7529"),
             storage(HardwareEra.ADVANCED, "m2", 75).named("M.2 Slot"));
 
     /** Quince's sockets: the 68000's DIP socket, the G3's and G4's processor card connector, the Q chips' socket. */
@@ -90,6 +91,25 @@ public final class BoardParts {
             socket(HardwareEra.VINTAGE, "quince_dip64", 64, Mechanism.DIP).named("Quince DIP-64 Socket"),
             socket(HardwareEra.LEGACY, "quince_card", 300, Mechanism.CARD).named("Quince Processor Card Connector"),
             socket(HardwareEra.ADVANCED, "quince_q", 2600, Mechanism.LGA).named("Quince Q Socket"));
+
+    /**
+     * Sun's and Pakard's components (computers/docs/design/new-parts.md): the connectors Sun's processor modules stood
+     * in, the IIIi's, T's and M's sockets and the Itanic's, and the SBus slot of Sun's Vintage boards. The pins of the
+     * module connectors and of the houses' own sockets are estimates.
+     */
+    public static final List<Component> HOUSES = List.of(
+            socket(HardwareEra.VINTAGE, "sun_mbus", 100, Mechanism.SLOT).named("MBus Module Connector"),
+            socket(HardwareEra.VINTAGE, "sun_upa", 288, Mechanism.SLOT).named("UPA Module Connector"),
+            expansionSlot(HardwareEra.VINTAGE, "sbus", 96).named("SBus Slot"),
+            socket(HardwareEra.LEGACY, "sun_fireplane", 1000, Mechanism.SLOT).named("Fireplane Module Connector"),
+            socket(HardwareEra.LEGACY, "sun_mpga_959", 959, Mechanism.ZIF).named("mPGA 959"),
+            socket(HardwareEra.LEGACY, "pac418", 418, Mechanism.ZIF).named("PAC418"),
+            socket(HardwareEra.LEGACY, "pac611", 611, Mechanism.ZIF).named("PAC611"),
+            socket(HardwareEra.TRANSITION, "lga_1933", 1933, Mechanism.LGA).named("LGA 1933"),
+            socket(HardwareEra.TRANSITION, "lga_1831", 1831, Mechanism.LGA).named("LGA 1831"),
+            socket(HardwareEra.TRANSITION, "lga_1248", 1248, Mechanism.LGA).named("LGA 1248"),
+            socket(HardwareEra.STANDARD, "sparc_t", 2000, Mechanism.LGA).named("SPARC T Socket"),
+            socket(HardwareEra.STANDARD, "sparc_m", 4000, Mechanism.LGA).named("SPARC M Socket"));
 
     private BoardParts() {
     }
@@ -99,10 +119,11 @@ public final class BoardParts {
         // Loading the class declares them.
     }
 
-    /** Every component, the catalogue's and then Quince's, in the order their recipes are reckoned. */
+    /** Every component, the catalogue's, Quince's, then Sun's and Pakard's, in the order their recipes are reckoned. */
     public static List<Component> all() {
         final List<Component> out = new ArrayList<>(CATALOGUE);
         out.addAll(QUINCE);
+        out.addAll(HOUSES);
         return List.copyOf(out);
     }
 

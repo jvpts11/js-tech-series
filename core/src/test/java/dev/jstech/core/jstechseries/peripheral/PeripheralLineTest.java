@@ -24,8 +24,8 @@ class PeripheralLineTest {
     }
 
     @Test
-    void range_afterTheAdvanced_isTheAdvanceds() {
-        assertEquals(20, PeripheralLine.range(HardwareEra.EXA));
-        assertEquals(20, PeripheralLine.range(HardwareEra.SINGULARITY));
+    void range_fromTheExa_isTheExas() {
+        assertEquals(24, PeripheralLine.range(HardwareEra.EXA));
+        assertEquals(24, PeripheralLine.range(HardwareEra.SINGULARITY));
     }
 }

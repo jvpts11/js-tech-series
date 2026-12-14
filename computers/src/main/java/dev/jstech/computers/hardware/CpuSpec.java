@@ -10,6 +10,7 @@ package dev.jstech.computers.hardware;
 import dev.jstech.core.jstechseries.tier.Era;
 
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable specification of a CPU.
@@ -97,6 +98,18 @@ public record CpuSpec(Era era,
     /** The same processor as a module carrying its own heat sink, which takes away {@code watts}. */
     public CpuSpec withHeatSink(final int watts) {
         return with(design.withHeatSink(watts));
+    }
+
+    /** The same processor carrying a neural processor of {@code tops} INT8 TOPS. */
+    @ApiStatus.Experimental
+    public CpuSpec withNpu(final int tops) {
+        return with(design.withNpu(tops));
+    }
+
+    /** The INT8 TOPS of the neural processor it carries, 0 for none. */
+    @ApiStatus.Experimental
+    public int npuTops() {
+        return design.npuTops();
     }
 
     /** Whether the processor carries graphics of its own. */

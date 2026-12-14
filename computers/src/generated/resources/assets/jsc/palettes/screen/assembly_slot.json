@@ -1,0 +1,11 @@
+{
+  "connectorAdvanced": "#FF3A3D44",
+  "connectorStandard": "#FF111111",
+  "connectorTransition": "#FF111111",
+  "latchLight": "#FFCDD6E2",
+  "pcbAdvanced": "#FF16171A",
+  "pcbStandard": "#FF1A1C1F",
+  "pcbTransition": "#FF1D3A6A",
+  "pins": "#FFD6B25C",
+  "shade": "#FF000000"
+}

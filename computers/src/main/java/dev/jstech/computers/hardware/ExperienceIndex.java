@@ -65,19 +65,21 @@ public record ExperienceIndex(int processor, int memory, int graphics, int gamin
         // A Pentium 4 560 near 4.3, a Core 2 Duo E6600 near 5.6, a Core i7 920 near 7.2: what Frames 7 gave them.
         final int processor = score(1.0 + 0.92 * log2(capacity / 9.5));
         final int memory = score(1.0 + 0.9 * log2(ramMb / 64.0));
-        GpuSpec best = null;
-        for (final GpuSpec gpu : build.gpus()) {
-            if (best == null || gpu.power() > best.power()) {
-                best = gpu;
+        // The strongest card, cards linked into one counting as one with their gain and the group's memory.
+        ComputerBuild.Graphics best = null;
+        for (final ComputerBuild.Graphics unit : build.graphics()) {
+            if (best == null || unit.card().power() * unit.gain() > best.card().power() * best.gain()) {
+                best = unit;
             }
         }
         final int graphics;
         final int gaming;
         if (best != null) {
             final int cap = vramCap(best.vramMb());
+            final double power = best.card().power() * best.gain();
             // A Radeon X1300 under 3.0, a GeForce 7300 GS just over it, an 8800 GT near 6.0.
-            graphics = Math.min(cap, score(1.0 + log2(best.power() / 12.0)));
-            gaming = Math.min(cap, score(1.0 + 0.9 * log2(best.power() / 12.0)));
+            graphics = Math.min(cap, score(1.0 + log2(power / 12.0)));
+            gaming = Math.min(cap, score(1.0 + 0.9 * log2(power / 12.0)));
         } else if (firstCpu != null && firstCpu.hasIntegratedGraphics()) {
             final IntegratedGraphics igp = firstCpu.design().graphics();
             final double power = igp.units() * (double) igp.mhz() / 1000.0;

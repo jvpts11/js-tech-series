@@ -99,7 +99,9 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
     /* Its processor's cooler and the case's fan seats, as many as the case with the most has, after the bays. */
     public static final int COOLER_SLOT = 15;
     public static final int FAN_SLOTS_START = 16;
-    public static final int HARDWARE_SLOTS = 22;
+    /* The bridge across linked graphics cards, after all of those for the same reason. */
+    public static final int BRIDGE_SLOT = 22;
+    public static final int HARDWARE_SLOTS = 23;
 
     /** How long, in ticks, the crafting network this computer reads stays as it was last read. */
     public static final int FLOOR_FRESH_TICKS = 20;

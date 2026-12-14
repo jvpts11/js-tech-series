@@ -22,21 +22,29 @@ public final class QueueSpeeds {
     private QueueSpeeds() {
     }
 
-    /** The queues of a machine built as {@code build}: the processor's first, then one for each card in turn. */
+    /**
+     * The queues of a machine built as {@code build}: the processor's first, then one for each card in turn, cards
+     * linked into one taking one queue, as fast as they are together and no faster than the processor.
+     */
     public static long[] of(final ComputerBuild build) {
         final long cpu = build.totalCapacity();
-        final List<GpuSpec> gpus = build.gpus();
-        final long[] speeds = new long[1 + gpus.size()];
+        final List<ComputerBuild.Graphics> graphics = build.graphics();
+        final long[] speeds = new long[1 + graphics.size()];
         speeds[0] = cpu;
-        for (int i = 0; i < gpus.size(); i++) {
-            speeds[i + 1] = cardQueue(cpu, gpus.get(i), build.motherboard().slotFor(gpus.get(i).bus()));
+        for (int i = 0; i < graphics.size(); i++) {
+            speeds[i + 1] = Math.max(1L, Math.min(cpu, graphics.get(i).power()));
         }
         return speeds;
     }
 
     /** A card's queue: no faster than the processor, and no faster than the card in that slot can run it. */
     public static long cardQueue(final long cpu, final GpuSpec gpu, final PcieGeneration slot) {
-        final long power = Math.round(gpu.power() * gpu.bus().bandwidthFactorIn(slot));
+        return cardQueue(cpu, gpu, gpu.bus().bandwidthFactorIn(slot));
+    }
+
+    /** A card's queue: no faster than the processor, and no faster than the card keeping {@code cut} of itself. */
+    public static long cardQueue(final long cpu, final GpuSpec gpu, final double cut) {
+        final long power = Math.round(gpu.power() * cut);
         return Math.max(1L, Math.min(cpu, power));
     }
 

@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.style;
 
 import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.effect.EffectCurves;
 import dev.jstech.core.gui.style.Style;
 import dev.jstech.core.gui.style.StylePiece;
 import dev.jstech.core.gui.style.StyleRole;
@@ -31,6 +32,11 @@ public final class StyleSkin implements ISkin {
     private final boolean menu;
 
     private static final ResourceLocation DEFAULT_FONT = ResourceLocation.withDefaultNamespace("default");
+    /* A head-up display's corner tick: its length along each side, and how far its accent is dimmed to the panel. */
+    private static final int HUD_TICK = 4;
+    private static final double HUD_TICK_DIM = 0.35;
+    /* How far a head-up display's window edge is dimmed from the accent to the screen. */
+    private static final double GLASS_EDGE_DIM = 0.6;
 
     public StyleSkin(final Style style) {
         this(style, false);
@@ -119,6 +125,9 @@ public final class StyleSkin implements ISkin {
     @Override
     public void panel(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         piece(g, StylePiece.PANEL, x, y, w, h);
+        if (style.finish().hudPanels()) {
+            hud(g, x, y, w, h);
+        }
     }
 
     @Override
@@ -192,6 +201,15 @@ public final class StyleSkin implements ISkin {
             for (int ly = y + 1; ly < y + h; ly += 2) {
                 g.fill(x, ly, x + w, ly + 1, scanline);
             }
+        }
+        if (style.finish().hudPanels()) {
+            // The glass's own edge: a hairline of the accent, dimmed toward the screen, inside the window's frame.
+            final int edge = EffectCurves.blend(style.colour(StyleRole.ACCENT), style.colour(StyleRole.SCREEN),
+                    GLASS_EDGE_DIM);
+            g.fill(x, y, x + w, y + 1, edge);
+            g.fill(x, y + h - 1, x + w, y + h, edge);
+            g.fill(x, y, x + 1, y + h, edge);
+            g.fill(x + w - 1, y, x + w, y + h, edge);
         }
     }
 
@@ -359,6 +377,30 @@ public final class StyleSkin implements ISkin {
         }
         final int tw = textWidth(font, label);
         drawText(g, font, label, x + (w - tw) / 2, y + (h - 8) / 2 + (pressed ? 1 : 0), style.colour(colour));
+    }
+
+    /*
+     * A head-up display's frame on a panel: the glass sheen over its upper half and a tick of the accent, dimmed
+     * toward the panel, along both sides at each corner.
+     */
+    private void hud(final GuiGraphics g, final int x, final int y, final int w, final int h) {
+        final int sheen = style.colour(StyleRole.SHEEN);
+        if ((sheen >>> 24) != 0) {
+            g.fill(x, y, x + w, y + h / 2, sheen);
+        }
+        if (w < HUD_TICK * 2 || h < HUD_TICK * 2) {
+            return;
+        }
+        final int tick = EffectCurves.blend(style.colour(StyleRole.ACCENT), style.colour(StyleRole.PANEL),
+                HUD_TICK_DIM);
+        g.fill(x, y, x + HUD_TICK, y + 1, tick);
+        g.fill(x, y, x + 1, y + HUD_TICK, tick);
+        g.fill(x + w - HUD_TICK, y, x + w, y + 1, tick);
+        g.fill(x + w - 1, y, x + w, y + HUD_TICK, tick);
+        g.fill(x, y + h - 1, x + HUD_TICK, y + h, tick);
+        g.fill(x, y + h - HUD_TICK, x + 1, y + h, tick);
+        g.fill(x + w - HUD_TICK, y + h - 1, x + w, y + h, tick);
+        g.fill(x + w - 1, y + h - HUD_TICK, x + w, y + h, tick);
     }
 
     /* The lighter band over the upper half of a glass surface, where the style's finish has it. */

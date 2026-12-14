@@ -31,13 +31,19 @@ Table: The instruction sets
 | IA-16 | 16 bits | IA-16 |
 | x86 | 32 bits | x86 and IA-16 |
 | x86-64 | 64 bits | x86-64, x86 and IA-16 |
+| x86-64 APX | 64 bits | x86-64 APX, x86-64, x86 and IA-16 |
 | 68k | 32 bits | 68k |
 | PowerPC | 32 bits | PowerPC |
+| ARM32 | 32 bits | ARM32 |
 | ARM64 | 64 bits | ARM64 |
+| ARMv9 | 64 bits | ARMv9 and ARM64 |
+| SPARC V8 | 32 bits | SPARC V8 |
+| SPARC V9 | 64 bits | SPARC V9 and SPARC V8 |
+| IA-64 | 64 bits | IA-64 |
 
-The last three are Quince's. The Motoroller 68000, the PowerQ G3 and G4 and the Quince Q1 to Q3 go only on Quince's logic boards. The Q chips carry their memory in the package, shared with their graphics, so a machine runs on one with no memory module.
+68k, PowerPC and ARM64 are Quince's. The Motoroller 68000, the PowerQ G3 and G4 and the Quince Q1 to Q3 go only on Quince's logic boards. The Q chips carry their memory in the package, shared with their graphics, so a machine runs on one with no memory module. The Exa's processors run x86-64 APX. SPARC is Sun's and Prophet's, IA-64 the Itanic's: they go only on their houses' own boards.
 
-A program crosses from one line to another when it is built for both: sigma build --isa powerpc,x86-64 makes a universal build, which runs on each ([](jsc:sigma_compile)). A system can also carry a translator, which runs it more slowly: Champollion runs PowerPC programs on x86-64 processors at half their speed, and Champollion 2 runs x86-64 programs on Quince's own chips at four fifths of it.
+A program crosses from one line to another when it is built for both: sigma build --isa powerpc,x86-64 makes a universal build, which runs on each ([](jsc:sigma_compile)). A system can also carry a translator, which runs it more slowly: Champollion runs PowerPC programs on x86-64 processors at half their speed, Champollion 2 runs x86-64 programs on Quince's own chips at four fifths of it, and Refract runs them on the other ARM chips at three quarters. The Itanic runs x86 programs itself: the Merced and the McKinley in hardware, at 15% of their speed, and from the Madison on through a layer of software, at half.
 
 The word size of a processor depends on its era, and so does the size of one item. You will see the same sizes on the disks ([Units and ticks](jsc:units_and_ticks)).
 
@@ -55,7 +61,13 @@ Table: Word size and item size by era
 | Exa | 64 bits | 256 MB |
 | Singularity | 64 bits | 256 MB |
 
-There are more than 170 processors in the mod, from the Integra and Velocion makers and from Quince. A processor with graphics built in says so on its tooltip, and it lights a monitor without a graphics card.
+There are 284 processors in the mod, from the Integra and Velocion makers, from Quince, from Sun and Prophet and from Integra's Itanic line. A processor with graphics built in says so on its tooltip, and it lights a monitor without a graphics card.
+
+The Exa's processors are chiplets: several dies in one package, with efficiency cores beside the performance ones, which the tooltip counts apart at their own clock, and a neural processor in each, whose trillions of operations a second the tooltip shows.
+
+Sun's SPARC processors from the SuperSPARK to the UltraSPARK III are modules, a little board with the processor and its cache, standing in their board's MBus, UPA or Fireplane connector; the T and M lines and the Itanic go in sockets. Their boards are Sun's, Prophet's and Pakard's own.
+
+IMB's quantum processor modules, the Kookaburra to the Albatross, are not processors a computer takes. Their tooltip shows their logical qubits, the gates a problem may run on them, and what they draw, mostly to keep cold.
 
 ## If something goes wrong
 

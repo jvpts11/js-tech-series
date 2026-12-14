@@ -20,7 +20,15 @@
       "item": "jsc:memory_slot_sdram"
     },
     {
-      "count": 7,
+      "count": 5,
+      "item": "jsc:expansion_slot_pci"
+    },
+    {
+      "count": 1,
+      "item": "jsc:expansion_slot_isa"
+    },
+    {
+      "count": 1,
       "item": "jsc:expansion_slot_agp"
     },
     {

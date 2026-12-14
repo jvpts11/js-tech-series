@@ -30,11 +30,30 @@ public final class IsaTranslators {
     public static final IsaTranslator CHAMPOLLION_2 = own("champollion_2", "Champollion 2", Isas.X86_64, Isas.ARM64,
             80);
 
+    /** Frames' own, as Prism is: runs the x86-64 programs on an ARM processor, at three quarters of their speed. */
+    public static final IsaTranslator REFRACT = own("refract", "Refract", Isas.X86_64, Isas.ARM64, 75);
+
+    /*
+     * The Itanic's own emulation of the x86, which its processor carries rather than its system
+     * (computers/docs/design/hardware.md): the Merced's and the McKinley's in hardware, at 15 hundredths of the
+     * machine's speed, and the execution layer of the Madison on, at half of it.
+     */
+    /** The x86 unit on the Merced's and the McKinley's die. */
+    public static final IsaTranslator ITANIC_X86_UNIT = own("itanic_x86_unit", "IA-32 Hardware Emulation", Isas.X86,
+            Isas.IA_64, 15);
+
+    /** The x86 execution layer of the Madison and every Itanic after it. */
+    public static final IsaTranslator ITANIC_X86_LAYER = own("itanic_x86_layer", "IA-32 Execution Layer", Isas.X86,
+            Isas.IA_64, 50);
+
     private static final Map<String, IsaTranslator> KNOWN = new LinkedHashMap<>();
 
     static {
         add(CHAMPOLLION);
         add(CHAMPOLLION_2);
+        add(REFRACT);
+        add(ITANIC_X86_UNIT);
+        add(ITANIC_X86_LAYER);
     }
 
     private IsaTranslators() {
@@ -57,6 +76,19 @@ public final class IsaTranslators {
     /** Every translator there is, this mod's first. */
     public static List<IsaTranslator> all() {
         return List.copyOf(KNOWN.values());
+    }
+
+    /**
+     * The translator a processor carries on its own die, whatever its system: the x86 emulation of an Itanic, the
+     * hardware unit of the Merced and the McKinley or the execution layer of those after; none for any other.
+     */
+    public static Optional<IsaTranslator> ofProcessor(final CpuSpec cpu) {
+        if (!cpu.isa().equals(Isas.IA_64)) {
+            return Optional.empty();
+        }
+        final Microarchitecture design = cpu.design().arch();
+        return Optional.of(design.equals(Microarchitectures.MERCED) || design.equals(Microarchitectures.MCKINLEY)
+                ? ITANIC_X86_UNIT : ITANIC_X86_LAYER);
     }
 
     private static IsaTranslator own(final String path, final String name, final IsaSpec from, final IsaSpec on,

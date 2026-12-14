@@ -51,7 +51,8 @@ class ApiSurfaceTest {
             "CpuSpec", "GpuSpec", "RamSpec", "DiskSpec", "MotherboardSpec", "PsuSpec", "IExpansionCardSpec",
             "PlainCardSpec", "RamGeneration", "PcieGeneration", "FormFactor", "ExpansionCardKind", "EraMedia",
             "CpuSocketId", "CpuDesign", "Microarchitecture", "IntegratedGraphics", "StorageTier", "ExpansionBus",
-            "MediaFormat", "CoolerSpec", "CaseFanSpec",
+            "MediaFormat", "CoolerSpec", "CaseFanSpec", "ExpansionSlotGroup", "SlotWidth", "GpuLink", "QpuSpec",
+            "RamForm",
             // the computers: what one is, the machine it is, how its case cools, and the chassis of a server
             "ComputerDef", "CaseParts", "CaseCooling", "HostScope", "RackChassis");
 

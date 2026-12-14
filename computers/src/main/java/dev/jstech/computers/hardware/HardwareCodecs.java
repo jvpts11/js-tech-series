@@ -68,7 +68,8 @@ public final class HardwareCodecs {
                     .forGetter(CpuDesign::efficiencyArch),
             INTEGRATED_GRAPHICS.optionalFieldOf("graphics", IntegratedGraphics.NONE).forGetter(CpuDesign::graphics),
             Codec.LONG.optionalFieldOf("memory_items", 0L).forGetter(CpuDesign::memoryItems),
-            Codec.INT.optionalFieldOf("heat_sink_watts", 0).forGetter(CpuDesign::heatSinkWatts)
+            Codec.INT.optionalFieldOf("heat_sink_watts", 0).forGetter(CpuDesign::heatSinkWatts),
+            Codec.INT.optionalFieldOf("npu_tops", 0).forGetter(CpuDesign::npuTops)
     ).apply(i, CpuDesign::new));
     public static final Codec<CpuSpec> PROCESSOR = RecordCodecBuilder.create(i -> i.group(
             ERA.fieldOf("era").forGetter(CpuSpec::era),
@@ -80,6 +81,8 @@ public final class HardwareCodecs {
             Codec.BOOL.optionalFieldOf("alien", false).forGetter(CpuSpec::alien),
             CPU_DESIGN.optionalFieldOf("design", CpuDesign.UNSPECIFIED).forGetter(CpuSpec::design)
     ).apply(i, CpuSpec::new));
+    public static final Codec<GpuLink> GPU_LINK = Codec.STRING.comapFlatMap(HardwareCodecs::gpuLink,
+            link -> link.name().toLowerCase(Locale.ROOT));
     public static final Codec<GpuSpec> GRAPHICS_CARD = RecordCodecBuilder.create(i -> i.group(
             ERA.fieldOf("era").forGetter(GpuSpec::era),
             SLOT_GENERATION.fieldOf("bus").forGetter(GpuSpec::bus),
@@ -88,13 +91,19 @@ public final class HardwareCodecs {
             Codec.INT.fieldOf("tdp_watts").forGetter(GpuSpec::tdpWatts),
             Codec.INT.fieldOf("clock_mhz").forGetter(GpuSpec::clockMhz),
             MICROARCHITECTURE.fieldOf("arch").forGetter(GpuSpec::arch),
-            Codec.STRING.optionalFieldOf("chip", "").forGetter(GpuSpec::chip)
+            Codec.STRING.optionalFieldOf("chip", "").forGetter(GpuSpec::chip),
+            GPU_LINK.optionalFieldOf("link", GpuLink.NONE).forGetter(GpuSpec::link),
+            Codec.INT.optionalFieldOf("matrix", GpuSpec.CHIPS_OWN).forGetter(GpuSpec::matrix),
+            Codec.BOOL.optionalFieldOf("outputs", true).forGetter(GpuSpec::outputs)
     ).apply(i, GpuSpec::new));
+    public static final Codec<RamForm> RAM_FORM = Codec.STRING.comapFlatMap(HardwareCodecs::ramForm,
+            form -> form.name().toLowerCase(Locale.ROOT));
     public static final Codec<RamSpec> MEMORY = RecordCodecBuilder.create(i -> i.group(
             ERA.fieldOf("era").forGetter(RamSpec::era),
             MEMORY_GENERATION.fieldOf("generation").forGetter(RamSpec::generation),
             Codec.LONG.fieldOf("buffer_items").forGetter(RamSpec::bufferItems),
-            Codec.INT.fieldOf("tdp_watts").forGetter(RamSpec::tdpWatts)
+            Codec.INT.fieldOf("tdp_watts").forGetter(RamSpec::tdpWatts),
+            RAM_FORM.optionalFieldOf("form", RamForm.DIMM).forGetter(RamSpec::form)
     ).apply(i, RamSpec::new));
     public static final Codec<DiskSpec> DISK = RecordCodecBuilder.create(i -> i.group(
             STORAGE_TIER.fieldOf("tier").forGetter(DiskSpec::tier),
@@ -102,6 +111,18 @@ public final class HardwareCodecs {
             Codec.LONG.fieldOf("capacity_items").forGetter(DiskSpec::capacityItems),
             Codec.INT.fieldOf("tdp_watts").forGetter(DiskSpec::tdpWatts)
     ).apply(i, DiskSpec::new));
+    public static final Codec<SlotWidth> SLOT_WIDTH = Codec.STRING.comapFlatMap(HardwareCodecs::slotWidth,
+            width -> width.name().toLowerCase(Locale.ROOT));
+    public static final Codec<ExpansionSlotGroup> SLOT_GROUP = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("count").forGetter(ExpansionSlotGroup::count),
+            SLOT_GENERATION.fieldOf("bus").forGetter(ExpansionSlotGroup::bus),
+            SLOT_WIDTH.optionalFieldOf("width", SlotWidth.X16).forGetter(ExpansionSlotGroup::width),
+            SLOT_WIDTH.optionalFieldOf("wired").forGetter(group -> group.wired() == group.width() ? Optional.empty()
+                    : Optional.of(group.wired())),
+            Codec.INT.optionalFieldOf("pair", 0).forGetter(ExpansionSlotGroup::pair),
+            Codec.BOOL.optionalFieldOf("riser", false).forGetter(ExpansionSlotGroup::riser)
+    ).apply(i, (count, bus, width, wired, pair, riser) -> new ExpansionSlotGroup(count, bus, width,
+            wired.orElse(width), pair, riser)));
     public static final Codec<MotherboardSpec> MOTHERBOARD = RecordCodecBuilder.create(i -> i.group(
             FORM_FACTOR.fieldOf("form_factor").forGetter(MotherboardSpec::formFactor),
             ERA.fieldOf("era").forGetter(MotherboardSpec::era),
@@ -113,9 +134,13 @@ public final class HardwareCodecs {
             SLOT_GENERATION.fieldOf("bus").forGetter(MotherboardSpec::pcieGeneration),
             Codec.INT.fieldOf("slots").forGetter(MotherboardSpec::pcieSlots),
             Codec.INT.fieldOf("disk_slots").forGetter(MotherboardSpec::diskSlots),
-            SLOT_GENERATION.optionalFieldOf("older_bus").forGetter(board -> Optional.ofNullable(board.olderBus()))
-    ).apply(i, (form, era, socket, cpus, memory, ramSlots, bus, slots, disks, older) -> new MotherboardSpec(form,
-            era, socket, cpus, memory, ramSlots, bus, slots, disks, older.orElse(null))));
+            SLOT_GENERATION.optionalFieldOf("older_bus").forGetter(board -> Optional.ofNullable(board.olderBus())),
+            SLOT_GROUP.listOf().optionalFieldOf("slot_groups").forGetter(board -> Optional.of(board.slotGroups()))
+    ).apply(i, (form, era, socket, cpus, memory, ramSlots, bus, slots, disks, older, groups) -> groups
+            .map(list -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
+                    older.orElse(null), list))
+            .orElseGet(() -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
+                    older.orElse(null)))));
     public static final Codec<PsuSpec> POWER_SUPPLY = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("wattage").forGetter(PsuSpec::wattage),
             Codec.INT.fieldOf("efficiency_percent").forGetter(PsuSpec::efficiencyPercent),
@@ -174,6 +199,33 @@ public final class HardwareCodecs {
             final T found = find.apply(id);
             return found != null ? DataResult.success(found) : DataResult.error(() -> "no " + what + " is " + id);
         }, idOf);
+    }
+
+    private static DataResult<RamForm> ramForm(final String name) {
+        for (final RamForm form : RamForm.values()) {
+            if (form.name().equalsIgnoreCase(name)) {
+                return DataResult.success(form);
+            }
+        }
+        return DataResult.error(() -> "no memory module is made in the form " + name);
+    }
+
+    private static DataResult<GpuLink> gpuLink(final String name) {
+        for (final GpuLink link : GpuLink.values()) {
+            if (link.name().equalsIgnoreCase(name)) {
+                return DataResult.success(link);
+            }
+        }
+        return DataResult.error(() -> "no graphics card links by " + name);
+    }
+
+    private static DataResult<SlotWidth> slotWidth(final String name) {
+        for (final SlotWidth width : SlotWidth.values()) {
+            if (width.name().equalsIgnoreCase(name)) {
+                return DataResult.success(width);
+            }
+        }
+        return DataResult.error(() -> "no slot is " + name + " wide; the widths are x1, x4, x8 and x16");
     }
 
     private static DataResult<StorageTier> tier(final String name) {

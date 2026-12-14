@@ -219,7 +219,10 @@ public final class MouldingGameTests {
         helper.succeed();
     }
 
-    /* The EATX boards with two processor sockets are laid out unlike the one-socket ones, on a jig of their own. */
+    /*
+     * The EATX boards with two processor sockets are laid out unlike the one-socket ones, on a jig of their own; a
+     * house's board, Sun's or Pakard's, on its own one.
+     */
     @GameTest(template = ARENA)
     public static void dualSocketBoards_areAssembledOnTheirOwnJig(final GameTestHelper helper) {
         final ItemStack dual = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(
@@ -229,7 +232,9 @@ public final class MouldingGameTests {
         for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
             if (holder.value() instanceof ProcessingRecipe recipe && recipe.outputs().size() == 1
                     && HardwareRegistry.part(recipe.outputs().getFirst().getItem()) instanceof HardwareRegistry.Part
-                    part && part.spec() instanceof MotherboardSpec board && board.formFactor() == FormFactor.EATX) {
+                    part && part.spec() instanceof MotherboardSpec board && board.formFactor() == FormFactor.EATX
+                    && BoardJigs.ofHouse(BuiltInRegistries.ITEM.getKey(recipe.outputs().getFirst().getItem())
+                    .getPath()).isEmpty()) {
                 final boolean two = board.cpuSlots() > 1;
                 duals += two ? 1 : 0;
                 helper.assertTrue(recipe.catalysts().size() == 1 && recipe.catalysts().getFirst().test(two ? dual

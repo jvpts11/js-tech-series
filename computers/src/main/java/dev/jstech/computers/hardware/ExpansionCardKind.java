@@ -13,6 +13,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -47,6 +48,9 @@ public record ExpansionCardKind(String id, List<HostScope> machines, @Nullable T
     public static final ExpansionCardKind GPU = own("gpu");
     public static final ExpansionCardKind CRAFTING = own("crafting");
     public static final ExpansionCardKind PHI = own("phi");
+    /** A neural processor card: an AI Server's accelerator, which generates and does not train. */
+    @ApiStatus.Experimental
+    public static final ExpansionCardKind NPU = own("npu");
     /** A cluster interface: what lets a Cluster Management Computer address racks over the network, and it alone. */
     public static final ExpansionCardKind CLUSTER_INTERFACE = KINDS.declare(new ExpansionCardKind(
             HardwareIds.own("cluster_interface")).onlyIn(CLUSTER_ONLY, HostScope.CLUSTER_MANAGEMENT_COMPUTER));

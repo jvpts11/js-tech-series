@@ -16,12 +16,17 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.hardware.ClusterInterfaceCardSpec;
 import dev.jstech.computers.hardware.CraftingCardSpec;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
+import dev.jstech.computers.hardware.GpuBridgeSpec;
+import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuWear;
+import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.computers.hardware.SoundCardSpec;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -30,6 +35,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -61,6 +67,43 @@ public final class AssemblyPainter {
     private static final Palette<Radiator> RADIATOR = Palettes.declare(JsComputers.MODID, "screen/assembly_radiator",
             new Radiator(0xFF2A2C31, 0xFF5F6164, 0xFF111214, 0xFF4A4D55, 0xFFD6D9DD, 0xFFA1A3A6, 0xFF9AA0A8,
                     0xFFF3F3F3, 0xFF111214));
+    /**
+     * A tower board's PCI Express slots: the laminate of each era's board, as its texture has it, the connector's
+     * plastic, the wired contacts' gold and the light the latch catches.
+     */
+    private static final Palette<SlotLook> SLOT_LOOK = Palettes.declare(JsComputers.MODID, "screen/assembly_slot",
+            new SlotLook(0xFF1D3A6A, 0xFF1A1C1F, 0xFF16171A, 0xFF111111, 0xFF111111, 0xFF3A3D44, 0xFFD6B25C,
+                    0xFFCDD6E2, 0xFF000000));
+    /* The silkscreen letters a slot's width is printed in, 3 by 5 pixels read row by row. */
+    private static final Map<Character, String> SILK_LETTERS = Map.of(
+            'X', "101101010101101", '1', "010110010010111", '4', "101101111001001", '6', "111100111101111",
+            '8', "111101111101111");
+    /* Where a slot's connector starts past its seat's left, its top below the seat's, and the long one's length. */
+    private static final int SLOT_START = 20;
+    private static final int SLOT_TOP = 7;
+    private static final int SLOT_LONG = 16;
+    private static final float PCB_SHADE = 0.35f;
+    private static final float LATCH_LIGHT = 0.25f;
+    /** The bridges across linked cards: each link's colour, the dotted outline of an empty one, and its shading. */
+    private static final Palette<BridgeLook> BRIDGE_LOOK = Palettes.declare(JsComputers.MODID,
+            "screen/assembly_bridge", new BridgeLook(0xFFC4C4C8, 0xFF76B900, 0xFFC8402F, 0xFF76B900, 0xFF7D8A9C,
+                    0xFF000000, 0xFFFFFFFF));
+    /* The card a tower's bridge reaches down to, its width, where it starts below the first card's seat and how far
+     * below the last card's it reaches, and how its frame and its clips are shaded. */
+    private static final int BRIDGED_CARD = 2;
+    private static final int BRIDGE_W = 5;
+    private static final int BRIDGE_INSET = 4;
+    private static final int BRIDGE_REACH = 12;
+    private static final float CLIP_SHADE = 0.45f;
+    private static final float CLIP_LIGHT = 0.35f;
+    /* A Mainframe's bridge over its risers: from a card's left, past the next one's right, seven above the cage. */
+    private static final int CAGE_BRIDGE_INSET = 4;
+    private static final int CAGE_BRIDGE_REACH = 13;
+    private static final int CAGE_BRIDGE_RISE = 7;
+    private static final int CAGE_BRIDGE_H = 4;
+    private static final int CAGE_LEG_X = 7;
+    private static final int CAGE_LEG_W = 3;
+    private static final float CAGE_LEG_SHADE = 0.25f;
     private static final float QUARTER_TURN = 90f;
     private static final int RADIATOR_SEATS = 2;
     private static final int RADIATOR_RING = 6;
@@ -218,6 +261,136 @@ public final class AssemblyPainter {
             final int hy = py - 2 - k * 2;
             g.fill(Math.min(px + k * 5, x + 1), hy, Math.max(px + k * 5, x + 1) + 1, hy + 1, colours.hose());
             g.fill(px + k * 5, hy, px + k * 5 + 1, py + 1, colours.hose());
+        }
+    }
+
+    /**
+     * A tower board's PCI Express slot at a card seat as the board really has it (computers/docs/design/hardware.md):
+     * the board texture's long connector taken away and one of the slot's physical length laid in its place, with its
+     * key notch, the latch at the end of an x16, gold along the part of it that is wired when that is less than the
+     * whole, and the slot's electrical width printed under its start in the board's silkscreen {@code ink}, where a
+     * card in it covers it.
+     */
+    public static void drawSlot(final GuiGraphics g, final int left, final int top, final Seat seat,
+                                final ExpansionSlotGroup group, final Era era, final int ink) {
+        final SlotLook look = SLOT_LOOK.get();
+        final int pcb = look.pcb(era);
+        final int connector = look.connector(era);
+        final int pcbDark = mix(pcb, look.shade(), PCB_SHADE);
+        final int start = left + seat.x() + SLOT_START;
+        final int y = top + seat.y();
+        g.fill(start - 1, y + SLOT_TOP - 2, start + SLOT_LONG + 4, y + SLOT_TOP + 5, pcb);
+        final int length = slotLength(group.width());
+        g.fill(start, y + SLOT_TOP, start + length, y + SLOT_TOP + 3, connector);
+        g.fill(start + 2, y + SLOT_TOP, start + 3, y + SLOT_TOP + 3, pcbDark);
+        if (group.width() == SlotWidth.X16) {
+            g.fill(start + length, y + SLOT_TOP - 1, start + length + 2, y + SLOT_TOP + 4,
+                    mix(connector, look.latchLight(), LATCH_LIGHT));
+        }
+        if (group.wired() != group.width()) {
+            final int wired = Math.min(length, Math.max(2, Math.round(
+                    (float) length * slotLength(group.wired()) / SLOT_LONG)));
+            g.fill(start + 3, y + SLOT_TOP + 1, start + wired + 1, y + SLOT_TOP + 2, look.pins());
+        }
+        g.fill(start, y + SLOT_TOP + 3, start + length + 1, y + SLOT_TOP + 4, pcbDark);
+        silkscreen(g, group.wired().label(), start, y + SLOT_TOP + 5, ink);
+    }
+
+    /**
+     * A tower's bridge across its first and third card, near their far end, as the real ones clip on
+     * (computers/docs/design/hardware.md): a dotted outline while none is in, the bridge in its link's colour with a
+     * clip on each card it links once one is.
+     */
+    public static void drawBridge(final GuiGraphics g, final int left, final int top, final AssemblyGeometry geo,
+                                  final ItemStack bridge) {
+        final List<Seat> cards = geo.seats(SeatKind.CARD);
+        if (geo.kind() == AssemblyGeometry.Kind.MAINFRAME && cards.size() > 1) {
+            drawCageBridge(g, left, top, cards.get(0), cards.get(1), bridge);
+            return;
+        }
+        if (cards.size() < BRIDGED_CARD + 1) {
+            return;
+        }
+        final Seat first = cards.getFirst();
+        final Seat last = cards.get(BRIDGED_CARD);
+        final int bx = left + first.x() + AssemblyGeometry.BRIDGE_DX;
+        final int y0 = top + first.y() + BRIDGE_INSET;
+        final int y1 = top + last.y() + BRIDGE_REACH;
+        final BridgeLook look = BRIDGE_LOOK.get();
+        final GpuBridgeSpec spec = GpuBridgeItem.of(bridge);
+        if (spec == null) {
+            for (int yy = y0; yy < y1; yy += 2) {
+                g.fill(bx, yy, bx + 1, yy + 1, look.outline());
+                g.fill(bx + BRIDGE_W - 1, yy, bx + BRIDGE_W, yy + 1, look.outline());
+            }
+            for (int xx = bx; xx < bx + BRIDGE_W; xx += 2) {
+                g.fill(xx, y0, xx + 1, y0 + 1, look.outline());
+                g.fill(xx, y1 - 1, xx + 1, y1, look.outline());
+            }
+            return;
+        }
+        final int colour = look.of(spec.link());
+        g.fill(bx, y0, bx + BRIDGE_W, y1, colour);
+        frame(g, bx, y0, bx + BRIDGE_W, y1, mix(colour, look.shade(), CLIP_SHADE));
+        for (final Seat card : List.of(first, last)) {
+            g.fill(bx - 1, top + card.y() + SLOT_TOP, bx + BRIDGE_W + 1, top + card.y() + SLOT_TOP + 3,
+                    mix(colour, look.light(), CLIP_LIGHT));
+        }
+    }
+
+    /*
+     * A Mainframe's bridge, across its risers' tops where the cage's cards stand side by side: a bar from the first
+     * linked card to the second, a leg down onto each, or the dotted outline of where it goes.
+     */
+    private static void drawCageBridge(final GuiGraphics g, final int left, final int top, final Seat first,
+                                       final Seat second, final ItemStack bridge) {
+        final int x0 = left + first.x() + CAGE_BRIDGE_INSET;
+        final int x1 = left + second.x() + CAGE_BRIDGE_REACH;
+        final int y0 = top + AssemblyGeometry.CAGE_Y - CAGE_BRIDGE_RISE;
+        final int y1 = y0 + CAGE_BRIDGE_H;
+        final BridgeLook look = BRIDGE_LOOK.get();
+        final GpuBridgeSpec spec = GpuBridgeItem.of(bridge);
+        if (spec == null) {
+            for (int xx = x0; xx < x1; xx += 2) {
+                g.fill(xx, y0, xx + 1, y0 + 1, look.outline());
+                g.fill(xx, y1 - 1, xx + 1, y1, look.outline());
+            }
+            for (int yy = y0; yy < y1; yy += 2) {
+                g.fill(x0, yy, x0 + 1, yy + 1, look.outline());
+                g.fill(x1 - 1, yy, x1, yy + 1, look.outline());
+            }
+            return;
+        }
+        final int colour = look.of(spec.link());
+        g.fill(x0, y0, x1, y1, colour);
+        frame(g, x0, y0, x1, y1, mix(colour, look.shade(), CLIP_SHADE));
+        for (final Seat card : List.of(first, second)) {
+            g.fill(left + card.x() + CAGE_LEG_X, y1, left + card.x() + CAGE_LEG_X + CAGE_LEG_W,
+                    top + AssemblyGeometry.CAGE_Y, mix(colour, look.shade(), CAGE_LEG_SHADE));
+        }
+    }
+
+    /* How long a slot of {@code width} is drawn, in board pixels: an x16 the whole long connector. */
+    private static int slotLength(final SlotWidth width) {
+        return switch (width) {
+            case X1 -> 5;
+            case X4 -> 8;
+            case X8 -> 11;
+            case X16 -> SLOT_LONG;
+        };
+    }
+
+    /* Prints {@code text} in the board's 3 by 5 silkscreen letters, a pixel apart, from ({@code x}, {@code y}). */
+    private static void silkscreen(final GuiGraphics g, final String text, final int x, final int y, final int ink) {
+        int at = x;
+        for (final char ch : text.toUpperCase(Locale.ROOT).toCharArray()) {
+            final String bits = SILK_LETTERS.getOrDefault(ch, "");
+            for (int i = 0; i < bits.length(); i++) {
+                if (bits.charAt(i) == '1') {
+                    g.fill(at + i % 3, y + i / 3, at + i % 3 + 1, y + i / 3 + 1, ink);
+                }
+            }
+            at += 4;
         }
     }
 
@@ -483,8 +656,9 @@ public final class AssemblyPainter {
             case PSU -> 4;
             case DISK -> 5;
             case BAY -> 6;
-            // The cooling seats' shapes are drawn rather than read off the sheet: the sheet's blank one stands in.
-            case COOLER, FAN -> 7;
+            // The cooling seats' and the bridge's shapes are drawn rather than read off the sheet: the sheet's blank one
+            // stands in.
+            case COOLER, FAN, BRIDGE -> 7;
         };
     }
 
@@ -506,6 +680,36 @@ public final class AssemblyPainter {
 
     /** The light in a lit lamp's corner. */
     private record LampLight(int glint) {
+    }
+
+    /** A bridge's colour by its link, the outline of an empty one, and what its frame and clips are shaded toward. */
+    private record BridgeLook(int sli, int slx, int crossWire, int evLink, int outline, int shade, int light) {
+
+        int of(final GpuLink link) {
+            return switch (link) {
+                case SLI, NONE -> sli;
+                case SLX -> slx;
+                case CROSSWIRE, CROSSWIRE_XDMA -> crossWire;
+                case EVLINK -> evLink;
+            };
+        }
+    }
+
+    /**
+     * A tower board's PCI Express slots, for the Transition's, the Standard's and the Advanced's boards, and the shade
+     * the laminate darkens toward in a slot's notch and foot.
+     */
+    private record SlotLook(int pcbTransition, int pcbStandard, int pcbAdvanced, int connectorTransition,
+                            int connectorStandard, int connectorAdvanced, int pins, int latchLight, int shade) {
+
+        int pcb(final Era era) {
+            return HardwareEra.pick(era, pcbTransition, pcbTransition, pcbTransition, pcbStandard, pcbAdvanced);
+        }
+
+        int connector(final Era era) {
+            return HardwareEra.pick(era, connectorTransition, connectorTransition, connectorTransition,
+                    connectorStandard, connectorAdvanced);
+        }
     }
 
     private record WearBar(int track, int good, int half, int degraded, int failed, int failedShade) {

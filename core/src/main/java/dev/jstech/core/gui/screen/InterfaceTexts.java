@@ -9,6 +9,7 @@ package dev.jstech.core.gui.screen;
 
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import org.jetbrains.annotations.ApiStatus;
 
 /** What the screens declared in files and the chooser of styles say: the styles' names among them. */
 @TextHolder
@@ -28,6 +29,8 @@ public final class InterfaceTexts {
     public static final TextKey STYLE_ERA_TRANSITION = TextKey.of("jscore.style.era.transition", "Transition era");
     public static final TextKey STYLE_ERA_STANDARD = TextKey.of("jscore.style.era.standard", "Standard era");
     public static final TextKey STYLE_ERA_ADVANCED = TextKey.of("jscore.style.era.advanced", "Advanced era");
+    @ApiStatus.Experimental
+    public static final TextKey STYLE_ERA_EXA = TextKey.of("jscore.style.era.exa", "Exa era");
 
     /** What a screen whose file is missing shows in its place. */
     public static final TextKey MISSING_SCREEN = TextKey.of("jscore.screen.missing",

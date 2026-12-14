@@ -20,7 +20,11 @@
       "item": "jsc:memory_slot_ddr"
     },
     {
-      "count": 4,
+      "count": 2,
+      "item": "jsc:expansion_slot_pci"
+    },
+    {
+      "count": 2,
       "item": "jsc:expansion_slot_pcie"
     },
     {

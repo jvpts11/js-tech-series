@@ -8,6 +8,9 @@ at each category's real rate; every number is a first estimate, to be tuned in p
 
 ## The Exa
 
+The Exa's parts are in the code and in the [Catalogue](catalogue.md), but for the two CXL memory expanders below;
+how their figures were reached stays here.
+
 ### How the curves bend past the roadmaps
 
 | Category | Real rate (last decade) | Used here | Why it bends |
@@ -55,248 +58,17 @@ at each category's real rate; every number is a first estimate, to be tuned in p
 | RDNA 5 and after | 4, then 5, 5, 6, 6, 7 | RDNA 5 is the UDNA merge with CDNA's matrix units; the factor starts above RDNA 3 and 4 (3). |
 | NPUs (cards and in-processor) | none: 250 tokens per tick per INT8 TOPS | Approved rule. FP8 TFLOPS of a TPU or Trainium are taken as INT8 TOPS. |
 
-### Processors: desktop
-
-| Name | Stands for | Year | Socket | Cores (P + E) | Clock MHz (P / E) | SMT | Design (efficiency) | Chip | TDP W | Capacity | NPU TOPS | NPU AI power |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Integra Centro Ultra c5 4650K | Core Ultra 5 4650K (8P+12E+4LP-E) | 2027 | LGA 1954 | 8 + 12E | 3900 / 3100 | no | Nova Lake 4.30 / Arctic Wolf 3.20 | Nova Lake-S | 125 | 10,128 | 52 | 13,000 |
-| Integra Centro Ultra c7 4870K | Core Ultra 7 4870K (14P+24E+4LP-E) | 2027 | LGA 1954 | 14 + 24E | 3700 / 3000 | no | Nova Lake 4.30 / Arctic Wolf 3.20 | Nova Lake-S | 150 | 18,126 | 63 | 15,750 |
-| Integra Centro Ultra c9 4970K | Core Ultra 9 4970K (16P+32E+4LP-E) | 2027 | LGA 1954 | 16 + 32E | 3600 / 2900 | no | Nova Lake 4.30 / Arctic Wolf 3.20 | Nova Lake-S | 150 | 21,786 | 74 | 18,500 |
-| Integra Centro Ultra c9 4990KX bLLC | Nova Lake-S with 288 MB bLLC (leak) | 2027 | LGA 1954 | 16 + 32E | 3500 / 2800 | no | Nova Lake 4.30 / Arctic Wolf 3.20 | Nova Lake-S | 175 | 21,101 | 74 | 18,500 |
-| Integra Centro Ultra c7 5870K | Razor Lake-S (Core Ultra 500, extrapolated model) | 2029 | LGA 1954 | 16 + 32E | 3800 / 3000 | no | Razor Lake 4.60 / Razor Lake E 3.40 | Razor Lake-S | 150 | 24,243 | 128 | 32,000 |
-| Integra Centro Ultra c9 5970K | Razor Lake-S flagship | 2029 | LGA 1954 | 20 + 44E | 3700 / 2900 | no | Razor Lake 4.60 / Razor Lake E 3.40 | Razor Lake-S | 150 | 30,970 | 150 | 37,500 |
-| Integra Centro Ultra c9 5990KX bLLC | Razor Lake-S with big cache | 2029 | LGA 1954 | 20 + 44E | 3600 / 2800 | no | Razor Lake 4.60 / Razor Lake E 3.40 | Razor Lake-S | 175 | 30,003 | 150 | 37,500 |
-| Integra Centro Ultra c7 6870K | Hammer Lake-S (Core Ultra 600) | 2031 | LGA 2178 | 20 + 36E | 3900 / 3100 | no | Hammer Lake 4.90 / Hammer Lake E 3.60 | Hammer Lake-S | 150 | 31,358 | 255 | 63,750 |
-| Integra Centro Ultra c9 6970K | Hammer Lake-S flagship | 2031 | LGA 2178 | 24 + 48E | 3800 / 3000 | no | Hammer Lake 4.90 / Hammer Lake E 3.60 | Hammer Lake-S | 150 | 38,611 | 300 | 75,000 |
-| Integra Centro Ultra c5 7650K | Juniper Lake-S (invented codename) | 2033 | LGA 2400 | 14 + 24E | 4100 / 3300 | no | Juniper Lake 5.20 / Juniper Lake E 3.85 | Juniper Lake-S | 125 | 24,136 | 315 | 78,750 |
-| Integra Centro Ultra c9 7970K | Juniper Lake-S flagship | 2033 | LGA 2400 | 28 + 60E | 3900 / 3100 | no | Juniper Lake 5.20 / Juniper Lake E 3.85 | Juniper Lake-S | 150 | 51,358 | 450 | 112,500 |
-| Integra Centro Ultra c9 8970K | Spruce Lake-S flagship (invented) | 2035 | LGA 2650 | 32 + 68E | 3950 / 3150 | no | Spruce Lake 5.45 / Spruce Lake E 4.05 | Spruce Lake-S | 150 | 62,256 | 600 | 150,000 |
-| Integra Centro Ultra c5 8650K | Spruce Lake-S mid | 2035 | LGA 2650 | 16 + 28E | 4150 / 3350 | no | Spruce Lake 5.45 / Spruce Lake E 4.05 | Spruce Lake-S | 125 | 29,671 | 420 | 105,000 |
-| Integra Centro Ultra c9 9970K | Larch Lake-S flagship (invented) | 2037 | LGA 2900 | 36 + 76E | 4000 / 3200 | no | Larch Lake 5.70 / Larch Lake E 4.25 | Larch Lake-S | 150 | 74,176 | 800 | 200,000 |
-| Velocion Awayken 5 10600X | Ryzen 5 10600X-class, Zen 6 6-core (model extrapolated) | 2027 | AM5 | 6 | 4600 | yes | Way 6 4.50 | Olympic Ridge | 105 | 5,962 | 52 | 13,000 |
-| Velocion Awayken 7 10800X3D | Zen 6 12-core X3D (leak) | 2027 | AM5 | 12 | 4300 | yes | Way 6 4.50 | Olympic Ridge | 120 | 11,146 | 63 | 15,750 |
-| Velocion Awayken 9 10900X | Zen 6 12-core | 2027 | AM5 | 12 | 4500 | yes | Way 6 4.50 | Olympic Ridge | 120 | 11,664 | 63 | 15,750 |
-| Velocion Awayken 9 10950X | Zen 6 16-core (8+8 per leak) | 2027 | AM5 | 16 | 4400 | yes | Way 6 4.50 | Olympic Ridge | 170 | 15,206 | 74 | 18,500 |
-| Velocion Awayken 9 10990X3D | Zen 6 24-core (12+12) | 2027 | AM5 | 24 | 4100 | yes | Way 6 4.50 | Olympic Ridge | 170 | 21,254 | 74 | 18,500 |
-| Velocion Awayken 7 11700X | Zen 7 desktop (invented codename Cascade Ridge) | 2029 | AM6 | 12 | 4700 | yes | Way 7 4.85 | Cascade Ridge | 105 | 13,130 | 128 | 32,000 |
-| Velocion Awayken 9 11900X | Zen 7 16-core | 2029 | AM6 | 16 | 4600 | yes | Way 7 4.85 | Cascade Ridge | 120 | 17,134 | 150 | 37,500 |
-| Velocion Awayken 9 11990X3D | Zen 7 32-core (2 x 16) | 2029 | AM6 | 32 | 4200 | yes | Way 7 4.85 | Cascade Ridge | 170 | 31,288 | 150 | 37,500 |
-| Velocion Awayken 7 12700X | Zen 8 desktop (invented, Aurora Ridge) | 2031 | AM6 | 16 | 4800 | yes | Way 8 5.20 | Aurora Ridge | 105 | 19,169 | 255 | 63,750 |
-| Velocion Awayken 9 12990X3D | Zen 8 40-core | 2031 | AM6 | 40 | 4200 | yes | Way 8 5.20 | Aurora Ridge | 170 | 41,933 | 300 | 75,000 |
-| Velocion Awayken 9 13990X | Zen 9 48-core (Teton Ridge) | 2033 | AM7 | 48 | 4200 | yes | Way 9 5.50 | Teton Ridge | 170 | 53,222 | 450 | 112,500 |
-| Velocion Awayken 7 13700X | Zen 9 24-core | 2033 | AM7 | 24 | 4900 | yes | Way 9 5.50 | Teton Ridge | 105 | 31,046 | 382 | 95,500 |
-| Velocion Awayken 9 14990X | Zen 10 56-core (Denali Ridge) | 2035 | AM7 | 56 | 4250 | yes | Way 10 5.80 | Denali Ridge | 170 | 66,259 | 600 | 150,000 |
-| Velocion Awayken 9 15990X | Zen 11 64-core (Rainier Ridge) | 2037 | AM8 | 64 | 4300 | yes | Way 11 6.05 | Rainier Ridge | 170 | 79,918 | 800 | 200,000 |
-
-### Processors: workstation and high-end desktop
-
-| Name | Stands for | Year | Socket | Cores (P + E) | Clock MHz (P / E) | SMT | Design (efficiency) | Chip | TDP W | Capacity | NPU TOPS | NPU AI power |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Velocion Threadkiller 10970X | Zen 6 workstation, 48-core (invented model) | 2027 | sTR5 | 48 | 3700 | yes | Way 6 4.50 | Zen 6 Threadripper (name not public) | 350 | 38,362 | 63 | 15,750 |
-| Velocion Threadkiller 10990X | Zen 6 workstation, 96-core | 2027 | sTR5 | 96 | 3300 | yes | Way 6 4.50 | Zen 6 Threadripper | 350 | 68,429 | 74 | 18,500 |
-| Velocion Threadkiller 10995WX | Zen 6 workstation, 144-core | 2027 | sTR5 | 144 | 2700 | yes | Way 6 4.50 | Zen 6 Threadripper | 400 | 83,981 | 74 | 18,500 |
-| Velocion Threadkiller 11990X | Zen 7 workstation, 128-core | 2029 | sTR6 | 128 | 3300 | yes | Way 7 4.85 | Zen 7 Threadripper | 400 | 98,335 | 128 | 32,000 |
-| Velocion Threadkiller 11995WX | Zen 7 workstation, 192-core | 2029 | sTR6 | 192 | 2800 | yes | Way 7 4.85 | Zen 7 Threadripper | 450 | 125,153 | 150 | 37,500 |
-| Velocion Threadkiller 12995WX | Zen 8 workstation, 256-core | 2031 | sTR6 | 256 | 2900 | yes | Way 8 5.20 | Zen 8 Threadripper | 450 | 185,303 | 300 | 75,000 |
-| Velocion Threadkiller 13995WX | Zen 9 workstation, 320-core | 2033 | sTR7 | 320 | 3000 | yes | Way 9 5.50 | Zen 9 Threadripper | 500 | 253,440 | 450 | 112,500 |
-| Integra Servo w9 5990X (Diamond Rapids-WS) | Xeon W on Diamond Rapids (invented SKU) | 2028 | LGA 9324 | 96 | 2600 | no | Diamond Rapids 4.00 | Diamond Rapids-WS | 400 | 39,936 | 85 | 21,250 |
-| Integra Servo w9 5995X (Diamond Rapids-WS) | Xeon W, 128-core | 2028 | LGA 9324 | 128 | 2400 | no | Diamond Rapids 4.00 | Diamond Rapids-WS | 450 | 49,152 | 100 | 25,000 |
-| Integra Servo w9 6995X (Coral Rapids-WS) | Xeon W on Coral Rapids, SMT returns (rumour) | 2030 | LGA 9324 | 160 | 2700 | yes | Coral Rapids 4.30 | Coral Rapids-WS | 450 | 89,165 | 210 | 52,500 |
-| Integra Servo w9 8995X (Topaz Rapids-WS) | Xeon W, invented | 2034 | LGA 10500 | 256 | 3000 | yes | Topaz Rapids 4.90 | Topaz Rapids-WS | 500 | 180,634 | 520 | 130,000 |
-
-### Processors: servers
-
-| Name | Stands for | Year | Socket | Cores (P + E) | Clock MHz (P / E) | SMT | Design (efficiency) | Chip | TDP W | Capacity | NPU TOPS | NPU AI power |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Integra Servo Plata 6+ 288E | Xeon 6+ Clearwater Forest, 288 E-cores | 2027 | LGA 7529 | 288 | 2000 | no | Darkmont 3.10 | Clearwater Forest | 450 | 71,424 | 18 | 4,500 |
-| Integra Servo Plata 6+ 144E | Clearwater Forest, 144 E-cores | 2027 | LGA 7529 | 144 | 2300 | no | Darkmont 3.10 | Clearwater Forest | 300 | 41,069 | 18 | 4,500 |
-| Integra Servo Platina 7256 | Diamond Rapids, 256 P-cores (leak) | 2027 | LGA 9324 | 256 | 2300 | no | Diamond Rapids 4.00 | Diamond Rapids | 650 | 94,208 | 18 | 4,500 |
-| Integra Servo Platina 7192 | Diamond Rapids, 192 cores (Intel's figure) | 2027 | LGA 9324 | 192 | 2400 | no | Diamond Rapids 4.00 | Diamond Rapids | 500 | 73,728 | 18 | 4,500 |
-| Integra Servo Oro 7128 | Diamond Rapids, 128 cores | 2027 | LGA 9324 | 128 | 2800 | no | Diamond Rapids 4.00 | Diamond Rapids | 400 | 57,344 | 18 | 4,500 |
-| Integra Servo Plata 7064 | Diamond Rapids, 64 cores | 2027 | LGA 9324 | 64 | 3200 | no | Diamond Rapids 4.00 | Diamond Rapids | 300 | 32,768 | 18 | 4,500 |
-| Integra Servo Bronzo 7032F | Diamond Rapids, 32 cores, high clock | 2027 | LGA 9324 | 32 | 3800 | no | Diamond Rapids 4.00 | Diamond Rapids | 270 | 19,456 | 18 | 4,500 |
-| Velocion Epic 9996 | EPYC 9996 Venice, 256 Zen 6c cores | 2027 | SP7 | 256 | 2550 | yes | Way 6 4.50 | Venice | 600 | 141,005 | 18 | 4,500 |
-| Velocion Epic 9846 | EPYC 9846 Venice, 168 cores | 2027 | SP7 | 168 | 2850 | yes | Way 6 4.50 | Venice | 500 | 103,421 | 18 | 4,500 |
-| Velocion Epic 9756 | Venice, 128 Zen 6 cores (invented SKU) | 2027 | SP7 | 128 | 2700 | yes | Way 6 4.50 | Venice | 500 | 74,650 | 18 | 4,500 |
-| Velocion Epic 9656 | Venice, 96 cores | 2027 | SP7 | 96 | 3100 | yes | Way 6 4.50 | Venice | 400 | 64,282 | 18 | 4,500 |
-| Velocion Epic 9476F | Venice, 48 cores, high clock | 2027 | SP7 | 48 | 3900 | yes | Way 6 4.50 | Venice | 360 | 40,435 | 18 | 4,500 |
-| Velocion Epic 9176F | Venice, 16 cores, high clock | 2027 | SP7 | 16 | 4700 | yes | Way 6 4.50 | Venice | 320 | 16,243 | 18 | 4,500 |
-| Velocion Epic 9876X | Venice-X, 96 cores with stacked cache | 2027 | SP7 | 96 | 3000 | yes | Way 6 4.50 | Venice-X | 400 | 62,208 | 18 | 4,500 |
-| Velocion Epic 9997 | Zen 7 Florence, 384 cores (extrapolated) | 2028 | SP7 | 384 | 2500 | yes | Way 7 4.85 | Florence | 700 | 223,488 | 25 | 6,250 |
-| Velocion Epic 9957 | Florence, 192 cores | 2028 | SP7 | 192 | 3000 | yes | Way 7 4.85 | Florence | 500 | 134,093 | 25 | 6,250 |
-| Velocion Epic 9737F | Florence, 64 cores, high clock | 2028 | SP7 | 64 | 4100 | yes | Way 7 4.85 | Florence | 400 | 61,087 | 25 | 6,250 |
-| Integra Servo Platina 8320 | Coral Rapids, 320 cores with SMT (rumour) | 2028 | LGA 9324 | 320 | 2300 | yes | Coral Rapids 4.30 | Coral Rapids | 700 | 151,910 | 25 | 6,250 |
-| Integra Servo Oro 8128 | Coral Rapids, 128 cores | 2028 | LGA 9324 | 128 | 3000 | yes | Coral Rapids 4.30 | Coral Rapids | 400 | 79,258 | 25 | 6,250 |
-| Velocion Epic 9998 | Zen 8 Ravenna, 512 cores (extrapolated) | 2030 | SP8 | 512 | 2400 | yes | Way 8 5.20 | Ravenna | 800 | 306,708 | 52 | 13,000 |
-| Velocion Epic 9958 | Ravenna, 256 cores | 2030 | SP8 | 256 | 3000 | yes | Way 8 5.20 | Ravenna | 600 | 191,693 | 52 | 13,000 |
-| Integra Servo Platina 9400 | Ruby Rapids (invented), 400 cores | 2030 | LGA 10200 | 400 | 2500 | yes | Ruby Rapids 4.60 | Ruby Rapids | 800 | 220,800 | 52 | 13,000 |
-| Integra Servo Platina 9576E | Cedar Forest (invented), 576 E-cores | 2029 | LGA 10200 | 576 | 2000 | no | Cedar Forest 3.35 | Cedar Forest | 500 | 154,368 | 38 | 9,500 |
-| Velocion Epic 9999 | Zen 9 Verona (invented), 640 cores | 2032 | SP8 | 640 | 2500 | yes | Way 9 5.50 | Verona | 900 | 422,400 | 92 | 23,000 |
-| Velocion Epic 10996 | Zen 10 Padua (invented), 768 cores | 2034 | SP9 | 768 | 2600 | yes | Way 10 5.80 | Padua | 1000 | 555,909 | 130 | 32,500 |
-| Integra Servo Platina 11640 | Opal Rapids (invented), 640 cores | 2034 | LGA 11000 | 640 | 2800 | yes | Opal Rapids 5.15 | Opal Rapids | 1000 | 442,982 | 130 | 32,500 |
-| Velocion Epic 11996 | Zen 11 Bologna (invented), 896 cores | 2036 | SP9 | 896 | 2700 | yes | Way 11 6.05 | Bologna | 1100 | 702,536 | 175 | 43,750 |
-
-### Graphics cards
-
-| Name | Stands for | Year | Slot | Cores | VRAM | W | Design (efficiency) | Chip | Clock MHz | Power | Matrix factor | AI power |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Envya Vertex RTX 6090 | GeForce RTX 6090 (GR202, 192 SM) | 2027 | PCIe 5.0 | 24,576 | 32 GB | 600 | Rubin 1.35 | GR202 | 2200 | 72,991 | 3 | 218,973 |
-| Envya Vertex RTX 6080 | RTX 6080 (GR203) | 2027 | PCIe 5.0 | 15,360 | 24 GB | 380 | Rubin 1.35 | GR203 | 2250 | 46,656 | 3 | 139,968 |
-| Envya Vertex RTX 6070 | RTX 6070 (GR204) | 2027 | PCIe 5.0 | 7,680 | 18 GB | 250 | Rubin 1.35 | GR204 | 2300 | 23,846 | 3 | 71,538 |
-| Envya Vertex RTX 6060 | RTX 6060 (GR206) | 2027 | PCIe 5.0 | 4,608 | 12 GB | 150 | Rubin 1.35 | GR206 | 2400 | 14,930 | 3 | 44,790 |
-| Envya Vertex RTX 7090 | Feynman consumer flagship | 2029 | PCIe 6.0 | 39,168 | 48 GB | 600 | Feynman 1.35 | GF202 | 2300 | 121,617 | 4 | 486,468 |
-| Envya Vertex RTX 7070 | Feynman consumer upper mid | 2029 | PCIe 6.0 | 10,496 | 24 GB | 275 | Feynman 1.35 | GF204 | 2400 | 34,007 | 4 | 136,028 |
-| Envya Vertex RTX 7060 | Feynman consumer mid | 2029 | PCIe 6.0 | 4,992 | 16 GB | 170 | Feynman 1.35 | GF206 | 2500 | 16,848 | 4 | 67,392 |
-| Envya Vertex RTX 8090 | Dirac consumer flagship (invented) | 2031 | PCIe 6.0 | 62,336 | 64 GB | 650 | Dirac 1.35 | GD202 | 2400 | 201,969 | 4 | 807,876 |
-| Envya Vertex RTX 8070 | Dirac upper mid | 2031 | PCIe 6.0 | 16,768 | 32 GB | 300 | Dirac 1.35 | GD204 | 2500 | 56,592 | 4 | 226,368 |
-| Envya Vertex RTX 9090 | Noether consumer flagship (invented) | 2033 | PCIe 7.0 | 80,768 | 96 GB | 700 | Noether 1.35 | GN202 | 2450 | 267,140 | 5 | 1,335,700 |
-| Envya Vertex RTX 10090 | Planck consumer flagship (invented) | 2035 | PCIe 7.0 | 104,704 | 96 GB | 700 | Planck 1.35 | GP202 | 2500 | 353,376 | 5 | 1,766,880 |
-| Envya Vertex RTX 11090 | Born consumer flagship (invented) | 2037 | PCIe 8.0 | 135,808 | 128 GB | 700 | Born 1.35 | GB202 | 2550 | 467,519 | 6 | 2,805,114 |
-| Velocion Radiance RX 10900 XT | RDNA 5 flagship (AT0, 154 CU, 36 GB, 384-bit) | 2027 | PCIe 5.0 | 9,856 | 36 GB | 450 | RDNA 5 2.20 | AT0 | 2400 | 52,040 | 4 | 208,160 |
-| Velocion Radiance RX 10700 XT | RDNA 5 mid (AT2) | 2027 | PCIe 5.0 | 6,144 | 24 GB | 320 | RDNA 5 2.20 | AT2 | 2500 | 33,792 | 4 | 135,168 |
-| Velocion Radiance RX 10600 XT | RDNA 5 entry (AT3/AT4) | 2027 | PCIe 5.0 | 3,072 | 16 GB | 180 | RDNA 5 2.20 | AT3 | 2700 | 18,248 | 4 | 72,992 |
-| Velocion Radiance RX 11900 XT | RDNA 6 flagship | 2029 | PCIe 6.0 | 15,232 | 48 GB | 450 | RDNA 6 2.30 | AT0-6 | 2500 | 87,584 | 5 | 437,920 |
-| Velocion Radiance RX 11700 XT | RDNA 6 mid | 2029 | PCIe 6.0 | 4,416 | 24 GB | 320 | RDNA 6 2.30 | AT2-6 | 2600 | 26,408 | 5 | 132,040 |
-| Velocion Radiance RX 12900 XT | RDNA 7 flagship | 2031 | PCIe 6.0 | 23,296 | 64 GB | 500 | RDNA 7 2.40 | AT0-7 | 2600 | 145,367 | 5 | 726,835 |
-| Velocion Radiance RX 13900 XT | RDNA 8 flagship | 2033 | PCIe 7.0 | 29,056 | 96 GB | 550 | RDNA 8 2.50 | AT0-8 | 2650 | 192,496 | 6 | 1,154,976 |
-| Velocion Radiance RX 14900 XT | RDNA 9 flagship | 2035 | PCIe 7.0 | 36,288 | 96 GB | 600 | RDNA 9 2.60 | AT0-9 | 2700 | 254,742 | 6 | 1,528,452 |
-| Velocion Radiance RX 15900 XT | RDNA 10 flagship | 2037 | PCIe 8.0 | 45,312 | 128 GB | 650 | RDNA 10 2.70 | AT0-10 | 2750 | 336,442 | 7 | 2,355,094 |
-
-### Compute cards
-
-| Name | Stands for | Year | Slot | Cores | HBM | W | Design (eff.) | Chip | Clock MHz | Power | Dense FP16 TFLOPS | Matrix factor | AI power | Link |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Envya Tessera B200 | NVIDIA B200 (Blackwell, 2024-25) | 2025 | PCIe 5.0 | 20,480 | 192 GB | 1,000 | Blackwell 1.35 | GB100 | 1665 | 46,034 | 2,250 | 23 | 1,058,782 | EVLink 5 |
-| Envya Tessera B300 | NVIDIA B300 (Blackwell Ultra, 2025) | 2025 | PCIe 5.0 | 20,480 | 288 GB | 1,100 | Blackwell 1.35 | GB110 | 1665 | 46,034 | 2,250 | 23 | 1,058,782 | EVLink 5 |
-| Velocion Radiance MI355X | AMD Instinct MI355X (CDNA 4, 2025) | 2025 | PCIe 5.0 | 16,384 | 288 GB | 1,400 | CDNA 4 1.35 | MI355 | 2400 | 53,084 | 2,500 | 23 | 1,220,932 | Infinity Fabric |
-| Envya Tessera R200 | NVIDIA Vera Rubin GPU (two reticle dies, 288 GB HBM4, 22 TB/s) | 2027 | PCIe 6.0 | 28,672 | 288 GB | 1,800 | Rubin 1.35 | GR100 | 1800 | 69,673 | 4,000 | 28 | 1,950,844 | EVLink 6 |
-| Envya Tessera R300 | NVIDIA Rubin Ultra (four reticle dies, 1 TB HBM4E) | 2027 | PCIe 6.0 | 57,344 | 1,024 GB | 3,600 | Rubin 1.35 | GR300 | 1800 | 139,346 | 8,000 | 28 | 3,901,688 | EVLink 7 |
-| Velocion Radiance MI455X | AMD Instinct MI455X (CDNA 5, 432 GB HBM4) | 2027 | PCIe 6.0 | 24,576 | 432 GB | 2,300 | CDNA 5 1.35 | MI455 | 2400 | 79,626 | 5,030 | 30 | 2,388,780 | UALink / Infinity Fabric |
-| Velocion Radiance MI500X | AMD Instinct MI500 (HBM4E, with Verano) | 2027 | PCIe 7.0 | 31,488 | 576 GB | 2,600 | CDNA 6 1.35 | MI500 | 2500 | 106,272 | 8,050 | 36 | 3,825,792 | UALink |
-| Envya Tessera F200 | NVIDIA Feynman (3D die stacking, custom HBM, with Rosa CPU) | 2028 | PCIe 7.0 | 72,448 | 1,536 GB | 4,200 | Feynman 1.35 | GF100 | 1850 | 180,939 | 12,000 | 32 | 5,790,048 | EVLink 8 |
-| Velocion Radiance MI600X | AMD Instinct MI600 (Helios 600) | 2028 | PCIe 7.0 | 38,272 | 768 GB | 3,000 | CDNA 7 1.35 | MI600 | 2500 | 129,168 | 12,075 | 45 | 5,812,560 | UALink |
-| Velocion Radiance MI700X | AMD Instinct MI700 (invented) | 2029 | PCIe 7.0 | 46,592 | 1,024 GB | 3,400 | CDNA 8 1.35 | MI700 | 2550 | 160,393 | 17,500 | 52 | 8,340,436 | UALink |
-| Envya Tessera D200 | Dirac (invented scientist name) | 2030 | PCIe 7.0 | 117,888 | 2,304 GB | 4,800 | Dirac 1.35 | GD100 | 1900 | 302,383 | 23,500 | 37 | 11,188,171 | EVLink 9 |
-| Velocion Radiance MI800X | AMD Instinct MI800 (invented) | 2030 | PCIe 7.0 | 55,296 | 1,280 GB | 3,600 | CDNA 9 1.35 | MI800 | 2600 | 194,089 | 24,500 | 61 | 11,839,429 | UALink |
-| Velocion Radiance MI900X | AMD Instinct MI900 (invented) | 2031 | PCIe 8.0 | 63,488 | 1,536 GB | 3,800 | CDNA 10 1.35 | MI900 | 2600 | 222,843 | 33,000 | 71 | 15,821,853 | UALink |
-| Envya Tessera N200 | Noether (invented) | 2032 | PCIe 8.0 | 169,728 | 3,584 GB | 5,200 | Noether 1.35 | GN100 | 2000 | 458,266 | 39,750 | 42 | 19,247,172 | EVLink 10 |
-| Velocion Radiance MI1000X | AMD Instinct MI1000 (invented) | 2033 | PCIe 8.0 | 84,992 | 2,048 GB | 4,000 | CDNA 11 1.35 | MI1000 | 2650 | 304,059 | 55,700 | 88 | 26,757,192 | UALink |
-| Envya Tessera P200 | Planck (invented) | 2034 | PCIe 8.0 | 252,416 | 6,144 GB | 5,600 | Planck 1.35 | GP100 | 2050 | 698,561 | 62,100 | 43 | 30,038,123 | EVLink 11 |
-| Velocion Radiance MI1100X | AMD Instinct MI1100 (invented) | 2035 | PCIe 8.0 | 118,784 | 2,560 GB | 4,200 | CDNA 12 1.35 | MI1100 | 2700 | 432,968 | 86,800 | 96 | 41,564,928 | UALink |
-| Envya Tessera BN200 | Born (invented) | 2036 | PCIe 8.0 | 341,760 | 8,192 GB | 6,000 | Born 1.35 | GBN100 | 2100 | 968,890 | 89,400 | 44 | 42,631,160 | EVLink 12 |
-| Velocion Radiance MI1200X | AMD Instinct MI1200 (invented) | 2037 | PCIe 8.0 | 146,432 | 3,072 GB | 4,400 | CDNA 13 1.35 | MI1200 | 2750 | 543,629 | 125,000 | 110 | 59,799,190 | UALink |
-
-### Neural processor cards
-
-| Name | Stands for | Year | Slot | INT8-equivalent TOPS | Memory | W | AI power (250 per TOPS) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Doodle TPX 7 Ironwood | Google TPU v7 Ironwood | 2026 | PCIe 6.0 | 4,614 | 192 GB | 1000 | 1,153,500 |
-| Doodle TPX 8t Sunfish | Google TPU 8t (training), late 2027 | 2027 | PCIe 6.0 | 9,200 | 288 GB | 1100 | 2,300,000 |
-| Doodle TPX 8i Zebrafish | Google TPU 8i (inference), late 2027 | 2027 | PCIe 6.0 | 6,000 | 288 GB | 800 | 1,500,000 |
-| Amazone Trainium 3 | AWS Trainium 3 | 2026 | PCIe 6.0 | 2,520 | 144 GB | 700 | 630,000 |
-| Amazone Trainium 4 | AWS Trainium 4, 2H 2027 | 2027 | PCIe 6.0 | 7,500 | 288 GB | 900 | 1,875,000 |
-| Midsoft Maia 200 | Microsoft Maia 200 | 2026 | PCIe 6.0 | 5,000 | 216 GB | 900 | 1,250,000 |
-| Doodle TPX 9 | Google TPU, invented generation | 2029 | PCIe 7.0 | 21,000 | 576 GB | 1300 | 5,250,000 |
-| Amazone Trainium 5 | AWS Trainium 5, invented | 2029 | PCIe 7.0 | 20,000 | 576 GB | 1200 | 5,000,000 |
-| Doodle TPX 10 | Google TPU, invented generation | 2031 | PCIe 8.0 | 55,000 | 1152 GB | 1600 | 13,750,000 |
-
 ### Memory
 
 | Name | Stands for | Year | Generation | Buffer | Size | W |
 | --- | --- | --- | --- | --- | --- | --- |
-| Stratix Layer DDR5-49152 | 48 GB DDR5 non-binary module | 2027 | DDR5 | 12,288 items | 48 GB | 14 |
-| Stratix Layer DDR5-98304 | 96 GB DDR5 | 2027 | DDR5 | 24,576 items | 96 GB | 16 |
-| Stratix Layer DDR5-262144 RDIMM | 256 GB DDR5 RDIMM | 2027 | DDR5 | 65,536 items | 256 GB | 24 |
-| Stratix Layer DDR5-MR12800 MRDIMM | 128 GB MRDIMM DDR5-12800 (Venice) | 2027 | DDR5 | 32,768 items | 128 GB | 28 |
-| Stratix Layer DDR5-524288 RDIMM | 512 GB 3DS DDR5 RDIMM | 2028 | DDR5 | 131,072 items | 512 GB | 30 |
-| Stratix Layer DDR6-65536 | 64 GB DDR6 UDIMM (JEDEC draft, 12.8 GT/s) | 2029 | DDR6 | 16,384 items | 64 GB | 14 |
-| Stratix Layer DDR6-131072 | 128 GB DDR6 | 2029 | DDR6 | 32,768 items | 128 GB | 18 |
-| Stratix Layer DDR6-262144 RDIMM | 256 GB DDR6 RDIMM | 2029 | DDR6 | 65,536 items | 256 GB | 26 |
-| Stratix Layer DDR6-524288 RDIMM | 512 GB DDR6 RDIMM | 2031 | DDR6 | 131,072 items | 512 GB | 32 |
-| Stratix Layer DDR6-1048576 RDIMM | 1 TB DDR6 RDIMM | 2034 | DDR6 | 262,144 items | 1024 GB | 40 |
-| Stratix Layer DDR6-2097152 RDIMM | 2 TB DDR6 RDIMM | 2037 | DDR6 | 524,288 items | 2048 GB | 48 |
-| Stratix Layer DDR6-PIM 131072 | 128 GB DDR6-PIM (processing in memory) | 2030 | DDR6 | 32,768 items | 128 GB | 30 |
-| Stratix Layer DDR6-PIM 524288 | 512 GB DDR6-PIM | 2034 | DDR6 | 131,072 items | 512 GB | 44 |
 | Stratix Layer CXL DDR5-262144 (E3.S) | 256 GB CXL memory expander | 2027 | DDR5 | 65,536 items | 256 GB | 25 |
 | Stratix Layer CXL DDR6-1048576 (E3.S) | 1 TB CXL expander | 2032 | DDR6 | 262,144 items | 1024 GB | 38 |
 
-### Motherboards
-
-| Name | Stands for | Year | Form | Socket | CPUs | Memory | RAM slots | Slots | Disk slots | Slot groups |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MF ATX Exa Motherboard (LGA 1954) | Z990 / Z970 class for Nova Lake-S | 2027 | ATX | LGA 1954 | 1 | DDR5 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 5.0 (pair P1)1x x16 slot, x8 wired, PCIe 5.0 (pair P1)1x x16 slot, x4 wired, PCIe 4.01x x1 slot, x1 wired, PCIe 4.0 |
-| MF ATX Exa Motherboard (AM5) | X870E, the board AMD's documents say takes Zen 6 | 2027 | ATX | AM5 | 1 | DDR5 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 5.0 (pair P1)1x x16 slot, x8 wired, PCIe 5.0 (pair P1)1x x16 slot, x4 wired, PCIe 4.01x x1 slot, x1 wired, PCIe 4.0 |
-| MF ATX Exa Motherboard (AM6) | extrapolated (X1170E class); first consumer PCIe 6.0 | 2029 | ATX | AM6 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 6.0 (pair P1)1x x16 slot, x8 wired, PCIe 6.0 (pair P1)1x x16 slot, x4 wired, PCIe 5.01x x1 slot, x1 wired, PCIe 5.0 |
-| MF ATX Exa Motherboard (LGA 2178) | extrapolated | 2031 | ATX | LGA 2178 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 6.0 (pair P1)1x x16 slot, x8 wired, PCIe 6.0 (pair P1)1x x16 slot, x4 wired, PCIe 5.01x x1 slot, x1 wired, PCIe 5.0 |
-| MF ATX Exa Motherboard (LGA 2400) | extrapolated | 2033 | ATX | LGA 2400 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 7.0 (pair P1)1x x16 slot, x8 wired, PCIe 7.0 (pair P1)1x x16 slot, x4 wired, PCIe 6.01x x1 slot, x1 wired, PCIe 6.0 |
-| MF ATX Exa Motherboard (AM7) | extrapolated | 2033 | ATX | AM7 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 7.0 (pair P1)1x x16 slot, x8 wired, PCIe 7.0 (pair P1)1x x16 slot, x4 wired, PCIe 6.01x x1 slot, x1 wired, PCIe 6.0 |
-| MF ATX Exa Motherboard (LGA 2650) | extrapolated | 2035 | ATX | LGA 2650 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 7.0 (pair P1)1x x16 slot, x8 wired, PCIe 7.0 (pair P1)1x x16 slot, x4 wired, PCIe 6.01x x1 slot, x1 wired, PCIe 6.0 |
-| MF ATX Exa Motherboard (LGA 2900) | extrapolated; first desktop PCIe 8.0 | 2037 | ATX | LGA 2900 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 8.0 (pair P1)1x x16 slot, x8 wired, PCIe 8.0 (pair P1)1x x16 slot, x4 wired, PCIe 7.01x x1 slot, x1 wired, PCIe 7.0 |
-| MF ATX Exa Motherboard (AM8) | extrapolated | 2037 | ATX | AM8 | 1 | DDR6 | 4 | 4 | 4 | 1x x16 slot, x16 wired, PCIe 8.0 (pair P1)1x x16 slot, x8 wired, PCIe 8.0 (pair P1)1x x16 slot, x4 wired, PCIe 7.01x x1 slot, x1 wired, PCIe 7.0 |
-| MF EATX Exa WS Motherboard (sTR5) | TRX50 successor (assumed to keep sTR5) | 2027 | EATX | sTR5 | 1 | DDR5 | 8 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 5.02x x16 slot, x8 wired, PCIe 5.0 (pair P1)1x x8 slot, x8 wired, PCIe 5.01x x4 slot, x4 wired, PCIe 4.0 |
-| MF EATX Exa WS Motherboard (LGA 9324) | W-class workstation platform on the Diamond Rapids socket (invented) | 2028 | EATX | LGA 9324 | 1 | DDR5 | 8 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 6.02x x16 slot, x8 wired, PCIe 6.0 (pair P1)1x x8 slot, x8 wired, PCIe 6.01x x4 slot, x4 wired, PCIe 5.0 |
-| MF EATX Exa WS Motherboard (sTR6) | extrapolated | 2029 | EATX | sTR6 | 1 | DDR6 | 8 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 7.02x x16 slot, x8 wired, PCIe 7.0 (pair P1)1x x8 slot, x8 wired, PCIe 7.01x x4 slot, x4 wired, PCIe 6.0 |
-| MF EATX Exa WS Motherboard (sTR7) | extrapolated | 2033 | EATX | sTR7 | 1 | DDR6 | 8 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 8.02x x16 slot, x8 wired, PCIe 8.0 (pair P1)1x x8 slot, x8 wired, PCIe 8.01x x4 slot, x4 wired, PCIe 7.0 |
-| MF EATX Exa WS Motherboard (LGA 10500) | extrapolated | 2034 | EATX | LGA 10500 | 1 | DDR6 | 8 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 8.02x x16 slot, x8 wired, PCIe 8.0 (pair P1)1x x8 slot, x8 wired, PCIe 8.01x x4 slot, x4 wired, PCIe 7.0 |
-| MF EATX Exa WS Motherboard (2x SP7) | SP7 in a workstation | 2027 | EATX | SP7 | 2 | DDR5 | 16 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 6.02x x16 slot, x8 wired, PCIe 6.0 (pair P1)1x x8 slot, x8 wired, PCIe 6.01x x4 slot, x4 wired, PCIe 5.0 |
-| MF EATX Exa WS Motherboard (2x LGA 9324) | two Diamond Rapids | 2027 | EATX | LGA 9324 | 2 | DDR5 | 16 | 7 | 6 | 3x x16 slot, x16 wired, PCIe 6.02x x16 slot, x8 wired, PCIe 6.0 (pair P1)1x x8 slot, x8 wired, PCIe 6.01x x4 slot, x4 wired, PCIe 5.0 |
-| MF EEB-A Exa Server Board (2x SP7) | Venice SP7: 16 DDR5 channels a socket, PCIe 6.0 (128 lanes, 160 in 2P) | 2027 | EEB | SP7 | 2 | DDR5 | 32 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 6.02x x8 slot, x8 wired, PCIe 6.0 |
-| MF EEB-A Exa Server Board (2x LGA 9324) | Diamond Rapids: 16 DDR5 channels, 128 PCIe 6.0 lanes | 2027 | EEB | LGA 9324 | 2 | DDR5 | 32 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 6.02x x8 slot, x8 wired, PCIe 6.0 |
-| MF EEB-A Exa Server Board (2x LGA 7529) | Clearwater Forest platform | 2027 | EEB | LGA 7529 | 2 | DDR5 | 24 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 5.02x x8 slot, x8 wired, PCIe 5.0 |
-| MF EEB-A Exa Server Board (2x SP8) | extrapolated, Ravenna | 2030 | EEB | SP8 | 2 | DDR6 | 32 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 7.02x x8 slot, x8 wired, PCIe 7.0 |
-| MF EEB-A Exa Server Board (2x LGA 10200) | extrapolated | 2030 | EEB | LGA 10200 | 2 | DDR6 | 32 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 7.02x x8 slot, x8 wired, PCIe 7.0 |
-| MF EEB-A Exa Server Board (2x SP9) | extrapolated | 2034 | EEB | SP9 | 2 | DDR6 | 48 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 8.02x x8 slot, x8 wired, PCIe 8.0 |
-| MF EEB-A Exa Server Board (2x LGA 11000) | extrapolated | 2034 | EEB | LGA 11000 | 2 | DDR6 | 48 | 6 | 8 | 4x x16 slot, x16 wired, PCIe 8.02x x8 slot, x8 wired, PCIe 8.0 |
-| MF MTX-A Exa Motherboard (4x SP7) | the Mainframe's own design, as in the Advanced | 2027 | MTX | SP7 | 4 | DDR5 | 64 | 8 | 8 | 6x x16 slot, x16 wired, PCIe 6.02x x8 slot, x8 wired, PCIe 6.0 |
-| MF MTX-A Exa Motherboard (4x LGA 9324) | four-way Diamond Rapids | 2027 | MTX | LGA 9324 | 4 | DDR5 | 64 | 8 | 8 | 6x x16 slot, x16 wired, PCIe 6.02x x8 slot, x8 wired, PCIe 6.0 |
-| MF MTX-A Exa Motherboard (4x SP8) | extrapolated | 2030 | MTX | SP8 | 4 | DDR6 | 96 | 8 | 8 | 6x x16 slot, x16 wired, PCIe 7.02x x8 slot, x8 wired, PCIe 7.0 |
-
-### Disks
-
-| Name | Stands for | Year | Tier | Size | Capacity at 256 MB an item | W |
-| --- | --- | --- | --- | --- | --- | --- |
-| Vaultis Keep HDD 36T | 36 TB class HDD (shipping) | 2027 | HDD | 36 TB | 147,456 items | 10 |
-| Vaultis Keep HDD 44T | 44 TB HAMR, 1H 2027 | 2027 | HDD | 44 TB | 180,224 items | 11 |
-| Vaultis Keep HDD 60T | 60 TB HAMR, 2028 | 2028 | HDD | 60 TB | 245,760 items | 12 |
-| Vaultis Keep HDD 100T | 100 TB HAMR, 2029 | 2029 | HDD | 100 TB | 409,600 items | 13 |
-| Vaultis Keep HDD 192T | extrapolated | 2033 | HDD | 192 TB | 786,432 items | 14 |
-| Vaultis Keep HDD 320T | extrapolated | 2037 | HDD | 320 TB | 1,310,720 items | 15 |
-| Vaultis Swift SSD 16T | SATA SSD | 2027 | SSD | 16 TB | 65,536 items | 4 |
-| Vaultis Bolt NVMe 16T | consumer PCIe 5.0 NVMe | 2027 | NVME | 16 TB | 65,536 items | 8 |
-| Vaultis Bolt NVMe 64T | 61.44 TB enterprise | 2027 | NVME | 64 TB | 262,144 items | 14 |
-| Vaultis Bolt NVMe 256T | 245 TB class (Micron 6600 ION, Kioxia LC9) | 2027 | NVME | 256 TB | 1,048,576 items | 22 |
-| Vaultis Bolt NVMe 512T | 512 TB PCIe 6.0 (reported for 2027) | 2027 | NVME | 512 TB | 2,097,152 items | 28 |
-| Vaultis Bolt NVMe 1P | 1 PB | 2029 | NVME | 1 PB | 4,194,304 items | 32 |
-| Vaultis Bolt NVMe 2P | 2 PB | 2031 | NVME | 2 PB | 8,388,608 items | 36 |
-| Vaultis Bolt NVMe 4P | 4 PB | 2034 | NVME | 4 PB | 16,777,216 items | 40 |
-| Vaultis Bolt NVMe 8P | 8 PB | 2037 | NVME | 8 PB | 33,554,432 items | 44 |
-| Vaultis Bolt NVMe CS 16T | computational drive (Exa feature 3) | 2027 | NVME-CS | 16 TB | 65,536 items | 14 |
-| Vaultis Bolt NVMe CS 64T | computational drive | 2030 | NVME-CS | 64 TB | 262,144 items | 20 |
-| Vaultis Bolt NVMe CS 256T | computational drive | 2034 | NVME-CS | 256 TB | 1,048,576 items | 26 |
-
-### Power supplies
-
-| Name | Stands for | Year | Watts | Efficiency | Life days at full load | Units |
-| --- | --- | --- | --- | --- | --- | --- |
-| MF PowerTitan 1600T | ATX 3.1 12V-2x6, 80 PLUS Titanium | 2027 | 1,600 | 94% | 150 | 1 |
-| MF PowerTitan 2200T | 2,200 W ATX 3.1 (exists today) | 2027 | 2,200 | 94% | 150 | 1 |
-| MF ServerPSU 5500T (Redundant) | hot-swap 5.5 kW power-shelf modules | 2028 | 5,500 | 96% | 300 | 2 |
-| MF ServerPSU 12000T (Redundant) | rack power shelf for Kyber-class racks | 2029 | 12,000 | 96% | 300 | 2 |
-| MF ServerPSU 33000T (Redundant) | extrapolated shelf | 2033 | 33,000 | 97% | 300 | 2 |
-
-### QPUs
-
-| Name | Stands for | Year | Logical qubits | Gate budget | Power W (estimate) |
-| --- | --- | --- | --- | --- | --- |
-| IMB Kookaburra | IBM Kookaburra (first module with a logical processing unit and memory) | 2026 | 24 | 1,000,000 | 25,000 |
-| IMB Cockatoo | IBM Cockatoo (two Kookaburra linked with L-couplers) | 2027 | 48 | 5,000,000 | 30,000 |
-| IMB Starling | IBM Starling, Poughkeepsie | 2029 | 200 | 100,000,000 | 60,000 |
-| IMB Kestrel | extrapolated (invented bird name) | 2031 | 630 | 316,000,000 | 90,000 |
-| IMB Blue Jay | IBM Blue Jay | 2033 | 2,000 | 1,000,000,000 | 150,000 |
-| IMB Peregrine | extrapolated (invented) | 2035 | 4,000 | 3,000,000,000 | 220,000 |
-| IMB Albatross | extrapolated (invented) | 2037 | 8,000 | 10,000,000,000 | 320,000 |
-
 ## Sun Mesosystems and Prophet: SPARC
+
+Their processors and boards are in the code and in the [Catalogue](catalogue.md), but for the Sun-4c's and the
+SPARKstation 4 and 5's, soldered on their boards, below.
 
 Solarix, Sun's system, one version an era:
 
@@ -327,41 +99,12 @@ The SPARC designs' efficiencies:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sun SPARC 25 (Sun-4c) | LSI / Fujitsu SPARC V8, SPARKstation 1+ | 1989 | Vintage | V8 | Soldered (Sun-4c) | 1 | 1 | 25 | no | SPARC V8 0.45 | 1.0 um (approx.) | MB86900 family | ~5 | 1 |
 | Sun microSPARK II 110 | microSPARK-II, SPARKstation 4 and 5 | 1994 | Vintage | V8 | Soldered | 1 | 1 | 110 | no | microSPARK-II 0.55 | 0.5 um | microSPARK-II | ~5 | 2 |
-| Sun SuperSPARK 60 | SuperSPARK, SPARKstation 10 | 1992 | Vintage | V8 | MBus module | 1 | 1 | 60 | no | SuperSPARK 0.60 | 0.8 um | Viking | ~15 | 1 |
-| Sun SuperSPARK-II 85 | SuperSPARK-II, SPARKstation 20 | 1994 | Vintage | V8 | MBus module | 1 | 1 | 85 | no | SuperSPARK-II 0.75 | 0.4 um | Voyager | ~16 | 3 |
-| Sun UltraSPARK I 167 | UltraSPARK I, Ultra 1 | 1995 | Vintage | V9 | UPA module | 1 | 1 | 167 | no | UltraSPARK I 0.95 | 0.47 um | Spitfire | ~30 | 6 |
-| Sun UltraSPARK II 300 | UltraSPARK II, Ultra 60 | 1997 | Vintage | V9 | UPA module | 1 | 1 | 300 | no | UltraSPARK II 1.00 | 0.29 um | Blackbird | ~25 | 12 |
-| Sun UltraSPARK II 400 | UltraSPARK II 400, Enterprise 450 and the Starflare | 1998 | Vintage | V9 | UPA module | 1 | 1 | 400 | no | UltraSPARK II 1.00 | 0.25 um | Sapphire-Black | ~23 | 16 |
-| Sun UltraSPARK IIi 440 | UltraSPARK IIi, Ultra 10 (PCI) | 1999 | Vintage | V9 | UPA module (IIi) | 1 | 1 | 440 | no | UltraSPARK II 1.00 | 0.25 um | Sabre | ~20 | 18 |
-| Sun UltraSPARK III 750 | UltraSPARK III Cheetah, Sun Blade 1000 | 2001 | Legacy | V9 | Fireplane module | 1 | 1 | 750 | no | UltraSPARK III 1.25 | 0.18 um | Cheetah | ~70 | 38 |
-| Sun UltraSPARK III Cu 900 | UltraSPARK III Cu, Sun Fire 280R | 2001 | Legacy | V9 | Fireplane module | 1 | 1 | 900 | no | UltraSPARK III 1.25 | 0.13 um | Cheetah+ | ~65 | 45 |
-| Sun UltraSPARK III Cu 1200 | UltraSPARK III Cu 1.2 GHz, Sun Fire V880 | 2002 | Legacy | V9 | Fireplane module | 1 | 1 | 1200 | no | UltraSPARK III 1.25 | 0.13 um | Cheetah+ | ~55 | 60 |
-| Sun UltraSPARK IIIi 1593 | UltraSPARK IIIi, Sun Fire V490 class | 2004 | Legacy | V9 | mPGA socket | 1 | 1 | 1593 | no | UltraSPARK IIIi 1.25 | 0.13 um | Jalapeno | ~52 | 80 |
-| Sun UltraSPARK T1 1000 | UltraSPARK T1 Niagara, Sun Fire T1000 | 2005 | Transition | V9 | LGA 1933 | 8 | 32 | 1000 | yes | Niagara (T1) 1.00 | 90 nm | Niagara | ~72 | 384 |
-| Sun UltraSPARK T1 1400 | UltraSPARK T1 1.4 GHz, Sun Fire T2000 | 2005 | Transition | V9 | LGA 1933 | 8 | 32 | 1400 | yes | Niagara (T1) 1.00 | 90 nm | Niagara | ~72 | 538 |
-| Sun UltraSPARK T2 1400 | UltraSPARK T2 Niagara 2, SPARC Enterprise T5220 | 2007 | Transition | V9 | LGA 1831 | 8 | 64 | 1400 | yes | Niagara 2 (T2) 2.00 | 65 nm | Niagara 2 | ~95 | 1,075 |
-| Sun SPARC T4 3000 | SPARC T4, SPARC T4-1 | 2011 | Standard | V9 | SPARC T4 socket | 8 | 64 | 3000 | yes | S3 (T4) 1.80 | 40 nm | T4 (S3 core) | ~120 | 2,074 |
-| Sun SPARC T5 3600 | SPARC T5, T5-2 and T5-8 | 2013 | Standard | V9 | SPARC T4 socket | 16 | 128 | 3600 | yes | S3+ (T5) 2.00 | 28 nm | T5 (S3 core) | ~140 | 5,530 |
-| Sun SPARC M7 4130 | SPARC M7, M7-8 and M7-16 | 2015 | Standard | V9 | SPARC M socket | 32 | 256 | 4130 | yes | S4 (M7) 2.40 | 20 nm | M7 (S4 core) | ~250 | 15,225 |
-| Sun SPARC M8 5060 | SPARC M8, M8-8 (the last SPARC) | 2017 | Advanced | V9 | SPARC M socket | 32 | 256 | 5060 | yes | S5 (M8) 2.60 | 20 nm | M8 (S5 core) | ~300 | 20,208 |
 
 ### Boards
 
 | Board | Era | Socket | Processors | Memory | Memory slots | Expansion slots | Disks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sun Sun-4c Board | vintage | soldered | 1 | SIMM | 8 | 3 SBUS | 2 |
-| Sun MBus Board | vintage | MBUS | 4 | SIMM | 8 | 4 SBUS | 2 |
-| Sun UPA Board | vintage | UPA | 2 | SIMM | 8 | 4 SBUS | 2 |
-| Sun PCI Board | vintage | UPA | 2 | SDRAM | 16 | 4 PCI | 2 |
-| Sun Gigaplane Board | vintage | UPA | 4 | SDRAM | 20 | 10 PCI | 8 |
-| Sun Starflare System Board | vintage | UPA | 4 | SDRAM | 16 | 2 SBUS | 0 |
-| Sun Fireplane Board | legacy | FIREPLANE | 2 | SDRAM | 8 | 4 PCI | 2 |
-| Sun Fireplane Board (8-way) | legacy | FIREPLANE | 8 | SDRAM | 32 | 9 PCI | 6 |
-| Sun IIIi Board | legacy | MPGA 959 | 2 | DDR | 8 | 3 PCI | 4 |
-| Sun Niagara Board | transition | LGA 1933 | 1 | DDR2 | 16 | 3 PCIE + 2 PCI | 4 |
-| Sun Niagara 2 Board | transition | LGA 1831 | 1 | DDR2 | 16 | 6 PCIE | 8 |
-| Prophet SPARC T Board | standard | SPARC T | 2 | DDR3 | 16 | 6 PCIE | 8 |
-| Prophet SPARC M Board | advanced | SPARC M | 8 | DDR4 | 64 | 8 PCIE | 8 |
 
 ### Machines
 
@@ -386,6 +129,8 @@ The SPARC designs' efficiencies:
 | Starflare Mainframe | Vintage | Mainframe (Sun's Starflare) |
 
 ## Pakard and the Integra Itanic
+
+Their processors and boards are in the code and in the [Catalogue](catalogue.md).
 
 PK-UX, Pakard's UNIX, one version an era, and the other systems an Itanic runs:
 
@@ -416,41 +161,6 @@ The IA-64 designs' efficiencies, and how fast an x86 program runs on them:
 | --- | --- | --- |
 | Merced, McKinley | 0.15 | x86 decoded in hardware: an Itanium ran 32-bit x86 programs about as a Pentium of 100 to 200 MHz did. |
 | Madison on (IA-32 EL in software) | 0.5 | The software layer of 2004: x86 programs at about half the speed of an x86 processor of the same clock. |
-
-### Processors
-
-| Name | Stands for | Year | Era | ISA | Socket | Cores | Threads | Clock MHz | SMT factor | Design (efficiency) | Process | Cache | TDP W (est.) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Integra Itanic 733 | Itanium (Merced) 733 MHz | 2001 | Legacy | IA-64 | PAC418 | 1 | 1 | 733 | no | Merced 0.9 | 180 nm | 2 MB L3 (off the die) | ~116 |
-| Integra Itanic 800 | Itanium (Merced) 800 MHz | 2001 | Legacy | IA-64 | PAC418 | 1 | 1 | 800 | no | Merced 0.9 | 180 nm | 4 MB L3 (off the die) | ~130 |
-| Integra Itanic 2 900 | Itanium 2 (McKinley) 900 MHz | 2002 | Legacy | IA-64 | PAC611 | 1 | 1 | 900 | no | McKinley 1.3 | 180 nm | 1.5 MB L3 | ~130 |
-| Integra Itanic 2 1000 | Itanium 2 (McKinley) 1.0 GHz | 2002 | Legacy | IA-64 | PAC611 | 1 | 1 | 1000 | no | McKinley 1.3 | 180 nm | 3 MB L3 | ~130 |
-| Integra Itanic 2 1300 | Itanium 2 (Madison) 1.3 GHz | 2003 | Legacy | IA-64 | PAC611 | 1 | 1 | 1300 | no | Madison 1.8 | 130 nm | 3 MB L3 | ~130 |
-| Integra Itanic 2 1500 | Itanium 2 (Madison) 1.5 GHz | 2003 | Legacy | IA-64 | PAC611 | 1 | 1 | 1500 | no | Madison 1.8 | 130 nm | 6 MB L3 | ~130 |
-| Integra Itanic 2 1600 | Itanium 2 (Madison 9M) 1.6 GHz | 2004 | Legacy | IA-64 | PAC611 | 1 | 1 | 1600 | no | Madison 1.8 | 130 nm | 9 MB L3 | ~130 |
-| Integra Itanic 2 9050 | Itanium 2 9050 (Montecito) | 2006 | Transition | IA-64 | PAC611 | 2 | 4 | 1600 | yes (1.2) | Montecito 2.1 | 90 nm | 24 MB L3 | ~104 |
-| Integra Itanic 2 9150M | Itanium 2 9150M (Montvale) | 2007 | Transition | IA-64 | PAC611 | 2 | 4 | 1660 | yes (1.2) | Montecito 2.1 | 90 nm | 24 MB L3 | ~104 |
-| Integra Itanic 9350 | Itanium 9350 (Tukwila) | 2010 | Transition | IA-64 | LGA 1248 | 4 | 8 | 1730 | yes (1.2) | Tukwila 2.1 | 65 nm | 24 MB L3 | ~185 |
-| Integra Itanic 9540 | Itanium 9540 (Poulson) | 2012 | Standard | IA-64 | LGA 1248 | 8 | 16 | 2130 | yes (1.2) | Poulson 2.6 | 32 nm | 24 MB L3 | ~170 |
-| Integra Itanic 9560 | Itanium 9560 (Poulson) | 2012 | Standard | IA-64 | LGA 1248 | 8 | 16 | 2530 | yes (1.2) | Poulson 2.6 | 32 nm | 32 MB L3 | ~170 |
-| Integra Itanic 9740 | Itanium 9740 (Kittson) | 2017 | Advanced | IA-64 | LGA 1248 | 8 | 16 | 2130 | yes (1.2) | Kittson 2.6 | 32 nm | 24 MB L3 | ~170 |
-| Integra Itanic 9760 | Itanium 9760 (Kittson), the last | 2017 | Advanced | IA-64 | LGA 1248 | 8 | 16 | 2660 | yes (1.2) | Kittson 2.6 | 32 nm | 32 MB L3 | ~170 |
-
-### Boards
-
-| Board | Era | Socket | Processors | Memory | Memory slots | Expansion slots | Disks |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Pakard i2000 Board | legacy | PAC418 | 2 | SDRAM | 16 | 6 PCI | 2 |
-| Pakard zx1 Board | legacy | PAC611 | 2 | DDR | 12 | 4 PCI | 4 |
-| Pakard sx1000 Cell Board | legacy | PAC611 | 4 | DDR | 32 | 4 PCI | 0 |
-| Pakard zx2 Board | transition | PAC611 | 2 | DDR2 | 8 | 2 PCIE + 2 PCI | 4 |
-| Pakard sx2000 Cell Board | transition | PAC611 | 4 | DDR2 | 32 | 4 PCIE + 2 PCI | 0 |
-| Pakard Boxboro Board | transition | LGA 1248 | 2 | DDR3 | 24 | 6 PCIE | 8 |
-| Pakard Hyperdome 2 Cell Board | transition | LGA 1248 | 4 | DDR3 | 32 | 4 PCIE | 0 |
-| Pakard i4 Board | standard | LGA 1248 | 2 | DDR3 | 24 | 6 PCIE | 8 |
-| Pakard Hyperdome 2 i4 Cell Board | standard | LGA 1248 | 4 | DDR3 | 32 | 4 PCIE | 0 |
-| Pakard i6 Board | advanced | LGA 1248 | 2 | DDR3 | 24 | 6 PCIE | 8 |
-| Pakard Hyperdome 2 i6 Cell Board | advanced | LGA 1248 | 4 | DDR3 | 32 | 4 PCIE | 0 |
 
 ### Machines
 

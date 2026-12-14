@@ -24,7 +24,11 @@
       "item": "jsc:memory_slot_edo"
     },
     {
-      "count": 7,
+      "count": 3,
+      "item": "jsc:expansion_slot_isa"
+    },
+    {
+      "count": 4,
       "item": "jsc:expansion_slot_pci"
     },
     {

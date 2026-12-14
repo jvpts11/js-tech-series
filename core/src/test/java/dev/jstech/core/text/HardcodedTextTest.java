@@ -187,7 +187,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "hardware/PcieGeneration.java", 2, DECLARED_WHAT),
             data(COMPUTERS + "hardware/RamGeneration.java", 2, DECLARED_WHAT),
             data(COMPUTERS + "hardware/HardwareCodecs.java", 4, DECLARED_WHAT),
-            data(COMPUTERS + "registry/HardwareRegistry.java", 6, DECLARED_WHAT),
+            data(COMPUTERS + "registry/HardwareRegistry.java", 7, DECLARED_WHAT),
             data(COMPUTERS + "scripting/ScriptedHardware.java", 18, DECLARED_WHAT
                     + ", from a modpack's startup script"),
             data(COMPUTERS + "blockentity/AbstractComputerBlockEntity.java", 1, SAVE_TAG),
@@ -198,10 +198,20 @@ class HardcodedTextTest {
                     "a category's id, which a saved filter keeps; what it reads as is translated"),
             data(COMPUTERS + "client/os/TtyChrome.java", 1, "the mode line of a period editor, as the editor drew it"),
             data(COMPUTERS + "client/theme/MonitorFrameStyle.java", 1, "a monitor's model name on its bezel"),
-            data(COMPUTERS + "HardwareItems.java", 12,
+            data(COMPUTERS + "HardwareItems.java", 17,
                     "the codenames of real chips (Santa Rosa, Summit Ridge, Storm Peak) and the name of the graphics"
                             + " on a chip's die, which are names in every language"),
-            data(COMPUTERS + "hardware/Microarchitectures.java", 14,
+            data(COMPUTERS + "ExaProcessors.java", 44,
+                    "the codenames of the Exa's chips (Nova Lake-S, Diamond Rapids), which are names in every"
+                            + " language"),
+            data(COMPUTERS + "portable/MobileCatalogue.java", 256,
+                    "the names of the notebooks' soldered processors and graphics (Integra Pentix M 1.6, Envya Vertex"
+                            + " RTX 4090 Laptop) and of the graphics on a processor's die, which are names in every"
+                            + " language"),
+            data(COMPUTERS + "hardware/IsaTranslators.java", 2,
+                    "the names of the Itanic's x86 emulation (IA-32 Execution Layer), which are names in every"
+                            + " language"),
+            data(COMPUTERS + "hardware/Microarchitectures.java", 38,
                     "the names of chip designs (Sandy Bridge, Ada Lovelace), which are names in every language"),
             data("core/src/main/java/dev/jstech/core/datagen/advancement/ConditionalAdvancementProvider.java", 1,
                     BUILD_LOG),
@@ -212,6 +222,8 @@ class HardcodedTextTest {
             data(COMPUTERS + "machine/PortsTree.java", 2, FILES),
             data(COMPUTERS + "machine/SourceChains.java", 14, "build flags, as a source build prints and reads them"),
             data(COMPUTERS + "os/Branding.java", 2, PRODUCTS),
+            data(COMPUTERS + "os/HardwareMaker.java", 6, PRODUCTS),
+            data(COMPUTERS + "os/HouseMarks.java", 3, PRODUCTS),
             data(COMPUTERS + "os/boot/BootLines.java", 2, KERNEL_LOG),
             data(COMPUTERS + "os/boot/DiskCheck.java", 33, "what fsck prints as it checks a disk after a sudden"
                     + " shutdown: no fsck ever printed in anything but its own words"),
@@ -244,7 +256,7 @@ class HardcodedTextTest {
                     + " system starts from"),
             data(COMPUTERS + "os/OsBootstrap.java", 14, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 39, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 45, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
             data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),

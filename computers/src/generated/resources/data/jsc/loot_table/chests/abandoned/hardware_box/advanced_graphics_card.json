@@ -6,6 +6,82 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi1000x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi1100x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi1200x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi355x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi455x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi500x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi600x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi700x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi800x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_mi900x"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_10600_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_10700_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_10900_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_11700_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_11900_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_12900_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_13900_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_14900_xt"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_radiance_rx_15900_xt"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_radiance_rx_550"
         },
         {
@@ -42,7 +118,43 @@
         },
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_b200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_b300"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_bn200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_d200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_f200"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_tessera_h100"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_n200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_p200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_r200"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_tessera_r300"
         },
         {
           "type": "minecraft:item",
@@ -55,6 +167,14 @@
         {
           "type": "minecraft:item",
           "name": "jsc:gpu_vertex_gtx_1650"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_10090"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_11090"
         },
         {
           "type": "minecraft:item",
@@ -83,6 +203,46 @@
         {
           "type": "minecraft:item",
           "name": "jsc:gpu_vertex_rtx_5090"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_6060"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_6070"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_6080"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_6090"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_7060"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_7070"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_7090"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_8070"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_8090"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_9090"
         }
       ],
       "rolls": 1.0

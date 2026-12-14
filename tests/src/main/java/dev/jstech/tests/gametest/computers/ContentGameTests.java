@@ -14,6 +14,7 @@ import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.content.BlockEntry;
@@ -355,8 +356,8 @@ public final class ContentGameTests {
     }
 
     /**
-     * Every part a small computer or a Mainframe takes is drawn inside it by a model of its own, its processor's cooler
-     * and its case fans too: a case brings neither of its own.
+     * Every part a small computer or a Mainframe takes is drawn inside it by a model, its own or the one of the part it
+     * is drawn as, its processor's cooler and its case fans too: a case brings neither of its own.
      */
     @GameTest(template = ARENA)
     public static void installableParts_haveTheModelsTheComputersDrawThemBy(final GameTestHelper helper) {
@@ -368,7 +369,7 @@ public final class ContentGameTests {
                 continue;
             }
             parts++;
-            partFiles(id.getPath()).stream().filter(file -> !exists(file))
+            partFiles(OwnHardware.modelOf(id).getPath()).stream().filter(file -> !exists(file))
                     .forEach(file -> wrong.add(id + " has no " + file));
         }
         if (parts == 0) {
@@ -423,7 +424,8 @@ public final class ContentGameTests {
             return SMALL_BOARDS.contains(board.formFactor()) && board.cpuSlots() == 1
                     || board.formFactor() == FormFactor.MTX;
         }
-        return part != null;
+        // A quantum processor module goes into the quantum computer's chandelier, never into a computer's case.
+        return part != null && part.kind() != HardwareRegistry.Kind.QUANTUM_MODULE;
     }
 
     /** The model a part is drawn by inside a computer, and its atlas. */

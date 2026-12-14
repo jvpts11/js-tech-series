@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.item;
 
+import dev.jstech.computers.hardware.RamForm;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
@@ -20,6 +21,8 @@ import net.minecraft.network.chat.Component;
 final class MemoryTooltip {
 
     private static final TextKey BUFFER = TextKey.of("jsc.item.ram.buffer", "%s items buffer  -  %s");
+    private static final TextKey SO_DIMM = TextKey.of("jsc.item.ram.so_dimm",
+            "A notebook's SO-DIMM: a desk's board has no slot for it");
 
     private MemoryTooltip() {
     }
@@ -27,6 +30,9 @@ final class MemoryTooltip {
     static void append(final RamSpec spec, final List<Component> tooltip) {
         tooltip.add(GameText.component(BUFFER.with(spec.bufferItems(), spec.generation().label()))
                 .withStyle(ChatFormatting.GRAY));
+        if (spec.form() == RamForm.SO_DIMM) {
+            tooltip.add(GameText.component(SO_DIMM).withStyle(ChatFormatting.GRAY));
+        }
         tooltip.add(GameText.component(HardwareTooltip.WATTS.with(spec.tdpWatts()))
                 .withStyle(ChatFormatting.DARK_GRAY));
         HardwareTooltip.appendEra(tooltip, spec.era());

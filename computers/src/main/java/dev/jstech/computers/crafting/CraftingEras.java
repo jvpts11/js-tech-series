@@ -9,6 +9,7 @@ package dev.jstech.computers.crafting;
 
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
  * How much the autocrafting hardware of each era holds, in one place: how many Crafting Interfaces a Crafting Card
@@ -23,9 +24,12 @@ public final class CraftingEras {
      * (a test keeps it so) and leaves room for a card filled by a command, so a synced list is never refused.
      */
     public static final int MAX_ROM_PER_CARD = 16;
-    private static final EraTable<Integer> INTERFACES_PER_CARD = EraTable.ofFive(2, 4, 5, 6, 8);
-    private static final EraTable<Integer> ROM_PER_CARD = EraTable.ofFive(2, 4, 5, 6, 8);
-    private static final EraTable<Integer> PATTERNS_PER_INTERFACE = EraTable.ofFive(3, 6, 8, 9, 12);
+    private static final EraTable<Integer> INTERFACES_PER_CARD = EraTable.ofFive(2, 4, 5, 6, 8)
+            .from(HardwareEra.EXA, 10);
+    private static final EraTable<Integer> ROM_PER_CARD = EraTable.ofFive(2, 4, 5, 6, 8)
+            .from(HardwareEra.EXA, 10);
+    private static final EraTable<Integer> PATTERNS_PER_INTERFACE = EraTable.ofFive(3, 6, 8, 9, 12)
+            .from(HardwareEra.EXA, 16);
 
     private CraftingEras() {
     }

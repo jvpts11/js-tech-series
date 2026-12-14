@@ -3300,6 +3300,7 @@
   "jscore.studio.tests.running": "Running %s GameTests of %s",
   "jscore.style.deuteranopia": "Deuteranopia (red and green)",
   "jscore.style.era.advanced": "Advanced era",
+  "jscore.style.era.exa": "Exa era",
   "jscore.style.era.legacy": "Legacy era",
   "jscore.style.era.standard": "Standard era",
   "jscore.style.era.transition": "Transition era",

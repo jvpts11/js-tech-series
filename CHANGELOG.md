@@ -18,11 +18,39 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   and `BlockEntry.withMod()` names that mod. The data generator, which declares such a block for every game, writes
   it into its tags as an entry they may go without, and its loot table with a condition on that mod
   (`ContentModLootProvider`), so a game without the mod loads every tag and table the block is in.
+- (Core) Screens (version 116): `EraStyle` gains `hudPanels` (set by `withHudPanels()`), panels framed as a head-up
+  display's, the glass over their upper half and a tick of the accent at each corner, and a window with a hairline of
+  the accent inside its frame; a style file sets it as `"hud_panels"` in its `finish`, `StyleFinish.hudPanels()`. The
+  six-argument `EraStyle` constructor stays. `EraThemes.EXA` and `EXA_COLOURS` are the Exa's skin.
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
+- (Computers) Versions: J's Computers' API is at version 24. The entries below say what it brought.
+- (Computers) Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
+  one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
+  their lanes with and whether they take a card on a riser; `MotherboardSpec.grouped(...)` declares a board by them and
+  `slotAt(int)` reads the group a seat is in. A card says its width through `IExpansionCardSpec.width()` and whether a
+  narrower slot slows it through `hasSpeed()`. `PcieGeneration` gains PCI Express 7.0 and 8.0 and Sun's SBus, of the
+  family `ExpansionBus.SBUS`.
+- (Computers) Graphics (version 24): `GpuSpec` gains `link` (a `GpuLink`: SLI, SLX, CrossWire, CrossWire XDMA or
+  EVLink, set by `linking`), `matrix` (its matrix factor, set by `matrixOf` and read by `matrixFactor()`, its chip's own
+  when not set) and `outputs` (none on a compute card, `computeOnly()`); the eight-argument constructor stays.
+  `ExpansionCardKind.NPU` is a neural processor card.
+- (Computers) Processors (version 24): `CpuDesign` gains `npuTops`, its neural processor's trillions of operations a
+  second, which `CpuSpec.withNpu(int)` sets; the nine-argument constructor stays. `CpuSocketId` gains the Exa's
+  sockets and Sun's and Pakard's.
+- (Computers) Memory (version 24): `RamSpec` gains `form`, a `RamForm`: a desk's `DIMM` or a notebook's `SO_DIMM`, which
+  no desk's board takes. The four-argument constructor makes a DIMM; a mod that takes a `RamSpec` apart by its
+  components needs the fifth.
+- (Computers) Disks (version 24): `StorageTier` says how fast a disk of its kind reads, `mbPerSecond()` and
+  `itemsPerSecond()` at `MB_PER_ITEM` megabytes an item, and how long it takes to find what it reads, `seekMicros()`.
+- (Computers) Quantum (version 24): `QpuSpec` is a quantum processor module's sheet, its logical qubits, its gate
+  budget and its draw; `ComputersRegisterEvent.quantumModule` and `JsComputersApi.registerQuantumModule` make an item
+  one.
 
 ### Added
+- (Core) Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
+  each corner ticked; the machine screens of the Exa wear it, and it is among the styles a player picks.
 - (Core) Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no
   port says so under its status, while it waits for what the line brings or cannot give out what it makes:
   "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine
@@ -32,8 +60,47 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   (`"storage"`) and the Network Manager with its Services tab (`"services"`). Settings and the Control Panel, the Task
   Manager, the Network window, the Services tab and the Midsoft Boot Manager of a machine with Frames 7 and Frames XP
   are pictured in their manuals.
+- (Computers) The Exa's parts, each its own item, in a creative tab of its own: 66 processors (chiplets, a neural
+  processor in each, efficiency cores counted), 21 graphics cards, 16 compute cards, 6 neural processor cards, DDR5 and
+  DDR6 memory with the processing-in-memory modules, 26 boards on PCI Express 5.0 to 8.0, hard disks to 320 TB, NVMe
+  drives to 8 PB and three computational drives, the PowerTitan supplies and the racks' power-shelf modules, and IMB's
+  seven quantum processor modules, Kookaburra to Albatross.
+- (Computers) The Advanced's late parts: the data centre cards, the Envya Tessera B200 and B300 and the Velocion
+  Radiance MI355X, with CDNA 4's dies to make them; the first neural processor cards (Doodle TPX 7, Amazone Trainium 3,
+  Midsoft Maia 200); the Velocion Epic 9005 (Turin) and Threadkiller 9000 (Shimada Peak) processors; the Integra Servo
+  6980P (Granite Rapids) with its board, the MF EEB-A Server Board (2x LGA 7529), and its dies; and a DDR3 RDIMM for
+  Pakard's last Itanic boards, which stayed on DDR3.
+- (Computers) Slots: every board's slots are its chipset's, each of a width and wired with its lanes; a card too wide
+  for a slot does not go in, and one in a slot with fewer lanes runs slower, by an eighth at the most. The two x16 slots
+  of a board made for two cards share their lanes, x8 each once both hold one; a mining board's x1 slots take a card on
+  a riser. The assembly screen draws each slot at its width, its lanes printed on the board, and says in its tooltip
+  what a slot takes and what it shares.
+- (Computers) Linked graphics cards: two to four cards of one chip linked by their bridge (SLI, SLX with its HB bridge,
+  CrossWire, bridgeless from the R9 290, EVLink) run as one, 1.8, 2.4 or 2.8 times one card, in one queue, their video
+  memory mirrored, or pooled over EVLink. The bridges are items, set in the bridge seat over the cards, which says why
+  a pair does not link; the front panel's GRAPHICS row shows the link and its gain, or the lanes each card runs at. A
+  Mainframe's bridge sits over the tops of the risers in its card cage. Two Tridex Voodoo GFX link by the Tridex SLI
+  Cable, a ribbon, each drawing every other line.
+- (Computers) AI: every graphics chip has a matrix factor, by how far its units multiply matrices, and every Exa
+  processor a neural processor; compute cards and neural processor cards light no monitor.
+- (Computers) Disks: a disk says how fast it reads and how long it takes to find what it reads: 120 MB/s and 10 ms for
+  a hard disk, 500 MB/s and 0.1 ms for a SATA SSD, 3,500 MB/s and 0.02 ms for an NVMe drive.
+- (Computers) Sun Mesosystems, Prophet and Pakard: the SPARC processors, SuperSPARK to SPARC M8, on their MBus, UPA and
+  Fireplane modules and their sockets, and Integra's Itanic, Merced to Kittson; the boards their houses made for them,
+  each assembled on a jig of its own, the SPARC M7's on the Standard's DDR4 with a DDR4 RDIMM of its own; their
+  sockets, the SBus slot and their dies.
+- (Computers) Notebooks' parts: the processors and graphics of the notebooks of every era, soldered in them, as data
+  for the notebooks to come; and the SO-DIMMs, EDO to DDR5, which only a notebook's board takes.
+- (Computers) Houses: the hardware makers, Integra to Tallas, by the names their parts print, and the new software
+  houses (Sun Mesosystems, Pakard, Doodle, Metta, Stuttgard Lab, Chronos Group, Flagstaff Foundation, Neurotic and
+  ClosedAI); seventeen of them with their marks, the full mark and the 16 x 16 symbol, for a light surface and a dark
+  one, for the boot screens and the hardware that will wear them.
 
 ### Changed
+- (Computers) Sound cards: the Tone Blaster Live and Audigy go in a PCI slot, as the real cards did.
+- (Computers) Abandoned buildings: an operations desk takes as many graphics cards as its screens need and its board
+  has slots for, and a desk whose screens need more stands on a workstation board; the Legacy data centre's desk has
+  two screens, as many as a Legacy board can drive.
 - (Computers) Monitors: a monitor's face shows the windows that read their machine as they are, to everyone in
   sight: Settings, the Control Panel, the Task Manager, the Network Manager, BorderLink and the Network window show what
   the computer last told them and ask it again every few seconds while a player is near. The Network window's face

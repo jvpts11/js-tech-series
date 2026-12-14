@@ -371,4 +371,73 @@ class ComputerBuildTest {
                 List.of(standardCpu().withMemory(2048L)), List.of(), List.of(simm), psu(650));
         assertEquals(0, build.bestRamLatencyTicks());
     }
+
+    @Test
+    void slotFactor_aCardInASlotWiredX8_keepsHalf() {
+        final ComputerBuild build = seated(ChipsetSlots.server(PcieGeneration.PCIE_3_0, 1, 1, 0),
+                List.of(standardGpu()), List.of(1));
+        assertEquals(0.5, build.slotFactor(standardGpu()), 1e-9);
+    }
+
+    @Test
+    void gpuSlotFactors_twoCardsAlike_eachKeepsWhatItsOwnSlotGives() {
+        final ComputerBuild build = seated(ChipsetSlots.server(PcieGeneration.PCIE_3_0, 1, 1, 0),
+                List.of(standardGpu(), standardGpu()), List.of(0, 1));
+        assertEquals(List.of(1.0, 0.5), build.gpuSlotFactors());
+    }
+
+    @Test
+    void gpuSlotFactors_twoVideoSlotsBothFull_runBothAtX8() {
+        final ComputerBuild build = seated(ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, true, 2, 0),
+                List.of(standardGpu(), standardGpu()), List.of(0, 2));
+        assertEquals(List.of(0.5, 0.5), build.gpuSlotFactors());
+    }
+
+    @Test
+    void gpuSlotFactors_theFirstVideoSlotAlone_runsAtX16() {
+        final ComputerBuild build = seated(ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, true, 2, 0),
+                List.of(standardGpu()), List.of(0));
+        assertEquals(List.of(1.0), build.gpuSlotFactors());
+    }
+
+    @Test
+    void validate_aGraphicsCardInAnX1Slot_isTooWide() {
+        final ComputerBuild build = seated(ChipsetSlots.desktop(PcieGeneration.PCIE_3_0, false, 2, 0),
+                List.of(standardGpu()), List.of(1));
+        assertTrue(build.validate().problems().stream()
+                .anyMatch(problem -> problem.english().equals("an X16 card does not go in an X1 slot")),
+                () -> "got " + build.validate().problems());
+    }
+
+    @Test
+    void validate_aGraphicsCardOnARiser_fitsAnX1Slot() {
+        final ComputerBuild build = seated(ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 3),
+                List.of(standardGpu()), List.of(2));
+        assertTrue(build.validate().problems().isEmpty(), () -> "got " + build.validate().problems());
+    }
+
+    @Test
+    void parallelQueues_twoLinkedCards_takeOneQueue() {
+        final GpuSpec gpu = standardGpu().on(Microarchitectures.MAXWELL, "GM200", 1000).linking(GpuLink.SLX);
+        final MotherboardSpec board = MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                CpuSocketId.LGA_2011, 1, Set.of(RamGeneration.DDR3), 4, 2,
+                ChipsetSlots.server(PcieGeneration.PCIE_3_0, 2, 0, 0));
+        final ComputerBuild linked = new ComputerBuild(board, List.of(standardCpu()), List.of(gpu, gpu),
+                List.of(ddr3()), psu(1200), List.of(), List.of(), List.of(0, 1),
+                new GpuBridgeSpec(GpuLink.SLX, 2, false));
+        final ComputerBuild apart = new ComputerBuild(board, List.of(standardCpu()), List.of(gpu, gpu),
+                List.of(ddr3()), psu(1200), List.of(), List.of(), List.of(0, 1));
+
+        assertEquals(2, linked.parallelQueues());
+        assertEquals(3, apart.parallelQueues());
+        assertEquals(Math.round(gpu.power() * 1.8), linked.graphics().getFirst().power());
+    }
+
+    private static ComputerBuild seated(final ExpansionSlotGroup[] groups, final List<IExpansionCardSpec> cards,
+                                        final List<Integer> seats) {
+        final MotherboardSpec board = MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.STANDARD,
+                CpuSocketId.LGA_2011, 1, Set.of(RamGeneration.DDR3), 4, 2, groups);
+        return new ComputerBuild(board, List.of(standardCpu()), cards, List.of(ddr3()), psu(1200), List.of(),
+                List.of(), seats);
+    }
 }

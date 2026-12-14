@@ -92,7 +92,7 @@ public final class FramesSevenTenClientTests {
         ctx.thenBuild(0, world -> {
                     final CraftingComputerBlockEntity computer = world.placeRunningCraftingComputer(COMPUTER);
                     // Without its card the machine draws on the graphics of its processor, which Aero never ran on.
-                    computer.getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                    computer.getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
                             ItemStack.EMPTY);
                     computer.installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_7"));
                     world.placeMonitor(MONITOR, Direction.EAST);

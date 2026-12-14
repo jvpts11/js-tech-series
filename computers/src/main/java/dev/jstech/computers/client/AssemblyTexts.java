@@ -82,6 +82,17 @@ final class AssemblyTexts {
     static final TextKey ITEMS_PER_TICK = TextKey.of("jsc.assembly.items_per_tick", "it/t");
     static final TextKey ITEMS = TextKey.of("jsc.assembly.items", "it");
     static final TextKey NETWORK = TextKey.of("jsc.assembly.network", "NETWORK");
+    static final TextKey GRAPHICS = TextKey.of("jsc.assembly.graphics", "GRAPHICS");
+    static final TextKey LINK_ROW = TextKey.of("jsc.assembly.link_row", "%s X%s");
+    // The bridge across linked graphics cards, as its tooltip in its seat tells it.
+    static final TextKey BRIDGE_LINKS_TWO = TextKey.of("jsc.assembly.bridge_links_two", "Links two %s");
+    static final TextKey BRIDGE_LINKS_THREE = TextKey.of("jsc.assembly.bridge_links_three", "Links three %s");
+    static final TextKey BRIDGE_LINKS_FOUR = TextKey.of("jsc.assembly.bridge_links_four", "Links four %s");
+    static final TextKey BRIDGE_GAIN = TextKey.of("jsc.assembly.bridge_gain", "One card to the machine: %s");
+    static final TextKey VRAM_MIRRORED = TextKey.of("jsc.assembly.vram_mirrored", "VRAM mirrored: %s GB, not %s");
+    static final TextKey VRAM_POOLED = TextKey.of("jsc.assembly.vram_pooled", "VRAM pooled: %s GB");
+    static final TextKey BRIDGE_DRAW = TextKey.of("jsc.assembly.bridge_draw", "Draws as the cards draw");
+    static final TextKey BRIDGE_IDLE = TextKey.of("jsc.assembly.bridge_idle", "Links no cards as they sit");
     static final TextKey LINKED = TextKey.of("jsc.assembly.linked", "LINKED");
     // What the power draws (DRAW, below): the parts against the supply's rating, and what that takes from the line.
     static final TextKey NO_POWER = TextKey.of("jsc.assembly.no_power", "NO POWER");
@@ -184,6 +195,11 @@ final class AssemblyTexts {
     static final TextKey BARE_LIMITS = TextKey.of("jsc.assembly.bare_limits", "from 90 °C it slows, at 100 °C");
     static final TextKey BARE_STOPS = TextKey.of("jsc.assembly.bare_stops", "the machine stops.");
     static final TextKey SEAT_COOLER = TextKey.of("jsc.assembly.seat_cooler", "Seat a cooler here.");
+    static final TextKey SLOT_LONG = TextKey.of("jsc.assembly.slot_long", "%s slot, %s long");
+    static final TextKey SLOT_WIRED = TextKey.of("jsc.assembly.slot_wired", "Wired %s");
+    static final TextKey SLOT_SHARES = TextKey.of("jsc.assembly.slot_shares", "Shares lanes with slot %s:");
+    static final TextKey SLOT_SHARES_BOTH = TextKey.of("jsc.assembly.slot_shares_both", "a card here puts both at %s");
+    static final TextKey SLOT_RISER = TextKey.of("jsc.assembly.slot_riser", "Takes a card of any width on a riser");
     static final TextKey TOO_HOT = TextKey.of("jsc.assembly.too_hot", "Too hot to start after a thermal trip");
     static final TextKey COOLS_TO = TextKey.of("jsc.assembly.cools_to", "It starts again below %s °C: now %s °C");
     static final TextKey RADIATOR_TOP = TextKey.of("jsc.assembly.radiator_top", "Radiator: top, two fan seats");

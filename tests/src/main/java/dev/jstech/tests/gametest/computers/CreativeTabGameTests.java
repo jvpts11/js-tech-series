@@ -42,7 +42,7 @@ public final class CreativeTabGameTests {
     private static final String ARENA = "empty";
     /** The tabs, left to right: the shared one, then one for each era. */
     private static final List<String> TABS = List.of("computing", "computing_vintage", "computing_legacy",
-            "computing_transition", "computing_standard", "computing_advanced");
+            "computing_transition", "computing_standard", "computing_advanced", "computing_exa");
 
     private CreativeTabGameTests() {
     }

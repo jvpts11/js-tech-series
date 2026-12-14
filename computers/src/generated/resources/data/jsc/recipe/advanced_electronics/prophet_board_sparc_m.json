@@ -1,0 +1,51 @@
+{
+  "type": "jsc:advanced_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_prophet_sparc_m"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:populated_board_advanced"
+    },
+    {
+      "count": 8,
+      "item": "jsc:socket_sparc_m"
+    },
+    {
+      "count": 64,
+      "item": "jsc:memory_slot_ddr4"
+    },
+    {
+      "count": 8,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 8,
+      "item": "jsc:storage_m2"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx24"
+    },
+    {
+      "count": 8,
+      "item": "jsc:power_eps"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:prophet_board_sparc_m"
+    }
+  ]
+}

@@ -48,24 +48,35 @@ public final class ChainChips {
             processor(HardwareEra.VINTAGE, "k5").named("K5"),
             processor(HardwareEra.VINTAGE, "p6").named("P6"),
             processor(HardwareEra.VINTAGE, "k6").named("K6"),
+            processor(HardwareEra.VINTAGE, "superspark").named("SuperSPARK"),
+            processor(HardwareEra.VINTAGE, "ultraspark").named("UltraSPARK"),
             processor(HardwareEra.LEGACY, "p6").named("P6"),
             processor(HardwareEra.LEGACY, "k7").named("K7"),
             processor(HardwareEra.LEGACY, "netburst").named("NetBurst"),
             processor(HardwareEra.LEGACY, "k8").named("K8"),
             processor(HardwareEra.LEGACY, "g3").named("PowerQ G3"),
             processor(HardwareEra.LEGACY, "g4").named("PowerQ G4"),
+            processor(HardwareEra.LEGACY, "ultraspark_iii").named("UltraSPARK III"),
+            processor(HardwareEra.LEGACY, "merced").named("Merced"),
+            processor(HardwareEra.LEGACY, "itanic_2").named("Itanic 2"),
             processor(HardwareEra.TRANSITION, "netburst").named("NetBurst"),
             processor(HardwareEra.TRANSITION, "k8").named("K8"),
             processor(HardwareEra.TRANSITION, "centro").named("Centro"),
             processor(HardwareEra.TRANSITION, "k10").named("K10"),
             processor(HardwareEra.TRANSITION, "nehalem").named("Nehalem"),
             processor(HardwareEra.TRANSITION, "westmere").named("Westmere"),
+            processor(HardwareEra.TRANSITION, "niagara").named("Niagara"),
+            processor(HardwareEra.TRANSITION, "montecito").named("Montecito"),
+            processor(HardwareEra.TRANSITION, "tukwila").named("Tukwila"),
             processor(HardwareEra.STANDARD, "sandy_bridge").named("Sandy Bridge"),
             processor(HardwareEra.STANDARD, "ivy_bridge").named("Ivy Bridge"),
             processor(HardwareEra.STANDARD, "haswell").named("Haswell"),
             processor(HardwareEra.STANDARD, "bulldozer").named("Bulldozer"),
             processor(HardwareEra.STANDARD, "piledriver").named("Piledriver"),
             processor(HardwareEra.STANDARD, "mic").named("MIC"),
+            processor(HardwareEra.STANDARD, "sparc_s3").named("SPARC S3"),
+            processor(HardwareEra.STANDARD, "sparc_s4").named("SPARC S4"),
+            processor(HardwareEra.STANDARD, "poulson").named("Poulson"),
             processor(HardwareEra.ADVANCED, "kaby_lake").named("Kaby Lake"),
             processor(HardwareEra.ADVANCED, "coffee_lake").named("Coffee Lake"),
             processor(HardwareEra.ADVANCED, "comet_lake").named("Comet Lake"),
@@ -84,9 +95,12 @@ public final class ChainChips {
             processor(HardwareEra.ADVANCED, "cooper_lake").named("Cooper Lake"),
             processor(HardwareEra.ADVANCED, "sapphire_rapids").named("Sapphire Rapids"),
             processor(HardwareEra.ADVANCED, "emerald_rapids").named("Emerald Rapids"),
+            processor(HardwareEra.ADVANCED, "granite_rapids").named("Granite Rapids"),
             processor(HardwareEra.ADVANCED, "q1").named("Quince Q1"),
             processor(HardwareEra.ADVANCED, "q2").named("Quince Q2"),
-            processor(HardwareEra.ADVANCED, "q3").named("Quince Q3"));
+            processor(HardwareEra.ADVANCED, "q3").named("Quince Q3"),
+            processor(HardwareEra.ADVANCED, "sparc_s5").named("SPARC S5"),
+            processor(HardwareEra.ADVANCED, "kittson").named("Kittson"));
 
     /** The graphics dies, each era's from the oldest, in the order the catalogue first builds on them. */
     public static final List<Die> GRAPHICS = List.of(
@@ -127,7 +141,8 @@ public final class ChainChips {
             graphics(HardwareEra.ADVANCED, "ada").named("Ada"),
             graphics(HardwareEra.ADVANCED, "rdna_3").named("RDNA 3"),
             graphics(HardwareEra.ADVANCED, "blackwell").named("Blackwell"),
-            graphics(HardwareEra.ADVANCED, "rdna_4").named("RDNA 4"));
+            graphics(HardwareEra.ADVANCED, "rdna_4").named("RDNA 4"),
+            graphics(HardwareEra.ADVANCED, "cdna_4").named("CDNA 4"));
 
     /** Blockwright's hashing die, a mining rig's, in the two eras it has one. */
     public static final List<Die> HASHING = List.of(

@@ -62,6 +62,38 @@ public final class BoardJigs {
             quince(HardwareEra.ADVANCED, "qrusset_colour").named("Board Jig (qRusset, Advanced)"),
             quince(HardwareEra.ADVANCED, "qserve_advanced").named("Board Jig (qServe, Advanced)"),
             quince(HardwareEra.ADVANCED, "mainframe_a").named("Board Jig (Quince Mainframe, Advanced)"));
+    /**
+     * A jig for each of Sun's, Prophet's and Pakard's boards, in the order of the eras: each house laid its boards out
+     * its own way, so none is assembled on a form factor's jig.
+     */
+    public static final List<Jig> HOUSES = List.of(
+            house(HardwareEra.VINTAGE, "sun_board_mbus").named("Board Jig (Sun MBus)"),
+            house(HardwareEra.VINTAGE, "sun_board_upa").named("Board Jig (Sun UPA)"),
+            house(HardwareEra.VINTAGE, "sun_board_pci").named("Board Jig (Sun PCI)"),
+            house(HardwareEra.VINTAGE, "sun_board_gigaplane").named("Board Jig (Sun Gigaplane)"),
+            house(HardwareEra.VINTAGE, "sun_board_starflare").named("Board Jig (Sun Starflare System)"),
+            house(HardwareEra.LEGACY, "sun_board_fireplane").named("Board Jig (Sun Fireplane)"),
+            house(HardwareEra.LEGACY, "sun_board_fireplane_8").named("Board Jig (Sun Fireplane, 8-way)"),
+            house(HardwareEra.LEGACY, "sun_board_iiii").named("Board Jig (Sun IIIi)"),
+            house(HardwareEra.LEGACY, "pakard_board_i2000").named("Board Jig (Pakard i2000)"),
+            house(HardwareEra.LEGACY, "pakard_board_zx1").named("Board Jig (Pakard zx1)"),
+            house(HardwareEra.LEGACY, "pakard_board_sx1000_cell").named("Board Jig (Pakard sx1000 Cell)"),
+            house(HardwareEra.TRANSITION, "sun_board_niagara").named("Board Jig (Sun Niagara)"),
+            house(HardwareEra.TRANSITION, "sun_board_niagara_2").named("Board Jig (Sun Niagara 2)"),
+            house(HardwareEra.TRANSITION, "pakard_board_zx2").named("Board Jig (Pakard zx2)"),
+            house(HardwareEra.TRANSITION, "pakard_board_sx2000_cell").named("Board Jig (Pakard sx2000 Cell)"),
+            house(HardwareEra.TRANSITION, "pakard_board_boxboro").named("Board Jig (Pakard Boxboro)"),
+            house(HardwareEra.TRANSITION, "pakard_board_hyperdome_2_cell")
+                    .named("Board Jig (Pakard Hyperdome 2 Cell)"),
+            house(HardwareEra.STANDARD, "prophet_board_sparc_t").named("Board Jig (Prophet SPARC T)"),
+            house(HardwareEra.STANDARD, "prophet_board_sparc_m7").named("Board Jig (Prophet SPARC M7)"),
+            house(HardwareEra.STANDARD, "pakard_board_i4").named("Board Jig (Pakard i4)"),
+            house(HardwareEra.STANDARD, "pakard_board_hyperdome_2_i4_cell")
+                    .named("Board Jig (Pakard Hyperdome 2 i4 Cell)"),
+            house(HardwareEra.ADVANCED, "prophet_board_sparc_m").named("Board Jig (Prophet SPARC M)"),
+            house(HardwareEra.ADVANCED, "pakard_board_i6").named("Board Jig (Pakard i6)"),
+            house(HardwareEra.ADVANCED, "pakard_board_hyperdome_2_i6_cell")
+                    .named("Board Jig (Pakard Hyperdome 2 i6 Cell)"));
 
     private BoardJigs() {
     }
@@ -71,9 +103,14 @@ public final class BoardJigs {
         // Loading the class declares them.
     }
 
-    /** Every jig, the form factors' first. */
+    /** Every jig, the form factors' first, then Quince's, then Sun's, Prophet's and Pakard's. */
     public static List<Jig> all() {
-        return Stream.concat(FORM_FACTORS.stream(), QUINCE.stream()).toList();
+        return Stream.of(FORM_FACTORS, QUINCE, HOUSES).flatMap(List::stream).toList();
+    }
+
+    /** The jig of Sun's, Prophet's or Pakard's board {@code board}, "sun_board_mbus"; none for any other board. */
+    public static Optional<Jig> ofHouse(final String board) {
+        return HOUSES.stream().filter(jig -> jig.boards().equals(board)).findFirst();
     }
 
     /** The jig of the boards of {@code formFactor}; none for a form factor whose boards take no jig. */
@@ -110,11 +147,16 @@ public final class BoardJigs {
      * One jig.
      *
      * @param era    the era it is first used in
-     * @param boards what it holds: a form factor's id, "jsc:atx", the two-socket EATX boards' "dual_eatx", or a
-     *               Quince logic board's, "russet_128k"
+     * @param boards what it holds: a form factor's id, "jsc:atx", the two-socket EATX boards' "dual_eatx", a
+     *               Quince logic board's, "russet_128k", or a house's board's, "sun_board_mbus"
      * @param item   its item
      */
     public record Jig(Era era, String boards, ItemEntry<Item> item) {
+    }
+
+    /* The jig of a house's board {@code board}, "board_jig_sun_mbus" for "sun_board_mbus", to be named. */
+    private static Declaration house(final Era era, final String board) {
+        return new Declaration(era, board, "board_jig_" + board.replace("_board", ""));
     }
 
     /* A jig declared by its era, what it holds and its item's id, named last, which registers it. */

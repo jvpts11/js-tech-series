@@ -50,7 +50,8 @@ public class HubBlock extends Block implements EntityBlock, IFaceConnector {
     /* How many devices a hub of each era offers ports to. The numbers are first estimates. */
     private static final EraTable<Integer> PORTS = EraTable.of(2)
             .from(HardwareEra.LEGACY, 4)
-            .from(HardwareEra.STANDARD, 7);
+            .from(HardwareEra.STANDARD, 7)
+            .from(HardwareEra.EXA, 10);
 
     public HubBlock(final Properties properties, final Era era) {
         super(properties);

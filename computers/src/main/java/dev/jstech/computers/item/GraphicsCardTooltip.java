@@ -22,6 +22,8 @@ final class GraphicsCardTooltip {
     private static final TextKey CORES = TextKey.of("jsc.item.gpu.cores", "%s cores  -  %s MB VRAM");
     private static final TextKey QUEUE = TextKey.of("jsc.item.gpu.queue", "+1 parallel queue  -  %s W");
     private static final TextKey OLDER_SLOT = TextKey.of("jsc.item.gpu.older_slot", "%s  -  slower on an older slot");
+    private static final TextKey COMPUTE_ONLY = TextKey.of("jsc.item.gpu.compute_only",
+            "A compute card: no video outputs, it lights no monitor");
 
     private GraphicsCardTooltip() {
     }
@@ -29,6 +31,10 @@ final class GraphicsCardTooltip {
     static void append(final GpuSpec spec, final List<Component> tooltip) {
         tooltip.add(GameText.component(CORES.with(spec.cores(), spec.vramMb())).withStyle(ChatFormatting.GRAY));
         HardwareTooltip.appendDesign(tooltip, spec.designLabel());
+        HardwareTooltip.appendLink(tooltip, spec.link());
+        if (!spec.outputs()) {
+            tooltip.add(GameText.component(COMPUTE_ONLY).withStyle(ChatFormatting.DARK_GRAY));
+        }
         tooltip.add(GameText.component(QUEUE.with(spec.tdpWatts())).withStyle(ChatFormatting.DARK_GRAY));
         /*
          * Say what the card wants and what happens when it does not get it: the card still fits an

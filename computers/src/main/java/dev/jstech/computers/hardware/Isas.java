@@ -60,8 +60,35 @@ public final class Isas {
     /** The PowerPC of the PowerQ G3 and G4. */
     public static final IsaSpec POWERPC = own("powerpc", "PowerPC", 32);
 
-    /** The ARM64 of Quince's own chips, the Q1 to the Q3. */
+    /** The ARM64 of Quince's own chips, the Q1 to the Q3: ARMv8, AArch64. */
     public static final IsaSpec ARM64 = own("arm64", "ARM64", 64);
+
+    /**
+     * The x86-64 of the Exa, with the extensions Intel and AMD's x86 group standardised (APX and AVX10), first on
+     * Diamond Rapids and Nova Lake (computers/docs/design/eras.md): it runs everything the x86 line built before it,
+     * and what is built for it runs on nothing older.
+     */
+    public static final IsaSpec X86_64_APX = own("x86_64_apx", "x86-64 APX", 64, X86_64);
+
+    /*
+     * The other platforms, each born, grown and gone as the real one (computers/docs/design/hardware.md): Sun's SPARC,
+     * Integra's Itanic and ARM beyond Quince. None runs another's programs as they are: a program crosses by being
+     * built for both, or through a translator, as x86 programs run on an Itanic through its own emulation.
+     */
+    /** SPARC V8, the 32-bit SPARC of the SPARKstations, the SuperSPARK and the microSPARK. */
+    public static final IsaSpec SPARC_V8 = own("sparc_v8", "SPARC V8", 32);
+
+    /** SPARC V9, the 64-bit SPARC of the UltraSPARK on, which runs what was built for V8 as well. */
+    public static final IsaSpec SPARC_V9 = own("sparc_v9", "SPARC V9", 64, SPARC_V8);
+
+    /** IA-64, the Itanic's own instruction set, which runs nothing of the x86's but through its emulation. */
+    public static final IsaSpec IA_64 = own("ia_64", "IA-64", 64);
+
+    /** The 32-bit ARM of the PDAs and the early phones. */
+    public static final IsaSpec ARM32 = own("arm32", "ARM32", 32);
+
+    /** ARMv9 (2021), which runs what was built for ARMv8 as well. */
+    public static final IsaSpec ARMV9 = own("armv9", "ARMv9", 64, ARM64);
 
     /**
      * The instructions an ISA brought that the ones before it did not have, by the ISA that brought them.
@@ -73,12 +100,13 @@ public final class Isas {
      */
     private static final Map<Opcode, String> ADDED_IN = Map.of();
     /*
-     * The ISA this mod's own processors of each era are built on: x86-64 from the Transition on, and for every era
-     * after the Advanced until one brings an ISA of its own. An add-on's processor names its own.
+     * The ISA this mod's own processors of each era are built on: x86-64 from the Transition on, x86-64 with APX and
+     * AVX10 from the Exa. An add-on's processor names its own.
      */
     private static final EraTable<IsaSpec> OWN = EraTable.of(IA_16)
             .from(HardwareEra.LEGACY, X86)
-            .from(HardwareEra.TRANSITION, X86_64);
+            .from(HardwareEra.TRANSITION, X86_64)
+            .from(HardwareEra.EXA, X86_64_APX);
 
     private static final Map<String, IsaSpec> KNOWN = new LinkedHashMap<>();
 
@@ -89,6 +117,12 @@ public final class Isas {
         add(M68K);
         add(POWERPC);
         add(ARM64);
+        add(X86_64_APX);
+        add(SPARC_V8);
+        add(SPARC_V9);
+        add(IA_64);
+        add(ARM32);
+        add(ARMV9);
     }
 
     private Isas() {

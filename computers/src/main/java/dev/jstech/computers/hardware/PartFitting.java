@@ -42,7 +42,9 @@ public final class PartFitting {
 
     /** Whether {@code ram} seats on {@code board}: a generation its slots are keyed for, of the board's era. */
     public static boolean ramFits(final RamSpec ram, final @Nullable MotherboardSpec board) {
-        return board == null || board.acceptedRam().contains(ram.generation()) && ram.era() == board.era();
+        // A board's memory slots are a desk's, keyed against a notebook's short SO-DIMM.
+        return board == null || ram.form() == RamForm.DIMM && board.acceptedRam().contains(ram.generation())
+                && ram.era() == board.era();
     }
 
     /**

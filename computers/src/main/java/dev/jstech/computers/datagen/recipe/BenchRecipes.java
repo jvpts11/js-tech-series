@@ -117,7 +117,8 @@ final class BenchRecipes {
      * stamped contacts (copper foil, one for every hundred pins, a power connector's thick pins copper wire), their
      * plating (tin in the Vintage, gold after; a power connector always tin), and the metal its mechanism needs. Of the
      * components made of the same things, each with more pins takes at least one contact more than the one before it,
-     * era after era, so no two are alike; Quince's sockets, reckoned last, after those already made.
+     * era after era, so no two are alike; Quince's sockets, then Sun's and Pakard's, reckoned last, after those already
+     * made.
      */
     private static void boardParts(final RecipeOutput output) {
         reckon((made, contacts) -> made.save(output));
@@ -133,6 +134,9 @@ final class BenchRecipes {
             boardPart(component, contactsSoFar, made);
         }
         for (final BoardParts.Component component : BoardParts.QUINCE) {
+            boardPart(component, contactsSoFar, made);
+        }
+        for (final BoardParts.Component component : BoardParts.HOUSES) {
             boardPart(component, contactsSoFar, made);
         }
     }

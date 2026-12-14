@@ -191,9 +191,9 @@ wait on it, and operators set it with `/jstech progress`.
   | Memory of a program of the era that says none of its own | 512 MB |
   | Systems that start here | Frames 12, Droidix for PCs, quinceOS 30 |
 
-- **Parts go by their real release date.** Rubin, the MI455X, Venice and Clearwater Forest, launched late in 2026,
-  belong to the Advanced, and so do the Advanced's gaps (Turin and the Zen 5 Threadkillers, Granite Rapids, the B200,
-  the B300 and the MI355X); the Exa's own parts start in 2027.
+- **Parts go by their real release date.** The Advanced's gaps (Turin and the Zen 5 Threadkillers, Granite Rapids, the
+  B200, the B300 and the MI355X) belong to the Advanced; the Exa's own parts start in 2027, with Rubin, the MI455X,
+  Venice and Clearwater Forest, which ship that year.
 - **Every era adds a new operating system**, and the Exa adds several ([Operating systems](operating-systems.md)).
 - **The Exa's own features**, as the Advanced has the AI: quantum computing, its signature
   ([Quantum computing](quantum.md)); racks that lend memory and accelerators over CXL ([Servers and

@@ -9,7 +9,9 @@ package dev.jstech.computers.abandoned;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
@@ -22,12 +24,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The machines of each era as an abandoned building holds them, their boards with their firmware written. A computer
@@ -45,22 +49,23 @@ public final class AbandonedLoadouts {
     private static final Map<Era, Loadout> LOADOUTS = Map.of(
             HardwareEra.VINTAGE, new Loadout(List.of("motherboard_babyat_vintage", "cpu_integra_486dx2", "ram_simm_16",
                     "ram_simm_16", "psu_200", "disk_vaultis_trench_100m", "stock_cooler_vintage", "gpu_vga_256"),
-                    "mc_dos", "motherboard_eeb_vintage", "motherboard_mtx_vintage", "vintage_"),
+                    "mc_dos", "motherboard_eeb_vintage", "motherboard_mtx_vintage", "vintage_", null),
             HardwareEra.LEGACY, new Loadout(List.of("motherboard_atx_legacy_478", "cpu_integra_pentix_4_2_4c",
                     "ram_ddr_512", "ram_ddr_512", "psu_350", "disk_vaultis_link_ide_40g", "stock_cooler_legacy",
                     "gpu_vertex_fx_5200"), "frames_xp", "motherboard_eatx_legacy_604", "motherboard_mtx_legacy",
-                    "legacy_"),
+                    "legacy_", null),
             HardwareEra.TRANSITION, new Loadout(List.of("motherboard_atx_transition_775",
                     "cpu_integra_centro_2_duo_e6600", "ram_ddr2_2048", "ram_ddr2_2048", "psu_500b", "disk_hdd_500g",
                     "stock_cooler_transition", "gpu_vertex_8600_gt"), "frames_7", "motherboard_eeb_t_1366",
-                    "motherboard_mtx_t", "transition_"),
+                    "motherboard_mtx_t", "transition_", "motherboard_eatx_transition_1366"),
             HardwareEra.STANDARD, new Loadout(List.of("motherboard_atx_standard_1155", "cpu_integra_centro_c7_2600k",
                     "ram_ddr3_8192", "ram_ddr3_8192", "psu_650g", "disk_ssd_500g", "stock_cooler_standard",
-                    "gpu_vertex_gtx_550_ti"), "frames_10", "motherboard_eeb_s_2011", "motherboard_mtx_s_2011", ""),
+                    "gpu_vertex_gtx_550_ti"), "frames_10", "motherboard_eeb_s_2011", "motherboard_mtx_s_2011", "",
+                    "motherboard_eatx_standard_2011"),
             HardwareEra.ADVANCED, new Loadout(List.of("motherboard_atx_advanced_1700", "cpu_integra_centro_c9_12900k",
                     "ram_ddr5_16384", "ram_ddr5_16384", "psu_850g", "disk_nvme_1t", "stock_cooler_advanced",
                     "gpu_vertex_rtx_3060"), "frames_11", "motherboard_eeb_a_sp3", "motherboard_mtx_a_sp3",
-                    "advanced_"));
+                    "advanced_", "motherboard_eatx_advanced_2066"));
     /** The system every Mainframe runs its network with. */
     private static final ResourceLocation NETWORK_SYSTEM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "mc_net");
@@ -81,14 +86,19 @@ public final class AbandonedLoadouts {
 
     /**
      * The parts of {@code era}'s computer as {@link #parts(Era)} gives them, with as many of its graphics card as it
-     * takes to drive {@code screens} screens.
+     * takes to drive {@code screens} screens, and as its board has slots for: an AGP board has one AGP slot.
      */
     public static List<ItemStack> parts(final Era era, final int screens) {
         final List<ItemStack> out = parts(era);
         final ItemStack card = out.stream().filter(part -> HardwareRegistry.gpu(part) != null).findFirst()
                 .orElseThrow(() -> new IllegalStateException("no graphics card in the " + era.path() + " computer"));
-        final int outputs = MachinePorts.videoOutputs(HardwareRegistry.gpu(card).era());
-        for (int driven = outputs; driven < screens; driven += outputs) {
+        final GpuSpec gpu = HardwareRegistry.gpu(card);
+        final int needed = Math.max(1, Math.ceilDiv(screens, MachinePorts.videoOutputs(gpu.era())));
+        final int room = slotsTaking(out, gpu);
+        if (needed > room && loadout(era).workstationBoard() != null) {
+            return workstation(era, needed);
+        }
+        for (int cards = 1; cards < needed && cards < room; cards++) {
             out.add(card.copy());
         }
         return out;
@@ -207,6 +217,44 @@ public final class AbandonedLoadouts {
         return HardwareRegistry.board(part) != null && BoardFirmware.blank(part) ? BoardFirmware.written(part) : part;
     }
 
+    /*
+     * An operations room's computer that drives more screens than a desk board has slots for their cards: the era's
+     * workstation board, as such desks had, with what a player seats on it, the desk's disk and cooler, and
+     * {@code cards} of the plainest graphics card of the era its video slot takes. The disk keeps its place in the
+     * list.
+     */
+    private static List<ItemStack> workstation(final Era era, final int cards) {
+        final Item board = item(Objects.requireNonNull(loadout(era).workstationBoard()));
+        final MotherboardSpec spec = Objects.requireNonNull(HardwareRegistry.board(new ItemStack(board)));
+        final List<ItemStack> seated = onBoard(board, era);
+        final List<ItemStack> desk = parts(era);
+        final List<ItemStack> out = new ArrayList<>(List.of(seated.get(0), seated.get(1), seated.get(2),
+                seated.get(2).copy(), seated.get(3), desk.get(DISK), desk.get(DISK + 1)));
+        final ExpansionSlotGroup video = Objects.requireNonNull(spec.slotAt(0));
+        final Item gpu = best(item -> HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec spare
+                && spare.era() == spec.era() && video.takes(spare), item -> -gpu(item).tdpWatts());
+        for (int card = 0; card < cards; card++) {
+            out.add(new ItemStack(gpu));
+        }
+        return out;
+    }
+
+    /* How many of the slots of the board among {@code parts} take {@code card}; one when there is no board. */
+    private static int slotsTaking(final List<ItemStack> parts, final IExpansionCardSpec card) {
+        final MotherboardSpec board = parts.stream().map(HardwareRegistry::board).filter(Objects::nonNull)
+                .findFirst().orElse(null);
+        if (board == null) {
+            return 1;
+        }
+        int room = 0;
+        for (final ExpansionSlotGroup group : board.slotGroups()) {
+            if (group.takes(card)) {
+                room += group.count();
+            }
+        }
+        return room;
+    }
+
     private static Item best(final Predicate<Item> fits, final ToLongFunction<Item> score) {
         return HardwareRegistry.parts().stream().filter(fits)
                 .sorted(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString()))
@@ -244,9 +292,10 @@ public final class AbandonedLoadouts {
 
     /*
      * An era's machines: its computer's parts by item and its system; its rack server's and its Mainframe's boards;
-     * the prefix its rack units and server are named with.
+     * the prefix its rack units and server are named with; and the workstation board of a desk that drives more
+     * screens than its board has slots for, or null in an era whose desks drive no more.
      */
     private record Loadout(List<String> parts, String system, String serverBoard, String mainframeBoard,
-                           String prefix) {
+                           String prefix, @Nullable String workstationBoard) {
     }
 }

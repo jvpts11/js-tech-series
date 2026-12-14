@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.hardware;
 
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What every expansion card exposes to a {@link ComputerBuild}, regardless of what the card does: the bus generation
@@ -26,6 +27,38 @@ public interface IExpansionCardSpec {
     /** Whether the card seats in a board whose slots are {@code slot}: by default, a slot of its own bus family. */
     default boolean fits(final PcieGeneration slot) {
         return bus().compatibleWith(slot);
+    }
+
+    /**
+     * How wide the card is, the narrowest PCI Express slot it goes in, as the real ones are
+     * (computers/docs/design/hardware.md): a graphics card and a Phi x16, a RAID card, a Cluster Interface Card and a
+     * WAN Interface x8, a Cache Card x4, and a sound, Wi-Fi or plain card x1. A card of a bus before PCI Express goes
+     * in any slot of its bus whatever this says.
+     */
+    @ApiStatus.Experimental
+    default SlotWidth width() {
+        final ExpansionCardKind kind = kind();
+        if (kind.equals(ExpansionCardKind.GPU) || kind.equals(ExpansionCardKind.PHI)) {
+            return SlotWidth.X16;
+        }
+        if (kind.equals(ExpansionCardKind.RAID_CONTROLLER) || kind.equals(ExpansionCardKind.CLUSTER_INTERFACE)
+                || kind.equals(ExpansionCardKind.WAN_INTERFACE)) {
+            return SlotWidth.X8;
+        }
+        return kind.equals(ExpansionCardKind.READ_CACHE) ? SlotWidth.X4 : SlotWidth.X1;
+    }
+
+    /**
+     * Whether the card's throughput counts, so a slot older or narrower than it holds it back: graphics, network, RAID,
+     * the Cache Card, the Cluster Interface Card and the WAN Interface (computers/docs/design/hardware.md).
+     */
+    @ApiStatus.Experimental
+    default boolean hasSpeed() {
+        final ExpansionCardKind kind = kind();
+        return kind.equals(ExpansionCardKind.GPU) || kind.equals(ExpansionCardKind.PHI)
+                || kind.equals(ExpansionCardKind.NETWORK) || kind.equals(ExpansionCardKind.RAID_CONTROLLER)
+                || kind.equals(ExpansionCardKind.READ_CACHE) || kind.equals(ExpansionCardKind.CLUSTER_INTERFACE)
+                || kind.equals(ExpansionCardKind.WAN_INTERFACE);
     }
 
     /**

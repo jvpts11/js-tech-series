@@ -1,0 +1,47 @@
+{
+  "type": "jsc:legacy_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_pakard_sx1000_cell"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:populated_board_legacy"
+    },
+    {
+      "count": 4,
+      "item": "jsc:socket_pac611"
+    },
+    {
+      "count": 32,
+      "item": "jsc:memory_slot_ddr"
+    },
+    {
+      "count": 4,
+      "item": "jsc:expansion_slot_pci"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx20"
+    },
+    {
+      "count": 4,
+      "item": "jsc:power_eps"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:pakard_board_sx1000_cell"
+    }
+  ]
+}

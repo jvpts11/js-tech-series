@@ -28,6 +28,7 @@ import dev.jstech.computers.hardware.IsaTranslator;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PcieGeneration;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.item.ServerItem;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -238,6 +240,12 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     /** Makes {@code item} a case fan of that sheet, which seats in a fan seat of the cases of its era and later. */
     public void caseFan(final ItemLike item, final CaseFanSpec spec) {
         JsComputersApi.registerCaseFan(item, spec);
+    }
+
+    /** Makes {@code item} a quantum processor module of that sheet, set in a quantum computer's chandelier. */
+    @ApiStatus.Experimental
+    public void quantumModule(final ItemLike item, final QpuSpec spec) {
+        JsComputersApi.registerQuantumModule(item, spec);
     }
 
     /** Adds a generation of memory, which your modules are made in and your boards take. */

@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
@@ -40,6 +41,24 @@ public final class PartRefusals {
             "The board takes no memory of this generation and era");
     public static final TextKey CARD_BUS = TextKey.of("jsc.part_refusal.card_bus",
             "This card's bus does not fit the board's slots");
+    public static final TextKey CARD_X4 = TextKey.of("jsc.part_refusal.card_x4",
+            "An x4 card needs a slot at least x4 long");
+    public static final TextKey CARD_X8 = TextKey.of("jsc.part_refusal.card_x8",
+            "An x8 card needs a slot at least x8 long");
+    public static final TextKey CARD_X16 = TextKey.of("jsc.part_refusal.card_x16",
+            "An x16 card needs a slot at least x16 long");
+    public static final TextKey BRIDGE_NO_PAIR = TextKey.of("jsc.part_refusal.bridge_no_pair",
+            "A bridge goes across two graphics cards or more that link");
+    public static final TextKey BRIDGE_ONE_CHIP = TextKey.of("jsc.part_refusal.bridge_one_chip",
+            "These cards link only with cards of their own chip");
+    public static final TextKey BRIDGE_ONE_FAMILY = TextKey.of("jsc.part_refusal.bridge_one_family",
+            "These cards link only with cards of their own family");
+    public static final TextKey BRIDGE_LANES = TextKey.of("jsc.part_refusal.bridge_lanes",
+            "Every linked card needs a slot wired x8 or wider");
+    public static final TextKey BRIDGE_OTHER_LINK = TextKey.of("jsc.part_refusal.bridge_other_link",
+            "This bridge does not carry these cards' link");
+    public static final TextKey BRIDGE_NOT_WANTED = TextKey.of("jsc.part_refusal.bridge_not_wanted",
+            "These cards link over the bus itself, with no bridge");
     public static final TextKey SOUND_ERA = TextKey.of("jsc.part_refusal.sound_era",
             "A sound card goes only on a board of its own era");
     public static final TextKey ONE_SOUND_CARD = TextKey.of("jsc.part_refusal.one_sound_card",
@@ -108,6 +127,15 @@ public final class PartRefusals {
                     (server ? DISK_NEEDS_SERVER : DISK_NEEDS_COMPUTER).with(disk.era().text(), disk.era().text()));
         }
         return List.of(GameText.component(why));
+    }
+
+    /** Why a card of {@code width} stays out of a slot too short for it. */
+    public static TextKey tooWide(final SlotWidth width) {
+        return switch (width) {
+            case X16 -> CARD_X16;
+            case X8 -> CARD_X8;
+            default -> CARD_X4;
+        };
     }
 
     /** What a Dock Station of {@code dockEra} says of {@code disk}, a disk newer than itself held over a tray. */

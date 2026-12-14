@@ -45,6 +45,16 @@
       },
       "count": 4,
       "id": "jsc:graphics_chip_advanced_blackwell"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_advanced_blackwell"
     }
   ]
 }

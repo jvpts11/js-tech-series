@@ -25,7 +25,7 @@ class MachinePortsTest {
         assertEquals(6, MachinePorts.devicePorts(HardwareEra.TRANSITION));
         assertEquals(8, MachinePorts.devicePorts(HardwareEra.STANDARD));
         assertEquals(10, MachinePorts.devicePorts(HardwareEra.ADVANCED));
-        assertEquals(10, MachinePorts.devicePorts(HardwareEra.EXA));
+        assertEquals(12, MachinePorts.devicePorts(HardwareEra.EXA));
     }
 
     @Test

@@ -111,12 +111,22 @@ class IsasTest {
     }
 
     @Test
-    void of_transitionAndLater_isX86_64() {
+    void of_transitionToTheAdvanced_isX86_64() {
         assertEquals(Isas.X86_64, Isas.of(HardwareEra.TRANSITION));
         assertEquals(Isas.X86_64, Isas.of(HardwareEra.STANDARD));
         assertEquals(Isas.X86_64, Isas.of(HardwareEra.ADVANCED));
-        assertEquals(Isas.X86_64, Isas.of(HardwareEra.EXA));
-        assertEquals(Isas.X86_64, Isas.of(HardwareEra.SINGULARITY));
+    }
+
+    @Test
+    void of_exaAndLater_isX86_64Apx() {
+        assertEquals(Isas.X86_64_APX, Isas.of(HardwareEra.EXA));
+        assertEquals(Isas.X86_64_APX, Isas.of(HardwareEra.SINGULARITY));
+    }
+
+    @Test
+    void x86_64Apx_runsEveryX86Program() {
+        assertTrue(Isas.X86_64_APX.runs(Isas.X86_64));
+        assertTrue(Isas.X86_64_APX.runs(Isas.X86));
     }
 
     @Test

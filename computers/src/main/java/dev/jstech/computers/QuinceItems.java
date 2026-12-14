@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.IntegratedGraphics;
 import dev.jstech.computers.hardware.Isas;
@@ -20,6 +21,7 @@ import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PcieGeneration;
 import dev.jstech.computers.hardware.QuinceBoards;
 import dev.jstech.computers.hardware.RamGeneration;
+import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -65,7 +67,8 @@ public final class QuinceItems {
             .named("Quince Logic Board (qRusset, Transition)").register();
     public static final ItemEntry<Item> BOARD_PRO_2006 = PartItems.board("quince_board_pro_2006",
             spec(QuinceBoards.RUSSET_PRO_TRANSITION, HardwareEra.TRANSITION, CpuSocketId.LGA_771, 1,
-                    RamGeneration.DDR2, 4, PcieGeneration.PCIE_1_0, 3, 2))
+                    RamGeneration.DDR2, 4, 2, ExpansionSlotGroup.of(1, PcieGeneration.PCIE_1_0, SlotWidth.X16),
+                    ExpansionSlotGroup.of(2, PcieGeneration.PCIE_1_0, SlotWidth.X16).wiredAs(SlotWidth.X4)))
             .named("Quince Logic Board (Russet Pro, Transition)").register();
     public static final ItemEntry<Item> BOARD_QRUSSET_THIN = PartItems.board("quince_board_qrusset_thin",
             spec(QuinceBoards.QRUSSET_STANDARD, HardwareEra.STANDARD, CpuSocketId.LGA_1155, 1, RamGeneration.DDR3,
@@ -73,7 +76,8 @@ public final class QuinceItems {
             .named("Quince Logic Board (qRusset, Standard)").register();
     public static final ItemEntry<Item> BOARD_PRO_2019 = PartItems.board("quince_board_pro_2019",
             spec(QuinceBoards.RUSSET_PRO_STANDARD, HardwareEra.STANDARD, CpuSocketId.LGA_2011, 1,
-                    RamGeneration.DDR3, 4, PcieGeneration.PCIE_3_0, 3, 2))
+                    RamGeneration.DDR3, 4, 2, ExpansionSlotGroup.of(2, PcieGeneration.PCIE_3_0, SlotWidth.X16),
+                    ExpansionSlotGroup.of(1, PcieGeneration.PCIE_3_0, SlotWidth.X16).wiredAs(SlotWidth.X8)))
             .named("Quince Logic Board (Russet Pro, Standard)").register();
     public static final ItemEntry<Item> BOARD_QRUSSET_COLOUR = PartItems.board("quince_board_qrusset_colour",
             spec(QuinceBoards.QRUSSET_ADVANCED, HardwareEra.ADVANCED, CpuSocketId.QUINCE_Q, 1, RamGeneration.DDR5,
@@ -199,5 +203,12 @@ public final class QuinceItems {
                                         final int processors, final RamGeneration memory, final int memorySlots,
                                         final PcieGeneration bus, final int cardSlots, final int disks) {
         return new MotherboardSpec(form, era, socket, processors, Set.of(memory), memorySlots, bus, cardSlots, disks);
+    }
+
+    /* A tower's board, its slots wired as the real tower's were: the first at x16, the rest at fewer lanes. */
+    private static MotherboardSpec spec(final FormFactor form, final Era era, final CpuSocketId socket,
+                                        final int processors, final RamGeneration memory, final int memorySlots,
+                                        final int disks, final ExpansionSlotGroup... slots) {
+        return MotherboardSpec.grouped(form, era, socket, processors, Set.of(memory), memorySlots, disks, slots);
     }
 }

@@ -20,6 +20,7 @@ import dev.jstech.computers.hardware.AnchorCardSpec;
 import dev.jstech.computers.hardware.NetworkCardSpec;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.StorageCardSpec;
@@ -67,6 +68,7 @@ public final class PartTooltips {
             case PsuSpec psu -> PowerSupplyTooltip.append(psu, stack, lines);
             case CoolerSpec cooler -> CoolingTooltip.append(cooler, lines);
             case CaseFanSpec fan -> CoolingTooltip.append(fan, lines);
+            case QpuSpec qpu -> QuantumModuleTooltip.append(qpu, lines);
             case IExpansionCardSpec card -> card(card, part, stack, lines);
             default -> {
                 // A kind of sheet no tooltip is written for says nothing.

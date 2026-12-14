@@ -18,14 +18,23 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.CaseFanSpec;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CoolerSpec;
+import dev.jstech.computers.hardware.ExpansionBus;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
+import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.LinkedGraphics;
+import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.hardware.PsuWear;
+import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
@@ -40,9 +49,12 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -222,6 +234,18 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                 return;
             }
         }
+        final Seat hoveredSeat = slot == null ? null : seatOf(slot);
+        if (menu.getCarried().isEmpty() && hoveredSeat != null && hoveredSeat.kind() == SeatKind.BRIDGE
+                && slot.hasItem()) {
+            g.renderComponentTooltip(font, bridgeTooltip(slot.getItem()), mouseX, mouseY);
+            return;
+        }
+        final List<Component> slotLines = slot == null || slot.hasItem() || !menu.getCarried().isEmpty()
+                ? List.of() : expansionSlotTooltip(slot);
+        if (!slotLines.isEmpty()) {
+            g.renderComponentTooltip(font, slotLines, mouseX, mouseY);
+            return;
+        }
         final Seat bare = slot == null || slot.hasItem() || !menu.getCarried().isEmpty() ? null : bareSeat(slot);
         if (bare != null) {
             g.renderComponentTooltip(font, List.of(
@@ -234,6 +258,92 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
             return;
         }
         super.renderTooltip(g, mouseX, mouseY);
+    }
+
+    /* The bridge is drawn as it clips on across its cards, not as an icon in its seat. */
+    @Override
+    protected void renderSlot(final GuiGraphics g, final Slot slot) {
+        final Seat seat = seatOf(slot);
+        if (seat != null && seat.kind() == SeatKind.BRIDGE && slot.hasItem()) {
+            return;
+        }
+        super.renderSlot(g, slot);
+    }
+
+    /**
+     * With two graphics cards or more, the row that takes the place of NETWORK on the front panel
+     * (computers/docs/design/hardware.md): the link's name and its gain once they link, "SLX X2" and "1.8x", and
+     * otherwise each card's lanes, "x8 + x8"; null with fewer cards.
+     */
+    @Nullable
+    protected Readout graphicsReadout() {
+        final SeatedCards seated = seatedCards();
+        if (seated == null || seated.gpus().size() < 2) {
+            return null;
+        }
+        final LinkedGraphics linked = LinkedGraphics.of(seated.cards(), seated.lanes(),
+                GpuBridgeItem.of(bridgeStack()));
+        if (linked != null) {
+            return new Readout(GameText.resolve(AssemblyTexts.LINK_ROW.with(linked.link().label(),
+                    linked.cards().size())), String.format(Locale.ROOT, "%.1fx", linked.gain()),
+                    JsTechTheme.accent());
+        }
+        final List<String> lanes = new ArrayList<>();
+        for (final int at : seated.gpus()) {
+            lanes.add(seated.lanes().get(at).word());
+        }
+        return new Readout(GameText.resolve(AssemblyTexts.GRAPHICS), String.join(" + ", lanes), JsTechTheme.text());
+    }
+
+    /*
+     * Over an empty PCI Express slot of a seated board: its bus and physical length, the lanes wired to it when they
+     * are fewer, and the slot it shares its lanes with, if any. Nothing for any other slot.
+     */
+    private List<Component> expansionSlotTooltip(final Slot slot) {
+        final Seat seat = seatOf(slot);
+        final MotherboardSpec board = seatedBoard();
+        if (seat == null || seat.kind() != SeatKind.CARD || board == null) {
+            return List.of();
+        }
+        final ExpansionSlotGroup group = board.slotAt(seat.index());
+        if (group == null || group.bus().family() != ExpansionBus.PCIE) {
+            return List.of();
+        }
+        final List<Component> lines = new ArrayList<>();
+        lines.add(GameText.component(AssemblyTexts.SLOT_LONG.with(group.bus().label(), group.width().word()))
+                .withStyle(ChatFormatting.WHITE));
+        if (group.wired() != group.width()) {
+            lines.add(GameText.component(AssemblyTexts.SLOT_WIRED.with(group.wired().word()))
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        final int partner = pairedSeat(board, group);
+        if (partner >= 0) {
+            // The two share the wider one's lanes, and a card in each halves them.
+            final SlotWidth other = Objects.requireNonNull(board.slotAt(partner)).wired();
+            final SlotWidth wider = other.lanes() > group.wired().lanes() ? other : group.wired();
+            lines.add(GameText.component(AssemblyTexts.SLOT_SHARES.with(partner + 1)).withStyle(ChatFormatting.GOLD));
+            lines.add(GameText.component(AssemblyTexts.SLOT_SHARES_BOTH.with(wider.halved().word()))
+                    .withStyle(ChatFormatting.GOLD));
+        }
+        if (group.riser()) {
+            lines.add(GameText.component(AssemblyTexts.SLOT_RISER).withStyle(ChatFormatting.GRAY));
+        }
+        return lines;
+    }
+
+    /* The first slot of another group sharing {@code group}'s lanes, counted from 0, or -1 when none does. */
+    private static int pairedSeat(final MotherboardSpec board, final ExpansionSlotGroup group) {
+        if (group.pair() == 0) {
+            return -1;
+        }
+        int first = 0;
+        for (final ExpansionSlotGroup other : board.slotGroups()) {
+            if (other != group && other.pair() == group.pair()) {
+                return first;
+            }
+            first += other.count();
+        }
+        return -1;
     }
 
     /*
@@ -340,6 +450,7 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         final boolean boardIn = boardIn();
         AssemblyPainter.drawCase(g, x, y, geo, era, boardIn);
         if (geo.kind() == AssemblyGeometry.Kind.TOWER) {
+            drawSlots(g, geo, x, y, era);
             for (final Seat seat : geo.seats(SeatKind.CARD)) {
                 final Slot slot = seatSlots.get(seat);
                 if (slot == null || !slot.hasItem()) {
@@ -354,6 +465,13 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         if (shownFace() == Face.BOARD) {
             for (final Seat seat : geo.seats(Face.BOARD)) {
                 final Slot slot = seatSlots.get(seat);
+                if (seat.kind() == SeatKind.BRIDGE) {
+                    // No seat of its own: a dotted outline across the cards it would link, or the bridge itself.
+                    if (slot != null && slot.isActive()) {
+                        AssemblyPainter.drawBridge(g, x, y, geo, slot.getItem());
+                    }
+                    continue;
+                }
                 /*
                  * Once a board is seated, a seat that neither it nor the chassis wires is not drawn at all: dimmed, it
                  * looked like a slot only waiting for its part, and took none. Before a board, every seat shows dimmed
@@ -678,6 +796,126 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     /** Whether a board is in the machine, which puts it over the tray. */
     protected abstract boolean boardIn();
 
+    /*
+     * Each PCI Express slot of the seated board at its card seat, its physical length and electrical width as the
+     * board has them, under the cards that lie along them. A board of an older bus keeps the slots its texture has.
+     */
+    private void drawSlots(final GuiGraphics g, final AssemblyGeometry geo, final int x, final int y, final Era era) {
+        final MotherboardSpec board = seatedBoard();
+        if (board == null) {
+            return;
+        }
+        for (final Seat seat : geo.seats(SeatKind.CARD)) {
+            final Slot slot = seatSlots.get(seat);
+            final ExpansionSlotGroup group = board.slotAt(seat.index());
+            if (slot != null && slot.isActive() && group != null && group.bus().family() == ExpansionBus.PCIE) {
+                AssemblyPainter.drawSlot(g, x, y, seat, group, era, SILK.get().of(era));
+            }
+        }
+    }
+
+    /*
+     * Over the bridge in its seat: what it is, the cards it links, what they give the machine together, and their video
+     * memory, mirrored or pooled, as the approved panel says it.
+     */
+    private List<Component> bridgeTooltip(final ItemStack bridge) {
+        final List<Component> lines = new ArrayList<>();
+        lines.add(bridge.getHoverName().copy().withStyle(ChatFormatting.WHITE));
+        final SeatedCards seated = seatedCards();
+        final LinkedGraphics linked = seated == null ? null
+                : LinkedGraphics.of(seated.cards(), seated.lanes(), GpuBridgeItem.of(bridge));
+        if (seated == null || linked == null) {
+            lines.add(GameText.component(AssemblyTexts.BRIDGE_IDLE).withStyle(ChatFormatting.GRAY));
+            return lines;
+        }
+        final int count = linked.cards().size();
+        final Component card = seated.stacks().get(linked.cards().getFirst()).getHoverName();
+        final TextKey links = count == 2 ? AssemblyTexts.BRIDGE_LINKS_TWO
+                : count == 3 ? AssemblyTexts.BRIDGE_LINKS_THREE : AssemblyTexts.BRIDGE_LINKS_FOUR;
+        lines.add(GameText.component(links.with(card.getString())).withStyle(ChatFormatting.GRAY));
+        lines.add(GameText.component(AssemblyTexts.BRIDGE_GAIN.with(String.format(Locale.ROOT, "%.1fx",
+                linked.gain()))).withStyle(ChatFormatting.AQUA));
+        int sum = 0;
+        for (final int at : linked.cards()) {
+            sum += ((GpuSpec) seated.cards().get(at)).vramMb();
+        }
+        lines.add(linked.link().pooled()
+                ? GameText.component(AssemblyTexts.VRAM_POOLED.with(gigabytes(linked.vramMb())))
+                        .withStyle(ChatFormatting.GREEN)
+                : GameText.component(AssemblyTexts.VRAM_MIRRORED.with(gigabytes(linked.vramMb()), gigabytes(sum)))
+                        .withStyle(ChatFormatting.GOLD));
+        lines.add(GameText.component(AssemblyTexts.BRIDGE_DRAW).withStyle(ChatFormatting.GRAY));
+        return lines;
+    }
+
+    /* {@code mb} in gigabytes as a panel writes them, whole when they are. */
+    private static String gigabytes(final int mb) {
+        final double gb = mb / 1024.0;
+        return gb == Math.rint(gb) ? Long.toString(Math.round(gb)) : String.format(Locale.ROOT, "%.1f", gb);
+    }
+
+    /* The cards in the seated board's slots, in the order they sit, with their seats and lanes; null with no board. */
+    @Nullable
+    private SeatedCards seatedCards() {
+        final MotherboardSpec board = seatedBoard();
+        if (board == null) {
+            return null;
+        }
+        final List<Seat> seats = new ArrayList<>(geometry().seats(SeatKind.CARD));
+        seats.sort(Comparator.comparingInt(Seat::index));
+        final List<IExpansionCardSpec> cards = new ArrayList<>();
+        final List<ItemStack> stacks = new ArrayList<>();
+        final List<Integer> at = new ArrayList<>();
+        final List<Integer> gpus = new ArrayList<>();
+        for (final Seat seat : seats) {
+            final Slot slot = seatSlots.get(seat);
+            final IExpansionCardSpec card = slot == null ? null : HardwareRegistry.card(slot.getItem());
+            if (card != null) {
+                if (card instanceof GpuSpec) {
+                    gpus.add(cards.size());
+                }
+                cards.add(card);
+                stacks.add(slot.getItem());
+                at.add(seat.index());
+            }
+        }
+        return new SeatedCards(cards, stacks, gpus, ComputerBuild.lanes(board, at));
+    }
+
+    /* Whether a Mainframe shows its bridge, or the outline of where it goes, over its risers. */
+    private boolean bridgeShown() {
+        if (geometry().kind() != AssemblyGeometry.Kind.MAINFRAME) {
+            return false;
+        }
+        for (final Map.Entry<Seat, Slot> entry : seatSlots.entrySet()) {
+            if (entry.getKey().kind() == SeatKind.BRIDGE && entry.getValue().isActive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* The bridge in its seat, or an empty stack. */
+    private ItemStack bridgeStack() {
+        for (final Map.Entry<Seat, Slot> entry : seatSlots.entrySet()) {
+            if (entry.getKey().kind() == SeatKind.BRIDGE) {
+                return entry.getValue().getItem();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /* The board in the machine's board seat, or null before there is one. */
+    @Nullable
+    private MotherboardSpec seatedBoard() {
+        for (final Map.Entry<Seat, Slot> entry : seatSlots.entrySet()) {
+            if (entry.getKey().kind() == SeatKind.BOARD && entry.getValue().hasItem()) {
+                return HardwareRegistry.board(entry.getValue().getItem());
+            }
+        }
+        return null;
+    }
+
     /** The name field in the header, or null for a machine named nowhere here. */
     @Nullable
     protected NameField nameField() {
@@ -959,7 +1197,14 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
             JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.DISK), x + geo.frontX(),
                     y + geo.diskCaptionY(), dim);
         }
-        // The bus, printed on the board in its silkscreen once there is one, and in the case's own grey before.
+        // The bus, printed on the board in its silkscreen once there is one, and in the case's own grey before. A
+        // tower's PCI Express board prints each slot's own width beside it instead, and a Mainframe's bridge over its
+        // risers takes the bus's place.
+        final MotherboardSpec board = seatedBoard();
+        if (geo.kind() == AssemblyGeometry.Kind.TOWER && board != null
+                && board.pcieGeneration().family() == ExpansionBus.PCIE || bridgeShown()) {
+            return;
+        }
         final String bus = GameText.resolve(BUS_LABELS.get(era));
         JsTechTheme.textS(g, font, bus, x + geo.busX(), y + geo.busY(), boardIn ? SILK.get().of(era) : dim);
     }
@@ -1007,6 +1252,11 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     }
 
     /** The silkscreen's ink on each era's board. */
+    /* The cards in a board's slots and their stacks, the places of the graphics cards among them, each card's lanes. */
+    private record SeatedCards(List<IExpansionCardSpec> cards, List<ItemStack> stacks, List<Integer> gpus,
+                               List<SlotWidth> lanes) {
+    }
+
     private record Silk(int vintage, int legacy, int transition, int standard, int advanced) {
 
         int of(final Era era) {
