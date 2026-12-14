@@ -115,3 +115,11 @@ recipes) build on these registries.
 - The **dataset and model types** for the AI ([Artificial intelligence](ai.md)), so J's Robotics can train robots
   without J's Computers knowing what a robot is, come with the AI (Nitrogen).
 - Teracoin's API for J's Economy, designed with J's Economy ([Teracoin](teracoin.md)).
+- **The new instruction sets** (SPARC, IA-64, 32 and 64-bit ARM) registered through the hardware registry, as any mod's
+  may be, with their translators (Champollion 2, Refract) on the instruction set translator's base
+  ([Hardware](hardware.md)).
+- **J's Agents**, an add-on in its own repository (`jsagents`), brings assistants and coding agents into the computers
+  and depends only on this public API ([Artificial intelligence](ai.md)).
+- **J's Core's dimension tag** "no interdimensional link here", which the ICI card reads, and **J's Core's projection
+  source** on its peripheral link, which the Workstation Computer fills for the Structure Projector
+  ([The Internet of the world](internet.md), [Peripherals](peripherals.md)).

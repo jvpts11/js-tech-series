@@ -410,3 +410,19 @@ of machine), or a **component type** for programs' windows ([The API](api.md)).
   Σ# only has the built-in collections as generics. Σ, written in functions, has none.
 - **`System.Robots`**, commanding J's Core's robots (queued tasks, with loops, conditions and sensing written in the
   program), designed now and built when J's Robotics exists.
+- **Ports**: a program opens a port, and others connect to it by address and port, with connections both ways and
+  single messages, the same on one machine, on a network, across networks and across dimensions; `Process.Send` and
+  `Channel` stay as shortcuts on top ([The Internet of the world](internet.md)).
+- **`Http` and `Json`**: `Http.Serve(port)` with its routes in every method, `Http.Get`, `Http.Post` and the rest,
+  `Json.Parse` and `Json.Stringify`; HTTPS with the network's certificate authority. Calls never hold the machine's
+  tick ([The Internet of the world](internet.md)).
+- **Midsoft Blazar**, `.blz` components mixing the browser's simple HTML with Σ#, run on the server; a "Blazar Web App"
+  template in Virtual Studio, built by `sigma build` and installed as a service; it joins the language registry
+  ([The Internet of the world](internet.md)).
+- **`Iql.Connect`** with a connection string (`Server=mainframe.ores.com;Database=shop`), `@parameters` against
+  injection ([Databases](databases.md)).
+- **Phone apps**: a phone library (screens, lists, buttons, fields, toggles, images, the camera, location, the network,
+  notifications, storage, a free canvas for games) drawn in each family's look; a "Phone app" project in Virtual Studio
+  with a build target per family (`.apk` for Droidix, `.qpa` for qOS, `.cab` for Frames Pocket), the device's
+  emulator in the window and "Run on device" over the same Wi-Fi; published on a Mirror into the family's store
+  ([Wireless](wireless.md)).

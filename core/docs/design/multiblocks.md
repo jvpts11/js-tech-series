@@ -147,3 +147,8 @@ what it held, however it goes. Its cells remember the origin, so a cable touchin
   through its terminal, which is a machine and no member of the network. The first to take it are J's Space's Small
   Shipyard and Rocket Hangar, with an Aerospace Design Computer in the booth and the control room, when J's Space
   grows.
+- **A projection source on the Structure Projector's peripheral link**: the projector keeps working alone, and a drawing
+  may also reach it through the Core's own API, a source the Core defines on its peripheral link (the computing
+  peripheral cable is the Core's), which a mod fills: J's Computers' Workstation Computer sends the drawing open in its
+  AutodeckCAD ("Send to projector", turned or mirrored, every layer or layer by layer, only what is missing). The Core
+  never imports the mod that fills it.

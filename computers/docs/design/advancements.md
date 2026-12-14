@@ -117,4 +117,7 @@ earned. Before and after:
 
 ## To build
 
-Nothing on this page is left to build.
+- **"Of course it runs NetBSD"**: install NetBSD on machines of five different instruction sets
+  ([Operating systems](operating-systems.md)).
+- **"Number One"**: a supercomputer of the player's at the top of the TOP500 site ([Servers and racks](servers-and-racks.md)).
+- **"Model Collapse"**: train a model on a dataset SAMPLEd from AI Slop ([Artificial intelligence](ai.md)).

@@ -146,4 +146,15 @@ with no cooler, a closed case in the Nether, too few fans for what is inside): a
 
 ## To build
 
-Nothing on this page is left to build.
+- **Immersion cooling**, the Exa's ([Servers and racks](servers-and-racks.md)): the immersion tank is a rack type of
+  its own, its servers' fans stopped, its thermal budget far above any rack's (about 100,000 W). Two fluids, as in
+  reality: a **single-phase** synthetic dielectric oil from the start of the Exa, which never boils; and a
+  **two-phase** fluorinated fluid, which boils on the hot chips and condenses on the tank's coil, with a larger budget
+  (about 200,000 W), but slowly evaporates and must be topped up (the real problem: fluorinated fluids such as Novec
+  left the market in 2025). The heat goes out through the tank's heat exchanger: without J's Industrial to a dry cooler
+  on power only; with J's Industrial, through J's Core's HEAT line to warm the industry's machines, as real datacenters
+  reuse their heat, by pipe and never by radius.
+- **The Mainframe's Cooling Module** (Advanced and Exa) is a coolant distribution unit against its side, the
+  Mainframe's loop through the module port and the facility's cold water in and hot water out through the series'
+  liquid ports on its roof, as the cooling plant's CDU ([Computers](computers.md)).
+- **A notebook's small thermal budget**: a gaming notebook heats and slows down fast ([Computers](computers.md)).

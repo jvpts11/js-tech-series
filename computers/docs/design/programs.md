@@ -205,7 +205,7 @@ KDE Guild's on Plasma), except the network tools, which are JSC Technologies' wh
 | Voidsoft | Soundfoundry |
 | Nextgre | NextgreIQL and its studio |
 | Prophet | Prophet YourIQL and its console |
-| Moon Mesosystems | nothing yet: a house waiting for its first software and hardware |
+| Sun Mesosystems | nothing yet: a house waiting for its first software and hardware |
 
 Hardware makers are in [Eras](eras.md).
 
@@ -330,3 +330,76 @@ has a skin of its own), and each has an approved mock before any code of its win
 - **The firewall, the IDS and the antivirus**, with security's second phase ([Security](security.md)).
 - **The AI framework** of each era, the **inference service** and the **AI management program**
   ([Artificial intelligence](ai.md)).
+- **New houses**:
+
+  | House | What it makes |
+  | --- | --- |
+  | Sun Mesosystems | Solarix, and the SPARC machines until Prophet buys it in 2010 ([Hardware](hardware.md)) |
+  | Prophet | also the Prophet Database, Prophet IQL Developer, and Sun's SPARC machines and Solarix after 2010 |
+  | Pakard | PK-UX, its UNIX; its Itanic machines and notebooks |
+  | Doodle | Droidix (for phones and, in the Exa, for PCs), the Chromo browser, TensorStream and TensorServe |
+  | Metta | PyLantern; the augmented reality glasses |
+  | Stuttgard Lab | NeuroSim, Lantern, Theia and Espresso, the AI frameworks of the Vintage to the Standard |
+  | Chronos Group | OpenCompute, the compute toolkit for every maker's cards |
+  | Flagstaff Foundation | NetBSD |
+  | Autodeck | also AutodeckCAD |
+  | Voidsoft | also Soundfoundry for phones |
+
+  The hardware makers new with them are in [Eras](eras.md).
+- **The professional programs need a Workstation Computer**, by what they ask and never by a lock: their memory, video
+  memory and cores (a new requirement counting the cores of every processor, which a second socket doubles) are only
+  met by a Workstation Computer of their era, so a later era's PC catches up with an old professional program, as in
+  reality ([Computers](computers.md)). Midsoft Lithography (mask design ran on workstations; the Lithography Stations
+  ask for a Workstation Computer) and Nextgre Planner Studio move up to them; the IQL Server Management Studio, Pattern
+  Studio and Virtual Studio stay on the PC. Their numbers come with the balance.
+- **AutodeckCAD**, Autodeck's, in every era with its time's face (a DOS screen with its side menu in the Vintage,
+  AutodeckCAD 2002 on Frames XP, 2010 on Frames 7, the ribbon on Frames 10, Frames 11's, and the Exa's on Frames 12): it
+  draws a structure or a multiblock block by block (a palette from the inventory, fill, wall, layers), with its bill of
+  materials against the network's stock and "Request what is short" as an Operation; it sends the drawing to a
+  Structure Projector on the peripheral cable ([Peripherals](peripherals.md)); it saves `.adk` drawings; and, with
+  Create installed, it exports a Create schematic, printed by the network's printer and saved to the player's
+  schematics folder at once (a soft integration behind its guard). The Exa's has **Assist**, drafting three variants
+  from a sentence, priced against the stock, on the computer's own model as Autopilot does. Simulation Studio waits
+  for the cosmological simulator's design ([The cosmological simulator](simulator.md)).
+- **Every program has its workload**, as data: what it costs when idle and per activity, in processor time, memory,
+  video memory, graphics compute, disk reads and writes and network, scaled by what it does; the limits bite (a full
+  processor slows it in proportion, full memory swaps or refuses, full video memory drops its frame rate or refuses,
+  a disk queues). Worked out when something changes, never per tick. Shown in the task managers
+  ([Interface](interface.md)). The Crafting Computer's and the sites' loads are among them
+  ([Autocrafting](autocrafting.md), [The Internet of the world](internet.md)).
+- **The remote control reworked**, as in real life:
+  - each system its own tool, by date: **PC Elsewhere** (the pcAnywhere parody, over the network or the telephone
+    line, 16 colours) before Frames XP; Frames' **Remote Desktop Connection** from XP on; a VNC viewer and the desktop's
+    own tool on Linux and the BSDs (KRDC, GNOME Connections); **Screen Sharing** on quinceOS; and **TeamPeeker** (the
+    TeamViewer parody) everywhere, later;
+  - the remote desktop in a real window, or full screen under the connection bar, as RDP's, never taking over the
+    whole monitor; connecting by the given name, hostname, full name or address, with the picker; federated networks
+    reached through their ports (3389 for RDP, 5900 for VNC) with the firewall and port forwarding
+    ([The Internet of the world](internet.md));
+  - "Allow remote connections" on the system properties' Remote tab (who may connect, VNC screen sharing), on by
+    itself on servers, so today's flow does not break, off on desktops and notebooks;
+  - a server's out-of-band console, as iLO, iDRAC or IPMI, through its management port at `<server>-mgmt`, in the
+    browser: health, power, power on, off and reset, and its virtual console with the POST, even with the system off;
+  - the other side: with Remote Desktop the remote machine's own monitor shows "This computer is in use remotely" (who,
+    from where, since when; signing in there ends the session); with VNC both screens show the same thing;
+  - the picture's quality follows the cable (fibre or high bandwidth 60 frames a second, Ethernet 30, a federated WAN
+    15 with fewer colours, the telephone line 2 in grey) and costs the host about 4% of a core; a shared clipboard
+    and drives between the two machines; recent connections.
+- **TeamPeeker's licence**: its free licence ends a session after some minutes with "Commercial use suspected!"; the
+  commercial licence is a `.lic` file found in the world, on a Vaultis Pocket USB stick in abandoned datacenters and
+  offices ([Survival](survival.md)): copied to a computer and loaded in TeamPeeker, it reads "Licensed to" the company
+  in the file, works on any number of computers and the program never complains again.
+- **The Mirror reworked**: no more the Mainframe's service, a server program that hosts repositories, and different
+  mirrors hold different things: a system's packages (Debian, Arch, FreeBSD, NixOS and the rest), Midsoft's updates and
+  programs, the stores (the Quince Store, the Droidix Store), network boot images, the AI's model hub. Mirrors sync from
+  one another over the network or the federation, as rsync; players make repositories of their own Σ# programs that
+  others add as a source; every system's package manager keeps a list of sources by address or name
+  (`mirror.oresnetwork.com/debian`; `pckmgr source` on Frames). A mirror fills as the player uploads what they install
+  from media they found (a Debian CD becomes a mirror, fed with every package they get until it is complete: a hunt
+  for the programs), and a lucky player finds a complete mirror's installation media in the world, a backup tape
+  ([Survival](survival.md)).
+- **New programs**: the web browsers of every era and Postie, the API explorer ([The Internet of the world](internet.md));
+  **Prophet IQL Developer**, Prophet's studio (its connections, the Multitenant page, a worksheet whose Explain Plan says
+  where each step ran, Data Guard's primary and standby) ([Databases](databases.md)); **Shop Manager** for the Crypto
+  Shop Terminals ([Teracoin](teracoin.md)); the **Seismic Viewer**, the **Weather** program and **Slurry**
+  ([Servers and racks](servers-and-racks.md)); the **QPU console** ([Quantum computing](quantum.md)).

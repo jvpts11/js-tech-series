@@ -20,6 +20,7 @@ For using the mod rather than building it, the player and developer guides are o
 | [Eras](eras.md) | The generations of computing, what fits with what, and the makers. |
 | [Hardware](hardware.md) | Processors, memory, graphics cards and motherboards. |
 | [Catalogue](catalogue.md) | Every part of every era with its figures, generated from the code. |
+| [New parts](new-parts.md) | The parts designed and not in the code yet, with their figures. |
 | [Survival](survival.md) | The mod's own chain, its machines, the Prebuilder and the Preinstaller, abandoned buildings and villagers. |
 | [Recipes](recipes.md) | What every block and item is made of, and where. |
 | [Storage devices](storage-devices.md) | Disks, removable media and volumes. |
@@ -30,7 +31,9 @@ For using the mod rather than building it, the player and developer guides are o
 | [Peripherals](peripherals.md) | The peripheral cable, monitors, the printer, drives and expansion cards. |
 | [Wireless](wireless.md) | Access points, Wi-Fi cards, portable devices and notifications. |
 | [The network](network.md) | Topology, cable lines, routers, conflicts, distant networks, chunk loading. |
+| [The Internet of the world](internet.md) | Addresses, names, ports, HTTP, the web, dial-up and links between dimensions. |
 | [Operations](operations.md) | Everything the network does, its queues, priorities, logs and statistics. |
+| [Databases](databases.md) | Every network an IQL server: its databases, tables, engines and what they weigh. |
 | [Storage](storage.md) | Local and network storage, buses, chemicals, corruption and recovery. |
 | [Autocrafting](autocrafting.md) | How the network crafts on its own. |
 | [Interface](interface.md) | The windows: the Network Interactor, the Network Manager and the rest. |
@@ -42,6 +45,7 @@ For using the mod rather than building it, the player and developer guides are o
 | [Security](security.md) | The directory, accounts, ID cards and hardware security modules. |
 | [Artificial intelligence](ai.md) | Training models and generating items. |
 | [Teracoin](teracoin.md) | The mod's cryptocurrency. |
+| [Quantum computing](quantum.md) | The Exa's QPU and what it is for. |
 | [The cosmological simulator](simulator.md) | The Singularity-era system, fixed in outline. |
 | [Sound](sound.md) | What computers sound like, sound hardware and Soundfoundry. |
 | [Manuals](manuals.md) | The in-game manuals. |
@@ -83,3 +87,38 @@ describes it.
 - The cosmological simulator. [The cosmological simulator](simulator.md)
 - The AI's dataset and model types, and Teracoin's API for J's Economy. [The API](api.md)
 - The `[ai]` settings. [Implementation](implementation.md)
+- The Exa, whole: its machine table, its makers and its features; slot groups and widths; the new makers.
+  [Eras](eras.md)
+- The workstation boards leaving the PC, slot widths, linked graphics cards, SPARC, the Itanic, ARM beyond Quince,
+  and the Exa's processors, memory, graphics and boards. [Hardware](hardware.md)
+- Every part designed and not in the code yet. [New parts](new-parts.md)
+- The Exa's ores and materials, its benches and machines (the Hybrid Bonder, the Fibre Draw Tower), titanium by the
+  Kroll process, the Hyperscale Datacenter, the Networked Village and the new finds. [Survival](survival.md)
+- The recipes of every new thing. [Recipes](recipes.md)
+- Disks' real speeds, the Exa's disks and the computational drives. [Storage devices](storage-devices.md)
+- The notebooks' batteries, chargers and docks. [Power](power.md)
+- Immersion cooling and the Mainframe's Cooling Module. [Temperature](temperature.md)
+- The Workstation Computer, the Floor Server, the notebooks, the nine Mainframes and their modules, and the network
+  that disappears with its Mainframe. [Computers](computers.md)
+- The AI Rack's units by era, the Exa's racks, CXL, the immersion tank, the Server Router, the supercomputer's uses,
+  Slurry, the Seismic Survey Station and the Cluster Manager. [Servers and racks](servers-and-racks.md)
+- The modems, the Exa's monitors, the holographic monitor, the augmented reality glasses, the docks and the
+  Structure Projector's drawings. [Peripherals](peripherals.md)
+- The phones raised a great deal. [Wireless](wireless.md)
+- The Exa's data cables, no chunk quota by default, names, the call right and the new gateways. [The network](network.md)
+- Addresses, names, ports, HTTP, the web, dial-up and the ICI card. [The Internet of the world](internet.md)
+- Databases, the query in the log, item work's weight and OPTIMIZE. [Operations](operations.md),
+  [Databases](databases.md)
+- The Map, the Interactor and the task managers. [Interface](interface.md)
+- The new houses, the professional programs, AutodeckCAD, workloads, the remote control, TeamPeeker, the Mirror and the
+  new programs. [Programs](programs.md)
+- Ports, Http, Blazar, Iql.Connect and phone apps. [Σ and Σ#](sigma.md)
+- The new systems, Frames' two shells and missing pieces, Linux's. [Operating systems](operating-systems.md)
+- The Quince's Workstation Computers, quinceOS 30 and its notebooks. [Quince](quince.md)
+- The AI's balance, its formula, its software's names, the Exa's AI, AI Slop and J's Agents.
+  [Artificial intelligence](ai.md)
+- The Crypto Shop Terminal, OpenSouk, Ethera, the fees, the difficulty, the cold wallet. [Teracoin](teracoin.md)
+- The QPU. [Quantum computing](quantum.md)
+- The new advancements, the manuals, the formulas, the API, the settings and the series.
+  [Advancements](advancements.md), [Manuals](manuals.md), [Formulas](formulas.md), [The API](api.md),
+  [Implementation](implementation.md), [The series](series.md)

@@ -155,3 +155,37 @@ player's inventory. Until security comes, a network lets anyone's portable take 
 
 - A password and a pattern on the lock screen, when security reaches the portables ([Security](security.md)).
 - Paint opening a PNG, so the camera's photos open beyond the device's gallery.
+- **The phones raised a great deal:**
+  - **each family's real animations**: on qOS the icons fly in at unlock, an app closes shrinking into its icon, home
+    pages drag with inertia and bounce, the control centre pulls down, the app switcher's cards, the icons jiggling in
+    edit mode (and rearranged), the charging ring; on Droidix a ripple on every touch, the drawer sliding up, the
+    recents carousel, the quick settings shade with its tiles, the maker's boot animation, the charging wave of 2019;
+    Frames Pocket stays near static (the busy wheel, the stylus's tap circle). The phone in the hand mirrors the live
+    screen, not only the lock screen;
+  - **video recording**: at 60 frames a second when the game runs at 60 or more, at 30 from 30 to 59, then lower steps
+    (24, 15, 10) as the player's frame rate falls; the era caps it (no video on the qPhone of 2007, 480p at 30 from
+    2009, 1080p at 30 in 2013 and 2014, 4K at 60 from 2017); encoded off the game's thread on the player's computer
+    into a real compressed format and sent to the server's media store in the background, at a capped rate (shown as
+    "processing"); a video is never sharper than the game window it is taken from; photos render one extra frame at
+    the era's full size (a true 12 MP on the qPhone X). The game's sounds near the phone are kept with the clip. The
+    gallery plays videos (play, pause, scrubber); sent to a PC's Videos folder, the Media Player plays them. Screen
+    recording on qOS and Droidix of the Advanced;
+  - **Soundfoundry for phones**, with the Soundfoundry Server's streaming on the network and songs kept on the phone
+    ([Sound](sound.md));
+  - **apps made by players**, in Σ# with a phone library (screens, lists, buttons, fields, toggles, images, the
+    camera, location, the network, notifications, storage, a free canvas for games), drawn in each family's own look:
+    Droidix's `.apk`, qOS's `.qpa`, Frames Pocket's `.cab`; one Virtual Studio project with a build target per family,
+    the device's emulator in the window and "Run on device" over the same Wi-Fi; published on a Mirror into the
+    family's store. Droidix installs an `.apk` from anywhere once Developer options are on (seven taps on the build
+    number); qOS only from its store or from Virtual Studio. Phones run Σ# within their processor, memory and
+    battery; apps run while open, their background tasks limited; permissions (camera, location, notifications) are
+    asked the first time ([Σ and Σ#](sigma.md));
+  - **real settings per family**: display and brightness (brightness spends battery; dark mode from 2019; auto-lock;
+    text size), wallpaper (a gallery photo may be one), a passcode of 4 or 6 digits or Droidix's pattern,
+    notifications per app, sounds, battery use per app and low power mode, storage per app, privacy (the apps'
+    permissions), date and time, about, erase all, Developer options;
+  - **four factory apps**: Clock (alarm, timer, stopwatch), Calculator, Notes, and the Seeker browser for the
+    network's sites, of its era.
+- **The portables become ARM**, as the real ones are ([Hardware](hardware.md)).
+- **The notebooks join over the wireless** too, or through the network port on a desk ([Computers](computers.md));
+  the augmented reality glasses link over it or through a Smartphone ([Peripherals](peripherals.md)).

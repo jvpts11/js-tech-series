@@ -147,3 +147,7 @@ The systems still to build follow the same rule:
 - What creates items out of nothing (Teracoin's 3D Printer and the AI's item generation) has its own list of items in
   the server's configuration, one for each, and only what is on the list can be created ([Teracoin](teracoin.md),
   [Artificial intelligence](ai.md)).
+- **The Exa**, the sixth era, whole ([Eras](eras.md)), and the new computers of every era: the Workstation Computer,
+  the Floor Server, the notebooks and, in the Exa, the quantum computer ([Computers](computers.md),
+  [Quantum computing](quantum.md)); the internet of the world and the databases ([The Internet of the world](internet.md),
+  [Databases](databases.md)).

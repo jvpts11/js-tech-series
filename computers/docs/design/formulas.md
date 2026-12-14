@@ -59,4 +59,13 @@ The formulas of the systems still to build:
 | Training | work = samples × tokens per item × 3; time = work / tokens per tick of the graphics and compute cards | [Artificial intelligence](ai.md) |
 | Generating | items per tick = tokens per tick × the architecture's factor / tokens per item; only items whose tokens fit in the context window; hits per batch by accuracy; the part of a model offloaded to memory at about 1/10 | [Artificial intelligence](ai.md) |
 
+| A card's AI power | its power × its slot cut × its chip's matrix factor; tokens per tick = (processors' capacity / 10 + the cards' and neural processors' AI power) × thermal cut, for each model ÷ (its share in video memory + 10 × its share in system memory) | [Artificial intelligence](ai.md) |
+| Linked graphics cards | one card of the group's summed power × 0.9 for two, × 0.8 for three, × 0.7 for four (1.8, 2.4 and 2.8 times one); SLX and CrossWire video memory the smallest card's, EVLink's the sum | [Hardware](hardware.md) |
+| A slot's width | each step of lanes fewer than the card's counts as one generation behind, never below an eighth | [Hardware](hardware.md) |
+| Pooled memory over CXL | counts in full as capacity; the work in it runs at half speed | [Servers and racks](servers-and-racks.md) |
+| Moving items on disks | one item 4 MB at each disk's speed (a hard disk about 30 items a second, an SSD about 125, NVMe about 875), several disks adding up | [Operations](operations.md) |
+| A database in memory | one row per item kind per server; a player table's row its bytes and a small header (about 50 bytes for three numbers) | [Databases](databases.md) |
+| An Exa supply | a transformer for every 1 kW (the earlier eras' every 300 W), one more than the smaller supply of its era | [New parts](new-parts.md) |
+| Teracoin's extra adjustment | when a window has run four times its expected time without its ten blocks, judged on the time gone, lowering the difficulty four times at most | [Teracoin](teracoin.md) |
+
 The formulas of hacking come with security's second phase ([Security](security.md)).

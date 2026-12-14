@@ -160,3 +160,8 @@ The series' own tests are the most complete kit of their kind; the Core opens th
 - **Tests of cost**: "this machine costs less than so many microseconds a tick", with a limit that fails the build.
 - **A stall monitor and a report of time** for long batteries.
 - **Arenas made in code**: empty templates of several sizes, with no structures drawn by hand.
+
+## Still to build
+
+- **Picture tests between versions of the Core**: a model's pose, an effects scene or a recorded flight drawn and
+  compared, pixel by pixel, with the last version's, so a change that alters a picture fails its test.

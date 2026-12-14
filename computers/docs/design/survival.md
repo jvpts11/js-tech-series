@@ -641,3 +641,65 @@ eras = ["legacy", "transition", "standard", "advanced"]
 ## To build
 
 - The coil whine of a machine under load, with the sound pass.
+- **The Exa's ores and materials.** Two new veins, in the deepslate and rarer than the Advanced's, as each era takes the
+  player further down: **ilmenite**, J's Core's titanium mineral, and **magnesium** (32 chunks apart, y −64 to 0;
+  estimates). The Exa's new materials, as its real hardware is made of them: titanium (its cases, lids and frames, the
+  Exa's look), magnesium (to make the titanium), helium (the Fibre Draw Tower's purge and the QPU's refrigerator),
+  hollow-core silica fibre, and the copper of hybrid bonding. Titanium is made by the **Kroll process**, as the real
+  one: the ilmenite crushed and chlorinated with coke in the Chemical Reactor (its titanium leaves as titanium
+  tetrachloride, its iron as ferric chloride, which the Board Etcher uses), then the tetrachloride and magnesium under
+  argon, which leave the titanium as a sponge, melted into ingots in the Induction Furnace and rolled and drawn as
+  every metal. The magnesium chloride the real process gives back is left out, so the chain has no loop. From the Exa
+  on, each step of the Air Separation Unit also gives 1 mB of helium, raised well above its real share as its krypton
+  is.
+- **The Exa's benches and machines.** The **Exa Electronics Workbench**, the Advanced's grown as every bench is the one
+  before it, with a digital microscope on its arm; the **Exa Electronics Assembly Line**, the Advanced's line with its
+  own placement head, a reflow oven with its nitrogen bottle and, at the line's end, a robot cell where a SCARA arm
+  lifts the parts into a tray; the **Exa Lithography Station**, high-NA extreme ultraviolet (numerical aperture 0.55,
+  anamorphic optics, as ASML's from 2023; the Advanced's is plain extreme ultraviolet), which keeps the extreme
+  ultraviolet source and the wafer stage and takes the high-NA optics. Two machines are new:
+  - the **Hybrid Bonder** (3 by 2 by 2), which bonds dies copper to copper, as TSMC's SoIC and HBM4: the Exa's chiplet
+    processors, HBM4 stacks, the stacks of the DDR6-PIM modules and the co-packaged optics of the optical cables; its
+    bay with the wafer on its chuck and the dies' tape frame, the gantry and its bond head with two alignment cameras,
+    a plasma chamber and an anneal oven;
+  - the **Fibre Draw Tower** (2 by 6 by 2, tall), which pulls fibre from a preform heated at its top: the draw furnace
+    at 2,100 °C, the diameter gauge, two coaters with their ultraviolet lamps, the capstan and the take-up winder, with
+    helium purged in at its crown. It draws silica capillaries, stacks them into a hollow-core preform and draws the
+    hollow-core fibre; the optical fibre of today stays at the Optical Polisher.
+- **What the Exa makes with no new machine:** titanium (above); the QPU's qubit chip, aluminium Josephson junctions
+  evaporated in the Deposition Chamber over the Exa lithography's pattern, with a breath of oxygen for the barrier, and
+  its chandelier at the Exa bench; the microLED screens and the augmented reality glasses' projectors at the Display
+  Line, their waveguides at the Optical Polisher; the two immersion fluids at the Chemical Reactor; the CS-3's
+  wafer-scale engine packaged whole, uncut, at the Packaging Line; the Tallas HX1's die through the lithography, its
+  mask written from a trained model's file by the lithography program; everything else at its era's benches and
+  lines ([Recipes](recipes.md)).
+- **The recipes of these new things are J's Computers' own**, made with J's Computers and J's Core alone; the paths
+  J's Industrial adds when installed come later. Every distinct thing is its own item, with its own name, icon and
+  place in JEI and EMI; the classes of a chip stay what they are today, a mark on one chip, and EMI lists them apart
+  as JEI does.
+- **The Hyperscale Datacenter**, a new abandoned building of the Standard, the Advanced and the Exa, rarer than the
+  Supercomputing Centre (160 chunks): a campus of about 96 by 64 behind its fence, gate and car park, with two data
+  halls of cold and hot aisles, a cooling plant of chillers and towers, the battery room, the NOC with its wall of
+  monitors, the core room with the era's Mainframe and a caged vault, and a loading dock. Each era fills it with its
+  own: the Standard's halls of Server Racks and a storage hall, the Advanced's AI Racks with liquid cooling, the Exa's
+  racks, immersion tanks and CXL units; the last pair of the servers' hall is a backup row of tape library racks. Each
+  campus belongs to one hyperscale house, chosen when it generates (Doodle, Amazone, Midsoft or Metta; ClosedAI's only
+  in the Exa), its name across the front in concrete letters and its sign in the lobby; its wiring follows the game's
+  rules as it is built. Ruin or working, as the other buildings.
+- **The datacenters and their AI.** The Standard's and the Advanced's datacenters swap one row of Server Racks for the
+  era's AI Racks. The trained models lie in the world on the era's media: the small and middle ones in datacenters,
+  startups, university labs and hacker dens, the very rare ones (the agents' largest models) only in the Hyperscale's
+  vault, across several sticks.
+- **Other new finds:** the ready-made websites, each of its era, on its era's media, in software houses, startups,
+  game studios, libraries and hacker dens ([The Internet of the world](internet.md)); a complete mirror's installation
+  media as a backup tape (a datacenter kept the mirror's copy on tape; a tape library restores it onto a server); and
+  USB sticks with a TeamPeeker commercial licence file in abandoned datacenters and offices ([Programs](programs.md)).
+- **The Networked Village**, a rarer kind of village (about 1 in 10, a setting) in the five village biomes, in their
+  own materials, of one era (weighted as the abandoned buildings): the Town Hall with the hall's public terminal and
+  the village network's board, its server room with a Mainframe (network storage with some loot), a rack, a hub and a
+  bank of charged J's Core batteries; five two-storey houses, each with a PC on a desk and a roof antenna; a library
+  with shelves and reading PCs; a LAN house; the computer shop; market stalls; the communications mast over the
+  exchange hut. The village's data cable runs along the main street on slim spruce poles with a drop to each building.
+  Programmers and IT Technicians live there. It runs on its batteries as the working buildings do.
+- **Structures with no structure void left in them**: every mod's templates are written without void positions, and a
+  GameTest places each one and finds none (the village's computer shop once spawned full of it).

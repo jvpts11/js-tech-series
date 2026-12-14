@@ -207,3 +207,79 @@ Each of these is designed with its own system, and like everything in J's Comput
 | AI Server | A server built for AI, with a GPU baseboard that pools its cards' video memory, in the AI Rack. | [Artificial intelligence](ai.md) |
 | Security Control Computer | Not a block: the role of the server that runs the network's directory service. | [Security](security.md) |
 | Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |
+| Workstation Computer | A desk computer with a workstation's capacity. | below |
+| Floor Server | A server standing on the floor, with no rack. | below |
+| Notebook | A portable computer, an item in the hand and a block on a desk. | below |
+| Quantum computer | The QPU, a multiblock the Mainframe dispatches to. | [Quantum computing](quantum.md) |
+
+- **The Workstation Computer**, always by that full name, never just "Workstation": the Personal Computer's role (a
+  desk computer with its monitor and keyboard, the player's way into the network, a desktop system) with a
+  workstation's capacity: two sockets, eight ECC memory modules, six or seven expansion slots, four disks and a bigger
+  supply (the numbers with the balance). It takes the two-socket workstation boards the PC gives up
+  ([Hardware](hardware.md)), its two processors side by side in one row, each with its four modules, as real
+  two-socket boards lay them. There is one in every era, from the Vintage to the Exa, each in one sober case of its
+  era; Sun's machines (the SPARKstations and the Ultras of the Vintage, the Blade 1000 of the Legacy), Pakard's zx6000
+  and Quince's Pro machines are Workstation Computers, each with its own case and board. The professional programs
+  need one, not by a lock but by what they ask: their memory, video memory and cores are only met by a Workstation
+  Computer of their era, so a later era's PC catches up with an old professional program, as in reality
+  ([Programs](programs.md)).
+- **The Floor Server**, a real Server (the rack servers' network services) standing on the floor, with no rack, for
+  small networks and the early game: a server board (EEB, or its maker's own), hot-swap disk bays and a redundant
+  supply. It is a big block placed whole, 2 wide, 1 tall and 2 deep, lying on the floor with its top cover off, the
+  board lying inside and every part seen from above, as an opened rack server. One per era: Sun's Enterprise 450 in
+  the Vintage, a generic one in each era after, and Pakard's Integrum rx4640 and rx3600 in the Legacy and the
+  Transition.
+- **The notebooks**, the portable computers, each a model after a real one ([New parts](new-parts.md)):
+  - an item and a block at once: in the hand it opens its lid and is held up as the tablet is (its desktop at a
+    monitor's size, the top rows of its keys at the window's foot); placed on a desk it is a block with its lid open
+    and its screen mirrored in the world, as a PC's monitor, and using it there opens the same picture; sneak and use
+    closes the lid and it sleeps, its windows kept; picking it up keeps everything open;
+  - its mobile processor and graphics are soldered; the old ones swap their memory (SO-DIMMs) and disk, the modern
+    ones solder the memory too and only their M.2 disk swaps; Formwork's is the modular notebook, every part swappable
+    in an era where the rest is soldered; its assembly screen shows the underside with the cover off, the soldered
+    parts drawn on the board with no seat (their tooltip says they came with the notebook), a seat for each part that
+    swaps; the front panel adds BATTERY (its charge and time left), the service panel LID OPEN and a BATT lamp;
+  - its battery is a seat on every notebook and wears by cycles, as power supplies wear; its life rises by era, from
+    an hour or two in the Vintage to fifteen and more in the Advanced, with the neural processor's efficiency; it
+    charges from its charger or a dock ([Power](power.md));
+  - it joins the network over the wireless or the network port on a desk, as a PC; a dock joins power, the network
+    and external monitors at once ([Peripherals](peripherals.md)); its thermal budget is small, so a gaming notebook
+    heats and slows down fast ([Temperature](temperature.md));
+  - the milestones by real date: the first portables and laptops in the Vintage (the Kompakt Portable of 1983, the
+    first ThinkPack and PowerQ Book), the Centrino years in the Legacy, the netbooks (the Eeh PC) and the first
+    ultrathin (the Russet Air) in the Transition, the ultrabooks and the touch 2-in-1s in the Standard, the gaming
+    notebooks and the ones with a neural processor in the Advanced, the extrapolated ones in the Exa.
+- **The Mainframes grow from five to nine**: the five eras' and Sun's **Starflare** (after the Starfire, in the
+  Vintage), Pakard's **Hyperdome** (after the Superdome, Legacy) and **Hyperdome 2** (Transition), and IMB's **Exa
+  Mainframe**. Each takes a board of four sockets ([Hardware](hardware.md)).
+- **The Mainframe's modules.** Each side of a Mainframe has a module port behind a blanking cover, between its
+  louvres; a module is a block of its own, 1 by 2 by 2, set against a side, and modules chain through the same port on
+  their outer side. Eight modules, each drawn in each Mainframe style and each style its own block (about seventy
+  blocks):
+  - **I/O**: the era's drive bays with their trays and eject buttons, the USB ports and the peripheral port, built of
+    the small computers' case-front parts, each clickable as on a PC;
+  - **Console**: a monitor over a keyboard drawer, with its video input; it needs a graphics card and the console
+    cable (a jumper from the peripheral port to the console input, put in by using a peripheral cable on the two
+    ports); without either, "No signal"; two Console Modules give two monitors;
+  - **Storage**: six of the Mainframe's own disk bays;
+  - **Card Expansion**: a board at the back with seven PCI Express slots, the cards standing in them with their
+    brackets on an I/O panel on the outer side, a PCI Express switch, the Mainframe's own fan in its roof;
+  - **Power**: a UPS, its battery packs behind a louvred bezel;
+  - **Tape Library**: a library of barcoded cartridges with its accessor and two drives; the Vintage's and the
+    Starflare's two turning reels, as the Vintage Mainframe's;
+  - **Cooling** (Advanced and Exa only): a coolant distribution unit, its pumps, its level gauge, the Mainframe's loop
+    through the module port, and the facility's cold water in and hot water out through the series' own liquid ports,
+    flush on its roof, COLD over the front block and HOT over the back one, as the cooling plant's CDU
+    ([Temperature](temperature.md));
+  - **Memory Expansion**: four drawers of memory, each with its label and four bank lamps, a gauge above; it adds
+    memory to the Mainframe's index ([Databases](databases.md)). Its memory is of the machine's real date: core
+    planes in the Vintage, SIMMs in the Legacy, SDRAM in the Starflare, DDR in the Hyperdome, FB-DIMMs in the
+    Transition, DDR3 in the Hyperdome 2, DDR4 RDIMMs in the Standard, DDR5 in the Advanced, CXL drives in the Exa. The
+    memory and the cards of the modules go in by the player, as in a computer.
+- **The Subframes split the index**: each takes a part of it, by item kind, and an Operation whose item lies in another
+  frame's part pays a hop over the data cable, shorter on a faster cable, its latency shown in the Network Manager
+  ([Databases](databases.md)).
+- **A network without its Mainframe is gone.** When a network loses its Mainframe and no Subframe or standby can take
+  its place, the network disappears: its NetworkUuid, its name (free again), its DNS zone and its `<name>.com`, its
+  federation links. A new Mainframe makes a new network; the servers keep their files, and the engine attaches the
+  databases it finds in them when they join, so the items are not lost ([Databases](databases.md)).

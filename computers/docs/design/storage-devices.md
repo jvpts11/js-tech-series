@@ -151,6 +151,17 @@ only the modern ones do.
   the damaged part and when it scrubs (`zpool scrub`), and `zpool status` counts what it repaired
   ([Storage](storage.md)).
 - **Owners of files**, once accounts come ([Security](security.md)): FAT and exFAT keep none, the others do.
+- **How fast a disk is, as the real ones**: a hard disk about 120 MB/s with 10 ms to find its place, a SATA SSD about
+  500 MB/s and 0.1 ms, an NVMe drive about 3,500 MB/s and 0.02 ms; several disks add up. A system boots in time with
+  its disk (Frames 10 about 35 seconds from a hard disk, 8 from an SSD, 4 from NVMe), and moving items weighs as items
+  are data, one item 4 MB (a hard disk about 30 items a second, an SSD about 125, NVMe about 875;
+  [Operations](operations.md)).
+- **The Exa's disks**, past the 24 TB the code's sizes end at: the helium hard disks of the heat-assisted years (36 TB
+  to 320 TB), the last SATA SSD at 16 TB, the E3.S NVMe drives to 8 PB ([New parts](new-parts.md)), and the
+  **computational drives**, Vaultis NVMe drives with a processor of their own, on which a query's filtering and sums
+  run ([Databases](databases.md)).
+- **The notebooks' disks** are the PCs' by interface: IDE to the Legacy, SATA after, M.2 as the NVMe drives; some
+  notebooks solder their flash, which then comes with the notebook.
 
 **Partitions:**
 

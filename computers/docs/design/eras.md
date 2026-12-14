@@ -158,9 +158,80 @@ wait on it, and operators set it with `/jstech progress`.
 
 ## To build
 
-- **Motherboards with slots in groups**, like real ones: the video slot (AGP or PCI Express x16) and, next to it, the
-  slots for other cards (ISA and PCI on old boards, PCI and PCI Express x1 later; PCI lasts until about the Standard).
-  For example "1x AGP 8x + 5x PCI" on a Legacy board, or "1x PCIe 2.0 x16 + 2x PCIe x1 + 2x PCI" on a Transition one.
-  Graphics cards go in the video slot, other cards in a slot of their bus family, and the slot bandwidth cut applies per
-  group. Legacy sound cards are PCI, as the real ones were, and so is the Legacy Crafting Card. Today each board has a
-  single kind of slot, and the Legacy sound cards sit on AGP 8x and PCIe 1.0.
+- **Motherboards with slots in groups**, like real ones, each board copying the real chipset it stands for (430TX,
+  440BX, nForce2, i915, P55, X58, Z97, X670E, the SP5 servers and so on): the video slot (AGP or PCI Express x16) and,
+  next to it, the slots for other cards (ISA and PCI on old boards, PCI and PCI Express x1 later). For example "1x AGP
+  8x + 5x PCI" on a Legacy board, or "1x PCIe 2.0 x16 + 2x PCIe x1 + 2x PCI" on a Transition one. PCI goes away in the
+  Advanced; before AGP a graphics card goes in any slot of its bus. Legacy sound cards are PCI, as the real ones were,
+  and so is the Legacy Crafting Card. Today each board has a single kind of slot, and the Legacy sound cards sit on AGP
+  8x and PCIe 1.0. The widths and the linked graphics cards that come with the groups are in [Hardware](hardware.md).
+- **The Exa, whole.** It spans 2027 to 2037. Where a real roadmap exists (announced chips, memory and bus standards,
+  process nodes), the Exa follows it with its real codenames, the ones the market already uses even when leaked (Nova
+  Lake, Razor Lake, Coral Rapids, the RTX 60), with leaked figures as estimates like every balance number; the public
+  roadmaps end in 2028. From 2029 on it is extrapolated: every category goes on at its real growth rate of the last
+  decade (server cores about 1.35 times a year, graphics about 29% a year, PCI Express doubling every three years,
+  memory about 16% a year), invented codenames follow each maker's own pattern (Intel's lakes and rapids, AMD's Italian
+  cities for its servers, NVIDIA's scientists), and brands are parodied as always. If reality changes, the Exa follows
+  it. Its row of the first table: 64 bits; an item on a disk 256 MB; x86-64 with APX and AVX10 (the extensions Intel
+  and AMD's x86 group standardised, first on Diamond Rapids and Nova Lake); UEFI; systems on a USB stick or over the
+  network; programs only downloaded, or on a USB stick, never on a disc. What a machine of the Exa has:
+
+  | | Exa |
+  | --- | --- |
+  | Expansion slots | PCIe 5.0, 6.0 and 7.0 (8.0 late in the era) |
+  | Memory | DDR5 on its first boards, then DDR6; HBM as the accelerators' video memory |
+  | Device ports on the board | 12 |
+  | Video outputs per graphics card | 4 |
+  | Sound | on the board |
+  | Peripheral cable, and its reach | titanium, 24 |
+  | Ports on a hub | 10 |
+  | Crafting Card: interfaces it drives and bench recipes it holds | 10 |
+  | Patterns in a Crafting Interface | 16 |
+  | Video memory one monitor block holds | 1 GB |
+  | Memory of a program of the era that says none of its own | 512 MB |
+  | Systems that start here | Frames 12, Droidix for PCs, quinceOS 30 |
+
+- **Parts go by their real release date.** Rubin, the MI455X, Venice and Clearwater Forest, launched late in 2026,
+  belong to the Advanced, and so do the Advanced's gaps (Turin and the Zen 5 Threadkillers, Granite Rapids, the B200,
+  the B300 and the MI355X); the Exa's own parts start in 2027.
+- **Every era adds a new operating system**, and the Exa adds several ([Operating systems](operating-systems.md)).
+- **The Exa's own features**, as the Advanced has the AI: quantum computing, its signature
+  ([Quantum computing](quantum.md)); racks that lend memory and accelerators over CXL ([Servers and
+  racks](servers-and-racks.md)); processing near the data, on the disks and in the memory ([Databases](databases.md));
+  immersion cooling ([Temperature](temperature.md)); a neural processor in every processor ([Artificial
+  intelligence](ai.md)); the holographic monitor, the touch monitors used in the world and the augmented reality
+  glasses ([Peripherals](peripherals.md)); the optical data cables ([The network](network.md)); and the card that links
+  networks in different dimensions ([The Internet of the world](internet.md)).
+- **A program's memory doubles every era**, instead of following a typical machine's memory (which grows 32 times to
+  the Standard): 1/16 of the Legacy's in the Vintage, then 1, 2, 4, 8, 16 and 32 times the Legacy's from the Legacy to
+  the Singularity. A system tool holds 64 MB on Frames 10, Virtual Studio about 1 GB.
+- **The new makers and product lines:**
+
+  | Brand | Stands for | What it makes |
+  | --- | --- | --- |
+  | Sun Mesosystems | Sun Microsystems | SPARC workstations and servers, the Solarix system, until 2010 |
+  | Prophet | Oracle | SPARC machines after it bought Sun in 2010; the Prophet Database and YourIQL |
+  | Pakard | HP | Itanic workstations, rack and floor servers and the Hyperdome Mainframes; notebooks; PK-UX |
+  | IMB | IBM | the ThinkPack notebooks (1992 to 2005), the Exa Mainframe, the QPUs |
+  | Kompakt | Compaq | the first portables (the Kompakt Portable, 1983) and notebooks, bought by Pakard in 2002 |
+  | Tokiba | Toshiba | notebooks: the T1100 (1985), Satelight, Libretta, Portage |
+  | Legendo | Lenovo | the ThinkPack from 2005, Yogi 2-in-1s, Legio gaming notebooks |
+  | Dwell | Dell | Latitudo, Inspirion and XPZ notebooks, the Alienwarp gaming line |
+  | Formwork | Framework | the modular notebook (2021), every part swappable |
+  | Quadcomm | Qualcomm | the Snapdrake ARM processors of Frames notebooks |
+  | Doodle | Google | the TPX neural processor cards; Droidix |
+  | Amazone | Amazon | the Trainium neural processor cards |
+  | Metta | Meta | the augmented reality glasses |
+  | Hayzes | Hayes | modems |
+  | Cerebrum Systems | Cerebras | the CS-3 wafer-scale engine |
+  | Tallas | Taalas | the HX1, a card with one model cast into its silicon |
+
+  MF also makes notebooks (the Eeh PC netbook, Zenbuk, Realm), and Midsoft its Surfaze tablets and notebooks from
+  2012. The product names are parodies too: Integra Itanic, Sun's SPARKstation, SuperSPARK and UltraSPARK, Prophet
+  SPARC, Velocion Radiance MI and Envya Tessera's compute cards, Envya's Grace, Vera and Rosa ARM server processors,
+  MF's PowerTitan supplies and Stratix's DDR6 and CAMM2 modules. The full list is in the [Catalogue](catalogue.md).
+- **Two platforms born, grown and gone, as the real ones:** SPARC, Vintage to Advanced, none in the Exa, and the
+  Itanic, Legacy to Advanced, none in the Exa ([Hardware](hardware.md)). SBus is a new expansion bus family, the
+  Vintage's only (the SPARCstations' bus until PCI in 1997).
+- **The ARM instruction set beyond Quince**, from the Advanced: Quadcomm's Snapdrake in Frames notebooks and Envya's
+  ARM servers; the PDAs, tablets and phones are ARM too, as the real ones are ([Hardware](hardware.md)).

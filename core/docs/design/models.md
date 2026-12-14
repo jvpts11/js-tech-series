@@ -97,3 +97,10 @@ In the spirit of CTM and Continuity:
 - **They step aside for Continuity and CTM** when those are installed ([Modpacks](modpacks.md)).
 - **Glowing block textures in OptiFine's form** (a texture's `_e` beside it, the ending the pack says), as Continuity
   reads them, for resource packs made for it: drawn over their faces at full light.
+
+## Still to build
+
+- **Models that ask for live values in real units**: a model may read a machine's load in watts, so a fan turns with
+  its real power; for J's Industrial's machines first.
+- **The model lint in the studio**: a bone nobody uses, a locator no driver reads; and the grid of the 47 cases of a
+  connected-texture rule, to check a rule against every case, in time for J's Industrial's art pass.

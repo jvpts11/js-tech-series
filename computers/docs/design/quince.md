@@ -118,4 +118,11 @@ Startup** chooses the volume the machine starts from.
 
 ## To build
 
-Nothing on this page is left to build.
+- **The Quince's Pro machines become Workstation Computers** ([Computers](computers.md)), each in its own case on its
+  own logic board.
+- **quinceOS 30**, the Quince's Exa system, as every era has a new one: its desktop with widgets, Seeker, About and
+  Control Centre, its own icons.
+- **The Quince's notebooks**, by real date: the PowerQ Book 100 (1991) and 5300, the qBook G3 and G4, the PowerQ Book
+  G3 and G4, the Russet Book, the Russet Book Pro and the Russet Air, with Quince's own ARM chips from 2020 (the Q1 on,
+  the Q4 and Q5 in the Advanced, the Q6 and Q10 in the Exa) ([New parts](new-parts.md)). Its translator for x86-64
+  programs on ARM stays Champollion 2, at 80%.

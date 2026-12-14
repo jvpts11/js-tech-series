@@ -379,3 +379,64 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
   the Tessera cards work as ordinary graphics cards; the MI300X and the NPUs only exist as art.
 - **The two-socket boards drawn inside their case**, after a mock: first the tower with the EATX board in the Advanced
   High Performance case. Today the six two-socket boards work and are not drawn in the case.
+- **The workstation EATX boards leave the PC**: the PC takes consumer ATX boards only, and the two-socket workstation
+  boards go to the Workstation Computer ([Computers](computers.md)). The Cluster Management Computer keeps its EATX
+  board. A PC of an existing world on an EATX board loses the board.
+- **Slot widths.** Every slot has one of four physical widths (x1, x4, x8, x16), and a card goes in a slot at least as
+  wide as it is. Each slot also has its electrical width (an x16 slot may be wired x8 or x4), and on consumer boards
+  the pairs of slots that share lanes do as the real ones: a card in the second x16 slot drops the first from x16 to
+  x8. Every kind of card has its real width: a 1 Gb network card x1, a 10 Gb one x4 or x8, a RAID card x8, an FPGA x8
+  or x16, a graphics card and a Phi x16, a sound or Wi-Fi card x1. The cut stays relative: each step of lanes fewer
+  counts as one generation behind (an x8 card in a slot wired x4 runs at half, in an x4 slot one generation older at a
+  quarter), never below an eighth, and it applies to every card with a speed (graphics, network, RAID, Cache Card,
+  Cluster Interface Card, WAN Interface). A graphics card goes in an x1 slot only through a riser, as on the mining
+  boards. Left out on purpose: the chipset's own link shared by the x1 slots and M.2, lane bifurcation, and M.2 slots
+  that switch SATA ports off. On a board in the assembly screen, each slot's electrical width is printed under its
+  start (X16, X8, X4, X1), the gold of a long slot only along its wired part.
+- **Linked graphics cards**, by their real dates: 3dfx's SLI on the Voodoo2 (Tridex, Vintage); Envya's **SLX** (SLI,
+  2004 to 2020); Atrion's, then Velocion's, **CrossWire** (CrossFire, 2005 to 2017, bridgeless over PCI Express from the
+  R9 290 on); Envya's **EVLink** (NVLink: the Tessera datacenter cards and the RTX 2080, 2080 Ti and 3090). A linked
+  group counts as one card: its power is the sum with real diminishing returns (two cards 1.8 times one, three 2.4,
+  four 2.8), it takes one Mainframe queue instead of one per card, and it has one gaming graphics score. SLX and
+  CrossWire mirror the video memory (the group has its smallest card's), EVLink pools it (the sum: two linked 3090s
+  load a model one cannot). So separate cards give more parallel queues and linked ones a stronger single queue, still
+  capped by the processors. SLX and EVLink need the same chip, CrossWire the same family (a 7970 with a 7950); every
+  card in a slot of at least x8 electrical; and a bridge item of the right size (2, 3 or 4-way; Pascal's
+  high-bandwidth bridge 2-way only), except bridgeless CrossWire. On the assembly screen a bridge goes on a dotted
+  outline across the far edges of two cards that can link, with no seat of its own; with two graphics cards or more, a
+  GRAPHICS row takes the place of NETWORK on the front panel ("x8 + x8", or the link's name and its gain, "SLX X2
+  1.8x").
+- **SPARC**, Sun's platform, born, grown and gone as the real one: the SuperSPARK, SPARKstation and UltraSPARK I and II
+  in the Vintage, the UltraSPARK III in the Legacy, the T1 and T2 "Niagara" in the Transition (8 cores, up to 64
+  threads), Prophet's SPARC T4, T5 and M7 in the Standard and the M8 in the Advanced (2017, the last); no SPARC in the
+  Exa. Its instruction set has its real name, **SPARC**, V8 (32 bits) then V9 (64 bits). SPARC programs do not run on
+  x86, nor the other way round. The SPARC 25 and the microSPARC II are soldered on their boards; the SuperSPARK and
+  UltraSPARK I to III are modules (MBus, UPA and Fireplane), standing or lying on their connector. Their many threads
+  keep the 1.2 SMT factor, and their efficiency carries the multithreading gain.
+- **The Itanic**, Integra's (the real Itanium's nickname, the ship that sank), from the Legacy (Merced 2001, McKinley
+  2002, Madison 2003) to the Advanced (Kittson 2017, the last); none in the Exa, and never in a PC, only in Pakard's
+  workstations and servers. Its instruction set keeps its name, **IA-64**. IA-64 programs do not run on x86, and x86
+  programs do not run natively on an Itanic, but they DO run, very slowly, as the real hardware emulation did: at 0.15
+  of the machine's capacity on the Merced and the McKinley, at 0.5 from the Madison on. Its efficiencies: Merced 0.9,
+  McKinley 1.3, Madison 1.8, Montecito, Montvale and Tukwila 2.1, Poulson and Kittson 2.6.
+- **The Mainframe-class machines** of these makers (Sun's Starfire, Pakard's Superdome) have tens of processors in
+  reality; in the mod they take a board of four sockets, as every Mainframe's.
+- **ARM beyond Quince**, in its real versions: 32-bit ARM for the PDAs and early phones, ARMv8 (AArch64) and ARMv9
+  (2021) from the Advanced: Quadcomm's Snapdrake in Frames notebooks, Envya's Grace (2023), Vera and Rosa (Exa) server
+  processors, Quince's own chips, and the PDAs, tablets and smartphones, which become ARM, as the real ones are. An ARM
+  program does not run on x86; an x86-64 program runs on ARM through a translator at a cost, as in reality: Quince's
+  **Champollion 2** at 80%, Frames' **Refract** at 75%.
+- **The Exa's processors** ([Eras](eras.md)): chiplets bonded on their base die ([Survival](survival.md)); a neural
+  processor in every one ([Artificial intelligence](ai.md)), the servers' at half the desktops'; the low-power E cores
+  of Intel's SoC tile counted with the E cores; processors of E cores only written as P cores of their design. The
+  invented sockets (AM6 to AM8, sTR6 and sTR7, SP8 and SP9, the new LGAs) and the extrapolated codenames are in the
+  [Catalogue](catalogue.md).
+- **The Exa's memory**: DDR5 on its first boards (the non-binary 48 and 96 GB modules, RDIMMs to 512 GB, MRDIMMs),
+  then DDR6, as CAMM2 modules on the PCs' boards (beside the socket) and as DIMMs on workstations and servers; DDR6-PIM
+  modules, which compute ([Databases](databases.md)); CXL memory expanders, E3.S drives of memory; HBM4 stacks as the
+  accelerators' memory.
+- **The Exa's graphics and boards**: Envya's RTX 60 (Rubin, 2027) and on, the flagships four slots deep with their
+  power connector at the card's back; compute and neural processor cards on cold plates (in look only: they need no
+  liquid). Its boards connect from the back (no power or SATA headers on their edges), under a titanium cover with a
+  cyan line; the servers' boards are DC-MHS ones, rows of MCIO connectors. The Exa's sizes of disks are in [Storage
+  devices](storage-devices.md).

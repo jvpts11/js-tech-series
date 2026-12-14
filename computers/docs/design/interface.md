@@ -134,3 +134,30 @@ makes it, which buses filter it).
 ## To build
 
 - **A graphics card's temperature**, when graphics cards have one.
+- **The Network Manager's Map redrawn**: a dark grid in the theme's tone; machines as icons by kind with a ring for
+  their state; cables by family, with moving dots for their traffic, green to red by use; labels on hover; two layouts,
+  Hierarchy and Floor plan; datacenter sections and supercomputers as groups that open; federated networks as clouds
+  past the gateways; a side panel with the legend, a search, a filter and the picked machine's details; a minimap, Fit,
+  and alert badges (NAME CONFLICT rings included, [The Internet of the world](internet.md)). On a holographic monitor
+  it is drawn as a volume ([Peripherals](peripherals.md)). Its Addressing tab gains the DNS page and the Addresses page
+  ([The Internet of the world](internet.md)).
+- **The Network Interactor and the Operations list** show where each item is, by database, table and server, the
+  Advanced mode picking them, and each Operation's statement ([Databases](databases.md)).
+- **The task managers full**, as each system's real ones: each system's background crowd of processes as data, a
+  table per system and distribution (Ubuntu's systemd, kernel threads, journald, udevd, logind, NetworkManager, snapd,
+  gdm, gnome-shell, pipewire; Gentoo's init with OpenRC; the BSDs' devd, syslogd and pflogd; Frames' System Idle
+  Process, smss, csrss, services, lsass, many svchost, explorer and, from 7, dwm, with framesinit.exe and frameslogon.exe
+  for the kernel's own; the Quince's launchd, kernel_task, WindowServer and Dock), about 150 to 250 processes on a
+  Linux desktop with its kernel threads, the lists paged and their cap of 64 rows gone. A process's processor time and
+  memory move with what it does (the network daemon with the traffic, the I/O threads with the disk, the display
+  server with the windows, the sound server with the audio, cron each minute, the IQL engine with the Operations), the
+  rest near zero with short bursts; Linux's cache and buffers and Frames' standby memory. The graphics chip's use is
+  real (mining becomes a process with its processor and graphics share; Frames 10 and 11 show the GPU's engines: 3D,
+  Copy, Video Decode, Compute). More columns (disk, network, GPU, power), Frames 10 and 11's Details (PID, state, user),
+  Startup and Users, the process tree, priority and nice that really change the scheduler's share, and `top`, `htop`
+  and `pstree` in the terminal; header dividers on every column, faint lines between the Details' rows. Worked out
+  only while a task manager is open. Killing a background process has its consequence where it has a role:
+  NetworkManager down is no network, explorer killed is no taskbar, csrss killed is a blue screen, and on Linux
+  systemd restarts a killed service by itself; the ones there for flavour do nothing special.
+- **Every program's workload**, CPU, memory, video memory, graphics, disk and network, shown in the task managers
+  ([Programs](programs.md)).

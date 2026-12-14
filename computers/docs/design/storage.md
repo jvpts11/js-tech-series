@@ -158,3 +158,5 @@ Mekanism's.
 ## To build
 
 - **Viruses and hacking**, the corruption security brings ([Security](security.md)).
+- **The network's storage as databases**: master and the player's databases, item tables, their files on the servers'
+  disks and their weight in memory ([Databases](databases.md)).

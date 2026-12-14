@@ -197,4 +197,14 @@ notifications_on_hud = false             # the network's alerts on the HUD too (
 ## To build
 
 - **The `[ai]` section**, the AI's list of the items that can be generated and the tokens of each, comes with the AI
-  ([Artificial intelligence](ai.md)).
+  ([Artificial intelligence](ai.md)), and its switch for AI Slop (off, failures give nothing).
+- **No chunk-loading quota by default**: an off switch with the per owner and server numbers under it
+  ([The network](network.md)).
+- **Teracoin's difficulty settings** (the adjustment's switch and its fixed difficulty, the most one adjustment moves it,
+  every how many blocks, the extra adjustment) and **Ethera's** (the Merge's block height) ([Teracoin](teracoin.md)).
+- **The Networked Village's frequency** (about 1 in 10 villages) ([Survival](survival.md)).
+- **Item work's numbers** (the disks' items a second and the index memory an item kind costs) ([Operations](operations.md)).
+- **A changed default goes in the CHANGELOG with its key**: a configuration file written before keeps its old value, so
+  a world made before a change keeps the old behaviour without knowing it; files are never migrated in silence.
+- **Integration blocks register only when their mod is present**: a block that belongs to an integration (Create's,
+  Mekanism's, ComputerCraft's) does not exist in a game without that mod.

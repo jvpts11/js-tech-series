@@ -143,3 +143,45 @@ The numbers are estimates.
 
 - **Teracoin as J's Economy's currency**, when both mods are installed; how is designed with J's Economy
   ([The series](series.md)).
+- **The Crypto Shop Terminal** (from the Standard), a kiosk of two blocks on its owner's network (its tilted screen and
+  camera, a contactless pad and a PIN pad on a shelf, the receipt and stick slots, a tray behind a glass flap, gold
+  trim, its name on a topper): the owner lists items with their prices in TRC in **Shop Manager**, and they are sold
+  out of the network's storage into the kiosk's tray, as items reach a player through a machine; it may also buy items
+  (at the owner's buying prices, paid from a shop wallet on the network). The buyer pays by tapping their phone's
+  Crypto Wallet, or with a wallet file on a USB stick, paid at once, the TRC to the owner's address; Shop Manager keeps
+  the sales log and names each terminal, so a player picks one by its name. Shops of emeralds or money stay J's
+  Economy's.
+- **OpenSouk**, a marketplace website (from the Standard), one of the ready-made sites, installed on a server: one
+  account for buying and selling (its name, password and payout address), several wallets in its settings (each added
+  by opening its wallet file on the computer or the phone; the site keeps their addresses only, one marked to receive);
+  listings of three kinds: **items**, held in escrow in the site network's storage and delivered by a federation's
+  MOVE where the networks allow sending, else collected at a Crypto Shop Terminal on the site's network; **files**,
+  each sale a copy, with an optional limit; **anything else**, in words only, the TRC held by the site until the buyer
+  confirms or three game days pass, disputes going to the site's admin. The owner's fee is free from 0 to 100%; ratings,
+  search, orders and messages between buyer and seller; reached across federations as every site. Paying opens the
+  computer's own Crypto Wallet **Pay** window (who asks and their certificate, what for, the amount, which of the
+  account's wallets on this machine pays and its balance after, the network's fee, the site's escrow, held until
+  delivered, the PIN), sent at once; a refund goes back to the paying wallet.
+- **Ethera (ETA)**, the world's second chain, as Ethereum: first mined on graphics cards (memory-hard, its DAG in the
+  card's video memory growing every epoch, retiring the small cards, a 4 GB card at epoch 286; processors and ASICs
+  useless), then **the Merge** at a block height the server sets, to proof of stake: validators stake 32 ETA with a
+  validator client (Beacon) running on a computer (its uptime counts; offline means small penalties) and are rewarded by
+  their stake; the same key running on two machines at once is slashed (part of the stake lost, and ejected); a Staking
+  Pool on a rack server for less than 32, as the Mining Pool, with its fee from 0 to 100%; unstaking through an exit
+  queue. After the Merge, the miners go back to Teracoin. Its wallets are in the same Crypto Wallet (a switch between
+  TRC and ETA, a Staking tab), its addresses start with `eta1`, its block reward 2 ETA.
+- **The Mining Pool's fee from 0 to 100%** (today 0 to 5%, 1% by default), when its code is next touched.
+- **The difficulty under the server's control**: a switch that turns its adjustment off, the chain keeping one fixed
+  difficulty (its start, or one the setting names), its cost said in the setting's comment (with a fixed difficulty a
+  server's TRC an hour grows with every card mined on, without limit); the most one adjustment may move it (today 4
+  times) and every how many blocks it is adjusted (today 10) as settings, with their ranges, beside the floor's pace;
+  and an extra adjustment when a window has run four times its expected time without its ten blocks, judged on the
+  time gone and lowering it four times at most, so the difficulty follows a hashrate that fell (a server that loses its
+  big miners does not wait hours for its next block). The halving's switch stays as it is. The manual's Teracoin pages
+  say every setting and what it does to a server's TRC an hour, and every changed default goes in the CHANGELOG with
+  its key, as a file written before keeps its old value ([Implementation](implementation.md)).
+- **The cold wallet**, the **Vaultis Coldkey** (from the Transition), a small device with a screen and two buttons whose
+  Teracoin key never leaves it.
+- **The QPU and the wallets**: mining stays classical (Grover's square-root gain on hashing does not pay in practice);
+  from the extrapolated QPU of 2035, a wallet whose public key is exposed can have its signatures forged, which brings
+  post-quantum wallets (ML-DSA, NIST's standard) ([Quantum computing](quantum.md)).

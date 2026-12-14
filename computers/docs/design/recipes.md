@@ -1140,3 +1140,860 @@ tablets; and its case, PVC, polycarbonate, aluminium, or the qPhone X's steel.
 - **The job sites**, as vanilla's: two things of the trade on 4 planks of any wood. The Programmer's Desk is
   `FD P / Pl Pl / Pl Pl`, the floppy disk and the sheet of code on it;
   the Repair Bench is `So Fe / Pl Pl / Pl Pl`, the solder and the iron of its tools.
+
+## To build
+
+The recipes of the things designed for Nitrogen, made with J's Computers and J's Core alone; the paths J's Industrial
+adds when installed come later. They follow every rule above, and three more the new things needed: a bench or a
+machine holds at most its nine trays, its tool among them; no tray takes more than a stack (the one board with 96
+memory slots takes them in two trays, 64 and the rest, one class of chip in both); and a family of chips takes its
+classes so that no recipe's lot holds another's, as the shipped ones do. A die's chain (its mask, the era's
+Lithography Station, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line) is its era's,
+as [Survival](survival.md) describes; only the families are listed.
+
+### The Mainframe modules and the new Mainframes
+
+Each Mainframe style has its own modules, on a cabinet whose front is that Mainframe's own bezel. The memory and the cards go in by the player, as in a computer.
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Mainframe Module Connector | Vintage bench | 1 steel plate, 6 copper wires and 2 ceramic capacitors |
+| Console Keyboard | Vintage bench | 1 Vintage etched board, 3 polycarbonate sheets, 2 copper wires and 1 steel plate |
+| Starflare Mainframe Bezel | Injection Moulder | 2 polycarbonate sheets, on its Mould: Starflare Mainframe Bezel |
+| Starflare Mainframe | Vintage bench | 12 steel plates, 4 aluminium plates, 4 Vintage case fans, 2 Vintage etched boards, 8 copper wires and 1 Starflare Mainframe Bezel |
+| Hyperdome Mainframe Bezel | Injection Moulder | 2 polycarbonate sheets, on its Mould: Hyperdome Mainframe Bezel |
+| Hyperdome Mainframe | Legacy bench | 12 steel plates, 4 aluminium plates, 4 Legacy case fans, 2 Legacy etched boards, 8 copper wires and 1 Hyperdome Mainframe Bezel |
+| Hyperdome 2 Mainframe Bezel | Injection Moulder | 2 polycarbonate sheets, on its Mould: Hyperdome 2 Mainframe Bezel |
+| Hyperdome 2 Mainframe | Transition bench | 12 steel plates, 4 aluminium plates, 4 Transition case fans, 2 Transition etched boards, 8 copper wires and 1 Hyperdome 2 Mainframe Bezel |
+| Vintage Module Cabinet | Vintage bench | 6 steel plates, 2 aluminium plates, 1 Vintage case fan, 1 Mainframe Module Connector and 1 bezel vintage mainframe |
+| Vintage I/O Module | Vintage bench | 1 Vintage Module Cabinet, 1 floppy drive, 1 peripheral port and 1 Vintage etched board |
+| Vintage Console Module | Vintage bench | 1 Vintage Module Cabinet, 1 Vintage monitor, 1 Console Keyboard and 1 Vintage controller chip |
+| Vintage Storage Module | Vintage bench | 1 Vintage Module Cabinet, 1 Vintage etched board, 4 steel plates, 2 Vintage controller chips and 6 copper wires |
+| Vintage Card Expansion Module | Vintage bench | 1 Vintage Module Cabinet, 2 Vintage etched boards, 2 Vintage controller chips and 2 Vintage case fans |
+| Vintage Power Module | Vintage bench | 1 Vintage Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Vintage controller chip and 4 copper wires |
+| Vintage Tape Library Module | Vintage bench | 1 Vintage Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Vintage etched board and 1 Vintage controller chip |
+| Vintage Memory Expansion Module | Vintage bench | 1 Vintage Module Cabinet, 4 Vintage etched boards, 2 Vintage controller chips and 4 steel plates |
+| Legacy Module Cabinet | Legacy bench | 6 steel plates, 2 aluminium plates, 1 Legacy case fan, 1 Mainframe Module Connector and 1 bezel legacy mainframe |
+| Legacy I/O Module | Legacy bench | 1 Legacy Module Cabinet, 1 cd drive, 1 peripheral port and 1 Legacy etched board |
+| Legacy Console Module | Legacy bench | 1 Legacy Module Cabinet, 1 Legacy monitor, 1 Console Keyboard and 1 Legacy controller chip |
+| Legacy Storage Module | Legacy bench | 1 Legacy Module Cabinet, 1 Legacy etched board, 4 steel plates, 2 Legacy controller chips and 6 copper wires |
+| Legacy Card Expansion Module | Legacy bench | 1 Legacy Module Cabinet, 2 Legacy etched boards, 2 Legacy controller chips and 2 Legacy case fans |
+| Legacy Power Module | Legacy bench | 1 Legacy Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Legacy controller chip and 4 copper wires |
+| Legacy Tape Library Module | Legacy bench | 1 Legacy Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Legacy etched board and 1 Legacy controller chip |
+| Legacy Memory Expansion Module | Legacy bench | 1 Legacy Module Cabinet, 4 Legacy etched boards, 2 Legacy controller chips and 4 steel plates |
+| Transition Module Cabinet | Transition bench | 6 steel plates, 2 aluminium plates, 1 Transition case fan, 1 Mainframe Module Connector and 1 bezel transition mainframe |
+| Transition I/O Module | Transition bench | 1 Transition Module Cabinet, 1 dvd drive, 1 peripheral port and 1 Transition etched board |
+| Transition Console Module | Transition bench | 1 Transition Module Cabinet, 1 Transition monitor, 1 Console Keyboard and 1 Transition controller chip |
+| Transition Storage Module | Transition bench | 1 Transition Module Cabinet, 1 Transition etched board, 4 steel plates, 2 Transition controller chips and 6 copper wires |
+| Transition Card Expansion Module | Transition bench | 1 Transition Module Cabinet, 2 Transition etched boards, 2 Transition controller chips and 2 Transition case fans |
+| Transition Power Module | Transition bench | 1 Transition Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Transition controller chip and 4 copper wires |
+| Transition Tape Library Module | Transition bench | 1 Transition Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Transition etched board and 1 Transition controller chip |
+| Transition Memory Expansion Module | Transition bench | 1 Transition Module Cabinet, 4 Transition etched boards, 2 Transition controller chips and 4 steel plates |
+| Standard Module Cabinet | Standard bench | 6 steel plates, 2 aluminium plates, 1 Standard case fan, 1 Mainframe Module Connector and 1 bezel mainframe |
+| Standard I/O Module | Standard bench | 1 Standard Module Cabinet, 1 blu ray drive, 1 peripheral port and 1 Standard etched board |
+| Standard Console Module | Standard bench | 1 Standard Module Cabinet, 1 monitor, 1 Console Keyboard and 1 Standard controller chip |
+| Standard Storage Module | Standard bench | 1 Standard Module Cabinet, 1 Standard etched board, 4 steel plates, 2 Standard controller chips and 6 copper wires |
+| Standard Card Expansion Module | Standard bench | 1 Standard Module Cabinet, 2 Standard etched boards, 2 Standard controller chips and 2 Standard case fans |
+| Standard Power Module | Standard bench | 1 Standard Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Standard controller chip and 4 copper wires |
+| Standard Tape Library Module | Standard bench | 1 Standard Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Standard etched board and 1 Standard controller chip |
+| Standard Memory Expansion Module | Standard bench | 1 Standard Module Cabinet, 4 Standard etched boards, 2 Standard controller chips and 4 steel plates |
+| Advanced Module Cabinet | Advanced bench | 6 steel plates, 2 aluminium plates, 1 Advanced case fan, 1 Mainframe Module Connector and 1 bezel advanced mainframe |
+| Advanced I/O Module | Advanced bench | 1 Advanced Module Cabinet, 1 blu ray drive, 1 peripheral port and 1 Advanced etched board |
+| Advanced Console Module | Advanced bench | 1 Advanced Module Cabinet, 1 Advanced touch monitor, 1 Console Keyboard and 1 Advanced controller chip |
+| Advanced Storage Module | Advanced bench | 1 Advanced Module Cabinet, 1 Advanced etched board, 4 steel plates, 2 Advanced controller chips and 6 copper wires |
+| Advanced Card Expansion Module | Advanced bench | 1 Advanced Module Cabinet, 2 Advanced etched boards, 2 Advanced controller chips and 2 Advanced case fans |
+| Advanced Power Module | Advanced bench | 1 Advanced Module Cabinet, 8 lithium ion cells, 2 transformers, 1 Advanced controller chip and 4 copper wires |
+| Advanced Tape Library Module | Advanced bench | 1 Advanced Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Advanced etched board and 1 Advanced controller chip |
+| Advanced Cooling Module | Advanced bench | 1 Advanced Module Cabinet, 1 Advanced pump cover aqualoop 360, 2 electric motors, 6 copper pipes and 1 Advanced etched board |
+| Advanced Memory Expansion Module | Advanced bench | 1 Advanced Module Cabinet, 4 Advanced etched boards, 2 Advanced controller chips and 4 steel plates |
+| Starflare Module Cabinet | Vintage bench | 6 steel plates, 2 aluminium plates, 1 Vintage case fan, 1 Mainframe Module Connector and 1 Starflare Mainframe Bezel |
+| Starflare I/O Module | Vintage bench | 1 Starflare Module Cabinet, 1 floppy drive, 1 peripheral port and 1 Vintage etched board |
+| Starflare Console Module | Vintage bench | 1 Starflare Module Cabinet, 1 Vintage monitor, 1 Console Keyboard and 1 Vintage controller chip |
+| Starflare Storage Module | Vintage bench | 1 Starflare Module Cabinet, 1 Vintage etched board, 4 steel plates, 2 Vintage controller chips and 6 copper wires |
+| Starflare Card Expansion Module | Vintage bench | 1 Starflare Module Cabinet, 2 Vintage etched boards, 2 Vintage controller chips and 2 Vintage case fans |
+| Starflare Power Module | Vintage bench | 1 Starflare Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Vintage controller chip and 4 copper wires |
+| Starflare Tape Library Module | Vintage bench | 1 Starflare Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Vintage etched board and 1 Vintage controller chip |
+| Starflare Memory Expansion Module | Vintage bench | 1 Starflare Module Cabinet, 4 Vintage etched boards, 2 Vintage controller chips and 4 steel plates |
+| Hyperdome Module Cabinet | Legacy bench | 6 steel plates, 2 aluminium plates, 1 Legacy case fan, 1 Mainframe Module Connector and 1 Hyperdome Mainframe Bezel |
+| Hyperdome I/O Module | Legacy bench | 1 Hyperdome Module Cabinet, 1 cd drive, 1 peripheral port and 1 Legacy etched board |
+| Hyperdome Console Module | Legacy bench | 1 Hyperdome Module Cabinet, 1 Legacy monitor, 1 Console Keyboard and 1 Legacy controller chip |
+| Hyperdome Storage Module | Legacy bench | 1 Hyperdome Module Cabinet, 1 Legacy etched board, 4 steel plates, 2 Legacy controller chips and 6 copper wires |
+| Hyperdome Card Expansion Module | Legacy bench | 1 Hyperdome Module Cabinet, 2 Legacy etched boards, 2 Legacy controller chips and 2 Legacy case fans |
+| Hyperdome Power Module | Legacy bench | 1 Hyperdome Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Legacy controller chip and 4 copper wires |
+| Hyperdome Tape Library Module | Legacy bench | 1 Hyperdome Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Legacy etched board and 1 Legacy controller chip |
+| Hyperdome Memory Expansion Module | Legacy bench | 1 Hyperdome Module Cabinet, 4 Legacy etched boards, 2 Legacy controller chips and 4 steel plates |
+| Hyperdome 2 Module Cabinet | Transition bench | 6 steel plates, 2 aluminium plates, 1 Transition case fan, 1 Mainframe Module Connector and 1 Hyperdome 2 Mainframe Bezel |
+| Hyperdome 2 I/O Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 1 dvd drive, 1 peripheral port and 1 Transition etched board |
+| Hyperdome 2 Console Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 1 Transition monitor, 1 Console Keyboard and 1 Transition controller chip |
+| Hyperdome 2 Storage Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 1 Transition etched board, 4 steel plates, 2 Transition controller chips and 6 copper wires |
+| Hyperdome 2 Card Expansion Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 2 Transition etched boards, 2 Transition controller chips and 2 Transition case fans |
+| Hyperdome 2 Power Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Transition controller chip and 4 copper wires |
+| Hyperdome 2 Tape Library Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Transition etched board and 1 Transition controller chip |
+| Hyperdome 2 Memory Expansion Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 4 Transition etched boards, 2 Transition controller chips and 4 steel plates |
+
+### Modems, GPU bridges, the Crypto Shop Terminal, the cold wallet and the survey
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Hayzes Smartmodem 2400B | Vintage bench | 1 Vintage etched board, 6 ceramic capacitors, 1 transformer, 2 Vintage controller chips (class B), 2 copper foils and 1 ferrite |
+| Hayzes Accura 56K | Legacy bench | 1 Legacy etched board, 2 Legacy controller chips (class B), 1 transformer, 6 ceramic capacitors and 2 tantalum capacitors |
+| Hayzes Accura V.92 | Legacy bench | 1 Legacy etched board, 1 Legacy controller chip (class A), 1 transformer, 4 ceramic capacitors, 1 tantalum capacitor and 2 copper foils |
+| SLX Bridge, 2-way | Transition bench | 1 Transition etched board, 2 copper foils and 1 polycarbonate sheet |
+| SLX Bridge, 3-way | Transition bench | 2 Transition etched boards, 3 copper foils and 1 aluminium plate |
+| CrossWire Bridge | Transition bench | 1 Transition etched board, 2 copper wires, 1 polycarbonate sheet and 1 gold nugget |
+| SLX Bridge, 4-way | Standard bench | 2 Standard etched boards, 4 copper foils, 1 polycarbonate sheet and 2 copper wires |
+| SLX HB Bridge | Standard bench | 1 Standard etched board, 4 copper foils and 1 aluminium plate |
+| EVLink Bridge | Advanced bench | 1 Advanced etched board, 6 copper foils, 1 aluminium plate and 1 gold nugget |
+| Payment Terminal | Standard bench | 1 lcd screen, 1 Standard etched board, 1 Standard controller chip (class A), 1 copper coil and 1 polycarbonate sheet |
+| Crypto Shop Terminal | Standard bench | 6 steel plates, 1 touch monitor, 1 Payment Terminal, 1 Standard etched board, 1 Standard controller chip (class A) and 2 gold nuggets |
+| Vaultis Coldkey | Transition bench | 1 lcd screen, 1 Transition etched board, 1 Transition controller chip (class A), 1 polycarbonate sheet and 1 copper foil |
+| Geophone | Standard bench | 1 copper coil, 1 ferrite, 1 steel rod and 1 polycarbonate sheet |
+| Seismic Survey Station | Standard bench | 8 Geophones, 2 electric motors, 10 steel plates, 2 Standard etched boards, 2 Standard controller chips and 1 disk hdd 1t |
+
+### Sun, Prophet and Pakard: sockets, processors and boards
+
+The new dies:
+
+- Vintage: Microspark (processor), Superspark (processor), Ultraspark (processor).
+- Legacy: Itanic 2 (processor), Merced (processor), Ultraspark Iii (processor).
+- Transition: Montecito (processor), Niagara (processor), Tukwila (processor).
+- Standard: Poulson (processor), Sparc S3 (processor), Sparc S4 (processor).
+- Advanced: Kittson (processor), Sparc S5 (processor).
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Body: MBus Module Connector | Injection Moulder | 1 pvc sheet, on its Mould: MBus Module Connector |
+| MBus Module Connector | Vintage bench | 1 Body: MBus Module Connector, 1 copper foil, 1 tin nugget and 2 steel rods |
+| Body: UPA Module Connector | Injection Moulder | 1 pvc sheet, on its Mould: UPA Module Connector |
+| UPA Module Connector | Vintage bench | 1 Body: UPA Module Connector, 3 copper foils, 1 tin nugget and 2 steel rods |
+| Body: Fireplane Module Connector | Injection Moulder | 2 pvc sheets, on its Mould: Fireplane Module Connector |
+| Fireplane Module Connector | Legacy bench | 1 Body: Fireplane Module Connector, 10 copper foils, 1 gold nugget and 2 steel rods |
+| Body: mPGA 959 | Injection Moulder | 1 pvc sheet, on its Mould: mPGA 959 |
+| mPGA 959 | Legacy bench | 1 Body: mPGA 959, 10 copper foils, 1 gold nugget and 1 steel rod |
+| Body: PAC418 | Injection Moulder | 1 pvc sheet, on its Mould: PAC418 |
+| PAC418 | Legacy bench | 1 Body: PAC418, 5 copper foils, 1 gold nugget and 1 steel rod |
+| Body: PAC611 | Injection Moulder | 1 pvc sheet, on its Mould: PAC611 |
+| PAC611 | Legacy bench | 1 Body: PAC611, 7 copper foils, 1 gold nugget and 1 steel rod |
+| Body: LGA 1933 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 1933 |
+| LGA 1933 | Transition bench | 1 Body: LGA 1933, 20 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 1831 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 1831 |
+| LGA 1831 | Transition bench | 1 Body: LGA 1831, 19 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 1248 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 1248 |
+| LGA 1248 | Transition bench | 1 Body: LGA 1248, 13 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: SPARC T Socket | Injection Moulder | 2 polycarbonate sheets, on its Mould: SPARC T Socket |
+| SPARC T Socket | Standard bench | 1 Body: SPARC T Socket, 20 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: SPARC M Socket | Injection Moulder | 3 polycarbonate sheets, on its Mould: SPARC M Socket |
+| SPARC M Socket | Standard bench | 1 Body: SPARC M Socket, 40 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| 2 Body: SBus Slots | Injection Moulder | 1 pvc sheet, on its Mould: SBus Slot |
+| 2 SBus Slots | Vintage bench | 2 Body: SBus Slots, 1 copper foil and 1 tin nugget |
+| Sun SuperSPARK 60 | Vintage bench | 1 SuperSPARK Processor Chip (class B), 1 copper plate, 2 Vintage memory chips, 1 tin nugget and 1 MBus Module Connector |
+| Sun SuperSPARK-II 85 | Vintage bench | 2 SuperSPARK Processor Chips (class A), 1 copper plate, 2 Vintage memory chips, 1 tin nugget and 1 MBus Module Connector |
+| Sun UltraSPARK I 167 | Vintage bench | 1 UltraSPARK Processor Chip (class D), 1 copper plate, 4 Vintage memory chips, 1 tin nugget and 1 UPA Module Connector |
+| Sun UltraSPARK II 300 | Vintage bench | 2 UltraSPARK Processor Chips (class C), 1 copper plate, 4 Vintage memory chips, 1 tin nugget and 1 UPA Module Connector |
+| Sun UltraSPARK II 400 | Vintage bench | 3 UltraSPARK Processor Chips (class B), 1 copper plate, 4 Vintage memory chips, 1 tin nugget and 1 UPA Module Connector |
+| Sun UltraSPARK IIi 440 | Vintage bench | 4 UltraSPARK Processor Chips (class A), 1 copper plate, 4 Vintage memory chips, 1 tin nugget and 1 UPA Module Connector |
+| Sun UltraSPARK III 750 | Legacy bench | 1 UltraSPARK III Processor Chip (class C), 1 copper plate, 4 Legacy memory chips, 1 gold nugget and 1 Fireplane Module Connector |
+| Sun UltraSPARK III Cu 900 | Legacy bench | 2 UltraSPARK III Processor Chips (class B), 1 copper plate, 4 Legacy memory chips, 1 gold nugget and 1 Fireplane Module Connector |
+| Sun UltraSPARK III Cu 1200 | Legacy bench | 3 UltraSPARK III Processor Chips (class A), 1 copper plate, 4 Legacy memory chips, 1 gold nugget and 1 Fireplane Module Connector |
+| Sun UltraSPARK IIIi 1593 | Legacy bench | 1 UltraSPARK III Processor Chip (class A), 1 copper plate, 1 gold nugget and 1 mPGA 959 |
+| Sun UltraSPARK T1 1000 | Transition bench | 1 Niagara Processor Chip (class B), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1933 |
+| Sun UltraSPARK T1 1400 | Transition bench | 2 Niagara Processor Chips (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1933 |
+| Sun UltraSPARK T2 1400 | Transition bench | 1 Niagara Processor Chip (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1831 |
+| Prophet SPARC T4 3000 | Standard bench | 1 SPARC S3 Processor Chip (class B), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 SPARC T Socket |
+| Prophet SPARC T5 3600 | Standard bench | 2 SPARC S3 Processor Chips (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 SPARC T Socket |
+| Prophet SPARC M7 4130 | Standard bench | 4 SPARC S4 Processor Chips (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 SPARC M Socket |
+| Prophet SPARC M8 5060 | Advanced bench | 4 SPARC S5 Processor Chips (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 SPARC M Socket |
+| Integra Itanic 733 | Legacy bench | 1 Itanic (Merced) Processor Chip (class B), 1 copper plate, 1 gold nugget and 1 PAC418 |
+| Integra Itanic 800 | Legacy bench | 2 Itanics (Merced) Processor Chip (class A), 1 copper plate, 1 gold nugget and 1 PAC418 |
+| Integra Itanic 2 900 | Legacy bench | 1 Itanic 2 Processor Chip (class E), 1 copper plate, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 1000 | Legacy bench | 2 Itanic 2 Processor Chips (class D), 1 copper plate, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 1300 | Legacy bench | 3 Itanic 2 Processor Chips (class C), 1 copper plate, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 1500 | Legacy bench | 4 Itanic 2 Processor Chips (class B), 1 copper plate, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 1600 | Legacy bench | 5 Itanic 2 Processor Chips (class A), 1 copper plate, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 9050 | Transition bench | 1 Itanic 2 (Montecito) Processor Chip (class B), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 2 9150M | Transition bench | 2 Itanic 2s (Montecito) Processor Chip (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 PAC611 |
+| Integra Itanic 9350 | Transition bench | 1 Itanic (Tukwila) Processor Chip (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1248 |
+| Integra Itanic 9540 | Standard bench | 1 Itanic (Poulson) Processor Chip (class B), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1248 |
+| Integra Itanic 9560 | Standard bench | 2 Itanics (Poulson) Processor Chip (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1248 |
+| Integra Itanic 9740 | Advanced bench | 1 Itanic (Kittson) Processor Chip (class B), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1248 |
+| Integra Itanic 9760 | Advanced bench | 2 Itanics (Kittson) Processor Chip (class A), 1 copper plate, 1 nickel foil, 1 gold nugget and 1 LGA 1248 |
+| Sun Sun-4c Board | Vintage bench | 1 Vintage populated board, 1 microSPARK Processor Chip, 8 memory slot simms, 3 SBus Slots, 1 storage ide and 1 power at, on its Board Jig: Sun Sun-4c |
+| Sun MBus Board | Vintage bench | 1 Vintage populated board, 4 MBus Module Connectors, 8 memory slot simms, 4 SBus Slots, 1 storage ide and 1 power at, on its Board Jig: Sun MBus |
+| Sun UPA Board | Vintage bench | 1 Vintage populated board, 2 UPA Module Connectors, 8 memory slot simms, 4 SBus Slots, 1 storage ide and 1 power at, on its Board Jig: Sun UPA |
+| Sun PCI Board | Vintage bench | 1 Vintage populated board, 2 UPA Module Connectors, 16 memory slot sdrams, 4 expansion slot pcis, 1 storage ide and 1 power at, on its Board Jig: Sun PCI |
+| Sun Gigaplane Board | Vintage bench | 2 Vintage populated boards, 4 UPA Module Connectors, 20 memory slot sdrams, 10 expansion slot pcis, 4 storage ides and 1 power at, on its Board Jig: Sun Gigaplane |
+| Sun Starfire System Board | Vintage bench | 2 Vintage populated boards, 4 UPA Module Connectors, 16 memory slot sdrams, 2 SBus Slots and 1 power at, on its Board Jig: Sun Starfire System |
+| Sun Fireplane Board | Legacy bench | 1 Legacy populated board, 2 Fireplane Module Connectors, 8 memory slot sdrams, 4 expansion slot pcis, 1 storage ide, 1 power atx20 and 2 power epses, on its Board Jig: Sun Fireplane |
+| Sun Fireplane Board (8-way) | Legacy bench | 2 Legacy populated boards, 8 Fireplane Module Connectors, 32 memory slot sdrams, 9 expansion slot pcis, 3 storage ides, 1 power atx20 and 8 power epses, on its Board Jig: Sun Fireplane (8-way) |
+| Sun IIIi Board | Legacy bench | 2 Legacy populated boards, 2 mPGA 959s, 8 memory slot ddrs, 3 expansion slot pcis, 2 storage ides, 1 power atx20 and 2 power epses, on its Board Jig: Sun IIIi |
+| Sun Niagara Board | Transition bench | 2 Transition populated boards, 1 LGA 1933, 16 memory slot ddr2s, 3 expansion slot pcies, 2 expansion slot pcis, 4 storage satas, 1 power atx24 and 1 power eps, on its Board Jig: Sun Niagara |
+| Sun Niagara 2 Board | Transition bench | 2 Transition populated boards, 1 LGA 1831, 16 memory slot ddr2s, 6 expansion slot pcies, 8 storage satas, 1 power atx24 and 1 power eps, on its Board Jig: Sun Niagara 2 |
+| Prophet SPARC T Board | Standard bench | 2 Standard populated boards, 2 SPARC T Sockets, 16 memory slot ddr3s, 6 expansion slot pcies, 8 storage satas, 1 power atx24 and 2 power epses, on its Board Jig: Prophet SPARC T |
+| Prophet SPARC M Board | Advanced bench | 2 Advanced populated boards, 8 SPARC M Sockets, 64 memory slot ddr4s, 8 expansion slot pcies, 8 storage m2s, 1 power atx24 and 8 power epses, on its Board Jig: Prophet SPARC M |
+| Pakard i2000 Board | Legacy bench | 2 Legacy populated boards, 2 PAC418s, 16 memory slot sdrams, 6 expansion slot pcis, 1 storage ide, 1 power atx20 and 2 power epses, on its Board Jig: Pakard i2000 |
+| Pakard zx1 Board | Legacy bench | 2 Legacy populated boards, 2 PAC611s, 12 memory slot ddrs, 4 expansion slot pcis, 2 storage ides, 1 power atx20 and 2 power epses, on its Board Jig: Pakard zx1 |
+| Pakard sx1000 Cell Board | Legacy bench | 2 Legacy populated boards, 4 PAC611s, 32 memory slot ddrs, 4 expansion slot pcis, 1 power atx20 and 4 power epses, on its Board Jig: Pakard sx1000 Cell |
+| Pakard zx2 Board | Transition bench | 2 Transition populated boards, 2 PAC611s, 8 memory slot ddr2s, 2 expansion slot pcies, 2 expansion slot pcis, 4 storage satas, 1 power atx24 and 2 power epses, on its Board Jig: Pakard zx2 |
+| Pakard sx2000 Cell Board | Transition bench | 2 Transition populated boards, 4 PAC611s, 32 memory slot ddr2s, 4 expansion slot pcies, 2 expansion slot pcis, 1 power atx24 and 4 power epses, on its Board Jig: Pakard sx2000 Cell |
+| Pakard Boxboro Board | Transition bench | 2 Transition populated boards, 2 LGA 1248s, 24 memory slot ddr3s, 6 expansion slot pcies, 8 storage satas, 1 power atx24 and 2 power epses, on its Board Jig: Pakard Boxboro |
+| Pakard Hyperdome 2 Cell Board | Transition bench | 2 Transition populated boards, 4 LGA 1248s, 32 memory slot ddr3s, 4 expansion slot pcies, 1 power atx24 and 4 power epses, on its Board Jig: Pakard Hyperdome 2 Cell |
+| Pakard i4 Board | Standard bench | 2 Standard populated boards, 2 LGA 1248s, 24 memory slot ddr3s, 6 expansion slot pcies, 8 storage satas, 1 power atx24 and 2 power epses, on its Board Jig: Pakard i4 |
+| Pakard Hyperdome 2 i4 Cell Board | Standard bench | 2 Standard populated boards, 4 LGA 1248s, 32 memory slot ddr3s, 4 expansion slot pcies, 1 power atx24 and 4 power epses, on its Board Jig: Pakard Hyperdome 2 i4 Cell |
+| Pakard i6 Board | Advanced bench | 2 Advanced populated boards, 2 LGA 1248s, 24 memory slot ddr3s, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its Board Jig: Pakard i6 |
+| Pakard Hyperdome 2 i6 Cell Board | Advanced bench | 2 Advanced populated boards, 4 LGA 1248s, 32 memory slot ddr3s, 4 expansion slot pcies, 1 power atx24 and 4 power epses, on its Board Jig: Pakard Hyperdome 2 i6 Cell |
+
+### The Workstation Computers, the Floor Servers, and the houses' servers and gateways
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Vintage Workstation Computer | Vintage bench | 6 steel plates, 4 aluminium plates, 1 Vintage etched board, 4 copper wires, 2 Vintage case fans and 1 Vintage Workstation Computer Bezel |
+| Legacy Workstation Computer | Legacy bench | 6 steel plates, 4 aluminium plates, 1 Legacy etched board, 4 copper wires, 2 Legacy case fans and 1 Legacy Workstation Computer Bezel |
+| Transition Workstation Computer | Transition bench | 6 steel plates, 4 aluminium plates, 1 Transition etched board, 4 copper wires, 2 Transition case fans and 1 Transition Workstation Computer Bezel |
+| Workstation Computer | Standard bench | 6 steel plates, 4 aluminium plates, 1 Standard etched board, 4 copper wires, 2 Standard case fans and 1 Workstation Computer Bezel |
+| Advanced Workstation Computer | Advanced bench | 6 steel plates, 4 aluminium plates, 1 Advanced etched board, 4 copper wires, 2 Advanced case fans and 1 Advanced Workstation Computer Bezel |
+| Sun SPARKstation 1 | Vintage bench | 3 steel plates, 1 Vintage etched board, 2 copper wires, 1 Vintage case fan and 1 Sun SPARKstation 1 Bezel |
+| Sun SPARKstation 5 | Vintage bench | 3 steel plates, 1 Vintage etched board, 2 copper wires, 1 Vintage case fan and 1 Sun SPARKstation 5 Bezel |
+| Sun SPARKstation 20 | Vintage bench | 3 steel plates, 1 Vintage etched board, 2 copper wires, 1 Vintage case fan and 1 Sun SPARKstation 20 Bezel |
+| Sun Ultra 1 | Vintage bench | 4 steel plates, 1 Vintage etched board, 2 copper wires, 1 Vintage case fan and 1 Sun Ultra 1 Bezel |
+| Sun Ultra 60 | Vintage bench | 6 steel plates, 1 Vintage etched board, 2 copper wires, 2 Vintage case fans and 1 Sun Ultra 60 Bezel |
+| Sun Blade 1000 | Legacy bench | 6 steel plates, 1 Legacy etched board, 2 copper wires, 2 Legacy case fans and 1 Sun Blade 1000 Bezel |
+| Pakard zx6000 | Legacy bench | 6 steel plates, 1 Legacy etched board, 2 copper wires, 2 Legacy case fans and 1 Pakard zx6000 Bezel |
+| Legacy Floor Server | Legacy bench | 10 steel plates, 4 aluminium plates, 5 Legacy case fans, 2 Legacy etched boards, 6 copper wires, 2 aluminium sheets and 1 Legacy Floor Server Bezel |
+| Transition Floor Server | Transition bench | 10 steel plates, 4 aluminium plates, 5 Transition case fans, 2 Transition etched boards, 6 copper wires, 2 aluminium sheets and 1 Transition Floor Server Bezel |
+| Floor Server | Standard bench | 10 steel plates, 4 aluminium plates, 5 Standard case fans, 2 Standard etched boards, 6 copper wires, 2 aluminium sheets and 1 Floor Server Bezel |
+| Advanced Floor Server | Advanced bench | 10 steel plates, 4 aluminium plates, 5 Advanced case fans, 2 Advanced etched boards, 6 copper wires, 2 aluminium sheets and 1 Advanced Floor Server Bezel |
+| Sun Enterprise 450 | Vintage bench | 10 steel plates, 4 aluminium plates, 5 Vintage case fans, 2 Vintage etched boards, 6 copper wires, 2 aluminium sheets and 1 Sun Enterprise 450 Bezel |
+| Pakard Integrum rx4640 | Legacy bench | 10 steel plates, 4 aluminium plates, 5 Legacy case fans, 2 Legacy etched boards, 6 copper wires, 2 aluminium sheets and 1 Pakard Integrum rx4640 Bezel |
+| Pakard Integrum rx3600 | Transition bench | 10 steel plates, 4 aluminium plates, 5 Transition case fans, 2 Transition etched boards, 6 copper wires, 2 aluminium sheets and 1 Pakard Integrum rx3600 Bezel |
+| Sun Fire V240 Case | Legacy bench | 2 steel plates, 1 aluminium plate, 1 Legacy etched board, 2 copper wires, 1 Sun Fire V240 Case Bezel and 1 storage ide |
+| Sun Fire V240 | Legacy bench | 1 Sun Fire V240 Case, 2 Legacy case fans and 2 steel rods |
+| Sun Fire T2000 Case | Transition bench | 2 steel plates, 1 aluminium plate, 1 Transition etched board, 2 copper wires, 1 Sun Fire T2000 Case Bezel and 4 storage satas |
+| Sun Fire T2000 | Transition bench | 1 Sun Fire T2000 Case, 2 Transition case fans and 2 steel rods |
+| Prophet SPARC T4-1 Case | Standard bench | 2 steel plates, 1 aluminium plate, 1 Standard etched board, 2 copper wires, 1 Prophet SPARC T4-1 Case Bezel and 3 storage satas |
+| Prophet SPARC T4-1 | Standard bench | 1 Prophet SPARC T4-1 Case, 2 Standard case fans and 2 steel rods |
+| Prophet SPARC M8-8 Case | Advanced bench | 2 steel plates, 1 aluminium plate, 1 Advanced etched board, 2 copper wires, 1 Prophet SPARC M8-8 Case Bezel and 4 storage m2s |
+| Prophet SPARC M8-8 | Advanced bench | 1 Prophet SPARC M8-8 Case, 2 Advanced case fans and 2 steel rods |
+| Pakard Integrum rx2600 Case | Legacy bench | 2 steel plates, 1 aluminium plate, 1 Legacy etched board, 2 copper wires, 1 Pakard Integrum rx2600 Case Bezel and 1 storage ide |
+| Pakard Integrum rx2600 | Legacy bench | 1 Pakard Integrum rx2600 Case, 2 Legacy case fans and 2 steel rods |
+| Pakard Integrum rx2660 Case | Transition bench | 2 steel plates, 1 aluminium plate, 1 Transition etched board, 2 copper wires, 1 Pakard Integrum rx2660 Case Bezel and 4 storage satas |
+| Pakard Integrum rx2660 | Transition bench | 1 Pakard Integrum rx2660 Case, 2 Transition case fans and 2 steel rods |
+| Pakard Integrum rx2800 i2 Case | Transition bench | 2 steel plates, 1 aluminium plate, 1 Transition etched board, 2 copper wires, 1 Pakard Integrum rx2800 i2 Case Bezel and 4 storage satas |
+| Pakard Integrum rx2800 i2 | Transition bench | 1 Pakard Integrum rx2800 i2 Case, 2 Transition case fans and 2 steel rods |
+| Pakard Integrum rx2800 i4 Case | Standard bench | 2 steel plates, 1 aluminium plate, 1 Standard etched board, 2 copper wires, 1 Pakard Integrum rx2800 i4 Case Bezel and 3 storage satas |
+| Pakard Integrum rx2800 i4 | Standard bench | 1 Pakard Integrum rx2800 i4 Case, 2 Standard case fans and 2 steel rods |
+| Pakard Integrum rx2800 i6 Case | Advanced bench | 2 steel plates, 1 aluminium plate, 1 Advanced etched board, 2 copper wires, 1 Pakard Integrum rx2800 i6 Case Bezel and 4 storage m2s |
+| Pakard Integrum rx2800 i6 | Advanced bench | 1 Pakard Integrum rx2800 i6 Case, 2 Advanced case fans and 2 steel rods |
+| Sun Netra T1 | Vintage bench | 14 steel plates, 4 aluminium plates, 4 Vintage case fans, 2 Vintage etched boards, 8 copper wires, 4 Vintage controller chips (class A) and 1 Sun Netra T1 Bezel |
+| Sun Netra 240 | Legacy bench | 14 steel plates, 4 aluminium plates, 4 Legacy case fans, 2 Legacy etched boards, 8 copper wires, 4 Legacy controller chips (class A) and 1 Sun Netra 240 Bezel |
+| Sun Netra T2000 | Transition bench | 14 steel plates, 4 aluminium plates, 4 Transition case fans, 2 Transition etched boards, 8 copper wires, 4 Transition controller chips (class A) and 1 Sun Netra T2000 Bezel |
+| Prophet Netra SPARC T4-1 | Standard bench | 14 steel plates, 4 aluminium plates, 4 Standard case fans, 2 Standard etched boards, 8 copper wires, 4 Standard controller chips (class A) and 1 Prophet Netra SPARC T4-1 Bezel |
+| Prophet Netra SPARC S7-2 | Advanced bench | 14 steel plates, 4 aluminium plates, 4 Advanced case fans, 2 Advanced etched boards, 8 copper wires, 4 Advanced controller chips (class A) and 1 Prophet Netra SPARC S7-2 Bezel |
+| Pakard Integrum cx2600 | Legacy bench | 14 steel plates, 4 aluminium plates, 4 Legacy case fans, 2 Legacy etched boards, 8 copper wires, 4 Legacy controller chips (class A) and 1 Pakard Integrum cx2600 Bezel |
+| Pakard Integrum cx2620 | Transition bench | 14 steel plates, 4 aluminium plates, 4 Transition case fans, 2 Transition etched boards, 8 copper wires, 4 Transition controller chips (class A) and 1 Pakard Integrum cx2620 Bezel |
+| Pakard Integrum cx2800 i2 | Standard bench | 14 steel plates, 4 aluminium plates, 4 Standard case fans, 2 Standard etched boards, 8 copper wires, 4 Standard controller chips (class A) and 1 Pakard Integrum cx2800 i2 Bezel |
+| Pakard Integrum cx2800 i6 | Advanced bench | 14 steel plates, 4 aluminium plates, 4 Advanced case fans, 2 Advanced etched boards, 8 copper wires, 4 Advanced controller chips (class A) and 1 Pakard Integrum cx2800 i6 Bezel |
+
+### The bezels of R25's machines
+
+Each moulded in the Injection Moulder from its own mould: PVC to the Legacy, polycarbonate after.
+
+Vintage Workstation Computer, Legacy Workstation Computer, Transition Workstation Computer, Workstation Computer, Advanced Workstation Computer, Sun SPARKstation 1, Sun SPARKstation 5, Sun SPARKstation 20, Sun Ultra 1, Sun Ultra 60, Sun Blade 1000, Pakard zx6000, Legacy Floor Server, Transition Floor Server, Floor Server, Advanced Floor Server, Sun Enterprise 450, Pakard Integrum rx4640, Pakard Integrum rx3600, Sun Fire V240 Case, Sun Fire T2000 Case, Prophet SPARC T4-1 Case, Prophet SPARC M8-8 Case, Pakard Integrum rx2600 Case, Pakard Integrum rx2660 Case, Pakard Integrum rx2800 i2 Case, Pakard Integrum rx2800 i4 Case, Pakard Integrum rx2800 i6 Case, Sun Netra T1, Sun Netra 240, Sun Netra T2000, Prophet Netra SPARC T4-1, Prophet Netra SPARC S7-2, Pakard Integrum cx2600, Pakard Integrum cx2620, Pakard Integrum cx2800 i2, Pakard Integrum cx2800 i6.
+
+### The notebooks, Vintage to Advanced
+
+A notebook takes its processor's dies (soldered), its discrete graphics chip, memory chips for what is soldered, its screen, its case and the keyboard; what swaps goes in by the player. The new dies:
+
+- Vintage: I286 (processor), I8088 (processor), Ppc603 (processor).
+- Legacy: Banias (processor), Dothan (processor).
+- Transition: Bonnell (processor), Yonah (processor).
+- Standard: Airmont (processor), Bobcat (processor), Broadwell (processor), Skylake (processor).
+- Advanced: A76 (processor), Ice Lake (processor), Meteor Lake (processor), Oryon (processor), Panther Lake (processor), Q4 (processor), Q5 (processor), Tiger Lake (processor).
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Kompakt Portable | Vintage bench | 1 Vintage populated board, 1 Integra 8088 Processor Chip (class B), 1 Vintage memory chip, 1 tube screen, 2 pvc sheets and 1 Notebook Keyboard |
+| Tokiba T1100 | Vintage bench | 1 Vintage populated board, 1 Integra 8088 Processor Chip (class A), 1 Vintage memory chip, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| Kompakt LTE 286 | Vintage bench | 1 Vintage populated board, 1 Integra 286 Processor Chip (class A), 1 Vintage memory chip, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| PowerQ Book 100 | Vintage bench | 1 Vintage populated board, 1 Vintage M68K processor chip (class A), 1 Vintage memory chip, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| IMB ThinkPack 700C | Vintage bench | 1 Vintage populated board, 1 Vintage I486 processor chip (class A), 2 Vintage memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| PowerQ Book 5300 | Vintage bench | 1 Vintage populated board, 1 PowerQ 603 Processor Chip (class A), 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| Tokiba Libretta 70CT | Vintage bench | 1 Vintage populated board, 1 Vintage P5 processor chip (class B), 1 Vintage Rage graphics chip, 20 Vintage memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| Dwell Latitudo CPi | Vintage bench | 1 Vintage populated board, 1 Vintage P5 processor chip (class A), 1 Vintage Rage graphics chip, 4 Vintage memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| IMB ThinkPack 600E | Vintage bench | 1 Vintage populated board, 1 Vintage P6 processor chip (class B), 1 Vintage Rage graphics chip, 4 Vintage memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| Kompakt Armado M700 | Vintage bench | 1 Vintage populated board, 1 Vintage P6 processor chip (class A), 1 Vintage Rage graphics chip, 4 Vintage memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| qBook G3 | Legacy bench | 1 Legacy populated board, 1 Legacy G3 processor chip (class B), 1 Vintage Rage graphics chip, 4 Legacy memory chips, 1 lcd screen, 2 pvc sheets and 1 Notebook Keyboard |
+| PowerQ Book G3 Pismo | Legacy bench | 1 Legacy populated board, 1 Legacy G3 processor chip (class A), 1 Vintage Rage graphics chip, 4 Legacy memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Kompakt Evolo N600c | Legacy bench | 1 Legacy populated board, 1 Legacy P6 processor chip (class A), 1 Legacy R100 graphics chip, 1 Legacy memory chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Dwell Inspirion 8200 | Legacy bench | 1 Legacy populated board, 1 Legacy Netburst processor chip (class B), 1 Legacy Kelvin graphics chip, 2 Legacy memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Tokiba Satelight 2410 | Legacy bench | 1 Legacy populated board, 1 Legacy Netburst processor chip (class A), 1 Legacy Celsius graphics chip, 2 Legacy memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| IMB ThinkPack T40 | Legacy bench | 1 Legacy populated board, 1 Pentix M (Banias) Processor Chip (class B), 1 Legacy R100 graphics chip, 1 Legacy memory chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Dwell Latitudo D600 | Legacy bench | 1 Legacy populated board, 1 Pentix M (Banias) Processor Chip (class A), 1 Legacy R100 graphics chip, 1 Legacy memory chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Pakard Pavillon zt3000 | Legacy bench | 1 Legacy populated board, 1 Legacy K7 processor chip (class A), 1 Legacy R300 graphics chip, 4 Legacy memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| PowerQ Book G4 15 | Legacy bench | 1 Legacy populated board, 1 Legacy G4 processor chip (class A), 1 Legacy R300 graphics chip, 4 Legacy memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| qBook G4 | Legacy bench | 1 Legacy populated board, 1 Legacy G4 processor chip (class B), 1 Legacy R100 graphics chip, 1 Legacy memory chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| IMB ThinkPack T43 | Transition bench | 1 Transition populated board, 1 Pentix M (Dothan) Processor Chip (class A), 1 Legacy R300 graphics chip, 4 Transition memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Legendo ThinkPack T60 | Transition bench | 1 Transition populated board, 1 Centro Duo (Yonah) Processor Chip (class C), 1 Transition R500 graphics chip, 1 Transition memory chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Russet Book Pro 15 | Transition bench | 1 Transition populated board, 1 Centro Duo (Yonah) Processor Chip (class B), 1 Transition R500 graphics chip, 2 Transition memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book | Transition bench | 1 Transition populated board, 1 Centro Duo (Yonah) Processor Chip (class A), 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Pakard Pavillon dv9000 | Transition bench | 1 Transition populated board, 1 Transition K8 processor chip (class A), 1 Transition Curie graphics chip, 2 Transition memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| MF Eeh PC 701 | Transition bench | 1 Transition populated board, 1 Pentix M (Dothan) Processor Chip (class B), 2 Transition memory chips, 1 Transition controller chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| MF Eeh PC 901 | Transition bench | 1 Transition populated board, 1 Atomo (Bonnell) Processor Chip (class A), 6 Transition memory chips, 1 Transition controller chip, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Russet Air | Transition bench | 1 Transition populated board, 1 Transition Centro processor chip (class E), 16 Transition memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell Latitudo E6400 | Transition bench | 1 Transition populated board, 1 Transition Centro processor chip (class B), 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Pakard EliteTome 2530p | Transition bench | 1 Transition populated board, 1 Transition Centro processor chip (class D), 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Tokiba Satelight A300 | Transition bench | 1 Transition populated board, 1 Transition Centro processor chip (class C), 1 Transition Terascale graphics chip, 2 Transition memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Alienwarp m17x | Transition bench | 1 Transition populated board, 1 Transition Centro processor chip (class A), 1 Transition Tesla graphics chip, 8 Transition memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Air 13 | Standard bench | 1 Standard populated board, 1 Standard Sandy Bridge processor chip (class B), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Zenbuk UX31 | Standard bench | 1 Standard populated board, 1 Standard Sandy Bridge processor chip (class A), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Pakard Pavillon dm1 | Standard bench | 1 Standard populated board, 1 Velocion Bobcat Processor Chip (class A), 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| MF Eeh PC 1015PX | Standard bench | 1 Standard populated board, 1 Atomo (Bonnell) Processor Chip (class A), 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Russet Book Pro Retina 15 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class A), 1 Standard Kepler graphics chip, 33 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Legendo Yogi 13 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class E), 8 Standard memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Legendo ThinkPack X1 Carbon | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class C), 8 Standard memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class B), 9 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro 3 | Standard bench | 1 Standard populated board, 1 Standard Haswell processor chip (class B), 8 Standard memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Alienwarp 17 | Standard bench | 1 Standard populated board, 1 Standard Haswell processor chip (class A), 1 Standard Maxwell graphics chip, 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell XPZ 13 | Standard bench | 1 Standard populated board, 1 Broadwell Processor Chip (class A), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book 12 | Standard bench | 1 Standard populated board, 1 Broadwell Processor Chip (class B), 16 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Book | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class D), 1 Standard Maxwell graphics chip, 17 Standard memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze 3 | Standard bench | 1 Standard populated board, 1 Atomo (Airmont) Processor Chip (class A), 5 Standard memory chips, 1 Standard controller chip, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Pakard Spectro 13 | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class C), 16 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book Pro 15 2016 | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class B), 1 Standard Gcn graphics chip, 36 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Realm G752 | Standard bench | 1 Standard populated board, 1 Skylake Processor Chip (class A), 1 Standard Pascal graphics chip, 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Tokiba Portage Z930 | Standard bench | 1 Standard populated board, 1 Standard Ivy Bridge processor chip (class D), 8 Standard memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Tokiba Portage X30 | Advanced bench | 1 Advanced populated board, 1 Skylake Processor Chip (class A), 8 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro X | Advanced bench | 1 Advanced populated board, 1 Snapdrake SQ (A76) Processor Chip (class A), 4 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Laptop 3 | Advanced bench | 1 Advanced populated board, 1 Ice Lake Processor Chip (class A), 8 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Air Q1 | Advanced bench | 1 Advanced populated board, 1 Advanced Q1 processor chip (class B), 5 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell XPZ 13 9310 | Advanced bench | 1 Advanced populated board, 1 Tiger Lake Processor Chip (class B), 8 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Formwork Notebook 13 | Advanced bench | 1 Advanced populated board, 1 Tiger Lake Processor Chip (class C), 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro 8 | Advanced bench | 1 Advanced populated board, 1 Tiger Lake Processor Chip (class A), 4 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book Pro 14 | Advanced bench | 1 Advanced populated board, 1 Advanced Q1 processor chip (class A), 10 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Legio 7 | Advanced bench | 1 Advanced populated board, 1 Advanced Way 3 processor chip (class A), 1 Advanced Ampere graphics chip, 4 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Alienwarp m18 | Advanced bench | 1 Advanced populated board, 1 Advanced Raptor Lake processor chip (class A), 1 Advanced Ada graphics chip, 4 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book Pro 16 | Advanced bench | 1 Advanced populated board, 2 Advanced Q3 processor chips (class A), 20 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Formwork Notebook 16 | Advanced bench | 1 Advanced populated board, 1 Advanced Way 4 processor chip (class A), 1 Advanced Rdna 3 graphics chip, 2 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Zenbuk 14 OLED | Advanced bench | 1 Advanced populated board, 1 Meteor Lake Processor Chip (class B), 8 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Pakard Spectro x360 14 | Advanced bench | 1 Advanced populated board, 1 Meteor Lake Processor Chip (class A), 8 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro 11 | Advanced bench | 1 Advanced populated board, 2 Snapdrake Oryon Processor Chips (class B), 8 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Laptop 7 | Advanced bench | 1 Advanced populated board, 2 Snapdrake Oryon Processor Chips (class A), 8 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell XPZ 13 ARM | Advanced bench | 1 Advanced populated board, 1 Snapdrake Oryon Processor Chip (class C), 8 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Zenbuk S 16 | Advanced bench | 1 Advanced populated board, 1 Advanced Way 5 processor chip (class D), 16 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Pakard OmniTome Ultra 14 | Advanced bench | 1 Advanced populated board, 1 Advanced Way 5 processor chip (class C), 16 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| Legendo ThinkPack X1 Carbon Aura | Advanced bench | 1 Advanced populated board, 1 Advanced Arrow Lake processor chip (class B), 16 Advanced memory chips, 1 lcd screen, 2 polycarbonate sheets and 1 Notebook Keyboard |
+| Russet Air 13 Q4 | Advanced bench | 1 Advanced populated board, 1 Quince Q4 Processor Chip (class A), 10 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Realm Flow Z13 | Advanced bench | 1 Advanced populated board, 2 Advanced Way 5 processor chips (class A), 16 Advanced memory chips, 1 lcd screen, 1 indium tin oxide foil, 2 aluminium plates and 1 Notebook Keyboard |
+| MF Realm Strix Scar 18 | Advanced bench | 1 Advanced populated board, 1 Advanced Arrow Lake processor chip (class A), 1 Advanced Blackwell graphics chip, 6 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Formwork Notebook 13 AI | Advanced bench | 1 Advanced populated board, 1 Advanced Way 5 processor chip (class B), 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book Pro 14 Q5 | Advanced bench | 1 Advanced populated board, 1 Quince Q5 Processor Chip (class B), 10 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Russet Book Pro 16 Q5 Max | Advanced bench | 1 Advanced populated board, 1 Quince Q5 Processor Chip (class A), 20 Advanced memory chips, 1 Advanced controller chip, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+| Dwell XPZ 14 | Advanced bench | 1 Advanced populated board, 1 Panther Lake Processor Chip (class A), 16 Advanced memory chips, 1 lcd screen, 2 aluminium plates and 1 Notebook Keyboard |
+
+### The SO-DIMMs, the notebook keyboard, the batteries, the chargers and the docks
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Notebook Keyboard | Vintage bench | 2 polycarbonate sheets, 2 copper foils and 1 Vintage etched board |
+| EDO SO-DIMM 16 MB | Vintage bench | 4 Vintage memory chips (class F), 1 Vintage etched board, 1 solder wire, 1 copper foil and 1 tin nugget |
+| SDRAM SO-DIMM 32 MB | Vintage bench | 4 Vintage memory chips (class E), 1 Vintage etched board, 1 solder wire, 2 copper foils and 1 tin nugget |
+| SDRAM SO-DIMM 64 MB | Vintage bench | 6 Vintage memory chips (class D), 1 Vintage etched board, 1 solder wire, 2 copper foils and 1 tin nugget |
+| SDRAM SO-DIMM 128 MB | Legacy bench | 4 Legacy memory chips (class F), 1 Legacy etched board, 1 solder wire, 2 copper foils and 1 gold nugget |
+| SDRAM SO-DIMM 256 MB | Legacy bench | 6 Legacy memory chips (class E), 1 Legacy etched board, 1 solder wire, 2 copper foils and 1 gold nugget |
+| DDR SO-DIMM 256 MB | Legacy bench | 10 Legacy memory chips (class D), 1 Legacy etched board, 1 solder wire, 2 copper foils and 1 gold nugget |
+| DDR SO-DIMM 512 MB | Legacy bench | 12 Legacy memory chips (class C), 1 Legacy etched board, 1 solder wire, 2 copper foils and 1 gold nugget |
+| DDR2 SO-DIMM 512 MB | Transition bench | 4 Transition memory chips (class F), 1 Transition etched board, 1 lead free solder wire, 2 copper foils and 1 gold nugget |
+| DDR2 SO-DIMM 1 GB | Transition bench | 6 Transition memory chips (class E), 1 Transition etched board, 1 lead free solder wire, 2 copper foils and 1 gold nugget |
+| DDR2 SO-DIMM 2 GB | Transition bench | 8 Transition memory chips (class D), 1 Transition etched board, 1 lead free solder wire, 2 copper foils and 1 gold nugget |
+| DDR3 SO-DIMM 2 GB | Transition bench | 4 Transition memory chips (class E), 1 Transition etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR3 SO-DIMM 4 GB | Standard bench | 4 Standard memory chips (class F), 1 Standard etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR3L SO-DIMM 8 GB | Standard bench | 4 Standard memory chips (class E), 1 Standard etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR4 SO-DIMM 8 GB | Standard bench | 4 Standard memory chips (class D), 1 Standard etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR4 SO-DIMM 16 GB | Advanced bench | 4 Advanced memory chips (class F), 1 Advanced etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR5 SO-DIMM 16 GB | Advanced bench | 10 Advanced memory chips (class E), 1 Advanced etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR5 SO-DIMM 32 GB | Advanced bench | 12 Advanced memory chips (class D), 1 Advanced etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| DDR5 SO-DIMM 48 GB | Advanced bench | 16 Advanced memory chips (class C), 1 Advanced etched board, 1 lead free solder wire, 3 copper foils and 1 gold nugget |
+| Vintage Notebook Battery | Vintage bench | 4 lithium ion cells, 1 nickel foil, 1 pvc sheet and 1 Vintage etched board |
+| Legacy Notebook Battery | Legacy bench | 6 lithium ion cells, 1 nickel foil, 1 pvc sheet and 1 Legacy controller chip |
+| Transition Notebook Battery | Transition bench | 6 lithium ion cells, 1 nickel foil, 1 polycarbonate sheet and 1 Transition controller chip |
+| Standard Notebook Battery | Standard bench | 3 lithium ion cells, 1 aluminium foil, 1 polycarbonate sheet and 1 Standard controller chip |
+| Advanced Notebook Battery | Advanced bench | 4 lithium ion cells, 1 aluminium foil, 1 polycarbonate sheet and 1 Advanced controller chip |
+| Vintage Notebook Charger (45 W) | Vintage bench | 1 transformer, 2 copper wires, 1 pvc sheet and 1 Vintage etched board |
+| Legacy Notebook Charger (72 W) | Legacy bench | 1 transformer, 1 copper coil, 1 Legacy controller chip, 1 pvc sheet and 2 copper wires |
+| Transition Notebook Charger (90 W) | Transition bench | 1 transformer, 1 copper coil, 1 Transition controller chip, 1 polycarbonate sheet and 2 copper wires |
+| Notebook Charger (65 W) | Standard bench | 1 ferrite, 1 copper coil, 1 Standard controller chip, 1 polycarbonate sheet and 2 copper wires |
+| Advanced Notebook Charger (100 W) | Advanced bench | 1 ferrite, 1 copper coil, 2 Advanced controller chips, 1 polycarbonate sheet and 2 copper wires |
+| Expansion Base | Vintage bench | 3 steel plates, 2 pvc sheets, 1 Vintage etched board, 4 copper wires and 1 peripheral port |
+| Port Replicator | Legacy bench | 2 pvc sheets, 1 Legacy etched board, 4 copper wires and 2 peripheral ports |
+| USB Dock | Standard bench | 2 polycarbonate sheets, 1 Standard etched board, 1 Standard controller chip, 2 copper wires and 1 peripheral port |
+| USB-C Dock | Advanced bench | 2 aluminium plates, 1 Advanced etched board, 2 Advanced controller chips, 2 copper wires and 1 steel rod |
+
+### The Exa's base
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| 2 Crushed Ilmenite | Crusher | 1 Ilmenite Ore |
+| 2 Crushed Ilmenite | Crusher | 1 Raw Ilmenite |
+| 2 Crushed Magnesium | Crusher | 1 Magnesium Ore |
+| 2 Crushed Magnesium | Crusher | 1 Raw Magnesium |
+| Magnesium Ingot | Induction Furnace | 1 Crushed Magnesium |
+| 1,000 mB of Titanium Tetrachloride (liquid) and 500 mB of ferric chloride | Chemical Reactor | 2 Crushed Ilmenite, 1 coke lump and 2,000 mB of chlorine |
+| Titanium Sponge | Chemical Reactor | 1,000 mB of Titanium Tetrachloride (liquid), 2 Magnesium Ingots and 100 mB of argon |
+| Titanium Ingot | Induction Furnace | 1 Titanium Sponge |
+| Titanium Plate | Rolling Mill | 1 Titanium Ingot |
+| Titanium Sheet | Rolling Mill | 1 Titanium Plate |
+| Titanium Rod | Wire Drawer | 1 Titanium Ingot |
+| 1 mB of Helium (gas) | Air Separation Unit | nothing |
+| Exposed Wafer Controller (Exa) | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Exa Controller |
+| Etched Wafer Controller (Exa) | Plasma Etcher | 1 Exposed Wafer Controller (Exa), 800 mB of chlorine and 80 mB of argon |
+| Doped Wafer Controller (Exa) | Ion Implanter | 1 phosphorus dust and 1 Etched Wafer Controller (Exa) |
+| Finished Wafer Controller (Exa) | Deposition Chamber | 4 cobalt nuggets, 1 Doped Wafer Controller (Exa) and 4 ruthenium nuggets |
+| 8 Exa Controller Chips | Packaging Line | 1 Finished Wafer Controller (Exa), 8 lead free solder nuggets and 2 epoxy resin plates |
+| Exposed Wafer Memory (Exa) | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Exa Memory |
+| Etched Wafer Memory (Exa) | Plasma Etcher | 1 Exposed Wafer Memory (Exa), 800 mB of chlorine and 80 mB of argon |
+| Doped Wafer Memory (Exa) | Ion Implanter | 1 phosphorus dust and 1 Etched Wafer Memory (Exa) |
+| Finished Wafer Memory (Exa) | Deposition Chamber | 4 cobalt nuggets, 1 Doped Wafer Memory (Exa) and 4 ruthenium nuggets |
+| 8 Exa Memory Chips | Packaging Line | 1 Finished Wafer Memory (Exa), 8 lead free solder nuggets and 2 epoxy resin plates |
+| Exposed Wafer Hashing (Exa) | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Exa Hashing |
+| Etched Wafer Hashing (Exa) | Plasma Etcher | 1 Exposed Wafer Hashing (Exa), 800 mB of chlorine and 80 mB of argon |
+| Doped Wafer Hashing (Exa) | Ion Implanter | 1 phosphorus dust and 1 Etched Wafer Hashing (Exa) |
+| Finished Wafer Hashing (Exa) | Deposition Chamber | 4 cobalt nuggets, 1 Doped Wafer Hashing (Exa) and 4 ruthenium nuggets |
+| 4 Exa Hashing Chips | Packaging Line | 1 Finished Wafer Hashing (Exa), 4 lead free solder nuggets and 1 epoxy resin plate |
+| Exa Etched Board | Board Etcher | 4 fr4 laminates and 250 mB of ferric chloride, on its Phototool: Exa |
+| Exa Populated Board | Exa bench | 1 Exa Etched Board, 1 Exa Controller Chip, 1 oscillator, 4 ceramic capacitors, 4 tantalum capacitors and 4 inductors |
+| Exa Fan Frame | Injection Moulder | 3 polycarbonate sheets, on its Mould: Exa Fan Frame |
+| Exa Case Fan | Exa bench | 1 electric motor, 1 Exa Fan Frame and 1 led |
+| HBM4 Stack | Hybrid Bonder | 12 Exa Memory Chips, 1 Exa Controller Chip and 2 copper foils |
+| 16 Silica Capillaries | Fibre Draw Tower | 4 glass |
+| Hollow-Core Preform | Fibre Draw Tower | 16 Silica Capillaries and 2 glass |
+| 32 Hollow-Core Fibre | Fibre Draw Tower | 1 Hollow-Core Preform, 1 epoxy resin plate and 100 mB of Helium (gas) |
+| 1,000 mB of Immersion Oil (single-phase) | Chemical Reactor | 1,000 mB of acetylene and 2,000 mB of hydrogen |
+| 1,000 mB of Two-Phase Immersion Fluid | Chemical Reactor | 2,000 mB of hydrofluoric acid and 500 mB of methanol |
+| Immersion Heat Exchanger | Exa bench | 6 copper pipes, 4 aluminium sheets, 2 stainless steel plates and 1 electric motor |
+| Exa Electronics Workbench | Advanced bench | 1 Advanced electronics workbench, 4 Titanium Plates, 1 Exa Etched Board, 1 Exa Controller Chip, 8 leds, 1 self lit panel and 2 glass lenses |
+| Exa Placement Head | Exa bench | 1 machine casing, 2 electric motors, 1 Advanced etched board and 1 Advanced controller chip |
+| Exa Reflow Oven | Exa bench | 1 machine casing, 4 copper wires, 1 electric motor, 1 Advanced etched board and 1 Titanium Plate |
+| Robot Cell | Exa bench | 1 machine casing, 3 electric motors, 2 steel rods, 1 Advanced controller chip and 1 glass lens |
+| Exa Electronics Assembly Line | Crafting Table | `machine terminal / Exa Reflow Oven` |
+| High-NA Optics | Crafting Table | `molybdenum plate, silicon wafer, molybdenum plate / ruthenium nugget, clean room casing, ruthenium nugget / molybdenum plate, silicon wafer, molybdenum plate` |
+| Exa Lithography Station | Crafting Table | `machine terminal / High-NA Optics` |
+| Bond Head | Advanced bench | 1 clean room casing, 2 electric motors, 2 glass lenses, 2 polished granites and 1 Advanced etched board |
+| Plasma Chamber | Crafting Table | `glass, copper coil, glass / ., vacuum casing, . / ., transformer, .` |
+| Anneal Oven | Crafting Table | `copper wire, glass, copper wire / copper wire, refractory casing, copper wire` |
+| Hybrid Bonder | Crafting Table | `machine terminal / Bond Head` |
+| Draw Furnace | Crafting Table | `copper coil, coke lump, copper coil / copper coil, refractory casing, copper coil` |
+| Coater | Crafting Table | `led, glass, led / ., machine casing, .` |
+| Capstan | Crafting Table | `steel plate, electric motor, steel plate / ., machine casing, .` |
+| Take-Up Winder | Crafting Table | `steel rod, electric motor, steel rod / ., machine casing, . / steel rod, ., steel rod` |
+| Diameter Gauge | Advanced bench | 1 machine casing, 2 glass lenses, 1 Advanced etched board, 1 Advanced controller chip and 1 led |
+| Fibre Draw Tower | Crafting Table | `machine terminal / Draw Furnace` |
+
+### The Exa's hardware
+
+The new dies:
+
+- Exa: Born (graphics), Cedar Forest (processor), Coral Rapids (processor), Darkmont (processor), Diamond Rapids (processor), Dirac (graphics), Feynman (graphics), Hammer Lake (processor), Juniper Lake (processor), Larch Lake (processor), Noether (graphics), Nova Lake (processor), Opal Rapids (processor), Planck (graphics), Razor Lake (processor), Rdna 10 (graphics), Rdna 5 (graphics), Rdna 6 (graphics), Rdna 7 (graphics), Rdna 8 (graphics), Rdna 9 (graphics), Rubin (graphics), Ruby Rapids (processor), Spruce Lake (processor), Topaz Rapids (processor), Way 10 (processor), Way 11 (processor), Way 6 (processor), Way 7 (processor), Way 8 (processor), Way 9 (processor).
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Body: AM6 | Injection Moulder | 2 polycarbonate sheets, on its Mould: AM6 |
+| AM6 | Exa bench | 1 Body: AM6, 11 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: AM7 | Injection Moulder | 2 polycarbonate sheets, on its Mould: AM7 |
+| AM7 | Exa bench | 1 Body: AM7, 12 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: AM8 | Injection Moulder | 3 polycarbonate sheets, on its Mould: AM8 |
+| AM8 | Exa bench | 1 Body: AM8, 14 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 10200 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 10200 |
+| LGA 10200 | Exa bench | 1 Body: LGA 10200, 51 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: LGA 10500 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 10500 |
+| LGA 10500 | Exa bench | 1 Body: LGA 10500, 53 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: LGA 11000 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 11000 |
+| LGA 11000 | Exa bench | 1 Body: LGA 11000, 55 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: LGA 1954 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 1954 |
+| LGA 1954 | Exa bench | 1 Body: LGA 1954, 10 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 2178 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 2178 |
+| LGA 2178 | Exa bench | 1 Body: LGA 2178, 11 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 2400 | Injection Moulder | 2 polycarbonate sheets, on its Mould: LGA 2400 |
+| LGA 2400 | Exa bench | 1 Body: LGA 2400, 12 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 2650 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 2650 |
+| LGA 2650 | Exa bench | 1 Body: LGA 2650, 14 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 2900 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 2900 |
+| LGA 2900 | Exa bench | 1 Body: LGA 2900, 15 copper foils, 1 gold nugget, 1 steel plate and 1 steel rod |
+| Body: LGA 7529 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 7529 |
+| LGA 7529 | Exa bench | 1 Body: LGA 7529, 38 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: LGA 9324 | Injection Moulder | 3 polycarbonate sheets, on its Mould: LGA 9324 |
+| LGA 9324 | Exa bench | 1 Body: LGA 9324, 47 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: SP7 | Injection Moulder | 3 polycarbonate sheets, on its Mould: SP7 |
+| SP7 | Exa bench | 1 Body: SP7, 38 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: SP8 | Injection Moulder | 3 polycarbonate sheets, on its Mould: SP8 |
+| SP8 | Exa bench | 1 Body: SP8, 45 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: SP9 | Injection Moulder | 3 polycarbonate sheets, on its Mould: SP9 |
+| SP9 | Exa bench | 1 Body: SP9, 53 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: sTR6 | Injection Moulder | 3 polycarbonate sheets, on its Mould: sTR6 |
+| sTR6 | Exa bench | 1 Body: sTR6, 27 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| Body: sTR7 | Injection Moulder | 3 polycarbonate sheets, on its Mould: sTR7 |
+| sTR7 | Exa bench | 1 Body: sTR7, 30 copper foils, 1 gold nugget, 2 steel plates and 1 steel rod |
+| 4 Body: DDR6 DIMM Slots | Injection Moulder | 1 polycarbonate sheet, on its Mould: DDR6 DIMM Slot |
+| 4 DDR6 DIMM Slots | Exa bench | 4 Body: DDR6 DIMM Slots, 2 copper foils and 1 gold nugget |
+| 4 Body: CAMM2 Connectors | Injection Moulder | 1 polycarbonate sheet, on its Mould: CAMM2 Connector |
+| 4 CAMM2 Connectors | Exa bench | 4 Body: CAMM2 Connectors, 4 copper foils, 1 gold nugget and 1 steel rod |
+| Integra Centro Ultra c5 4650K | Hybrid Bonder | 1 Nova Lake Processor Chip (class D), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c7 4870K | Hybrid Bonder | 2 Nova Lake Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c9 4990KX bLLC | Hybrid Bonder | 3 Nova Lake Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c9 4970K | Hybrid Bonder | 4 Nova Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c7 5870K | Hybrid Bonder | 1 Razor Lake Processor Chip (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c9 5990KX bLLC | Hybrid Bonder | 2 Razor Lake Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c9 5970K | Hybrid Bonder | 3 Razor Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 1954 |
+| Integra Centro Ultra c7 6870K | Hybrid Bonder | 2 Hammer Lake Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2178 |
+| Integra Centro Ultra c9 6970K | Hybrid Bonder | 3 Hammer Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2178 |
+| Integra Centro Ultra c5 7650K | Hybrid Bonder | 1 Juniper Lake Processor Chip (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2400 |
+| Integra Centro Ultra c9 7970K | Hybrid Bonder | 2 Juniper Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2400 |
+| Integra Centro Ultra c5 8650K | Hybrid Bonder | 1 Spruce Lake Processor Chip (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2650 |
+| Integra Centro Ultra c9 8970K | Hybrid Bonder | 2 Spruce Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2650 |
+| Integra Centro Ultra c9 9970K | Hybrid Bonder | 3 Larch Lake Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 2900 |
+| Velocion Awayken 5 10600X | Hybrid Bonder | 1 Way 6 Processor Chip (class E), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket am5 |
+| Velocion Awayken 7 10800X3D | Hybrid Bonder | 2 Way 6 Processor Chips (class D), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket am5 |
+| Velocion Awayken 9 10900X | Hybrid Bonder | 3 Way 6 Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket am5 |
+| Velocion Awayken 9 10950X | Hybrid Bonder | 4 Way 6 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket am5 |
+| Velocion Awayken 9 10990X3D | Hybrid Bonder | 5 Way 6 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket am5 |
+| Velocion Awayken 7 11700X | Hybrid Bonder | 1 Way 7 Processor Chip (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM6 |
+| Velocion Awayken 9 11900X | Hybrid Bonder | 2 Way 7 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM6 |
+| Velocion Awayken 9 11990X3D | Hybrid Bonder | 3 Way 7 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM6 |
+| Velocion Awayken 7 12700X | Hybrid Bonder | 1 Way 8 Processor Chip (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM6 |
+| Velocion Awayken 9 12990X3D | Hybrid Bonder | 3 Way 8 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM6 |
+| Velocion Awayken 7 13700X | Hybrid Bonder | 2 Way 9 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM7 |
+| Velocion Awayken 9 13990X | Hybrid Bonder | 3 Way 9 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM7 |
+| Velocion Awayken 9 14990X | Hybrid Bonder | 4 Way 10 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM7 |
+| Velocion Awayken 9 15990X | Hybrid Bonder | 4 Way 11 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 AM8 |
+| Velocion Threadkiller 10970X | Hybrid Bonder | 3 Way 6 Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket str5 |
+| Velocion Threadkiller 10990X | Hybrid Bonder | 6 Way 6 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket str5 |
+| Velocion Threadkiller 10995WX | Hybrid Bonder | 9 Way 6 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 socket str5 |
+| Velocion Threadkiller 11990X | Hybrid Bonder | 8 Way 7 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 sTR6 |
+| Velocion Threadkiller 11995WX | Hybrid Bonder | 12 Way 7 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 sTR6 |
+| Velocion Threadkiller 12995WX | Hybrid Bonder | 16 Way 8 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 sTR6 |
+| Velocion Threadkiller 13995WX | Hybrid Bonder | 20 Way 9 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 sTR7 |
+| Integra Servo Bronzo 7032F | Hybrid Bonder | 2 Diamond Rapids Processor Chips (class F), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Plata 7064 | Hybrid Bonder | 4 Diamond Rapids Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo w9 5990X (Diamond Rapids-WS) | Hybrid Bonder | 6 Diamond Rapids Processor Chips (class E), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo w9 5995X (Diamond Rapids-WS) | Hybrid Bonder | 8 Diamond Rapids Processor Chips (class D), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Oro 7128 | Hybrid Bonder | 9 Diamond Rapids Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Platina 7192 | Hybrid Bonder | 12 Diamond Rapids Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Platina 7256 | Hybrid Bonder | 16 Diamond Rapids Processor Chips, 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Oro 8128 | Hybrid Bonder | 8 Coral Rapids Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo w9 6995X (Coral Rapids-WS) | Hybrid Bonder | 10 Coral Rapids Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo Platina 8320 | Hybrid Bonder | 20 Coral Rapids Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 9324 |
+| Integra Servo w9 8995X (Topaz Rapids-WS) | Hybrid Bonder | 16 Topaz Rapids Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 10500 |
+| Integra Servo Plata 6+ 144E | Hybrid Bonder | 9 Darkmont Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 7529 |
+| Integra Servo Plata 6+ 288E | Hybrid Bonder | 18 Darkmont Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 7529 |
+| Velocion Epic 9176F | Hybrid Bonder | 1 Way 6 Processor Chip (class F), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9476F | Hybrid Bonder | 3 Way 6 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9876X | Hybrid Bonder | 6 Way 6 Processor Chips (class E), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9656 | Hybrid Bonder | 7 Way 6 Processor Chips (class D), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9756 | Hybrid Bonder | 8 Way 6 Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9846 | Hybrid Bonder | 11 Way 6 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9996 | Hybrid Bonder | 16 Way 6 Processor Chips, 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9737F | Hybrid Bonder | 4 Way 7 Processor Chips (class C), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9957 | Hybrid Bonder | 12 Way 7 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9997 | Hybrid Bonder | 24 Way 7 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP7 |
+| Velocion Epic 9958 | Hybrid Bonder | 16 Way 8 Processor Chips (class B), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP8 |
+| Velocion Epic 9998 | Hybrid Bonder | 32 Way 8 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP8 |
+| Integra Servo Platina 9400 | Hybrid Bonder | 25 Ruby Rapids Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 10200 |
+| Integra Servo Platina 9576E | Hybrid Bonder | 36 Cedar Forest Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 10200 |
+| Velocion Epic 9999 | Hybrid Bonder | 40 Way 9 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP8 |
+| Velocion Epic 10996 | Hybrid Bonder | 48 Way 10 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP9 |
+| Integra Servo Platina 11640 | Hybrid Bonder | 40 Opal Rapids Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 LGA 11000 |
+| Velocion Epic 11996 | Hybrid Bonder | 56 Way 11 Processor Chips (class A), 1 Exa Controller Chip, 1 Titanium Plate, 1 nickel foil, 1 gold nugget and 1 SP9 |
+| Envya Vertex RTX 6060 | Exa bench | 1 Rubin Graphics Chip (class D), 2 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 6070 | Exa bench | 2 Rubin Graphics Chips (class C), 3 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 6080 | Exa bench | 3 Rubin Graphics Chips (class B), 3 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 6090 | Exa bench | 4 Rubin Graphics Chips (class A), 4 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 7060 | Exa bench | 1 Feynman Graphics Chip (class C), 2 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 7070 | Exa bench | 2 Feynman Graphics Chips (class B), 3 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 7090 | Exa bench | 3 Feynman Graphics Chips (class A), 6 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 8070 | Exa bench | 1 Dirac Graphics Chip (class B), 4 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 8090 | Exa bench | 2 Dirac Graphics Chips (class A), 8 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 9090 | Exa bench | 1 Noether Graphics Chip (class A), 12 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 10090 | Exa bench | 1 Planck Graphics Chip (class A), 12 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Envya Vertex RTX 11090 | Exa bench | 1 Born Graphics Chip (class A), 16 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 10600 XT | Exa bench | 1 Rdna 5 Graphics Chip (class C), 2 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 10700 XT | Exa bench | 2 Rdna 5 Graphics Chips (class B), 3 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 10900 XT | Exa bench | 3 Rdna 5 Graphics Chips (class A), 5 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 11700 XT | Exa bench | 1 Rdna 6 Graphics Chip (class B), 3 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 11900 XT | Exa bench | 2 Rdna 6 Graphics Chips (class A), 6 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 12900 XT | Exa bench | 1 Rdna 7 Graphics Chip (class A), 8 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 13900 XT | Exa bench | 1 Rdna 8 Graphics Chip (class A), 12 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 14900 XT | Exa bench | 1 Rdna 9 Graphics Chip (class A), 12 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| Velocion Radiance RX 15900 XT | Exa bench | 1 Rdna 10 Graphics Chip (class A), 16 Exa Memory Chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 aluminium plate, 1 Exa Case Fan and 1 gold nugget |
+| PIM Stack | Hybrid Bonder | 4 Exa Memory Chips (class A), 1 Exa Hashing Chip and 1 copper foil |
+| Stratix Layer DDR5-49152 | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Etched Board, 1 lead free solder wire, 6 copper foils and 1 gold nugget |
+| Stratix Layer DDR5-98304 | Exa bench | 12 Exa Memory Chips (class B), 1 Exa Etched Board, 1 lead free solder wire, 6 copper foils and 1 gold nugget |
+| Stratix Layer DDR5-262144 RDIMM | Exa bench | 8 Exa Memory Chips (class B), 1 Exa Etched Board, 1 lead free solder wire, 6 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR5-MR12800 MRDIMM | Exa bench | 8 Exa Memory Chips (class C), 1 Exa Etched Board, 1 lead free solder wire, 6 copper foils, 1 gold nugget and 2 Exa Controller Chips |
+| Stratix Layer DDR5-524288 RDIMM | Exa bench | 12 Exa Memory Chips (class C), 1 Exa Etched Board, 1 lead free solder wire, 6 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-65536 | Exa bench | 8 Exa Memory Chips (class D), 1 Exa Etched Board, 1 lead free solder wire, 4 copper foils and 1 gold nugget |
+| Stratix Layer DDR6-131072 | Exa bench | 12 Exa Memory Chips (class A), 1 Exa Etched Board, 1 lead free solder wire, 4 copper foils and 1 gold nugget |
+| Stratix Layer DDR6-262144 RDIMM | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-524288 RDIMM | Exa bench | 12 Exa Memory Chips (class B), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-1048576 RDIMM | Exa bench | 16 Exa Memory Chips (class C), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-2097152 RDIMM | Exa bench | 20 Exa Memory Chips (class D), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-PIM 131072 | Exa bench | 4 PIM Stacks (class A), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer DDR6-PIM 524288 | Exa bench | 6 PIM Stacks (class B), 1 Exa Etched Board, 1 lead free solder wire, 2 copper foils, 1 gold nugget and 1 Exa Controller Chip |
+| Stratix Layer CXL DDR5-262144 (E3.S) | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Etched Board, 2 Exa Controller Chips, 1 aluminium plate and 1 gold nugget |
+| Stratix Layer CXL DDR6-1048576 (E3.S) | Exa bench | 8 Exa Memory Chips (class B), 1 Exa Etched Board, 2 Exa Controller Chips, 1 aluminium plate and 1 gold nugget |
+| Vaultis Keep HDD 36T | Exa bench | 5 platters, 5 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class A), 1 aluminium plate and 1 storage sata |
+| Vaultis Keep HDD 44T | Exa bench | 6 platters, 6 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class B), 1 aluminium plate and 1 storage sata |
+| Vaultis Keep HDD 60T | Exa bench | 7 platters, 7 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class C), 1 aluminium plate and 1 storage sata |
+| Vaultis Keep HDD 100T | Exa bench | 8 platters, 8 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class D), 1 aluminium plate and 1 storage sata |
+| Vaultis Keep HDD 192T | Exa bench | 9 platters, 9 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class E), 1 aluminium plate and 1 storage sata |
+| Vaultis Keep HDD 320T | Exa bench | 10 platters, 10 magnetic heads, 1 electric motor, 1 Exa Controller Chip (class F), 1 aluminium plate and 1 storage sata |
+| Vaultis Swift SSD 16T | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Controller Chip, 1 Exa Etched Board, 1 aluminium plate and 1 storage sata |
+| Vaultis Bolt NVMe 16T | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Controller Chip (class A), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 64T | Exa bench | 9 Exa Memory Chips (class A), 1 Exa Controller Chip, 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 256T | Exa bench | 10 Exa Memory Chips (class B), 1 Exa Controller Chip (class A), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 512T | Exa bench | 11 Exa Memory Chips (class B), 1 Exa Controller Chip (class B), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 1P | Exa bench | 12 Exa Memory Chips (class B), 1 Exa Controller Chip (class C), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 2P | Exa bench | 13 Exa Memory Chips (class B), 1 Exa Controller Chip, 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 4P | Exa bench | 14 Exa Memory Chips (class C), 1 Exa Controller Chip (class A), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe 8P | Exa bench | 15 Exa Memory Chips (class C), 1 Exa Controller Chip (class B), 1 Exa Etched Board and 1 gold nugget |
+| Vaultis Bolt NVMe CS 16T | Exa bench | 8 Exa Memory Chips (class A), 1 Exa Controller Chip, 1 Exa Etched Board, 1 gold nugget and 1 Exa Hashing Chip |
+| Vaultis Bolt NVMe CS 64T | Exa bench | 9 Exa Memory Chips (class B), 1 Exa Controller Chip, 1 Exa Etched Board, 1 gold nugget and 1 Exa Hashing Chip |
+| Vaultis Bolt NVMe CS 256T | Exa bench | 10 Exa Memory Chips (class C), 1 Exa Controller Chip, 1 Exa Etched Board, 1 gold nugget and 1 Exa Hashing Chip |
+| MF PowerTitan 1600T | Exa bench | 2 transformers, 2 inductors, 4 tantalum capacitors, 1 Exa Controller Chip (class A), 4 copper wires, 1 aluminium plate, 2 steel plates, 1 Exa Case Fan and 1 power atx24 |
+| MF PowerTitan 2200T | Exa bench | 3 transformers, 2 inductors, 4 tantalum capacitors, 1 Exa Controller Chip (class B), 4 copper wires, 1 aluminium plate, 2 steel plates, 1 Exa Case Fan and 1 power atx24 |
+| MF ServerPSU 5500T (Redundant) | Exa bench | 6 transformers, 2 inductors, 4 tantalum capacitors, 1 Exa Controller Chip (class C), 4 copper wires, 1 aluminium plate, 2 steel plates, 1 Exa Case Fan and 1 power atx24 |
+| MF ServerPSU 12000T (Redundant) | Exa bench | 12 transformers, 2 inductors, 4 tantalum capacitors, 1 Exa Controller Chip (class D), 4 copper wires, 1 aluminium plate, 2 steel plates, 1 Exa Case Fan and 1 power atx24 |
+| MF ServerPSU 33000T (Redundant) | Exa bench | 33 transformers, 2 inductors, 4 tantalum capacitors, 1 Exa Controller Chip (class E), 4 copper wires, 1 aluminium plate, 2 steel plates, 1 Exa Case Fan and 1 power atx24 |
+| MF ATX Exa Motherboard (LGA 1954) | Exa bench | 1 Exa Populated Board, 1 LGA 1954, 4 memory slot ddr5s, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (AM5) | Exa bench | 1 Exa Populated Board, 1 socket am5, 4 memory slot ddr5s, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (AM6) | Exa bench | 1 Exa Populated Board, 1 AM6, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (LGA 2178) | Exa bench | 1 Exa Populated Board, 1 LGA 2178, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (LGA 2400) | Exa bench | 1 Exa Populated Board, 1 LGA 2400, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (AM7) | Exa bench | 1 Exa Populated Board, 1 AM7, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (LGA 2650) | Exa bench | 1 Exa Populated Board, 1 LGA 2650, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (LGA 2900) | Exa bench | 1 Exa Populated Board, 1 LGA 2900, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF ATX Exa Motherboard (AM8) | Exa bench | 1 Exa Populated Board, 1 AM8, 4 CAMM2 Connectors, 4 expansion slot pcies, 4 storage m2s and 1 power atx24, on its board jig atx |
+| MF EATX Exa WS Motherboard (sTR5) | Exa bench | 2 Exa Populated Boards, 1 socket str5, 8 memory slot ddr5s, 7 expansion slot pcies, 6 storage m2s and 1 power atx24, on its board jig eatx |
+| MF EATX Exa WS Motherboard (LGA 9324) | Exa bench | 2 Exa Populated Boards, 1 LGA 9324, 8 memory slot ddr5s, 7 expansion slot pcies, 6 storage m2s and 1 power atx24, on its board jig eatx |
+| MF EATX Exa WS Motherboard (sTR6) | Exa bench | 2 Exa Populated Boards, 1 sTR6, 8 DDR6 DIMM Slots, 7 expansion slot pcies, 6 storage m2s and 1 power atx24, on its board jig eatx |
+| MF EATX Exa WS Motherboard (sTR7) | Exa bench | 2 Exa Populated Boards, 1 sTR7, 8 DDR6 DIMM Slots, 7 expansion slot pcies, 6 storage m2s and 1 power atx24, on its board jig eatx |
+| MF EATX Exa WS Motherboard (LGA 10500) | Exa bench | 2 Exa Populated Boards, 1 LGA 10500, 8 DDR6 DIMM Slots, 7 expansion slot pcies, 6 storage m2s and 1 power atx24, on its board jig eatx |
+| MF EATX Exa WS Motherboard (2x SP7) | Exa bench | 2 Exa Populated Boards, 2 SP7s, 16 memory slot ddr5s, 7 expansion slot pcies, 6 storage m2s, 1 power atx24 and 2 power epses, on its board jig dual eatx |
+| MF EATX Exa WS Motherboard (2x LGA 9324) | Exa bench | 2 Exa Populated Boards, 2 LGA 9324s, 16 memory slot ddr5s, 7 expansion slot pcies, 6 storage m2s, 1 power atx24 and 2 power epses, on its board jig dual eatx |
+| MF EEB-A Exa Server Board (2x SP7) | Exa bench | 2 Exa Populated Boards, 2 SP7s, 32 memory slot ddr5s, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x LGA 9324) | Exa bench | 2 Exa Populated Boards, 2 LGA 9324s, 32 memory slot ddr5s, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x LGA 7529) | Exa bench | 2 Exa Populated Boards, 2 LGA 7529s, 24 memory slot ddr5s, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x SP8) | Exa bench | 2 Exa Populated Boards, 2 SP8s, 32 DDR6 DIMM Slots, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x LGA 10200) | Exa bench | 2 Exa Populated Boards, 2 LGA 10200s, 32 DDR6 DIMM Slots, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x SP9) | Exa bench | 2 Exa Populated Boards, 2 SP9s, 48 DDR6 DIMM Slots, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF EEB-A Exa Server Board (2x LGA 11000) | Exa bench | 2 Exa Populated Boards, 2 LGA 11000s, 48 DDR6 DIMM Slots, 6 expansion slot pcies, 8 storage m2s, 1 power atx24 and 2 power epses, on its board jig eeb |
+| MF MTX-A Exa Motherboard (4x SP7) | Exa bench | 2 Exa Populated Boards, 4 SP7s, 64 memory slot ddr5s, 8 expansion slot pcies, 8 storage m2s, 1 power atx24 and 4 power epses, on its board jig mtx |
+| MF MTX-A Exa Motherboard (4x LGA 9324) | Exa bench | 2 Exa Populated Boards, 4 LGA 9324s, 64 memory slot ddr5s, 8 expansion slot pcies, 8 storage m2s, 1 power atx24 and 4 power epses, on its board jig mtx |
+| MF MTX-A Exa Motherboard (4x SP8) | Exa bench | 2 Exa Populated Boards, 4 SP8s, 64 DDR6 DIMM Slots, 32 DDR6 DIMM Slots, 8 expansion slot pcies, 8 storage m2s, 1 power atx24 and 4 power epses, on its board jig mtx |
+| Stock Cooler (Exa) | Exa bench | 1 aluminium plate, 1 Exa Case Fan, 1 thermal paste and 1 copper rod |
+| Tower Cooler (Exa) | Exa bench | 4 aluminium sheets, 2 copper rods, 1 Exa Case Fan and 1 thermal paste |
+| Pump Cover Aqualoop 240 (Exa) | Injection Moulder | 1 pvc sheet, on its Mould: Pump Cover Aqualoop 240 Exa |
+| Pump Cover Aqualoop 360 (Exa) | Injection Moulder | 1 pvc sheet, on its Mould: Pump Cover Aqualoop 360 Exa |
+| Aqualoop 240 (Exa) | Exa bench | 1 copper plate, 1 electric motor, 4 aluminium sheets, 2 Exa Case Fans, 1 Pump Cover Aqualoop 240 (Exa), 1 potion and 1 thermal paste |
+| Aqualoop 360 (Exa) | Exa bench | 1 copper plate, 1 electric motor, 6 aluminium sheets, 3 Exa Case Fans, 1 Pump Cover Aqualoop 360 (Exa), 1 potion and 1 thermal paste |
+| Mining Riser (Exa) | Exa bench | 1 Exa Etched Board, 1 expansion slot pcie, 4 copper wires, 1 pvc sheet and 1 gold nugget |
+| Network Anchor Card (Exa) | Exa bench | 1 Exa Etched Board, 4 ceramic capacitors, 2 copper foils, 1 gold nugget, 1 Exa Controller Chip (class A) and 3 Exa Memory Chips |
+| Wifi Card (Exa) | Exa bench | 1 Exa Etched Board, 4 ceramic capacitors, 2 copper foils, 1 gold nugget, 2 Exa Controller Chips (class A) and 2 antennas |
+| Interdimensional Communication Interface | Exa bench | 1 Exa Etched Board, 2 Exa Controller Chips (class A), 2 Hollow-Core Fibre, 1 Titanium Plate, 4 ceramic capacitors and 1 gold nugget |
+
+### The Exa's computers, racks, network, peripherals and cables
+
+The new dies:
+
+- Exa: Delta Lake (processor), Meitner (graphics), Oryon 3 (processor), Oryon 5 (processor), Q10 (processor), Q6 (processor).
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| Exa Personal Computer | Exa bench | 4 steel plates, 4 Titanium Plates, 1 Exa Etched Board, 2 copper wires and 1 Bezel Exa Personal Computer |
+| Bezel Exa Personal Computer | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Personal Computer |
+| Exa High Performance Personal Computer | Exa bench | 4 steel plates, 4 Titanium Plates, 2 steel sheets, 1 Exa Etched Board, 2 copper wires and 1 Bezel Exa High Performance Personal Computer |
+| Bezel Exa High Performance Personal Computer | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa High Performance Personal Computer |
+| Exa Aesthetic Personal Computer | Exa bench | 4 steel plates, 4 Titanium Plates, 2 glass panes, 1 Exa Etched Board, 2 copper wires and 1 Bezel Exa Aesthetic Personal Computer |
+| Bezel Exa Aesthetic Personal Computer | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Aesthetic Personal Computer |
+| Exa Crafting Computer | Exa bench | 1 Exa Personal Computer and 1 crafting card t4 |
+| Exa High Performance Crafting Computer | Exa bench | 1 Exa High Performance Personal Computer and 1 crafting card t4 |
+| Exa Aesthetic Crafting Computer | Exa bench | 1 Exa Aesthetic Personal Computer and 1 crafting card t4 |
+| Exa Cluster Management Computer | Exa bench | 1 Exa Personal Computer and 1 fabric dpu |
+| Exa High Performance Cluster Management Computer | Exa bench | 1 Exa High Performance Personal Computer and 1 fabric dpu |
+| Exa Aesthetic Cluster Management Computer | Exa bench | 1 Exa Aesthetic Personal Computer and 1 fabric dpu |
+| Mining Computer Exa | Exa bench | 16 steel rods, 4 steel plates, 1 Exa Etched Board and 2 copper wires |
+| Exa Mainframe | Exa bench | 12 steel plates, 4 Titanium Plates, 4 Exa Case Fans, 2 Exa Etched Boards, 8 copper wires and 1 Bezel Exa Mainframe |
+| Bezel Exa Mainframe | Injection Moulder | 2 polycarbonate sheets, on its Mould Bezel Exa Mainframe |
+| Exa Wan Gateway | Exa bench | 16 steel plates, 4 Titanium Plates, 4 Exa Case Fans, 2 Exa Etched Boards, 8 copper wires and 4 Exa Controller Chips (class A) |
+| Exa Crafting Interface | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 1 Exa Controller Chip (class A) and 4 Exa Memory Chips |
+| Exa Pattern Encoder | Exa bench | 1 Exa Etched Board, 1 Exa Controller Chip (class A), 2 polycarbonate sheets and 1 internal blu ray drive |
+| Exa Server Case | Exa bench | 2 steel plates, 1 Titanium Plate, 1 Exa Etched Board, 2 copper wires, 1 Bezel Exa Server Case and 4 storage m2s |
+| Bezel Exa Server Case | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Server Case |
+| Exa Server | Exa bench | 1 Exa Server Case, 2 Exa Case Fans and 2 steel rods |
+| Exa Server Rack | Exa bench | 12 steel plates, 4 steel rods, 2 Exa Case Fans, 1 Exa Etched Board, 8 storage m2s and 1 Bezel Exa Server Rack |
+| Bezel Exa Server Rack | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Server Rack |
+| Exa Server Router | Exa bench | 2 steel plates, 1 Exa Etched Board, 8 Exa Controller Chips (class A), 1 Exa Memory Chip and 6 copper wires |
+| Exa Compute Server Case | Exa bench | 4 steel plates, 1 Titanium Plate, 1 Exa Etched Board, 2 copper wires, 1 Bezel Exa Compute Server Case and 1 storage m2 |
+| Bezel Exa Compute Server Case | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Compute Server Case |
+| Exa Compute Server | Exa bench | 1 Exa Compute Server Case, 4 Exa Case Fans and 2 steel rods |
+| Exa Storage Server Case | Exa bench | 4 steel plates, 1 Titanium Plate, 1 Exa Etched Board, 2 copper wires, 1 Bezel Exa Storage Server Case and 10 storage m2s |
+| Bezel Exa Storage Server Case | Injection Moulder | 1 polycarbonate sheet, on its Mould Bezel Exa Storage Server Case |
+| Exa Storage Server | Exa bench | 1 Exa Storage Server Case, 4 Exa Case Fans and 2 steel rods |
+| Exa Supercomputer Node | Exa bench | 8 steel plates, 1 Titanium Plate, 1 Exa Etched Board, 2 copper wires, 1 polycarbonate sheet, 2 storage m2s, 4 Exa Case Fans and 2 steel rods |
+| Exa Supercomputer Rack | Exa bench | 12 steel plates, 4 steel rods, 4 Exa Case Fans, 1 Exa Etched Board, 8 storage m2s, 4 leds and 2 copper pipes |
+| Exa Cooling Unit | Exa bench | 2 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 2 Exa Case Fans, 1 electric motor and 2 copper pipes |
+| Exa KVM Switch | Exa bench | 2 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class B) and 4 copper wires |
+| Exa PDU | Exa bench | 2 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 1 transformer and 8 copper wires |
+| Exa Rack UPS | Exa bench | 2 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 10 transformers, 9 lithium ion cells and 4 copper wires |
+| Exa Tape Library | Exa bench | 4 steel plates, 2 electric motors, 2 magnetic heads, 1 Exa Etched Board and 2 Exa Controller Chips (class A) |
+| Qserve Exa Case | Exa bench | 3 Titanium Plates, 1 Exa Etched Board, 2 copper wires, 1 polycarbonate sheet and 4 storage m2s |
+| Qserve Exa | Exa bench | 1 Qserve Exa Case, 2 Exa Case Fans and 2 steel rods |
+| Exa UPS | Exa bench | 3 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 5 transformers, 5 lithium ion cells and 4 copper wires |
+| Exa UPS Battery Expansion | Exa bench | 2 steel plates, 9 lithium ion cells, 1 Exa Controller Chip (class B) and 2 copper wires |
+| Exa Access Point | Exa bench | 1 Exa Etched Board, 2 Exa Controller Chips (class A), 8 antennas, 1 polycarbonate sheet, 2 leds, 1 steel plate and 2 copper wires |
+| Exa Hub | Exa bench | 1 Titanium Plate, 1 Exa Etched Board, 1 Exa Controller Chip (class B) and 7 copper wires |
+| Exa Repeater | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 1 Exa Controller Chip (class B) and 2 copper wires |
+| Exa Router | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 1 Exa Memory Chip and 4 copper wires |
+| Exa Optical Router | Exa bench | 1 Titanium Plate, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 1 Exa Memory Chip, 2 laser diode gallium arsenides and 2 optical fibre |
+| Exa HBW Interface | Exa bench | 2 steel plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 6 expansion slot pcies, 2 laser diode gallium arsenides and 2 optical fibre |
+| Exa Fibre Optic Interface | Exa bench | 2 steel plates, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 2 laser diode gallium arsenides and 4 optical fibre |
+| Exa Redstone Interface | Exa bench | 1 redstone, 1 glass lens, 1 Exa Etched Board and 1 polycarbonate sheet |
+| Exa Import Bus | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 1 Exa Controller Chip (class B) and 1 electric motor |
+| Exa Export Bus | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 1 electric motor and 1 steel rod |
+| Exa External Storage Bus | Exa bench | 1 polycarbonate sheet, 1 Exa Etched Board, 1 Exa Controller Chip (class A) and 1 storage m2 |
+| Exa Printer | Exa bench | 3 polycarbonate sheets, 2 electric motors, 1 Exa Controller Chip (class A), 1 led and 1 Exa Etched Board |
+| Exa Scanner | Exa bench | 1 glass pane, 1 glass lens, 2 Exa Controller Chips (class A), 1 electric motor, 1 led, 1 Exa Etched Board and 1 polycarbonate sheet |
+| Exa Speaker | Exa bench | 1 copper coil, 1 ferrite, 1 paper, 1 polycarbonate sheet and 1 Exa Etched Board |
+| Exa Extended CD Drive | Exa bench | 8 internal blu ray drives, 4 steel plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A) and 1 led screen |
+| Exa Vinyl RW Drive | Exa bench | 1 steel plate, 1 electric motor, 1 magnetic head, 1 copper coil, 1 Exa Etched Board and 1 polycarbonate sheet |
+| Exa Mobile Device Charging Dock | Exa bench | 1 Exa Etched Board, 1 Exa Controller Chip (class A), 1 transformer, 2 copper wires, 1 polycarbonate sheet, 1 led and 1 copper coil |
+| MicroLED Screen | Display Line | 2 glass, 1 indium tin oxide foil, 1 finished wafer gallium nitride led and 1 Exa Controller Chip (class A) |
+| Exa Monitor | Exa bench | 1 MicroLED Screen, 1 Exa Etched Board, 2 Titanium Plates and 1 Exa Controller Chip (class A) |
+| Exa Touch Monitor | Exa bench | 1 Exa Monitor, 1 indium tin oxide foil, 1 glass pane and 1 Exa Controller Chip (class A) |
+| Holographic Monitor | Exa bench | 2 laser diode gallium nitrides, 1 laser diode algainp, 4 glass lenses, 2 Exa Controller Chips (class A), 4 Exa Memory Chips, 1 Exa Etched Board and 2 Titanium Plates |
+| AR Waveguide | Optical Polisher | 2 glass and 1 Titanium Sheet |
+| MicroLED Projector | Display Line | 1 finished wafer gallium nitride led, 1 glass lens and 1 Exa Controller Chip (class A) |
+| Metta AR Glasses | Exa bench | 2 AR Waveguides, 2 MicroLED Projectors, 1 Exa Controller Chip (class A), 2 Exa Memory Chips, 1 lithium ion cell, 2 Titanium Rods and 2 glass lenses |
+| CXL Switch | Exa bench | 2 steel plates, 2 Exa Etched Boards, 4 Exa Controller Chips (class A), 8 expansion slot pcies, 2 Exa Case Fans and 4 copper wires |
+| CXL Memory Pool | Exa bench | 4 steel plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 16 DDR6 DIMM Slots and 2 Exa Case Fans |
+| Accelerator Pool | Exa bench | 4 steel plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 8 expansion slot pcies, 4 Exa Case Fans and 4 power epses |
+| Immersion Tank | Exa bench | 12 stainless steel plates, 6 glass, 1 Immersion Heat Exchanger, 2 electric motors, 4 copper pipes, 1 Exa Etched Board, 1 Exa Controller Chip (class A) and 4 Titanium Plates |
+| Exa Vent Panel | Crafting Table | `Titanium Plate, Titanium Sheet, Titanium Plate` |
+| Exa Module Cabinet | Exa bench | 6 steel plates, 2 Titanium Plates, 1 Exa Case Fan, 1 Mainframe Module Connector and 1 Bezel Exa Mainframe |
+| Exa I/O Module | Exa bench | 1 Exa Module Cabinet, 2 peripheral ports and 1 Exa Etched Board |
+| Exa Console Module | Exa bench | 1 Exa Module Cabinet, 1 Exa Monitor, 1 Console Keyboard and 1 Exa Controller Chip (class A) |
+| Exa Storage Module | Exa bench | 1 Exa Module Cabinet, 1 Exa Etched Board, 4 steel plates, 2 Exa Controller Chips (class A) and 6 copper wires |
+| Exa Card Expansion Module | Exa bench | 1 Exa Module Cabinet, 2 Exa Etched Boards, 2 Exa Controller Chips (class A) and 2 Exa Case Fans |
+| Exa Power Module | Exa bench | 1 Exa Module Cabinet, 8 lithium ion cells, 2 transformers, 1 Exa Controller Chip (class A) and 4 copper wires |
+| Exa Tape Library Module | Exa bench | 1 Exa Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Exa Etched Board and 1 Exa Controller Chip (class A) |
+| Exa Cooling Module | Exa bench | 1 Exa Module Cabinet, 1 Pump Cover Aqualoop 360 (Exa), 2 electric motors, 6 copper pipes and 1 Exa Etched Board |
+| Exa Memory Expansion Module | Exa bench | 1 Exa Module Cabinet, 4 Exa Etched Boards, 2 Exa Controller Chips (class A) and 4 steel plates |
+| Exa Workstation Computer Bezel | Injection Moulder | 2 polycarbonate sheets, on its Mould: Exa Workstation Computer Bezel |
+| Exa Workstation Computer | Exa bench | 6 steel plates, 4 Titanium Plates, 1 Exa Etched Board, 4 copper wires, 2 Exa Case Fans and 1 Exa Workstation Computer Bezel |
+| Exa Floor Server Bezel | Injection Moulder | 2 polycarbonate sheets, on its Mould: Exa Floor Server Bezel |
+| Exa Floor Server | Exa bench | 10 steel plates, 4 Titanium Plates, 5 Exa Case Fans, 2 Exa Etched Boards, 6 copper wires, 2 aluminium sheets and 1 Exa Floor Server Bezel |
+| Russet Book Pro 14 Q6 | Exa bench | 1 Exa Populated Board, 1 Quince Q6 Processor Chip (class A), 10 Exa Memory Chips, 1 Exa Controller Chip, 1 MicroLED Screen, 1 indium tin oxide foil, 2 Titanium Plates and 1 Notebook Keyboard |
+| Legendo ThinkPack X1 Nova | Exa bench | 1 Exa Populated Board, 1 Nova Lake Processor Chip (class B), 8 Exa Memory Chips, 1 MicroLED Screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| MF Realm Strix Scar 18 RTX 60 | Exa bench | 1 Exa Populated Board, 1 Nova Lake Processor Chip (class A), 1 Rubin Graphics Chip, 4 Exa Memory Chips, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Formwork Notebook 13 Medusa | Exa bench | 1 Exa Populated Board, 1 Way 6 Processor Chip (class A), 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Pro 12 | Exa bench | 1 Exa Populated Board, 1 Oryon 3 Processor Chip (class A), 8 Exa Memory Chips, 1 MicroLED Screen, 1 indium tin oxide foil, 2 Titanium Plates and 1 Notebook Keyboard |
+| Alienwarp m18 Exa | Exa bench | 1 Exa Populated Board, 1 Razor Lake Processor Chip (class A), 1 Noether Graphics Chip, 6 Exa Memory Chips, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Russet Air Q10 | Exa bench | 1 Exa Populated Board, 1 Quince Q10 Processor Chip (class A), 10 Exa Memory Chips, 1 Exa Controller Chip, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Midsoft Surfaze Laptop 8 | Exa bench | 1 Exa Populated Board, 1 Oryon 5 Processor Chip (class A), 8 Exa Memory Chips, 1 lcd screen, 1 indium tin oxide foil, 2 Titanium Plates and 1 Notebook Keyboard |
+| Formwork Notebook 13 Exa | Exa bench | 1 Exa Populated Board, 1 Way 10 Processor Chip (class A), 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Legio 9 | Exa bench | 1 Exa Populated Board, 1 Delta Lake Processor Chip (class A), 1 Meitner Graphics Chip, 24 Exa Memory Chips, 1 lcd screen, 2 Titanium Plates and 1 Notebook Keyboard |
+| Exa Dock | Exa bench | 2 Titanium Plates, 1 Exa Etched Board, 2 Exa Controller Chips (class A), 2 copper wires and 1 steel rod |
+| Exa Notebook Charger (140 W) | Exa bench | 1 ferrite, 1 copper coil, 2 Exa Controller Chips (class A), 1 polycarbonate sheet and 2 copper wires |
+| Exa Notebook Battery | Exa bench | 4 lithium ion cells, 1 aluminium foil, 1 polycarbonate sheet and 1 Exa Controller Chip (class A) |
+| 8 Exa Peripheral Cables | Exa bench | 6 copper wires, 2 gold nuggets and 1 Jacket Exa Peripheral Cable |
+| Jacket Exa Peripheral Cable | Injection Moulder | 1 pvc sheet, on its Extrusion Die Exa Peripheral Cable |
+| Co-Packaged Optic | Hybrid Bonder | 2 laser diode gallium arsenides, 1 Exa Controller Chip (class A) and 2 optical fibre |
+| Jacket: Cat 8 Cable | Injection Moulder | 1 pvc sheet, on its Extrusion Die: Cat 8 Cable |
+| Cat 8 Cable | Exa bench | 8 copper wires, 2 copper foils and 1 Jacket: Cat 8 Cable |
+| Jacket: CPO Fibre Cable | Injection Moulder | 1 pvc sheet, on its Extrusion Die: CPO Fibre Cable |
+| CPO Fibre Cable | Exa bench | 8 optical fibre, 2 Co-Packaged Optics and 1 Jacket: CPO Fibre Cable |
+| Jacket: Hollow-Core Fibre Cable | Injection Moulder | 1 pvc sheet, on its Extrusion Die: Hollow-Core Fibre Cable |
+| Hollow-Core Fibre Cable | Exa bench | 8 Hollow-Core Fibre, 1 steel rod and 1 Jacket: Hollow-Core Fibre Cable |
+| Jacket: Photonic Link Cable | Injection Moulder | 2 pvc sheets, on its Extrusion Die: Photonic Link Cable |
+| Photonic Link Cable | Exa bench | 16 optical fibre, 4 Co-Packaged Optics and 1 Jacket: Photonic Link Cable |
+
+### AI and the QPU
+
+The new dies:
+
+- Advanced: Cdna 4 (graphics), Maia (processor), Tpx (processor), Trainium (processor), Wse 3 (processor, packaged whole as the wafer-scale engine).
+- Exa: Cdna 10 (graphics), Cdna 11 (graphics), Cdna 12 (graphics), Cdna 13 (graphics), Cdna 5 (graphics), Cdna 6 (graphics), Cdna 7 (graphics), Cdna 8 (graphics), Cdna 9 (graphics), Hx1 (processor), Tpx (processor), Trainium (processor).
+
+| Thing | Where | What it takes |
+| --- | --- | --- |
+| AI Server | Standard bench | 4 steel plates, 2 Standard etched boards, 2 Standard controller chips (class A), 8 expansion slot pcies, 4 power epses and 4 Standard case fans |
+| GPU Interconnect Switch | Standard bench | 2 steel plates, 1 Standard etched board, 8 Standard controller chips (class A), 8 copper wires and 2 Standard case fans |
+| Coolant Distribution Unit | Standard bench | 2 steel plates, 4 copper pipes, 2 electric motors, 1 Standard etched board, 1 Standard controller chip (class A), 1 liquid inlet and 1 liquid outlet |
+| Power Shelf | Standard bench | 2 steel plates, 6 transformers, 1 Standard controller chip (class C), 8 copper wires and 1 Standard etched board |
+| High Compute Switch | Standard bench | 2 steel plates, 1 Standard etched board, 4 Standard controller chips (class A), 8 copper foils and 2 Standard case fans |
+| AI Rack | Standard bench | 12 steel plates, 4 steel rods, 1 Standard etched board, 4 copper pipes, 1 liquid inlet, 1 liquid outlet and 4 leds |
+| Advanced AI Server | Advanced bench | 4 steel plates, 2 Advanced etched boards, 2 Advanced controller chips (class A), 8 expansion slot pcies, 4 power epses and 2 copper pipes |
+| Advanced GPU Interconnect Switch | Advanced bench | 2 steel plates, 1 Advanced etched board, 8 Advanced controller chips (class A), 8 copper wires and 2 Advanced case fans |
+| Advanced Coolant Distribution Unit | Advanced bench | 2 steel plates, 4 copper pipes, 2 electric motors, 1 Advanced etched board, 1 Advanced controller chip (class A), 1 liquid inlet and 1 liquid outlet |
+| Advanced Power Shelf | Advanced bench | 2 steel plates, 6 transformers, 1 Advanced controller chip (class C), 8 copper wires and 1 Advanced etched board |
+| Advanced High Compute Switch | Advanced bench | 2 steel plates, 1 Advanced etched board, 4 Advanced controller chips (class A), 8 copper foils and 2 Advanced case fans |
+| Advanced AI Rack | Advanced bench | 12 steel plates, 4 steel rods, 1 Advanced etched board, 4 copper pipes, 1 liquid inlet, 1 liquid outlet and 4 leds |
+| Exa AI Server | Exa bench | 4 steel plates, 2 Exa Etched Boards, 2 Exa Controller Chips (class A), 8 expansion slot pcies, 4 power epses and 2 copper pipes |
+| Exa GPU Interconnect Switch | Exa bench | 2 steel plates, 1 Exa Etched Board, 8 Exa Controller Chips (class A), 8 copper wires and 2 Exa Case Fans |
+| Exa Coolant Distribution Unit | Exa bench | 2 steel plates, 4 copper pipes, 2 electric motors, 1 Exa Etched Board, 1 Exa Controller Chip (class A), 1 liquid inlet and 1 liquid outlet |
+| Exa Power Shelf | Exa bench | 2 steel plates, 6 transformers, 1 Exa Controller Chip (class C), 8 copper wires and 1 Exa Etched Board |
+| Exa High Compute Switch | Exa bench | 2 steel plates, 1 Exa Etched Board, 4 Exa Controller Chips (class A), 8 copper foils and 2 Exa Case Fans |
+| Exa AI Rack | Exa bench | 12 steel plates, 4 steel rods, 1 Exa Etched Board, 4 copper pipes, 1 liquid inlet, 1 liquid outlet and 4 leds |
+| Envya Tessera B200 | Advanced bench | 2 Advanced Blackwell graphics chips (class C), 48 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 aluminium plate, 1 Advanced case fan and 1 gold nugget |
+| Envya Tessera B300 | Advanced bench | 2 Advanced Blackwell graphics chips (class D), 64 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 aluminium plate, 1 Advanced case fan and 1 gold nugget |
+| Velocion Radiance MI355X | Advanced bench | 8 CDNA 4 Graphics Chips (class A), 64 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 aluminium plate, 1 Advanced case fan and 1 gold nugget |
+| Envya Tessera R200 | Exa bench | 2 Rubin Graphics Chips (class A), 8 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera R300 | Exa bench | 4 Rubin Graphics Chips (class B), 29 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI455X | Exa bench | 8 CDNA 5 Graphics Chips (class A), 12 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI500X | Exa bench | 8 CDNA 6 Graphics Chips (class A), 16 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera F200 | Exa bench | 4 Feynman Graphics Chips (class A), 24 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI600X | Exa bench | 10 CDNA 7 Graphics Chips (class A), 12 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI700X | Exa bench | 10 CDNA 8 Graphics Chips (class A), 16 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera D200 | Exa bench | 6 Dirac Graphics Chips (class A), 18 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI800X | Exa bench | 12 CDNA 9 Graphics Chips (class A), 10 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI900X | Exa bench | 12 CDNA 10 Graphics Chips (class A), 12 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera N200 | Exa bench | 6 Noether Graphics Chips (class A), 28 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI1000X | Exa bench | 18 CDNA 11 Graphics Chips (class A), 8 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera P200 | Exa bench | 6 Planck Graphics Chips (class A), 24 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI1100X | Exa bench | 18 CDNA 12 Graphics Chips (class A), 10 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Envya Tessera BN200 | Exa bench | 6 Born Graphics Chips (class A), 32 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Velocion Radiance MI1200X | Exa bench | 18 CDNA 13 Graphics Chips (class A), 12 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Amazone Trainium 3 | Advanced bench | 1 Amazone Trainium Processor Chip (class A), 36 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 copper plate and 1 gold nugget |
+| Doodle TPX 7 Ironwood | Advanced bench | 1 Doodle TPX Processor Chip (class A), 48 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 copper plate and 1 gold nugget |
+| Midsoft Maia 200 | Advanced bench | 1 Midsoft Maia Processor Chip (class A), 54 Advanced memory chips, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Advanced etched board, 1 copper plate and 1 gold nugget |
+| Doodle TPX 8i Zebrafish | Exa bench | 1 Doodle TPX Processor Chip (class A), 8 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Amazone Trainium 4 | Exa bench | 1 Amazone Trainium Processor Chip (class A), 8 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Doodle TPX 8t Sunfish | Exa bench | 2 Doodle TPX Processor Chips (class B), 8 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Amazone Trainium 5 | Exa bench | 2 Amazone Trainium Processor Chips (class B), 9 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Doodle TPX 9 | Exa bench | 3 Doodle TPX Processor Chips (class C), 9 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Doodle TPX 10 | Exa bench | 4 Doodle TPX Processor Chips (class D), 9 HBM4 Stacks, 2 tantalum capacitors, 4 ceramic capacitors, 2 inductors, 1 Exa Etched Board, 1 copper plate and 1 gold nugget |
+| Exposed Wafer: Cerebrum WSE-3 | Advanced Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Cerebrum WSE-3 |
+| Finished Wafer: Cerebrum WSE-3 | Deposition Chamber | 4 cobalt nuggets, 1 Doped Wafer: Cerebrum WSE-3 and 4 ruthenium nuggets |
+| Doped Wafer: Cerebrum WSE-3 | Ion Implanter | 1 phosphorus dust and 1 Etched Wafer: Cerebrum WSE-3 |
+| Etched Wafer: Cerebrum WSE-3 | Plasma Etcher | 1 Exposed Wafer: Cerebrum WSE-3, 800 mB of chlorine and 80 mB of argon |
+| Cerebrum WSE-3 | Packaging Line | 1 Finished Wafer: Cerebrum WSE-3, 2 copper plates, 16 lead free solder nuggets and 2 epoxy resin plates |
+| Cerebrum Systems CS-3 | Advanced bench | 1 Cerebrum WSE-3, 8 steel plates, 4 copper pipes, 1 liquid inlet, 1 liquid outlet, 4 Advanced controller chips (class A), 2 Advanced etched boards, 4 transformers and 4 optical fibre |
+| Exposed Wafer: Tallas HX1 | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Tallas HX1 |
+| Finished Wafer: Tallas HX1 | Deposition Chamber | 4 cobalt nuggets, 1 Doped Wafer: Tallas HX1 and 4 ruthenium nuggets |
+| Doped Wafer: Tallas HX1 | Ion Implanter | 1 phosphorus dust and 1 Etched Wafer: Tallas HX1 |
+| 4 Tallas HX1 Processor Chips | Packaging Line | 1 Finished Wafer: Tallas HX1, 4 lead free solder nuggets and 1 epoxy resin plate |
+| Etched Wafer: Tallas HX1 | Plasma Etcher | 1 Exposed Wafer: Tallas HX1, 800 mB of chlorine and 80 mB of argon |
+| Tallas HX1 | Exa bench | 1 Tallas HX1 Processor Chip (class A), 1 Exa Etched Board, 4 ceramic capacitors, 2 copper foils, 1 aluminium plate and 1 gold nugget |
+| Exposed Wafer: Qubit | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Qubit |
+| Finished Wafer: Qubit | Deposition Chamber | 1 Exposed Wafer: Qubit, 2 aluminium nuggets and 100 mB of oxygen |
+| 4 Qubit Chips | Packaging Line | 1 Finished Wafer: Qubit, 8 gold bonding wires and 1 copper plate |
+| IMB Kookaburra QPU | Exa bench | 1 Qubit Chip (class A), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Cockatoo QPU | Exa bench | 2 Qubit Chips (class B), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Starling QPU | Exa bench | 3 Qubit Chips (class C), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Kestrel QPU | Exa bench | 5 Qubit Chips (class D), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Blue Jay QPU | Exa bench | 16 Qubit Chips (class E), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Peregrine QPU | Exa bench | 32 Qubit Chips (class F), 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| IMB Albatross QPU | Exa bench | 63 Qubit Chips, 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
+| QPU Chandelier | Exa bench | 8 gold nuggets, 4 copper plates, 8 copper foils, 4 ceramic capacitors and 4 steel rods |
+| Dilution Refrigerator | Exa bench | 4 stainless steel plates, 6 copper pipes, 2 electric motors, 2 transformers, 1 liquid inlet and 1 liquid outlet |
+| QPU Control Electronics | Exa bench | 4 steel plates, 2 Exa Etched Boards, 4 Exa Controller Chips (class C), 8 copper wires and 2 Exa Case Fans |
+| Quantum Computer | Crafting Table | `machine terminal / QPU Control Electronics` |
+
+AI Slop has no recipe: a failed INFER gives it.

@@ -241,3 +241,6 @@ game's warning about experimental settings; this needs reaching into the game ([
 
 - **Biomes added to the Overworld by region**, with their surface rules merged, belong to J's Overworld, a mod of its
   own on the Core.
+- **A dimension tag, "no interdimensional link here"**, the Core's, for any mod to read: a dimension that carries it
+  takes no link between networks of different dimensions. J's Space tags its dimensions; J's Computers only reads the
+  tag for its Interdimensional Communication Interface; a modpack may tag others. No mod depends on another for it.

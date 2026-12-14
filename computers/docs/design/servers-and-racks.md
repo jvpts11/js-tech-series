@@ -396,7 +396,69 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
 
 ## To build
 
-- **The AI Rack** (Standard and Advanced), the third type of rack: only AI Servers and their units (the GPU Interconnect
-  Switch, the Coolant Distribution Unit, the Power Shelf, the High Compute Switch), with a much larger thermal budget
-  ([Artificial intelligence](ai.md)).
+- **The AI Rack** (Standard, Advanced and Exa), the third type of rack: only AI Servers and their units, with a much
+  larger thermal budget ([Artificial intelligence](ai.md)). Each era's units are after its real machines: the AI
+  Server (2U, the GPU server with its baseboard; DGX-1 in the Standard, DGX H100 in the Advanced, the liquid-cooled
+  tray of 2027 in the Exa), the GPU Interconnect Switch (1U, its links lit green), the Coolant Distribution Unit (2U),
+  the Power Shelf (1U) and the High Compute Switch (1U, the high compute line lit blue). Its cabinet has its posts lit
+  in the era's accent, honeycomb sides, no roof fans, a cold ring behind and a warm one in front, and rear doors with
+  the cold and warm manifolds. The Cerebrum CS-3 is an AI Rack unit three bays tall.
 - **The bay drives' own draw**, when bay drives draw energy: the Drive Shelf then shows its watts.
+- **The Exa's racks**: its Server Rack, its AI Rack and its Supercomputer Rack, in a titanium cabinet with graphite
+  units, cyan light on the front posts and the cornice and lattice rear doors, and every unit in its Exa version (the
+  1U server of ten E3.S drives, storage of twenty-two, compute, KVM, UPS, the CDU cooling unit, the 800G fibre
+  interface, the battery expansion, the ORv3 power shelf as its PDU, the titanium vent panel, the qServe, the LTO-10
+  tape library, the 2U supercomputer node).
+- **Racks that lend over CXL** (the Exa's, as CXL 3 and 4 shared pools were in 2026 to 2028): three new rack units,
+  the **CXL Memory Pool** (2U, a box of DDR5 and DDR6 modules lent to the rack's servers; what a server takes joins its
+  memory ledger: programs, windows, buffer, the AI's offload), the **Accelerator Pool** (2U, graphics and compute cards
+  attached to servers on demand) and the **CXL Switch** (1U, which joins servers and pools; no lending without it).
+  Lending is automatic by demand (a server short of memory, an INFER asking for graphics) and given back when done; the
+  player may pin a reserve for a server in the rack's screen. Distance has its price: pooled memory counts in full as
+  capacity, but the work that lands in it runs at half speed (CXL's latency is about twice local memory's); pooled cards
+  pass through the switch and take its slot cut ([Hardware](hardware.md)). A pool that goes down (power, or the box
+  taken out) is like pulling the modules: the server shrinks at once, the programs that no longer fit are closed, and
+  the event log says what happened. Lending stays within one rack, in the Exa's three racks.
+- **The immersion tank**, a rack type of its own: a lying multiblock, 3 long, 2 wide and 2 tall, its servers set in
+  upright from the top in eight seats (the 1U, storage and compute servers and the qServes of every era, nothing else);
+  a server in it stops its fans. Its thermal budget is far above any rack's ([Temperature](temperature.md)). The fluid
+  shines with the servers seen through it; in two-phase, bubbles rise from the hot chips.
+- **The Server Router reworked**, as the Research Router: one input face, where the network comes in, placed facing
+  the player and marked IN, and the five other faces for the datacenters it serves, DC1 to DC5, each with the series'
+  data port.
+- **The supercomputer's uses**, so a supercomputer is used: AI training across its nodes ([Artificial
+  intelligence](ai.md)); the world's weather forecast (the **Weather** program: five days, with how sure it is, as far
+  as its compute reaches: six hours alone, a day on a server, five days on 8 nodes, ten on 48; the phones' Weather app
+  reads it); **LINPACK**, with a server site, **TOP500**, ranking the world's supercomputers (its Rmax, an advancement
+  for the first place); seismic imaging (below); big IQL queries split across its nodes, as a massively parallel
+  database (a query of about three minutes on one server in about four seconds on 32 nodes,
+  [Databases](databases.md)); and, with J's Industrial, research simulation (below).
+- **Slurry**, the job queue (`sbatch`, `squeue`, `scancel`) in the Cluster Manager: each job its kind (TRAIN, WEATHER,
+  SEISMIC, IQL, HPL, RESEARCH), its nodes and cards, its time; hold, cancel, submit.
+- **The Seismic Survey Station** (a block, after a vibroseis rig on its skid: outriggers, a reaction mass on its guides
+  that strikes the ground, a power pack, the recorder cabinet with its GPS, the geophone line on its reels and stakes,
+  a beacon turning on top). It has no cable of its own: it joins the network as any machine, through the series' data
+  port on a bulkhead at the back of its skid, and has a name as every computer. Its window shows the station, the
+  survey's reach (the player chooses it: 32 by 32 needs 4 nodes, 64 by 64 16, 128 by 128 48, 256 by 256 an Exa
+  supercomputer), the supercomputer that images it (by its given name, with enough or too small, a federated one by
+  the call right), the survey under way and its geophones. A survey records down to y −64 and writes a survey file to
+  the network; imaging it is an immense load, which is why it needs the supercomputer, and the picture comes layer by
+  layer as it is worked out. The **Seismic Viewer** opens a survey station by its name, with four tabs: Volume (the
+  ore bodies in 3D, coordinates and north, unknown ground hatched while it is imaged), Slices (the world itself, its
+  blocks shrunk, in a band of heights with a depth slider and ore filters), Ores (each body with its centre, depth,
+  span, blocks and how sure) and Survey (station, area, depth, grid, job). A view saves to a `.svw` file and opens
+  again, and exports to a map item that carries its coordinates and size.
+- **Research data, simulated.** With J's Industrial installed, the supercomputer makes simulated data for the
+  Computational Research Computer's discoveries, never research points: crystal data (density functional theory),
+  spectral and particle data (Monte Carlo), as files the CRC reads as its instruments' (marked `.sim`, in
+  `/research/<discovery>/`), at most half of each kind a discovery asks for; sample and astronomical data stay
+  measured only, and research points come only from the CRC's processors. The Cluster Manager's Research tab shows the
+  Research Router's faces and their groups, and per discovery the data asked, measured and simulated.
+- **The Cluster Manager reworked.** It manages groups the player makes of any servers, not only a datacenter's (each
+  server accepting management, a federated one by the call right), with its tabs: **Inventory** (groups, servers,
+  adding a server by its name or address with its admin password), **Jobs** (Slurry), **Images and packages** (the
+  systems and programs of the network's Mirrors, its own or federated ones: install on a group, update, remove; a
+  system by network boot, as PXE, a few at a time by the nodes' lanes; media still work), **Monitoring** (each
+  server's processors, memory, video memory, disks, heat and watts, throttling), **Alerts** (heat, refused
+  connections, disks, installs, calls) and **Research**.
+- **The Floor Server** stands outside the racks ([Computers](computers.md)).

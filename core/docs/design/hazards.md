@@ -208,3 +208,8 @@ and keeps what it took for its mod to turn into a full filter or a byproduct.
 
 The hazard, radiation and pollution kits are the platform's; **ionizing radiation, dissonance and the series' kinds of
 pollution** are the series' own, in its package, built only from the kits ([The API](api.md)).
+
+## Still to build
+
+- **An exposure statement**, for J's Industrial's phase: what a player has taken in, adding up radiation, heat, toxics
+  and pressure each second, and saying what weighed most.

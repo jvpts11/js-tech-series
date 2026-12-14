@@ -253,4 +253,33 @@ crafts 1, or 64 with Shift.
 
 ## To build
 
-Nothing on this page is left to build.
+- **Addresses, names, ports and the web** across the network and between networks: see [The Internet of the
+  world](internet.md).
+- **The Exa's generation of every data cable line** (speed in items per tick / reach in cables, estimates):
+
+  | Line | Exa | Its cable |
+  | --- | --- | --- |
+  | Access | 1,024 / 48 | Cat 8, the 25 and 40 Gb copper standard; its reach drops from the Advanced's 96, as the real Cat 8 only reaches 30 m against Cat 6a's 100 m, the only line where that happens |
+  | Backbone | 8,192 / 2,048 | CPO Fibre, co-packaged optics as the switches of 2026 have them in the package; Exa machines have the optical port on their board and need no Optical Network Card |
+  | Long distance | 1,024 / 40,000 | Hollow-Core Fibre, light carried in air down its middle, as the fibre laid across real datacenters |
+  | High compute | 32,768 / 64 | Photonic Link, optics to the graphics cards, as the racks of 576 GPUs |
+
+- **No chunk-loading quota by default.** When the mod is installed there is no quota at all, neither per owner nor the
+  server's budget; a quota exists only once the player sets a number (an off switch with the numbers under it, as the
+  time away is under keeping chunks loaded while away). When a quota is set, or lowered below what is held, the chunks
+  above it are released newest first, and the network's event log says so ("quota lowered to 25: 179 chunks
+  released").
+- **Names that must not repeat**: network names are unique on the server, and two computers on one network may not
+  share a hostname (a real conflict, which corrupts; the same name on different federated networks is fine); a network
+  without its Mainframe disappears ([The Internet of the world](internet.md), [Computers](computers.md)).
+- **BorderLink's call right**, beside see, take, send and craft: a federated network's programs may call this network's
+  servers, port by port ([The Internet of the world](internet.md)).
+- **The WAN Gateway's ports numbered**: each back port's number printed over it, a link lamp beside it (green while
+  up, red while down, dark with no card), and a small numbered plate on each front line module and blank, on every
+  gateway.
+- **New WAN Gateways**: the Exa's, on the Exa Mainframe's cabinet, its back port the Hollow-Core Fibre's; Sun's, one an
+  era of SPARC, after its carrier-grade Netra line (the Netra T1, 240 and T2000; Prophet's Netra SPARC T4-1 and S7-2),
+  running Solarix; and Pakard's, one an era of the Itanic, after the Integrity cx line (the Integrum cx2600, cx2620,
+  cx2800 i2 and cx2800 i6), running PK-UX.
+- **The cheap, slow federation by dial-up** in the Vintage and the Legacy, and **the link between dimensions** with the
+  WAN Gateway's ICI card ([The Internet of the world](internet.md)).

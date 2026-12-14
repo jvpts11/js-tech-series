@@ -96,3 +96,20 @@ at scale; switching J's Computers' chain off leaves the industrial one alone ([S
 
 What each of the other mods does with J's Computers (its Operations, its programs, its hardware) is designed with that
 mod, always as something that works when both are installed and is simply absent when J's Computers is not.
+
+## To build
+
+- **The recipes of the new things are J's Computers' own**, made with J's Computers and J's Core alone; the paths J's
+  Industrial adds when installed come later ([Recipes](recipes.md)).
+- **J's Core gets a dimension tag**, "no interdimensional link here": J's Space tags its dimensions, J's Computers only
+  reads it for the ICI card, and a modpack may tag others, so no network links or federates across J's Space's
+  dimensions and J's Computers never depends on J's Space ([The Internet of the world](internet.md)).
+- **J's Core's Structure Projector** keeps working alone; it takes a drawing from a projection source J's Core defines
+  on its peripheral link, which J's Computers' Workstation Computer fills ([Peripherals](peripherals.md)).
+- **With J's Industrial**: the immersion tank's heat out through J's Core's HEAT line to its machines; the
+  supercomputer's simulated data for its Computational Research Computer; liquid helium for the QPU
+  ([Temperature](temperature.md), [Servers and racks](servers-and-racks.md), [Quantum computing](quantum.md)).
+- **With Create**: AutodeckCAD exports a Create schematic, and a Schematicannon against the Logistics Uplink's item
+  face takes its blocks from the network ([Programs](programs.md), [Autocrafting](autocrafting.md)).
+- **With Curios or Accessories**: the augmented reality glasses also go in a face slot ([Peripherals](peripherals.md)).
+- **J's Agents**, an add-on of its own ([The API](api.md)).

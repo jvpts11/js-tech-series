@@ -84,3 +84,6 @@ The notes have the card's voice: FM's metallic ring, wavetable's round sound.
 
 - **Legacy sound cards on PCI**, as the real ones were, with motherboards whose slots come in groups
   ([Hardware](hardware.md), [Eras](eras.md)). Today the Legacy cards sit on AGP 8x and PCIe 1.0.
+- **Sound on the phones**, with **Soundfoundry for phones**: the Soundfoundry Server's streaming on the network, songs
+  kept on the phone ([Wireless](wireless.md)).
+- **Linux Mint's own sounds** ([Operating systems](operating-systems.md)).

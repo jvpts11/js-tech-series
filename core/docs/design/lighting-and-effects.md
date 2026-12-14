@@ -69,3 +69,6 @@ one place, for any mod.
 ## Still to build
 
 - **Shimmer** has no build for this version of the game, so stepping aside for it waits for one.
+- **Light in real units**: a lamp's light in lumens from its watts, and the lux it gives at a distance, so a room is lit
+  as bright as its lamps' power; lamps flicker when J's Energy's voltage sags. A light sensor that returns a spectrum
+  comes later, when someone needs it.

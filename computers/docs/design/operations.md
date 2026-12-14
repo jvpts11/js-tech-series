@@ -320,3 +320,17 @@ Every engine and every version has its own dialect. A line that is refused says 
   Operation, in O(1); a network without a directory allows everything; permissions belong to players, and ID Cards serve
   physical access ([Security](security.md)).
 - The **audit** log (who did what) belongs to security ([Security](security.md)).
+- **Databases**: every network an IQL server with `master` and the player's own databases, item tables, the player's
+  tables, the whole of QUERY, transactions, triggers, procedures, the fourth engine (the Prophet Database) and what a
+  database weighs ([Databases](databases.md)).
+- **The query in the Operations log**: every Operation keeps the exact statement that made it, typed or built, with who
+  made it, and the Operations list gains its FROM and Database columns ([Databases](databases.md)).
+- **Item work weighs**, as items are data (one item 4 MB): an item Operation writes and reads its disks at each disk's
+  speed (a hard disk about 30 items a second, an SSD about 125, NVMe about 875; several disks add up,
+  [Storage devices](storage-devices.md)), loads its cables and network cards, and costs the Mainframe's orchestration
+  as processor time in its storage index's and IQL's processes; the storage index lies in memory, each distinct item
+  kind costing index memory, with swap when it is short; crafting is the plan's load, its writes and its traffic. A
+  chest on a bus costs no disk. It is worked out per batch of an Operation, never per tick, its numbers in the
+  configuration.
+- **OPTIMIZE**, a new Operation the QPU answers: the autocrafting planners and NextgreIQL's send it their big plan
+  searches (crafts with many alternatives, bus routes, Operation scheduling) ([Quantum computing](quantum.md)).

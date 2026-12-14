@@ -1,0 +1,127 @@
+# The internet of the world
+
+How the computers of a network, and of networks far apart, find each other and talk: every computer gets an address
+and a name, programs talk to programs through ports, a program can serve an API over HTTP and another call it from
+another computer or another network, and players make sites that browsers of every era open. Today programs only send
+plain text to programs of the same machine (`Process.Send`) or broadcast on named channels of the same network
+(`Channel`), and nothing crosses to another network; all of this page is still to build.
+
+## To build
+
+### Addresses
+
+- **Every computer gets an IPv4 and an IPv6 address**, and so does every network device with a system (a Crypto Shop
+  Terminal, a Seismic Survey Station). Inside a network, a private IPv4 range, as the real 10.x.x.x: the **Mainframe is
+  the DHCP server**, handing out an address to every computer that joins and keeping its lease, and a static address
+  can be set in each computer's network screen. IPv6 addresses are made by each machine itself (SLAAC).
+- **Across networks, as the real internet**: inside, IPv4 sits behind the WAN Gateway's NAT, and a server is reached
+  from outside by opening a port on the gateway (port forwarding); IPv6 is global, with no NAT, each computer reached
+  directly by its global address, its firewall permitting.
+- **A network's own address**: without a domain, a network is known from outside by its WAN Gateway's public IPv4, one
+  per network and unique on the server, handed out by the server, as an ISP does, when its WAN Gateway first connects
+  (203.0.113.24, say). A second WAN Gateway uses the same public IPv4 and the same IPv6 prefix, as VRRP or CARP share
+  one: the address belongs to the network; outgoing traffic is spread over the gateways' links, port forwards go
+  through any of them, and when one falls the other keeps the address. Each gateway keeps its own port numbers, and
+  each federation link the port it was made on. A network with no WAN Gateway has no outside address, and keeps it
+  while it has none (unreachable from outside until one returns); the address goes back to the server when the network
+  disappears ([Computers](computers.md)).
+- The Network Manager's Addresses page lists every computer's given name, hostname, IPv4 and IPv6 and how it got them,
+  under a top line with the network's own: "This network: ores.com · 203.0.113.24 · 2001:db8:68:24::/64 · inside
+  10.24.0.0/16".
+
+### Names
+
+- **Every computer has a hostname and a description.** The hostname is the short name the network knows it by
+  (letters, digits and hyphens, set in its system's settings; by default automatic, as `pc-3ee932`), registered in the
+  network's DNS by itself when it joins, as DHCP with dynamic DNS does. The description is the free name the player
+  gives it, on an anvil or in its system (spaces and accents, it may repeat), never an address. In every picker a
+  computer shows by its description first, with its hostname and address beside it, smaller, so it is easy to tell.
+- **Reached by address or name, as in real life**: the short hostname inside its network, the full name across
+  networks (`srv-web.mesa-works.com`), for ssh, network paths, IQL, BorderLink, the Cluster Manager, the sites.
+- **Every network gets `<network-name>.com` by itself** (lowercase, spaces as hyphens: Mesa Works is `mesa-works.com`).
+  Network names are unique on the server, so the server is that domain's registry: creating or renaming a network with
+  a taken name is refused, and renaming a network renames its domain.
+- **A network's own domains**: in the Network Manager, Addressing, DNS, Add domain, any name and any ending
+  (`oresnetwork.com`), with no purchase and no registry; the network's DNS on its Mainframe answers for it, seen by the
+  network itself and its federated networks only. Its computers are named under it one by one, or all at once with
+  "name every computer under this domain" (`mine-computer.oresnetwork.com` is then also
+  `mine-computer.ores.com`); aliases are CNAMEs. The bare own domain answers as the network's `<name>.com` until the
+  owner points it elsewhere. `www` is a site's name, a CNAME to the server that hosts it; a server holds several sites
+  by name (virtual hosts), and a name opens in a browser only where a web server answers.
+- **Conflicts.** Two computers with one hostname on one network is a real conflict, as in DNS: the record flips
+  between the two, whatever is sent to the name lands on either, and a copy may land half on each and corrupt; the
+  systems say "A duplicate name exists on the network", the Map rings both in red (NAME CONFLICT) and the Cluster
+  Manager raises an alert, until one is renamed. The same hostname on different networks is fine, and descriptions
+  never conflict. Two networks with the same own domain conflict only when federated: the federation comes up, the
+  repeated domain stops resolving between the two networks while each keeps it inside, and both networks' event logs
+  and DNS screens say "domain conflict with network X" until one renames; nothing breaks meanwhile. A name resolves in
+  every network that reaches its owner (federated or by dial-up); an isolated network sees only its own names.
+
+### Ports
+
+- **One model for programs talking**: a program opens a port, others connect to it by address and port, with
+  connections both ways and single messages (as TCP and UDP), the same on one machine, on one network, across networks
+  and across dimensions. `Process.Send` and `Channel` stay as shortcuts on top of it. Packets ride the data cables as
+  today's channels do, priced as they are, with the speed and latency of the cables and of the long-distance links
+  ([Σ and Σ#](sigma.md)).
+- **Every system gets its firewall** (the Frames Firewall, nftables on Linux, pf on the BSDs), simple allow and deny by
+  port, since IPv6 is global. BorderLink gets a new right, **call**, beside see, take, send and craft, for a federated
+  network's programs to call this network's servers ([The network](network.md)). Deeper security comes later.
+
+### HTTP and the web
+
+- **HTTP in Σ#**: a server program serves with `Http.Serve(port)` and its routes (`server.Get("/items/{id}", ...)`), in
+  every method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS), each request with its headers and body and each response
+  with its status; a client calls with `Http.Get(url)`, `Http.Post(url, body)` and the rest; `Json.Parse` and
+  `Json.Stringify` read and write JSON. Calls never hold the machine's tick, and they cost what Σ# costs plus the
+  network's latency.
+- **HTTPS**: a network may run a certificate authority, and its servers get certificates for their domains (for 90
+  days, a year, or with no limit); every system trusts its own network's authority and those the player adds; the
+  browser shows the padlock, or "your connection is not private". What encryption does against eavesdroppers comes
+  with the attacks of the security cycle.
+- **Services**: a program installs as a service (systemd on Linux, Services on Frames, rc.d on the BSDs), which starts
+  at boot, restarts when it falls and runs with no window ([Programs](programs.md)).
+- **A web browser per era**: Mosaik (Vintage); Netscope Navigator and Midsoft's Internet Expedition (Legacy);
+  Fireferret (Transition); Doodle's Chromo (Standard on); Safaro on the Quince; Midsoft's Ledge on Frames 10 and 11;
+  the phones' Seeker. Each draws pages with its time's look (a grey background and a serif type in the Vintage, clean
+  in the modern ones). Pages are a simple HTML (headings, paragraphs, links, images, forms) served by Σ# programs, so
+  players make sites for their networks.
+- **Midsoft Blazar**, the Blazor of Σ#: components in `.blz` files, the browser's simple HTML mixed with Σ# (`@page
+  "/items"`, `@foreach`, `@if`, `@onclick`, form binding, a `@code { }` block). It runs on the server, as Blazor Server
+  does: the page lives in the server program, the browser shows its result and sends the clicks back, so the browser
+  needs no language of its own. A "Blazar Web App" template in Virtual Studio; `sigma build` compiles the site, which
+  installs on the server as a service. A Blazar page sees the network (its stock, its machines, its Operations): a
+  factory's dashboard, or a network's shop.
+- **A site weighs on its server**: the web server is a process whose memory is a base, its cached pages and a session
+  for every browser connected (as Blazor Server's circuits), and whose processor time goes by request and by Σ#
+  page; past its limit it answers "503 Service Unavailable" ([Programs](programs.md)).
+- **Ready-made websites**, found in the world on their era's media: a personal homepage with animated pictures and a
+  hit counter (Vintage), a portal and a bulletin board (Legacy), a blog and a wiki (Transition), a shop, a status
+  dashboard and a mirror's front page (Standard on). Put on a server, the site comes up at once with sample content to
+  edit ([Survival](survival.md)).
+
+### Tools
+
+`ping`, `tracert` and `traceroute`, `nslookup` and `dig`, `ipconfig` and `ip`, `netstat`, `curl` and `wget`, and `nc`,
+each in the systems that have them, and **Postie**, an API explorer (the Postman parody), to try a server's routes
+([Operating systems](operating-systems.md)).
+
+### Dial-up
+
+In the Vintage and the Legacy, a modem card ([Peripherals](peripherals.md)) dials over the telephone line, the
+Vintage's long-distance line; Frames 95's Dial-Up Networking dials another network's modem at modem speeds, up to
+56k: the cheap, slow federation before WAN Gateways.
+
+### Networks in other dimensions
+
+- **The Interdimensional Communication Interface** (ICI), a card for WAN Gateway Computers, links, and so federates,
+  two networks in different dimensions. Each end needs a WAN Gateway with an ICI card; they link by address, the other
+  gateway's IP or name: the gateway dials it, even in another dimension.
+- The link behaves as a long-distance cable: its own speed (512 items a tick, an estimate), a fixed latency per
+  Operation, heavy power while linked. BorderLink's rights are unchanged; only the path differs. Both ends must be
+  loaded: a gateway in an unloaded Nether chunk is a link down, and the event log says so (which is what the Anchor
+  Card is for).
+- An Exa card in a PCI Express slot; an older gateway takes it with its slot cut ([Hardware](hardware.md)).
+- **Never through J's Space's dimensions.** J's Core has a dimension tag meaning "no interdimensional link here"; J's
+  Space tags its dimensions, J's Computers only reads the tag, and a modpack may tag others. J's Computers does not
+  depend on J's Space for it ([The series](series.md)).

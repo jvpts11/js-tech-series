@@ -38,7 +38,7 @@ cards, but with no video outputs, like the real ones: they light no monitors. **
 **inference only**, like the real ones: they don't train, but they generate with much less energy per item than a GPU. A
 rack of GPUs trains; a rack of NPUs generates cheaply.
 
-The **AI Rack** (Standard and Advanced) is the third type of rack, next to the Server Rack and the Supercomputer Rack
+The **AI Rack** (Standard, Advanced and Exa) is the third type of rack, next to the Server Rack and the Supercomputer Rack
 ([Servers and racks](servers-and-racks.md)). It has optimised cooling: a much larger base thermal budget (an estimate:
 5,000 W against 1,000 W). It only takes AI Servers and their units:
 
@@ -144,8 +144,8 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
   one's speed. A server's tokens per tick are shared between the INFERs it serves, by priority. With no loaded model
   that knows the item, the INFER waits (WAITING) and the log says why. The work runs on the accelerators and takes none
   of the Mainframe's queues.
-- **Accuracy:** each item comes out right at the model's accuracy for it; the ones that fail give nothing, but the time
-  and energy are spent. It is worked out per batch (the expected number of hits, with the remainder carried from tick to
+- **Accuracy:** each item comes out right at the model's accuracy for it; the ones that fail come out as AI Slop
+  (below), and the time and energy are spent. It is worked out per batch (the expected number of hits, with the remainder carried from tick to
   tick), never a roll per item.
 - **The generated items go into the network's storage** as the INFER's result; with the network full, generation stops
   and waits.
@@ -162,11 +162,11 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
   before something runs out, when the model predicts the stock will drop under a threshold.
 - **NextgreIQL** can use a model as a learned cost estimator, through its planner's API ([Operations](operations.md),
   [The API](api.md)). The Midsoft IQL Server and Prophet can't.
-- There is no assistant in J's Computers.
+- There is no assistant in J's Computers, but Frames 12's Autopilot ([Operating systems](operating-systems.md)).
 
 ### The software
 
-The real layers, as parodies with their houses (the names are set when this is built):
+The real layers, as parodies with their houses (their names are below):
 
 - each era's **AI framework** (from the Vintage's neural network simulators to today's), which brings SAMPLE, TRAIN and
   INFER to the machine;
@@ -190,3 +190,85 @@ are estimates.
 - **J's Robotics**, installed alongside, trains robots' behaviours on this infrastructure: it records actions into a
   dataset, TRAIN runs on the AI Servers, and the model is installed in the robot. J's Computers lets add-ons **register
   dataset and model types** through the API ([The API](api.md)) and never knows what a robot is.
+
+### The balance
+
+Calibrated on what the top card of each era generates (estimates):
+
+- **The AI's list**, tokens per item, apart from the 3D Printer's: stone, dirt, sand and wood 3,000 (Vintage); iron,
+  copper, coal and redstone 150,000 (Transition); gold, lapis lazuli and quartz 600,000 (Standard); diamond and
+  emerald 3 million (Advanced); netherite, ancient debris and shulker shells 30 million (Advanced, large windows only).
+  The Nether Star, the elytra and the heart of the sea are off the list: the AI is the bulk generator, Teracoin's
+  printer makes the unique items.
+- So a 486 makes a stone block every half minute (a curiosity), a GTX 280 an iron ingot every ten seconds, an RTX 4090
+  about 1,000 stone, 20 iron, 5 gold or 1 diamond a second, and an AI Rack of eight H100s about 20 diamonds a second,
+  paying in power and heat, after SAMPLE has used up 4,096 diamonds to reach 99%.
+- **The architectures' numbers** (their factor for items, their highest accuracy, their largest window and what that
+  window costs in video memory): MLP 1.0, 80%, 4 k, almost none; CNN 1.2, 90%, 16 k, low; DBN 1.0, 92%, 64 k, low; VAE
+  1.5, 90%, 256 k, medium; GAN 3.0, 95% swinging 15% either way per batch, 512 k, medium; Transformer 1.0, 99%, 32 M,
+  high and growing fast; MoE 2.0, 97%, 8 M, medium, per expert; Diffusion 0.25, 99.5%, 64 M, high (the natural way to
+  netherite: slow, and the most accurate); SSM 1.5, 97%, 16 M, low and almost constant. RNN and LSTM only forecast. The
+  window is what keeps the old architectures on cheap items, with no other gate. The Exa's architectures come with
+  its catalogue.
+
+### Tokens per tick
+
+```
+AI power of a card  = its power × its slot cut × its chip's matrix factor
+tokens per tick     = (processors' capacity / 10 + the cards' and neural processors' AI power) × thermal cut
+for each model      ÷ (its share in video memory + 10 × its share in system memory)
+```
+
+- TRAIN sums the graphics and compute cards only (neural processors do not train); INFER sums them all. The processors'
+  tenth is the small fraction of the Vintage and the Legacy; later it still adds, a little. The thermal cut is the same
+  as everything's (throttling from 90 °C down to the 25% floor); a model half out of video memory runs at 1/5.5, about
+  18%. Cards on an AI Server's baseboard take no slot cut. All of it is worked out when the hardware changes, never per
+  tick ([Formulas](formulas.md)).
+- **The matrix factor is per chip**, not per design (the GTX 1650 is Turing without tensor cores): 0 for VGA to R500
+  and Curie (no general compute: the AI stays on the processor); 1 for Tesla, TeraScale, Fermi, Kepler, GCN, Maxwell,
+  Pascal, RDNA, RDNA 2 and Turing without tensor cores (compute on the shaders); 3 for the Turing, Ampere, Ada and
+  Blackwell consumer chips and RDNA 3 and 4 (consumer matrix units); 5 for the GV100 (the first tensor cores); 12 for
+  the GA100, GH100 and CDNA 3 (the A100, H100 and MI300X: datacenter tensor cores at full rate). The new chips' factors
+  are in [New parts](new-parts.md).
+- **The scale**: about 500 tokens per tick for each dense FP16 TFLOPS of the real card; a neural processor, which has
+  no shaders, declares its AI power from its TOPS, about 250 tokens per tick each, with few watts. The A100 and the 4090
+  give about the same tokens, but at 250 W against 450 W and with 40 GB pooled on the baseboard: why datacenters use
+  compute cards, in the game as in reality. The model's size does not enter the speed (it weighs on video memory,
+  offload, loading time and the window); the absolute scale is free, set by the AI's list in the settings.
+
+### The software's names
+
+By real date: **NeuroSim** (Vintage, after SNNS), **Lantern** (Legacy, after Torch), **Theia** (Transition, after
+Theano) and **Espresso** (Standard, after Caffe), all from **Stuttgard Lab**, a university lab; **OpenCompute**
+(Transition, after OpenCL), the toolkit for every maker's cards, by the **Chronos Group**; **TensorStream** (Standard,
+after TensorFlow) and its inference service **TensorServe** by **Doodle**; **PyLantern** (Advanced, after PyTorch,
+Lantern's heir) by **Metta**; **vServe** (Advanced, after vLLM, open); and the **Neural Manager**, the AI management
+program of every era, by JSC Technologies. The Exa gets extrapolated frameworks.
+
+### The Exa's AI
+
+- **A neural processor in every processor**: a small one in the Advanced's, by their real dates, and one in every
+  Exa processor (the servers' at half the desktops'): INFER runs on any PC, its model loaded in the system's memory;
+  Frames 12 asks for a strong one ([Operating systems](operating-systems.md)). J's Agents' agents run locally on it.
+- **The neural processor cards** of the AI Servers, by house: Doodle's TPX, Amazone's Trainium, Midsoft's Maia; and the
+  compute cards of the Exa (Rubin, Rubin Ultra and on, the Radiance MI line), their memory in HBM stacks
+  ([New parts](new-parts.md)). The AI Rack also comes in the Exa ([Servers and racks](servers-and-racks.md)).
+- **The Cerebrum Systems CS-3** (Advanced), a wafer-scale engine as an AI Rack unit three bays tall, water-cooled through
+  the rack's CDU: a whole wafer of cores with 44 GB of memory on the wafer, the fastest tokens of all while a model fits
+  on the wafer, its weights streamed from memory beyond it.
+- **The Tallas HX1** (Exa), a PCI Express card with one model cast into its silicon, up to 9 billion parameters: the
+  player casts a trained model at the lithography (the lithography program's Models tab writes the mask set from the
+  model's file), and the card then serves only that model, very fast and on little power, in Workstation Computers and
+  strong computers; it never trains nor changes.
+
+### AI Slop
+
+Each item an INFER fails to make comes out as one **AI Slop** into the network's storage (worked out per batch, as
+today), a melted, glitching blob, animated: junk the composter takes (as bone meal) and DELETE clears. A dataset SAMPLEd
+from slop teaches a model to make slop (model collapse, with its advancement). A server setting turns it off, and the
+failures then give nothing.
+
+### J's Agents
+
+Assistants and coding agents come as an add-on, **J's Agents** (`jsagents`, its own repository), which depends only on
+J's Computers' public API ([The API](api.md)). J's Computers itself keeps no assistant, but Frames 12's Autopilot.

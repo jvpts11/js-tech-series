@@ -308,10 +308,44 @@ the kernel ignores a kill of init from the system; here it is what it would do i
 
 - **Accounts and passwords:** every system has real user accounts and its `passwd`; with a directory on the network, the
   login is the network's ([Security](security.md)).
-- **The web of the world:** **sites** are files (pages, images) on a rack server running a **web server** service (a
-  parody of a real one, like the Messenger Service); the **browser** is a program per era, a parody of the real ones
-  (Netscape and Internet Explorer in the Legacy, Firefox and Chrome later), and shows the network's sites. Through the
-  WAN Gateway Computer's federations ([The network](network.md)), other networks' sites come within reach: an "internet"
-  of the server, between players. Later, a search engine, shops tied to Teracoin ([Teracoin](teracoin.md)) and pages
-  with forms that run Σ# on the server. The whole design (what language pages are written in, what each era's browser
-  can draw) is made in a cycle of its own.
+- **The web of the world**, now designed: addresses, names, ports, HTTP, the browsers of every era, Midsoft Blazar and
+  the sites, the firewall of every system and the network tools ([The Internet of the world](internet.md)). Services
+  start at boot and restart when they fall (systemd, Services, rc.d).
+- **The new systems**, each at its real date ([Eras](eras.md)):
+  - **Frames 12** (Exa), the agentic Frames: its shell has **Autopilot**, Midsoft's assistant with a chat, the one
+    exception to "no assistant in J's Computers", answering with Midsoft's own small model on the neural processor
+    from what the game knows, acting inside the computer and asking before it changes files; with J's Agents installed
+    it may hand a question to the player's own provider. Frames 12 asks for a neural processor: without a strong one,
+    its shell runs its basic look. Its own icons, Start, File Explorer and Settings;
+  - **Droidix for PCs** (Exa), Doodle's desktop system, the same apps as the Droidix phones and tablets, from the one
+    Droidix Store;
+  - **quinceOS 30**, the Quince's Exa system ([Quince](quince.md));
+  - **NixOS** (Transition, its real first releases of 2006): immutable and declarative, the whole machine in one file,
+    its generations listed at boot to roll back to;
+  - **CachyOS** (Advanced): Arch-based, KDE by default; its packages, built for the newer x86-64 levels (v3 and v4),
+    run faster on processors that have them and refuse an older one;
+  - **Solarix**, Sun Mesosystems' (Solaris), one version an era: Solarix 2 (Vintage, OpenWindows, then CDE), 8 and 9
+    (Legacy, CDE), 10 (Transition: ZFS, DTrace, Zones, the GNOME 2 desktop), 11 and 11.4 (Standard and Advanced, the
+    last, still supported), **Prophet Solarix** from 11 on, after Prophet bought Sun in 2010; it runs on SPARC and on
+    x86, as Solaris x86 did, and `uname` answers SolOS;
+  - **NetBSD** (Legacy), a terminal system as the other BSDs, its real mark **"Of course it runs NetBSD"**: it runs on
+    every instruction set of the mod (x86, x86-64, the old Quince's PowerPC and 68k, Sun's SPARC, 32 and 64-bit ARM,
+    the Exa's), the one system that brings any old or odd machine to life; one install medium carries a port for every
+    instruction set, and the installer finds the machine's. Its pkgsrc builds from source on any of them, slower than
+    a ready package; `startx` opens CTWM, its window manager, as a package. Its house is the Flagstaff Foundation;
+  - **PK-UX**, Pakard's UNIX, one version an era (11i v1.5 and v2 in the Legacy, v3 from the Transition), with CDE in
+    Pakard's palette; an Itanic also runs Frames' Itanium editions (XP 64-bit, Server 2003 and 2008) and the Linux
+    distributions that had an IA-64 build (Debian Circle's and Red Cap's).
+- **Frames' two shells**: the Frames with Megashell (7 and 10 as well as 11) also have the Command Prompt beside it,
+  with their two kinds of script (batch files and Megashell's own) and the compatibility between them (Megashell runs a
+  batch file through the Command Prompt); `diskmgmt.msc`, `taskmgr` and the like open their program from the prompt.
+- **Frames' missing pieces**: the Win+X menu on Start's right click (10 and 11); a Format dialog in This PC's drive
+  menu, which works with every file system; Frames 95's "Shut Down Windows" dialog (shut down, restart, restart in
+  MS-DOS mode, log on as another user), its Printers folder and its "Please insert a disk".
+- **Linux's missing pieces**: Mint's installer with its "Something else" partitioner; pulling the stick out of a live
+  session takes the live system's root away, as on a real one (I/O errors, then the panic page asking for a restart;
+  an install under way leaves a disk that does not boot); Linux Mint's sounds; the distribution's greeter when more
+  than one desktop is installed (LightDM on Mint, GDM on Ubuntu, Fedora and Debian, SDDM on KDE), with its session menu
+  and the choice remembered; GNOME Files' Starred; Nemo's compact view.
+- **Each system's background crowd of processes** and the task managers that show it ([Interface](interface.md)).
+- **Frames' translator for x86 programs on ARM**, Refract ([Hardware](hardware.md)).

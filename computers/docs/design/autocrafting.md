@@ -267,5 +267,13 @@ network's buses (Import, Export, External Storage) are in [Storage](storage.md).
 
 ## To build
 
-Nothing: autocrafting is built as described here. What is left around it is in the interface (the Craft Planner's Print
-and the CRAFT filter, [Interface](interface.md)).
+Autocrafting itself is built as described here. What is left around it is in the interface (the Craft Planner's Print
+and the CRAFT filter, [Interface](interface.md)), and:
+
+- **The Crafting Computer's load rises with its work**: the plan's step tree held in its memory (swapping when short),
+  its processor time by the steps running over its cards' threads, a peak while it plans ([Programs](programs.md)).
+- **AutodeckCAD's bill of materials** compares a drawing with the network's stock and requests what is short as an
+  Operation ([Programs](programs.md)). With Create installed, a Schematicannon against the Logistics Uplink's item face
+  takes its blocks straight from the network's storage, the face a Packager already uses as a chest, after requesting
+  what is short.
+- **The planners' big searches go to the QPU** as OPTIMIZE Operations, in the Exa ([Quantum computing](quantum.md)).
