@@ -719,7 +719,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                 console = new ConsoleIdentity(posix && os != null ? os.shell() : null, false,
                         host instanceof IComputerTerminalHost named ? named.hostname() : "",
                         os == null ? "" : os.displayName(), os == null ? null : os.platform(),
-                        host.processorBits(), facade == null || facade.hasManual());
+                        host.processorBits(), facade == null || facade.hasManual(),
+                        os == null ? "" : os.id().getPath());
             }
             /*
              * Each platform gets its own console screen: the Linux TTY (installed distributions and live

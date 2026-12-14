@@ -107,8 +107,12 @@ public final class SettingsApp implements IDesktopApp {
 
     private final BlockPos host;
     private OsSkin skin = OsSkin.fallback();
+    /* When the window last asked from a monitor's face in the world. */
+    private long faceAskedAt;
     @Nullable
     private SettingsSnapshotPayload data;
+    /* Showing a manual's example machine, which is asked nothing. */
+    private boolean example;
     /** What the Mirror has newer for the machine, by the id of each package, which the Programs page marks. */
     private Map<String, UpdatePayloads.Update> updates = Map.of();
     /** The machine's parts and build, which the System page lists under its device specifications. */
@@ -361,6 +365,15 @@ public final class SettingsApp implements IDesktopApp {
         ask();
     }
 
+    @Override
+    public void showMachine(final SettingsSnapshotPayload snapshot) {
+        this.example = true;
+        // Out of the windows the machine's answers reach: the live desktop's looks are never touched by an example.
+        OPEN.remove(this);
+        this.data = snapshot;
+        this.snapshots++;
+    }
+
     /** Routes the machine's parts to every Settings window open on that computer, for the System page. */
     public static void acceptMachine(final ThisPcPayload payload) {
         for (final SettingsApp open : List.copyOf(OPEN)) {
@@ -478,6 +491,12 @@ public final class SettingsApp implements IDesktopApp {
         lastFont = font;
         lastMouseX = mouseX;
         lastMouseY = mouseY;
+        // On a face in the world the window asks its machine now and then, from near enough, for what it shows.
+        if (!example && OffscreenDesktop.drawingFace()
+                && FaceReach.due(host, faceAskedAt, System.currentTimeMillis(), 0L)) {
+            faceAskedAt = System.currentTimeMillis();
+            ask();
+        }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
         g.fill(x, y, x + width, y + height, skin.windowBg());
         // Frames 7 and 10 open on their home unless whoever opened the window asked for a page.

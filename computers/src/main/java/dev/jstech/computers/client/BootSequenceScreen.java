@@ -324,6 +324,16 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         return false;
     }
 
+    /** Whether the one-time boot menu F12 opens is up over the self-test. */
+    public boolean bootMenuOpen() {
+        return bootMenu;
+    }
+
+    /** Whether the machine has said what it can boot from, which F12's menu lists: until then F12 has nothing. */
+    public boolean knowsWhatToBoot() {
+        return !bootable().isEmpty();
+    }
+
     // Render
 
     @Override

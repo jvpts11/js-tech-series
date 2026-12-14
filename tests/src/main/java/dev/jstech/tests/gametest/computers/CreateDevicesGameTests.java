@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.create.CreateComputers;
+import dev.jstech.core.integration.create.CreateIntegration;
 import dev.jstech.computers.integration.create.LogisticsUplinkBlockEntity;
 import dev.jstech.computers.integration.create.RotationalInterface;
 import dev.jstech.computers.integration.create.RotationalScanner;
@@ -76,11 +77,17 @@ public final class CreateDevicesGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void blocks_areShownExactlyWithCreate(final GameTestHelper helper) {
-        helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.ROTATIONAL_INTERFACE.get().asItem())
-                == CreateComputers.on(), "the Rotational Interface is shown exactly with Create");
-        helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.LOGISTICS_UPLINK.get().asItem())
-                == CreateComputers.on(), "and the Logistics Uplink");
+    public static void blocks_existAndAreShownExactlyWithCreate(final GameTestHelper helper) {
+        final boolean create = CreateIntegration.isLoaded();
+        helper.assertTrue((IntegrationBlocks.ROTATIONAL_INTERFACE != null) == create
+                        && (IntegrationBlocks.LOGISTICS_UPLINK != null) == create,
+                "the Rotational Interface and the Logistics Uplink exist exactly with Create");
+        if (create) {
+            helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.ROTATIONAL_INTERFACE.get().asItem())
+                    == CreateComputers.on(), "the Rotational Interface is shown exactly while Create works");
+            helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.LOGISTICS_UPLINK.get().asItem())
+                    == CreateComputers.on(), "and the Logistics Uplink");
+        }
         helper.succeed();
     }
 
@@ -138,6 +145,11 @@ public final class CreateDevicesGameTests {
 
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void uplinkAndMonitor_withNothingOfCreateBesideThemHoldNothing(final GameTestHelper helper) {
+        // Without Create they do not exist; the run with every mod plays this.
+        if (IntegrationBlocks.LOGISTICS_UPLINK == null || IntegrationBlocks.STATION_MONITOR == null) {
+            helper.succeed();
+            return;
+        }
         helper.setBlock(UPLINK, IntegrationBlocks.LOGISTICS_UPLINK.get().defaultBlockState());
         helper.setBlock(MONITOR, IntegrationBlocks.STATION_MONITOR.get().defaultBlockState());
         helper.runAfterDelay(30, () -> {

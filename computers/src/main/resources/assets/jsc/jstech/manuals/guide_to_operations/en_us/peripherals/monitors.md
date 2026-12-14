@@ -66,6 +66,8 @@ The monitor shows what its computer is doing at each stage: the self-test when t
 
 One player at a time sits at a monitor. If someone else is at it, you are told that another player is using the monitor.
 
+Everyone near enough sees what the glass shows, windows included: Settings, the Task Manager, the Network Manager, BorderLink and the Network window show on the face what the computer last told them, and ask it again every few seconds while a player is in sight. The Network window's face shows only the 64 items the network holds most of, and its status line. Its whole list is for the player at the monitor.
+
 > [!DEFINE] KVM
 > Keyboard, video and mouse: one monitor and keyboard that reach several machines.
 

@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * <pre>{@code
  * assets/<mod>/geo/<model>.geo.json
- * assets/<mod>/textures/block/<folder>/<model>.png
+ * assets/<mod>/textures/model/<folder>/<model>.png
  * assets/<mod>/animations/<animation>.animation.json
  * }</pre>
  *
@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  * }</pre>
  *
  * @param modid     the mod whose files they are
- * @param folder    the folder of {@code textures/block/} the atlases are in
+ * @param folder    the folder of {@code textures/model/} the atlases are in
  * @param animation the animation file the family shares, by name
  * @param model     which model a machine of the family is drawn with, by name
  * @param <T>       what is drawn: a block entity, an item
@@ -60,10 +60,14 @@ public record GeoLook<T>(String modid, String folder, String animation, Function
         return ResourceLocation.fromNamespaceAndPath(namespaceOf(name), "geo/" + pathOf(name) + ".geo.json");
     }
 
-    /** The atlas of the model called {@code name}, in its mod's files as its model is. */
+    /**
+     * The atlas of the model called {@code name}, in its mod's files as its model is. It is bound as the model is
+     * drawn, never a sprite of the game's block atlas, so it lives outside the folders the game stitches into that
+     * atlas: a family of large atlases there would grow it past what a modest graphics card holds.
+     */
     public ResourceLocation textureFile(final String name) {
         return ResourceLocation.fromNamespaceAndPath(namespaceOf(name),
-                "textures/block/" + this.folder + "/" + pathOf(name) + ".png");
+                "textures/model/" + this.folder + "/" + pathOf(name) + ".png");
     }
 
     /** The animation file the family shares. */

@@ -58,6 +58,8 @@ public final class KubikiApp implements IDesktopApp {
     private long lastAskMs;
     /* Whether the machine has been asked for the music and not yet told to stop it. */
     private boolean asking;
+    /* How long this game has been played, the time it was paused or out of sight left out: where its tune is. */
+    private long playedMs;
 
     /* Nine pixels a cell: the well is then wide enough for the words that cross it. */
     private static final int CELL = 9;
@@ -70,7 +72,10 @@ public final class KubikiApp implements IDesktopApp {
     private static final int ROW_H = 11;
     /* How often a running game asks the machine for its music again. */
     private static final long ASK_EVERY_MS = 2_000L;
-    /* A window not drawn for this long was out of sight: its game is found paused. */
+    /*
+     * A window not drawn for this long was out of sight: its game waited where it was, the time it was not seen not
+     * counted, and goes on when it is seen again, its tune with it.
+     */
     private static final long UNSEEN_MS = 1_000L;
     /* How many rows one frame may catch up on, so a game behind a menu does not drop its piece all at once. */
     private static final int MOST_FALLS = 4;
@@ -221,6 +226,11 @@ public final class KubikiApp implements IDesktopApp {
         return asking;
     }
 
+    /** How long this game has been played, the time it was paused or out of sight left out. */
+    public long playedMs() {
+        return playedMs;
+    }
+
     /* A key of the game's own: the arrows, the letters beside them and the space bar. */
     private boolean play(final int key) {
         final boolean ours = switch (key) {
@@ -268,6 +278,7 @@ public final class KubikiApp implements IDesktopApp {
         game = new KubikiGame(System.nanoTime());
         started = false;
         paused = false;
+        playedMs = 0L;
         lastFallMs = System.currentTimeMillis();
     }
 
@@ -375,14 +386,14 @@ public final class KubikiApp implements IDesktopApp {
     /* Lets the piece fall as many rows as the clock says have come due since the last frame. */
     private void advance() {
         final long now = System.currentTimeMillis();
-        if (now - lastFrameMs > UNSEEN_MS && started && !game.isOver()) {
-            paused = true;
-        }
+        final long since = now - lastFrameMs;
         lastFrameMs = now;
-        if (!started || paused || game.isOver()) {
+        // Out of sight the game waited where it was: the time it was not seen does not count.
+        if (!started || paused || game.isOver() || since > UNSEEN_MS) {
             lastFallMs = now;
             return;
         }
+        playedMs += since;
         final long fallMs = game.fallMillis();
         int budget = MOST_FALLS;
         while (now - lastFallMs >= fallMs && budget-- > 0 && !game.isOver()) {
@@ -402,22 +413,29 @@ public final class KubikiApp implements IDesktopApp {
         }
     }
 
-    /* Asks the machine for the music while a game runs and the music is wanted, and tells it to stop otherwise. */
+    /*
+     * Asks the machine for the music while a game runs and the music is wanted, and tells it to stop otherwise. A game
+     * on a monitor's face asks too, from as far as the face is in sight of its machine: farther off the machine would
+     * refuse it, and stops the music by itself once the asking stops.
+     */
     private void askForMusic() {
-        final boolean wanted = music && started && !paused && !game.isOver();
+        final boolean near = FaceReach.near(host);
+        final boolean wanted = music && started && !paused && !game.isOver() && near;
         final long now = System.currentTimeMillis();
         if (wanted && (!asking || now - lastAskMs >= ASK_EVERY_MS)) {
-            PacketDistributor.sendToServer(new GameMusicPayload(host, true));
+            PacketDistributor.sendToServer(new GameMusicPayload(host, true, playedMs));
             asking = true;
             lastAskMs = now;
-        } else if (!wanted) {
+        } else if (!wanted && near) {
             stopMusic();
+        } else if (!wanted) {
+            asking = false;
         }
     }
 
     private void stopMusic() {
         if (asking) {
-            PacketDistributor.sendToServer(new GameMusicPayload(host, false));
+            PacketDistributor.sendToServer(new GameMusicPayload(host, false, playedMs));
             asking = false;
         }
     }

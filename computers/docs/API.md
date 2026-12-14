@@ -187,8 +187,10 @@ event.computer(LAB_COMPUTER.get(), new ComputerDef(QUANTUM, Set.of(FormFactor.AT
 - **A machine drawn in your own files** (added 2026-10-25): a subclass of `SmallComputerBlock` answers `machineName()`
   (the last part of its models' names) and `modelsOf()` (your mod's id), and its cases are drawn from your files:
   `assets/<yourmod>/geo/computer_<case>_<machine>.geo.json` and
-  `assets/<yourmod>/textures/block/computer/computer_<case>_<machine>.png`, one for each case it comes in, on the
-  animations J's Computers' cases share. Without it, it is drawn as a Personal Computer.
+  `assets/<yourmod>/textures/model/computer/computer_<case>_<machine>.png`, one for each case it comes in, on the
+  animations J's Computers' cases share. Without it, it is drawn as a Personal Computer. The atlases sit in
+  `textures/model/`, not `textures/block/`, as every model the Core draws keeps them (since 0.7.0a): the game
+  stitches every file of `textures/block/` into its block atlas, which large model atlases would swell for nothing.
 - **A server** of yours is a `ServerItem` and a chassis: `event.server(item, RackChassis.of(look, heightU, drives,
   processors, cards, rackType, era))`, drawn in the rack as one of the faces J's Computers ships.
 

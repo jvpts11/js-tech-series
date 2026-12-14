@@ -163,6 +163,13 @@ final class DesktopWindows {
         final int y = Math.max(top, Math.min(Math.max(top + 6, top + (workH - h) / 2 + windows.size() * 12),
                 view.workAreaBottom() - shownH));
         final DesktopWindow opened = new DesktopWindow(app, key, x, y, w, h);
+        /*
+         * A program whose least size is more than the work area opens maximised, filling it, rather than at its least
+         * size with its buttons under the taskbar; restored, it goes back to the size it would have had.
+         */
+        if (availW < app.minWidth() || availH < app.minHeight()) {
+            opened.toggleMaximize();
+        }
         opened.setWorkspaces(WorkspaceSet.only(shown));
         opened.move(desktop.motion().start(MotionKinds.WINDOW_OPEN));
         windows.add(opened);

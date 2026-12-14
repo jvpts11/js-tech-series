@@ -63,9 +63,6 @@ public final class BootLines {
     /** The place in the Frames line of the first edition that greets a new machine with Hi: Frames 10. */
     private static final int HELLO_FROM_RANK = 4;
 
-    /** The kernel the Linux machines run. */
-    private static final String KERNEL_VERSION = KernelNames.LINUX_VERSION;
-
     /** The init the machines of the other Linux line run, which prints in a hand of its own. */
     private static final String OPENRC_VERSION = "0.54";
 
@@ -483,7 +480,7 @@ public final class BootLines {
                                         @Nullable final ServerLevel level) {
         // The loader's two messages are its own and are read in the player's language; the kernel's log is data.
         final BootSequence.Builder out = new BootSequence.Builder()
-                .title(LOADING_LINUX.with(KERNEL_VERSION))
+                .title(LOADING_LINUX.with(kernelOf(machine)))
                 .subtitle(LOADING_RAMDISK.text());
         final List<String> kernel = linuxKernel(machine);
         for (int at = 0; at < kernel.size(); at++) {
@@ -518,7 +515,7 @@ public final class BootLines {
     /* What the Linux kernel prints as it comes up: itself, the processor, the memory and each disk. */
     private static List<String> linuxKernel(final IOsHost machine) {
         final List<String> out = new ArrayList<>();
-        out.add("Linux version " + KERNEL_VERSION + " (" + kernelArch(machine) + ")");
+        out.add("Linux version " + kernelOf(machine) + " (" + kernelArch(machine) + ")");
         out.add("CPU: " + cpuName(machine));
         out.add("Memory: " + machine.ramTotalMb() + " MB available");
         int drive = 0;
@@ -557,6 +554,12 @@ public final class BootLines {
     /** The Mirror serving this machine by the name it answers to, or nothing when none does. */
     private static String mirrorOf(final IOsHost machine, @Nullable final ServerLevel level) {
         return level == null ? "" : Installers.mirrorHost(machine, level);
+    }
+
+    /* The release of the Linux kernel the machine runs: the one its install built, or the mod's own. */
+    private static String kernelOf(final IOsHost machine) {
+        final OsDef system = machine.installedOs();
+        return KernelNames.release(Platform.LINUX, system == null ? "" : system.id().getPath());
     }
 
     /** What a kernel of this machine calls the architecture it is running on. */

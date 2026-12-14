@@ -102,6 +102,9 @@ final class WindowLayouts {
         FACE_WELCOMES.clear();
         FACE_PROGRAMS.values().forEach(programs -> programs.values().forEach(IDesktopApp::onClosed));
         FACE_PROGRAMS.clear();
+        BorderLinkApp.forget();
+        NetworkInteractorApp.forget();
+        NetworkManagerApp.forget();
         generation++;
     }
 

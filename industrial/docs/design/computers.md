@@ -20,9 +20,9 @@ and Export buses all use J's Core's capabilities, which every J's Industrial mac
 state of matter (liquids, gases, plasmas and the rest, [Materials](materials.md)). To a Crafting Computer, a machine is
 a box with inputs and outputs.
 
-### The Industrial Controller Computer
+### The Industrial Control Computer
 
-To read a machine and command it, there is the **Industrial Controller Computer** (ICC), one per era, registered through
+To read a machine and command it, there is the **Industrial Control Computer** (ICC), one per era, registered through
 J's Computers' computer and hardware registries. It is the only computer that connects **industrial control cables** (8
 blocks), through **Fieldbus Cards** of each era, each one adding machines it can reach (estimates):
 

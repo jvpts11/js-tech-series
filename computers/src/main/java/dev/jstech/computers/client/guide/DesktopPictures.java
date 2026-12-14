@@ -10,6 +10,8 @@ package dev.jstech.computers.client.guide;
 import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
+import dev.jstech.computers.operation.payload.desktop.SettingsSnapshots;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -41,7 +43,8 @@ import org.jetbrains.annotations.Nullable;
  * such as {@code jsc:kde_plasma}), {@code "era"} (the machine's, whose looks a desktop takes: GNOME 2's and KDE 4's on
  * the Transition's), {@code "windows"}: each {@code {"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}}
  * on the glass, front-most last, an {@code "example"} filling the program with one of its own (the Network Manager's
- * {@code wireless} tab), and {@code "wifi"}: the desktop's Wi-Fi picker open, {@code {"networks": [{"name":
+ * {@code wireless} tab; {@code machine} fills Settings and the Task Manager with what the example machine of the
+ * desktop's era says of itself), and {@code "wifi"}: the desktop's Wi-Fi picker open, {@code {"networks": [{"name":
  * "Workshop", "signal": 82, "secured": true, "known": false, "connected": false}], "picked": "Workshop", "stage":
  * "key", "typed": "tin-roof"}}, its stage {@code menu}, {@code list} or {@code key}. {@code "zoom"}, {@code "zoom_x"}
  * and {@code "zoom_y"} show a part of the desktop larger, such as the corner its Wi-Fi list opens in.
@@ -56,6 +59,9 @@ public final class DesktopPictures implements IGuideBlockRenderer {
     public static final ResourceLocation KIND = ResourceLocation.fromNamespaceAndPath("jsc", "desktop");
     /* Where the machines the pictures stand for are, so none is taken for a machine of the world. */
     private static final int BELOW_THE_WORLD = -30_000;
+    /* The example that fills a window from the example machine itself: Settings, the Task Manager. */
+    private static final String MACHINE = "machine";
+    private static final String MACHINE_NAME = "computer";
     private static final int WINDOW_WIDTH = 200;
     private static final int WINDOW_HEIGHT = 140;
     /* The picture's pixels to each unit of the glass, as a monitor in the world draws it, and how near it is seen. */
@@ -136,9 +142,17 @@ public final class DesktopPictures implements IGuideBlockRenderer {
         // Each window's program, back-most first as the windows were given, filled with the example its entry names.
         final List<IDesktopApp> programs = desktop.windowPrograms();
         final ListTag given = data.getList("windows", Tag.TAG_COMPOUND);
+        SettingsSnapshotPayload machine = null;
         for (int i = 0; i < programs.size() && i < given.size(); i++) {
             final String example = given.getCompound(i).getString("example");
-            if (!example.isEmpty()) {
+            if (MACHINE.equals(example)) {
+                // What the example machine of that era says of itself, as a machine answers its windows.
+                if (machine == null) {
+                    machine = SettingsSnapshots.of(new PictureMachine(era, system, List.of(), MACHINE_NAME, true),
+                            host);
+                }
+                programs.get(i).showMachine(machine);
+            } else if (!example.isEmpty()) {
                 programs.get(i).showExample(example);
             }
         }

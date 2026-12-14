@@ -1852,7 +1852,8 @@ public final class ComputingModule {
         return CONTENT.block(id, properties -> new RedstoneInterfaceBlock(properties, era))
                 .properties(properties -> properties.mapColor(MapColor.COLOR_RED).strength(1.0F)
                         .sound(SoundType.METAL).noOcclusion().isRedstoneConductor((state, level, pos) -> false))
-                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body", "block/redstone/" + model)))
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
+                        "block/redstone/" + model + "_particle")))
                 .geo(ComputingLooks.REDSTONE_INTERFACE)
                 .item((block, properties) -> new CabinetBlockItem(block, properties,
                         ComputingLooks.REDSTONE_INTERFACE, model, DEVICE_FIT, REDSTONE_INTERFACE_LIT))
@@ -1865,7 +1866,7 @@ public final class ComputingModule {
         return CONTENT.block(id, properties -> new UpsBlock(properties, era))
                 .properties(properties -> properties.mapColor(MapColor.COLOR_BLACK).strength(1.5F)
                         .sound(SoundType.METAL).noOcclusion())
-                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body", "block/ups/" + model)))
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body", "block/ups/" + model + "_particle")))
                 .geo(ComputingLooks.UPS)
                 .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.UPS, model,
                         DEVICE_FIT, UPS_LAMPS))

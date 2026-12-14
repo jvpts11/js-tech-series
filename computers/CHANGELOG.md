@@ -6,6 +6,55 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### API
+- Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
+  in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
+  machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
+
+### Added
+- Manuals: a picture of a desktop can fill Settings and the Task Manager with what the example machine
+  of its era says of itself (`"example": "machine"`), the Network window with an example network's storage
+  (`"storage"`) and the Network Manager with its Services tab (`"services"`). Settings and the Control Panel, the Task
+  Manager, the Network window, the Services tab and the Midsoft Boot Manager of a machine with Frames 7 and Frames XP
+  are pictured in their manuals.
+
+### Changed
+- Monitors: a monitor's face shows the windows that read their machine as they are, to everyone in
+  sight: Settings, the Control Panel, the Task Manager, the Network Manager, BorderLink and the Network window show what
+  the computer last told them and ask it again every few seconds while a player is near. The Network window's face
+  shows the 64 items the network holds most of and its status line; its whole list stays with the player at the
+  monitor.
+- Kubiki: a running game's tune plays through the monitor showing the game too, goes quiet while no
+  player is near enough to see it, and comes back when one is, going on from where the game has got to rather than
+  from the top.
+- Text consoles: what is typed while a command runs is kept, and each line ended with Enter runs when the
+  prompt comes back, in the order it was typed; Ctrl+C throws the waiting lines away with the command.
+- Installation media: the shell of a medium answers `ls -l` (a line for each name, with its size, and a
+  total), `ls -a`, `du` and `du -s`, each with `-h` for sizes in K, M and G, the letters together or apart. The `ls`
+  of an installed system takes its letters together too (`ls -la`).
+- Windows: a window whose least size does not fit the work area, as the Backup Console's on a small
+  screen, opens maximised.
+- Villages: the computer shops sit on the land as the village's own houses do, on a slope too, with no
+  gaps of air kept round them.
+- Integration blocks: the blocks of the Create, Applied Energistics 2 and Refined Storage integrations
+  exist only when their mod is installed, so a game without that mod shows no block it cannot use.
+- Textures: the atlases of the computers, cabinets, racks, printers, drives and parts are kept
+  out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
+  block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
+
+### Fixed
+- Kubiki: its tune never played while the game was open on a monitor rather than at the computer's own
+  screen.
+- The BSDs: after signing in, FreeBSD's prompt named root and ended in #, and OpenBSD's ended in #, though
+  the player is signed in; both end in $, FreeBSD's naming the player, and `whoami` and `screenfetch` name the player
+  too.
+- Linux: the kernel's version a system shows at boot, in a crash, in This PC and to `uname` is the one
+  built for it, not "6.8-jsc".
+- OpenBSD: its boot printed an empty "starting package daemons:" line.
+- Tapes: a tape holding one backup said "1 backups".
+- Manuals: the Midsoft Boot Manager of a machine with Frames 7 and Frames XP was pictured blank, its
+  example machine of the Transition built with a processor too old to run Frames 7.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

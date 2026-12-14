@@ -13,6 +13,9 @@ import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.live.LiveRate;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.ClientPayloads.IMenuPayloadHandler;
@@ -32,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Who may send a payload that acts on a computer, over J's Core's gated client payloads.
@@ -46,6 +50,12 @@ import java.util.function.Function;
  * registered here runs as the player who sent it.
  */
 public final class ComputerAccess {
+
+    /**
+     * How far from a machine a player may be who sees its desktop on a monitor's face in the world: as far as a face is
+     * drawn from, past the longest cable a monitor can hang on, so a face anywhere its machine can reach is in sight.
+     */
+    public static final double FACE_REACH = LiveRate.SEEN + PeripheralLine.range(HardwareEra.ADVANCED);
 
     private ComputerAccess() {
     }
@@ -136,6 +146,26 @@ public final class ComputerAccess {
             final BlockPos shown = shownBy(player.containerMenu);
             return shown != null && shown.equals(host.apply(payload)) && player.containerMenu.stillValid(player);
         };
+    }
+
+    /**
+     * At a screen of that machine, or in sight of its desktop on a monitor's face in the world: for a question that
+     * only reads what a window shows. A window on a face shows what it shows to anybody looking at the glass, as a
+     * real monitor does, so its reading is no more private than the glass; anything that changes the machine stays
+     * at its screen.
+     */
+    public static <P> IPayloadGate<P> machineOrFace(final Function<P, BlockPos> host) {
+        return IPayloadGate.anyOf(machine(host), inSightOf(host, FACE_REACH));
+    }
+
+    /**
+     * {@link #machineOrFace} for the payloads {@code reads} says only read, {@link #machine} for the rest: for a
+     * payload that both asks what a window shows and changes the machine, told apart by what it carries.
+     */
+    public static <P> IPayloadGate<P> machineOrFaceWhen(final Function<P, BlockPos> host, final Predicate<P> reads) {
+        final IPayloadGate<P> reading = machineOrFace(host);
+        final IPayloadGate<P> changing = machine(host);
+        return (player, payload) -> (reads.test(payload) ? reading : changing).admits(player, payload);
     }
 
     /**

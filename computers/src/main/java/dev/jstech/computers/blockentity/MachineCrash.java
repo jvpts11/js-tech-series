@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.install.Installers;
@@ -110,6 +111,7 @@ final class MachineCrash {
         // The processor's maker is the first word of its name, which is how this world names every one of them.
         final String vendor = cpuName.isEmpty() ? "Velocion" : cpuName.split(" ", 2)[0];
         return CrashPages.Facts.of(Installers.hostName(machine), system.displayName(),
+                KernelNames.release(system.platform(), system.id().getPath()),
                 board.isEmpty() ? "" : board.getHoverName().getString(), vendor,
                 SystemProcesses.initName(system.platform(), system.packageManager()), upFor,
                 machine.ramTotalMb() * 1_048_576L, moment);

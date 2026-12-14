@@ -14,7 +14,7 @@ Table: Comandos dos dois sistemas
 
 | Grupo | Comandos |
 | --- | --- |
-| Arquivos e pastas | `ls, cat, less, more, cd, echo, nano, mkdir` |
+| Arquivos e pastas | `ls, du, cat, less, more, cd, echo, nano, mkdir` |
 | Discos | `lsblk, blkid, fdisk, mkfs, mkfs.ext4, mkfs.fat, mkfs.vfat, mount, umount` |
 | Entrar no novo sistema | `chroot` |
 | Configurações | `source, export, env-update, hwclock, hostname` |
@@ -38,6 +38,8 @@ Table: O prompt
 | --- | --- | --- |
 | Arch Linux | `root@archiso ~ #` | `[root@archiso ~]#` |
 | Gentoo | `livecd ~ #` | `(chroot) livecd ~ #` |
+
+O ls lista os nomes de uma pasta; o ls -l dá a cada nome uma linha própria, com o seu tamanho, e um total acima deles, e o -a acrescenta os nomes ocultos, os que começam com ponto. O du diz quanto uma pasta guarda, uma linha para cada pasta dentro dela; o du -s dá só o total. Os dois aceitam -h, que escreve os tamanhos em K, M e G em vez de blocos, e as letras vão juntas: ls -lah.
 
 ## Entrar e sair do novo sistema
 
@@ -65,6 +67,8 @@ Table: Comandos do editor de partições
 ## Ctrl+C
 
 Pressione [[Ctrl]]+[[C]] para parar a ferramenta que está rodando. O prompt volta, e a parte do trabalho que a ferramenta não terminou fica por fazer.
+
+O que você digita enquanto uma ferramenta roda fica guardado. Cada linha que você termina com [[Enter]] espera a sua vez e roda quando o prompt volta, na ordem em que você digitou. O [[Ctrl]]+[[C]] descarta as linhas que esperam junto com a ferramenta.
 
 Sem nenhuma ferramenta rodando, [[Ctrl]]+[[C]] não faz nada. As ferramentas que demoram são pacstrap, pacman, emerge, emerge-webrsync, genkernel, make, wget, tar, grub-install, grub-mkconfig, fdisk e as ferramentas mkfs. A saída delas aparece enquanto rodam.
 

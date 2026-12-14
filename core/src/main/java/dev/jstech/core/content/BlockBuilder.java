@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -43,6 +44,7 @@ public final class BlockBuilder<B extends Block> {
     private @Nullable Drops drops;
     private ContentTab.@Nullable Section section;
     private @Nullable GeoLook<?> geoLook;
+    private @Nullable String withMod;
 
     BlockBuilder(final ModContent content, final String id, final Function<BlockBehaviour.Properties, ? extends B> factory) {
         this.content = content;
@@ -114,6 +116,17 @@ public final class BlockBuilder<B extends Block> {
     }
 
     /**
+     * It exists only beside the mod {@code modid}: the mod registers it only while that mod is installed, and the data
+     * generator, which declares it for every game, writes its data so a game without that mod reads none of it. The
+     * tags take it as an entry they may go without, and its loot table is read only with that mod.
+     */
+    @ApiStatus.Experimental
+    public BlockBuilder<B> withMod(final String modid) {
+        this.withMod = modid;
+        return this;
+    }
+
+    /**
      * Registers the block, and its item if it has one, and keeps what was declared.
      *
      * @throws DeclarationError when the declaration misses what every block needs (a name and a look), or asks for
@@ -143,7 +156,8 @@ public final class BlockBuilder<B extends Block> {
         final DeferredItem<Item> item = itemMade == null ? null
                 : content.itemRegister().register(id, () -> itemMade.apply(block.get(), new Item.Properties()));
         final BlockEntry<B> entry = new BlockEntry<>(block.getId(), english, look, item,
-                item == null ? null : itemLook != null ? itemLook : IItemLook.OF_BLOCK, dropped, tags, geoLook);
+                item == null ? null : itemLook != null ? itemLook : IItemLook.OF_BLOCK, dropped, tags, geoLook,
+                withMod);
         if (section != null) {
             section.add(entry);
         }

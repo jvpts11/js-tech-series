@@ -9168,6 +9168,7 @@
   "jsc.item.tape.holds": "%s tape: %s items",
   "jsc.item.tape.label": "Label: %s",
   "jsc.item.tape.used": "%s of %s used, %s backups",
+  "jsc.item.tape.used_one": "%s of %s used, 1 backup",
   "jsc.item.wan_card.kind": "WAN Interface Card, %s",
   "jsc.item.wan_card.line": "Line: %s, %s it/t",
   "jsc.item.wan_card.older": "Takes the older lines too",

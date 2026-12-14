@@ -884,12 +884,25 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * from the speaker in the case, and stops by itself unless the game asks again within a few seconds.
      */
     public void gameMusic(final ServerLevel level, final boolean on) {
-        gameMusic.ask(level, on);
+        gameMusic(level, on, 0L);
+    }
+
+    /**
+     * The same, for a game played for {@code playedMs} so far: its tune is where the game is, so music that comes back
+     * after it stopped goes on from there.
+     */
+    public void gameMusic(final ServerLevel level, final boolean on, final long playedMs) {
+        gameMusic.ask(level, on, playedMs);
     }
 
     /** Whether a game's music plays on the machine now, on whichever side reads it. */
     public boolean playsGameMusic() {
         return !gameMusic.loops().isEmpty();
+    }
+
+    /** Where the game's music plays from: the game tick at which its tune stood at its beginning. */
+    public long gameMusicBegan() {
+        return gameMusic.began();
     }
 
     /* The game's music the client keeps running, read from what the server sent. */
@@ -1188,6 +1201,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     /** F12 opened the one-time boot menu over the self-test: it waits at its end for the choice. */
     public void holdPost() {
         power.phases().holdPost();
+    }
+
+    /** Whether its self-test waits at its end for a choice from the one-time boot menu. */
+    public boolean postHeld() {
+        return power.phases().postHeld();
     }
 
     /** The one-time boot menu was put away: the self-test ends as it would have. */

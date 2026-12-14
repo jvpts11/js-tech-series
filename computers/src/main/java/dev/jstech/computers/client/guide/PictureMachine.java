@@ -56,6 +56,8 @@ final class PictureMachine implements IOsHost {
     private final ComputerBuild build;
     private final int ramMb;
     private final boolean installed;
+    /* The session of a machine just set up: its settings as they come, its name the one the picture gives it. */
+    private final ComputerConsoleState console = new ComputerConsoleState();
 
     /* Two disks, as an example machine of any era has room for: the system's, and a second one for another. */
     private static final int DISKS = 2;
@@ -74,6 +76,7 @@ final class PictureMachine implements IOsHost {
         this.system = system;
         this.name = name;
         this.installed = installed;
+        this.console.setComputerName(name);
         final Parts parts = Parts.of(era);
         this.disks = new ItemStack[DISKS];
         Arrays.fill(this.disks, ItemStack.EMPTY);
@@ -229,9 +232,8 @@ final class PictureMachine implements IOsHost {
     }
 
     @Override
-    @Nullable
     public ComputerConsoleState console() {
-        return null;
+        return this.console;
     }
 
     @Override
@@ -389,9 +391,15 @@ final class PictureMachine implements IOsHost {
                 return new Parts(HardwareItems.MOTHERBOARD_BABYAT_VINTAGE, HardwareItems.CPU_INTEGRA_486DX2,
                         HardwareItems.RAM_SIMM_4, 2, 8, HardwareItems.PSU_200, HardwareItems.DISK_TRENCH_20M);
             }
-            if (era == HardwareEra.LEGACY || era == HardwareEra.TRANSITION) {
+            if (era == HardwareEra.LEGACY) {
                 return new Parts(HardwareItems.MOTHERBOARD_ATX_LEGACY_LGA775, HardwareItems.CPU_INTEGRA_PENTIX_4_540,
                         HardwareItems.RAM_DDR_512, 2, 1024, HardwareItems.PSU_350, HardwareItems.DISK_LINK_IDE_40G);
+            }
+            if (era == HardwareEra.TRANSITION) {
+                // A processor of its own age, on the same board: the Legacy's is 32-bit, and Frames 7 needs x86-64.
+                return new Parts(HardwareItems.MOTHERBOARD_ATX_LEGACY_LGA775,
+                        HardwareItems.CPU_INTEGRA_CENTRO_2_DUO_E6600, HardwareItems.RAM_DDR2_1024, 2, 2048,
+                        HardwareItems.PSU_350, HardwareItems.DISK_LINK_IDE_40G);
             }
             return new Parts(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150,
                     HardwareItems.CPU_INTEGRA_CENTRO_C5_4690K, ComputingModule.RAM_DDR3_8192, 2, 16384,

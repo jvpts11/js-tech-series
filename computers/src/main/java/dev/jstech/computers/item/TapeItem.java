@@ -35,6 +35,7 @@ public final class TapeItem extends Item {
     private static final TextKey LABEL = TextKey.of("jsc.item.tape.label", "Label: %s");
     private static final TextKey BLANK = TextKey.of("jsc.item.tape.blank", "Blank");
     private static final TextKey USED = TextKey.of("jsc.item.tape.used", "%s of %s used, %s backups");
+    private static final TextKey USED_ONE = TextKey.of("jsc.item.tape.used_one", "%s of %s used, 1 backup");
     private static final TextKey FOR_LIBRARY = TextKey.of("jsc.item.tape.for_library",
             "For a Tape Library of its era");
 
@@ -77,9 +78,11 @@ public final class TapeItem extends Item {
         tooltip.add(GameText.component(LABEL.with(contents.label().isEmpty() ? BLANK.text()
                 : contents.label())).withStyle(ChatFormatting.GRAY));
         if (!contents.spots().isEmpty()) {
-            tooltip.add(GameText.component(USED.with(DiskSpec.sizeLabel(contents.used()
-                            * EraStorage.mbPerItem(format.era())), DiskSpec.sizeLabel(format.capacityMb()),
-                    contents.spots().size())).withStyle(ChatFormatting.GRAY));
+            final String used = DiskSpec.sizeLabel(contents.used() * EraStorage.mbPerItem(format.era()));
+            final String whole = DiskSpec.sizeLabel(format.capacityMb());
+            final int backups = contents.spots().size();
+            tooltip.add(GameText.component(backups == 1 ? USED_ONE.with(used, whole)
+                    : USED.with(used, whole, backups)).withStyle(ChatFormatting.GRAY));
         }
         HardwareTooltip.appendEra(tooltip, format.era());
         tooltip.add(GameText.component(FOR_LIBRARY.text()).withStyle(ChatFormatting.DARK_GRAY));

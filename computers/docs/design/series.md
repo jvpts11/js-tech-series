@@ -50,7 +50,7 @@ at scale; switching J's Computers' chain off leaves the industrial one alone ([S
 
 - **J's Industrial:** its machines join the network through the capabilities, and its cables live in J's Core's cable
   block ([The network](network.md)). With both mods installed, J's Industrial is among the first users of the API's
-  computer and hardware registries ([The API](api.md)): it adds the **Industrial Controller Computer** (the ICC, one per
+  computer and hardware registries ([The API](api.md)): it adds the **Industrial Control Computer** (the ICC, one per
   era) and its **Fieldbus Cards**, the only computer that reaches J's Industrial's machines over industrial control
   cable; it lets the machines it declares (accelerators, instruments, the Computational Research Centre and others) take
   server hardware and run as computers, writing their data as files on the network; it adds a **Research Router**, a

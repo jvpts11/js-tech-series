@@ -81,6 +81,9 @@ public final class ContentData {
         }
         data.loot.add(ContentLootProvider.blocks(content));
         data.server(new ContentLootProvider(output, data.lookup(), data.loot));
+        if (ContentModLootProvider.declares(content)) {
+            data.server(new ContentModLootProvider(output, data.lookup(), content));
+        }
         data.server(new ContentBlockTagsProvider(output, data.lookup(), content, data.existingFiles()));
         if (ContentItemTagsProvider.hasTags(content)) {
             data.server(new ContentItemTagsProvider(output, data.lookup(), content, data.existingFiles()));

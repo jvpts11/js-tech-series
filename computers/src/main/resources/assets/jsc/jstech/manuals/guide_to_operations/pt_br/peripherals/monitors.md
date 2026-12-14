@@ -66,6 +66,8 @@ O monitor mostra o que o computador está fazendo em cada etapa: o autoteste qua
 
 Um jogador por vez se senta em um monitor. Se outro jogador estiver nele, você é avisado de que outro jogador está usando o monitor.
 
+Todo mundo perto o bastante vê o que o vidro mostra, janelas incluídas: as Configurações, o Gerenciador de Tarefas, o Gerenciador de Rede, o BorderLink e a janela Rede mostram na face o que o computador lhes disse por último, e perguntam de novo a cada poucos segundos enquanto há um jogador à vista. A face da janela Rede mostra só os 64 itens que a rede mais guarda, e a sua linha de estado. A lista inteira é para o jogador no monitor.
+
 > [!DEFINE] KVM
 > Teclado, vídeo e mouse: um monitor e um teclado que alcançam várias máquinas.
 

@@ -42,6 +42,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -73,7 +74,7 @@ public final class NetworkInteractorPayloads {
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestNetworkInteractorPayload.TYPE,
                 RequestNetworkInteractorPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestNetworkInteractorPayload::host),
+                ComputerAccess.machineOrFace(RequestNetworkInteractorPayload::host),
                 NetworkInteractorPayloads::handleRequestNetworkInteractor);
         registrar.playToClient(NetworkInteractorPayload.TYPE, NetworkInteractorPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkInteractorPayloads::handleNetworkInteractor));
@@ -149,14 +150,35 @@ public final class NetworkInteractorPayloads {
 
     private static void handleRequestNetworkInteractor(final RequestNetworkInteractorPayload payload,
                                                        final ServerPlayer player, final ServerLevel level) {
-        /*
-         * Proximity + monitor-link gated, like the mutating handlers, since the snapshot leaks the whole
-         * network's contents, so a player must be at a monitor actually linked to this host.
-         */
-        if (niHost(player, level, payload.host(), payload.monitorPos()) != null
-                && level.getBlockEntity(payload.host()) instanceof IOsHost computer) {
-            sendNetworkInteractor(player, level, computer);
+        if (!(level.getBlockEntity(payload.host()) instanceof IOsHost computer)) {
+            return;
         }
+        /*
+         * The whole snapshot holds the whole network's contents, so only a player at a monitor actually linked to
+         * this host is sent it; anybody else the gate let through only sees the window on a monitor's face in the
+         * world, and is sent what its glass shows.
+         */
+        if (niHost(player, level, payload.host(), payload.monitorPos()) != null) {
+            sendNetworkInteractor(player, level, computer);
+        } else {
+            PacketDistributor.sendToPlayer(player, faceSnapshot(level, payload.host(), computer));
+        }
+    }
+
+    /** What a monitor's face showing the Network Interactor is sent: the network's most held items and its status. */
+    private static NetworkInteractorPayload faceSnapshot(final ServerLevel level, final BlockPos host,
+                                                         final IOsHost computer) {
+        final NetworkUuid network = computer.networkUuid();
+        final NetworkStorage room = network == null ? null : NetworkStorage.of(level, network);
+        final List<NetworkItemEntry> most = room == null ? List.of() : room.query().entrySet().stream()
+                .sorted(Map.Entry.<StorageKey, Long>comparingByValue().reversed())
+                .limit(NetworkInteractorPayload.FACE_ENTRIES)
+                .map(entry -> new NetworkItemEntry(entry.getKey(), entry.getValue())).toList();
+        final int servers = computer instanceof IComputerTerminalHost terminal ? terminal.networkServerCount() : 0;
+        final boolean online = network != null && resolveMainframe(level, network) != null;
+        return new NetworkInteractorPayload(host, most, List.of(), online, room == null ? 0L : room.used(), servers,
+                List.of(), List.of(), room == null ? 0L : room.capacity(), room == null ? 0L : room.usedMb(),
+                room == null ? 0L : room.capacityMb());
     }
 
     /** Builds and sends a fresh Network Interactor snapshot (network grid, local grid, status, craft catalog). */
@@ -208,7 +230,8 @@ public final class NetworkInteractorPayloads {
         final List<CraftCatalogPayload.Entry> crafts = buildCraftCatalog(level, network);
         final List<String> favourites = computer.console() == null ? List.of()
                 : computer.console().settings().favourites();
-        PacketDistributor.sendToPlayer(player, new NetworkInteractorPayload(
+        final BlockPos at = computer instanceof BlockEntity machine ? machine.getBlockPos() : BlockPos.ZERO;
+        PacketDistributor.sendToPlayer(player, new NetworkInteractorPayload(at,
                 networkItems, localItems, online, usedItems, serverCount, crafts, favourites,
                 room == null ? 0L : room.capacity(),
                 room == null ? 0L : room.usedMb(), room == null ? 0L : room.capacityMb()));

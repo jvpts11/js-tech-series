@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.storage.StorageKey;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,6 +22,10 @@ import java.util.List;
  * Server to client: the storage snapshot the Network Interactor desktop app renders. It mirrors what
  * the terminal shows: the network item grid, the host's local item grid, and the network status line.
  *
+ * <p>A window on a monitor's face in the world is sent what its glass shows anybody looking: the network's most held
+ * items and its status line, never the whole of the network's contents, its own disks, its recipes or its stars.
+ *
+ * @param host            the computer whose window this is for
  * @param networkItems    the items held across the whole network (Network Storage tab)
  * @param localItems      the items on this computer's own disks (Local Storage tab)
  * @param mainframeOnline  whether the network has a live orchestrating Mainframe
@@ -33,7 +38,8 @@ import java.util.List;
  * @param capacityMb      the same whole in megabytes; counted by the drives, since what an item costs
  *                        is decided by the era of the drive holding it and by nothing on this side
  */
-public record NetworkInteractorPayload(List<NetworkItemEntry> networkItems, List<NetworkItemEntry> localItems,
+public record NetworkInteractorPayload(BlockPos host, List<NetworkItemEntry> networkItems,
+                                       List<NetworkItemEntry> localItems,
                                        boolean mainframeOnline, long usedItems, int serverCount,
                                        List<CraftCatalogPayload.Entry> crafts, List<String> favourites,
                                        long capacityItems, long usedMb, long capacityMb)
@@ -42,6 +48,8 @@ public record NetworkInteractorPayload(List<NetworkItemEntry> networkItems, List
     public static final int MAX_ENTRIES = 512;
     public static final int MAX_FAVOURITES = ComputerSettings.MAX_FAVOURITES;
     public static final int MAX_ID = 128;
+    /** How many of the network's items a monitor's face is sent: about what its glass shows of the grid. */
+    public static final int FACE_ENTRIES = 64;
 
     public static final CustomPacketPayload.Type<NetworkInteractorPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "network_interactor"));
@@ -51,6 +59,7 @@ public record NetworkInteractorPayload(List<NetworkItemEntry> networkItems, List
             StreamCodec.of(NetworkInteractorPayload::encode, NetworkInteractorPayload::decode);
 
     private static void encode(final RegistryFriendlyByteBuf buf, final NetworkInteractorPayload p) {
+        buf.writeBlockPos(p.host);
         NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.networkItems);
         NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.localItems);
         buf.writeBoolean(p.mainframeOnline);
@@ -64,6 +73,7 @@ public record NetworkInteractorPayload(List<NetworkItemEntry> networkItems, List
     }
 
     private static NetworkInteractorPayload decode(final RegistryFriendlyByteBuf buf) {
+        final BlockPos host = buf.readBlockPos();
         final List<NetworkItemEntry> network = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
         final List<NetworkItemEntry> local = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
         final boolean online = buf.readBoolean();
@@ -75,8 +85,8 @@ public record NetworkInteractorPayload(List<NetworkItemEntry> networkItems, List
         final long capacity = buf.readVarLong();
         final long usedMb = buf.readVarLong();
         final long capacityMb = buf.readVarLong();
-        return new NetworkInteractorPayload(network, local, online, used, servers, crafts, favourites, capacity,
-                usedMb, capacityMb);
+        return new NetworkInteractorPayload(host, network, local, online, used, servers, crafts, favourites,
+                capacity, usedMb, capacityMb);
     }
 
     /*

@@ -14,7 +14,7 @@ Table: Commands on both systems
 
 | Group | Commands |
 | --- | --- |
-| Files and folders | `ls, cat, less, more, cd, echo, nano, mkdir` |
+| Files and folders | `ls, du, cat, less, more, cd, echo, nano, mkdir` |
 | Disks | `lsblk, blkid, fdisk, mkfs, mkfs.ext4, mkfs.fat, mkfs.vfat, mount, umount` |
 | Entering the new system | `chroot` |
 | Settings | `source, export, env-update, hwclock, hostname` |
@@ -38,6 +38,8 @@ Table: The prompt
 | --- | --- | --- |
 | Arch Linux | `root@archiso ~ #` | `[root@archiso ~]#` |
 | Gentoo | `livecd ~ #` | `(chroot) livecd ~ #` |
+
+ls lists a folder's names; ls -l gives each name a line of its own, with its size, and a total above them, and -a adds the hidden names, the ones that start with a dot. du says how much a folder holds, a line for each folder inside it; du -s gives the total alone. Both take -h, which writes the sizes in K, M and G rather than in blocks, and the letters go together: ls -lah.
 
 ## Entering and leaving the new system
 
@@ -65,6 +67,8 @@ Table: Commands of the partition editor
 ## Ctrl+C
 
 Press [[Ctrl]]+[[C]] to stop the tool that is running. The prompt comes back, and the part of the work the tool had not finished stays not done.
+
+What you type while a tool runs is kept. Each line you end with [[Enter]] waits its turn and runs when the prompt comes back, in the order you typed them. [[Ctrl]]+[[C]] throws the waiting lines away along with the tool.
 
 With no tool running, [[Ctrl]]+[[C]] does nothing. The tools that take time are pacstrap, pacman, emerge, emerge-webrsync, genkernel, make, wget, tar, grub-install, grub-mkconfig, fdisk and the mkfs tools. Their output appears as it runs.
 

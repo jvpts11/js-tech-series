@@ -55,21 +55,33 @@ public final class CrashPages {
     private CrashPages() {
     }
 
-    /** What the machine knows when it goes down, which the kernels print. */
-    public record Facts(String hostName, String distro, String board, String cpuVendor, String initName,
-                        long uptimeTicks, long ramBytes, String asking, int askingPid, List<Victim> killed,
-                        String typed, int signal, String part) {
+    /**
+     * What the machine knows when it goes down, which the kernels print; {@code kernel} is the release of the Linux
+     * kernel it runs, the one its install built.
+     */
+    public record Facts(String hostName, String distro, String kernel, String board, String cpuVendor,
+                        String initName, long uptimeTicks, long ramBytes, String asking, int askingPid,
+                        List<Victim> killed, String typed, int signal, String part) {
 
         public Facts {
             killed = List.copyOf(killed);
         }
 
-        /** The machine's own facts, with what it was doing at {@code moment}. */
+        /** The machine's own facts, with what it was doing at {@code moment}, running the mod's own kernel. */
         public static Facts of(final String hostName, final String distro, final String board, final String cpuVendor,
                                final String initName, final long uptimeTicks, final long ramBytes,
                                final Moment moment) {
-            return new Facts(hostName, distro, board, cpuVendor, initName, uptimeTicks, ramBytes, moment.asking(),
-                    moment.askingPid(), moment.killed(), moment.typed(), moment.signal(), moment.part());
+            return of(hostName, distro, KernelNames.LINUX_VERSION, board, cpuVendor, initName, uptimeTicks, ramBytes,
+                    moment);
+        }
+
+        /** The same, for a machine running the kernel {@code kernel}. */
+        public static Facts of(final String hostName, final String distro, final String kernel, final String board,
+                               final String cpuVendor, final String initName, final long uptimeTicks,
+                               final long ramBytes, final Moment moment) {
+            return new Facts(hostName, distro, kernel, board, cpuVendor, initName, uptimeTicks, ramBytes,
+                    moment.asking(), moment.askingPid(), moment.killed(), moment.typed(), moment.signal(),
+                    moment.part());
         }
     }
 
@@ -264,7 +276,7 @@ public final class CrashPages {
     private static List<String> linux(final CrashCause cause, final Facts facts) {
         final Clock clock = new Clock(facts.uptimeTicks());
         final List<String> out = new ArrayList<>();
-        final String kernel = KernelNames.LINUX_VERSION + " #1 " + facts.distro();
+        final String kernel = facts.kernel() + " #1 " + facts.distro();
         final String hardware = "Hardware name: JSC Technologies " + facts.board();
         final String reason;
         final List<String> trace;

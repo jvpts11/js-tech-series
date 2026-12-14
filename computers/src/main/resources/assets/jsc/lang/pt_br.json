@@ -11644,6 +11644,7 @@
   "jsc.item.tape.holds": "Fita %s: %s itens",
   "jsc.item.tape.label": "Etiqueta: %s",
   "jsc.item.tape.used": "%s de %s usados, %s backups",
+  "jsc.item.tape.used_one": "%s de %s usados, 1 backup",
   "jsc.item.wan_card.kind": "Placa de Interface WAN, %s",
   "jsc.item.wan_card.line": "Linha: %s, %s it/t",
   "jsc.item.wan_card.older": "Aceita também as linhas mais antigas",

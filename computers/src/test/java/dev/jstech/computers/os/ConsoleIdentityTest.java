@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliSpan;
 import dev.jstech.computers.program.cli.CliStyle;
 import java.util.List;
@@ -33,15 +32,17 @@ class ConsoleIdentityTest {
     }
 
     @Test
-    void promptOf_standsAtRootsHashOnFreeBsd() {
-        assertEquals("root@desk:/etc #", ConsoleIdentity.promptOf(Platform.FREEBSD, ShellKind.SH, "desk", "/etc"));
+    void promptOf_standsAtTheSignedInPlayersDollarOnTheBsds() {
+        assertEquals("player@desk:/etc $", ConsoleIdentity.promptOf(Platform.FREEBSD, ShellKind.SH, "desk", "/etc"));
+        assertEquals("desk$", ConsoleIdentity.promptOf(Platform.OPENBSD, ShellKind.KSH, "desk", "/etc"));
     }
 
     @Test
-    void promptLineOf_writesFreeBsdsRootAndHostInRedAndTheRestInThePromptsInk() {
-        final CliLine prompt = ConsoleIdentity.promptLineOf(Platform.FREEBSD, ShellKind.SH, "desk", "~");
-        assertEquals(List.of(new CliSpan("root@desk", CliStyle.RED), new CliSpan(":~ #", CliStyle.PROMPT)),
-                prompt.spans());
+    void promptLineOf_writesEveryPromptInThePromptsOneColour() {
+        assertEquals(List.of(new CliSpan("player@desk:~ $", CliStyle.ACCENT)),
+                ConsoleIdentity.promptLineOf(Platform.FREEBSD, ShellKind.SH, "desk", "~").spans());
+        assertEquals(CliStyle.ACCENT,
+                ConsoleIdentity.promptLineOf(Platform.OPENBSD, ShellKind.KSH, "desk", "~").style());
         assertEquals(CliStyle.ACCENT,
                 ConsoleIdentity.promptLineOf(Platform.LINUX, ShellKind.BASH, "desk", "~").style());
     }

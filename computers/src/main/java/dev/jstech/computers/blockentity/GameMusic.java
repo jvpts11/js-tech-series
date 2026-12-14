@@ -22,8 +22,9 @@ import java.util.List;
  *
  * <p>The game asks for it while a game runs and keeps asking every few seconds; the machine stops it when the game
  * says so, when the asking stops, or when it goes off. A game left on a monitor nobody looks at falls silent by itself,
- * and so does one whose player has walked away. The system's volume sets the card's loudness, and a muted system plays
- * nothing through it; the speaker in the case answers to no volume setting, as it never did.
+ * and so does one whose player has walked away; seen again while it runs, it asks again, and its tune comes back from
+ * where the game has got to, never from the top. The system's volume sets the card's loudness, and a muted system
+ * plays nothing through it; the speaker in the case answers to no volume setting, as it never did.
  */
 final class GameMusic {
 
@@ -32,11 +33,17 @@ final class GameMusic {
     private float volume;
     /* The game time the music stops unless the game asks for it again before then. */
     private long until;
+    /* The game tick at which the tune stood at its beginning: where the game is, so it is heard from there. */
+    private long began;
 
     /** How long one asking keeps the music on: twice as long as the game waits between two. */
     static final int KEEP_TICKS = 80;
+    /** How far the game's clock and the world's may drift apart before the listeners are told where the tune is. */
+    private static final int DRIFT_TICKS = 20;
+    private static final long MS_A_TICK = 50L;
     private static final String NBT_KIND = "GameMusic";
     private static final String NBT_VOLUME = "GameMusicVolume";
+    private static final String NBT_BEGAN = "GameMusicBegan";
 
     GameMusic(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
@@ -62,8 +69,18 @@ final class GameMusic {
         }
     }
 
-    /** The game asks for its music, or for it to stop. */
-    void ask(final ServerLevel level, final boolean on) {
+    /**
+     * The game asks for its music, or for it to stop, having been played for {@code playedMs}: the tune is put where
+     * the game is, and the listeners are told when it has drifted from where they think.
+     */
+    void ask(final ServerLevel level, final boolean on, final long playedMs) {
+        final long at = level.getGameTime() - Math.max(0L, playedMs) / MS_A_TICK;
+        if (Math.abs(at - began) > DRIFT_TICKS) {
+            began = at;
+            if (kind != Kind.NONE) {
+                machine.fields().syncToClients();
+            }
+        }
         Kind wanted = Kind.NONE;
         float loudness = 0.0F;
         if (on && machine.isRunning()) {
@@ -91,19 +108,27 @@ final class GameMusic {
     List<LoopRequest> loops() {
         return switch (kind) {
             case NONE -> List.of();
-            case CARD -> List.of(new LoopRequest(ComputingSounds.PROGRAM_KUBIKI_CARD, volume, 1.0F, null));
-            case CASE -> List.of(LoopRequest.of(ComputingSounds.PROGRAM_KUBIKI_CASE));
+            case CARD -> List.of(new LoopRequest(ComputingSounds.PROGRAM_KUBIKI_CARD, volume, 1.0F, null)
+                    .begunAt(began));
+            case CASE -> List.of(LoopRequest.of(ComputingSounds.PROGRAM_KUBIKI_CASE).begunAt(began));
         };
+    }
+
+    /** The game tick at which the tune stood at its beginning. */
+    long began() {
+        return began;
     }
 
     void saveForClient(final CompoundTag tag) {
         tag.putString(NBT_KIND, kind.word);
         tag.putFloat(NBT_VOLUME, volume);
+        tag.putLong(NBT_BEGAN, began);
     }
 
     void loadFromClient(@Nullable final CompoundTag tag) {
         kind = Kind.named(tag == null ? "" : tag.getString(NBT_KIND));
         volume = tag == null ? 0.0F : tag.getFloat(NBT_VOLUME);
+        began = tag == null ? 0L : tag.getLong(NBT_BEGAN);
     }
 
     private void set(final Kind to, final float loudness) {

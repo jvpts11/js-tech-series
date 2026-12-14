@@ -7,6 +7,10 @@ icon: jsc:mainframe
 
 Você inicia, para e substitui motores na aba Serviços do Gerenciador de Rede. O cartão de cabeçalho da aba mostra o estado do motor em uma palavra: Rodando, Parado ou Substituindo. Os botões abaixo dele dependem dessa palavra.
 
+```drawing jsc:desktop 97 A aba Serviços: o Midsoft IQL Server rodando no seu Mainframe, dois Subframes emprestando a sua parte.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":340,"h":210,"example":"services"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 ## Os botões
 
 Table: Os botões da aba Serviços

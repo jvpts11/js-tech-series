@@ -243,7 +243,14 @@ public final class ShipyardDoors implements IFieldPart {
             return false;
         }
         final Optional<Orientation> dock = this.terminal.turn();
-        if (this.state != State.OPEN || dock.isEmpty()) {
+        if (this.state != State.OPEN) {
+            return false;
+        }
+        if (dock.isEmpty()) {
+            // The dock is between two checks of its shape: it is tried again a while later, as a refused one is.
+            this.closing = true;
+            this.wait = RETRY;
+            this.changed.run();
             return false;
         }
         if (!clear(level, dock.get(), true, told)) {

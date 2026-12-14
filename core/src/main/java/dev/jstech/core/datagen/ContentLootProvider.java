@@ -48,23 +48,29 @@ public final class ContentLootProvider extends LootTableProvider {
         super(output, Set.of(), tables, registries);
     }
 
-    /** The tables of the blocks {@code content} declared. */
+    /**
+     * The tables of the blocks {@code content} declared, but those of a block that exists only beside another mod,
+     * which {@link ContentModLootProvider} writes for that mod alone.
+     */
     public static SubProviderEntry blocks(final ModContent content) {
-        return new SubProviderEntry(lookup -> new BlockLoot(lookup, content), LootContextParamSets.BLOCK);
+        return new SubProviderEntry(lookup -> new BlockLoot(lookup, content, false), LootContextParamSets.BLOCK);
     }
 
-    private static final class BlockLoot extends BlockLootSubProvider {
+    /** The tables of the declared blocks, those beside another mod ({@code beside}) or the rest. */
+    static final class BlockLoot extends BlockLootSubProvider {
 
         private final ModContent content;
+        private final boolean beside;
 
-        private BlockLoot(final HolderLookup.Provider registries, final ModContent content) {
+        BlockLoot(final HolderLookup.Provider registries, final ModContent content, final boolean beside) {
             super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
             this.content = content;
+            this.beside = beside;
         }
 
         @Override
         protected void generate() {
-            for (final BlockEntry<?> entry : content.declaredBlocks()) {
+            for (final BlockEntry<?> entry : these()) {
                 switch (entry.drops()) {
                     case SELF -> dropSelf(entry.get());
                     case SELF_WITH_CONTENTS -> add(entry.get(), this::selfWithContents);
@@ -86,8 +92,13 @@ public final class ContentLootProvider extends LootTableProvider {
 
         @Override
         protected Iterable<Block> getKnownBlocks() {
-            return content.declaredBlocks().stream().filter(entry -> entry.drops() != Drops.HANDMADE)
+            return these().stream().filter(entry -> entry.drops() != Drops.HANDMADE)
                     .<Block>map(BlockEntry::get).toList();
+        }
+
+        /* The declared blocks this writes the tables of. */
+        private List<BlockEntry<?>> these() {
+            return content.declaredBlocks().stream().filter(entry -> entry.withMod().isPresent() == beside).toList();
         }
     }
 }

@@ -63,7 +63,7 @@ standing against it. A reactor's structure is built with the materials of its ti
 - **Refuelling:** a PWR or BWR stops to change its fuel; a CANDU changes it while it works.
 - **The reactor's screen** shows temperature, power, neutron flux, coolant, rods and xenon. Without J's Computers, the
   Control Panel and redstone reach it ([Energy](energy.md)); with J's Computers, a control program through the
-  Industrial Controller Computer ([Computers](computers.md)).
+  Industrial Control Computer ([Computers](computers.md)).
 
 ### Accidents
 

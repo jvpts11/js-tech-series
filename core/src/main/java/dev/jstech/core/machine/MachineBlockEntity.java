@@ -91,6 +91,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -160,6 +161,8 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     private boolean unloading;
     /* What each of its structure's redstone ports that read hears, by the port's place. */
     private final Map<BlockPos, Integer> portSignals = new HashMap<>();
+    /* What it last said of a line meeting a face with no port, so it stops saying it once the line is moved. */
+    private Text lineNote = Text.EMPTY;
     /* The part of a tick its place's rate of time has left it, towards its next work. */
     private double timeCarried;
     /*
@@ -1143,6 +1146,9 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
         if (sides.automatic() && Math.floorMod(own + worldPosition.asLong(), MachineTransfers.EVERY) == 0) {
             MachineTransfers.run(server, this);
         }
+        if (structure != null && Math.floorMod(own + worldPosition.asLong(), MisplacedLines.EVERY) == 0) {
+            sayMisplacedLine(server);
+        }
         // Last tick's work and draw: counted before this tick changes them, whether or not it rests.
         statistics.tick(running.get(), drawn.get());
         if (own % TICKS_A_SECOND == 0) {
@@ -1282,6 +1288,26 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     /* The group of the port at {@code part} of its formed structure, or -1 when it has none there. */
     private int portGroup(final BlockPos part) {
         return structure == null ? -1 : structure.groupOf(part);
+    }
+
+    /*
+     * Says under its status which line meets a face of its structure that has no port while it waits for what the
+     * line brings, and says nothing more of it once it is moved; a note of its kind's own is never talked over.
+     */
+    private void sayMisplacedLine(final ServerLevel server) {
+        final BlockState state = getBlockState();
+        final Direction front = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(BlockStateProperties.HORIZONTAL_FACING)
+                : state.hasProperty(BlockStateProperties.FACING) ? state.getValue(BlockStateProperties.FACING)
+                : Direction.NORTH;
+        final Text found = MisplacedLines.find(server, structure, worldPosition, this::portsDrawn, front, status());
+        if (found.equals(lineNote)) {
+            return;
+        }
+        if (note().equals(lineNote) || note().equals(Text.EMPTY)) {
+            note(found);
+        }
+        lineNote = found;
     }
 
     /*

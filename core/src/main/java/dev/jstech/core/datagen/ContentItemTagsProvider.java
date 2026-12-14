@@ -7,11 +7,15 @@
  */
 package dev.jstech.core.datagen;
 
+import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.ContentTab;
 import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.content.ModContent;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.IntrinsicHolderTagsProvider;
@@ -54,6 +58,13 @@ public final class ContentItemTagsProvider extends IntrinsicHolderTagsProvider<I
 
     @Override
     protected void addTags(final HolderLookup.Provider provider) {
+        // The items of blocks that exist only beside another mod: a tag naming one it lacks would not load at all.
+        final Set<Item> beside = new HashSet<>();
+        for (final BlockEntry<?> block : content.declaredBlocks()) {
+            if (block.withMod().isPresent() && block.hasItem()) {
+                beside.add(block.item());
+            }
+        }
         for (final ItemEntry<?> item : content.declaredItems()) {
             for (final TagKey<Item> tag : item.declaredTags()) {
                 tag(tag).add(item.get());
@@ -63,13 +74,22 @@ public final class ContentItemTagsProvider extends IntrinsicHolderTagsProvider<I
             for (final ContentTab.Section section : tab.sections()) {
                 for (final Item item : section.items()) {
                     for (final TagKey<Item> tag : tab.tags()) {
-                        tag(tag).add(item);
+                        add(tag, item, beside);
                     }
                     for (final TagKey<Item> tag : section.tags()) {
-                        tag(tag).add(item);
+                        add(tag, item, beside);
                     }
                 }
             }
+        }
+    }
+
+    /* Puts {@code item} in {@code tag}, as an entry the tag may go without when it exists only beside another mod. */
+    private void add(final TagKey<Item> tag, final Item item, final Set<Item> beside) {
+        if (beside.contains(item)) {
+            tag(tag).addOptional(BuiltInRegistries.ITEM.getKey(item));
+        } else {
+            tag(tag).add(item);
         }
     }
 }

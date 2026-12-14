@@ -43,13 +43,34 @@
     "jsc:vintage_export_bus",
     "jsc:vintage_external_storage_bus",
     "jsc:vintage_crafting_interface",
-    "jsc:rotational_interface",
-    "jsc:rotational_scanner",
-    "jsc:station_monitor",
-    "jsc:portable_computational_interface",
-    "jsc:logistics_uplink",
-    "jsc:me_computational_interface",
-    "jsc:refined_computational_interface",
+    {
+      "id": "jsc:rotational_interface",
+      "required": false
+    },
+    {
+      "id": "jsc:rotational_scanner",
+      "required": false
+    },
+    {
+      "id": "jsc:station_monitor",
+      "required": false
+    },
+    {
+      "id": "jsc:portable_computational_interface",
+      "required": false
+    },
+    {
+      "id": "jsc:logistics_uplink",
+      "required": false
+    },
+    {
+      "id": "jsc:me_computational_interface",
+      "required": false
+    },
+    {
+      "id": "jsc:refined_computational_interface",
+      "required": false
+    },
     "jsc:crafting_card_isa",
     "jsc:serial_console_card",
     "jsc:vaultis_array_isa",

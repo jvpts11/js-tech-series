@@ -9,12 +9,15 @@ package dev.jstech.computers.program.install;
 
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
@@ -48,6 +51,9 @@ final class LiveFiles {
 
     /** The guide the medium carries, which is the medium's and so is never written down with the rest. */
     private static final String GUIDE = HOME + "/install.txt";
+    /** A block of the live system's disk, which ls and du count in, as ext4 gives them. */
+    private static final long BLOCK = 4096L;
+    private static final long KIB = 1024L;
 
     /*
      * The most text the files the session writes hold together. The session is kept in the machine's save, and
@@ -183,9 +189,22 @@ final class LiveFiles {
     }
 
     LiveTurn ls(final String arg) {
+        return ls(arg.isEmpty() ? List.of() : List.of(arg));
+    }
+
+    /**
+     * {@code ls} with what was typed after it: its options anywhere, as letters run together or apart ({@code -l}
+     * the long listing, {@code -h} sizes a person reads, {@code -a} the names starting with a dot, which a live
+     * session has none of), and the one place to list.
+     */
+    LiveTurn ls(final List<String> args) {
+        final String flags = flags(args);
+        final String arg = operand(args);
+        final boolean longFormat = flags.indexOf('l') >= 0;
+        final boolean human = flags.indexOf('h') >= 0;
         final String whole = this.resolve(arg);
         if (this.files.containsKey(whole)) {
-            return LiveTurn.said(this.asTyped(whole));
+            return LiveTurn.said(longFormat ? longLine(whole, human) : this.asTyped(whole));
         }
         if (!this.dirs.contains(whole)) {
             return LiveTurn.refused(CANNOT_ACCESS.with(arg.isEmpty() ? this.asTyped(this.cwd) : arg));
@@ -202,7 +221,127 @@ final class LiveFiles {
                 here.add(firstStep(file.substring(prefix.length())));
             }
         }
-        return here.isEmpty() ? LiveTurn.silent() : LiveTurn.said(String.join("  ", here));
+        if (!longFormat) {
+            return here.isEmpty() ? LiveTurn.silent() : LiveTurn.said(String.join("  ", here));
+        }
+        // As GNU ls -l lists them: the blocks used first, then one line each.
+        final List<String> lines = new ArrayList<>();
+        long blocks = 0L;
+        for (final String name : here) {
+            final String path = prefix + name;
+            blocks += kibUsed(path);
+            lines.add(this.files.containsKey(path) ? longLine(path, human).replace(this.asTyped(path), name)
+                    : dirLine(name, human));
+        }
+        lines.addFirst("total " + (human ? humanSize(blocks * KIB) : Long.toString(blocks)));
+        return LiveTurn.said(lines.toArray(String[]::new));
+    }
+
+    /**
+     * {@code du}: what each directory under the place holds, deepest first and the place itself last, in kibibytes
+     * or ({@code -h}) sizes a person reads; {@code -s} the place alone.
+     */
+    LiveTurn du(final List<String> args) {
+        final String flags = flags(args);
+        final String arg = operand(args);
+        final boolean human = flags.indexOf('h') >= 0;
+        final String whole = this.resolve(arg.isEmpty() ? "." : arg);
+        final String shown = arg.isEmpty() ? "." : arg;
+        if (!this.dirs.contains(whole) && !this.files.containsKey(whole)) {
+            return LiveTurn.refused(CANNOT_ACCESS.with(shown));
+        }
+        final List<String> lines = new ArrayList<>();
+        if (flags.indexOf('s') < 0 && this.dirs.contains(whole)) {
+            final String prefix = whole.equals("/") ? "/" : whole + "/";
+            final SortedSet<String> under = new TreeSet<>(Comparator.reverseOrder());
+            for (final String dir : this.dirs) {
+                if (dir.startsWith(prefix) && !dir.equals(whole)) {
+                    under.add(dir);
+                }
+            }
+            for (final String dir : under) {
+                final long kib = kibUsed(dir);
+                lines.add((human ? humanSize(kib * KIB) : Long.toString(kib)) + "\t" + shown
+                        + (shown.endsWith("/") ? "" : "/") + dir.substring(prefix.length()));
+            }
+        }
+        final long kib = kibUsed(whole);
+        lines.add((human ? humanSize(kib * KIB) : Long.toString(kib)) + "\t" + shown);
+        return LiveTurn.said(lines.toArray(String[]::new));
+    }
+
+    /* The options typed, every letter after a dash run together; a lone dash or a path is no option. */
+    private static String flags(final List<String> args) {
+        final StringBuilder letters = new StringBuilder();
+        for (final String arg : args) {
+            if (arg.length() > 1 && arg.startsWith("-")) {
+                letters.append(arg, 1, arg.length());
+            }
+        }
+        return letters.toString();
+    }
+
+    /* The first thing typed that is not an option, empty for none. */
+    private static String operand(final List<String> args) {
+        for (final String arg : args) {
+            if (!(arg.length() > 1 && arg.startsWith("-"))) {
+                return arg;
+            }
+        }
+        return "";
+    }
+
+    /* A file's line of ls -l: its mode, one link, root's, its size and its name. */
+    private String longLine(final String path, final boolean human) {
+        final long size = this.files.get(path).getBytes(StandardCharsets.UTF_8).length;
+        return "-rw-r--r-- 1 root root " + (human ? humanSize(size) : Long.toString(size)) + " "
+                + this.asTyped(path);
+    }
+
+    /* A directory's line of ls -l, a directory taking one block. */
+    private static String dirLine(final String name, final boolean human) {
+        return "drwxr-xr-x 2 root root " + (human ? humanSize(BLOCK) : Long.toString(BLOCK)) + " " + name;
+    }
+
+    /* What a file or a directory and all under it take on the disk, in kibibytes: whole blocks, as ext4 gives. */
+    private long kibUsed(final String path) {
+        if (this.files.containsKey(path)) {
+            return blocksOf(this.files.get(path)) * (BLOCK / KIB);
+        }
+        final String prefix = path.equals("/") ? "/" : path + "/";
+        long kib = BLOCK / KIB;
+        for (final String dir : this.dirs) {
+            if (dir.startsWith(prefix) && !dir.equals(path)) {
+                kib += BLOCK / KIB;
+            }
+        }
+        for (final Map.Entry<String, String> file : this.files.entrySet()) {
+            if (file.getKey().startsWith(prefix)) {
+                kib += blocksOf(file.getValue()) * (BLOCK / KIB);
+            }
+        }
+        return kib;
+    }
+
+    private static long blocksOf(final String content) {
+        final long size = content.getBytes(StandardCharsets.UTF_8).length;
+        return Math.max(1L, (size + BLOCK - 1) / BLOCK);
+    }
+
+    /* A size as -h gives it: bytes, then K, M and G with one decimal below ten. */
+    private static String humanSize(final long bytes) {
+        if (bytes < KIB) {
+            return Long.toString(bytes);
+        }
+        final String[] units = {"K", "M", "G", "T"};
+        double value = bytes;
+        int unit = -1;
+        while (value >= KIB && unit < units.length - 1) {
+            value /= KIB;
+            unit++;
+        }
+        return (value < 10 ? String.format(Locale.ROOT, "%.1f", value) : Long.toString(Math.round(value)))
+                + units[unit];
     }
 
     LiveTurn cat(final String arg, final boolean paged) {

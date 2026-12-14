@@ -144,32 +144,11 @@ are on top, and its front shows the battery, with its screen, its button and its
 - Above what it carries, the UPS goes into **bypass**, as a real one does: the computer runs straight from the line,
   unprotected. The beep comes with the sound pass.
 - Its red "replace battery" lamp lights when the battery is near its end.
-- A supply of the wrong voltage class reaching the UPS is its to take, as below.
+- A supply of the wrong voltage class reaching the UPS is its to take.
+- **A computer protects itself as a real power supply does:** it connects in J's Core's low voltage class, and
+  on a higher class it does not start; nothing of it burns.
 
 ## To build
-
-### Overvoltage
-
-A power supply connects in J's Core's low voltage class. Energy of a higher class reaching it, a wrong cable or a
-lightning surge, does what it does to real computers (estimates):
-
-- **One class above:** the **power supply burns**, as a power supply failure (above), and the other parts **may burn
-  with it**, as a real power supply that blows sometimes takes the board along: the motherboard 15%, each processor,
-  memory module and expansion card 10%, each disk 5%. A burnt disk loses what it held, as a dead real drive. The
-  computer shuts down suddenly (below).
-- **Two classes above or more**, an arc flash: the power supply burns, and every part has a 50% chance. The case stands.
-
-Two things protect a computer, as in real life:
-
-- **a fuse**: computers have J's Core's protection tab with its fuse slot, as every machine of the series. With the
-  right fuse nothing burns, but the computer shuts down at once, which is still a sudden shutdown;
-- **a UPS** between the line and the computer, which isolates the load from the grid as real double-conversion UPSes do:
-  it protects from overvoltage one class above **without shutting the computer down**. Against two classes above, not
-  even a UPS holds.
-
-The overvoltage setting of J's Core turns all of this off: a computer on a higher class then just doesn't start.
-
-Today only the UPS takes a supply of the wrong class; a computer has no fuse slot, and nothing of it burns.
 
 - **The bypass beep and a power supply's coil whine**, with the sound pass.
 

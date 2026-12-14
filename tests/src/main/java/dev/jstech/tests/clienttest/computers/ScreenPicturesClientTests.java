@@ -136,7 +136,22 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:knot\",x:10,y:6,"
                             + "w:360,h:226}]}")),
             List.of(new Picture("firmware", "{look:\"cli_bios\"}"), new Picture("firmware", "{look:\"blue_bios\"}"),
-                    new Picture("firmware", "{look:\"uefi\"}")));
+                    new Picture("firmware", "{look:\"uefi\"}")),
+            // The windows that wait on their machine, filled from the example machine; the Frames 7 boot manager.
+            List.of(new Picture("desktop", "{system:\"jsc:frames_11\",windows:[{program:\"jsc:settings\",x:30,"
+                            + "y:10,w:320,h:200,example:\"machine\"}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:settings\",x:30,"
+                            + "y:10,w:320,h:200,example:\"machine\"}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:task_manager\","
+                            + "x:40,y:10,w:280,h:210,example:\"machine\"}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:task_manager\","
+                            + "x:20,y:10,w:340,h:210,example:\"machine\"}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:network\",x:20,"
+                            + "y:10,w:340,h:210,example:\"storage\"}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:network_manager\","
+                            + "x:20,y:10,w:340,h:210,example:\"services\"}]}")),
+            List.of(new Picture("boot_loader", "{system:\"jsc:frames_7\",beside:[\"jsc:frames_xp\"]}"),
+                    new Picture("boot_loader", "{system:\"jsc:frames_10\",beside:[\"jsc:frames_7\"]}")));
 
     private ScreenPicturesClientTests() {
     }

@@ -34,7 +34,12 @@ public final class ContentBlockTagsProvider extends BlockTagsProvider {
     protected void addTags(final HolderLookup.Provider provider) {
         for (final BlockEntry<?> entry : content.declaredBlocks()) {
             for (final TagKey<Block> tag : entry.declaredTags()) {
-                tag(tag).add(entry.get());
+                // A block that exists only beside another mod is an entry the tag may go without, or it would not load.
+                if (entry.withMod().isPresent()) {
+                    tag(tag).addOptional(entry.getId());
+                } else {
+                    tag(tag).add(entry.get());
+                }
             }
         }
     }

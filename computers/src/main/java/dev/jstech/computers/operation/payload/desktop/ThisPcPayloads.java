@@ -92,8 +92,9 @@ public final class ThisPcPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // Only reads what the window shows, so a monitor's face in sight may ask too.
         ComputerAccess.accept(registrar, RequestThisPcPayload.TYPE, RequestThisPcPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestThisPcPayload::hostPos), ThisPcPayloads::handleRequestThisPc);
+                ComputerAccess.machineOrFace(RequestThisPcPayload::hostPos), ThisPcPayloads::handleRequestThisPc);
         registrar.playToClient(ThisPcPayload.TYPE, ThisPcPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ThisPcPayloads::handleThisPc));
         ComputerAccess.accept(registrar, EjectMediaPayload.TYPE, EjectMediaPayload.STREAM_CODEC,
@@ -297,7 +298,7 @@ public final class ThisPcPayloads {
                 : WorkstationInfoPayloads.systemOf(os);
         return new ThisPcPayload.AboutFacts(Text.literal(operatingSystem),
                 Text.literal(KernelNames.architecture(platform, computer.processorBits(), computer.processorIsa())),
-                Text.literal(KernelNames.kernelLine(platform)),
+                Text.literal(KernelNames.kernelLine(platform, os == null ? "" : os.id().getPath())),
                 Text.literal(WorkstationInfoPayloads.desktopName(computer)),
                 Text.literal(Installers.hostName(computer)),
                 WorkstationFacts.processorClock(WelcomePayloads.cpuText(computer), computer.maxCpuMhz()),

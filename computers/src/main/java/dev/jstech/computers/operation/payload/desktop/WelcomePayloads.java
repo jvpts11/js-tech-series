@@ -19,11 +19,8 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.boot.WelcomeFacts;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.registry.HardwareRegistry;
-import dev.jstech.core.live.LiveRate;
-import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -39,21 +36,17 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class WelcomePayloads {
 
-    /**
-     * How far from the machine its welcome may be asked after by a player who sees it only on a monitor's face in the
-     * world: as far as a face is drawn, from a monitor as far off as a peripheral cable reaches. The welcome says only
-     * what the face shows anybody in sight of it.
-     */
-    private static final double FACE_REACH = LiveRate.SEEN + PeripheralLine.range(HardwareEra.ADVANCED);
-
     private WelcomePayloads() {
     }
 
-    /** Registers the payloads this class handles. */
+    /**
+     * Registers the payloads this class handles. The welcome may be asked after by a player who sees it only on a
+     * monitor's face in the world: it says only what the face shows anybody in sight of it.
+     */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestWelcomePayload.TYPE, RequestWelcomePayload.STREAM_CODEC,
                 ComputerAccess.anyOf(ComputerAccess.machine(RequestWelcomePayload::hostPos),
-                        ComputerAccess.inSightOf(RequestWelcomePayload::hostPos, FACE_REACH)),
+                        ComputerAccess.inSightOf(RequestWelcomePayload::hostPos, ComputerAccess.FACE_REACH)),
                 WelcomePayloads::handleRequest);
         registrar.playToClient(WelcomePayload.TYPE, WelcomePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->

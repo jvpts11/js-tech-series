@@ -17,6 +17,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,10 +35,11 @@ public final class BlockEntry<B extends Block> extends DeferredBlock<B> {
     private final Drops drops;
     private final List<TagKey<Block>> tags;
     private final @Nullable GeoLook<?> geoLook;
+    private final @Nullable String withMod;
 
     BlockEntry(final ResourceLocation id, final String english, final IBlockLook look,
                final @Nullable DeferredItem<Item> item, final @Nullable IItemLook itemLook, final Drops drops,
-               final List<TagKey<Block>> tags, final @Nullable GeoLook<?> geoLook) {
+               final List<TagKey<Block>> tags, final @Nullable GeoLook<?> geoLook, final @Nullable String withMod) {
         super(ResourceKey.create(Registries.BLOCK, id));
         this.english = english;
         this.look = look;
@@ -46,6 +48,7 @@ public final class BlockEntry<B extends Block> extends DeferredBlock<B> {
         this.drops = drops;
         this.tags = List.copyOf(tags);
         this.geoLook = geoLook;
+        this.withMod = withMod;
     }
 
     /** The block's item. */
@@ -86,5 +89,14 @@ public final class BlockEntry<B extends Block> extends DeferredBlock<B> {
     /** The family of geometry files its block entity draws it from, when it is drawn so. */
     public Optional<GeoLook<?>> geoLook() {
         return Optional.ofNullable(geoLook);
+    }
+
+    /**
+     * The mod it exists only beside, when it was declared {@link BlockBuilder#withMod so}: a game without that mod
+     * has no such block, so the data written for it is read only with that mod installed.
+     */
+    @ApiStatus.Experimental
+    public Optional<String> withMod() {
+        return Optional.ofNullable(withMod);
     }
 }

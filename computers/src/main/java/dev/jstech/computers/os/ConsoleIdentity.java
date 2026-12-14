@@ -29,15 +29,13 @@ import org.jetbrains.annotations.Nullable;
  * @param bits     how wide the processor's word is, which is what the family names its architecture after
  * @param manual   whether the system has its manual's pages, which an OpenBSD installed without its man set has not,
  *                 so its welcome does not point at them
+ * @param distro   the distribution a Linux system is, whose kernel may be one its install built; empty for none
  */
 public record ConsoleIdentity(@Nullable ShellKind shell, boolean live, String hostname, String osLabel,
-                              @Nullable Platform platform, int bits, boolean manual) {
+                              @Nullable Platform platform, int bits, boolean manual, String distro) {
 
     /** A console with nothing to say about itself. */
     public static final ConsoleIdentity NONE = new ConsoleIdentity(null, false, "", "", null, 0, true);
-
-    /** Who a FreeBSD prompt says is logged in, before the machine's name. */
-    private static final String ROOT = "root@";
 
     private static final StableNames<Platform> PLATFORMS = StableNames.of(Platform.class);
     private static final StableNames<ShellKind> SHELLS = StableNames.of(ShellKind.class);
@@ -46,6 +44,14 @@ public record ConsoleIdentity(@Nullable ShellKind shell, boolean live, String ho
         hostname = hostname == null ? "" : hostname;
         osLabel = osLabel == null ? "" : osLabel;
         bits = Math.max(0, bits);
+        distro = distro == null ? "" : distro;
+    }
+
+    /** A console of a system that is no distribution of its own, or whose distribution says nothing here. */
+    public ConsoleIdentity(@Nullable final ShellKind shell, final boolean live, final String hostname,
+                           final String osLabel, @Nullable final Platform platform, final int bits,
+                           final boolean manual) {
+        this(shell, live, hostname, osLabel, platform, bits, manual, "");
     }
 
     /** A console of a system that has its manual's pages, which is every one but an OpenBSD without its man set. */
@@ -58,39 +64,33 @@ public record ConsoleIdentity(@Nullable ShellKind shell, boolean live, String ho
     public static ConsoleIdentity ofWire(final String shellName, final boolean live, final String hostname,
                                          final String osLabel, final String platformName, final int bits,
                                          final boolean manual) {
+        return ofWire(shellName, live, hostname, osLabel, platformName, bits, manual, "");
+    }
+
+    /** The same, with the distribution the system is. */
+    public static ConsoleIdentity ofWire(final String shellName, final boolean live, final String hostname,
+                                         final String osLabel, final String platformName, final int bits,
+                                         final boolean manual, final String distro) {
         return new ConsoleIdentity(SHELLS.find(shellName), live, hostname, osLabel, PLATFORMS.find(platformName),
-                bits, manual);
+                bits, manual, distro);
     }
 
     /**
      * The prompt that shell stands at in that directory, for whoever is logged in on that machine.
      *
      * <p>Each shell draws its own ({@link ShellKind#prompt}); a console that names none gets bash's, the plainest.
-     * FreeBSD is met as root, as a machine fresh from its installer is: its sh stands at root's hash. Said once
-     * here because the machine writes it on every line and the screen writes it once before the machine has
+     * The player signs in as themselves, so on the BSDs too they stand at a user's dollar, never root's hash. Said
+     * once here because the machine writes it on every line and the screen writes it once before the machine has
      * answered, and the two must not differ.
      */
     public static String promptOf(@Nullable final Platform platform, @Nullable final ShellKind shell,
                                   final String hostname, final String cwd) {
-        if (platform == Platform.FREEBSD) {
-            return ROOT + hostname + ":" + cwd + " #";
-        }
         return (shell == null ? ShellKind.BASH : shell).prompt(hostname, cwd);
     }
 
-    /**
-     * The same prompt as the glass shows it. FreeBSD's has root and the machine's name in red and the rest in a
-     * prompt's ink, and OpenBSD's ksh, root's too, is the machine's name and its hash in red; every other one is in
-     * the one colour a terminal gives a prompt.
-     */
+    /** The same prompt as the glass shows it, in the one colour a terminal gives a prompt. */
     public static CliLine promptLineOf(@Nullable final Platform platform, @Nullable final ShellKind shell,
                                        final String hostname, final String cwd) {
-        if (platform == Platform.FREEBSD) {
-            return CliLine.build().add(ROOT + hostname, CliStyle.RED).add(":" + cwd + " #", CliStyle.PROMPT).done();
-        }
-        if (platform == Platform.OPENBSD) {
-            return new CliLine(promptOf(platform, shell, hostname, cwd), CliStyle.RED);
-        }
         return new CliLine(promptOf(platform, shell, hostname, cwd), CliStyle.ACCENT);
     }
 

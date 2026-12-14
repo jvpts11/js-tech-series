@@ -86,8 +86,9 @@ public final class DesktopPayloads {
                 (payload, player, level) -> MonitorBlock.touched(player, level, payload.monitor()));
         ComputerAccess.accept(registrar, SetDesktopPrefsPayload.TYPE, SetDesktopPrefsPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetDesktopPrefsPayload::hostPos), DesktopPayloads::handleSetDesktopPrefs);
+        // Reading the settings or the machine's readings only reads what a window shows: a face in sight may ask.
         ComputerAccess.accept(registrar, RequestSettingsPayload.TYPE, RequestSettingsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestSettingsPayload::hostPos), DesktopPayloads::handleRequestSettings);
+                ComputerAccess.machineOrFace(RequestSettingsPayload::hostPos), DesktopPayloads::handleRequestSettings);
         ComputerAccess.accept(registrar, SetSettingPayload.TYPE, SetSettingPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetSettingPayload::hostPos), DesktopPayloads::handleSetSetting);
         ComputerAccess.accept(registrar, EndProcessPayload.TYPE, EndProcessPayload.STREAM_CODEC,
@@ -96,7 +97,8 @@ public final class DesktopPayloads {
                 ClientPayloadHandlers.onMainThread(DesktopPayloads::handleSettingsSnapshot));
         // A machine's power and temperature over a period, for its system monitors' graphs.
         ComputerAccess.accept(registrar, RequestMachineReadingsPayload.TYPE, RequestMachineReadingsPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestMachineReadingsPayload::hostPos), DesktopPayloads::handleRequestReadings);
+                ComputerAccess.machineOrFace(RequestMachineReadingsPayload::hostPos),
+                DesktopPayloads::handleRequestReadings);
         registrar.playToClient(MachineReadingsPayload.TYPE, MachineReadingsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> MachineReadingsView.accept(payload)));
         ComputerAccess.accept(registrar, SetIconPositionPayload.TYPE, SetIconPositionPayload.STREAM_CODEC,

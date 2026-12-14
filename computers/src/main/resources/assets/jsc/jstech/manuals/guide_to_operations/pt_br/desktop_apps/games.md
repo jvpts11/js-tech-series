@@ -111,4 +111,6 @@ Table: Pontos no Kubiki
 
 Cada 10 linhas limpas fazem um nível, e a cada nível as peças caem mais depressa. O botão Sombra mostra onde a peça pousaria. Enquanto uma partida corre, o computador toca a música do jogo, o Korobeiniki: pela placa de som em quatro vozes, ou bipada pelo alto-falante da caixa numa máquina sem placa. O botão Música, ou M, desliga-a.
 
+A música vem do próprio computador, então ela toca também quando o jogo está aberto num monitor, e continua tocando quando você se afasta da tela. Ela fica em silêncio quando nenhum jogador está perto o bastante para ver o jogo, e volta quando um está: do ponto em que o jogo está, não do começo.
+
 > [!SEE] jsc:programs, jsc:units_and_ticks

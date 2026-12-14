@@ -65,6 +65,11 @@ public final class UplinkFederationGameTests {
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void uplink_showsWhatAFederatedNetworkLetsBeSeenAndTakesOnlyWhatItLetsBeTaken(
             final GameTestHelper helper) {
+        // Without Create there is no uplink; the run with every mod plays this.
+        if (IntegrationBlocks.LOGISTICS_UPLINK == null) {
+            helper.succeed();
+            return;
+        }
         final MainframeBlockEntity near = nearMainframe(helper);
         nearGateway(helper);
         nearRack(helper);

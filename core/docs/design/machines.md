@@ -81,7 +81,7 @@ The framework gathers what the machines of Mekanism, Thermal and EnderIO do, in 
 - **Redstone**: a machine runs always, with a signal, without one, ignores redstone, or runs **one recipe per pulse**.
 - **The comparator reads what the player picks**: progress, how full the input or the output is, or the energy.
 - **Declared parameters**: a machine says which of its values can be read and set from outside. That is how J's
-  Industrial's Industrial Controller Computer and J's Computers' network command it, and what the network's tables
+  Industrial's Industrial Control Computer and J's Computers' network command it, and what the network's tables
   show ([Networks and Operations](networks-and-operations.md)).
 
 ### Setting up fast

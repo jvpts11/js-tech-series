@@ -87,7 +87,7 @@ public final class Printer3DRenderer implements IKitDriver<Printer3DBlockEntity>
     private static final Palette<Screens> SCREENS = Palettes.declare(JsComputers.MODID, "device/printer_3d",
             new Screens(0xFFE8F0FF, 0xFF7FD8FF, 0xFFE8ECF2, 0xFF28303C, 0xFF50C8FF, 0xFFE8E4D6));
     private static final ResourceLocation GLASS = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-            "textures/block/printer_3d/rattan_glass.png");
+            "textures/model/printer_3d/rattan_glass.png");
     private static final ModelFacts<PartModels.Spins> FANS = new ModelFacts<>(model -> PartModels.Spins.of(
             model.bones()));
     private static final int GRID = 16;

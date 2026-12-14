@@ -35,10 +35,10 @@ public enum ShellKind implements IStableName {
     ZSH("zsh", " ", " %"),
 
     /**
-     * OpenBSD's ksh. Its prompt is the machine's name and a hash and no path, which is how it greets root, and the
-     * player stays root until accounts come (computers/docs/design/operating-systems.md).
+     * OpenBSD's ksh. Its prompt is the machine's name and no path, and a user's dollar: the player signs in as
+     * themselves, and only root's ends in a hash.
      */
-    KSH("ksh", "", "#");
+    KSH("ksh", "", "$");
 
     private final String serializedName;
     /** What stands between the machine's name and the path. */

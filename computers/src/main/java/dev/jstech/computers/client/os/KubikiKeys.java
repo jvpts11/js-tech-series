@@ -44,6 +44,8 @@ public final class KubikiKeys implements TtyEditor.IKeys {
     private boolean asking;
     private int best;
     private BlockPos machine;
+    /* How long this game has been played, the time it was paused or out of sight left out: where its tune is. */
+    private long playedMs;
 
     /* The CGA colours: the ground, the frame and words, the dim words, and the seven shapes. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "game/kubiki_text",
@@ -56,7 +58,7 @@ public final class KubikiKeys implements TtyEditor.IKeys {
     private static final int CELL_W = 2;
     private static final String SQUARE = "██";
     private static final String LANDING = "░░";
-    /* How often a running game asks the machine for its music again, and how long unseen pauses it. */
+    /* How often a running game asks the machine for its music again, and how long unseen it waits where it was. */
     private static final long ASK_EVERY_MS = 2_000L;
     private static final long UNSEEN_MS = 1_000L;
     private static final int MOST_FALLS = 4;
@@ -219,6 +221,7 @@ public final class KubikiKeys implements TtyEditor.IKeys {
         game = new KubikiGame(System.nanoTime());
         started = false;
         paused = false;
+        playedMs = 0L;
         lastFallMs = Util.getMillis();
     }
 
@@ -230,14 +233,14 @@ public final class KubikiKeys implements TtyEditor.IKeys {
     /* Lets the piece fall as many rows as the clock says have come due since the last frame, a few at most. */
     private void advance() {
         final long now = Util.getMillis();
-        if (now - lastFrameMs > UNSEEN_MS && started && !game.isOver()) {
-            paused = true;
-        }
+        final long since = now - lastFrameMs;
         lastFrameMs = now;
-        if (!started || paused || game.isOver()) {
+        // Out of sight the game waited where it was: the time it was not seen does not count.
+        if (!started || paused || game.isOver() || since > UNSEEN_MS) {
             lastFallMs = now;
             return;
         }
+        playedMs += since;
         final long fallMs = game.fallMillis();
         int budget = MOST_FALLS;
         while (now - lastFallMs >= fallMs && budget-- > 0 && !game.isOver()) {
@@ -252,22 +255,25 @@ public final class KubikiKeys implements TtyEditor.IKeys {
         }
     }
 
-    /* Asks the machine for the music while a game runs, and tells it to stop otherwise. */
+    /* Asks the machine for the music while a game runs, and tells it to stop otherwise, from as far as it may ask. */
     private void askForMusic() {
-        final boolean wanted = music && started && !paused && !game.isOver() && machine != null;
+        final boolean near = machine != null && FaceReach.near(machine);
+        final boolean wanted = music && started && !paused && !game.isOver() && near;
         final long now = Util.getMillis();
         if (wanted && (!asking || now - lastAskMs >= ASK_EVERY_MS)) {
-            PacketDistributor.sendToServer(new GameMusicPayload(machine, true));
+            PacketDistributor.sendToServer(new GameMusicPayload(machine, true, playedMs));
             asking = true;
             lastAskMs = now;
-        } else if (!wanted) {
+        } else if (!wanted && near) {
             stopMusic();
+        } else if (!wanted) {
+            asking = false;
         }
     }
 
     private void stopMusic() {
         if (asking && machine != null) {
-            PacketDistributor.sendToServer(new GameMusicPayload(machine, false));
+            PacketDistributor.sendToServer(new GameMusicPayload(machine, false, playedMs));
         }
         asking = false;
     }

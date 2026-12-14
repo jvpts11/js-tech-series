@@ -45,7 +45,8 @@ public final class UpdatePayloads {
     }
 
     public static void register(final PayloadRegistrar registrar) {
-        ComputerAccess.accept(registrar, Ask.TYPE, Ask.STREAM_CODEC, ComputerAccess.machine(Ask::host),
+        // Asking what is waiting only reads what the window shows, so a monitor's face in sight may ask too.
+        ComputerAccess.accept(registrar, Ask.TYPE, Ask.STREAM_CODEC, ComputerAccess.machineOrFace(Ask::host),
                 UpdatePayloads::handleAsk);
         ComputerAccess.accept(registrar, Apply.TYPE, Apply.STREAM_CODEC, ComputerAccess.machine(Apply::host),
                 UpdatePayloads::handleApply);

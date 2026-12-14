@@ -239,6 +239,11 @@ public final class BootPhases {
         this.postHeld = this.needsPost;
     }
 
+    /** Whether the self-test waits at its end for a choice from its one-time boot menu. */
+    public boolean postHeld() {
+        return this.postHeld;
+    }
+
     /** The one-time boot menu was put away, or a choice made from it: the self-test ends as it would have. */
     public void releasePost() {
         this.postHeld = false;

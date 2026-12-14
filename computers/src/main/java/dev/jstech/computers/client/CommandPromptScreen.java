@@ -68,7 +68,9 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -102,6 +104,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
     private static final int MOST_PASTED_LINES = 16;
     private static final int MOST_PASTED_LETTERS = 512;
     private static final int MOST_KEPT = 64;
+    /** How many lines entered while a command runs are kept for the prompt, as many as a paste may hold. */
+    private static final int MOST_TYPED_AHEAD = MOST_PASTED_LINES;
 
     /**
      * What each machine's prompt has printed, kept while the game runs.
@@ -155,6 +159,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     /** The lines typed at this machine, which the arrow keys walk through. */
     private final LineHistory history = new LineHistory();
+
+    /**
+     * Lines typed and entered while a command was running, which a real terminal keeps until the shell reads them:
+     * each runs in turn once the prompt is back, and Ctrl+C throws them away, as it does there.
+     */
+    private final Deque<String> typedAhead = new ArrayDeque<>();
 
     /** What Tab finishes: the commands the machine's shell knows and the drives it has. */
     private final TermCompletion completion = new TermCompletion();
@@ -405,6 +415,9 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             if (flavourAsked != null) {
                 openEditor(payload.editorPath(), flavourAsked);
             }
+        } else if (!keyboard.busy() && !typedAhead.isEmpty()) {
+            // The prompt is back: the shell reads the next line typed while the command ran.
+            run(typedAhead.poll());
         }
     }
 
@@ -465,10 +478,17 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
                 scrollOffset = 0;
                 PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
                         line.isEmpty() ? TerminalTools.ENTER : line));
+            } else if (!line.isEmpty() && typedAhead.size() < MOST_TYPED_AHEAD) {
+                // Typed while the command runs, as a real terminal keeps it: the shell reads it once it is back.
+                typedAhead.add(line);
             }
             return;
         }
-        // The line stays on the glass as it looked while it was being typed, the prompt's colours included.
+        run(line);
+    }
+
+    /* Runs a line at the prompt: it stays on the glass as it looked while it was typed, then goes to the machine. */
+    private void run(final String line) {
         scrollback.push(CliLine.build().add(before()).add(" " + line, CliStyle.PROMPT).done());
         if (line.isEmpty()) {
             return;
@@ -618,8 +638,11 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      * above it, with the cursor under the cell the next character goes in.
      */
     private void drawTyping(final GuiGraphics g, final TermInput.Laid typing) {
-        if (keyboard.busy() && !keyboard.asking()) {
-            // A tool is working and has asked nothing: there is no prompt, as there is none at a real one.
+        if (keyboard.busy() && !keyboard.asking() && (input == null || input.getValue().isEmpty())) {
+            /*
+             * A tool is working and has asked nothing: there is no prompt, as there is none at a real one. What is
+             * typed meanwhile shows as it is typed, as a real terminal echoes it, and waits for the shell.
+             */
             return;
         }
         final float rowHeight = rowPitch() * textScale;
@@ -727,13 +750,18 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
              * History, completion and the rest belong to a prompt that is not there.
              */
             if (key == InputConstants.KEY_C && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
+                // Ctrl+C stops the tool and throws away what was typed ahead, as it does at a real terminal.
+                typedAhead.clear();
+                if (input != null && !keyboard.asking()) {
+                    input.setValue("");
+                }
                 PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
                         DesktopShellPayloads.INTERRUPT));
                 return true;
             }
             if (key != 256) {
-                // The line being typed is only there to be edited when the tool has asked for one.
-                if (keyboard.asking() && !keyboard.asksForAKey() && input != null) {
+                // The line being typed is edited for the question asked, or typed ahead for the shell.
+                if (!keyboard.asksForAKey() && input != null) {
                     input.keyPressed(key, scan, mods);
                 }
                 return true;
@@ -778,10 +806,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         if (windows != null) {
             return windows.charTyped(c);
         }
-        // A tool that is working and has asked nothing is not reading the keyboard.
-        if (keyboard.busy() && !keyboard.asking()) {
-            return true;
-        }
+        // A tool that is working and has asked nothing is not reading the keyboard: what is typed waits for the shell.
         // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
         if (keyboard.asksForAKey()) {
             PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
@@ -836,10 +861,11 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      *
      * <p>Several lines are run one after another, which is what a terminal does with a paste and what makes
      * pasting a few commands worth doing; the last one is left on the prompt unrun, since a paste that did not
-     * end in a newline is a line somebody is still writing.
+     * end in a newline is a line somebody is still writing. Pasted while a command runs, the lines wait for the
+     * shell as lines typed then do.
      */
     private void paste() {
-        if (input == null || (keyboard.busy() && !keyboard.asking())) {
+        if (input == null) {
             return;
         }
         final String text = TermSelector.clipboard();

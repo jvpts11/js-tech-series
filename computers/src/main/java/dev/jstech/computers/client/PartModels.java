@@ -297,7 +297,8 @@ final class PartModels {
             final ResourceLocation geo = ResourceLocation.fromNamespaceAndPath(namespace,
                     "geo/part/" + drawn.getPath() + ".geo.json");
             return new PartFiles(geo,
-                    ResourceLocation.fromNamespaceAndPath(namespace, "textures/block/part/" + drawn.getPath() + ".png"),
+                    // Bound as it is drawn, not a sprite of the block atlas, so it is kept out of the atlas's folders.
+                    ResourceLocation.fromNamespaceAndPath(namespace, "textures/model/part/" + drawn.getPath() + ".png"),
                     ResourceLocation.fromNamespaceAndPath(namespace,
                             "animations/part/" + drawn.getPath() + ".animation.json"),
                     Minecraft.getInstance().getResourceManager().getResource(geo).isPresent());

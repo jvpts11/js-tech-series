@@ -9,6 +9,14 @@ Configurações é onde você muda o funcionamento do seu Frames: sua aparência
 
 O Frames 7 e o Frames 10 abrem as Configurações em uma página inicial. No Frames 7 a página inicial é uma lista de categorias, e no Frames 10 é uma grade de blocos. As outras edições abrem na primeira página.
 
+```drawing jsc:desktop 97 O Painel de Controle, a página inicial das Configurações no Frames 7.
+{"system":"jsc:frames_7","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
+```drawing jsc:desktop 97 As Configurações no Frames 11, abertas na página Personalizar.
+{"system":"jsc:frames_11","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 A {{table}} mostra as páginas das Configurações.
 
 Table: As páginas das Configurações

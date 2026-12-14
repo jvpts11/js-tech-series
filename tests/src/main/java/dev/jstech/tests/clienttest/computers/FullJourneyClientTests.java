@@ -146,6 +146,8 @@ public final class FullJourneyClientTests {
      * the installs are done and the drive comes down.
      */
     private static final String STUDIO = "Pattern Studio";
+    /** What the Crafting Computer's Frames 95 calls This PC on its Start menu, as Frames did before 10. */
+    private static final String MY_COMPUTER = "My Computer";
 
     private static int hotbarX(final int slot) {
         return 16 + slot * 18;
@@ -398,15 +400,15 @@ public final class FullJourneyClientTests {
                 .thenRightClick(1, CC_MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .thenScreenshot(SETTLE, "07-frames-desktop")
-                .then(0, () -> launch(ctx, "This PC"))
-                .thenWaitUntil(() -> app(ctx, "This PC", ThisPcApp.class) != null
-                                && firstInstallable(app(ctx, "This PC", ThisPcApp.class)) >= 0,
+                .then(0, () -> launch(ctx, MY_COMPUTER))
+                .thenWaitUntil(() -> app(ctx, MY_COMPUTER, ThisPcApp.class) != null
+                                && firstInstallable(app(ctx, MY_COMPUTER, ThisPcApp.class)) >= 0,
                         SCREEN_WAIT, "This PC to list the installer disc with an Install button")
                 .thenScreenshot(2, "07-this-pc")
                 // A frame must have drawn the Install button before its centre can be read.
                 .then(SETTLE, () -> {
-                    final ThisPcApp app = app(ctx, "This PC", ThisPcApp.class);
-                    ctx.clickDesktop(appPoint(ctx, "This PC", app.installButtonCenter(firstInstallable(app))));
+                    final ThisPcApp app = app(ctx, MY_COMPUTER, ThisPcApp.class);
+                    ctx.clickDesktop(appPoint(ctx, MY_COMPUTER, app.installButtonCenter(firstInstallable(app))));
                 })
                 .thenWaitUntilServer(level -> cc(ctx, level).console().isInstalled(Programs.CRAFTING_MANAGER.toString()),
                         setupWait(Programs.CRAFTING_MANAGER), "This PC to install the Crafting Manager from the disc",
@@ -434,17 +436,17 @@ public final class FullJourneyClientTests {
                 .thenRightClick(1, CC_MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .then(2, () -> {
-                    if (app(ctx, "This PC", ThisPcApp.class) == null) {
-                        launch(ctx, "This PC");
+                    if (app(ctx, MY_COMPUTER, ThisPcApp.class) == null) {
+                        launch(ctx, MY_COMPUTER);
                     }
                 })
-                .thenWaitUntil(() -> app(ctx, "This PC", ThisPcApp.class) != null
-                                && firstInstallable(app(ctx, "This PC", ThisPcApp.class)) >= 0,
+                .thenWaitUntil(() -> app(ctx, MY_COMPUTER, ThisPcApp.class) != null
+                                && firstInstallable(app(ctx, MY_COMPUTER, ThisPcApp.class)) >= 0,
                         SCREEN_WAIT, "This PC to list the Studio installer disc with an Install button")
                 // A frame must have drawn the Install button before its centre can be read.
                 .then(SETTLE, () -> {
-                    final ThisPcApp app = app(ctx, "This PC", ThisPcApp.class);
-                    ctx.clickDesktop(appPoint(ctx, "This PC", app.installButtonCenter(firstInstallable(app))));
+                    final ThisPcApp app = app(ctx, MY_COMPUTER, ThisPcApp.class);
+                    ctx.clickDesktop(appPoint(ctx, MY_COMPUTER, app.installButtonCenter(firstInstallable(app))));
                 })
                 .thenWaitUntilServer(level -> cc(ctx, level).console().isInstalled(Programs.PATTERN_STUDIO.toString()),
                         setupWait(Programs.PATTERN_STUDIO), "This PC to install the Pattern Studio from the disc",

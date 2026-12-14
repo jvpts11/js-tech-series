@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.UiComponent;
@@ -166,6 +167,14 @@ public interface IDesktopApp {
      * opens, which is what one that does not answer this does.
      */
     default void showExample(String example) {
+    }
+
+    /**
+     * Fills the program with what a machine says of itself, {@code snapshot}, as a manual pictures it on its example
+     * machine: the program draws it as it would a machine's answer and asks nothing more. A program that reads no
+     * snapshot draws as it opens.
+     */
+    default void showMachine(SettingsSnapshotPayload snapshot) {
     }
 
     /**

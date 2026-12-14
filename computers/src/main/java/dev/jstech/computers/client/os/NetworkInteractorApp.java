@@ -58,6 +58,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -77,6 +78,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -308,6 +310,18 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static int lastInvRows = INV_ROWS;
 
     private static NetworkInteractorApp active;
+    /*
+     * The machines' last snapshots, by machine: a window drawn on a monitor's face in the world shows its machine's,
+     * kept between two answers, rather than an empty grid until somebody opens the screen.
+     */
+    private static final Map<BlockPos, NetworkInteractorPayload> SNAPSHOTS = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<BlockPos, NetworkInteractorPayload> eldest) {
+            return size() > KEPT_SNAPSHOTS;
+        }
+    };
+    /* How many machines' snapshots are kept: more than a player ever has in sight. */
+    private static final int KEPT_SNAPSHOTS = 64;
 
     private final BlockPos host;
     private final BlockPos monitorPos;
@@ -397,6 +411,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * own instead of only when a command is run.
      */
     private int refreshFrames;
+    /* When this window last asked from a monitor's face, and the snapshot it last took. */
+    private long faceAskedAt;
+    @Nullable
+    private NetworkInteractorPayload taken;
 
     // The request/storage dialog's state; popupEntry is null while it is closed, popupEntries every item it is for.
     @Nullable
@@ -637,27 +655,49 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     // what the server sends
 
-    /** Routes a storage snapshot to the open Network Interactor window. */
+    /**
+     * Keeps a storage snapshot for every window showing its machine, and hands it to the open Network Interactor
+     * window when that window is on the same machine.
+     */
     public static void accept(final NetworkInteractorPayload payload) {
-        if (active == null) {
-            return;
+        SNAPSHOTS.put(payload.host(), payload);
+        if (active != null && active.host.equals(payload.host())) {
+            active.take(payload);
         }
-        active.networkItems.clear();
-        active.networkItems.addAll(payload.networkItems());
-        active.localItems.clear();
-        active.localItems.addAll(payload.localItems());
-        active.crafts.clear();
-        active.crafts.addAll(payload.crafts());
-        active.favourites.clear();
-        active.favourites.addAll(payload.favourites());
-        active.listVersion++;
-        active.recipesAsked.clear();
-        active.online = payload.mainframeOnline();
-        active.usedItems = payload.usedItems();
-        active.capacityItems = payload.capacityItems();
-        active.usedMb = payload.usedMb();
-        active.capacityMb = payload.capacityMb();
-        active.serverCount = payload.serverCount();
+    }
+
+    /** Forgets every machine's snapshot, as a world is left. */
+    public static void forget() {
+        SNAPSHOTS.clear();
+    }
+
+    /** {@code storage}: the grid of an example network's two servers, as a manual pictures it. */
+    @Override
+    public void showExample(final String example) {
+        if ("storage".equals(example)) {
+            take(InteractorExample.of(host));
+        }
+    }
+
+    /* Shows a snapshot: the grids, the catalogue, the stars and the status line. */
+    private void take(final NetworkInteractorPayload payload) {
+        taken = payload;
+        networkItems.clear();
+        networkItems.addAll(payload.networkItems());
+        localItems.clear();
+        localItems.addAll(payload.localItems());
+        crafts.clear();
+        crafts.addAll(payload.crafts());
+        favourites.clear();
+        favourites.addAll(payload.favourites());
+        listVersion++;
+        recipesAsked.clear();
+        online = payload.mainframeOnline();
+        usedItems = payload.usedItems();
+        capacityItems = payload.capacityItems();
+        usedMb = payload.usedMb();
+        capacityMb = payload.capacityMb();
+        serverCount = payload.serverCount();
     }
 
     /** Delivers a craft plan (need/have rows, and the recipes to choose from) to the open NI's craft popup. */
@@ -832,7 +872,17 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
          * Keep the view live: a few times a second, re-ask for the storage grid (and the live operations on the
          * Operations tab) so stock counts and craft progress update on their own, without a manual refresh.
          */
-        if (++refreshFrames >= 20 && !OffscreenDesktop.drawingFace()) {
+        if (OffscreenDesktop.drawingFace()) {
+            // On a face in the world: what the machine last said of itself, asked again now and then from near.
+            final NetworkInteractorPayload last = SNAPSHOTS.get(host);
+            if (last != null && last != taken) {
+                take(last);
+            }
+            if (FaceReach.due(host, faceAskedAt, Util.getMillis(), 0L)) {
+                faceAskedAt = Util.getMillis();
+                PacketDistributor.sendToServer(new RequestNetworkInteractorPayload(host, monitorPos));
+            }
+        } else if (++refreshFrames >= 20) {
             refreshFrames = 0;
             request();
         }

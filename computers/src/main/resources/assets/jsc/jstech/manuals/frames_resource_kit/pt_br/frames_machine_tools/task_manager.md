@@ -6,6 +6,10 @@ order: 223
 
 O Gerenciador de Tarefas mostra o que a máquina está executando e quanto cada coisa usa: as janelas abertas, os processos, o processador (CPU), a memória e os discos. Você o usa para finalizar um programa que não fecha.
 
+```drawing jsc:desktop 97 O Gerenciador de Tarefas no Frames 10, na sua página Processos.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:task_manager","x":6,"y":6,"w":340,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 Abra-o pela barra de tarefas ([](jsc:taskbar)): clique com o botão direito na barra de tarefas e escolha Gerenciador de Tarefas. No Frames XP, 7, 10 e 11 você também pode pressionar [[Ctrl]]+[[Shift]]+[[Esc]], seja qual for o programa com o foco. O Frames 95 não tem essa tecla. O Gerenciador de Tarefas não fica na área de trabalho nem no Menu Iniciar.
 
 A bandeja na ponta direita da barra de tarefas mostra quanta memória os programas guardam. Deixe o cursor sobre a bandeja, e a dica dela diz se a rede está conectada e quanta memória está em uso do total, como RAM, em megabytes.

@@ -136,8 +136,8 @@ public final class ConsoleGreeting {
                 CliLine.plain(""),
                 CliLine.plain(LOGIN_AS.with(console.hostname(), PLAYER)),
                 CliLine.plain(PASSWORD.text()),
-                new CliLine(WELCOME.with(console.osLabel(), KernelNames.kernel(Platform.LINUX, console.bits(), "")),
-                        CliStyle.DIM),
+                new CliLine(WELCOME.with(console.osLabel(), KernelNames.kernel(Platform.LINUX, console.bits(), "",
+                        console.distro())), CliStyle.DIM),
                 CliLine.plain(""));
     }
 

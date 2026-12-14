@@ -113,7 +113,7 @@ final class OpenBsdBootLines {
         out.line(Text.literal("kern.securelevel: 0 -> 1"));
         final boolean sshd = machine.console() != null && machine.console().settings().remoteAllowed();
         out.line(Text.literal("starting network daemons:" + (sshd ? " sshd" : "") + "."));
-        out.line(Text.literal("starting package daemons:."));
+        // No package installs a daemon here, and /etc/rc says nothing of package daemons when there are none.
         final boolean cron = machine.console() != null && machine.console().settings().cronEnabled();
         final boolean xenodm = machine.console() != null && machine.console().settings().xenodmEnabled()
                 && !BootLines.desktopOf(machine).isEmpty();

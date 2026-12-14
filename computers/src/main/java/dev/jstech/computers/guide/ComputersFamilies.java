@@ -79,12 +79,14 @@ import dev.jstech.core.guide.GuideFamilies;
 import dev.jstech.core.multipart.PartType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
  * The families of items the Computers' manuals are the pages of, each named after the entry that covers it: every
@@ -154,9 +156,10 @@ final class ComputersFamilies {
         family("buses", partsOf(kind -> ComputingParts.isImport(kind) || ComputingParts.isExport(kind)
                 || ComputingParts.isExternal(kind)));
         // The blocks for other mods, each the page of its mod.
-        family("create", () -> List.of(IntegrationBlocks.ROTATIONAL_INTERFACE.get(),
-                IntegrationBlocks.ROTATIONAL_SCANNER.get(), IntegrationBlocks.STATION_MONITOR.get(),
-                IntegrationBlocks.PCI.get(), IntegrationBlocks.LOGISTICS_UPLINK.get()));
+        // Create's blocks exist only with Create, and its page lists none without it.
+        family("create", () -> Stream.of(IntegrationBlocks.ROTATIONAL_INTERFACE, IntegrationBlocks.ROTATIONAL_SCANNER,
+                IntegrationBlocks.STATION_MONITOR, IntegrationBlocks.PCI, IntegrationBlocks.LOGISTICS_UPLINK)
+                .filter(Objects::nonNull).<ItemLike>map(DeferredBlock::get).toList());
         family("ae2_and_refined_storage", blocksOf(NetworkBridgeBlock.class));
     }
 

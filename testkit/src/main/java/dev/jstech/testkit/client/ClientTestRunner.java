@@ -84,6 +84,8 @@ public final class ClientTestRunner {
     public static final String WORLD_NAME = "jstestkit-clienttests";
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** How long the clear sky every test starts under is held for: past any test. */
+    private static final int CLEAR_TICKS = 1_000_000;
     private static final boolean ENABLED = Boolean.getBoolean(PROPERTY);
     private static final int SHARD = Integer.getInteger(PROPERTY + ".shard", 0);
     private static final int SHARDS = Math.max(1, Integer.getInteger(PROPERTY + ".shards", 1));
@@ -320,6 +322,16 @@ public final class ClientTestRunner {
             if (player.containerMenu != player.inventoryMenu) {
                 player.closeContainer();
             }
+            /*
+             * Every test starts at noon under a clear sky with the clock stopped: a run of hundreds of tests lasts
+             * many game days, and a picture taken at whatever hour the last test left behind was a picture of the
+             * night for whichever tests fell there. A test about the sky or the hour sets its own and puts it back.
+             */
+            final ServerLevel overworld = server.overworld();
+            server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+            server.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+            overworld.setDayTime(NOON);
+            overworld.setWeatherParameters(CLEAR_TICKS, 0, false, false);
             helper.teleport(new BlockPos(3, 2, 8), Direction.NORTH);
         });
         enter(State.MOVE_TO_AREA);

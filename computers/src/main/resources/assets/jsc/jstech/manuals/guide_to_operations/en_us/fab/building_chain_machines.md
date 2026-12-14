@@ -99,6 +99,9 @@ making: jsc:crusher_terminal
 > [!PROBLEM] The machine stands formed but does nothing.
 > No energy reaches its Power Entry, what is in its inlets makes nothing it knows, or its outlets are full.
 
+> [!PROBLEM] Under its status the machine says "Power at the BACK: no port there. Use the TOP port."
+> A cable, pipe or machine meets the machine on a face where its model draws no port, and a line meets a port only where one is drawn. Move the line to the face the message names. The message goes once the line is moved.
+
 > [!PROBLEM] Breaking one block took the machine apart.
 > Every block of the shape holds it together: put the block back and the terminal forms it again. Breaking the terminal gives it back to you, still that machine's terminal.
 

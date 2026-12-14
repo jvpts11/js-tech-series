@@ -83,8 +83,9 @@ public final class MachinePayloads {
                 ComputerAccess.machine(MachineSoundPayload::hostPos), MachinePayloads::handleMachineSound);
         ComputerAccess.accept(registrar, TestSoundPayload.TYPE, TestSoundPayload.STREAM_CODEC,
                 ComputerAccess.machine(TestSoundPayload::hostPos), MachinePayloads::handleTestSound);
+        // A game goes on on a monitor's face once its player has left the screen, and asks for its tune from there.
         ComputerAccess.accept(registrar, GameMusicPayload.TYPE, GameMusicPayload.STREAM_CODEC,
-                ComputerAccess.machine(GameMusicPayload::hostPos), MachinePayloads::handleGameMusic);
+                ComputerAccess.machineOrFace(GameMusicPayload::hostPos), MachinePayloads::handleGameMusic);
         ComputerAccess.onMenu(registrar, RenameSpeakerPayload.TYPE, RenameSpeakerPayload.STREAM_CODEC,
                 SpeakerMenu.class, SpeakerMenu::speakerPos, RenameSpeakerPayload::speakerPos,
                 MachinePayloads::handleRenameSpeaker);
@@ -151,7 +152,7 @@ public final class MachinePayloads {
     private static void handleGameMusic(final GameMusicPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
         if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity machine) {
-            machine.gameMusic(level, payload.on());
+            machine.gameMusic(level, payload.on(), payload.playedMs());
         }
     }
 

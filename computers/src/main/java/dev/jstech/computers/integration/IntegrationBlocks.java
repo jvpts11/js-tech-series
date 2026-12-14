@@ -24,7 +24,9 @@ import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
 import dev.jstech.core.content.IItemLook;
 import dev.jstech.core.content.ModContent;
+import dev.jstech.core.integration.create.CreateIntegration;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.optional.OptionalMod;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -35,17 +37,26 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.data.loading.DatagenModLoader;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * J's Computers' blocks for other mods (computers/docs/design/implementation.md, "Create", "AE2", "Refined
- * Storage"): each is registered whether its mod is installed or not, so the game's registries are the same either way
- * and a world keeps them; each is shown in the creative tab and in JEI, and made, only with its mod, and works only
- * then. All of them are made from the Vintage era on, one block each, with no era of their own.
+ * Storage"): each exists only with its mod installed, as a block of that mod would, and is shown in the creative tab
+ * and in JEI, made and working only then. A world that had them and is opened without their mod loses them, as it
+ * loses the mod's own blocks. The data generator declares them all, with their mods or without, so their models,
+ * names and recipes are written once for every game. All of them are made from the Vintage era on, one block each,
+ * with no era of their own.
+ *
+ * <p>Each holder below is null where its block is not registered, and everything that reaches one asks first.
  */
 public final class IntegrationBlocks {
 
@@ -53,41 +64,55 @@ public final class IntegrationBlocks {
     /* The faces every integration block's model shares. */
     private static final String CASING = "block/chain/machine/machine_casing";
     private static final String TEXTURES = "block/integration/";
+    /* Which of the mods these blocks are for are here, or the data generator declaring every block. */
+    private static final boolean CREATE = present(CreateIntegration.MOD);
+    private static final boolean AE2 = present(Ae2Computers.MOD);
+    private static final boolean REFINED = present(RefinedComputers.MOD);
 
-    public static final BlockEntry<Block> ROTATIONAL_INTERFACE = kinetic("rotational_interface",
+    @Nullable
+    public static final BlockEntry<Block> ROTATIONAL_INTERFACE = !CREATE ? null : kinetic("rotational_interface",
             CreateComputers::rotationalInterfaceBlock, "rotational_interface_front").named("Rotational Interface")
             .register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> ROTATIONAL_INTERFACE_BE =
-            CONTENT.blockEntity("rotational_interface", CreateComputers::rotationalInterface, ROTATIONAL_INTERFACE);
+            !CREATE ? null : CONTENT.blockEntity("rotational_interface", CreateComputers::rotationalInterface,
+                    ROTATIONAL_INTERFACE);
 
-    public static final BlockEntry<Block> ROTATIONAL_SCANNER = kinetic("rotational_scanner",
+    @Nullable
+    public static final BlockEntry<Block> ROTATIONAL_SCANNER = !CREATE ? null : kinetic("rotational_scanner",
             CreateComputers::rotationalScannerBlock, "rotational_scanner_front").named("Rotational Scanner")
             .register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BlockEntity>> ROTATIONAL_SCANNER_BE =
-            CONTENT.blockEntity("rotational_scanner", CreateComputers::rotationalScanner, ROTATIONAL_SCANNER);
+            !CREATE ? null : CONTENT.blockEntity("rotational_scanner", CreateComputers::rotationalScanner,
+                    ROTATIONAL_SCANNER);
 
     /*
      * The Station Monitor: Create's Train Station's shape, a planked base under a narrower body of its railway casing,
      * its model drawing Create's own textures with J's Computers' parts laid over them.
      */
-    public static final BlockEntry<StationMonitorBlock> STATION_MONITOR = CONTENT.block("station_monitor",
-                    StationMonitorBlock::new)
+    @Nullable
+    public static final BlockEntry<StationMonitorBlock> STATION_MONITOR = !CREATE ? null : CONTENT.block(
+                    "station_monitor", StationMonitorBlock::new)
             .properties(properties -> properties.mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD)
                     .noOcclusion())
             .named("Station Monitor")
             .look(IBlockLook.facing(new IBlockModel.Handmade("station_monitor")))
             .item()
             .tab(ComputingContent.shelf(Shelf.INTEGRATIONS, HardwareEra.VINTAGE))
+            .withMod(CreateIntegration.MOD.modid())
             .register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StationMonitorBlockEntity>>
-            STATION_MONITOR_BE = CONTENT.blockEntity("station_monitor", StationMonitorBlockEntity::new,
-                    STATION_MONITOR);
+            STATION_MONITOR_BE = !CREATE ? null : CONTENT.blockEntity("station_monitor",
+                    StationMonitorBlockEntity::new, STATION_MONITOR);
 
     /*
      * The Portable Computational Interface: Create's andesite casing, J's Computers' mouth on its face and port on its
      * back laid over it; a model a way it faces, its connector drawn by its renderer.
      */
-    public static final BlockEntry<PortableComputationalInterfaceBlock> PCI = CONTENT.block(
+    @Nullable
+    public static final BlockEntry<PortableComputationalInterfaceBlock> PCI = !CREATE ? null : CONTENT.block(
                     "portable_computational_interface", PortableComputationalInterfaceBlock::new)
             .properties(properties -> properties.mapColor(MapColor.STONE).strength(1.5F).sound(SoundType.WOOD))
             .named("Portable Computational Interface")
@@ -96,14 +121,17 @@ public final class IntegrationBlocks {
             .item()
             .itemLook(facingNorth("portable_computational_interface"))
             .tab(ComputingContent.shelf(Shelf.INTEGRATIONS, HardwareEra.VINTAGE))
+            .withMod(CreateIntegration.MOD.modid())
             .register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>,
-            BlockEntityType<PortableComputationalInterfaceBlockEntity>> PCI_BE = CONTENT.blockEntity(
+            BlockEntityType<PortableComputationalInterfaceBlockEntity>> PCI_BE = !CREATE ? null : CONTENT.blockEntity(
                     "portable_computational_interface", PortableComputationalInterfaceBlockEntity::new, PCI);
 
     /* The Logistics Uplink: J's Computers' casing, its item face for a Create Packager, its data port behind. */
-    public static final BlockEntry<LogisticsUplinkBlock> LOGISTICS_UPLINK = CONTENT.block("logistics_uplink",
-                    LogisticsUplinkBlock::new)
+    @Nullable
+    public static final BlockEntry<LogisticsUplinkBlock> LOGISTICS_UPLINK = !CREATE ? null : CONTENT.block(
+                    "logistics_uplink", LogisticsUplinkBlock::new)
             .properties(properties -> properties.mapColor(MapColor.METAL).strength(1.5F).sound(SoundType.METAL))
             .named("Logistics Uplink")
             .look(IBlockLook.byState(state -> facing("logistics_uplink", state, TEXTURES + "logistics_uplink_front",
@@ -111,32 +139,49 @@ public final class IntegrationBlocks {
             .item()
             .itemLook(facingNorth("logistics_uplink"))
             .tab(ComputingContent.shelf(Shelf.INTEGRATIONS, HardwareEra.VINTAGE))
+            .withMod(CreateIntegration.MOD.modid())
             .register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LogisticsUplinkBlockEntity>>
-            LOGISTICS_UPLINK_BE = CONTENT.blockEntity("logistics_uplink", LogisticsUplinkBlockEntity::new,
-                    LOGISTICS_UPLINK);
+            LOGISTICS_UPLINK_BE = !CREATE ? null : CONTENT.blockEntity("logistics_uplink",
+                    LogisticsUplinkBlockEntity::new, LOGISTICS_UPLINK);
 
     /* The ME and Refined Computational Interfaces: one block entity for both, its adapter chosen by the block. */
-    public static final BlockEntry<NetworkBridgeBlock> ME_INTERFACE = bridge("me_computational_interface",
-            NetworkBridgeBlockEntity.Kind.ME, "me_interface_front").named("ME Computational Interface").register();
-    public static final BlockEntry<NetworkBridgeBlock> REFINED_INTERFACE = bridge("refined_computational_interface",
-            NetworkBridgeBlockEntity.Kind.REFINED, "refined_interface_front").named("Refined Computational Interface")
-            .register();
+    @Nullable
+    public static final BlockEntry<NetworkBridgeBlock> ME_INTERFACE = !AE2 ? null : bridge(
+            "me_computational_interface", NetworkBridgeBlockEntity.Kind.ME, "me_interface_front")
+            .named("ME Computational Interface").withMod(Ae2Computers.MOD.modid()).register();
+    @Nullable
+    public static final BlockEntry<NetworkBridgeBlock> REFINED_INTERFACE = !REFINED ? null : bridge(
+            "refined_computational_interface", NetworkBridgeBlockEntity.Kind.REFINED, "refined_interface_front")
+            .named("Refined Computational Interface").withMod(RefinedComputers.MOD.modid()).register();
+    @Nullable
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NetworkBridgeBlockEntity>> BRIDGE_BE =
-            CONTENT.blockEntity("computational_interface", NetworkBridgeBlockEntity::new, ME_INTERFACE,
-                    REFINED_INTERFACE);
+            !AE2 && !REFINED ? null : bridges();
 
-    /* What each block needs to be shown and to work: Create for Create's blocks, AE2, Refined Storage. */
-    private static final List<Needs> NEEDS = List.of(
-            new Needs(ROTATIONAL_INTERFACE, CreateComputers::on),
-            new Needs(ROTATIONAL_SCANNER, CreateComputers::on),
-            new Needs(STATION_MONITOR, CreateComputers::on),
-            new Needs(PCI, CreateComputers::on),
-            new Needs(LOGISTICS_UPLINK, CreateComputers::on),
-            new Needs(ME_INTERFACE, Ae2Computers::on),
-            new Needs(REFINED_INTERFACE, RefinedComputers::on));
+    /* What each block there is needs to be shown and to work: Create for Create's blocks, AE2, Refined Storage. */
+    private static final List<Needs> NEEDS = Stream.of(
+                    new Needs(ROTATIONAL_INTERFACE, CreateComputers::on),
+                    new Needs(ROTATIONAL_SCANNER, CreateComputers::on),
+                    new Needs(STATION_MONITOR, CreateComputers::on),
+                    new Needs(PCI, CreateComputers::on),
+                    new Needs(LOGISTICS_UPLINK, CreateComputers::on),
+                    new Needs(ME_INTERFACE, Ae2Computers::on),
+                    new Needs(REFINED_INTERFACE, RefinedComputers::on))
+            .filter(needs -> needs.block() != null).toList();
 
     private IntegrationBlocks() {
+    }
+
+    /* Whether a block for {@code mod} is declared: with the mod installed, or by the data generator for every game. */
+    private static boolean present(final OptionalMod mod) {
+        return mod.isLoaded() || DatagenModLoader.isRunningDataGen();
+    }
+
+    /* The one block entity of the computational interfaces there are. */
+    private static DeferredHolder<BlockEntityType<?>, BlockEntityType<NetworkBridgeBlockEntity>> bridges() {
+        return CONTENT.blockEntity("computational_interface", NetworkBridgeBlockEntity::new,
+                Stream.of(ME_INTERFACE, REFINED_INTERFACE).filter(Objects::nonNull).toArray(DeferredBlock[]::new));
     }
 
     /** Declares the blocks, from the mod's constructor, before its content is handed to the game. */
@@ -177,7 +222,8 @@ public final class IntegrationBlocks {
                 .item()
                 // Its shaft to the west, so its front, clockwise of the shaft, is the face an item shows.
                 .itemLook(IItemLook.parent(CONTENT.modid() + ":block/" + id + "_west"))
-                .tab(ComputingContent.shelf(Shelf.INTEGRATIONS, HardwareEra.VINTAGE));
+                .tab(ComputingContent.shelf(Shelf.INTEGRATIONS, HardwareEra.VINTAGE))
+                .withMod(CreateIntegration.MOD.modid());
     }
 
     /*

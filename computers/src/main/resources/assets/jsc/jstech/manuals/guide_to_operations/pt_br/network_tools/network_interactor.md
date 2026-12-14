@@ -7,6 +7,10 @@ icon: jsc:personal_computer
 
 A janela Rede alcança o armazenamento da rede e o trabalho dela a partir deste computador. Seu ícone na área de trabalho se chama Rede, e sua janela se chama Interator de Rede. Ela vem em toda área de trabalho, e faz o que o terminal MC-NET faz ([](jsc:mc_net)).
 
+```drawing jsc:desktop 97 A janela Rede no Frames 10: o armazenamento de uma rede de dois servidores, na sua grade.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network","x":6,"y":6,"w":340,"h":210,"example":"storage"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 Por ela, você pede itens à rede, tira itens do armazenamento local para o seu inventário, envia itens do armazenamento local de volta à rede e pede à rede que fabrique itens. Os itens que você pede chegam primeiro ao armazenamento local deste computador.
 
 > [!DEFINE] Armazenamento local

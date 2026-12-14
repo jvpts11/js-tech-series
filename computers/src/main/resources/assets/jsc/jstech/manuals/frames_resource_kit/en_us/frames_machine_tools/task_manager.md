@@ -6,6 +6,10 @@ order: 223
 
 The Task Manager shows what the machine is running and what each thing uses: the windows open, the processes, the processor (CPU) and the memory, and the disks. You use it to end a program that will not close.
 
+```drawing jsc:desktop 97 The Task Manager on Frames 10, on its Processes page.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:task_manager","x":6,"y":6,"w":340,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 Open it from the taskbar ([](jsc:taskbar)): right-click the taskbar and choose Task Manager. On Frames XP, 7, 10 and 11 you can also press [[Ctrl]]+[[Shift]]+[[Esc]], whatever program has the focus. Frames 95 has no such key. The Task Manager is kept off the desktop and off the Start menu.
 
 The tray at the right end of the taskbar shows how much memory the programs hold. Rest the cursor on the tray, and its tip says whether the network is connected and how much memory is in use out of the whole, as RAM, in megabytes.

@@ -66,8 +66,7 @@ describes it.
   [Hardware](hardware.md)
 - Compute cards without video outputs, and the two-socket boards drawn inside their case. [Hardware](hardware.md)
 - Owners of files, with accounts. [Storage devices](storage-devices.md)
-- Overvoltage on the computers, with their fuses; the bypass beep and the coil whine, with the sound pass.
-  [Power](power.md)
+- The bypass beep and the coil whine, with the sound pass. [Power](power.md)
 - The AI Server, the Security Control Computer and the Simulation Node. [Computers](computers.md)
 - The AI Rack, and the bay drives' own draw. [Servers and racks](servers-and-racks.md),
   [Artificial intelligence](ai.md)

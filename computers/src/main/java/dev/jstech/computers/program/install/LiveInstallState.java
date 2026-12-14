@@ -50,8 +50,8 @@ public final class LiveInstallState {
      * this one once, and a verb answered here and refused there is a verb nobody can type.
      */
     public static final List<String> VERBS = List.of(
-            "ls", "cat", "less", "more", "cd", "echo", "nano", "mkdir", "lsblk", "blkid", "fdisk", "mkfs.ext4", "mkfs",
-            "mkfs.fat", "mkfs.vfat", "mount", "umount", "pacstrap", "pacman", "wget", "tar", "genfstab",
+            "ls", "du", "cat", "less", "more", "cd", "echo", "nano", "mkdir", "lsblk", "blkid", "fdisk", "mkfs.ext4",
+            "mkfs", "mkfs.fat", "mkfs.vfat", "mount", "umount", "pacstrap", "pacman", "wget", "tar", "genfstab",
             "arch-chroot", "chroot", "source", "export", "env-update", "emerge-webrsync", "emerge", "eselect",
             "genkernel", "make", "hwclock", "hostname", "mkinitcpio", "grub-install", "grub-mkconfig", "exit",
             "reboot", "help");
@@ -305,7 +305,8 @@ public final class LiveInstallState {
         final String verb = parts.length == 0 ? "" : parts[0].toLowerCase(Locale.ROOT);
         final String first = parts.length > 1 ? parts[1] : "";
         return switch (verb) {
-            case "ls" -> this.files.ls(first);
+            case "ls" -> this.files.ls(List.of(parts).subList(1, parts.length));
+            case "du" -> this.files.du(List.of(parts).subList(1, parts.length));
             case "cat" -> this.files.cat(first, false);
             case "less", "more" -> this.files.cat(first, true);
             case "cd" -> this.files.cd(first);

@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.operation.payload.wan.FederationPayloads;
 import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
@@ -306,6 +307,11 @@ public final class WanFederationGameTests {
     /* A train's interface docked with a station's carries the line between their gateways, and parts it as it goes. */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void dockedInterfaces_carryTheLineBetweenTwoGateways(final GameTestHelper helper) {
+        // The Portable Computational Interface is Create's; without Create the run with every mod plays this.
+        if (IntegrationBlocks.PCI == null) {
+            helper.succeed();
+            return;
+        }
         final MainframeBlockEntity near = nearMainframe(helper);
         final WanGatewayBlockEntity nearGateway = nearGateway(helper);
         final MainframeBlockEntity far = farMainframe(helper);

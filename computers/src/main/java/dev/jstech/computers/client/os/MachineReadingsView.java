@@ -29,6 +29,8 @@ public final class MachineReadingsView {
     private final BlockPos host;
     private int period;
     private int frame;
+    /* When the view last asked from a monitor's face in the world. */
+    private long faceAskedAt;
 
     /* The periods' hours, in the order every picker lists them. */
     private static final int[] HOURS = {MachineReadings.HOUR, MachineReadings.DAY, MachineReadings.WEEK};
@@ -49,9 +51,13 @@ public final class MachineReadingsView {
         LATEST.put(payload.hostPos(), payload);
     }
 
-    /** Asks again now and then while the window is drawn. */
+    /** Asks again now and then while the window is drawn; on a face in the world less often, and from near enough. */
     void tick() {
-        if (frame++ % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        final boolean due = OffscreenDesktop.drawingFace()
+                ? FaceReach.due(host, faceAskedAt, System.currentTimeMillis(), 0L)
+                : frame++ % REFRESH_FRAMES == 0;
+        if (due) {
+            faceAskedAt = System.currentTimeMillis();
             request();
         }
     }

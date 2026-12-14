@@ -241,7 +241,7 @@ public final class QuantumComputerGameTests {
         helper.assertTrue(ComputingLooks.COMPUTER.modelFile("othermod:computer_vintage_reader").toString()
                 .equals("othermod:geo/computer_vintage_reader.geo.json"), "a model named with its mod, in its files");
         helper.assertTrue(ComputingLooks.COMPUTER.textureFile("othermod:computer_vintage_reader").toString()
-                .equals("othermod:textures/block/computer/computer_vintage_reader.png"), "and its atlas");
+                .equals("othermod:textures/model/computer/computer_vintage_reader.png"), "and its atlas");
         helper.assertTrue(ComputingLooks.COMPUTER.modelFile("computer_vintage_personal_computer").getNamespace()
                 .equals("jsc"), "a bare name is this mod's own");
         helper.succeed();

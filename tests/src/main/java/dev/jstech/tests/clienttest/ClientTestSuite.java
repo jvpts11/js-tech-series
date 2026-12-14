@@ -44,6 +44,7 @@ import dev.jstech.tests.clienttest.computers.EasyDiscCreatorClientTests;
 import dev.jstech.tests.clienttest.computers.EraBuildClientTests;
 import dev.jstech.tests.clienttest.computers.EraEndClientTests;
 import dev.jstech.tests.clienttest.computers.EraEverydayClientTests;
+import dev.jstech.tests.clienttest.computers.KubikiMusicClientTests;
 import dev.jstech.tests.clienttest.computers.EraFabricationClientTests;
 import dev.jstech.tests.clienttest.computers.EraInstallClientTests;
 import dev.jstech.tests.clienttest.computers.EraInstalledProgramsClientTests;
@@ -423,6 +424,7 @@ public final class ClientTestSuite {
             EraStorageClientTests.class,
             EraInstallClientTests.class,
             EraEverydayClientTests.class,
+            KubikiMusicClientTests.class,
             EraSystemProgramsClientTests.class,
             EraInstalledProgramsClientTests.class,
             EraNetworkedProgramsClientTests.class,

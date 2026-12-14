@@ -9,6 +9,10 @@ O Gerenciador de Inicialização Midsoft é a lista que uma máquina Frames most
 
 A lista dá a cada sistema o seu nome simples. Os outros sistemas também mostram, entre colchetes, o número do disco deles. O sistema que o computador está executando é o padrão: se você não apertar nada, a contagem termina e esse sistema inicia.
 
+```drawing jsc:boot_loader 97 O Gerenciador de Inicialização Midsoft de uma máquina com o Frames 7 e o Frames XP, cada um no seu disco.
+{"system":"jsc:frames_7","beside":["jsc:frames_xp"]}
+```
+
 Table: As teclas da lista
 
 | Tecla | O que faz |

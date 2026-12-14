@@ -46,13 +46,16 @@ import net.minecraft.world.item.ItemStack;
  * Everything the Settings, System Monitor and Task Manager windows read off a machine at once: the knobs a player
  * can turn, and what the machine is built of and holding right now.
  */
-final class SettingsSnapshots {
+public final class SettingsSnapshots {
 
     private SettingsSnapshots() {
     }
 
-    /** The whole snapshot of that machine. */
-    static SettingsSnapshotPayload of(final IOsHost computer, final BlockPos pos) {
+    /**
+     * The whole snapshot of that machine: the server's answer to a window, and a manual picture's for the example
+     * machine it draws, whose windows are filled as a machine's would be.
+     */
+    public static SettingsSnapshotPayload of(final IOsHost computer, final BlockPos pos) {
         final ComputerConsoleState console = computer.console();
         final ComputerSettings st = console.settings();
         final ItemStack sysDisk = computer.systemDisk();

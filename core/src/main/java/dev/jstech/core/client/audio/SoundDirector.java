@@ -48,6 +48,8 @@ public final class SoundDirector {
     private static final int WALLS_EVERY_TICKS = 20;
     /** A little past a sound's own range, so one at its edge fades out rather than stopping as the player steps. */
     private static final double RANGE_SLACK = 4.0;
+    /** How long a game tick lasts. */
+    private static final long MS_A_TICK = 50L;
     /** The share of the game's channels the series' running sounds keep to: many short ones, few streamed. */
     private static final VoiceBudget BUDGET = new VoiceBudget(24, 2);
 
@@ -175,7 +177,7 @@ public final class SoundDirector {
             LoopSoundInstance sound = PLAYING.get(id);
             final boolean fresh = sound == null;
             if (fresh) {
-                sound = new LoopSoundInstance(one.sound, one.place, one.volume, one.pitch, one.around);
+                sound = new LoopSoundInstance(one.sound, one.place, one.volume, one.pitch, one.around, one.startMs);
                 PLAYING.put(id, sound);
             } else {
                 sound.retarget(one.place, one.volume, one.pitch);
@@ -211,6 +213,10 @@ public final class SoundDirector {
                 }
                 final Wanted one = new Wanted(request.sound(), place, at, request.volume(), request.pitch(),
                         listener, request.around());
+                // A piece of music with a place to be in is joined there: where it has got to since it began.
+                if (request.startedAt() != LoopRequest.FROM_THE_TOP && level != null) {
+                    one.startMs = Math.max(0L, (level.getGameTime() - request.startedAt()) * MS_A_TICK);
+                }
                 if (one.distance > request.sound().spec().range() + RANGE_SLACK) {
                     continue;
                 }
@@ -258,6 +264,8 @@ public final class SoundDirector {
         private final float pitch;
         private final double distance;
         private final boolean around;
+        /* Where in it a sound starting now starts, in milliseconds from its beginning. */
+        private long startMs;
 
         Wanted(final SoundKey sound, final Vec3 place, final Vec3 at, final float volume, final float pitch,
                final Vec3 listener, final boolean around) {

@@ -32,7 +32,7 @@ import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.NetworkBridgeBlock;
 import dev.jstech.computers.integration.NetworkBridgeBlockEntity;
 import dev.jstech.computers.integration.ae2.Ae2Computers;
-import dev.jstech.computers.integration.create.CreateComputers;
+import dev.jstech.core.integration.create.CreateIntegration;
 import dev.jstech.computers.integration.refined.RefinedComputers;
 import dev.jstech.computers.operation.ForeignStores;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -96,21 +96,29 @@ public final class NetworkBridgeGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void bridges_areShownExactlyWithTheirMods(final GameTestHelper helper) {
-        helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.ME_INTERFACE.get().asItem()) == Ae2Computers.on(),
-                "the ME Computational Interface is shown exactly when AE2 is there");
-        helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.REFINED_INTERFACE.get().asItem())
-                == RefinedComputers.on(), "the Refined Computational Interface exactly when Refined Storage is");
-        helper.assertTrue(IntegrationBlocks.hidden().contains(IntegrationBlocks.STATION_MONITOR.get().asItem())
-                != CreateComputers.on(), "and the blocks for Create are hidden exactly when Create is not there");
+    public static void bridges_existAndAreShownExactlyWithTheirMods(final GameTestHelper helper) {
+        helper.assertTrue((IntegrationBlocks.ME_INTERFACE != null) == Ae2Computers.MOD.isLoaded(),
+                "the ME Computational Interface exists exactly when AE2 is there");
+        helper.assertTrue((IntegrationBlocks.REFINED_INTERFACE != null) == RefinedComputers.MOD.isLoaded(),
+                "the Refined Computational Interface exactly when Refined Storage is");
+        helper.assertTrue((IntegrationBlocks.STATION_MONITOR != null) == CreateIntegration.isLoaded(),
+                "and the blocks for Create exactly when Create is");
+        if (IntegrationBlocks.ME_INTERFACE != null) {
+            helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.ME_INTERFACE.get().asItem())
+                    == Ae2Computers.on(), "the ME Computational Interface is shown exactly while AE2 works");
+        }
+        if (IntegrationBlocks.REFINED_INTERFACE != null) {
+            helper.assertTrue(IntegrationBlocks.shown(IntegrationBlocks.REFINED_INTERFACE.get().asItem())
+                    == RefinedComputers.on(), "the Refined one exactly while Refined Storage works");
+        }
         helper.succeed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void meInterface_lendsEachNetworkTheOthersStorage(final GameTestHelper helper) {
         if (!Ae2Computers.on()) {
-            helper.assertTrue(IntegrationBlocks.hidden().contains(IntegrationBlocks.ME_INTERFACE.get().asItem()),
-                    "without AE2 the interface is hidden");
+            helper.assertTrue(IntegrationBlocks.ME_INTERFACE == null || IntegrationBlocks.hidden()
+                    .contains(IntegrationBlocks.ME_INTERFACE.get().asItem()), "without AE2 the interface is not there");
             helper.succeed();
             return;
         }
@@ -136,8 +144,9 @@ public final class NetworkBridgeGameTests {
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void refinedInterface_lendsEachNetworkTheOthersStorage(final GameTestHelper helper) {
         if (!RefinedComputers.on()) {
-            helper.assertTrue(IntegrationBlocks.hidden().contains(IntegrationBlocks.REFINED_INTERFACE.get()
-                    .asItem()), "without Refined Storage the interface is hidden");
+            helper.assertTrue(IntegrationBlocks.REFINED_INTERFACE == null || IntegrationBlocks.hidden()
+                    .contains(IntegrationBlocks.REFINED_INTERFACE.get().asItem()),
+                    "without Refined Storage the interface is not there");
             helper.succeed();
             return;
         }
@@ -162,6 +171,11 @@ public final class NetworkBridgeGameTests {
 
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void bridge_withNoNetworkAtItsBackLendsNothing(final GameTestHelper helper) {
+        // Without AE2 it does not exist; the run with every mod plays this.
+        if (IntegrationBlocks.ME_INTERFACE == null) {
+            helper.succeed();
+            return;
+        }
         helper.setBlock(BRIDGE, IntegrationBlocks.ME_INTERFACE.get().defaultBlockState()
                 .setValue(NetworkBridgeBlock.FACING, Direction.SOUTH));
         helper.runAfterDelay(5, () -> {
@@ -177,6 +191,10 @@ public final class NetworkBridgeGameTests {
     /* Placed against another block its mod's face meets that block; placed against our cable, its data port does. */
     @GameTest(template = ARENA)
     public static void bridge_placedAgainstOurCableTurnsItsDataPortToIt(final GameTestHelper helper) {
+        if (IntegrationBlocks.ME_INTERFACE == null) {
+            helper.succeed();
+            return;
+        }
         final BlockPos cable = new BlockPos(1, 2, 1);
         final BlockPos stone = new BlockPos(1, 2, 3);
         TestCables.lay(helper, cable, ComputingModule.HBW_CABLE);

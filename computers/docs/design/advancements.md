@@ -60,7 +60,7 @@ earned. Before and after:
   | --- | --- | --- | --- | --- | --- |
   | The Megahertz Myth | Build a working Transition computer | task | Party Like It's 1999 | the first working Transition computer | Transition Personal Computer |
   | Hyperthreaded | Build a working Advanced computer | task | Moore's Law Isn't Dead | the first working Advanced computer | Advanced Personal Computer |
-  | Magic Smoke | Burn a power supply | task, hidden | PC Master Race | one of the player's power supplies fails or burns | a failed power supply |
+  | Magic Smoke | Burn a power supply | task, hidden | PC Master Race | one of the player's power supplies fails | a failed power supply |
   | CPU Over Temperature | Trip a computer's thermal protection | task, hidden | PC Master Race | one of the player's computers trips at 100 °C | fire charge |
   | Uninterruptible | Ride out a power loss on a UPS | task | PC Master Race | one of the player's computers stays on through a power loss on a UPS's battery | MF PowerGuard 800 |
   | A Pea-Sized Dot | Fit a cooler with thermal paste | task | PC Master Race | a cooler with thermal paste fitted over a processor | thermal paste |

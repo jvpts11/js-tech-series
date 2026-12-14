@@ -1,5 +1,5 @@
 {
   "textures": {
-    "particle": "jsc:block/redstone/advanced_redstone_interface"
+    "particle": "jsc:block/redstone/advanced_redstone_interface_particle"
   }
 }

@@ -118,8 +118,9 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
         final String osLabel = buf.readUtf(LONG_NAME);
         final String platform = buf.readUtf(SHORT_NAME);
         final int bits = buf.readVarInt();
-        final ConsoleIdentity console = ConsoleIdentity.ofWire(shell, live, hostname, osLabel, platform, bits,
-                buf.readBoolean());
+        final boolean manual = buf.readBoolean();
+        final ConsoleIdentity console = ConsoleIdentity.ofWire(shell, live, hostname, osLabel, platform, bits, manual,
+                buf.readUtf(SHORT_NAME));
         final long session = buf.readVarLong();
         return new OpenData(monitor, host, era, console, session, buf.readVarInt());
     }
@@ -142,6 +143,7 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
         buf.writeUtf(console.platformName(), SHORT_NAME);
         buf.writeVarInt(console.bits());
         buf.writeBoolean(console.manual());
+        buf.writeUtf(TextBounds.clip(console.distro(), SHORT_NAME), SHORT_NAME);
         buf.writeVarLong(session);
         buf.writeVarInt(scalePercent);
     }

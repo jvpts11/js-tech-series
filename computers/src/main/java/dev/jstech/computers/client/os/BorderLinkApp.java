@@ -35,7 +35,9 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -72,6 +74,8 @@ public final class BorderLinkApp implements IDesktopApp {
     private int selected = 1;
     private long askedAt;
     private boolean closing;
+    /* Showing a manual's example, which asks no gateway anything. */
+    private boolean example;
     /* Where the content stood when last drawn, which a click on the list of ports is read against. */
     private int left;
     private int top;
@@ -84,9 +88,18 @@ public final class BorderLinkApp implements IDesktopApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/borderlink",
             new Colours(0xFF10A010, 0xFFC42B1C));
 
-    /* The window open now, which the gateway's answers are handed to. */
-    @Nullable
-    private static BorderLinkApp active;
+    /*
+     * The gateways' last answers, by gateway: the window at the screen and the same window on a monitor's face read
+     * them alike, so a face shows the ports as soon as any answer has come, and keeps them between two.
+     */
+    private static final Map<BlockPos, BorderLinkStatePayload> ANSWERS = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<BlockPos, BorderLinkStatePayload> eldest) {
+            return size() > KEPT_ANSWERS;
+        }
+    };
+    /* How many gateways' answers are kept: more than a player ever has in sight. */
+    private static final int KEPT_ANSWERS = 64;
 
     public BorderLinkApp(final BlockPos host, final ResourceLocation desktopId) {
         this.host = host;
@@ -109,15 +122,17 @@ public final class BorderLinkApp implements IDesktopApp {
         this.buttons[1] = this.root.add(new Button(GameText.resolve(BorderLinkTexts.CANCEL),
                 () -> this.closing = true));
         this.buttons[2] = this.root.add(new Button(GameText.resolve(BorderLinkTexts.APPLY), this::apply));
-        active = this;
-        ask();
+        // The window asks as it is first drawn, at its screen or on a face, so one made for a face asks from there.
     }
 
-    /** Hands the gateway's answer to the window open on it. */
+    /** Keeps the gateway's answer for every window showing it, at its screen or on a monitor's face. */
     public static void accept(final BorderLinkStatePayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.state = payload;
-        }
+        ANSWERS.put(payload.hostPos(), payload);
+    }
+
+    /** Forgets every gateway's answer, as a world is left. */
+    public static void forget() {
+        ANSWERS.clear();
     }
 
     /**
@@ -132,6 +147,7 @@ public final class BorderLinkApp implements IDesktopApp {
         }
         final PortSettings fills = PortSettings.NEW.with(WanRight.TAKE, true).with(WanRight.SEND, true)
                 .with(WanRight.FILL, true);
+        this.example = true;
         this.state = new BorderLinkStatePayload(this.host, "workshop-gw", "Workshop",
                 BorderLink.version(HardwareEra.STANDARD), List.of(
                 examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.FEDERATION, HardwareEra.STANDARD, "harbour-gw",
@@ -147,7 +163,8 @@ public final class BorderLinkApp implements IDesktopApp {
     @Override
     public String title() {
         final String name = ProgramClient.nameOf(Programs.BORDERLINK);
-        return this.state == null ? name : name + " " + this.state.version();
+        final BorderLinkStatePayload shown = shown();
+        return shown == null ? name : name + " " + shown.version();
     }
 
     /* The window's own size is the layout's with the frame round it, or OK, Cancel and Apply fall under its edge. */
@@ -182,16 +199,10 @@ public final class BorderLinkApp implements IDesktopApp {
     }
 
     @Override
-    public void onClosed() {
-        if (active == this) {
-            active = null;
-        }
-    }
-
-    @Override
     public void onRestored() {
-        active = this;
-        ask();
+        if (!OffscreenDesktop.drawingFace()) {
+            ask();
+        }
     }
 
     @Override
@@ -200,10 +211,11 @@ public final class BorderLinkApp implements IDesktopApp {
         this.left = x;
         this.top = y;
         this.right = x + width - 4;
-        // A window drawn on a monitor's face or a manual's page asks the gateway nothing, as the face asks nothing.
-        if (Util.getMillis() - this.askedAt >= ASK_MS && !OffscreenDesktop.drawingFace()) {
+        // A face in the world asks too, less often and from near enough; a manual's example asks nothing.
+        if (!this.example && FaceReach.due(this.host, this.askedAt, Util.getMillis(), ASK_MS)) {
             ask();
         }
+        this.state = shown();
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final BorderLinkStatePayload shown = this.state;
         final boolean known = shown != null && shown.ports().size() == PORTS;
@@ -391,6 +403,12 @@ public final class BorderLinkApp implements IDesktopApp {
     private void ask() {
         this.askedAt = Util.getMillis();
         PacketDistributor.sendToServer(BorderLinkRequestPayload.ask(this.host));
+    }
+
+    /* What the window shows: the manual's example, or the gateway's last answer. */
+    @Nullable
+    private BorderLinkStatePayload shown() {
+        return this.example ? this.state : ANSWERS.get(this.host);
     }
 
     /* A port of the example gateway: its line's state and what it does, its era's line, and the far end. */

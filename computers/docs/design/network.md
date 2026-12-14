@@ -51,7 +51,7 @@ wire or the part being looked at. Each mod registers its own cables in the block
    yet; J's Space replaces it with its **telemetry line**, a line of its own that joins antennas, the devices of a
    ground station, observatories and the Space Research Computer, and carries data only, never the network id.
 4. **Industrial control:** J's Industrial's point-to-point link between its machines and the Fieldbus Cards of an
-   Industrial Controller Computer, a computer J's Industrial adds when both mods are installed. It exists as a type (8
+   Industrial Control Computer, a computer J's Industrial adds when both mods are installed. It exists as a type (8
    blocks), with no block yet.
 5. **Energy:** J's Core's energy, J's Energy, in real units, through J's Core's basic cable, J's Industrial's energy
    cables and lines, or any mod's FE cable through J's Core's converters ([Power](power.md)).

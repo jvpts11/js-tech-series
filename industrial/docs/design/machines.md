@@ -59,7 +59,7 @@ Their processes and names follow history; their look is the series' own, that of
   drops what it held.
 - **One screen for all.** Every machine of the series has the same tabs, from J's Core's screen toolkit: **Main**,
   **Sides**, **Redstone**, **Upgrades** and **Protection** (the fuse and the battery slot, [Energy](energy.md)).
-- With J's Computers installed, machines join its network through the Industrial Controller Computer
+- With J's Computers installed, machines join its network through the Industrial Control Computer
   ([Computers](computers.md)).
 
 ### Upgrades

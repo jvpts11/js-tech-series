@@ -272,8 +272,11 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(ComputingModule.WAN_GATEWAY_BE.get(), WanGatewayRenderer::create);
         // The CDU, a rack's cabinet with pumps in its bay, drawn whole from its origin too.
         event.registerBlockEntityRenderer(CoolingPlant.CDU_BE.get(), CduRenderer::create);
-        // The Portable Computational Interface's connector, out of its face to meet another's.
-        event.registerBlockEntityRenderer(IntegrationBlocks.PCI_BE.get(), PortableComputationalInterfaceRenderer::new);
+        // The Portable Computational Interface's connector, out of its face to meet another's; with Create only.
+        if (IntegrationBlocks.PCI_BE != null) {
+            event.registerBlockEntityRenderer(IntegrationBlocks.PCI_BE.get(),
+                    PortableComputationalInterfaceRenderer::new);
+        }
         // The Mining Computers: each era's open frame, the parts in it, the cards standing on its risers.
         event.registerBlockEntityRenderer(ComputingModule.MINING_COMPUTER_BE.get(), RigRenderer::create);
         // Blockwright's ASICs: each model's chassis, its fans turning while it mines.

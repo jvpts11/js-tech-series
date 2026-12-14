@@ -290,9 +290,12 @@ stable 113
 10 dev.jstech.core.audio.LastSoundToggle.Kind  NOTHING
 10 dev.jstech.core.audio.LastSoundToggle.Kind  TURNED_OFF
 10 dev.jstech.core.audio.LastSoundToggle.Outcome  type record(Kind kind, String sound)
-68 dev.jstech.core.audio.LoopRequest  type record(SoundKey sound, float volume, float pitch, ResourceLocation field, boolean around)
+115 dev.jstech.core.audio.LoopRequest  type record(SoundKey sound, float volume, float pitch, ResourceLocation field, boolean around, long startedAt)
+115 dev.jstech.core.audio.LoopRequest  LoopRequest begunAt(long)
 68 dev.jstech.core.audio.LoopRequest  new(SoundKey, float, float, ResourceLocation)
+115 dev.jstech.core.audio.LoopRequest  new(SoundKey, float, float, ResourceLocation, boolean)
 10 dev.jstech.core.audio.LoopRequest  static LoopRequest of(SoundKey)
+115 dev.jstech.core.audio.LoopRequest  static final long FROM_THE_TOP
 10 dev.jstech.core.audio.Occlusion  type final class
 10 dev.jstech.core.audio.Occlusion  static final float THROUGH_ONE_BLOCK
 10 dev.jstech.core.audio.Occlusion  static float factor(int)
@@ -3050,6 +3053,7 @@ stable 113
 10 dev.jstech.core.content.BlockBuilder  BlockBuilder<B> properties(UnaryOperator<BlockBehaviour.Properties>)
 10 dev.jstech.core.content.BlockBuilder  BlockBuilder<B> tab(ContentTab.Section)
 10 dev.jstech.core.content.BlockBuilder  BlockBuilder<B> tag(TagKey<Block>)
+116 dev.jstech.core.content.BlockBuilder  BlockBuilder<B> withMod(String)
 10 dev.jstech.core.content.BlockBuilder  BlockEntry<B> register()
 10 dev.jstech.core.content.BlockEntry  type final class<B extends Block> extends DeferredBlock<B>
 10 dev.jstech.core.content.BlockEntry  Drops drops()
@@ -3058,6 +3062,7 @@ stable 113
 10 dev.jstech.core.content.BlockEntry  Item item()
 10 dev.jstech.core.content.BlockEntry  List<TagKey<Block>> declaredTags()
 10 dev.jstech.core.content.BlockEntry  Optional<GeoLook<?>> geoLook()
+116 dev.jstech.core.content.BlockEntry  Optional<String> withMod()
 10 dev.jstech.core.content.BlockEntry  String english()
 10 dev.jstech.core.content.BlockEntry  boolean hasItem()
 10 dev.jstech.core.content.CableBuilder  type final class
@@ -3468,6 +3473,11 @@ stable 113
 54 dev.jstech.core.datagen.ContentLootProvider  new(PackOutput, CompletableFuture<HolderLookup.Provider>, List<SubProviderEntry>)
 10 dev.jstech.core.datagen.ContentLootProvider  new(PackOutput, CompletableFuture<HolderLookup.Provider>, ModContent)
 54 dev.jstech.core.datagen.ContentLootProvider  static SubProviderEntry blocks(ModContent)
+116 dev.jstech.core.datagen.ContentModLootProvider  type final class implements DataProvider
+116 dev.jstech.core.datagen.ContentModLootProvider  CompletableFuture<?> run(CachedOutput)
+116 dev.jstech.core.datagen.ContentModLootProvider  String getName()
+116 dev.jstech.core.datagen.ContentModLootProvider  new(PackOutput, CompletableFuture<HolderLookup.Provider>, ModContent)
+116 dev.jstech.core.datagen.ContentModLootProvider  static boolean declares(ModContent)
 10 dev.jstech.core.datagen.ContentPartModelProvider  type final class extends BlockModelProvider
 10 dev.jstech.core.datagen.ContentPartModelProvider  String getName()
 10 dev.jstech.core.datagen.ContentPartModelProvider  new(PackOutput, ModContent, ExistingFileHelper)

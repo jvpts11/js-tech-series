@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Changed
+- Textures: the atlases of the computers, cabinets, racks, printers, drives and parts are kept
+  out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
+  block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

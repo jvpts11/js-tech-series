@@ -19,6 +19,7 @@ import dev.jstech.computers.monitor.SessionOpenings;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.crash.OpenCrashPayload;
 import dev.jstech.computers.os.FirmwareKind;
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.QuincePost;
@@ -178,7 +179,8 @@ public final class SessionPictures implements IGuideBlockRenderer {
             case THERMAL_TRIP, POWER_SUPPLY, UNSTABLE_POWER -> CrashPages.Moment.none();
         };
         final CrashPage page = CrashPages.of(style, system.platform(), cause, CrashPages.Facts.of(
-                machine.customName(), system.displayName(), "", "Integra",
+                machine.customName(), system.displayName(),
+                KernelNames.release(system.platform(), system.id().getPath()), "", "Integra",
                 SystemProcesses.initName(system.platform(), system.packageManager()), UPTIME_TICKS,
                 machine.ramTotalMb() * 1_048_576L, moment));
         CrashScreen.faceWith(new OpenCrashPayload(BlockPos.ZERO, BlockPos.ZERO, page, page.totalTicks(),

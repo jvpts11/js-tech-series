@@ -19,12 +19,12 @@ Table: Prompt por sistema
 | Ubuntu, Debian e Fedora | bash | `player@<name>:<folder>$` |
 | Gentoo | bash | `player@<name>:<folder>$` |
 | Arch Linux | zsh | `player@<name> <folder> %` |
-| FreeBSD | sh | `root@<name>:<folder> #` |
+| FreeBSD | sh | `player@<name>:<folder> $` |
 | UNIX System V | sh | `player@<name>:<folder> $` |
 
 A parte da pasta mostra onde você está. O sinal ~ representa a sua pasta pessoal, a pasta onde seus arquivos ficam: /home/player no Linux e no FreeBSD, e /usr/player no UNIX System V.
 
-No FreeBSD, o prompt mostra root e termina com #, porque uma máquina FreeBSD nova abre como root. Esses sistemas não têm sudo nem o comando su, então você não troca de conta com um comando.
+Depois que você entra, o prompt mostra o seu nome, player, e termina com $ em todos esses sistemas. Esses sistemas não têm sudo nem o comando su, então você não troca de conta com um comando.
 
 > [!DEFINE] Shell
 > O programa que lê as linhas que você digita e executa os comandos nelas.
@@ -33,7 +33,7 @@ No FreeBSD, o prompt mostra root e termina com #, porque uma máquina FreeBSD no
 > O texto antes do cursor, que mostra quem você é, em qual computador e em qual pasta.
 
 > [!DEFINE] Root
-> A conta todo-poderosa de um sistema. No FreeBSD, o prompt mostra o nome dessa conta e termina com o sinal #.
+> A conta todo-poderosa de um sistema. Um prompt que mostra o nome dela termina com o sinal # em vez de $.
 
 > [!DEFINE] Terminal
 > A tela de texto de um computador, com teclado, onde você digita comandos e lê as respostas.

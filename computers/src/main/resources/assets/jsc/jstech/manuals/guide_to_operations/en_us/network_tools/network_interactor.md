@@ -7,6 +7,10 @@ icon: jsc:personal_computer
 
 The Network window reaches the network's storage and its work from this computer. Its desktop icon is called Network, and its window is titled Network Interactor. It comes with every desktop, and it does what the MC-NET terminal does ([](jsc:mc_net)).
 
+```drawing jsc:desktop 97 The Network window on Frames 10: the storage of a network of two servers, in its grid.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network","x":6,"y":6,"w":340,"h":210,"example":"storage"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 From it you ask the network for items, take items from local storage into your inventory, send items from local storage back to the network, and ask the network to craft items. The items you ask for come into the local storage of this computer first.
 
 > [!DEFINE] Local storage

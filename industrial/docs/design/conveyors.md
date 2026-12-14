@@ -70,7 +70,7 @@ air, as Paris' pneumatic post (1866) and the tubes of department stores and hosp
 - The air comes from the **Compressed Air Line** ([Machines](machines.md)), 100 mB a send, a station's port holding
   ten sends; without air, the stations wait.
 - Capsule tubes are their own line of J's Core's cable block.
-- With J's Computers installed, the network can tell a station to send a capsule, through the Industrial Controller
+- With J's Computers installed, the network can tell a station to send a capsule, through the Industrial Control
   Computer ([Computers](computers.md)). The asking, the index and the crafting stay J's Computers'.
 
 ### Bulk storage

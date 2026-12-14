@@ -19,12 +19,12 @@ Table: Prompt by system
 | Ubuntu, Debian and Fedora | bash | `player@<name>:<folder>$` |
 | Gentoo | bash | `player@<name>:<folder>$` |
 | Arch Linux | zsh | `player@<name> <folder> %` |
-| FreeBSD | sh | `root@<name>:<folder> #` |
+| FreeBSD | sh | `player@<name>:<folder> $` |
 | UNIX System V | sh | `player@<name>:<folder> $` |
 
 The folder part shows where you are. The sign ~ stands for your home folder, the folder your files live in: /home/player on Linux and FreeBSD, and /usr/player on UNIX System V.
 
-On FreeBSD the prompt shows root and ends in #, because a fresh FreeBSD machine opens as root. These systems have no sudo and no su command, so you do not change accounts with a command.
+Once you have signed in, the prompt names you, player, and ends in $ on every one of these systems. These systems have no sudo and no su command, so you do not change accounts with a command.
 
 > [!DEFINE] Shell
 > The program that reads the lines you type and runs the commands in them.
@@ -33,7 +33,7 @@ On FreeBSD the prompt shows root and ends in #, because a fresh FreeBSD machine 
 > The text before the cursor, which names who you are, on which computer and in which folder.
 
 > [!DEFINE] Root
-> The all-powerful account of a system. On FreeBSD the prompt names that account and ends in the sign #.
+> The all-powerful account of a system. A prompt that names it ends in the sign # instead of $.
 
 > [!DEFINE] Terminal
 > The text screen of a computer, with a keyboard, where you type commands and read the answers.

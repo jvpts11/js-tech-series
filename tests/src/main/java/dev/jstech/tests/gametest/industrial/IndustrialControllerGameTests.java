@@ -104,7 +104,7 @@ public final class IndustrialControllerGameTests {
         for (final ItemEntry<FieldbusCardItem> card : FieldbusCards.ALL) {
             final String name = card.getId().getPath();
             assertShipped(helper, industrial("geo/part/" + name + ".geo.json"));
-            assertShipped(helper, industrial("textures/block/part/" + name + ".png"));
+            assertShipped(helper, industrial("textures/model/part/" + name + ".png"));
             assertShipped(helper, industrial("textures/item/" + name + ".png"));
         }
         for (final String plug : List.of("m12", "fieldbus_rj45", "profibus", "rs485")) {

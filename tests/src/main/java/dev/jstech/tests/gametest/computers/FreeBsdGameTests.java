@@ -201,11 +201,10 @@ public final class FreeBsdGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
                     helper.assertTrue(cli.shellFamily() == ShellFamily.POSIX, "its kernel gives the shell Unix verbs");
-                    helper.assertTrue("root@freebsd:~ #".equals(cli.prompt()),
-                            "sh stands at root's prompt, as a machine fresh from its installer does; got "
-                                    + cli.prompt());
-                    helper.assertTrue(cli.promptLine().style() == CliStyle.RED,
-                            "with root and the machine's name in red; got " + cli.promptLine().spans());
+                    helper.assertTrue("player@freebsd:~ $".equals(cli.prompt()),
+                            "sh stands at the signed-in player's prompt; got " + cli.prompt());
+                    helper.assertTrue(cli.promptLine().style() == CliStyle.ACCENT,
+                            "in the one colour of a prompt; got " + cli.promptLine().spans());
                     final CliShell shell = CliCommands.newShell(cli.shellFamily(), 52);
                     helper.assertTrue("FreeBSD".equals(text(shell.run("uname", cli)).trim()),
                             "asked nothing, it names the kernel; got " + text(shell.run("uname", cli)));
@@ -275,8 +274,8 @@ public final class FreeBsdGameTests {
                             "pkg says what it will install and fetches it; got " + fetched);
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(), helper.absolutePos(WHERE));
                     final String out = text(shell.run("screenfetch", cli));
-                    // The user its shell is: root, as the prompt says.
-                    helper.assertTrue(out.contains("root@freebsd"), "the header is user@host; got " + out);
+                    // The user its shell is: the player, as the prompt says.
+                    helper.assertTrue(out.contains("player@freebsd"), "the header is user@host; got " + out);
                     helper.assertTrue(out.contains("OS: FreeBSD vel64"), "the OS line names Velocion's architecture");
                     helper.assertTrue(out.contains("Kernel: FreeBSD 14.1-RELEASE vel64"), "and so does the kernel's");
                     helper.assertTrue(out.contains("(pkg)"), "the packages are counted by pkg");

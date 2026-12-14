@@ -17,8 +17,11 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * A game played on the machine at {@code hostPos} asks for its music, {@code on}, or for it to stop. The game asks again
  * every couple of seconds while it runs, and the machine stops the music by itself when the asking stops.
+ *
+ * <p>{@code playedMs} is how long the game has been played, the time it was paused or out of sight left out: the tune
+ * is where the game is, so music that comes back after it stopped goes on from there rather than from the top.
  */
-public record GameMusicPayload(BlockPos hostPos, boolean on) implements CustomPacketPayload {
+public record GameMusicPayload(BlockPos hostPos, boolean on, long playedMs) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<GameMusicPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "game_music"));
@@ -26,6 +29,7 @@ public record GameMusicPayload(BlockPos hostPos, boolean on) implements CustomPa
     public static final StreamCodec<RegistryFriendlyByteBuf, GameMusicPayload> STREAM_CODEC =
             StreamCodec.composite(BlockPos.STREAM_CODEC, GameMusicPayload::hostPos,
                     ByteBufCodecs.BOOL, GameMusicPayload::on,
+                    ByteBufCodecs.VAR_LONG, GameMusicPayload::playedMs,
                     GameMusicPayload::new);
 
     @Override

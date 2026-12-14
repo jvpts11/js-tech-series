@@ -7,6 +7,10 @@ icon: jsc:mainframe
 
 You start, stop and replace engines in the Services tab of the Network Manager. The tab's header card shows the state of the engine in one word: Running, Stopped or Replacing. The buttons under it depend on that word.
 
+```drawing jsc:desktop 97 The Services tab: the Midsoft IQL Server running on its Mainframe, two Subframes lending their share.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":340,"h":210,"example":"services"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 ## The buttons
 
 Table: The buttons of the Services tab

@@ -102,8 +102,9 @@ public final class NetworkPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // Only reads what the window shows, so a monitor's face in sight may ask too.
         ComputerAccess.accept(registrar, RequestNetworkManagerPayload.TYPE, RequestNetworkManagerPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestNetworkManagerPayload::hostPos),
+                ComputerAccess.machineOrFace(RequestNetworkManagerPayload::hostPos),
                 NetworkPayloads::handleRequestNetworkManager);
         registrar.playToClient(NetworkManagerPayload.TYPE, NetworkManagerPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkPayloads::handleNetworkManager));

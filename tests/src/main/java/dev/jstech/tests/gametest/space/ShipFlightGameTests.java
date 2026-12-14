@@ -399,8 +399,12 @@ public final class ShipFlightGameTests {
                     + " flown west, " + ((ShipFlight) ship[0].motion()).state() + ", "
                     + ShipGround.meet(helper.getLevel(), ship[0], ship[0].frame()));
             final ShipReadings shown = console(helper, ship[0]).flight();
+            // A stop seen once only on CI: the message says what the flight was and what it met, to find it by.
             helper.assertTrue(!shown.gearDown() && !shown.lifting() && shown.nozzles() == 0 && shown.speed() > 1,
-                    "its console shows it flying on its wings, high, its gear up and its nozzles back: " + shown);
+                    "its console shows it flying on its wings, high, its gear up and its nozzles back: " + shown
+                            + "; flight " + ((ShipFlight) ship[0].motion()).state() + ", "
+                            + (from[0].x() - ship[0].pose().x()) + " flown west, met "
+                            + ShipGround.meet(helper.getLevel(), ship[0], ship[0].frame()));
         })
                 .thenExecute(() -> {
                     // Back over its dock, a little over its cradle, nobody at the helm, at rest: it sinks onto it.

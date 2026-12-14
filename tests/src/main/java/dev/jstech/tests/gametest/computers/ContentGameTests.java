@@ -76,10 +76,15 @@ public final class ContentGameTests {
     private static final Set<FormFactor> SMALL_BOARDS = Set.of(FormFactor.BABY_AT, FormFactor.AT, FormFactor.ATX,
             FormFactor.EATX);
     /*
-     * The items a mod declares only in some games, by id: the Programmer's Survival Guide only without J's Industrial.
-     * Their models are made where they are declared, and stay for a game that has them.
+     * The items a mod declares only in some games, by id: the Programmer's Survival Guide only without J's Industrial,
+     * and the blocks for other mods only beside their mod (Create's, AE2's, Refined Storage's). Their models are made
+     * where they are declared, and stay for a game that has them.
      */
-    private static final Set<String> IN_SOME_GAMES = Set.of(JsComputers.MODID + ":programmers_survival_guide");
+    private static final Set<String> IN_SOME_GAMES = Set.of(JsComputers.MODID + ":programmers_survival_guide",
+            JsComputers.MODID + ":rotational_interface", JsComputers.MODID + ":rotational_scanner",
+            JsComputers.MODID + ":station_monitor", JsComputers.MODID + ":portable_computational_interface",
+            JsComputers.MODID + ":logistics_uplink", JsComputers.MODID + ":me_computational_interface",
+            JsComputers.MODID + ":refined_computational_interface");
 
     private ContentGameTests() {
     }
@@ -424,7 +429,7 @@ public final class ContentGameTests {
     /** The model a part is drawn by inside a computer, and its atlas. */
     private static List<ResourceLocation> partFiles(final String part) {
         return List.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "geo/part/" + part + ".geo.json"),
-                ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/block/part/" + part + ".png"));
+                ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/model/part/" + part + ".png"));
     }
 
     /** Whether a file of a mod's assets is there. */

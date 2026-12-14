@@ -107,7 +107,7 @@ Everything Carbon added is **experimental** for its first cycle, as J's Core's t
 
 Cable types already belong to J's Core. J's Space (its machines that run as computers, the Flight Control and Aerospace
 Design Computers, the Satellite Cards and the rest of its hardware, and the Enigmatic hardware) and J's Industrial (the
-Industrial Controller Computer and its Fieldbus Cards, the machines that run as computers, and the hardware's industrial
+Industrial Control Computer and its Fieldbus Cards, the machines that run as computers, and the hardware's industrial
 recipes) build on these registries.
 
 ## To build

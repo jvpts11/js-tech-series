@@ -82,7 +82,7 @@ public final class WorkstationInfoPayloads {
             return "";
         }
         final Platform platform = system.platform();
-        final String release = KernelNames.release(platform);
+        final String release = KernelNames.release(platform, system.id().getPath());
         return platform == Platform.LINUX
                 ? system.displayName() + ", " + KernelNames.name(platform) + " " + release
                 : system.displayName() + " " + release;

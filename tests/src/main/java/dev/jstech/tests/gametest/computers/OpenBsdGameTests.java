@@ -101,14 +101,15 @@ public final class OpenBsdGameTests {
         helper.succeed();
     }
 
-    /** ksh stands at the host's name and a hash, and says what it did not find in its own way. */
+    /** ksh stands at the host's name and a dollar, the player's, and says what it did not find in its own way. */
     @GameTest(template = ARENA)
-    public static void ksh_standsAtTheHostAndAHash(final GameTestHelper helper) {
+    public static void ksh_standsAtTheHostAndADollar(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframe(helper, WHERE);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
-                    helper.assertTrue(cli.prompt().endsWith("#"), "root's prompt ends at a hash; got " + cli.prompt());
+                    helper.assertTrue(cli.prompt().endsWith("$"),
+                            "the signed-in player's prompt ends at a dollar; got " + cli.prompt());
                     final CliShell shell = CliCommands.shellFor(cli, 80);
                     final String missing = text(shell.run("apt install vim", cli));
                     helper.assertTrue(missing.contains("ksh: apt: not found"),

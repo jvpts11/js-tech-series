@@ -63,6 +63,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.time.GameCalendar;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -229,6 +230,20 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final List<NodeRect> mapNodes = new ArrayList<>();
 
     private static NetworkManagerApp active;
+    /*
+     * The Mainframes' last answers, by Mainframe: a window drawn on a monitor's face in the world shows its own's,
+     * kept between two, rather than an empty window until somebody opens the screen.
+     */
+    private static final Map<BlockPos, NetworkManagerPayload> SNAPSHOTS = kept();
+    private static final Map<BlockPos, NetworkServicesPayload> SERVICES = kept();
+    /* How many Mainframes' answers are kept: more than a player ever has in sight. */
+    private static final int KEPT = 64;
+    /* When this window last asked from a monitor's face, and the services answer it last took. */
+    private long faceAskedAt;
+    /* Showing a manual's example, which asks the Mainframe nothing. */
+    private boolean example;
+    @Nullable
+    private NetworkServicesPayload servicesTaken;
 
     // components
     private final Panel root = new Panel();
@@ -442,18 +457,27 @@ public final class NetworkManagerApp implements IDesktopApp {
         requestOps();
     }
 
-    /** Routes a network snapshot reply to the open Network Manager window. */
+    /** Routes a network snapshot reply to the open Network Manager window, and keeps it for the faces showing one. */
     public static void accept(final NetworkManagerPayload payload) {
+        SNAPSHOTS.put(payload.hostPos(), payload);
         if (active != null && active.host.equals(payload.hostPos())) {
             active.data = payload;
         }
     }
 
-    /** Routes what the Services tab shows to the open window. */
+    /** Routes what the Services tab shows to the open window on that Mainframe, and keeps it for the faces. */
     public static void acceptServices(final NetworkServicesPayload payload) {
-        if (active != null) {
+        SERVICES.put(payload.hostPos(), payload);
+        if (active != null && active.host.equals(payload.hostPos())) {
             active.services.accept(payload);
+            active.servicesTaken = payload;
         }
+    }
+
+    /** Forgets every Mainframe's answers, as a world is left. */
+    public static void forget() {
+        SNAPSHOTS.clear();
+        SERVICES.clear();
     }
 
     /** Routes what the Wireless tab shows to the open window. */
@@ -479,11 +503,18 @@ public final class NetworkManagerApp implements IDesktopApp {
      */
     @Override
     public void showExample(final String example) {
-        if (!"wireless".equals(example)) {
+        if (!"wireless".equals(example) && !"services".equals(example)) {
             return;
         }
+        this.example = true;
         data = new NetworkManagerPayload(host, EXAMPLE_ID, EXAMPLE_NETWORK, List.of(),
                 NetworkManagerPayload.Hardware.EMPTY, NetworkManagerPayload.Statistics.EMPTY);
+        if ("services".equals(example)) {
+            // {@code services}: the Services tab, the IQL Server planning the network's work on its Mainframe.
+            tab = TAB_SERVICES;
+            services.accept(ServicesExample.of(host));
+            return;
+        }
         tab = TAB_WIRELESS;
         wireless.accept(new NetworkWirelessPayload(host, EXAMPLE_NETWORK, EXAMPLE_PASSWORD, true, List.of(
                 examplePoint("AP-7f3a", new BlockPos(118, 74, -36), WirelessStandard.STANDARD, 3),
@@ -694,6 +725,40 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     private void requestOps() {
         PacketDistributor.sendToServer(new RequestNiOperationsPayload(host, monitorPos));
+    }
+
+    /*
+     * On a monitor's face in the world: what the Mainframe last said of its network and its services, asked again now
+     * and then from near enough; a manual's example stays as it was made.
+     */
+    private void showOnFace() {
+        if (example) {
+            return;
+        }
+        final NetworkManagerPayload last = SNAPSHOTS.get(host);
+        if (last != null) {
+            data = last;
+        }
+        final NetworkServicesPayload served = SERVICES.get(host);
+        if (served != null && served != servicesTaken) {
+            services.accept(served);
+            servicesTaken = served;
+        }
+        if (FaceReach.due(host, faceAskedAt, Util.getMillis(), 0L)) {
+            faceAskedAt = Util.getMillis();
+            PacketDistributor.sendToServer(new RequestNetworkManagerPayload(host));
+            services.request();
+        }
+    }
+
+    /* A map of the last answers by Mainframe, letting go of the one least lately read past {@link #KEPT}. */
+    private static <V> Map<BlockPos, V> kept() {
+        return new LinkedHashMap<>(16, 0.75F, true) {
+            @Override
+            protected boolean removeEldestEntry(final Map.Entry<BlockPos, V> eldest) {
+                return size() > KEPT;
+            }
+        };
     }
 
     @Override
@@ -1091,6 +1156,9 @@ public final class NetworkManagerApp implements IDesktopApp {
         lastFont = font;
         frame++;
         final boolean asks = !OffscreenDesktop.drawingFace();
+        if (!asks) {
+            showOnFace();
+        }
         if (asks && (tab == TAB_PROCESSES || tab == TAB_LOG) && frame % OPS_REFRESH_FRAMES == 0) {
             requestOps();
         }

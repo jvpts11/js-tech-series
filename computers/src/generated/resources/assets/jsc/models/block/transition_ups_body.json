@@ -1,5 +1,5 @@
 {
   "textures": {
-    "particle": "jsc:block/ups/transition_ups"
+    "particle": "jsc:block/ups/transition_ups_particle"
   }
 }

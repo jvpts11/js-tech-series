@@ -111,4 +111,6 @@ Table: Points in Kubiki
 
 Every 10 rows cleared make a level, and each level the pieces fall faster. The Shadow button shows where the piece would land. While a game runs, the computer plays its tune, Korobeiniki: through a sound card in four voices, or beeped by the speaker in the case on a machine without one. The Music button, or M, turns it off.
 
+The tune comes from the computer itself, so it plays while the game is open on a monitor too, and keeps playing when you step away from the screen. It goes quiet when no player is near enough to see the game, and comes back when one is: from where the game has got to, not from the start.
+
 > [!SEE] jsc:programs, jsc:units_and_ticks

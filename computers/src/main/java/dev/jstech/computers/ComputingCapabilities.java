@@ -58,9 +58,12 @@ public final class ComputingCapabilities {
         // The Gateway's ComputerCraft face, only when there is a ComputerCraft to face.
         ComputerCraftIntegration.registerCapabilities(event);
         // A Logistics Uplink's item face: the network's storage, for the Create Packager standing against it.
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, IntegrationBlocks.LOGISTICS_UPLINK_BE.get(),
-                (uplink, side) -> side == null || side == uplink.getBlockState().getValue(LogisticsUplinkBlock.FACING)
-                        ? uplink.inventory() : null);
+        if (IntegrationBlocks.LOGISTICS_UPLINK_BE != null) {
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, IntegrationBlocks.LOGISTICS_UPLINK_BE.get(),
+                    (uplink, side) -> side == null
+                            || side == uplink.getBlockState().getValue(LogisticsUplinkBlock.FACING)
+                            ? uplink.inventory() : null);
+        }
         // A Redstone Interface says what it reads or emits to whatever reads the Core's signals.
         Signals.offer(event, ComputingModule.REDSTONE_INTERFACE_BE.get());
         // A rack's heat as a budget, for whatever reads machines' heat through the Core, asked of any of its blocks.

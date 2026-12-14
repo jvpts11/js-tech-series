@@ -102,9 +102,13 @@ public final class VillageShops {
         return new StructureTemplatePool(pool.getFallback(), houses);
     }
 
-    /* The shop's piece: its template, its demo computer and its frames filled as an abandoned shop's are. */
+    /*
+     * The shop's piece: its template, its demo computer and its frames filled as an abandoned shop's are. Joined as
+     * the village's own houses are, so the land is left where the template has air: on a slope the hill meets the
+     * house rather than being cut away round it.
+     */
     private static StructurePoolElement shop(final String kind) {
-        return StructurePoolElement.single(template(kind).toString(), Holder.direct(new StructureProcessorList(
+        return StructurePoolElement.legacy(template(kind).toString(), Holder.direct(new StructureProcessorList(
                 List.of(new AbandonedMachines(AbandonedBuilding.COMPUTER_SHOP, HardwareEra.VINTAGE, true)))))
                 .apply(StructureTemplatePool.Projection.RIGID);
     }

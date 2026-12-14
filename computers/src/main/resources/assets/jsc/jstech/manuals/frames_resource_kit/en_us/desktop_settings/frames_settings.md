@@ -9,6 +9,14 @@ Settings is where you change how your Frames works: its look, its sound, its net
 
 Frames 7 and Frames 10 open Settings on a home page. On Frames 7 the home page is a list of categories, and on Frames 10 it is a grid of tiles. The other editions open on their first page.
 
+```drawing jsc:desktop 97 The Control Panel, the home page of Settings on Frames 7.
+{"system":"jsc:frames_7","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
+```drawing jsc:desktop 97 Settings on Frames 11, open on its Personalize page.
+{"system":"jsc:frames_11","windows":[{"program":"jsc:settings","x":6,"y":6,"w":330,"h":210,"example":"machine"}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 {{table}} shows the pages of Settings.
 
 Table: The pages of Settings

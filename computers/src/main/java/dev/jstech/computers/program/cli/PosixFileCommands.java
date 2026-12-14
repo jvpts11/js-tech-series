@@ -66,8 +66,9 @@ final class PosixFileCommands {
             String dir = "";
             for (int i = 0; i < ctx.argCount(); i++) {
                 final String a = ctx.arg(i);
-                if (a.equals("-l") || a.equals("-la") || a.equals("-al")) {
-                    longFormat = true;
+                // Options are letters after a dash, run together or apart (-l, -la, -lh, -a -l), never a place.
+                if (a.length() > 1 && a.startsWith("-")) {
+                    longFormat |= a.indexOf('l') > 0;
                 } else {
                     dir = a;
                 }
@@ -90,7 +91,8 @@ final class PosixFileCommands {
                  */
                 for (final ICliComputer.FsEntry e : entries) {
                     final String mode = (e.isDir() ? "d" : "-") + (e.readOnly() ? "r--r--r--" : "rw-r--r--");
-                    ctx.out().line(Text.literal(mode + CliText.padLeft(
+                    // One link, and the player's own, as everything the player made on their machine is.
+                    ctx.out().line(Text.literal(mode + " 1 player player" + CliText.padLeft(
                             e.isDir() ? "" : String.format(Locale.ROOT, "%,d mB", e.weightMbEq()), SIZE_W)
                             + "  " + e.name() + (e.isDir() ? "/" : "")));
                 }

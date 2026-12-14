@@ -6,6 +6,25 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### API
+- Versions: J's Core's API is at version 116. The entries below say what versions 115 and 116 brought.
+- Sound (version 115): `LoopRequest` carries `startedAt`, the game tick its loop began, and `begunAt(long)`
+  gives the same request begun at that tick: a loop heard again after a player came back plays on from where it has
+  got to, never from the top. `FROM_THE_TOP` is a loop that always starts at its beginning.
+- Content (version 116): `BlockBuilder.withMod(String)` declares a block that exists only beside another mod,
+  and `BlockEntry.withMod()` names that mod. The data generator, which declares such a block for every game, writes
+  it into its tags as an entry they may go without, and its loot table with a condition on that mod
+  (`ContentModLootProvider`), so a game without the mod loads every tag and table the block is in.
+- Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
+  in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
+  machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
+
+### Added
+- Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no
+  port says so under its status, while it waits for what the line brings or cannot give out what it makes:
+  "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine
+  names them, and the words go once the line is moved.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

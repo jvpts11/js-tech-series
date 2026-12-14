@@ -80,7 +80,12 @@ public final class KernelNames {
      * report can never drift apart on it.
      */
     public static String kernelLine(final Platform platform) {
-        final String release = release(platform);
+        return kernelLine(platform, "");
+    }
+
+    /** The same, for a system of the distribution {@code distroId}, whose kernel may be one its install built. */
+    public static String kernelLine(final Platform platform, final String distroId) {
+        final String release = release(platform, distroId);
         return switch (platform) {
             case FREEBSD -> release + " " + FREEBSD_KERNEL_CONFIG;
             case OPENBSD -> release + " " + OPENBSD_KERNEL_CONFIG;

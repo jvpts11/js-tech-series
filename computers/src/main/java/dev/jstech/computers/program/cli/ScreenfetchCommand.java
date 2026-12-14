@@ -96,10 +96,8 @@ final class ScreenfetchCommand implements ICliCommand {
         ctx.computer().report(JscEvents.SCREENFETCH, info.distroId());
         final ScreenfetchLogos.Logo logo = ScreenfetchLogos.of(info.distroId());
         final List<Field> readout = readout(ctx, info);
-        // Who the shell is, as whoami says: root on the BSDs, which are met as root, and player elsewhere.
-        final Platform platform = ctx.computer().platform();
-        final String user = (platform == Platform.FREEBSD || platform == Platform.OPENBSD ? "root" : "player") + "@"
-                + info.hostname();
+        // Who the shell is, as whoami says: the player, signed in.
+        final String user = "player@" + info.hostname();
         final int start = logo.width() + (logo.oneColour() ? GAP_ONE_COLOUR : GAP);
         final int rows = Math.max(logo.rows().size(), readout.size() + 2);
         for (int i = 0; i < rows; i++) {

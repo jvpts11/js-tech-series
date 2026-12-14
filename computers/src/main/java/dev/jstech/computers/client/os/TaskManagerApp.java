@@ -88,8 +88,12 @@ public final class TaskManagerApp implements IDesktopApp {
     private final BlockPos host;
     private final Form form;
     private OsSkin skin = OsSkin.fallback();
+    /* When the window last asked from a monitor's face in the world. */
+    private long faceAskedAt;
     @Nullable
     private SettingsSnapshotPayload data;
+    /* Showing a manual's example machine, which is asked nothing. */
+    private boolean example;
     private int frame;
     private int page;
     private int selected = -1;
@@ -144,6 +148,13 @@ public final class TaskManagerApp implements IDesktopApp {
             case GNOME, CINNAMON, PLAYER -> Form.GNOME;
             case FRAMES_XP, FRAMES_7, CDE -> Form.LUNA;
         };
+    }
+
+    @Override
+    public void showMachine(final SettingsSnapshotPayload snapshot) {
+        this.example = true;
+        OPEN.remove(this);
+        this.data = snapshot;
     }
 
     /** Routes a settings snapshot to the open Task Manager (shared with Settings and the System Monitor). */
@@ -471,7 +482,11 @@ public final class TaskManagerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         frame++;
-        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
+        // On a face in the world it asks too, less often and from near enough.
+        final boolean face = OffscreenDesktop.drawingFace();
+        if (!example && (face ? FaceReach.due(host, faceAskedAt, System.currentTimeMillis(), 0L)
+                : frame % REFRESH_FRAMES == 0)) {
+            faceAskedAt = System.currentTimeMillis();
             PacketDistributor.sendToServer(new RequestSettingsPayload(host));
         }
         sample();

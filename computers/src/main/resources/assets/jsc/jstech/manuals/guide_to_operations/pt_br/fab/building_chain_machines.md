@@ -99,6 +99,9 @@ making: jsc:crusher_terminal
 > [!PROBLEM] A máquina está formada mas não faz nada.
 > Nenhuma energia chega à sua Entrada de Energia, o que está nas suas entradas não faz nada que ela conheça, ou as suas saídas estão cheias.
 
+> [!PROBLEM] Abaixo do seu estado, a máquina diz "Energia na TRASEIRA: não há porta ali. Use a porta da PARTE DE CIMA."
+> Um cabo, cano ou máquina encontra a máquina numa face onde o modelo dela não desenha porta, e uma linha só encontra uma porta onde há uma desenhada. Leve a linha para a face que a mensagem diz. A mensagem some assim que a linha muda de lugar.
+
 > [!PROBLEM] Quebrar um bloco desmontou a máquina.
 > Cada bloco da forma a mantém inteira: ponha o bloco de volta e o terminal a forma de novo. Quebrar o terminal o devolve a você, ainda o terminal daquela máquina.
 

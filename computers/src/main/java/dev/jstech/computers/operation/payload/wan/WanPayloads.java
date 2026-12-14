@@ -43,8 +43,10 @@ public final class WanPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // Asking for the state (port 0) only reads what the window shows, so a face in sight may ask; setting may not.
         ComputerAccess.accept(registrar, BorderLinkRequestPayload.TYPE, BorderLinkRequestPayload.STREAM_CODEC,
-                ComputerAccess.machine(BorderLinkRequestPayload::hostPos), WanPayloads::handleRequest);
+                ComputerAccess.machineOrFaceWhen(BorderLinkRequestPayload::hostPos, payload -> payload.port() == 0),
+                WanPayloads::handleRequest);
         registrar.playToClient(BorderLinkStatePayload.TYPE, BorderLinkStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(WanPayloads::handleState));
         FederationPayloads.register(registrar);

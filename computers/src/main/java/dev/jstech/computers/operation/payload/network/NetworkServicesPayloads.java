@@ -50,8 +50,9 @@ public final class NetworkServicesPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // Only reads what the tab shows, so a monitor's face in sight may ask too.
         ComputerAccess.accept(registrar, RequestNetworkServicesPayload.TYPE, RequestNetworkServicesPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestNetworkServicesPayload::hostPos),
+                ComputerAccess.machineOrFace(RequestNetworkServicesPayload::hostPos),
                 NetworkServicesPayloads::handleRequest);
         ComputerAccess.accept(registrar, EngineActionPayload.TYPE, EngineActionPayload.STREAM_CODEC,
                 ComputerAccess.machine(EngineActionPayload::hostPos), NetworkServicesPayloads::handleAction);

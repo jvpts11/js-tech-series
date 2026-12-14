@@ -9,6 +9,10 @@ The Midsoft Boot Manager is the list that a Frames machine shows when it starts.
 
 The list names each system with its plain name. The other systems also show the number of their disk in brackets. The system the computer is running is the default: if you press nothing, the countdown ends and that system starts.
 
+```drawing jsc:boot_loader 97 The Midsoft Boot Manager of a machine with Frames 7 and Frames XP, each on a disk of its own.
+{"system":"jsc:frames_7","beside":["jsc:frames_xp"]}
+```
+
 Table: The keys in the list
 
 | Key | What it does |

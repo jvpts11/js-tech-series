@@ -20,6 +20,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The pictures the machines come up behind, each photographed at the moments that make it: the self-test's maker's
@@ -51,6 +53,25 @@ public final class BootSplashClientTests {
                 .then(0, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(2, "post-uefi")
                 .then(0, () -> assertTopmostCentred(ctx, "the maker's mark on the self-test"));
+    }
+
+    /**
+     * F12 pressed during the self-test opens the one-time boot menu over it, listing what the machine can boot
+     * from, and the self-test waits at its end for the choice rather than booting past it.
+     */
+    @ClientTest(timeoutTicks = 3600)
+    public static void post_f12OpensTheBootMenuAndTheSelfTestWaitsForTheChoice(final ClientTestContext ctx) {
+        switchedOn(ctx, "frames_11", true)
+                .thenAwaitScreen(BootSequenceScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> ctx.screen(BootSequenceScreen.class).knowsWhatToBoot(), BOOT_WAIT,
+                        "the self-test to know what the machine can boot from")
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_F12))
+                .thenWaitUntil(() -> ctx.screen(BootSequenceScreen.class).bootMenuOpen(), BOOT_WAIT,
+                        "F12 to open the boot menu over the self-test")
+                .thenWaitUntilServer(level -> machine(ctx, level).postHeld(), BOOT_WAIT,
+                        "the self-test to wait for the choice", level -> "not held")
+                .then(0, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(2, "post-boot-menu");
     }
 
     @ClientTest(timeoutTicks = 3600)
@@ -195,5 +216,9 @@ public final class BootSplashClientTests {
                 })
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR);
+    }
+
+    private static MainframeBlockEntity machine(final ClientTestContext ctx, final ServerLevel level) {
+        return TestWorldBuilder.at(level, ctx.origin()).blockEntity(MACHINE, MainframeBlockEntity.class);
     }
 }
