@@ -31,6 +31,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,7 +62,7 @@ public final class TeracoinMachinesClientTests {
     /* The computer the printer links to, beside it. */
     private static final BlockPos COMPUTER = MACHINE.east();
     private static final int COPIES = 12;
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    private static final RandomGenerator RANDOM = new SplittableRandom();
 
     private TeracoinMachinesClientTests() {
     }

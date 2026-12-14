@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import net.minecraft.server.MinecraftServer;
@@ -40,7 +41,11 @@ public final class TeracoinMining {
     private static final long DAY_TICKS = 24_000L;
     /* This second's miners, by the machine each runs on: a miner offering twice in a second counts once. */
     private static final Map<String, Offer> OFFERS = new LinkedHashMap<>();
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    /*
+     * The weighings' chance, on the server's thread alone. A generator of java.base: the default one lives in the
+     * jdk.random module, which not every Java runtime brings, and the mod failed to load where it was missing.
+     */
+    private static final RandomGenerator RANDOM = new SplittableRandom();
 
     private TeracoinMining() {
     }

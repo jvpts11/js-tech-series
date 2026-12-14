@@ -15,6 +15,7 @@ import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinAwards;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -29,7 +30,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class PortableWallet {
 
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    /*
+     * What the device's wallet key is drawn from. A generator of java.base: the default one lives in the jdk.random
+     * module, which not every Java runtime brings, and the mod failed to load where it was missing.
+     */
+    private static final RandomGenerator RANDOM = new SecureRandom();
 
     private PortableWallet() {
     }

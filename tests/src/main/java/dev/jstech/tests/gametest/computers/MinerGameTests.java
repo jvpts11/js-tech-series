@@ -18,7 +18,7 @@ import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
-import java.util.random.RandomGenerator;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
@@ -136,7 +136,7 @@ public final class MinerGameTests {
 
     private static String wallet(final GameTestHelper helper) {
         final String address = TeracoinState.of(helper.getLevel().getServer()).chain()
-                .createWallet(RandomGenerator.getDefault()).address();
+                .createWallet(new SplittableRandom()).address();
         helper.assertTrue(TeracoinAddress.valid(address), "a wallet's address");
         return address;
     }

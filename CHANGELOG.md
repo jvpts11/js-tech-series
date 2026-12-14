@@ -9,6 +9,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.8a] - 2026-12-13
+
+Codename: Carbon.
+
+### Fixed
+- (Computers) Loading: J's Computers failed to load, and the game with it, on a Java runtime without the module that
+  holds Java's default random number generator (`jdk.random`), as some launchers' runtimes are: the crash report named
+  "L32X64MixRandom". Teracoin's mining and its wallets draw their chance and their keys from generators every Java
+  runtime has. Every release from 0.6.0a on had it.
+
 ## [0.6.7a] - 2026-12-10 - The Tetric Update
 
 Codename: Carbon.
