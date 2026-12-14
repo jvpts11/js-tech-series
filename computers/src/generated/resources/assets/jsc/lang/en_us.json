@@ -3038,6 +3038,8 @@
   "jsc.assembly.bridge_links_four": "Links four %s",
   "jsc.assembly.bridge_links_three": "Links three %s",
   "jsc.assembly.bridge_links_two": "Links two %s",
+  "jsc.assembly.bridge_sli_lines": "Two %s: each draws every other line, %s",
+  "jsc.assembly.bridge_sli_passthrough": "The VGA card passes its picture through them",
   "jsc.assembly.budget": "BUDGET",
   "jsc.assembly.bus_isa": "ISA",
   "jsc.assembly.bus_pci": "PCI",

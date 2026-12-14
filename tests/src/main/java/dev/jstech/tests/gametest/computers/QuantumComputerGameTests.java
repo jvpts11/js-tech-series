@@ -92,8 +92,9 @@ public final class QuantumComputerGameTests {
         final SmallComputerBlockEntity computer = place(helper);
         final ComputerHardwareLayout layout = computer.hardwareLayout();
         final ItemStackHandler hardware = computer.getHardware();
-        helper.assertValueEqual(hardware.getSlots(), 9,
-                "a board, a processor, two modules, two cards, a supply, a disk and a bay");
+        helper.assertValueEqual(hardware.getSlots(), 10,
+                "a board, a processor, two modules, two cards and the bridge over them, a supply, a disk and a bay");
+        helper.assertTrue(layout.bridgeSlot() >= 0, "two cards have a bridge's seat over them");
         helper.assertTrue(computer.machine() == TestHardware.QUANTUM_LAB, "the machine its entry names");
         helper.assertFalse(computer.isValidForSlot(layout.motherboardSlot(),
                 new ItemStack(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get())),

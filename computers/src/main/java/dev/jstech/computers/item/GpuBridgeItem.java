@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A bridge that links graphics cards into one (computers/docs/design/hardware.md), clipped across their far edges in
@@ -35,6 +36,7 @@ public class GpuBridgeItem extends Item {
     }
 
     /** The bridge in {@code stack}, or null when it holds none. */
+    @Nullable
     public static GpuBridgeSpec of(final ItemStack stack) {
         return stack.getItem() instanceof GpuBridgeItem bridge ? bridge.spec() : null;
     }

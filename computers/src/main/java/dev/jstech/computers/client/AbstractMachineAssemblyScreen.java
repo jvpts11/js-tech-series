@@ -22,6 +22,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.ExpansionBus;
 import dev.jstech.computers.hardware.ExpansionSlotGroup;
+import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.LinkedGraphics;
@@ -468,7 +469,8 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                 if (seat.kind() == SeatKind.BRIDGE) {
                     // No seat of its own: a dotted outline across the cards it would link, or the bridge itself.
                     if (slot != null && slot.isActive()) {
-                        AssemblyPainter.drawBridge(g, x, y, geo, slot.getItem());
+                        final int[] span = bridgeSpan(geo);
+                        AssemblyPainter.drawBridge(g, x, y, geo, slot.getItem(), span[0], span[1]);
                     }
                     continue;
                 }
@@ -830,11 +832,18 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         }
         final int count = linked.cards().size();
         final Component card = seated.stacks().get(linked.cards().getFirst()).getHoverName();
+        final String gain = String.format(Locale.ROOT, "%.1fx", linked.gain());
+        if (linked.link() == GpuLink.SLI) {
+            // The Voodoos add only 3D: each draws half the lines, and the 2D card hands the picture through them.
+            lines.add(GameText.component(AssemblyTexts.BRIDGE_SLI_LINES.with(card.getString(), gain))
+                    .withStyle(ChatFormatting.AQUA));
+            lines.add(GameText.component(AssemblyTexts.BRIDGE_SLI_PASSTHROUGH).withStyle(ChatFormatting.GRAY));
+            return lines;
+        }
         final TextKey links = count == 2 ? AssemblyTexts.BRIDGE_LINKS_TWO
                 : count == 3 ? AssemblyTexts.BRIDGE_LINKS_THREE : AssemblyTexts.BRIDGE_LINKS_FOUR;
         lines.add(GameText.component(links.with(card.getString())).withStyle(ChatFormatting.GRAY));
-        lines.add(GameText.component(AssemblyTexts.BRIDGE_GAIN.with(String.format(Locale.ROOT, "%.1fx",
-                linked.gain()))).withStyle(ChatFormatting.AQUA));
+        lines.add(GameText.component(AssemblyTexts.BRIDGE_GAIN.with(gain)).withStyle(ChatFormatting.AQUA));
         int sum = 0;
         for (final int at : linked.cards()) {
             sum += ((GpuSpec) seated.cards().get(at)).vramMb();
@@ -879,7 +888,34 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                 at.add(seat.index());
             }
         }
-        return new SeatedCards(cards, stacks, gpus, ComputerBuild.lanes(board, at));
+        return new SeatedCards(cards, stacks, gpus, at, ComputerBuild.lanes(board, at));
+    }
+
+    /*
+     * The first and the last card seat the bridge spans: those of the cards it links, or before they link those of the
+     * first two cards that link by some link, where it would go; the first and the third card on a tower, the first two
+     * risers on a Mainframe, with fewer.
+     */
+    private int[] bridgeSpan(final AssemblyGeometry geo) {
+        final SeatedCards seated = seatedCards();
+        if (seated != null) {
+            final LinkedGraphics linked = LinkedGraphics.of(seated.cards(), seated.lanes(),
+                    GpuBridgeItem.of(bridgeStack()));
+            if (linked != null) {
+                return new int[] {seated.seats().get(linked.cards().getFirst()),
+                        seated.seats().get(linked.cards().getLast())};
+            }
+            final List<Integer> linking = new ArrayList<>();
+            for (final int at : seated.gpus()) {
+                if (((GpuSpec) seated.cards().get(at)).link() != GpuLink.NONE) {
+                    linking.add(seated.seats().get(at));
+                }
+            }
+            if (linking.size() >= 2) {
+                return new int[] {linking.get(0), linking.get(1)};
+            }
+        }
+        return geo.kind() == AssemblyGeometry.Kind.MAINFRAME ? new int[] {0, 1} : new int[] {0, 2};
     }
 
     /* Whether a Mainframe shows its bridge, or the outline of where it goes, over its risers. */
@@ -1201,8 +1237,8 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         // tower's PCI Express board prints each slot's own width beside it instead, and a Mainframe's bridge over its
         // risers takes the bus's place.
         final MotherboardSpec board = seatedBoard();
-        if (geo.kind() == AssemblyGeometry.Kind.TOWER && board != null
-                && board.pcieGeneration().family() == ExpansionBus.PCIE || bridgeShown()) {
+        if ((geo.kind() == AssemblyGeometry.Kind.TOWER && board != null
+                && board.pcieGeneration().family() == ExpansionBus.PCIE) || bridgeShown()) {
             return;
         }
         final String bus = GameText.resolve(BUS_LABELS.get(era));
@@ -1251,12 +1287,15 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         }
     }
 
-    /** The silkscreen's ink on each era's board. */
-    /* The cards in a board's slots and their stacks, the places of the graphics cards among them, each card's lanes. */
+    /*
+     * The cards in a board's slots and their stacks, the places of the graphics cards among them, the card seat each
+     * sits in, and each card's lanes.
+     */
     private record SeatedCards(List<IExpansionCardSpec> cards, List<ItemStack> stacks, List<Integer> gpus,
-                               List<SlotWidth> lanes) {
+                               List<Integer> seats, List<SlotWidth> lanes) {
     }
 
+    /** The silkscreen's ink on each era's board. */
     private record Silk(int vintage, int legacy, int transition, int standard, int advanced) {
 
         int of(final Era era) {

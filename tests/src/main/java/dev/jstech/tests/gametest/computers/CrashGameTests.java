@@ -54,7 +54,7 @@ public final class CrashGameTests {
     private static final String ARENA = "empty";
     private static final BlockPos PC = new BlockPos(2, 2, 2);
     /* The most processes a bomb under test asks for: far past what any test machine's memory holds. */
-    private static final int FORK_BOMB_MOST = 2_000;
+    private static final int FORK_BOMB_MOST = 20_000;
     /** A program that runs until something stops it. */
     private static final String COUNTER = """
             using System.*;

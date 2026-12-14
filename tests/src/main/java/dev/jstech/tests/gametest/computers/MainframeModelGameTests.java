@@ -97,6 +97,11 @@ public final class MainframeModelGameTests {
                             "a blank disk lights no system lamp");
                     helper.assertFalse(mainframe.hardwareInstalled(MainframeBlockEntity.TOTAL_SLOTS),
                             "a slot index past the hardware is never reported as filled");
+                    helper.assertTrue(mainframe.getHardware().getSlots() == MainframeBlockEntity.TOTAL_SLOTS
+                                    && mainframe.bridgeSlot() == MainframeBlockEntity.BRIDGE_SLOT,
+                            "the cabinet's slots are as many as it says, its bridge's the last; got "
+                                    + mainframe.getHardware().getSlots() + " slots, the bridge's "
+                                    + mainframe.bridgeSlot());
                 })
                 .thenSucceed();
     }

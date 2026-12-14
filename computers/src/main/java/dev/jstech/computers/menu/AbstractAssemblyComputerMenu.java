@@ -128,7 +128,8 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         if (map.bridgeSlot() >= 0 && layout.hasSlot("bridge")) {
             final int bridge = map.bridgeSlot();
             hardwareSlots.add(faced(hw, bridge, layout.slotAt("bridge"), () -> board.getAsBoolean()
-                    && (!hw.getStackInSlot(bridge).isEmpty() || linkingCards(hw, map) >= 2)));
+                    && (!hw.getStackInSlot(bridge).isEmpty()
+                    || linkingCards(hw, map.pcieStart(), map.pcieCount()) >= 2)));
         }
         machineSlots.add(hardwareSlots, layout, board);
         addCoolingSlots(hardwareSlots, hw, geometry, be);
@@ -340,11 +341,14 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         }
     }
 
-    /* How many of the graphics cards in the machine's card slots link with others. */
-    private static int linkingCards(final IItemHandler hw, final ComputerHardwareLayout map) {
+    /*
+     * How many graphics cards that link by some link sit in the {@code count} card slots from {@code start}: the bridge
+     * seat shows once there are two, whether or not they suit each other, so the bridge's tooltip can say why not.
+     */
+    static int linkingCards(final IItemHandler hw, final int start, final int count) {
         int cards = 0;
-        for (int i = 0; i < map.pcieCount(); i++) {
-            final GpuSpec gpu = HardwareRegistry.gpu(hw.getStackInSlot(map.pcieStart() + i));
+        for (int i = 0; i < count; i++) {
+            final GpuSpec gpu = HardwareRegistry.gpu(hw.getStackInSlot(start + i));
             if (gpu != null && gpu.link() != GpuLink.NONE) {
                 cards++;
             }

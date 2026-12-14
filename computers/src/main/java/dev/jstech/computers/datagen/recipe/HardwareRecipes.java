@@ -26,7 +26,6 @@ import dev.jstech.computers.chain.BoardJigs;
 import dev.jstech.computers.chain.BoardParts;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
-import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
@@ -285,8 +284,10 @@ final class HardwareRecipes {
             final int bigger = rank.getOrDefault(family, -1) + 1;
             rank.put(family, bigger);
             final int chips = notebook ? 4 + bigger : 8 + 4 * bigger;
-            int foils = notebook ? Math.max(Math.ceilDiv(SO_DIMM_PINS.get(path(module.generation().id())),
-                    PINS_A_FOIL), deskFoils.getOrDefault(era, 0) + 1) : BenchRecipes.contacts(slot(module.generation()));
+            int foils = notebook
+                    ? Math.max(Math.ceilDiv(SO_DIMM_PINS.get(path(module.generation().id())), PINS_A_FOIL),
+                            deskFoils.getOrDefault(era, 0) + 1)
+                    : BenchRecipes.contacts(slot(module.generation()));
             if (!notebook) {
                 deskFoils.merge(era, foils, Math::max);
             }

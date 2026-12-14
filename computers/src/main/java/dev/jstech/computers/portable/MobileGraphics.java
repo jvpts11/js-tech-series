@@ -37,7 +37,8 @@ public record MobileGraphics(String name, int year, Era era, boolean discrete, i
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(era, "era");
         if (units < 0 || mhz <= 0 || efficiency < 0 || memoryMb < 0) {
-            throw new IllegalArgumentException(name + ": graphics run at a clock, their units and work no less than none");
+            throw new IllegalArgumentException(
+                    name + ": graphics run at a clock, their units and work no less than none");
         }
         if (watts <= 0 || power <= 0 || matrix <= 0 || aiPower < 0) {
             throw new IllegalArgumentException(name + ": graphics draw something and have some power");

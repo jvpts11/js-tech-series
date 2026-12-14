@@ -32,8 +32,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The hardware every mod brings, by the item that is the part: an item is a processor, a graphics card, a memory
  * module, a disk, a motherboard, a power supply, an expansion card, a processor's cooler, a case fan or a quantum
- * processor module because an entry here says so, with the sheet of what it is. This mod's own parts are declared through the register event as an add-on's are, so the way in is the
- * one that always runs; the entries close once the game has loaded, and a lookup is one read of a map by the item.
+ * processor module because an entry here says so, with the sheet of what it is. This mod's own parts are declared
+ * through the register event as an add-on's are, so the way in is the one that always runs; the entries close once the
+ * game has loaded, and a lookup is one read of a map by the item.
  */
 public final class HardwareRegistry {
 

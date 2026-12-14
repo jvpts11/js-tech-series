@@ -10,10 +10,7 @@ package dev.jstech.computers.menu;
 import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
-import dev.jstech.computers.hardware.GpuLink;
-import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.ThermalState;
-import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
@@ -104,7 +101,8 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
         final int bridge = be.bridgeSlot();
         if (bridge >= 0 && layout.hasSlot("bridge")) {
             hardwareSlots.add(faced(hardware, bridge, layout.slotAt("bridge"), () -> board.getAsBoolean()
-                    && (!hardware.getStackInSlot(bridge).isEmpty() || linkingCards(hardware) >= 2)));
+                    && (!hardware.getStackInSlot(bridge).isEmpty()
+                    || AbstractAssemblyComputerMenu.linkingCards(hardware, GPU_SLOTS_START, GPU_SLOTS) >= 2)));
         }
         // A cooler over each socket the board seats, on the cooling face.
         final GuiLayout cooling = geometry.coolingLayout();
@@ -228,15 +226,4 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
         return new FacedSlot(handler, index, at.x(), at.y(), shown);
     }
 
-    /* How many of the cage's cards link with another of their maker's. */
-    private static int linkingCards(final IItemHandler hardware) {
-        int cards = 0;
-        for (int i = 0; i < GPU_SLOTS; i++) {
-            final GpuSpec gpu = HardwareRegistry.gpu(hardware.getStackInSlot(GPU_SLOTS_START + i));
-            if (gpu != null && gpu.link() != GpuLink.NONE) {
-                cards++;
-            }
-        }
-        return cards;
-    }
 }

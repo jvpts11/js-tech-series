@@ -15,8 +15,10 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.Microarchitectures;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.MinSpecTooltip;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
@@ -34,6 +36,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -231,6 +234,35 @@ public final class HardwareTooltipGameTests {
         assertTooltipHas(helper, new ItemStack(ComputingModule.PERSONAL_COMPUTER.item()),
                 "Sound on the board: plays everything");
         assertTooltipHas(helper, new ItemStack(ComputingModule.MONITOR.item()), "Plays the sound of its computer");
+        helper.succeed();
+    }
+
+    /*
+     * Every part the mod brings writes its tooltip, more than its name, and so does every bridge: hundreds of parts of
+     * every kind and era, each read by a hover in the inventory or a recipe viewer, where one that throws takes the game
+     * down.
+     */
+    @GameTest(template = ARENA)
+    public static void everyPart_writesItsTooltip(final GameTestHelper helper) {
+        final List<String> wrong = new ArrayList<>();
+        final List<Item> items = new ArrayList<>();
+        for (final ResourceLocation id : OwnHardware.ids()) {
+            items.add(BuiltInRegistries.ITEM.get(id));
+        }
+        BuiltInRegistries.ITEM.stream().filter(item -> item instanceof GpuBridgeItem).forEach(items::add);
+        for (final Item item : items) {
+            try {
+                final List<Component> tooltip = new ItemStack(item).getTooltipLines(
+                        Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL);
+                if (tooltip.size() < 2) {
+                    wrong.add(BuiltInRegistries.ITEM.getKey(item) + " says only its name");
+                }
+            } catch (final RuntimeException e) {
+                wrong.add(BuiltInRegistries.ITEM.getKey(item) + " throws " + e);
+            }
+        }
+        helper.assertTrue(items.size() > 500, "the mod's parts are all there; got " + items.size());
+        helper.assertTrue(wrong.isEmpty(), "every part writes its tooltip: " + wrong);
         helper.succeed();
     }
 

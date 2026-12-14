@@ -79,7 +79,9 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
     /** A cooler over each processor's socket, after the disks so a cabinet saved before them keeps its parts. */
     public static final int COOLER_SLOTS_START = 24;
     public static final int COOLER_SLOTS = 4;
-    public static final int TOTAL_SLOTS = 28;
+    /** The bridge across linked graphics cards, last so a cabinet saved before it keeps its parts. */
+    public static final int BRIDGE_SLOT = 28;
+    public static final int TOTAL_SLOTS = 29;
     public static final int STORAGE_SLOTS = 27;
     /** What a cabinet counts, whatever its era: the slots above are where they sit; it has no bays. */
     public static final CaseParts PARTS = new CaseParts(CPU_SLOTS, RAM_SLOTS, GPU_SLOTS, DISK_SLOTS, 0, STORAGE_SLOTS);

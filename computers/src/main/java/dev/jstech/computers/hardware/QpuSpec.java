@@ -27,7 +27,8 @@ public record QpuSpec(Era era, int logicalQubits, long gateBudget, int watts) {
     public QpuSpec {
         Objects.requireNonNull(era, "era");
         if (logicalQubits <= 0 || gateBudget <= 0 || watts < 0) {
-            throw new IllegalArgumentException("a quantum processor has qubits and gates, and draws no less than nothing");
+            throw new IllegalArgumentException(
+                    "a quantum processor has qubits and gates, and draws no less than nothing");
         }
     }
 }

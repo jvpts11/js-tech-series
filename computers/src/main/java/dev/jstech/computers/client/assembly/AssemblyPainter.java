@@ -88,10 +88,8 @@ public final class AssemblyPainter {
     private static final Palette<BridgeLook> BRIDGE_LOOK = Palettes.declare(JsComputers.MODID,
             "screen/assembly_bridge", new BridgeLook(0xFFC4C4C8, 0xFF76B900, 0xFFC8402F, 0xFF76B900, 0xFF7D8A9C,
                     0xFF000000, 0xFFFFFFFF));
-    /* The card a tower's bridge reaches down to, its width, where it starts below the first card's seat and how far
-     * below the last card's it reaches, and how its frame and its clips are shaded. */
-    private static final int BRIDGED_CARD = 2;
-    private static final int BRIDGE_W = 5;
+    /* Where a tower's bridge starts below the first card's seat and how far below the last card's it reaches, and how
+     * its frame and its clips are shaded. */
     private static final int BRIDGE_INSET = 4;
     private static final int BRIDGE_REACH = 12;
     private static final float CLIP_SHADE = 0.45f;
@@ -297,43 +295,44 @@ public final class AssemblyPainter {
     }
 
     /**
-     * A tower's bridge across its first and third card, near their far end, as the real ones clip on
-     * (computers/docs/design/hardware.md): a dotted outline while none is in, the bridge in its link's colour with a
-     * clip on each card it links once one is.
+     * A bridge across the cards at the card seats {@code firstCard} and {@code lastCard}, near their far end, as the
+     * real ones clip on (computers/docs/design/hardware.md), or over a Mainframe's risers: a dotted outline while none
+     * is in, the bridge in its link's colour with a clip on each card it links once one is.
      */
     public static void drawBridge(final GuiGraphics g, final int left, final int top, final AssemblyGeometry geo,
-                                  final ItemStack bridge) {
+                                  final ItemStack bridge, final int firstCard, final int lastCard) {
         final List<Seat> cards = geo.seats(SeatKind.CARD);
-        if (geo.kind() == AssemblyGeometry.Kind.MAINFRAME && cards.size() > 1) {
-            drawCageBridge(g, left, top, cards.get(0), cards.get(1), bridge);
+        if (firstCard < 0 || lastCard <= firstCard || lastCard >= cards.size()) {
             return;
         }
-        if (cards.size() < BRIDGED_CARD + 1) {
+        final Seat first = cards.get(firstCard);
+        final Seat last = cards.get(lastCard);
+        if (geo.kind() == AssemblyGeometry.Kind.MAINFRAME) {
+            drawCageBridge(g, left, top, first, last, bridge);
             return;
         }
-        final Seat first = cards.getFirst();
-        final Seat last = cards.get(BRIDGED_CARD);
-        final int bx = left + first.x() + AssemblyGeometry.BRIDGE_DX;
+        final int bx = left + first.x() + geo.bridgeDx();
         final int y0 = top + first.y() + BRIDGE_INSET;
         final int y1 = top + last.y() + BRIDGE_REACH;
         final BridgeLook look = BRIDGE_LOOK.get();
         final GpuBridgeSpec spec = GpuBridgeItem.of(bridge);
+        final int w = AssemblyGeometry.BRIDGE_W;
         if (spec == null) {
             for (int yy = y0; yy < y1; yy += 2) {
                 g.fill(bx, yy, bx + 1, yy + 1, look.outline());
-                g.fill(bx + BRIDGE_W - 1, yy, bx + BRIDGE_W, yy + 1, look.outline());
+                g.fill(bx + w - 1, yy, bx + w, yy + 1, look.outline());
             }
-            for (int xx = bx; xx < bx + BRIDGE_W; xx += 2) {
+            for (int xx = bx; xx < bx + w; xx += 2) {
                 g.fill(xx, y0, xx + 1, y0 + 1, look.outline());
                 g.fill(xx, y1 - 1, xx + 1, y1, look.outline());
             }
             return;
         }
         final int colour = look.of(spec.link());
-        g.fill(bx, y0, bx + BRIDGE_W, y1, colour);
-        frame(g, bx, y0, bx + BRIDGE_W, y1, mix(colour, look.shade(), CLIP_SHADE));
+        g.fill(bx, y0, bx + w, y1, colour);
+        frame(g, bx, y0, bx + w, y1, mix(colour, look.shade(), CLIP_SHADE));
         for (final Seat card : List.of(first, last)) {
-            g.fill(bx - 1, top + card.y() + SLOT_TOP, bx + BRIDGE_W + 1, top + card.y() + SLOT_TOP + 3,
+            g.fill(bx - 1, top + card.y() + SLOT_TOP, bx + w + 1, top + card.y() + SLOT_TOP + 3,
                     mix(colour, look.light(), CLIP_LIGHT));
         }
     }
@@ -656,8 +655,8 @@ public final class AssemblyPainter {
             case PSU -> 4;
             case DISK -> 5;
             case BAY -> 6;
-            // The cooling seats' and the bridge's shapes are drawn rather than read off the sheet: the sheet's blank one
-            // stands in.
+            // The cooling seats' and the bridge's shapes are drawn rather than read off the sheet: the sheet's blank
+            // one stands in.
             case COOLER, FAN, BRIDGE -> 7;
         };
     }

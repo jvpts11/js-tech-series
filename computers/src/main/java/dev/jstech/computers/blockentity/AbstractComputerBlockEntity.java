@@ -41,6 +41,7 @@ import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.GpuBridgeSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.LinkedGraphics;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
@@ -789,11 +790,25 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (bridge == null) {
             return PartRefusals.NOT_THIS_SLOT;
         }
-        final ComputerBuild build = currentBuild();
-        if (build == null) {
+        /*
+         * Read from the board and the cards seated on it, not from a whole build: the bridge goes on while the machine
+         * is being put together, before it has the supply that makes it a computer.
+         */
+        final MotherboardSpec board = seatedBoard();
+        if (board == null) {
             return PartRefusals.BRIDGE_NO_PAIR;
         }
-        return switch (build.linkCheck(bridge).why()) {
+        final List<IExpansionCardSpec> cards = new ArrayList<>();
+        final List<Integer> seats = new ArrayList<>();
+        for (int seat = 0; seat < Math.min(layout().pcieCount(), board.pcieSlots()); seat++) {
+            final IExpansionCardSpec card = HardwareRegistry.card(getHardware().getStackInSlot(
+                    layout().pcieStart() + seat));
+            if (card != null) {
+                cards.add(card);
+                seats.add(seat);
+            }
+        }
+        return switch (LinkedGraphics.check(cards, ComputerBuild.lanes(board, seats), bridge).why()) {
             case LINKED -> null;
             case NO_PAIR -> PartRefusals.BRIDGE_NO_PAIR;
             case MISMATCH -> bridge.link().sameChip() ? PartRefusals.BRIDGE_ONE_CHIP : PartRefusals.BRIDGE_ONE_FAMILY;

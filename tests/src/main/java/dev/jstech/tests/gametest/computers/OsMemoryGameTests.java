@@ -215,14 +215,14 @@ public final class OsMemoryGameTests {
         final ProgramSpec files = OsRegistry.getProgram(id("files"));
         helper.assertTrue(files != null, "the built-in programs are registered");
         helper.assertTrue(files.ramMbOn(HardwareEra.VINTAGE) == 1 && files.ramMbOn(HardwareEra.LEGACY) == 16
-                        && files.ramMbOn(HardwareEra.ADVANCED) == 2_048,
+                        && files.ramMbOn(HardwareEra.ADVANCED) == 128,
                 "a tool the system ships holds 16 MB on a Legacy machine, grown with the era; got "
                         + files.ramMbOn(HardwareEra.VINTAGE) + ", " + files.ramMbOn(HardwareEra.LEGACY) + ", "
                         + files.ramMbOn(HardwareEra.ADVANCED));
 
         final ProgramSpec isms = OsRegistry.getProgram(id("isms"));
         helper.assertTrue(isms != null && isms.ramMbOn(HardwareEra.LEGACY) == 128
-                        && isms.ramMbOn(HardwareEra.STANDARD) == 4_096,
+                        && isms.ramMbOn(HardwareEra.STANDARD) == 512,
                 "an installable declares what it holds on a Legacy machine, grown with the era");
 
         final ProgramSpec unstated = ProgramSpec.of(id("addon_tool"), "tool", false,

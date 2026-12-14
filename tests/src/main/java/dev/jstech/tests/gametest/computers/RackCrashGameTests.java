@@ -50,7 +50,11 @@ public final class RackCrashGameTests {
     /** The rows of the two servers, with the KVM switch between them. */
     private static final int FIRST = 0;
     private static final int SECOND = 2;
-    private static final String CALCULATOR = "jsc:calculator";
+    /*
+     * A program heavy enough that a full desktop of its windows is more than the test server's 8 GB: ISMS declares
+     * 128 MB on a Legacy machine, 512 MB on this Standard one, while a system's own tools weigh a few dozen.
+     */
+    private static final String HEAVY_PROGRAM = "jsc:isms";
 
     private RackCrashGameTests() {
     }
@@ -70,7 +74,7 @@ public final class RackCrashGameTests {
                     install(helper, linux, "debian");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(up(frames) && up(linux), "both servers come up"))
-                .thenExecute(() -> frames.setOpenWindows(calculators(OpenWindow.MAX)))
+                .thenExecute(() -> frames.setOpenWindows(heavyWindows(OpenWindow.MAX)))
                 .thenExecuteAfter(25, () -> {
                     final CrashPage page = frames.crashPage();
                     helper.assertTrue(page != null && page.style().frames() && !page.red(),
@@ -101,7 +105,7 @@ public final class RackCrashGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(up(frames) && up(linux), "both servers come up"))
                 .thenExecute(() -> {
                     helper.assertTrue(rack.shownRow() == FIRST, "the switch shows the other server");
-                    linux.setOpenWindows(calculators(OpenWindow.MAX));
+                    linux.setOpenWindows(heavyWindows(OpenWindow.MAX));
                 })
                 .thenExecuteAfter(25, () -> {
                     final RamLedger ledger = linux.ramLedger();
@@ -113,7 +117,7 @@ public final class RackCrashGameTests {
                     final List<String> log = linux.memoryLog();
                     helper.assertTrue(log.size() == OpenWindow.MAX - left.size()
                                     && log.getFirst().contains("Out of memory: Killed process ")
-                                    && log.getFirst().contains(" (calc) "),
+                                    && log.getFirst().contains(" (isms) "),
                             "one line in the kernel's words for each window ended; got " + log);
                     helper.assertTrue(linux.crashPage() == null && up(linux), "and the server stays up");
                     final List<String> dmesg = rack.asUnit(SECOND,
@@ -280,10 +284,10 @@ public final class RackCrashGameTests {
     }
 
     /* That many Calculator windows, as a desktop leaves them open on the machine. */
-    private static List<OpenWindow> calculators(final int count) {
+    private static List<OpenWindow> heavyWindows(final int count) {
         final List<OpenWindow> windows = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            windows.add(new OpenWindow(CALCULATOR, 10 + i, 10 + i, 120, 140, false, false, "", 1));
+            windows.add(new OpenWindow(HEAVY_PROGRAM, 10 + i, 10 + i, 120, 140, false, false, "", 1));
         }
         return windows;
     }

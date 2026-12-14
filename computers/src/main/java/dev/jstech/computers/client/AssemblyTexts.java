@@ -93,6 +93,11 @@ final class AssemblyTexts {
     static final TextKey VRAM_POOLED = TextKey.of("jsc.assembly.vram_pooled", "VRAM pooled: %s GB");
     static final TextKey BRIDGE_DRAW = TextKey.of("jsc.assembly.bridge_draw", "Draws as the cards draw");
     static final TextKey BRIDGE_IDLE = TextKey.of("jsc.assembly.bridge_idle", "Links no cards as they sit");
+    /* Tridex's SLI: the two cards share the picture line by line, the 2D card handing its picture on through them. */
+    static final TextKey BRIDGE_SLI_LINES = TextKey.of("jsc.assembly.bridge_sli_lines",
+            "Two %s: each draws every other line, %s");
+    static final TextKey BRIDGE_SLI_PASSTHROUGH = TextKey.of("jsc.assembly.bridge_sli_passthrough",
+            "The VGA card passes its picture through them");
     static final TextKey LINKED = TextKey.of("jsc.assembly.linked", "LINKED");
     // What the power draws (DRAW, below): the parts against the supply's rating, and what that takes from the line.
     static final TextKey NO_POWER = TextKey.of("jsc.assembly.no_power", "NO POWER");

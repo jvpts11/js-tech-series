@@ -48,7 +48,8 @@ public final class ComputingContent {
 
     /*
      * The tabs, declared in the order they stand. Each era's icon is the thing that era is remembered by: the floppy,
-     * the CD, the GeForce 8800 GT, a Haswell board, the RTX 5090, and the Exa's processor with a neural processor in it.
+     * the CD, the GeForce 8800 GT, a Haswell board, the RTX 5090, and the Exa's processor with a neural processor in
+     * it.
      */
     private static final ContentTab SHARED_TAB =
             CONTENT.tab("computing", "J's Computers", () -> ComputingModule.MAINFRAME);

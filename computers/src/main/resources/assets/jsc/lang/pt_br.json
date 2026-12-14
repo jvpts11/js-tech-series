@@ -15154,5 +15154,7 @@
   "item.jsc.ram_ddr3_32768_rdimm": "Stratix Layer DDR3-32768 RDIMM",
   "item.jsc.ram_ddr4_32768_rdimm": "Stratix Layer DDR4-32768 RDIMM",
   "item.jsc.socket_lga_7529": "LGA 7529",
-  "item.jsc.sli_cable": "Cabo SLI da Tridex"
+  "item.jsc.sli_cable": "Cabo SLI da Tridex",
+  "jsc.assembly.bridge_sli_lines": "Duas %s: cada uma desenha uma linha sim, outra não, %s",
+  "jsc.assembly.bridge_sli_passthrough": "A placa VGA passa a imagem por elas"
 }

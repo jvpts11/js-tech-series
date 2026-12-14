@@ -114,6 +114,7 @@ public final class AssemblyGeometry {
     /* The rig's risers, none on any other case. */
     private final int risers;
     private final List<Seat> seats;
+    private final int bridgeDx;
 
     /** Between two seats, a slot and the gap after it. */
     public static final int PITCH = 20;
@@ -168,9 +169,14 @@ public final class AssemblyGeometry {
     public static final int BRACKET_X = 10;
     public static final int BRACKET_W = 18;
     public static final int BRACKET_H = 13;
-    /** Where a tower's bridge runs across its cards, from their seats' left, and half its seat's width. */
-    public static final int BRIDGE_DX = 96;
-    public static final int BRIDGE_HALF = 6;
+    /**
+     * Where a tower's bridge runs along its cards, from their seats' left, near their far end as the real ones clip on:
+     * nearer on the Vintage's short PCI cards. Half a seat's width centres the bridge's seat on the bridge.
+     */
+    public static final int BRIDGE_DX = 100;
+    public static final int VINTAGE_BRIDGE_DX = 88;
+    public static final int BRIDGE_W = 5;
+    private static final int SEAT_HALF = 8;
 
     private static final int TOWER_W = 268;
     private static final int BIG_W = 292;
@@ -223,17 +229,18 @@ public final class AssemblyGeometry {
      */
     public AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
                             final CaseCooling cooling, final int readouts) {
-        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, kind == Kind.MAINFRAME, 0);
+        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, kind == Kind.MAINFRAME, 0, BRIDGE_DX);
     }
 
     /*
-     * As the public one, with or without the operations strip under the case, which only a Mainframe's cabinet has, and
-     * with the risers of a rig.
+     * As the public one, with or without the operations strip under the case, which only a Mainframe's cabinet has,
+     * with the risers of a rig, and with a tower's bridge {@code bridgeDx} along its cards.
      */
     private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
                              final CaseCooling cooling, final int readouts, final boolean operations,
-                             final int risers) {
+                             final int risers, final int bridgeDx) {
         this.kind = kind;
+        this.bridgeDx = bridgeDx;
         this.bays = kind == Kind.TOWER ? bays : 0;
         this.supplyAtTop = kind == Kind.TOWER && supplyAtTop;
         this.secondRow = kind == Kind.TOWER && secondRow;
@@ -277,7 +284,8 @@ public final class AssemblyGeometry {
     public static AssemblyGeometry tower(final Era era, final Set<FormFactor> boards, final CaseCooling cooling,
                                          final int readouts) {
         return new AssemblyGeometry(Kind.TOWER, CaseBays.of(era), era.isAtMost(HardwareEra.TRANSITION),
-                TowerBoards.secondRow(boards), cooling, readouts);
+                TowerBoards.secondRow(boards), cooling, readouts, false, 0,
+                era.isAtMost(HardwareEra.VINTAGE) ? VINTAGE_BRIDGE_DX : BRIDGE_DX);
     }
 
     /** The Mainframe's geometry: its cabinet cools as {@link CaseCooling#MAINFRAME}, a cooler over each socket. */
@@ -290,7 +298,8 @@ public final class AssemblyGeometry {
      * operations strip, since a gateway runs no Operations of its own.
      */
     public static AssemblyGeometry wanGateway(final int readouts) {
-        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, false, 0);
+        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, false, 0,
+                BRIDGE_DX);
     }
 
     /** A rack server's geometry: its rack cools it, so it has no cooling face. */
@@ -303,7 +312,7 @@ public final class AssemblyGeometry {
      * era's), no cooling face, since it stands open in the air, and two switches, auto start and mine at start.
      */
     public static AssemblyGeometry rig(final int risers, final int readouts) {
-        return new AssemblyGeometry(Kind.RIG, 0, false, false, CaseCooling.NONE, readouts, false, risers);
+        return new AssemblyGeometry(Kind.RIG, 0, false, false, CaseCooling.NONE, readouts, false, risers, BRIDGE_DX);
     }
 
     /** The rig's risers: none on any other case. */
@@ -343,6 +352,11 @@ public final class AssemblyGeometry {
 
     public Kind kind() {
         return kind;
+    }
+
+    /** Where a tower's bridge runs along its cards, from their seats' left. */
+    public int bridgeDx() {
+        return bridgeDx;
     }
 
     /** The screen's width and height. */
@@ -713,9 +727,11 @@ public final class AssemblyGeometry {
             for (int k = 0; k < TOWER_CARDS; k++) {
                 out.add(new Seat(SeatKind.CARD, k, BOARD_X, cardsTop + (k + 1) * PITCH + 4));
             }
-            // The bridge across the first and the third card, near their far end, as the real ones clip on: its slot
-            // over the second card's row, past the card's picture.
-            out.add(new Seat(SeatKind.BRIDGE, 0, BOARD_X + BRIDGE_DX - BRIDGE_HALF, cardsTop + 2 * PITCH + 4));
+            // The bridge along the cards it links, near their far end, as the real ones clip on: its slot centred on
+            // it over the second card's row, which a bridge across the first and the third or the second and the
+            // third crosses alike.
+            out.add(new Seat(SeatKind.BRIDGE, 0, BOARD_X + bridgeDx + BRIDGE_W / 2 - SEAT_HALF,
+                    cardsTop + 2 * PITCH + 4));
             final int lastCard = cardsTop + TOWER_CARDS * PITCH + 4;
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, supplyAtTop ? TOP : lastCard));
             for (int i = 0; i < bays; i++) {
