@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.bus.BusSettings;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -73,7 +73,7 @@ public final class NetworkStorage {
      * The view built for one network this tick. Every Operation ticking on a network asks for the same
      * view, and building it walks every server of the network, so it is built once per tick and shared:
      * the stores inside are live, only the roster is a snapshot, and a server that leaves mid-tick reads
-     * as empty through {@link ServerNodeStore} rather than through a stale rack.
+     * as empty through {@link ServerNodeStore} rather than through a stale host.
      */
     private record TickView(ServerLevel level, long gameTime, NetworkStorage storage) {
     }
@@ -89,7 +89,7 @@ public final class NetworkStorage {
             return cached.storage();
         }
         /*
-         * A view is good for one tick. Anything older only pins the racks (and their drives) of a network
+         * A view is good for one tick. Anything older only pins the hosts (and their drives) of a network
          * nobody is asking about any more, possibly in a level that has since unloaded.
          */
         VIEWS.values().removeIf(view -> view.gameTime() != now || view.level() != level);
@@ -119,8 +119,8 @@ public final class NetworkStorage {
             }
             final BlockPos at = BlockPos.of(loc.rackPos());
             complete &= level.isLoaded(at);
-            if (Loaded.blockEntity(level, at) instanceof ServerRackBlockEntity rack) {
-                entries.add(new Entry(server.nodeUuid(), new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
+            if (Loaded.blockEntity(level, at) instanceof IServerHost host) {
+                entries.add(new Entry(server.nodeUuid(), new ServerNodeStore(host.getServerStorage(loc.slot())), true));
             }
         }
         /*
@@ -158,8 +158,8 @@ public final class NetworkStorage {
             }
             final BlockPos at = BlockPos.of(loc.rackPos());
             complete &= level.isLoaded(at);
-            if (Loaded.blockEntity(level, at) instanceof ServerRackBlockEntity rack) {
-                entries.add(new Entry(node, new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
+            if (Loaded.blockEntity(level, at) instanceof IServerHost host) {
+                entries.add(new Entry(node, new ServerNodeStore(host.getServerStorage(loc.slot())), true));
             }
         }
         return new NetworkStorage(entries, complete);

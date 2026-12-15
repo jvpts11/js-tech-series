@@ -941,9 +941,9 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         return ItemStack.EMPTY;
     }
 
-    /* The board in the machine's board seat, or null before there is one. */
+    /** The board in the machine's board seat, or null before there is one. */
     @Nullable
-    private MotherboardSpec seatedBoard() {
+    protected MotherboardSpec seatedBoard() {
         for (final Map.Entry<Seat, Slot> entry : seatSlots.entrySet()) {
             if (entry.getKey().kind() == SeatKind.BOARD && entry.getValue().hasItem()) {
                 return HardwareRegistry.board(entry.getValue().getItem());

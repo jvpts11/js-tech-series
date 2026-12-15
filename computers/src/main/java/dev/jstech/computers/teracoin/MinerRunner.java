@@ -102,7 +102,7 @@ public final class MinerRunner {
                 poolName);
         if (pool != null && !MiningPools.state(pool).admits(offer)) {
             miner.stalled(MinerSettings.Status.WAITING_FOR_OWNER, poolName);
-            pool.rack().setChanged();
+            pool.holder().setChanged();
             return;
         }
         if (pool != null && miner.status() != MinerSettings.Status.POOL) {

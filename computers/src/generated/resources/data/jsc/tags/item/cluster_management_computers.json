@@ -8,6 +8,9 @@
     "jsc:aesthetic_cluster_management_computer",
     "jsc:advanced_cluster_management_computer",
     "jsc:advanced_high_performance_cluster_management_computer",
-    "jsc:advanced_aesthetic_cluster_management_computer"
+    "jsc:advanced_aesthetic_cluster_management_computer",
+    "jsc:exa_cluster_management_computer",
+    "jsc:exa_high_performance_cluster_management_computer",
+    "jsc:exa_aesthetic_cluster_management_computer"
   ]
 }

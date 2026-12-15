@@ -28,8 +28,8 @@ Table: The boards each computer takes
 | Computer | Era | Boards it takes |
 | --- | --- | --- |
 | Personal Computer | Vintage | Baby-AT and AT |
-| Personal Computer | Legacy | ATX only |
-| Personal Computer | Transition and later | ATX and EATX |
+| Personal Computer | Legacy and later | ATX only |
+| Workstation Computer | Every era | EATX, with one socket or two |
 | Crafting Computer | Vintage | Baby-AT and AT |
 | Crafting Computer | Legacy and later | ATX only |
 | Cluster Management Computer | Vintage | Baby-AT and AT |
@@ -41,7 +41,7 @@ A cheaper board may have fewer memory slots or expansion slots than the case has
 
 The expansion slots run on a bus. The buses, from the oldest to the newest, are ISA, PCI, AGP 2x, AGP 4x, AGP 8x, and PCI-e 1.0 to 8.0; Sun's Vintage boards have SBus, a bus of their own. A card needs a bus of its board's family ([the bus family](jsc:build_refusals)). Each PCI-e slot also has a width and the lanes it is wired with, as its chipset laid it out: the long slot first, an x1 slot between two long ones so two thick cards fit, and on a board made for two graphics cards the two long slots sharing their lanes ([Expansion cards](jsc:expansion_cards)).
 
-Sun's, Prophet's and Pakard's boards take only their houses' processors, SPARC or Itanic, and their memory and cards. Their workstations' boards are ATX or EATX, their rack servers' EEB and their Mainframes' cells MTX, and each is assembled on a jig of its own.
+Sun's, Prophet's and Pakard's boards take only their houses' processors, SPARC or Itanic, and their memory and cards. Their workstations' boards are each made for one machine and go in no other case ([](jsc:workstation_computers)), the Sun-4c's and the SPARKstation 5's with their processor soldered on; their rack servers' boards are EEB and their Mainframes' cells MTX, and each is assembled on a jig of its own.
 
 A few server boards also take the cards of an older bus: the Vintage server board takes ISA cards beside its PCI ones, and the Legacy server boards take PCI cards beside their PCI-e ones. The board's tooltip names the older bus.
 

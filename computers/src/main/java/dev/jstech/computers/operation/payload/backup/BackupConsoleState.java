@@ -82,7 +82,7 @@ final class BackupConsoleState {
     private static List<BackupStatePayload.Job> jobs(final ServerLevel level, final NetworkUuid network,
                                                      final ServerServices.Host host,
                                                      final List<NetworkMachines.Machine> machines) {
-        final BackupJobs jobs = host.rack().backupsAt(host.slot());
+        final BackupJobs jobs = host.holder().backupsAt(host.slot());
         final List<BackupStatePayload.Job> out = new ArrayList<>();
         if (jobs == null) {
             return out;
@@ -127,7 +127,7 @@ final class BackupConsoleState {
                         BackupStatePayload.MOST_LINE));
             }
             if (machine.host() instanceof RackUnitHost unit
-                    && !(unit.rack() == host.rack() && unit.row() == host.slot())) {
+                    && !(unit.rack() == host.holder() && unit.row() == host.slot())) {
                 addDrives(drives, machine);
             }
         }

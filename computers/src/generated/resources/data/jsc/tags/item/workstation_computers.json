@@ -1,0 +1,20 @@
+{
+  "values": [
+    "jsc:vintage_workstation_computer",
+    "jsc:sun_sparkstation_1",
+    "jsc:sun_sparkstation_5",
+    "jsc:sun_sparkstation_20",
+    "jsc:sun_ultra_1",
+    "jsc:sun_ultra_60",
+    "jsc:legacy_workstation_computer",
+    "jsc:sun_blade_1000",
+    "jsc:pakard_zx6000",
+    "jsc:russet_power_g4",
+    "jsc:transition_workstation_computer",
+    "jsc:russet_pro_t",
+    "jsc:workstation_computer",
+    "jsc:russet_pro_s",
+    "jsc:advanced_workstation_computer",
+    "jsc:exa_workstation_computer"
+  ]
+}

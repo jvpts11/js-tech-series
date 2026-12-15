@@ -111,7 +111,7 @@ public final class SoundfoundryServers {
                                             final ServerServices.Host host) {
         final NetworkSystem system = NetworkSystem.get(level);
         return system.connectivity().slowestBetween(computer.networkCables(level),
-                system.connectivity().bridgedBy(host.rack().getBlockPos().asLong()));
+                system.connectivity().bridgedBy(host.holder().getBlockPos().asLong()));
     }
 
     /**
@@ -121,7 +121,7 @@ public final class SoundfoundryServers {
      */
     public static boolean listen(final ServerLevel level, final ServerServices.Host host,
                                  final AbstractComputerBlockEntity computer) {
-        final SoundfoundryListeners listeners = host.rack().listenersAt(host.slot());
+        final SoundfoundryListeners listeners = host.holder().listenersAt(host.slot());
         if (listeners == null) {
             return false;
         }
@@ -137,13 +137,13 @@ public final class SoundfoundryServers {
 
     /** How many computers are listening to the server. */
     public static int listeners(final ServerLevel level, final ServerServices.Host host) {
-        final SoundfoundryListeners listeners = host.rack().listenersAt(host.slot());
+        final SoundfoundryListeners listeners = host.holder().listenersAt(host.slot());
         return listeners == null ? 0 : listeners.count(level.getGameTime());
     }
 
     /** The computer stopped listening to the server. */
     public static void leave(final ServerServices.Host host, final AbstractComputerBlockEntity computer) {
-        final SoundfoundryListeners listeners = host.rack().listenersAt(host.slot());
+        final SoundfoundryListeners listeners = host.holder().listenersAt(host.slot());
         if (listeners != null) {
             listeners.leave(computer.getBlockPos().asLong());
         }

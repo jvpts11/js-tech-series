@@ -139,7 +139,10 @@ public final class AssemblyPainter {
     public static void drawCase(final GuiGraphics g, final int left, final int top, final AssemblyGeometry geometry,
                                 final Era era, final boolean boardIn) {
         final Box box = geometry.caseBox();
-        final String kind = geometry.kind().name().toLowerCase(Locale.ROOT);
+        // The Workstation Computer's wide tower and each of Sun's workstations have pictures of their own; the other
+        // towers share theirs.
+        final String kind = geometry.picture() != null ? geometry.picture()
+                : geometry.kind().name().toLowerCase(Locale.ROOT);
         // The pictures are the five eras with parts'; a later era is drawn as the one it wears.
         final String age = HardwareEra.withParts(era).path();
         final String name = "case_" + caseName(kind) + "_" + age + (boardIn ? "" : "_bare");
@@ -190,6 +193,20 @@ public final class AssemblyPainter {
         g.blit(tex("brackets_" + HardwareEra.withParts(era).path()), left + AssemblyGeometry.BRACKET_X,
                 top + seat.y() + 2, index * AssemblyGeometry.BRACKET_W, 0, AssemblyGeometry.BRACKET_W,
                 AssemblyGeometry.BRACKET_H, AssemblyGeometry.BRACKET_W * BRACKETS, AssemblyGeometry.BRACKET_H);
+    }
+
+    /**
+     * A small padlock on a seat's corner, in {@code colour}: what comes with the board and never comes out, as a
+     * processor soldered on it.
+     */
+    public static void drawLock(final GuiGraphics g, final int left, final int top, final Seat seat, final int colour) {
+        final int x = left + seat.x();
+        final int y = top + seat.y();
+        g.fill(x + 12, y + 7, x + 15, y + 8, colour);
+        g.fill(x + 12, y + 8, x + 13, y + 10, colour);
+        g.fill(x + 14, y + 8, x + 15, y + 10, colour);
+        g.fill(x + 11, y + 10, x + 16, y + 15, colour);
+        g.fill(x + 13, y + 12, x + 14, y + 13, JsTechTheme.screen());
     }
 
     /**

@@ -78,8 +78,9 @@ A server has no UPS slot: in a rack, the Rack UPS protects it from losing power 
 
 ### A server in a rack
 
-Outside a rack, a server does nothing: it is only the item with its hardware and its state. Inside one it is a full
-computer:
+Outside a rack, a server does nothing: it is only the item with its hardware and its state, save the Floor Server's
+own, which its Floor Server seats on the floor with no rack and which no rack takes ([Computers](computers.md)). Inside
+one it is a full computer:
 
 - It gets its **node id** the first time it goes into a rack. The id stays on the item and moves with the server between
   racks. Every server is a full member of the network.
@@ -461,4 +462,3 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
   system by network boot, as PXE, a few at a time by the nodes' lanes; media still work), **Monitoring** (each
   server's processors, memory, video memory, disks, heat and watts, throttling), **Alerts** (heat, refused
   connections, disks, installs, calls) and **Research**.
-- **The Floor Server** stands outside the racks ([Computers](computers.md)).

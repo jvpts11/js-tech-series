@@ -1,0 +1,39 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 10,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 5,
+      "item": "jsc:case_fan_vintage"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 6,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_sun_enterprise_450"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:sun_enterprise_450"
+    }
+  ]
+}

@@ -735,8 +735,8 @@ final class MainframeNetworking {
             for (final ServerNode server : system.serversOf(network)) {
                 final Optional<NetworkSystem.ServerLocation> where = system.locationOf(server.nodeUuid());
                 if (where.isPresent() && Loaded.blockEntity(level, BlockPos.of(where.get().rackPos()))
-                        instanceof ServerRackBlockEntity rack
-                        && rack.corruptBay(where.get().slot(), Corruption.CONFLICT_SHARE, 1.0, level.random) > 0) {
+                        instanceof IServerHost holder
+                        && holder.corruptBay(where.get().slot(), Corruption.CONFLICT_SHARE, 1.0, level.random) > 0) {
                     machines++;
                 }
             }

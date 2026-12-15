@@ -17,7 +17,7 @@ O monitor é a tela de um computador. Tudo o que você faz com os programas dele
 
 Quando você coloca um monitor, o vidro dele se vira para você, e a porta do cabo fica no meio da parte de trás. Encoste o cabo periférico nessa parte de trás, ou encoste o monitor em qualquer face do computador. Um monitor não recebe cabo de energia próprio. Quando ele encontra o seu computador, a linha acima da sua barra de itens diz o nome desse computador, onde ele está e quantos blocos de cabo há entre os dois, ou diz que o monitor está encostado nele.
 
-Dez monitores vêm em cinco eras. O Vintage tem quatro: o Mono I com branco-papel, o Mono II com verde, o Âmbar e o CGA com dezesseis cores. O Legacy é o primeiro tubo colorido completo. Os monitores Transition, Standard e Advanced são telas planas coloridas, e o Standard e o Advanced também vêm como monitores de toque.
+Treze monitores vêm em seis eras. O Vintage tem quatro: o Mono I com branco-papel, o Mono II com verde, o Âmbar e o CGA com dezesseis cores. O Legacy é o primeiro tubo colorido completo. Os monitores Transition, Standard, Advanced e Exa são telas planas coloridas, e o Standard, o Advanced e o Exa também vêm como monitores de toque. O Exa tem mais um, o Monitor Holográfico, que projeta a imagem sobre o seu pedestal.
 
 Table: Os monitores
 
@@ -33,9 +33,12 @@ Table: Os monitores
 | Monitor Colorido | Advanced | Tela plana colorida | Sim |
 | Monitor de Toque | Standard | Tela plana colorida, de toque | Sim, com monitores de toque |
 | Monitor de Toque Advanced | Advanced | Tela plana colorida, de toque | Sim, com monitores de toque |
+| Monitor Exa | Exa | Tela plana colorida | Sim |
+| Monitor de Toque Exa | Exa | Tela plana colorida, de toque | Sim, com monitores de toque |
+| Monitor Holográfico | Exa | Uma projeção sobre o pedestal | Não |
 
 > [!DEFINE] Tela plana
-> Um monitor que pode se juntar a outros formando uma tela grande: os monitores Transition, Standard e Advanced.
+> Um monitor que pode se juntar a outros formando uma tela grande: os monitores Transition, Standard, Advanced e Exa.
 
 Uma tela plana se junta aos vizinhos formando uma tela grande. Coloque monitores do mesmo tipo lado a lado, encostados, em uma mesma parede e voltados para o mesmo lado, e eles se tornam uma tela só. Um espaço vazio, ou um degrau na parede, os deixa como monitores separados. A dica da ferramenta do jogo diz "Junta-se aos monitores iguais ao lado numa tela só, de até 8 de largura e 6 de altura", então uma tela tem no máximo 48 monitores. Monitores Vintage e Legacy não se juntam.
 
@@ -51,7 +54,7 @@ Cada monitor ocupa uma saída de vídeo do seu computador. Uma saída de vídeo 
 Um monitor aceso também ocupa memória de vídeo, um bloco para cada monitor da sua tela. Quanto maior a era, mais memória um bloco ocupa:
 
 ```table
-{"caption": "Memória de vídeo por bloco", "heads": ["Monitor", "Memória por bloco"], "rows": [[{"words": "Vintage, monocromático"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, dezesseis cores"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}]]}
+{"caption": "Memória de vídeo por bloco", "heads": ["Monitor", "Memória por bloco"], "rows": [[{"words": "Vintage, monocromático"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, dezesseis cores"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}], [{"words": "Exa"}, {"amount": 1, "unit": "GB"}]]}
 ```
 
 O computador dá primeiro a sua memória de vídeo às janelas gráficas, depois aos monitores, na ordem em que você os vinculou. Um monitor que não cabe fica apagado.
@@ -80,7 +83,14 @@ Um toque em algo que recebe digitação, um campo de texto, um documento ou um p
 Monitores de toque só se juntam a monitores de toque do seu próprio tipo, numa grande tela de toque, uma superfície só.
 
 > [!DEFINE] Monitor de toque
-> Um monitor plano que você usa tocando o seu vidro no mundo: o Monitor de Toque do Standard e o Monitor de Toque Advanced.
+> Um monitor plano que você usa tocando o seu vidro no mundo: o Monitor de Toque do Standard, o Monitor de Toque Advanced e o Monitor de Toque Exa.
+
+O Monitor Holográfico não tem vidro: a imagem flutua sobre o pedestal, acesa no ciano do Exa, e por trás você a vê espelhada. Use o pedestal agachado para alargar a projeção um bloco, até quatro blocos, e mais uma vez para voltar a um; a linha acima da barra de itens diz a largura. Ele não se junta a nenhum outro monitor. Sente diante dele como de qualquer monitor, usando-o.
+
+Uma projeção é trabalho pesado para o seu computador. Ela guarda uma imagem para cada ângulo de onde é vista: a memória de vídeo de quatro monitores para cada bloco de largura, ou seja, 4 GB com um bloco de largura e 16 GB com quatro. E enquanto está acesa ela mantém o computador trabalhando, pelo menos quinze centésimos de tudo o que ele pode fazer para cada bloco de largura, então o computador gasta mais energia e esquenta mais, como em qualquer outro trabalho.
+
+> [!DEFINE] Monitor Holográfico
+> O monitor do Exa sem vidro: uma imagem projetada sobre o pedestal, de um a quatro blocos de largura.
 
 ## Como fazer
 

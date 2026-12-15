@@ -79,6 +79,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -87,6 +88,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -115,6 +118,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     /** The monitor's block entity, ticking to keep its link and to light its screen. */
     private static final Device<MonitorBlockEntity> DEVICE =
             Device.of(() -> ComputingModule.MONITOR_BE.get()).ticks(MonitorBlockEntity::serverTick);
+    /* The Holographic Monitor's plinth: six sixteenths tall, its picture in the air above it. */
+    private static final VoxelShape PLINTH = Block.box(0, 0, 0, 16, 6, 16);
 
     public MonitorBlock(final Properties properties, final MonitorKind kind) {
         super(properties, DEVICE);
@@ -148,6 +153,13 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return PeripheralSockets.behindScreen();
     }
 
+    /** A whole block, but for the Holographic Monitor's low plinth, whose picture is light in the air. */
+    @Override
+    protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,
+                                  final CollisionContext context) {
+        return kind.hologram() ? PLINTH : super.getShape(state, level, pos, context);
+    }
+
     /** What its tube shows, whether it joins others into a big screen, that its computer's sound comes out of it. */
     @Override
     public void appendHoverText(final ItemStack stack, final Item.TooltipContext context,
@@ -159,6 +171,11 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         }
         if (kind.touch()) {
             tooltip.add(GameText.component(MonitorTexts.TOUCH).withStyle(ChatFormatting.GRAY));
+        }
+        if (kind.hologram()) {
+            tooltip.add(GameText.component(MonitorTexts.HOLOGRAM_WIDEN.with(MonitorBlockEntity.WIDEST_HOLOGRAM))
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(GameText.component(MonitorTexts.HOLOGRAM_COST).withStyle(ChatFormatting.GRAY));
         }
         SoundHardwareTexts.appendMonitor(tooltip);
         HardwareTooltip.appendEra(tooltip, era());
@@ -214,6 +231,14 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
          * through, and the button is the corner's.
          */
         final MonitorBlockEntity monitor = clicked.screen();
+        if (kind.hologram() && player.isShiftKeyDown()) {
+            // Sneaking at the plinth widens its projection a block at a time, back to one past the widest.
+            if (level instanceof ServerLevel) {
+                player.displayClientMessage(GameText.component(MonitorTexts.HOLOGRAM_WIDTH.with(
+                        monitor.widenHologram())), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
+        }
         final double[] at = frontPoint(state, pos, hit);
         if (at != null && state.getValue(BUTTON) && kind.onButton(at[0], at[1])) {
             if (level instanceof ServerLevel server) {

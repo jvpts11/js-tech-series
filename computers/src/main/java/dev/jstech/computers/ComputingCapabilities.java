@@ -11,6 +11,8 @@ import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.create.LogisticsUplinkBlock;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.FloorServerBlockEntity;
+import dev.jstech.computers.blockentity.FloorServerPartBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.chain.ChainBenches;
@@ -70,6 +72,11 @@ public final class ComputingCapabilities {
         ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.SERVER_RACK_BE.get(),
                 (rack, side) -> new RackThermalBudget(rack));
         ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.SERVER_RACK_PART_BE.get(),
+                (part, side) -> RackThermalBudget.ofPart(part));
+        // A Floor Server's the same way, asked of any of its blocks.
+        ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.FLOOR_SERVER_BE.get(),
+                (floor, side) -> new RackThermalBudget(floor));
+        ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.FLOOR_SERVER_PART_BE.get(),
                 (part, side) -> RackThermalBudget.ofPart(part));
         // A liquid-cooled rack's two water ports, each in its own top block, taken from above.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ComputingModule.SERVER_RACK_PART_BE.get(),
@@ -136,6 +143,20 @@ public final class ComputingCapabilities {
                     final ServerRackBlockEntity rack = rackOf(part);
                     return rack == null ? null : rack.feEnergy();
                 });
+        // A Floor Server takes the energy of its server on any of its blocks, as a rack does.
+        event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.FLOOR_SERVER_BE.get(),
+                (floor, side) -> floor.energyPort());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.FLOOR_SERVER_BE.get(),
+                (floor, side) -> floor.feEnergy());
+        event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.FLOOR_SERVER_PART_BE.get(), (part, side) -> {
+            final FloorServerBlockEntity floor = floorOf(part);
+            return floor == null ? null : floor.energyPort();
+        });
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.FLOOR_SERVER_PART_BE.get(),
+                (part, side) -> {
+                    final FloorServerBlockEntity floor = floorOf(part);
+                    return floor == null ? null : floor.feEnergy();
+                });
     }
 
     /**
@@ -157,6 +178,16 @@ public final class ComputingCapabilities {
     public static <B extends AbstractComputerBlockEntity> void offerHeat(final RegisterCapabilitiesEvent event,
                                                                        final BlockEntityType<B> type) {
         ThermalBudgets.BUDGET.onBlockEntity(event, type, (computer, side) -> ComputerThermalBudget.of(computer));
+    }
+
+    /* The Floor Server a block of it belongs to, or none while it is bound to none that is loaded. */
+    @Nullable
+    private static FloorServerBlockEntity floorOf(final FloorServerPartBlockEntity part) {
+        final BlockPos origin = part.originPos();
+        if (origin == null || part.getLevel() == null) {
+            return null;
+        }
+        return Loaded.blockEntity(part.getLevel(), origin) instanceof FloorServerBlockEntity floor ? floor : null;
     }
 
     /* The rack a block of it belongs to, or none while it is bound to no rack that is loaded. */

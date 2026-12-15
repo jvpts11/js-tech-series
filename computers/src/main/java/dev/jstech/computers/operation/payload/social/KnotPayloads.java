@@ -65,7 +65,7 @@ public final class KnotPayloads {
         final IComputerTerminalHost terminal = niHost(player, level, payload.hostPos(), payload.monitorPos());
         final KnotHubs.Reach reach = terminal == null ? null : KnotHubs.of(level, terminal.networkUuid());
         final ServerServices.Host host = reach == null || !reach.see() ? null : reach.host();
-        final KnotRepository repository = host == null ? null : host.rack().knotAt(host.slot());
+        final KnotRepository repository = host == null ? null : host.holder().knotAt(host.slot());
         if (repository == null) {
             PacketDistributor.sendToPlayer(player, KnotStatePayload.none());
             return;

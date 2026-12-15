@@ -11,7 +11,7 @@ O Computador de Fabricação fabrica para a rede. Ele roda as receitas de bancad
 
 Ele só fabrica com uma Placa de Fabricação dentro: sem uma, ele não fabrica nada. A placa define quantas Interfaces de Fabricação ele comanda, e guarda os [padrões](jsc:patterns) de bancada na própria memória, então eles se mudam com a placa ([](jsc:crafting_cards)).
 
-Monte-o como um Computador Pessoal ([](jsc:personal_computers)). Ele aceita os mesmos tipos de peça, e tem estes:
+Monte-o como um Computador Pessoal ([](jsc:personal_computers)). Como o Computador Pessoal, cada era tem o seu, e do Standard à Exa ele vem num gabinete simples, num de Alto Desempenho e num Estético. Ele aceita os mesmos tipos de peça, e tem estes:
 
 ```scene
 {"blocks": [{"state": "jsc:crafting_computer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Crafting Computer. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}

@@ -52,14 +52,25 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
     public static final int SLOTS = 20;
 
     private final Supplier<ItemStack> server;
+    /* Told after every write, so whatever holds the server reads it afresh. */
+    private final Runnable changed;
 
     public ServerHardwareHandler(final Player player, final InteractionHand hand) {
-        this.server = () -> player.getItemInHand(hand);
+        this(() -> player.getItemInHand(hand), () -> { });
     }
 
     /** A view over {@code server} itself, a stack no player holds, which its writes change. */
     public ServerHardwareHandler(final ItemStack server) {
-        this.server = () -> server;
+        this(() -> server, () -> { });
+    }
+
+    /**
+     * A view over the server {@code server} gives, wherever it is held, such as a Floor Server's own; {@code changed}
+     * is told after every write.
+     */
+    public ServerHardwareHandler(final Supplier<ItemStack> server, final Runnable changed) {
+        this.server = server;
+        this.changed = changed;
     }
 
     private ItemStack held() {
@@ -79,6 +90,7 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
             return; // the Server left the hand (picked up); ignore the write
         }
         held().set(ComputingComponents.SERVER_HARDWARE.get(), ItemContainerContents.fromItems(items));
+        changed.run();
     }
 
     private NonNullList<ItemStack> snapshot() {

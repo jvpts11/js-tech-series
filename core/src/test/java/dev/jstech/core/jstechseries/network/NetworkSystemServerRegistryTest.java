@@ -122,6 +122,42 @@ class NetworkSystemServerRegistryTest {
     }
 
     @Test
+    void registerServer_atAPlace_isFoundThere() {
+        NetworkSystem ns = new NetworkSystem();
+        NodeUuid server = node();
+
+        ns.registerServer(new ServerNode(server, net(), 1024L), 42L, 3);
+
+        assertEquals(new NetworkSystem.ServerLocation(42L, 3), ns.locationOf(server).orElseThrow());
+    }
+
+    @Test
+    void registerServer_againAtAnotherPlace_movesItsLocation() {
+        NetworkSystem ns = new NetworkSystem();
+        NetworkUuid networkUuid = net();
+        NodeUuid server = node();
+
+        ns.registerServer(new ServerNode(server, networkUuid, 1024L), 42L, 3);
+        ns.registerServer(new ServerNode(server, networkUuid, 1024L), 7L, 0);
+
+        assertEquals(new NetworkSystem.ServerLocation(7L, 0), ns.locationOf(server).orElseThrow());
+        assertEquals(1, ns.serversOf(networkUuid).size());
+    }
+
+    @Test
+    void unregisterServer_forgetsItsLocation() {
+        NetworkSystem ns = new NetworkSystem();
+        NetworkUuid networkUuid = net();
+        NodeUuid server = node();
+        ns.registerServer(new ServerNode(server, networkUuid, 1024L), 42L, 3);
+
+        ns.unregisterServer(networkUuid, server);
+
+        assertTrue(ns.locationOf(server).isEmpty());
+        assertTrue(ns.serversOf(networkUuid).isEmpty());
+    }
+
+    @Test
     void clear_removesAllServers() {
         NetworkSystem ns = new NetworkSystem();
         NetworkUuid networkUuid = net();

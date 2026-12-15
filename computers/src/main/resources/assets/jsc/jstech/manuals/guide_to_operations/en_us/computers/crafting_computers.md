@@ -11,7 +11,7 @@ The Crafting Computer crafts for the network. It runs the crafting table recipes
 
 It crafts only with a Crafting Card in it: without one, it does not craft at all. The card decides how many Crafting Interfaces it drives, and it keeps the crafting table [patterns](jsc:patterns) in its own memory, so they move with the card ([](jsc:crafting_cards)).
 
-Build it as you would a Personal Computer ([](jsc:personal_computers)). It takes the same kinds of part, and it holds these:
+Build it as you would a Personal Computer ([](jsc:personal_computers)). Like the Personal Computer, every era has its own, and from the Standard to the Exa it comes in a plain, a High Performance and an Aesthetic case. It takes the same kinds of part, and it holds these:
 
 ```scene
 {"blocks": [{"state": "jsc:crafting_computer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Crafting Computer. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}

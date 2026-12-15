@@ -14,8 +14,8 @@ import dev.jstech.computers.backup.BackupTexts;
 import dev.jstech.computers.backup.LossCause;
 import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.block.part.NamedBus;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineVerb;
@@ -683,8 +683,8 @@ public final class IqlService {
     private IDataSink serverSink(final NodeUuid node) {
         return NetworkSystem.get(this.level).locationOf(node)
                 .map(loc -> Loaded.blockEntity(this.level, BlockPos.of(loc.rackPos()))
-                        instanceof ServerRackBlockEntity rack
-                        ? (IDataSink) new StoreSink(rack.getServerStorage(loc.slot()))
+                        instanceof IServerHost host
+                        ? (IDataSink) new StoreSink(host.getServerStorage(loc.slot()))
                         : null)
                 .orElse(null);
     }

@@ -90,18 +90,27 @@ public final class AbandonedLoadouts {
      */
     public static List<ItemStack> parts(final Era era, final int screens) {
         final List<ItemStack> out = parts(era);
-        final ItemStack card = out.stream().filter(part -> HardwareRegistry.gpu(part) != null).findFirst()
-                .orElseThrow(() -> new IllegalStateException("no graphics card in the " + era.path() + " computer"));
+        final ItemStack card = deskCard(era, out);
         final GpuSpec gpu = HardwareRegistry.gpu(card);
-        final int needed = Math.max(1, Math.ceilDiv(screens, MachinePorts.videoOutputs(gpu.era())));
+        final int needed = cardsFor(era, screens);
         final int room = slotsTaking(out, gpu);
-        if (needed > room && loadout(era).workstationBoard() != null) {
+        if (needsWorkstation(era, screens)) {
             return workstation(era, needed);
         }
         for (int cards = 1; cards < needed && cards < room; cards++) {
             out.add(card.copy());
         }
         return out;
+    }
+
+    /**
+     * Whether {@code era}'s operations desk driving {@code screens} screens needs more cards than a desk board has
+     * slots for, so it stands on the era's workstation board, in a Workstation Computer, as such desks did.
+     */
+    public static boolean needsWorkstation(final Era era, final int screens) {
+        final List<ItemStack> desk = parts(era);
+        return loadout(era).workstationBoard() != null
+                && cardsFor(era, screens) > slotsTaking(desk, HardwareRegistry.gpu(deskCard(era, desk)));
     }
 
     /** Whether {@code part} sits on the board, and goes with it: everything but the supply and the disk. */
@@ -237,6 +246,18 @@ public final class AbandonedLoadouts {
             out.add(new ItemStack(gpu));
         }
         return out;
+    }
+
+    /* The graphics card of {@code era}'s desk computer among its {@code parts}. */
+    private static ItemStack deskCard(final Era era, final List<ItemStack> parts) {
+        return parts.stream().filter(part -> HardwareRegistry.gpu(part) != null).findFirst()
+                .orElseThrow(() -> new IllegalStateException("no graphics card in the " + era.path() + " computer"));
+    }
+
+    /* How many of {@code era}'s desk graphics cards drive {@code screens} screens, one at the least. */
+    private static int cardsFor(final Era era, final int screens) {
+        final GpuSpec gpu = HardwareRegistry.gpu(deskCard(era, parts(era)));
+        return Math.max(1, Math.ceilDiv(screens, MachinePorts.videoOutputs(gpu.era())));
     }
 
     /* How many of the slots of the board among {@code parts} take {@code card}; one when there is no board. */

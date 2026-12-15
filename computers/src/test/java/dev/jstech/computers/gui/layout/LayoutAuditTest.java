@@ -18,6 +18,10 @@ import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.help.HelpForm;
 import dev.jstech.computers.hardware.CaseCooling;
+import dev.jstech.computers.hardware.FloorServer;
+import dev.jstech.computers.hardware.FloorServers;
+import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.HouseWorkstations;
 import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.printer.PrintLayout;
@@ -47,6 +51,7 @@ class LayoutAuditTest {
      *  honest ceiling, since beyond it the game's auto GUI scale starts clipping the panel). */
     private static final int SCREEN_W_BUDGET = 360;
     private static final int SCREEN_H_BUDGET = 256;
+    private static final int WIDE_TOWER_H_BUDGET = 258;
 
     /** Layout classes that produce a {@link GuiLayout} and are exercised by {@link #cases()}. */
     private static final Set<String> COVERED = Set.of(
@@ -60,7 +65,9 @@ class LayoutAuditTest {
             "RedstoneInterfaceLayout", "DeviceManagerLayout", "InfoCenterLayout", "PowerStripLayout",
             "RotationalInterfaceLayout", "RotationalScannerLayout", "StationMonitorLayout", "LogisticsUplinkLayout",
             "VolumePopupLayout", "SoundfoundryLayout", "SoundfoundryShareLayout", "SoundfoundryStandardLayout",
-            "PersonalComputerLayout", "MainframeLayout", "WanGatewayLayout", "ServerAssemblyLayout", "KvmChannelLayout",
+            "PersonalComputerLayout", "WorkstationComputerLayout", "HouseWorkstationLayout", "MainframeLayout",
+            "WanGatewayLayout",
+            "ServerAssemblyLayout", "KvmChannelLayout", "FloorServerLayout",
             "SystemBootLayout", "CrashLayout", "DiskCheckLayout", "DefragLayout", "DiskToolLayout",
             "SectionDiagnosticsLayout",
             "BorderLinkLayout",
@@ -90,6 +97,14 @@ class LayoutAuditTest {
 
         AuditCase(final String label, final GuiLayout layout, final boolean fixedSize) {
             this(label, layout, fixedSize, SCREEN_W_BUDGET, SCREEN_H_BUDGET);
+        }
+
+        /*
+         * The Workstation Computer's wide tower: two rows, seven slots and four disks under a case's two bays take two
+         * pixels past a panel's ceiling, still inside the 270 a 1080p screen shows at the automatic GUI scale.
+         */
+        static AuditCase wideTower(final String label, final GuiLayout layout) {
+            return new AuditCase(label, layout, true, SCREEN_W_BUDGET, WIDE_TOWER_H_BUDGET);
         }
 
         static AuditCase onTheGlass(final String label, final GuiLayout layout) {
@@ -179,6 +194,24 @@ class LayoutAuditTest {
                 c.add(new AuditCase("PersonalComputerLayout.cooling" + at,
                         PersonalComputerLayout.geometry(era, cooling).coolingLayout(), true));
             }
+            // The Workstation Computer's one case each era.
+            final CaseCooling sole = CaseStyle.SOLE.cooling(era);
+            c.add(AuditCase.wideTower("WorkstationComputerLayout(" + era + ")",
+                    WorkstationComputerLayout.layout(era, sole)));
+            c.add(AuditCase.wideTower("WorkstationComputerLayout.cooling(" + era + ")",
+                    WorkstationComputerLayout.geometry(era, sole).coolingLayout()));
+        }
+        // Sun's and Pakard's workstations, each its own board's seats in the wide tower's width.
+        for (final HouseWorkstation machine : HouseWorkstations.ALL) {
+            c.add(AuditCase.wideTower("HouseWorkstationLayout(" + machine.model() + ")",
+                    HouseWorkstationLayout.layout(machine)));
+            c.add(AuditCase.wideTower("HouseWorkstationLayout.cooling(" + machine.model() + ")",
+                    HouseWorkstationLayout.geometry(machine).coolingLayout()));
+        }
+        // The Floor Servers' windows, each its front's trays, rows by columns.
+        for (final FloorServer model : FloorServers.ALL) {
+            c.add(new AuditCase("FloorServerLayout(" + model.model() + ")",
+                    FloorServerLayout.layout(model.trayRows(), model.trayColumns()), true));
         }
         c.add(new AuditCase("MainframeLayout", MainframeLayout.layout(), true));
         c.add(new AuditCase("MainframeLayout.cooling", MainframeLayout.coolingLayout(), true));

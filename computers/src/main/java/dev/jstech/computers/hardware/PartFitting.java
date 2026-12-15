@@ -37,7 +37,9 @@ public final class PartFitting {
 
     /** Whether {@code cpu} seats on {@code board}: the socket has to match, and so does the era. */
     public static boolean cpuFits(final CpuSpec cpu, final @Nullable MotherboardSpec board) {
-        return board == null || cpu.socket().equals(board.socket()) && cpu.era() == board.era();
+        // A board with its processor soldered on it seats no other.
+        return board == null || board.soldered() == null && cpu.socket().equals(board.socket())
+                && cpu.era() == board.era();
     }
 
     /** Whether {@code ram} seats on {@code board}: a generation its slots are keyed for, of the board's era. */

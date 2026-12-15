@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -48,8 +48,8 @@ public final class NetworkMachines {
         }
         for (final ServerNode server : system.serversOf(network)) {
             system.locationOf(server.nodeUuid()).ifPresent(at -> {
-                if (Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    add(out, rack.unitHost(at.slot()));
+                if (Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost holder) {
+                    add(out, holder.unitHost(at.slot()));
                 }
             });
         }

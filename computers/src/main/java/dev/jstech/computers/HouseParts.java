@@ -9,11 +9,14 @@ package dev.jstech.computers;
 
 import static dev.jstech.computers.PartItems.board;
 import static dev.jstech.computers.PartItems.cpu;
+import static dev.jstech.computers.PartItems.gpu;
 
 import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.HouseBoards;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.hardware.Microarchitectures;
 import dev.jstech.computers.hardware.MotherboardSpec;
@@ -161,24 +164,60 @@ public final class HouseParts {
                     .on(Microarchitectures.KITTSON, "Kittson").withSmt())
             .named("Integra Itanic 9760").register();
 
-    // Their boards, each the house's own, assembled on a jig of its own.
+    /*
+     * Sun's SBus graphics cards, the SPARKstations' and the Ultra 1's picture: the CG3, a plain frame buffer of eight
+     * bits; the GX, accelerated; the TurboGX, the faster GX under a small sink; and the ZX, the 3D card of 24 bits.
+     */
+    public static final DeferredItem<Item> GPU_SUN_CG3 = gpu("gpu_sun_cg3",
+            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.SBUS, 1, 1, 5).on(Microarchitectures.VGA, "CG3", 25))
+            .named("Sun CG3").register();
+    public static final DeferredItem<Item> GPU_SUN_GX = gpu("gpu_sun_gx",
+            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.SBUS, 1, 1, 8).on(Microarchitectures.VGA, "CG6", 33))
+            .named("Sun GX").register();
+    public static final DeferredItem<Item> GPU_SUN_TURBOGX = gpu("gpu_sun_turbogx",
+            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.SBUS, 1, 2, 10).on(Microarchitectures.VGA, "CG6", 40))
+            .named("Sun TurboGX").register();
+    public static final DeferredItem<Item> GPU_SUN_ZX = gpu("gpu_sun_zx",
+            new GpuSpec(HardwareEra.VINTAGE, PcieGeneration.SBUS, 2, 4, 20).on(Microarchitectures.RENDITION, "Leo",
+                    40))
+            .named("Sun ZX").register();
+
+    /*
+     * Their boards, each the house's own, assembled on a jig of its own. The workstations' are closed hardware: each
+     * takes the form of the one machine it goes in (HouseBoards). The SPARKstation 1's and 5's carry their processor
+     * soldered where a socket would be, the SPARC 25 of the Sun-4c and the microSPARK II 110.
+     */
+    public static final DeferredItem<Item> SUN_BOARD_SUN4C =
+            board("sun_board_sun4c", MotherboardSpec.grouped(HouseBoards.SUN_SPARKSTATION_1, HardwareEra.VINTAGE,
+                    CpuSocketId.SOLDERED, 1, Set.of(RamGeneration.SIMM), 8, 2,
+                    ExpansionSlotGroup.legacy(3, PcieGeneration.SBUS))
+                    .withSoldered(new CpuSpec(HardwareEra.VINTAGE, Isas.SPARC_V7, CpuSocketId.SOLDERED, 1, 25, 5,
+                            false).on(Microarchitectures.SPARC_V7_DESIGN, "")))
+                    .named("Sun Sun-4c Board").register();
+    public static final DeferredItem<Item> SUN_BOARD_SPARKSTATION_5 =
+            board("sun_board_sparkstation_5", MotherboardSpec.grouped(HouseBoards.SUN_SPARKSTATION_5,
+                    HardwareEra.VINTAGE, CpuSocketId.SOLDERED, 1, Set.of(RamGeneration.SIMM), 8, 2,
+                    ExpansionSlotGroup.legacy(3, PcieGeneration.SBUS))
+                    .withSoldered(new CpuSpec(HardwareEra.VINTAGE, Isas.SPARC_V8, CpuSocketId.SOLDERED, 1, 110, 6,
+                            false).on(Microarchitectures.MICROSPARK_II, "Swift")))
+                    .named("Sun SPARKstation 5 Board").register();
     public static final DeferredItem<Item> SUN_BOARD_MBUS =
-            board("sun_board_mbus", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.VINTAGE,
+            board("sun_board_mbus", MotherboardSpec.grouped(HouseBoards.SUN_SPARKSTATION_20, HardwareEra.VINTAGE,
                     CpuSocketId.MBUS, 4, Set.of(RamGeneration.SIMM), 8, 2,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.SBUS)))
                     .named("Sun MBus Board").register();
     public static final DeferredItem<Item> SUN_BOARD_UPA =
-            board("sun_board_upa", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.VINTAGE,
+            board("sun_board_upa", MotherboardSpec.grouped(HouseBoards.SUN_ULTRA_1, HardwareEra.VINTAGE,
                     CpuSocketId.UPA, 2, Set.of(RamGeneration.SIMM), 8, 2,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.SBUS)))
                     .named("Sun UPA Board").register();
     public static final DeferredItem<Item> SUN_BOARD_PCI =
-            board("sun_board_pci", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.VINTAGE,
+            board("sun_board_pci", MotherboardSpec.grouped(HouseBoards.SUN_ULTRA_60, HardwareEra.VINTAGE,
                     CpuSocketId.UPA, 2, Set.of(RamGeneration.SDRAM), 16, 2,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Sun PCI Board").register();
     public static final DeferredItem<Item> SUN_BOARD_GIGAPLANE =
-            board("sun_board_gigaplane", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.VINTAGE,
+            board("sun_board_gigaplane", MotherboardSpec.grouped(HouseBoards.SUN_ENTERPRISE_450, HardwareEra.VINTAGE,
                     CpuSocketId.UPA, 4, Set.of(RamGeneration.SDRAM), 20, 8,
                     ExpansionSlotGroup.legacy(10, PcieGeneration.PCI)))
                     .named("Sun Gigaplane Board").register();
@@ -188,7 +227,7 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(2, PcieGeneration.SBUS)))
                     .named("Sun Starflare System Board").register();
     public static final DeferredItem<Item> SUN_BOARD_FIREPLANE =
-            board("sun_board_fireplane", MotherboardSpec.grouped(FormFactor.ATX, HardwareEra.LEGACY,
+            board("sun_board_fireplane", MotherboardSpec.grouped(HouseBoards.SUN_BLADE_1000, HardwareEra.LEGACY,
                     CpuSocketId.FIREPLANE, 2, Set.of(RamGeneration.SDRAM), 8, 2,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Sun Fireplane Board").register();
@@ -234,7 +273,7 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(6, PcieGeneration.PCI)))
                     .named("Pakard i2000 Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_ZX1 =
-            board("pakard_board_zx1", MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.LEGACY,
+            board("pakard_board_zx1", MotherboardSpec.grouped(HouseBoards.PAKARD_ZX1, HardwareEra.LEGACY,
                     CpuSocketId.PAC611, 2, Set.of(RamGeneration.DDR), 12, 4,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Pakard zx1 Board").register();
@@ -244,7 +283,7 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Pakard sx1000 Cell Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_ZX2 =
-            board("pakard_board_zx2", MotherboardSpec.grouped(FormFactor.EEB, HardwareEra.TRANSITION,
+            board("pakard_board_zx2", MotherboardSpec.grouped(HouseBoards.PAKARD_ZX2, HardwareEra.TRANSITION,
                     CpuSocketId.PAC611, 2, Set.of(RamGeneration.DDR2), 8, 4,
                     ExpansionSlotGroup.of(2, PcieGeneration.PCIE_1_0, SlotWidth.X8),
                     ExpansionSlotGroup.legacy(2, PcieGeneration.PCI)))
@@ -288,14 +327,10 @@ public final class HouseParts {
 
     static {
         // Until their own models are drawn, a house's board inside a case looks as a board of its form and era does.
-        OwnHardware.drawnAs("sun_board_mbus", "motherboard_at_vintage");
-        OwnHardware.drawnAs("sun_board_upa", "motherboard_at_vintage");
-        OwnHardware.drawnAs("sun_board_pci", "motherboard_at_vintage");
+        // The boards of Sun's workstations and Pakard's zx6000 have their own, each drawn for its machine's inside.
         OwnHardware.drawnAs("sun_board_gigaplane", "motherboard_at_vintage");
         OwnHardware.drawnAs("sun_board_starflare", "motherboard_mtx_vintage");
-        OwnHardware.drawnAs("sun_board_fireplane", "motherboard_atx_legacy_s370");
-        OwnHardware.drawnAs("pakard_board_i2000", "motherboard_atx_legacy_s370");
-        OwnHardware.drawnAs("pakard_board_zx1", "motherboard_atx_legacy_478");
+        OwnHardware.drawnAs("pakard_board_i2000", "motherboard_eatx_legacy_604");
         OwnHardware.drawnAs("pakard_board_sx1000_cell", "motherboard_mtx_legacy");
         OwnHardware.drawnAs("pakard_board_sx2000_cell", "motherboard_mtx_t");
         OwnHardware.drawnAs("pakard_board_hyperdome_2_cell", "motherboard_mtx_t");

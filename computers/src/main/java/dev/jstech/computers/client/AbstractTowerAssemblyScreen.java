@@ -112,8 +112,13 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
         return List.of(
                 new ServiceSwitch(GameText.resolve(AssemblyTexts.AUTO_START), menu.isAutoStart(),
                         AbstractAssemblyComputerMenu.BUTTON_AUTOSTART),
-                new ServiceSwitch(GameText.resolve(AssemblyTexts.SIDE_PANEL), menu.isSidePanelOff(),
+                new ServiceSwitch(GameText.resolve(coverName()), menu.isSidePanelOff(),
                         AbstractAssemblyComputerMenu.BUTTON_SIDE_PANEL));
+    }
+
+    /** What the cover that comes off is called on its switch: a tower's side panel, a pizza box's lid. */
+    protected TextKey coverName() {
+        return AssemblyTexts.SIDE_PANEL;
     }
 
     @Override

@@ -90,8 +90,12 @@ public final class AbandonedMachines extends StructureProcessor {
         if (mark.contains("cable")) {
             return with(placed, AbandonedFills.cable(level, placed, mark, era, settings));
         }
+        if ("computer".equals(mark.getString("machine"))) {
+            // A desk that drives more screens than a desk board can stands as the era's Workstation Computer.
+            final StructureTemplate.StructureBlockInfo desk = AbandonedFills.desk(placed, mark, era, working);
+            return with(desk, AbandonedFills.computer(level, desk, mark, era, working, random));
+        }
         final @Nullable CompoundTag filled = switch (mark.getString("machine")) {
-            case "computer" -> AbandonedFills.computer(level, placed, mark, era, working, random);
             case "rack" -> AbandonedFills.rack(level, placed, mark, era, working, random);
             case "mainframe" -> AbandonedFills.mainframe(level, placed, era, working, random);
             case "rig" -> AbandonedFills.rig(level, placed, mark, era, working, random);

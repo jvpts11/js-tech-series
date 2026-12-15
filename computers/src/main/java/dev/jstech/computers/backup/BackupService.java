@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.hardware.EraStorage;
@@ -70,7 +71,7 @@ public final class BackupService {
      */
     public static Outcome run(final ServerLevel level, final NetworkUuid network, final ServerServices.Host host,
                               final String name) {
-        final BackupJobs jobs = host.rack().backupsAt(host.slot());
+        final BackupJobs jobs = host.holder().backupsAt(host.slot());
         final BackupJob job = jobs == null ? null : jobs.named(name);
         if (job == null) {
             return new Outcome(BackupJob.RunState.NEVER, BackupTexts.NO_JOB.with(name));
@@ -197,7 +198,7 @@ public final class BackupService {
         final BackupArchive.Backup backup = new BackupArchive.Backup(UUID.randomUUID(), job.name(),
                 level.getGameTime(), level.getDayTime(), job.parts(), captured.weight(), captured.items(),
                 captured.content());
-        final TapeWork.Write work = new TapeWork.Write(backup, size, host.rack().getBlockPos().asLong(), host.slot(),
+        final TapeWork.Write work = new TapeWork.Write(backup, size, host.holder().getBlockPos().asLong(), host.slot(),
                 0L, 1, parts);
         if (!library.rack().queueTapeWork(library.row(), work)) {
             return new Outcome(BackupJob.RunState.NO_TARGET, BackupTexts.QUEUE_FULL.text());
@@ -326,7 +327,7 @@ public final class BackupService {
         rack.tapeDrive(row).finish();
         rack.tapeWorkDone(row);
         if (work instanceof TapeWork.Write write
-                && Loaded.blockEntity(level, BlockPos.of(write.serviceRack())) instanceof ServerRackBlockEntity at) {
+                && Loaded.blockEntity(level, BlockPos.of(write.serviceRack())) instanceof IServerHost at) {
             final BackupJobs jobs = at.backupsAt(write.serviceRow());
             final BackupJob job = jobs == null ? null : jobs.named(write.job());
             if (job != null) {

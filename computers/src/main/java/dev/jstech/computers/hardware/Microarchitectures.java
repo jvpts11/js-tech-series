@@ -133,7 +133,7 @@ public final class Microarchitectures {
      * the SPARC's carry their many threads' gain, and the Itanic's floating point, which the formula does not count,
      * leaves them a little under the x86 of their years.
      */
-    public static final Microarchitecture SPARC_V8_DESIGN = new Microarchitecture("sparc_v8", "SPARC V8", 450);
+    public static final Microarchitecture SPARC_V7_DESIGN = new Microarchitecture("sparc_v7", "SPARC V7", 450);
     public static final Microarchitecture MICROSPARK_II = new Microarchitecture("microspark_ii", "microSPARK-II", 550);
     public static final Microarchitecture SUPERSPARK = new Microarchitecture("superspark", "SuperSPARK", 600);
     public static final Microarchitecture SUPERSPARK_II = new Microarchitecture("superspark_ii", "SuperSPARK-II", 750);
@@ -264,7 +264,7 @@ public final class Microarchitectures {
             SPRUCE_LAKE, SPRUCE_LAKE_E, LARCH_LAKE, LARCH_LAKE_E, WAY_6, WAY_7, WAY_8, WAY_9, WAY_10, WAY_11,
             DIAMOND_RAPIDS, CORAL_RAPIDS, RUBY_RAPIDS, TOPAZ_RAPIDS, OPAL_RAPIDS, ONYX_RAPIDS, DARKMONT, CEDAR_FOREST,
             MAPLE_FOREST, ASPEN_FOREST,
-            SPARC_V8_DESIGN, MICROSPARK_II, SUPERSPARK, SUPERSPARK_II, ULTRASPARK_I, ULTRASPARK_II, ULTRASPARK_III,
+            SPARC_V7_DESIGN, MICROSPARK_II, SUPERSPARK, SUPERSPARK_II, ULTRASPARK_I, ULTRASPARK_II, ULTRASPARK_III,
             NIAGARA, NIAGARA_2, S3, S3_PLUS, S4, S5, MERCED, MCKINLEY, MADISON, MONTECITO, MONTVALE, TUKWILA, POULSON,
             KITTSON,
             VGA, RENDITION, NV3, RAGE, THREEDFX, FAHRENHEIT, CELSIUS, R100, R200, KELVIN, R300, RANKINE, CURIE, R400,

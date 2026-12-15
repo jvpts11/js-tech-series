@@ -323,10 +323,12 @@ public final class CableBlockGameTests {
     @GameTest(template = ARENA)
     public static void cables_areDeclaredThroughTheCore(final GameTestHelper helper) {
         final List<CableEntry> declared = ModContent.of("jsc").declaredCables();
-        helper.assertTrue(declared.size() == 24 && declared.contains(ComputingModule.ETHERNET_CABLE)
+        helper.assertTrue(declared.size() == 25 && declared.contains(ComputingModule.ETHERNET_CABLE)
                         && declared.contains(ComputingModule.CRAFTING_CABLE)
-                        && declared.contains(ComputingModule.VINTAGE_PERIPHERAL_CABLE),
-                "the nineteen data cables and the five peripheral cables, declared; got " + declared.size());
+                        && declared.contains(ComputingModule.VINTAGE_PERIPHERAL_CABLE)
+                        && declared.contains(ComputingModule.EXA_PERIPHERAL_CABLE),
+                "the nineteen data cables and the six peripheral cables, the Exa's among them, declared; got "
+                        + declared.size());
         // Each line has one lane, the same for all its eras, and no two lines share one.
         final Map<ResourceLocation, Lane> laneOfLine = new HashMap<>();
         final Set<Lane> lanes = new HashSet<>();

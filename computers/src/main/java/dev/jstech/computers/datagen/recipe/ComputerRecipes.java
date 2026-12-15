@@ -34,6 +34,10 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.BoardJigs;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.hardware.FloorServer;
+import dev.jstech.computers.hardware.FloorServers;
+import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.HouseWorkstations;
 import dev.jstech.computers.hardware.QuinceMachines;
 import dev.jstech.computers.registry.EmptyComputerIngredient;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -98,6 +102,60 @@ final class ComputerRecipes {
                 steelSheet(), 2);
         computer(output, HardwareEra.ADVANCED, "advanced_aesthetic_", steelPlate(), 4, aluminiumPlate(), 4,
                 Items.GLASS_PANE, 2);
+        // The Workstation Computers: a PC's case grown for two processors, eight modules and four disks.
+        workstation(output, HardwareEra.VINTAGE, "vintage_");
+        workstation(output, HardwareEra.LEGACY, "legacy_");
+        workstation(output, HardwareEra.TRANSITION, "transition_");
+        workstation(output, HardwareEra.STANDARD, "");
+        workstation(output, HardwareEra.ADVANCED, "advanced_");
+        for (final HouseWorkstation machine : HouseWorkstations.ALL) {
+            houseWorkstation(output, machine);
+        }
+        // The Floor Servers; the Exa's comes with the Exa's own recipes.
+        for (final FloorServer model : FloorServers.ALL) {
+            if (model != FloorServers.EXA) {
+                floorServer(output, model);
+            }
+        }
+    }
+
+    /*
+     * A Floor Server, its case alone (its server's board and parts go in at its assembly): ten steel plates and four
+     * of aluminium for the case lying on the floor, five of the era's case fans for its wall of fans, two of its etched
+     * boards, six copper wires, two aluminium sheets for the drive cage, and its own bezel, moulded of a sheet of PVC
+     * to the Legacy and of two of polycarbonate after.
+     */
+    private static void floorServer(final RecipeOutput output, final FloorServer model) {
+        final Era era = model.era();
+        final Item block = item(model.model());
+        final int sheets = era.isAtMost(HardwareEra.LEGACY) ? 1 : 2;
+        made(output, era, block, steelPlate(), 10, aluminiumPlate(), 4, caseFan(era), 5, board(era), 2,
+                copperWire(), 6, aluminiumSheet(), 2, mouldedFor(output, block, bezelPlastic(era), sheets), 1);
+    }
+
+    /*
+     * A Workstation Computer: more steel than the era's PC and aluminium, the era's etched board, four copper wires,
+     * two of the era's case fans, and its own bezel, moulded of a sheet of PVC to the Legacy and of two of
+     * polycarbonate after.
+     */
+    private static void workstation(final RecipeOutput output, final Era era, final String look) {
+        final Item workstation = item(look + "workstation_computer");
+        final int sheets = era.isAtMost(HardwareEra.LEGACY) ? 1 : 2;
+        made(output, era, workstation, steelPlate(), 6, aluminiumPlate(), 4, board(era), 1, copperWire(), 4,
+                caseFan(era), 2, mouldedFor(output, workstation, bezelPlastic(era), sheets), 1);
+    }
+
+    /*
+     * One of Sun's or Pakard's workstations, its case alone (its board and parts come apart): its steel, three in a
+     * pizza box a quarter block high, four in the Ultra 1, a desktop half a block high, six in a tower; the era's
+     * etched board, two copper wires, its case fans and its own bezel, moulded of a sheet of PVC.
+     */
+    private static void houseWorkstation(final RecipeOutput output, final HouseWorkstation machine) {
+        final Era era = machine.era();
+        final Item block = item(machine.model());
+        final int steel = machine.pizza() ? (machine == HouseWorkstations.ULTRA_1 ? 4 : 3) : 6;
+        made(output, era, block, steelPlate(), steel, board(era), 1, copperWire(), 2, caseFan(era), machine.fans(),
+                mouldedFor(output, block, bezelPlastic(era), 1), 1);
     }
 
     private static void computer(final RecipeOutput output, final Era era, final String look,

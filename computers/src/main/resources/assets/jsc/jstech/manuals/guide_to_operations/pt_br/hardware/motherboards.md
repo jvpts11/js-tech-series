@@ -28,8 +28,8 @@ Table: As placas que cada computador aceita
 | Computador | Era | Placas que aceita |
 | --- | --- | --- |
 | Computador Pessoal | Vintage | Baby-AT e AT |
-| Computador Pessoal | Legacy | Somente ATX |
-| Computador Pessoal | Transition e posteriores | ATX e EATX |
+| Computador Pessoal | Legacy e posteriores | Somente ATX |
+| Computador Workstation | Todas as eras | EATX, com um soquete ou dois |
 | Computador de Fabricação | Vintage | Baby-AT e AT |
 | Computador de Fabricação | Legacy e posteriores | Somente ATX |
 | Computador de Gerenciamento de Cluster | Vintage | Baby-AT e AT |
@@ -41,7 +41,7 @@ Uma placa mais barata pode ter menos slots de memória ou de expansão do que o 
 
 Os slots de expansão funcionam em um barramento. Os barramentos, do mais antigo para o mais novo, são ISA, PCI, AGP 2x, AGP 4x, AGP 8x, e PCI-e 1.0 a 8.0; as placas Vintage da Sun têm o SBus, um barramento só delas. Uma placa de expansão precisa de um barramento da família da placa-mãe ([a família de barramentos](jsc:build_refusals)). Cada slot PCI-e tem também uma largura e as pistas com que é ligado, como o chipset o dispôs: o slot longo primeiro, um slot x1 entre dois longos para que duas placas grossas caibam, e, em uma placa-mãe feita para duas placas de vídeo, os dois slots longos dividindo as pistas ([Placas de expansão](jsc:expansion_cards)).
 
-As placas-mãe da Sun, da Prophet e da Pakard aceitam só os processadores das suas casas, SPARC ou Itanic, e a memória e as placas deles. As das workstations são ATX ou EATX, as dos servidores de rack EEB e as células dos seus Mainframes MTX, e cada uma é montada em um gabarito próprio.
+As placas-mãe da Sun, da Prophet e da Pakard aceitam só os processadores das suas casas, SPARC ou Itanic, e a memória e as placas deles. As das workstations são feitas cada uma para uma máquina e não entram em nenhum outro gabinete ([](jsc:workstation_computers)), as da Sun-4c e da SPARKstation 5 com o processador soldado; as dos servidores de rack são EEB e as células dos seus Mainframes MTX, e cada uma é montada em um gabarito próprio.
 
 Algumas placas de servidor também aceitam as placas de um barramento mais antigo: a placa de servidor Vintage aceita placas ISA ao lado das PCI, e as placas de servidor Legacy aceitam placas PCI ao lado das PCI-e. A dica da placa diz qual é o barramento mais antigo.
 

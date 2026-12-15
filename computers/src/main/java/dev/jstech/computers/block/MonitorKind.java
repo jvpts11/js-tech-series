@@ -43,6 +43,16 @@ public enum MonitorKind implements StringRepresentable {
     TOUCH_ADVANCED("touch_advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {1, 1, 63, 42},
             new int[] {29, 57, 35, 62}),
     /*
+     * The Exa's displays (computers/docs/design/peripherals.md): the Exa Monitor's glass edge to edge in a titanium
+     * hairline over a titanium chin with its cyan line and the round button; its touch version; and the Holographic
+     * Monitor, a low plinth whose top projects the picture into the air above it, its button on the plinth's front.
+     */
+    EXA("exa", HardwareEra.EXA, Tube.COLOUR, true, new int[] {1, 1, 63, 42}, new int[] {30, 55, 34, 59}),
+    TOUCH_EXA("touch_exa", HardwareEra.EXA, Tube.COLOUR, true, new int[] {1, 1, 63, 42},
+            new int[] {30, 55, 34, 59}),
+    HOLOGRAPHIC("holographic", HardwareEra.EXA, Tube.COLOUR, false, new int[] {1, 1, 63, 42},
+            new int[] {30, 55, 34, 59}),
+    /*
      * Quince's displays, one an era from the Legacy on, for the towers that have no screen of their own: the tube in
      * clear graphite plastic, then the aluminium-framed flat panel, the black glass to its rim and the hairline bezel.
      */
@@ -81,7 +91,15 @@ public enum MonitorKind implements StringRepresentable {
      * down at it (computers/docs/design/peripherals.md).
      */
     public boolean touch() {
-        return this == TOUCH_STANDARD || this == TOUCH_ADVANCED;
+        return this == TOUCH_STANDARD || this == TOUCH_ADVANCED || this == TOUCH_EXA;
+    }
+
+    /**
+     * Whether it projects its picture into the air above it rather than showing it on a glass of its front: the
+     * Holographic Monitor's plinth, whose picture is as wide as the player sets.
+     */
+    public boolean hologram() {
+        return this == HOLOGRAPHIC;
     }
 
     /** The name its model and textures go by. */

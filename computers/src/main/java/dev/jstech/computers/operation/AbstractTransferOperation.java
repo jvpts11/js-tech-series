@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.datacenter.RackTraffic;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -77,7 +77,7 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         final long hardwareCap;
         volatile boolean diskReady;
         volatile boolean ramReady;
-        /* The tally of the rack the server sits in, which its section's diagnostics read; null outside a rack. */
+        /* The tally of the block the server stands in, which its section's diagnostics read; null for no server. */
         @Nullable
         final RackTraffic traffic;
         /* When the server was asked, and whether it has answered yet: the wait its section's latency counts. */
@@ -128,8 +128,8 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         final long cap = Math.min(NetworkIndex.serverThroughputCap(level, server),
                 NetworkIndex.serverLinkCap(level, network, server));
         final RackTraffic traffic = NetworkSystem.get(level).locationOf(server)
-                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? rack.traffic() : null)
+                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost host
+                        ? host.traffic() : null)
                 .orElse(null);
         final long now = level.getGameTime();
         final Source source;
@@ -207,7 +207,7 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
     }
 
     /*
-     * Counts what a server moved on its rack's tally, which its section's diagnostics read: its first items are its
+     * Counts what a server moved on its host's tally, which its section's diagnostics read: its first items are its
      * answer, as long after it was asked as it took.
      */
     private void counted(final Source source, final long moved) {

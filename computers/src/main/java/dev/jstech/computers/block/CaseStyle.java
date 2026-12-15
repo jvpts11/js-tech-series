@@ -44,12 +44,17 @@ public enum CaseStyle implements IStableName {
     }
 
     /**
-     * How the models name a case of this style in {@code era}: the age alone, or the age and then the style; an era
-     * after the Advanced has the Advanced's case.
+     * How the models name a case of this style in {@code era}: the age alone, or the age and then the style; the Exa
+     * has its own cases, an era after it the Exa's.
      */
     public String caseName(final Era era) {
-        final String age = HardwareEra.withParts(era).path();
+        final String age = caseAge(era);
         return this == SOLE ? age : age + "_" + this.serializedName;
+    }
+
+    /** The age a case of {@code era} is drawn in: the five with parts' and the Exa's, a later era the Exa's. */
+    public static String caseAge(final Era era) {
+        return era.isAtLeast(HardwareEra.EXA) ? HardwareEra.EXA.path() : HardwareEra.withParts(era).path();
     }
 
     /**

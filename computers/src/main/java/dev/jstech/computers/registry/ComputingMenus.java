@@ -23,6 +23,7 @@ import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.DockStationMenu;
 import dev.jstech.computers.menu.DosTerminalMenu;
 import dev.jstech.computers.menu.ExportBusMenu;
+import dev.jstech.computers.menu.FloorServerMenu;
 import dev.jstech.computers.menu.ImportBusMenu;
 import dev.jstech.computers.menu.LinuxTtyMenu;
 import dev.jstech.computers.menu.AsicMenu;
@@ -89,6 +90,9 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<ServerAssemblyMenu>> SERVER_ASSEMBLY_MENU =
             menu("server_assembly", ServerAssemblyMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<FloorServerMenu>> FLOOR_SERVER_MENU =
+            menu("floor_server", FloorServerMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<PatternEncoderMenu>> PATTERN_ENCODER_MENU =
             menu("pattern_encoder", PatternEncoderMenu::fromNetwork);

@@ -70,8 +70,8 @@ public final class SocialPayloads {
         final ServerServices.Host host = serviceFor(player, level, payload.hostPos(), payload.monitorPos(),
                 Programs.MESSENGER_SERVICE);
         // The window is at the service's own server when the machine it is on is that very unit of that rack.
-        final boolean atServer = host != null && host.rack().getBlockPos().equals(payload.hostPos())
-                && host.rack().shownRow() == host.slot();
+        final boolean atServer = host != null && host.holder().getBlockPos().equals(payload.hostPos())
+                && host.holder().shownRow() == host.slot();
         if (payload.action() >= MessengerActionPayload.KEPT) {
             if (atServer) {
                 keep(player, level, host, payload.action(), payload.room());
@@ -130,7 +130,7 @@ public final class SocialPayloads {
     private static void talk(final ServerPlayer player, final ServerLevel level,
                              @Nullable final ServerServices.Host host, final int action, final String asked,
                              final String text, final boolean atServer, final boolean portable) {
-        final MessengerLog log = host == null ? null : host.rack().messengerAt(host.slot());
+        final MessengerLog log = host == null ? null : host.holder().messengerAt(host.slot());
         if (log == null) {
             /*
              * No server on this network is running it, or the one that was has stopped. The window is told so
@@ -217,8 +217,8 @@ public final class SocialPayloads {
 
     /* The network the service runs on, by the name it was given, or by its short id while it has none. */
     private static String networkName(final ServerServices.Host host) {
-        final NetworkUuid network = host.rack().networkUuid();
-        if (network == null || !(host.rack().getLevel() instanceof ServerLevel level)) {
+        final NetworkUuid network = host.holder().networkUuid();
+        if (network == null || !(host.holder().getLevel() instanceof ServerLevel level)) {
             return "";
         }
         return NetworkNames.of(level.getServer(), network).orElse(ShortId.of(network.asString()));

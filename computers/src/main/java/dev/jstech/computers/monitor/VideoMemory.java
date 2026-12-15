@@ -42,6 +42,16 @@ public final class VideoMemory {
 
     /* At most this much of the system's memory goes to graphics on a processor's die, as a quarter of it at most. */
     private static final int SHARED_MOST_MB = 1792;
+    /*
+     * The pictures a holographic projection holds for each block of its width: one for every way it is seen from, four
+     * of its era's monitor blocks where a flat panel holds one. A first estimate, to tune in play.
+     */
+    private static final int HOLOGRAM_VIEWS = 4;
+    /*
+     * The share of all a machine can do that each block of a lit projection's width keeps it at, drawing the picture
+     * again for every way it is seen from: a projection four blocks wide keeps it at three fifths. A first estimate.
+     */
+    private static final double HOLOGRAM_LOAD = 0.15;
     private static final Map<IOsHost, Worked> WORKED = new WeakHashMap<>();
 
     private VideoMemory() {
@@ -104,15 +114,36 @@ public final class VideoMemory {
         return false;
     }
 
-    /** What a lit monitor holds: its kind's block, times the monitors of its big screen. */
+    /**
+     * What a lit monitor holds: its kind's block, times the monitors of its big screen; a holographic projection a
+     * picture for every way it is seen from, for each block of its width.
+     */
     public static long monitorKb(final MonitorBlockEntity monitor) {
         if (!(monitor.getBlockState().getBlock() instanceof MonitorBlock block)) {
             return 0L;
         }
         final MonitorPanel panel = monitor.panel();
-        final int blocks = panel == null ? 1 : panel.width() * panel.height();
+        final int blocks = block.kind().hologram() ? monitor.hologramWidth() * HOLOGRAM_VIEWS
+                : panel == null ? 1 : panel.width() * panel.height();
         return blocks * VramLedger.monitorKbPerBlock(block.era(), block.kind().tube() == Tube.SIXTEEN
                 || !block.kind().tube().monochrome());
+    }
+
+    /**
+     * How hard a machine works to draw its lit holographic projections, from nothing to all it can do: a share for
+     * each block of their width. Its parts draw, and heat it, by that load as by any other work.
+     */
+    public static double hologramLoad(final ServerLevel level, final IOsHost host) {
+        double share = 0.0;
+        for (final Screen screen : of(level, host).screens()) {
+            if (screen.fits()
+                    && Loaded.blockEntity(level, BlockPos.of(screen.pos())) instanceof MonitorBlockEntity monitor
+                    && monitor.getBlockState().getBlock() instanceof MonitorBlock block && block.kind().hologram()
+                    && monitor.getBlockState().getValue(MonitorBlock.LIT)) {
+                share += HOLOGRAM_LOAD * monitor.hologramWidth();
+            }
+        }
+        return Math.min(1.0, share);
     }
 
     /** The megabytes of the system's RAM a machine sharing it for graphics is holding for them right now. */

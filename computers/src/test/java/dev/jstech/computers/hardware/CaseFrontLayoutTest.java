@@ -25,6 +25,8 @@ class CaseFrontLayoutTest {
 
     private static final List<Era> CASE_ERAS = List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY,
             HardwareEra.TRANSITION, HardwareEra.STANDARD, HardwareEra.ADVANCED);
+    private static final List<Era> WORKSTATION_ERAS = List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY,
+            HardwareEra.TRANSITION, HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA);
 
     @Test
     void of_givesEachCaseTheBaysAndPortsOfItsEra() {
@@ -49,6 +51,44 @@ class CaseFrontLayoutTest {
                     for (int j = i + 1; j < parts.size(); j++) {
                         assertFalse(overlap(part, parts.get(j)), era + " " + style + " " + part + " " + parts.get(j));
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    void of_givesTheExaCasesTheirStripInEveryStyle() {
+        for (final CaseStyle style : CaseStyle.values()) {
+            final CaseFrontLayout front = CaseFrontLayout.of(HardwareEra.EXA, style);
+            assertEquals(CaseFrontLayout.texels(13, 2, 4, 4), front.power(), style + " button");
+            assertEquals(List.of(), front.bays(), style + " bays");
+            assertEquals(List.of(CaseFrontLayout.texels(4, 2, 3, 2), CaseFrontLayout.texels(4, 6, 3, 2)),
+                    front.ports(), style + " ports");
+        }
+    }
+
+    @Test
+    void workstation_givesEachCaseTheBaysItsModelDrawsAndItsErasPorts() {
+        final int[] bays = {2, 2, 2, 1, 0, 0};
+        for (int i = 0; i < WORKSTATION_ERAS.size(); i++) {
+            final Era era = WORKSTATION_ERAS.get(i);
+            final CaseFrontLayout front = CaseFrontLayout.workstation(era);
+            assertEquals(bays[i], front.bays().size(), era + " bays");
+            assertEquals(bays[i], CaseBays.workstation(era), era + " bays the machine counts");
+            assertEquals(CasePorts.of(era), front.ports().size(), era + " ports");
+        }
+    }
+
+    @Test
+    void workstation_partsLieOnTheFrontAndApart() {
+        for (final Era era : WORKSTATION_ERAS) {
+            final List<FrontArea> parts = parts(CaseFrontLayout.workstation(era));
+            for (int i = 0; i < parts.size(); i++) {
+                final FrontArea part = parts.get(i);
+                assertTrue(part.left() >= 0 && part.top() >= 0 && part.right() <= 64 && part.bottom() <= 64
+                        && part.left() < part.right() && part.top() < part.bottom(), era + " " + part);
+                for (int j = i + 1; j < parts.size(); j++) {
+                    assertFalse(overlap(part, parts.get(j)), era + " " + part + " " + parts.get(j));
                 }
             }
         }

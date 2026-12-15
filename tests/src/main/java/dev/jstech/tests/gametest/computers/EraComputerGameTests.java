@@ -256,11 +256,14 @@ public final class EraComputerGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void motherboardSlot_takesTheWorkstationBoardFromTheTransitionOn(final GameTestHelper helper) {
+    public static void motherboardSlot_takesTheWorkstationBoardOnlyInAWorkstationComputer(
+            final GameTestHelper helper) {
         final PersonalComputerBlockEntity legacy = withBoard(helper, new BlockPos(1, 2, 1),
                 ComputingModule.LEGACY_PERSONAL_COMPUTER.get(), HardwareItems.MOTHERBOARD_ATX_LEGACY_LGA775.get());
         final PersonalComputerBlockEntity standard = withBoard(helper, new BlockPos(3, 2, 1),
                 ComputingModule.PERSONAL_COMPUTER.get(), HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get());
+        final PersonalComputerBlockEntity workstation = withBoard(helper, new BlockPos(1, 2, 3),
+                ComputingModule.WORKSTATION_COMPUTER.get(), HardwareItems.MOTHERBOARD_EATX_STANDARD_2011.get());
         final int board = PersonalComputerBlockEntity.MOTHERBOARD_SLOT;
 
         helper.assertTrue(legacy.isValidForSlot(board, new ItemStack(HardwareItems.MOTHERBOARD_ATX_LEGACY_478.get())),
@@ -268,12 +271,18 @@ public final class EraComputerGameTests {
         helper.assertFalse(legacy.isValidForSlot(board,
                 new ItemStack(HardwareItems.MOTHERBOARD_EATX_LEGACY_604.get())),
                 "a Legacy case has no room for an EATX board");
-        helper.assertTrue(standard.isValidForSlot(board,
+        helper.assertFalse(standard.isValidForSlot(board,
                 new ItemStack(HardwareItems.MOTHERBOARD_EATX_STANDARD_2011.get())),
-                "a Standard case takes the workstation's EATX board");
+                "nor a Standard Personal Computer: the workstation's EATX board is the Workstation Computer's");
         helper.assertTrue(standard.isValidForSlot(board,
                 new ItemStack(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get())),
-                "and still the ATX one");
+                "which keeps the ATX one");
+        helper.assertTrue(workstation.isValidForSlot(board,
+                new ItemStack(HardwareItems.MOTHERBOARD_EATX_STANDARD_DUAL_2011.get())),
+                "a Workstation Computer takes the workstation's EATX boards");
+        helper.assertFalse(workstation.isValidForSlot(board,
+                new ItemStack(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get())),
+                "and none of the consumer ATX ones");
         helper.succeed();
     }
 

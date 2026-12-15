@@ -59,6 +59,15 @@ final class MonitorTexts {
     /* How a touch monitor is used, in its tooltip: on its glass in the world, never at a screen sat down at. */
     static final TextKey TOUCH = TextKey.of("block.jsc.monitor.touch",
             "Touch screen: right click the glass to tap, hold and move to drag, hold still a second to right click");
+    /* The Holographic Monitor: what it shows, how its picture is widened, and the width a sneak at it set. */
+    static final TextKey HOLOGRAM = TextKey.of("block.jsc.monitor.hologram",
+            "Holographic projection: the picture floats over the plinth, mirrored from behind");
+    static final TextKey HOLOGRAM_WIDEN = TextKey.of("block.jsc.monitor.hologram_widen",
+            "Sneak and right click the plinth to widen the picture, up to %s blocks");
+    static final TextKey HOLOGRAM_WIDTH = TextKey.of("block.jsc.monitor.hologram_width", "Projection: %s blocks wide");
+    static final TextKey HOLOGRAM_COST = TextKey.of("block.jsc.monitor.hologram_cost",
+            "Each block of width holds four monitors' video memory and keeps its computer working");
+
     private MonitorTexts() {
     }
 
@@ -69,7 +78,7 @@ final class MonitorTexts {
             case GREEN -> TUBE_GREEN;
             case AMBER -> TUBE_AMBER;
             case SIXTEEN -> TUBE_SIXTEEN;
-            case COLOUR -> kind.flat() ? FLAT_PANEL : TUBE_COLOUR;
+            case COLOUR -> kind.hologram() ? HOLOGRAM : kind.flat() ? FLAT_PANEL : TUBE_COLOUR;
         };
     }
 }

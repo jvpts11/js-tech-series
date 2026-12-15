@@ -41,6 +41,19 @@ Its cases: a beige AT minitower (Vintage), an ATX tower (Legacy), a mid tower (T
 Advanced three cases, the neutral one, "High Performance" and "Aesthetic", which differ in looks and, once temperature
 comes, in the heat they take away ([Temperature](temperature.md)).
 
+### Workstation Computer
+
+Always called by that full name, never just "Workstation". A Personal Computer built for heavier work: the PC's role
+(its monitor and keyboard, the player's way into the network, a desktop system) with a workstation's capacity, two
+processors side by side in one row, each with its four memory modules, seven expansion slots and four disks. It takes
+the workstation's EATX boards, with one socket or two, which the Personal Computer gives up ([Hardware](hardware.md));
+the Vintage's has a board of its own for two Pentium Pros. There is one in every era, from the Vintage to the Exa, each
+one sober tower of its era, with the bays its front draws. Sun's machines (the SPARKstations 1, 5 and 20 and the Ultras
+1 and 60 of the Vintage, the Blade 1000 of the Legacy) and Pakard's zx6000 are Workstation Computers with closed
+hardware: each takes only its own board, which goes in no other case, and the SPARKstation 1's and 5's carry their
+processor soldered on. Quince's Pro machines (the Russet Power G4 and the two Russet Pros) are Workstation Computers
+too, each in its own case on its own logic board ([Quince](quince.md)).
+
 ### Mainframe
 
 The central orchestrator of the network. There is **exactly one** per network. It keeps the network's index in its
@@ -66,6 +79,16 @@ network its public storage. There are three chassis (Server, Storage Server and 
 The Server item keeps the hardware, without disks: disks live in the rack's bays. A server doesn't work outside a rack.
 It is reached through a monitor, a KVM, ssh or Remote Control. Everything about servers and racks is in
 [Servers and racks](servers-and-racks.md).
+
+### Floor Server
+
+A real Server standing on the floor, with no rack, for small networks and the early game. It holds one server of its
+own, which joins the network at the Floor Server, runs every service a rack server runs and keeps the network's items
+on the drives in the hot-swap bays of its front. It is a big block placed whole, 2 wide, 1 tall and 2 deep, lying on
+the floor with its top cover off, its board, memory, supplies and cards in view. One per era: Sun's Enterprise 450 in
+the Vintage, a generic one in each era after, and Pakard's Integrum rx4640 and rx3600 in the Legacy and the
+Transition; the generic ones take the rack servers' boards, Sun's and Pakard's only their own. Broken, it comes back
+whole, its server and drives inside ([Servers and racks](servers-and-racks.md)).
 
 ### Supercomputer
 
@@ -207,28 +230,9 @@ Each of these is designed with its own system, and like everything in J's Comput
 | AI Server | A server built for AI, with a GPU baseboard that pools its cards' video memory, in the AI Rack. | [Artificial intelligence](ai.md) |
 | Security Control Computer | Not a block: the role of the server that runs the network's directory service. | [Security](security.md) |
 | Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |
-| Workstation Computer | A desk computer with a workstation's capacity. | below |
-| Floor Server | A server standing on the floor, with no rack. | below |
 | Notebook | A portable computer, an item in the hand and a block on a desk. | below |
 | Quantum computer | The QPU, a multiblock the Mainframe dispatches to. | [Quantum computing](quantum.md) |
 
-- **The Workstation Computer**, always by that full name, never just "Workstation": the Personal Computer's role (a
-  desk computer with its monitor and keyboard, the player's way into the network, a desktop system) with a
-  workstation's capacity: two sockets, eight ECC memory modules, six or seven expansion slots, four disks and a bigger
-  supply (the numbers with the balance). It takes the two-socket workstation boards the PC gives up
-  ([Hardware](hardware.md)), its two processors side by side in one row, each with its four modules, as real
-  two-socket boards lay them. There is one in every era, from the Vintage to the Exa, each in one sober case of its
-  era; Sun's machines (the SPARKstations and the Ultras of the Vintage, the Blade 1000 of the Legacy), Pakard's zx6000
-  and Quince's Pro machines are Workstation Computers, each with its own case and board. The professional programs
-  need one, not by a lock but by what they ask: their memory, video memory and cores are only met by a Workstation
-  Computer of their era, so a later era's PC catches up with an old professional program, as in reality
-  ([Programs](programs.md)).
-- **The Floor Server**, a real Server (the rack servers' network services) standing on the floor, with no rack, for
-  small networks and the early game: a server board (EEB, or its maker's own), hot-swap disk bays and a redundant
-  supply. It is a big block placed whole, 2 wide, 1 tall and 2 deep, lying on the floor with its top cover off, the
-  board lying inside and every part seen from above, as an opened rack server. One per era: Sun's Enterprise 450 in
-  the Vintage, a generic one in each era after, and Pakard's Integrum rx4640 and rx3600 in the Legacy and the
-  Transition.
 - **The notebooks**, the portable computers, each a model after a real one ([New parts](new-parts.md)):
   - an item and a block at once: in the hand it opens its lid and is held up as the tablet is (its desktop at a
     monitor's size, the top rows of its keys at the window's foot); placed on a desk it is a block with its lid open

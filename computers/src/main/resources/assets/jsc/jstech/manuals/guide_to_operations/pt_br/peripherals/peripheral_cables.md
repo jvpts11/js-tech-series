@@ -57,6 +57,7 @@ Table: Portas de dispositivo por era da placa
 | Transition | 6 portas |
 | Standard | 8 portas |
 | Advanced | 10 portas |
+| Exa | 12 portas |
 
 Um monitor usa uma saída de vídeo, e cada placa de vídeo tem esta quantidade:
 
@@ -69,6 +70,7 @@ Table: Saídas de vídeo por era da placa de vídeo
 | Transition | 2 saídas |
 | Standard | 4 saídas |
 | Advanced | 4 saídas |
+| Exa | 4 saídas |
 
 Uma placa-mãe de servidor acrescenta uma saída de console própria. Um processador com gráficos integrados acrescenta uma saída à placa-mãe. As saídas de áudio vêm da placa de som, e da própria placa-mãe a partir da era Transition ([](jsc:sound_cards)).
 

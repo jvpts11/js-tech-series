@@ -63,6 +63,31 @@ public final class TouchMonitorClientTests {
     }
 
     /*
+     * The Exa Touch Monitor is touched where it stands, as the others are: a touch on its glass sits the player down.
+     * One monitor alone: an Exa monitor holds a gigabyte of video memory, and the computer's card has three.
+     */
+    @ClientTest(timeoutTicks = 1200)
+    public static void exaTouchMonitor_aTouchOnItsGlassSitsThePlayerDown(final ClientTestContext ctx) {
+        ctx.afterTest(() -> ctx.mc().options.keyUse.setDown(false));
+        ctx.thenServer(0, level -> ctx.serverPlayer().getInventory().clearContent())
+                .thenBuild(0, world -> {
+                    world.placeRunningPersonalComputer(COMPUTER,
+                            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_11"));
+                    world.setBlock(WALL, ComputingModule.EXA_TOUCH_MONITOR.get().defaultBlockState()
+                            .setValue(MonitorBlock.FACING, Direction.WEST));
+                })
+                .thenTeleport(SETTLE, PLAYER, Direction.WEST)
+                // As long as the walls above wait: Frames 11 greets its first start before its desktop comes up.
+                .then(SETTLE * 15, () -> ctx.lookAtFront(WALL, 32, 32))
+                .then(SETTLE, () -> touch(ctx))
+                .then(2, () -> ctx.mc().options.keyUse.setDown(false))
+                .thenWaitUntil(() -> TouchScreens.held() instanceof DesktopScreen, SCREEN_WAIT,
+                        "a touch on the Exa glass to sit the player down at the wall's desktop")
+                .then(SETTLE * 2, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(SETTLE, "touch-exa");
+    }
+
+    /*
      * A computer of {@code system} with the wall of {@code monitor} against it and notes on its disk; touched, the
      * Editor opened on the notes, the typing line opened by a tap on the Editor's page below them ({@code tapY}
      * sixty-fourths down the middle of the wall's monitor at {@code tapAt}) and a line typed into it; shot from where

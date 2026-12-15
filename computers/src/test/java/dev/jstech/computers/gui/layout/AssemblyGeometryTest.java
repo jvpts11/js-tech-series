@@ -18,6 +18,8 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.HouseWorkstations;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -77,9 +79,11 @@ class AssemblyGeometryTest {
     @Test
     void secondRow_onlyOnATowerThatTakesAWorkstationBoard() {
         for (final Era era : HardwareEra.SERIES) {
-            assertEquals(era.isAtLeast(HardwareEra.TRANSITION),
-                    tower(era, TowerBoards.personalComputer(era), CaseCooling.NONE, 3).secondRow(),
+            // The workstation's two-socket boards are the Workstation Computer's, never the PC's.
+            assertFalse(tower(era, TowerBoards.personalComputer(era), CaseCooling.NONE, 3).secondRow(),
                     "a Personal Computer of " + era);
+            assertTrue(WorkstationComputerLayout.geometry(era, CaseCooling.NONE).secondRow(),
+                    "a Workstation Computer of " + era);
             assertEquals(era.isAtLeast(HardwareEra.LEGACY),
                     tower(era, TowerBoards.clusterManagementComputer(era), CaseCooling.NONE, 4).secondRow(),
                     "a Cluster Management Computer of " + era);
@@ -93,7 +97,7 @@ class AssemblyGeometryTest {
         final AssemblyGeometry one = tower(HardwareEra.STANDARD,
                 TowerBoards.craftingComputer(HardwareEra.STANDARD), CaseCooling.NONE, 4);
         final AssemblyGeometry two = tower(HardwareEra.STANDARD,
-                TowerBoards.personalComputer(HardwareEra.STANDARD), CaseCooling.NONE, 3);
+                TowerBoards.clusterManagementComputer(HardwareEra.STANDARD), CaseCooling.NONE, 3);
         final List<Seat> cpus = two.seats(SeatKind.CPU);
         final List<Seat> ram = two.seats(SeatKind.RAM);
         assertEquals(2, cpus.size());
@@ -111,8 +115,8 @@ class AssemblyGeometryTest {
 
     @Test
     void coolingFace_seatsACoolerOverEveryProcessor() {
-        final AssemblyGeometry geo = tower(HardwareEra.STANDARD, TowerBoards.personalComputer(HardwareEra.STANDARD),
-                CaseCooling.HIGH_PERFORMANCE, 5);
+        final AssemblyGeometry geo = tower(HardwareEra.STANDARD,
+                TowerBoards.clusterManagementComputer(HardwareEra.STANDARD), CaseCooling.HIGH_PERFORMANCE, 5);
         final List<Seat> cpus = geo.seats(SeatKind.CPU);
         final List<Seat> coolers = geo.seats(SeatKind.COOLER);
         assertEquals(cpus.size(), coolers.size());
@@ -126,8 +130,8 @@ class AssemblyGeometryTest {
     @Test
     void coolingFace_seatsTheFansWhereTheCasesHaveThem() {
         // The High Performance case: one at the rear, the top pair over the memory, three down the front.
-        final AssemblyGeometry geo = tower(HardwareEra.STANDARD, TowerBoards.personalComputer(HardwareEra.STANDARD),
-                CaseCooling.HIGH_PERFORMANCE, 5);
+        final AssemblyGeometry geo = tower(HardwareEra.STANDARD,
+                TowerBoards.clusterManagementComputer(HardwareEra.STANDARD), CaseCooling.HIGH_PERFORMANCE, 5);
         final List<Seat> fans = geo.seats(SeatKind.FAN);
         assertEquals(6, fans.size());
         assertEquals(new Seat(SeatKind.FAN, 0, AssemblyGeometry.REAR_X, AssemblyGeometry.TOP), fans.get(0));
@@ -208,6 +212,9 @@ class AssemblyGeometryTest {
         out.add(AssemblyGeometry.mainframe(6));
         out.add(AssemblyGeometry.wanGateway(6));
         out.add(AssemblyGeometry.server(5));
+        for (final HouseWorkstation machine : HouseWorkstations.ALL) {
+            out.add(HouseWorkstationLayout.geometry(machine));
+        }
         return out;
     }
 }

@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.cluster;
 
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
@@ -149,14 +150,14 @@ public final class ClusterManagerStateBuilder {
         return new ClusterManagerStatePayload(head, clusters, detail, wireJob(cmc, hubs, sections), items, dests);
     }
 
-    /** The storage of each of these servers that sits in a loaded rack. */
+    /** The storage of each of these servers whose block, a rack or a Floor Server, is loaded. */
     static List<ServerStore> sectionStores(final ServerLevel level, final List<NodeUuid> servers) {
         final NetworkSystem system = NetworkSystem.get(level);
         final List<ServerStore> stores = new ArrayList<>();
         for (final NodeUuid node : servers) {
             system.locationOf(node).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    stores.add(rack.getServerStorage(loc.slot()));
+                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost holder) {
+                    stores.add(holder.getServerStorage(loc.slot()));
                 }
             });
         }

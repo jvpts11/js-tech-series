@@ -1,0 +1,6 @@
+{
+  "parent": "jsc:block/monitor/holographic",
+  "textures": {
+    "button": "jsc:block/monitor/exa_button_on"
+  }
+}

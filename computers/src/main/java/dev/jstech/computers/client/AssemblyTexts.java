@@ -29,6 +29,14 @@ final class AssemblyTexts {
     static final TextKey TITLE_PC = TextKey.of("jsc.assembly.title_pc", "PC");
     /** Quince's own computers, which are no PCs: the Russet line, from the 128K to the Studio. */
     static final TextKey TITLE_RUSSET = TextKey.of("jsc.assembly.title_russet", "RUSSET");
+    static final TextKey TITLE_WORKSTATION = TextKey.of("jsc.assembly.title_workstation", "WORKSTATION");
+    // Sun's and Pakard's workstations are headed with their line, as Quince's are with theirs.
+    static final TextKey TITLE_SPARKSTATION = TextKey.of("jsc.assembly.title_sparkstation", "SPARKSTATION");
+    static final TextKey TITLE_ULTRA = TextKey.of("jsc.assembly.title_ultra", "ULTRA");
+    static final TextKey TITLE_BLADE = TextKey.of("jsc.assembly.title_blade", "BLADE");
+    static final TextKey TITLE_ZX = TextKey.of("jsc.assembly.title_zx", "ZX");
+    /** A pizza box's cover, which comes off from the top: its switch's name in place of the side panel's. */
+    static final TextKey LID = TextKey.of("jsc.assembly.lid", "LID");
     static final TextKey TITLE_CRAFTING = TextKey.of("jsc.assembly.title_crafting", "CC");
     static final TextKey TITLE_CLUSTER_MANAGEMENT = TextKey.of("jsc.assembly.title_cluster_management", "CMC");
     static final TextKey TITLE_MAINFRAME = TextKey.of("jsc.assembly.title_mainframe", "MAINFRAME");
@@ -129,6 +137,8 @@ final class AssemblyTexts {
     static final TextKey POWER = TextKey.of("jsc.assembly.power", "POWER");
     static final TextKey STORAGE = TextKey.of("jsc.assembly.storage", "STORAGE");
     static final TextKey DRIVES_IN_BAYS = TextKey.of("jsc.assembly.drives_in_bays", "drives mount in the rack bays");
+    static final TextKey DRIVES_IN_FLOOR_BAYS = TextKey.of("jsc.assembly.drives_in_floor_bays",
+            "drives mount in its Floor Server's bays");
     static final TextKey INSERT_TO_BEGIN =
             TextKey.of("jsc.assembly.insert_to_begin", "Insert a motherboard and PSU to begin");
     static final TextKey ALL_CHECKS_PASSED = TextKey.of("jsc.assembly.all_checks_passed", "All checks passed");
@@ -159,6 +169,7 @@ final class AssemblyTexts {
             "Auto start keeps it on: switch auto start off to switch it off here");
     static final TextKey CHECKS = TextKey.of("jsc.assembly.checks", "CHECKS");
     static final TextKey IN_THE_RACK = TextKey.of("jsc.assembly.in_the_rack", "in the rack");
+    static final TextKey IN_ITS_FRONT = TextKey.of("jsc.assembly.in_its_front", "in its front");
     /* The Crafting Card's two stats as one readout: how many stages it runs at once, and how much faster. */
     static final TextKey CRAFT_THREADS = TextKey.of("jsc.assembly.craft_threads", "%sT x%s");
     static final TextKey CRAFT_THROUGHPUT = TextKey.of("jsc.assembly.craft_throughput", "Crafts %s it/t");

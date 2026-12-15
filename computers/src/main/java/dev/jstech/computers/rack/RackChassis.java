@@ -16,6 +16,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.Objects;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The chassis a rack-mounted computer is built in: how many rack units it spends, what the rack's front bays can hold
@@ -36,6 +37,9 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
 
     /** The memory modules every server's board area has room for. */
     public static final int MEMORY = 8;
+    /* A Floor Server's two processors under their heat sinks and its two cards on the riser, as its model shows. */
+    private static final int FLOOR_PROCESSORS = 2;
+    private static final int FLOOR_CARDS = 2;
     /*
      * A server takes a server-class board: EEB across the eras, or the EATX workstation board where the era offers
      * one. It does not accept consumer or Mainframe-only boards.
@@ -137,7 +141,10 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     public enum RackType {
         SERVER,
         SUPERCOMPUTER,
-        AI
+        AI,
+        /** A Floor Server's own: the server stands on the floor in its own block and no rack seats it. */
+        @ApiStatus.Experimental
+        FLOOR
     }
 
     /** The server faces this mod ships, each drawn in the version of the server's era. */
@@ -162,6 +169,24 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
                                  final int maxPcie, final RackType rackType, final Era era) {
         return new RackChassis(new ComputerDef(era, SERVER_BOARDS, HostScope.SERVER,
                 new CaseParts(maxCpus, MEMORY, maxPcie, driveSlots, 0, 0)), heightU, rackType, look);
+    }
+
+    /**
+     * A Floor Server's chassis (computers/docs/design/computers.md): a server-class board, or its maker's own among
+     * {@code boards}, two processors, the server's memory and two cards on a riser, as its model lays them, and its
+     * front's {@code drives} bays, cabled in the rows they fill. It is drawn by its own block, never in a rack.
+     */
+    @ApiStatus.Experimental
+    public static RackChassis floor(final Set<FormFactor> boards, final int drives, final Era era) {
+        return new RackChassis(new ComputerDef(era, boards, HostScope.SERVER,
+                new CaseParts(FLOOR_PROCESSORS, MEMORY, FLOOR_CARDS, drives, 0, 0)),
+                Math.ceilDiv(drives, RackLayout.SLOTS_PER_U), RackType.FLOOR, Look.SERVER);
+    }
+
+    /** The boards a server of this mod's own takes: server-class ones, as a rack server does. */
+    @ApiStatus.Experimental
+    public static Set<FormFactor> serverBoards() {
+        return SERVER_BOARDS;
     }
 
     /** Whether this is a supercomputer's node: the chassis the fabric surveys and the co-processor goes in. */

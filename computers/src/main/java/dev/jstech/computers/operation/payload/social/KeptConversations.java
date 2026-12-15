@@ -35,8 +35,8 @@ public final class KeptConversations implements IKeptConversations {
     /** What the server at {@code host} keeps, or null when it has the Messenger Service not installed. */
     @Nullable
     public static KeptConversations at(final ServerLevel level, final ServerServices.Host host) {
-        final MessengerLog log = host.rack().messengerAt(host.slot());
-        return log == null || !host.rack().hasService(host.slot(), Programs.MESSENGER_SERVICE) ? null
+        final MessengerLog log = host.holder().messengerAt(host.slot());
+        return log == null || !host.holder().hasService(host.slot(), Programs.MESSENGER_SERVICE) ? null
                 : new KeptConversations(level, host, log);
     }
 
@@ -66,8 +66,8 @@ public final class KeptConversations implements IKeptConversations {
 
     @Override
     public Status status() {
-        final boolean running = host.rack().serviceUp(host.slot(), Programs.MESSENGER_SERVICE)
-                && host.rack().unitRunning(host.slot());
+        final boolean running = host.holder().serviceUp(host.slot(), Programs.MESSENGER_SERVICE)
+                && host.holder().unitRunning(host.slot());
         return new Status(host.hostname(), running, log.historyBytes(), log.ramMb(), log.connected().size());
     }
 

@@ -33,6 +33,8 @@ import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.NetworkGatewayBlock;
 import dev.jstech.computers.block.PatternEncoderBlock;
 import dev.jstech.computers.block.PersonalComputerBlock;
+import dev.jstech.computers.block.HouseWorkstationBlock;
+import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
 import dev.jstech.computers.block.QuinceMainframeBlock;
@@ -81,8 +83,14 @@ import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayPartBlockEntity;
+import dev.jstech.computers.blockentity.FloorServerBlockEntity;
+import dev.jstech.computers.blockentity.FloorServerPartBlockEntity;
+import dev.jstech.computers.block.FloorServerBlock;
+import dev.jstech.computers.block.FloorServerPartBlock;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.hardware.QuinceBoards;
+import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.HouseWorkstations;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.hardware.QuinceMachines;
 import dev.jstech.computers.hardware.AnchorCardSpec;
@@ -93,6 +101,8 @@ import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.CraftingCardSpec;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.FloorServer;
+import dev.jstech.computers.hardware.FloorServers;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
@@ -205,6 +215,8 @@ public final class ComputingModule {
             IBlockLook.fixed(new IBlockModel.ParticleOnly("pattern_encoder_body", "block/pattern_encoder_particle"));
     private static final IBlockLook RIG_BODY =
             IBlockLook.fixed(new IBlockModel.ParticleOnly("mining_computer", "block/mining_computer_particle"));
+    private static final IBlockLook FLOOR_SERVER_BODY =
+            IBlockLook.fixed(new IBlockModel.ParticleOnly("floor_server", "block/floor_server_particle"));
     private static final IBlockLook ASIC_BODY =
             IBlockLook.fixed(new IBlockModel.ParticleOnly("asic", "block/asic_particle"));
 
@@ -215,6 +227,11 @@ public final class ComputingModule {
     private static final CabinetBlockItem.Fit RACK_FIT = new CabinetBlockItem.Fit(48.0F, 0.5F, -1.5F, -0.5F);
     /** A rack's parts shown only when fitted or lit: the units seated in its rows and its light bars. */
     private static final List<String> RACK_FITTED = List.of("row_", "lightbar_");
+    /**
+     * How a Floor Server sits in an item slot: 2 blocks wide and deep is its longest side, and its model spans
+     * x -1.5..0.5, y 0..1, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
+     */
+    private static final CabinetBlockItem.Fit FLOOR_SERVER_FIT = new CabinetBlockItem.Fit(32.0F, 0.5F, -0.5F, -0.5F);
 
     /**
      * How a device's body (an encoder, a drive) sits in an item slot: the body is one full block (x -0.5..0.5,
@@ -303,6 +320,9 @@ public final class ComputingModule {
             "periph_standard", "usb3", "hdmi").named("Peripheral Cable").register();
     public static final CableEntry ADVANCED_PERIPHERAL_CABLE = peripheralCable("advanced_peripheral_cable",
             HardwareEra.ADVANCED, "periph_advanced", "usbc", "dp").named("Advanced Peripheral Cable").register();
+    // The Exa's titanium braid: USB-C at both ends, its video plug the Thunderbolt-class one the Exa's screens take.
+    public static final CableEntry EXA_PERIPHERAL_CABLE = peripheralCable("exa_peripheral_cable", HardwareEra.EXA,
+            "periph_exa", "usbc_ti", "usbc_ti").named("Exa Peripheral Cable").register();
 
     /*
      * Routers and repeaters: plain blocks with six equal faces, each a plate with its era's connector, framed in the
@@ -517,6 +537,13 @@ public final class ComputingModule {
             monitor("touch_monitor", MonitorKind.TOUCH_STANDARD).named("Touch Monitor").register();
     public static final BlockEntry<MonitorBlock> ADVANCED_TOUCH_MONITOR =
             monitor("advanced_touch_monitor", MonitorKind.TOUCH_ADVANCED).named("Advanced Touch Monitor").register();
+    // The Exa's displays: the Exa Monitor, its touch version, and the Holographic Monitor projecting over its plinth.
+    public static final BlockEntry<MonitorBlock> EXA_MONITOR =
+            monitor("exa_monitor", MonitorKind.EXA).named("Exa Monitor").register();
+    public static final BlockEntry<MonitorBlock> EXA_TOUCH_MONITOR =
+            monitor("exa_touch_monitor", MonitorKind.TOUCH_EXA).named("Exa Touch Monitor").register();
+    public static final BlockEntry<MonitorBlock> HOLOGRAPHIC_MONITOR =
+            monitor("holographic_monitor", MonitorKind.HOLOGRAPHIC).named("Holographic Monitor").register();
     // Quince's displays, for its towers, which have no screen of their own.
     public static final BlockEntry<MonitorBlock> QUINCE_LEGACY_MONITOR =
             monitor("quince_legacy_monitor", MonitorKind.QUINCE_LEGACY).named("Quince Display (Legacy)").register();
@@ -532,7 +559,8 @@ public final class ComputingModule {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonitorBlockEntity>> MONITOR_BE =
             CONTENT.blockEntity("monitor", MonitorBlockEntity::new, MONO_I_MONITOR, VINTAGE_MONITOR, AMBER_MONITOR,
                     CGA_MONITOR, LEGACY_MONITOR, TRANSITION_MONITOR, MONITOR, COLOR_MONITOR, TOUCH_MONITOR,
-                    ADVANCED_TOUCH_MONITOR, QUINCE_LEGACY_MONITOR, QUINCE_TRANSITION_MONITOR,
+                    ADVANCED_TOUCH_MONITOR, EXA_MONITOR, EXA_TOUCH_MONITOR, HOLOGRAPHIC_MONITOR,
+                    QUINCE_LEGACY_MONITOR, QUINCE_TRANSITION_MONITOR,
                     QUINCE_STANDARD_MONITOR, QUINCE_ADVANCED_MONITOR);
 
     /*
@@ -569,6 +597,57 @@ public final class ComputingModule {
     public static final BlockEntry<PersonalComputerBlock> ADVANCED_AESTHETIC_PERSONAL_COMPUTER =
             personalComputer("advanced_aesthetic_personal_computer", HardwareEra.ADVANCED, CaseStyle.AESTHETIC)
                     .named("Advanced Aesthetic Personal Computer").register();
+    /* The Exa's Personal Computers, in the Exa's three cases (titanium and its cyan line). */
+    public static final BlockEntry<PersonalComputerBlock> EXA_PERSONAL_COMPUTER =
+            personalComputer("exa_personal_computer", HardwareEra.EXA, CaseStyle.NEUTRAL)
+                    .named("Exa Personal Computer").register();
+    public static final BlockEntry<PersonalComputerBlock> EXA_HIGH_PERFORMANCE_PERSONAL_COMPUTER =
+            personalComputer("exa_high_performance_personal_computer", HardwareEra.EXA, CaseStyle.HIGH_PERFORMANCE)
+                    .named("Exa High Performance Personal Computer").register();
+    public static final BlockEntry<PersonalComputerBlock> EXA_AESTHETIC_PERSONAL_COMPUTER =
+            personalComputer("exa_aesthetic_personal_computer", HardwareEra.EXA, CaseStyle.AESTHETIC)
+                    .named("Exa Aesthetic Personal Computer").register();
+    /*
+     * The Workstation Computers (computers/docs/design/computers.md): the Personal Computer's role with a workstation's
+     * capacity, one sober case each era, Vintage to Exa, the Standard's under the plain name as the PC's is.
+     */
+    public static final BlockEntry<WorkstationComputerBlock> VINTAGE_WORKSTATION_COMPUTER =
+            workstationComputer("vintage_workstation_computer", HardwareEra.VINTAGE)
+                    .named("Vintage Workstation Computer").register();
+    public static final BlockEntry<WorkstationComputerBlock> LEGACY_WORKSTATION_COMPUTER =
+            workstationComputer("legacy_workstation_computer", HardwareEra.LEGACY)
+                    .named("Legacy Workstation Computer").register();
+    public static final BlockEntry<WorkstationComputerBlock> TRANSITION_WORKSTATION_COMPUTER =
+            workstationComputer("transition_workstation_computer", HardwareEra.TRANSITION)
+                    .named("Transition Workstation Computer").register();
+    public static final BlockEntry<WorkstationComputerBlock> WORKSTATION_COMPUTER =
+            workstationComputer("workstation_computer", HardwareEra.STANDARD)
+                    .named("Workstation Computer").register();
+    public static final BlockEntry<WorkstationComputerBlock> ADVANCED_WORKSTATION_COMPUTER =
+            workstationComputer("advanced_workstation_computer", HardwareEra.ADVANCED)
+                    .named("Advanced Workstation Computer").register();
+    public static final BlockEntry<WorkstationComputerBlock> EXA_WORKSTATION_COMPUTER =
+            workstationComputer("exa_workstation_computer", HardwareEra.EXA)
+                    .named("Exa Workstation Computer").register();
+    /*
+     * Sun's and Pakard's workstations (computers/docs/design/computers.md), Workstation Computers of closed hardware:
+     * the SPARKstations and the Ultra 1, pizza boxes of the Vintage, the Ultra 60, the Blade 1000 and the zx6000,
+     * towers.
+     */
+    public static final BlockEntry<HouseWorkstationBlock> SUN_SPARKSTATION_1 =
+            houseWorkstation(HouseWorkstations.SPARKSTATION_1).named("Sun SPARKstation 1").register();
+    public static final BlockEntry<HouseWorkstationBlock> SUN_SPARKSTATION_5 =
+            houseWorkstation(HouseWorkstations.SPARKSTATION_5).named("Sun SPARKstation 5").register();
+    public static final BlockEntry<HouseWorkstationBlock> SUN_SPARKSTATION_20 =
+            houseWorkstation(HouseWorkstations.SPARKSTATION_20).named("Sun SPARKstation 20").register();
+    public static final BlockEntry<HouseWorkstationBlock> SUN_ULTRA_1 =
+            houseWorkstation(HouseWorkstations.ULTRA_1).named("Sun Ultra 1").register();
+    public static final BlockEntry<HouseWorkstationBlock> SUN_ULTRA_60 =
+            houseWorkstation(HouseWorkstations.ULTRA_60).named("Sun Ultra 60").register();
+    public static final BlockEntry<HouseWorkstationBlock> SUN_BLADE_1000 =
+            houseWorkstation(HouseWorkstations.BLADE_1000).named("Sun Blade 1000").register();
+    public static final BlockEntry<HouseWorkstationBlock> PAKARD_ZX6000 =
+            houseWorkstation(HouseWorkstations.ZX6000).named("Pakard zx6000").register();
     /*
      * Quince's computers (computers/docs/design/quince.md): Personal Computers in every way but their cases, each
      * taking only its own logic board.
@@ -584,15 +663,15 @@ public final class ComputingModule {
             quinceComputer(QuinceMachines.QRUSSET_G3.get(4)).named("qRusset G3 (Grape)").register(),
             quinceComputer(QuinceMachines.QRUSSET_G3.get(5)).named("qRusset G3 (Tangerine)").register());
     public static final BlockEntry<QuinceComputerBlock> RUSSET_POWER_G4 =
-            quinceComputer(QuinceMachines.RUSSET_POWER_G4).named("Russet Power G4").register();
+            quinceWorkstation(QuinceMachines.RUSSET_POWER_G4).named("Russet Power G4").register();
     public static final BlockEntry<QuinceComputerBlock> QRUSSET_WHITE =
             quinceComputer(QuinceMachines.QRUSSET_WHITE).named("qRusset (White)").register();
     public static final BlockEntry<QuinceComputerBlock> TRANSITION_RUSSET_PRO =
-            quinceComputer(QuinceMachines.RUSSET_PRO_TRANSITION).named("Russet Pro (Transition)").register();
+            quinceWorkstation(QuinceMachines.RUSSET_PRO_TRANSITION).named("Russet Pro (Transition)").register();
     public static final BlockEntry<QuinceComputerBlock> QRUSSET_SLIM =
             quinceComputer(QuinceMachines.QRUSSET_THIN).named("qRusset (Slim)").register();
     public static final BlockEntry<QuinceComputerBlock> RUSSET_PRO =
-            quinceComputer(QuinceMachines.RUSSET_PRO_STANDARD).named("Russet Pro (Standard)").register();
+            quinceWorkstation(QuinceMachines.RUSSET_PRO_STANDARD).named("Russet Pro (Standard)").register();
     /** The Advanced qRusset in each of its colours, in QuinceMachines.COLOURS' order. */
     public static final List<BlockEntry<QuinceComputerBlock>> QRUSSET_COLOURS = List.of(
             quinceComputer(QuinceMachines.QRUSSET_COLOURS.get(0)).named("qRusset (Blue)").register(),
@@ -639,6 +718,15 @@ public final class ComputingModule {
     public static final BlockEntry<CraftingComputerBlock> ADVANCED_AESTHETIC_CRAFTING_COMPUTER =
             craftingComputer("advanced_aesthetic_crafting_computer", HardwareEra.ADVANCED, CaseStyle.AESTHETIC)
                     .named("Advanced Aesthetic Crafting Computer").register();
+    public static final BlockEntry<CraftingComputerBlock> EXA_CRAFTING_COMPUTER =
+            craftingComputer("exa_crafting_computer", HardwareEra.EXA, CaseStyle.NEUTRAL)
+                    .named("Exa Crafting Computer").register();
+    public static final BlockEntry<CraftingComputerBlock> EXA_HIGH_PERFORMANCE_CRAFTING_COMPUTER =
+            craftingComputer("exa_high_performance_crafting_computer", HardwareEra.EXA, CaseStyle.HIGH_PERFORMANCE)
+                    .named("Exa High Performance Crafting Computer").register();
+    public static final BlockEntry<CraftingComputerBlock> EXA_AESTHETIC_CRAFTING_COMPUTER =
+            craftingComputer("exa_aesthetic_crafting_computer", HardwareEra.EXA, CaseStyle.AESTHETIC)
+                    .named("Exa Aesthetic Crafting Computer").register();
     /*
      * Quince's Crafting Computers (computers/docs/design/quince.md): the Russet Pros' and the Studio's cases, each on a
      * board of its own with four slots for the Crafting Cards.
@@ -657,7 +745,8 @@ public final class ComputingModule {
                     CRAFTING_COMPUTER, HIGH_PERFORMANCE_CRAFTING_COMPUTER, AESTHETIC_CRAFTING_COMPUTER,
                     VINTAGE_CRAFTING_COMPUTER, LEGACY_CRAFTING_COMPUTER, TRANSITION_CRAFTING_COMPUTER,
                     ADVANCED_CRAFTING_COMPUTER, ADVANCED_HIGH_PERFORMANCE_CRAFTING_COMPUTER,
-                    ADVANCED_AESTHETIC_CRAFTING_COMPUTER, TRANSITION_RUSSET_PRO_CRAFTING_COMPUTER,
+                    ADVANCED_AESTHETIC_CRAFTING_COMPUTER, EXA_CRAFTING_COMPUTER, EXA_HIGH_PERFORMANCE_CRAFTING_COMPUTER,
+                    EXA_AESTHETIC_CRAFTING_COMPUTER, TRANSITION_RUSSET_PRO_CRAFTING_COMPUTER,
                     RUSSET_PRO_CRAFTING_COMPUTER, RUSSET_STUDIO_CRAFTING_COMPUTER);
 
     /*
@@ -693,6 +782,15 @@ public final class ComputingModule {
     public static final BlockEntry<ClusterManagementComputerBlock> ADVANCED_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER =
             clusterManagementComputer("advanced_aesthetic_cluster_management_computer", HardwareEra.ADVANCED,
                     CaseStyle.AESTHETIC).named("Advanced Aesthetic Cluster Management Computer").register();
+    public static final BlockEntry<ClusterManagementComputerBlock> EXA_CLUSTER_MANAGEMENT_COMPUTER =
+            clusterManagementComputer("exa_cluster_management_computer", HardwareEra.EXA, CaseStyle.NEUTRAL)
+                    .named("Exa Cluster Management Computer").register();
+    public static final BlockEntry<ClusterManagementComputerBlock> EXA_HIGH_PERFORMANCE_CLUSTER_MANAGEMENT_COMPUTER =
+            clusterManagementComputer("exa_high_performance_cluster_management_computer", HardwareEra.EXA,
+                    CaseStyle.HIGH_PERFORMANCE).named("Exa High Performance Cluster Management Computer").register();
+    public static final BlockEntry<ClusterManagementComputerBlock> EXA_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER =
+            clusterManagementComputer("exa_aesthetic_cluster_management_computer", HardwareEra.EXA,
+                    CaseStyle.AESTHETIC).named("Exa Aesthetic Cluster Management Computer").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ClusterManagementComputerBlockEntity>>
             CLUSTER_MANAGEMENT_COMPUTER_BE = CONTENT.blockEntity("cluster_management_computer",
                     ClusterManagementComputerBlockEntity::new, CLUSTER_MANAGEMENT_COMPUTER,
@@ -700,7 +798,8 @@ public final class ComputingModule {
                     VINTAGE_CLUSTER_MANAGEMENT_COMPUTER, LEGACY_CLUSTER_MANAGEMENT_COMPUTER,
                     TRANSITION_CLUSTER_MANAGEMENT_COMPUTER, ADVANCED_CLUSTER_MANAGEMENT_COMPUTER,
                     ADVANCED_HIGH_PERFORMANCE_CLUSTER_MANAGEMENT_COMPUTER,
-                    ADVANCED_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER);
+                    ADVANCED_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER, EXA_CLUSTER_MANAGEMENT_COMPUTER,
+                    EXA_HIGH_PERFORMANCE_CLUSTER_MANAGEMENT_COMPUTER, EXA_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER);
 
     /*
      * The HBW Interface: a supercomputer's racks are tied together by the high-compute fabric and uplinked to the
@@ -982,6 +1081,67 @@ public final class ComputingModule {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRackPartBlockEntity>>
             SERVER_RACK_PART_BE = CONTENT.blockEntity("server_rack_part", ServerRackPartBlockEntity::new,
                     SERVER_RACK_PART);
+
+    /*
+     * The Floor Servers (computers/docs/design/computers.md): a real Server standing on the floor with no rack, one per
+     * era and Pakard's two Integrums, each a big block placed whole, two blocks wide, one tall and two deep, drawn as
+     * one model by its origin, which hands its item over itself, its server and its drives inside, when broken. The
+     * server each holds is an item of its own chassis, made only in it and seated by no rack.
+     */
+    public static final ItemEntry<ServerItem> SUN_ENTERPRISE_450_MACHINE =
+            floorServerMachine(FloorServers.SUN_ENTERPRISE_450, "vintage_storage_server")
+                    .named("Server (Sun Enterprise 450)").register();
+    public static final ItemEntry<ServerItem> LEGACY_FLOOR_SERVER_MACHINE =
+            floorServerMachine(FloorServers.LEGACY, "legacy_storage_server")
+                    .named("Server (Legacy Floor Server)").register();
+    public static final ItemEntry<ServerItem> TRANSITION_FLOOR_SERVER_MACHINE =
+            floorServerMachine(FloorServers.TRANSITION, "transition_storage_server")
+                    .named("Server (Transition Floor Server)").register();
+    public static final ItemEntry<ServerItem> FLOOR_SERVER_MACHINE =
+            floorServerMachine(FloorServers.STANDARD, "storage_server").named("Server (Floor Server)").register();
+    public static final ItemEntry<ServerItem> ADVANCED_FLOOR_SERVER_MACHINE =
+            floorServerMachine(FloorServers.ADVANCED, "advanced_storage_server")
+                    .named("Server (Advanced Floor Server)").register();
+    public static final ItemEntry<ServerItem> EXA_FLOOR_SERVER_MACHINE =
+            floorServerMachine(FloorServers.EXA, "advanced_storage_server")
+                    .named("Server (Exa Floor Server)").register();
+    public static final ItemEntry<ServerItem> PAKARD_INTEGRUM_RX4640_MACHINE =
+            floorServerMachine(FloorServers.PAKARD_INTEGRUM_RX4640, "legacy_storage_server")
+                    .named("Server (Pakard Integrum rx4640)").register();
+    public static final ItemEntry<ServerItem> PAKARD_INTEGRUM_RX3600_MACHINE =
+            floorServerMachine(FloorServers.PAKARD_INTEGRUM_RX3600, "transition_storage_server")
+                    .named("Server (Pakard Integrum rx3600)").register();
+    public static final BlockEntry<FloorServerBlock> SUN_ENTERPRISE_450 =
+            floorServer(FloorServers.SUN_ENTERPRISE_450, SUN_ENTERPRISE_450_MACHINE).named("Sun Enterprise 450")
+                    .register();
+    public static final BlockEntry<FloorServerBlock> LEGACY_FLOOR_SERVER =
+            floorServer(FloorServers.LEGACY, LEGACY_FLOOR_SERVER_MACHINE).named("Legacy Floor Server").register();
+    public static final BlockEntry<FloorServerBlock> TRANSITION_FLOOR_SERVER =
+            floorServer(FloorServers.TRANSITION, TRANSITION_FLOOR_SERVER_MACHINE).named("Transition Floor Server")
+                    .register();
+    public static final BlockEntry<FloorServerBlock> FLOOR_SERVER =
+            floorServer(FloorServers.STANDARD, FLOOR_SERVER_MACHINE).named("Floor Server").register();
+    public static final BlockEntry<FloorServerBlock> ADVANCED_FLOOR_SERVER =
+            floorServer(FloorServers.ADVANCED, ADVANCED_FLOOR_SERVER_MACHINE).named("Advanced Floor Server")
+                    .register();
+    public static final BlockEntry<FloorServerBlock> EXA_FLOOR_SERVER =
+            floorServer(FloorServers.EXA, EXA_FLOOR_SERVER_MACHINE).named("Exa Floor Server").register();
+    public static final BlockEntry<FloorServerBlock> PAKARD_INTEGRUM_RX4640 =
+            floorServer(FloorServers.PAKARD_INTEGRUM_RX4640, PAKARD_INTEGRUM_RX4640_MACHINE)
+                    .named("Pakard Integrum rx4640").register();
+    public static final BlockEntry<FloorServerBlock> PAKARD_INTEGRUM_RX3600 =
+            floorServer(FloorServers.PAKARD_INTEGRUM_RX3600, PAKARD_INTEGRUM_RX3600_MACHINE)
+                    .named("Pakard Integrum rx3600").register();
+    public static final BlockEntry<FloorServerPartBlock> FLOOR_SERVER_PART =
+            CONTENT.block("floor_server_part", FloorServerPartBlock::new).properties(ComputingModule::rackProperties)
+                    .named("Floor Server").look(FLOOR_SERVER_BODY).register();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FloorServerBlockEntity>> FLOOR_SERVER_BE =
+            CONTENT.blockEntity("floor_server", FloorServerBlockEntity::new, SUN_ENTERPRISE_450, LEGACY_FLOOR_SERVER,
+                    TRANSITION_FLOOR_SERVER, FLOOR_SERVER, ADVANCED_FLOOR_SERVER, EXA_FLOOR_SERVER,
+                    PAKARD_INTEGRUM_RX4640, PAKARD_INTEGRUM_RX3600);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FloorServerPartBlockEntity>>
+            FLOOR_SERVER_PART_BE = CONTENT.blockEntity("floor_server_part", FloorServerPartBlockEntity::new,
+                    FLOOR_SERVER_PART);
 
     // Interaction buses: parts mounted on a cable's face that move items between the network and an inventory.
 
@@ -1724,12 +1884,36 @@ public final class ComputingModule {
                 properties -> new PersonalComputerBlock(properties, era, style));
     }
 
+    /*
+     * A Workstation Computer of {@code era}, its one case built over the era's tower, the Neutral one from the Standard
+     * on, whose particles it scatters.
+     */
+    private static BlockBuilder<WorkstationComputerBlock> workstationComputer(final String id, final Era era) {
+        OwnComputers.computer(id, PersonalComputerBlockEntity.workstation(era));
+        final String age = CaseStyle.caseAge(era);
+        final String particles = era.isAtLeast(HardwareEra.STANDARD) ? age + "_neutral" : age;
+        return computer(id, era, particles, Shelf.WORKSTATION_COMPUTERS,
+                properties -> new WorkstationComputerBlock(properties, era));
+    }
+
     /* One of Quince's computers, named by its model without the maker's prefix: russet_128k. */
     private static BlockBuilder<QuinceComputerBlock> quinceComputer(final QuinceCase machine) {
+        return quinceComputer(machine, Shelf.PERSONAL_COMPUTERS);
+    }
+
+    /*
+     * One of Quince's Pro machines, a Workstation Computer in its own case on its own logic board, standing with the
+     * Workstation Computers (computers/docs/design/quince.md).
+     */
+    private static BlockBuilder<QuinceComputerBlock> quinceWorkstation(final QuinceCase machine) {
+        return quinceComputer(machine, Shelf.WORKSTATION_COMPUTERS);
+    }
+
+    /* One of Quince's computers on {@code shelf}. */
+    private static BlockBuilder<QuinceComputerBlock> quinceComputer(final QuinceCase machine, final Shelf shelf) {
         final String id = machine.model().substring("quince_".length());
         OwnComputers.computer(id, PersonalComputerBlockEntity.quince(machine));
-        return quinceCase(id, machine, Shelf.PERSONAL_COMPUTERS,
-                properties -> new QuinceComputerBlock(properties, machine));
+        return quinceCase(id, machine, shelf, properties -> new QuinceComputerBlock(properties, machine));
     }
 
     /*
@@ -1745,9 +1929,28 @@ public final class ComputingModule {
     }
 
     /*
+     * One of Sun's workstations, by its model's name, sun_sparkstation_1: as Quince's, the block shows only the case's
+     * particles, its block entity draws it, and its item the case, switched off.
+     */
+    private static BlockBuilder<HouseWorkstationBlock> houseWorkstation(final HouseWorkstation machine) {
+        final String id = machine.model();
+        OwnComputers.computer(id, PersonalComputerBlockEntity.house(machine));
+        return CONTENT.block(id, properties -> new HouseWorkstationBlock(properties, machine))
+                .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(2.0F).noOcclusion())
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
+                        "block/computer/" + id + "_particle")))
+                .geo(ComputingLooks.COMPUTER)
+                .drops(Drops.NONE)
+                .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.COMPUTER,
+                        block.caseModel(), DEVICE_FIT, COMPUTER_LAMPS))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).tab(shelf(Shelf.WORKSTATION_COMPUTERS, machine.era()));
+    }
+
+    /*
      * A computer in the case of Quince's {@code machine}, which its block entity draws, as a small computer's
      * (computer(...)): the block shows only the case's particles, and its item the case, switched off.
      */
+
     private static <B extends Block & IComputerCase> BlockBuilder<B> quinceCase(
             final String id, final QuinceCase machine, final Shelf shelf,
             final Function<BlockBehaviour.Properties, B> factory) {
@@ -1762,12 +1965,19 @@ public final class ComputingModule {
                 .itemLook(IItemLook.DRAWN_BY_ENTITY).tab(shelf(shelf, machine.era()));
     }
 
-    /* Every block the Personal Computer's entity serves: the PCs of every era and Quince's computers. */
+    /*
+     * Every block the Personal Computer's entity serves: the PCs of every era, the Workstation Computers, whose role is
+     * the PC's, and Quince's computers.
+     */
     private static BlockEntry<?>[] personalComputers() {
         final List<BlockEntry<?>> out = new ArrayList<>(List.of(PERSONAL_COMPUTER, HIGH_PERFORMANCE_PERSONAL_COMPUTER,
                 AESTHETIC_PERSONAL_COMPUTER, VINTAGE_PERSONAL_COMPUTER, LEGACY_PERSONAL_COMPUTER,
                 TRANSITION_PERSONAL_COMPUTER, ADVANCED_PERSONAL_COMPUTER, ADVANCED_HIGH_PERFORMANCE_PERSONAL_COMPUTER,
-                ADVANCED_AESTHETIC_PERSONAL_COMPUTER, RUSSET_128K, RUSSET_POWER_G4, QRUSSET_WHITE,
+                ADVANCED_AESTHETIC_PERSONAL_COMPUTER, EXA_PERSONAL_COMPUTER, EXA_HIGH_PERFORMANCE_PERSONAL_COMPUTER,
+                EXA_AESTHETIC_PERSONAL_COMPUTER, VINTAGE_WORKSTATION_COMPUTER, LEGACY_WORKSTATION_COMPUTER,
+                TRANSITION_WORKSTATION_COMPUTER, WORKSTATION_COMPUTER, ADVANCED_WORKSTATION_COMPUTER,
+                EXA_WORKSTATION_COMPUTER, SUN_SPARKSTATION_1, SUN_SPARKSTATION_5, SUN_SPARKSTATION_20, SUN_ULTRA_1,
+                SUN_ULTRA_60, SUN_BLADE_1000, PAKARD_ZX6000, RUSSET_128K, RUSSET_POWER_G4, QRUSSET_WHITE,
                 TRANSITION_RUSSET_PRO, QRUSSET_SLIM, RUSSET_PRO, RUSSET_STUDIO));
         out.addAll(QRUSSET_G3);
         out.addAll(QRUSSET_COLOURS);
@@ -1797,10 +2007,17 @@ public final class ComputingModule {
     private static <B extends Block & IComputerCase> BlockBuilder<B> computer(
             final String id, final Era era, final CaseStyle style, final Shelf shelf,
             final Function<BlockBehaviour.Properties, B> factory) {
+        return computer(id, era, style.caseName(era), shelf, factory);
+    }
+
+    /* A small computer whose break scatters the particles of the case {@code particleCase}. */
+    private static <B extends Block & IComputerCase> BlockBuilder<B> computer(
+            final String id, final Era era, final String particleCase, final Shelf shelf,
+            final Function<BlockBehaviour.Properties, B> factory) {
         return CONTENT.block(id, factory)
                 .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(2.0F).noOcclusion())
                 .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
-                        "block/computer/" + style.caseName(era) + "_particle")))
+                        "block/computer/" + particleCase + "_particle")))
                 .geo(ComputingLooks.COMPUTER)
                 .drops(Drops.NONE)
                 .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.COMPUTER,
@@ -1960,6 +2177,30 @@ public final class ComputingModule {
 
     private static BlockBuilder<SupercomputerRackBlock> supercomputerRack(final String id, final Era era) {
         return rack(id, era, properties -> new SupercomputerRackBlock(properties, era));
+    }
+
+    /* A Floor Server: the block shows only its particles, its block entity draws it, its item carries its server. */
+    private static BlockBuilder<FloorServerBlock> floorServer(final FloorServer model,
+                                                              final ItemEntry<ServerItem> machine) {
+        final String id = model.model();
+        return CONTENT.block(id, properties -> new FloorServerBlock(properties, model, machine))
+                .properties(ComputingModule::rackProperties).look(FLOOR_SERVER_BODY)
+                .geo(ComputingLooks.FLOOR_SERVER)
+                .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.FLOOR_SERVER, id,
+                        FLOOR_SERVER_FIT, List.of()))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                .tab(shelf(Shelf.SERVER_RACK, model.era()));
+    }
+
+    /*
+     * The server a Floor Server holds, of its chassis, with its era's icon: shown beside its Floor Server, as every
+     * item is, though it is made only in it.
+     */
+    private static ItemBuilder<ServerItem> floorServerMachine(final FloorServer model, final String icon) {
+        final String id = model.model() + "_machine";
+        OwnComputers.server(id, model.chassis());
+        return CONTENT.item(id, ServerItem::new).look(IItemLook.parent("item/" + icon))
+                .tab(shelf(Shelf.SERVER_RACK, model.era()));
     }
 
     private static <B extends Block> BlockBuilder<B> rack(final String id, final Era era,

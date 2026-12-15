@@ -5,7 +5,7 @@ code that declares the parts, so it always matches the mod. A processor's capaci
 are in items per tick, worked out with the formulas in [Hardware](hardware.md); a memory module's buffer is its size
 at 4 MB per item; a disk's room is in items, at the item size of its era ([Storage devices](storage-devices.md)).
 
-In all: 284 processors, 107 motherboards, 63 memory modules, 116 graphics and compute cards,
+In all: 284 processors, 110 motherboards, 63 memory modules, 120 graphics and compute cards,
 9 neural processor cards, 5 sound cards, 17 power supplies, 44 disks and 7 quantum processor modules. The compute
 cards are marked; they and the neural processor cards belong to the AI
 ([Artificial intelligence](ai.md)).
@@ -50,10 +50,13 @@ cards are marked; they and the neural processor cards belong to the AI
 | MF AT Classic Motherboard | AT | Socket 7 | 1 | SIMM, EDO | 8 | PCI | 7 | 4 |
 | MF AT Slot 1 Motherboard | AT | Slot 1 | 1 | SDRAM | 8 | AGP 2x | 7 | 4 |
 | MF MTX-V Motherboard | MTX | Socket 8 | 4 | SIMM, EDO | 16 | PCI | 8 | 4 |
-| Sun MBus Board | ATX | MBUS | 4 | SIMM | 8 | SBus | 4 | 2 |
-| Sun UPA Board | ATX | UPA | 2 | SIMM | 8 | SBus | 4 | 2 |
-| Sun PCI Board | ATX | UPA | 2 | SDRAM | 16 | PCI | 4 | 2 |
-| Sun Gigaplane Board | EATX | UPA | 4 | SDRAM | 20 | PCI | 10 | 8 |
+| MF EATX Vintage Motherboard (2x Socket 8) | EATX | Socket 8 | 2 | SIMM, EDO | 8 | PCI | 7 | 4 |
+| Sun Sun-4c Board | own | SOLDERED | 1 | SIMM | 8 | SBus | 3 | 2 |
+| Sun SPARKstation 5 Board | own | SOLDERED | 1 | SIMM | 8 | SBus | 3 | 2 |
+| Sun MBus Board | own | MBUS | 4 | SIMM | 8 | SBus | 4 | 2 |
+| Sun UPA Board | own | UPA | 2 | SIMM | 8 | SBus | 4 | 2 |
+| Sun PCI Board | own | UPA | 2 | SDRAM | 16 | PCI | 4 | 2 |
+| Sun Gigaplane Board | own | UPA | 4 | SDRAM | 20 | PCI | 10 | 8 |
 | Sun Starflare System Board | MTX | UPA | 4 | SDRAM | 16 | SBus | 2 | 0 |
 
 ### Memory
@@ -82,6 +85,10 @@ cards are marked; they and the neural processor cards belong to the AI
 | Envya Prism 4 | PCI | 2 | 100 MHz | 4 MB | NV3 | 12 | 4 |
 | Tridex Voodoo GFX | PCI | 3 | 90 MHz | 8 MB | Voodoo | 18 | 8 |
 | Envya Prism TNT | AGP 2x | 2 | 90 MHz | 16 MB | Fahrenheit NV4 | 15 | 6 |
+| Sun CG3 | SBus | 1 | 25 MHz | 1 MB | VGA CG3 | 5 | 1 |
+| Sun GX | SBus | 1 | 33 MHz | 1 MB | VGA CG6 | 8 | 1 |
+| Sun TurboGX | SBus | 1 | 40 MHz | 2 MB | VGA CG6 | 10 | 1 |
+| Sun ZX | SBus | 2 | 40 MHz | 4 MB | Leo | 20 | 5 |
 
 ### Sound cards
 
@@ -165,11 +172,11 @@ cards are marked; they and the neural processor cards belong to the AI
 | MF EATX Legacy Motherboard (2x Socket 604) | EATX | Socket 604 | 2 | DDR | 8 | PCIe 1.0 | 6 | 6 |
 | MF EATX Legacy Motherboard (2x Socket 940) | EATX | Socket 940 | 2 | DDR | 8 | PCIe 1.0 | 6 | 6 |
 | MF MTX-L Motherboard | MTX | Socket 940 | 4 | DDR | 24 | PCIe 1.0 | 8 | 6 |
-| Sun Fireplane Board | ATX | FIREPLANE | 2 | SDRAM | 8 | PCI | 4 | 2 |
+| Sun Fireplane Board | own | FIREPLANE | 2 | SDRAM | 8 | PCI | 4 | 2 |
 | Sun Fireplane Board (8-way) | EEB | FIREPLANE | 8 | SDRAM | 32 | PCI | 9 | 6 |
 | Sun IIIi Board | EEB | MPGA 959 | 2 | DDR | 8 | PCI | 3 | 4 |
 | Pakard i2000 Board | EATX | PAC418 | 2 | SDRAM | 16 | PCI | 6 | 2 |
-| Pakard zx1 Board | EATX | PAC611 | 2 | DDR | 12 | PCI | 4 | 4 |
+| Pakard zx1 Board | own | PAC611 | 2 | DDR | 12 | PCI | 4 | 4 |
 | Pakard sx1000 Cell Board | MTX | PAC611 | 4 | DDR | 32 | PCI | 4 | 0 |
 
 ### Memory
@@ -294,7 +301,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | MF Mining Board (Transition) | MNG | LGA 775 | 1 | DDR2 | 2 | PCIe 2.0 | 4 | 1 |
 | Sun Niagara Board | EEB | LGA 1933 | 1 | DDR2 | 16 | PCIe 1.0 | 5 | 4 |
 | Sun Niagara 2 Board | EEB | LGA 1831 | 1 | DDR2 | 16 | PCIe 1.0 | 6 | 8 |
-| Pakard zx2 Board | EEB | PAC611 | 2 | DDR2 | 8 | PCIe 1.0 | 4 | 4 |
+| Pakard zx2 Board | own | PAC611 | 2 | DDR2 | 8 | PCIe 1.0 | 4 | 4 |
 | Pakard sx2000 Cell Board | MTX | PAC611 | 4 | DDR2 | 32 | PCIe 1.0 | 6 | 0 |
 | Pakard Boxboro Board | EEB | LGA 1248 | 2 | DDR3 | 24 | PCIe 2.0 | 6 | 8 |
 | Pakard Hyperdome 2 Cell Board | MTX | LGA 1248 | 4 | DDR3 | 32 | PCIe 2.0 | 4 | 0 |

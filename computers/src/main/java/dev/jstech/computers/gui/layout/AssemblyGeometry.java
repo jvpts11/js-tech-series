@@ -10,6 +10,7 @@ package dev.jstech.computers.gui.layout;
 import dev.jstech.computers.hardware.CaseBays;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.HouseWorkstation;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where everything stands on an assembly screen, which is drawn as the machine: on the left the case seen from its open
@@ -93,6 +95,26 @@ public final class AssemblyGeometry {
     public record Box(int x, int y, int w, int h) {
     }
 
+    /**
+     * What a tower seats, as its board lays it: its processors, {@code perRow} a row; its memory, four a row beside
+     * them; its expansion slots down the rear, {@code column} a column; its disks down the front; whether its cards
+     * take a bridge; and whether a cooler goes over each processor, which a module under its own sink takes none of.
+     */
+    public record TowerSeats(int processors, int perRow, int memory, int cards, int column, int disks,
+                             boolean bridge, boolean coolers) {
+
+        /** The Workstation Computer's: two processors in two rows, eight modules, seven slots in two columns, four
+         *  disks. */
+        public static final TowerSeats WORKSTATION = new TowerSeats(2, 1, 2 * TOWER_RAM, WIDE_CARDS,
+                WIDE_FIRST_COLUMN, WIDE_DISKS, true, true);
+
+        /** A tower's: one processor and its four modules, a second row of both on a two-socket board. */
+        public static TowerSeats tower(final boolean secondRow) {
+            final int rows = secondRow ? 2 : 1;
+            return new TowerSeats(rows, 1, rows * TOWER_RAM, TOWER_CARDS, TOWER_CARDS, TOWER_DISKS, true, true);
+        }
+    }
+
     private final Kind kind;
     private final int bays;
     private final boolean supplyAtTop;
@@ -115,6 +137,13 @@ public final class AssemblyGeometry {
     private final int risers;
     private final List<Seat> seats;
     private final int bridgeDx;
+    /* Whether a tower is the Workstation Computer's, wide as the Mainframe's cabinet. */
+    private final boolean wide;
+    /* What a tower seats. */
+    private final TowerSeats towerSeats;
+    /* The pictures its case and board are drawn with, case_<picture>_<age>; null for its kind's own. */
+    @Nullable
+    private final String picture;
 
     /** Between two seats, a slot and the gap after it. */
     public static final int PITCH = 20;
@@ -177,6 +206,16 @@ public final class AssemblyGeometry {
     public static final int VINTAGE_BRIDGE_DX = 88;
     public static final int BRIDGE_W = 5;
     private static final int SEAT_HALF = 8;
+    /*
+     * The Workstation Computer's tower: its seven slots in two columns, four and three, the second right of the first
+     * one's cards; its bridge between the columns, on the first one's card ends; its four disks down the front.
+     */
+    private static final int WIDE_FIRST_COLUMN = 4;
+    private static final int WIDE_CARDS = 7;
+    private static final int WIDE_COLUMN_DX = 80;
+    private static final int WIDE_BRIDGE_DX = 68;
+    private static final int WIDE_DISKS = 4;
+    private static final String WORKSTATION_PICTURE = "workstation";
 
     private static final int TOWER_W = 268;
     private static final int BIG_W = 292;
@@ -229,18 +268,31 @@ public final class AssemblyGeometry {
      */
     public AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
                             final CaseCooling cooling, final int readouts) {
-        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, kind == Kind.MAINFRAME, 0, BRIDGE_DX);
+        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, kind == Kind.MAINFRAME, 0, BRIDGE_DX, false);
     }
 
     /*
      * As the public one, with or without the operations strip under the case, which only a Mainframe's cabinet has,
-     * with the risers of a rig, and with a tower's bridge {@code bridgeDx} along its cards.
+     * with the risers of a rig, with a tower's bridge {@code bridgeDx} along its cards, and {@code wide} for the
+     * Workstation Computer's tower.
      */
     private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
                              final CaseCooling cooling, final int readouts, final boolean operations,
-                             final int risers, final int bridgeDx) {
+                             final int risers, final int bridgeDx, final boolean wide) {
+        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, operations, risers, bridgeDx, wide,
+                wide ? TowerSeats.WORKSTATION : TowerSeats.tower(secondRow), wide ? WORKSTATION_PICTURE : null);
+    }
+
+    /* As the one above, a tower seating {@code towerSeats}, its case and board drawn with {@code picture}'s. */
+    private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
+                             final CaseCooling cooling, final int readouts, final boolean operations,
+                             final int risers, final int bridgeDx, final boolean wide, final TowerSeats towerSeats,
+                             @Nullable final String picture) {
         this.kind = kind;
+        this.towerSeats = towerSeats;
+        this.picture = picture;
         this.bridgeDx = bridgeDx;
+        this.wide = kind == Kind.TOWER && wide;
         this.bays = kind == Kind.TOWER ? bays : 0;
         this.supplyAtTop = kind == Kind.TOWER && supplyAtTop;
         this.secondRow = kind == Kind.TOWER && secondRow;
@@ -252,10 +304,11 @@ public final class AssemblyGeometry {
         // A server has no switches of its own: it is switched on and off in its rack.
         this.switches = kind == Kind.SERVER ? 0 : 2;
         final boolean tower = kind == Kind.TOWER;
-        final boolean narrow = tower || kind == Kind.RIG;
+        // A wide tower takes the Mainframe's widths, keeping a tower's seats down its back and its front.
+        final boolean narrow = (tower || kind == Kind.RIG) && !this.wide;
         this.width = narrow ? TOWER_W : BIG_W;
-        this.trayRight = kind == Kind.RIG ? RIG_TRAY_RIGHT : tower ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
-        this.dimmX = kind == Kind.RIG ? RIG_DIMM_X : tower ? TOWER_DIMM_X : BIG_DIMM_X;
+        this.trayRight = kind == Kind.RIG ? RIG_TRAY_RIGHT : narrow ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
+        this.dimmX = kind == Kind.RIG ? RIG_DIMM_X : narrow ? TOWER_DIMM_X : BIG_DIMM_X;
         this.rightX = narrow ? TOWER_RIGHT_X : BIG_RIGHT_X;
         this.frontX = trayRight + 2;
         this.caseRight = frontX + 21;
@@ -285,7 +338,32 @@ public final class AssemblyGeometry {
                                          final int readouts) {
         return new AssemblyGeometry(Kind.TOWER, CaseBays.of(era), era.isAtMost(HardwareEra.TRANSITION),
                 TowerBoards.secondRow(boards), cooling, readouts, false, 0,
-                era.isAtMost(HardwareEra.VINTAGE) ? VINTAGE_BRIDGE_DX : BRIDGE_DX);
+                era.isAtMost(HardwareEra.VINTAGE) ? VINTAGE_BRIDGE_DX : BRIDGE_DX, false);
+    }
+
+    /**
+     * One of Sun's workstations, in the Workstation Computer's width with its own case and board pictures: its board's
+     * seats, the processors in rows (the SPARKstation 20's four modules two by two), the memory four a row, the slots
+     * down the rear, the disks down the front under the bays its front shows, its supply at the top of the back. Its
+     * cards take no bridge, and its processors no cooler: a module cools under its own sink, a soldered chip as its
+     * board was built.
+     */
+    public static AssemblyGeometry house(final HouseWorkstation machine, final CaseCooling cooling,
+                                         final int readouts) {
+        final TowerSeats seats = new TowerSeats(machine.processors(), machine.perRow(), machine.memory(),
+                machine.cards(), machine.cards(), machine.disks(), false, false);
+        return new AssemblyGeometry(Kind.TOWER, machine.bays().size(), true, machine.processorRows() > 1, cooling,
+                readouts, false, 0, WIDE_BRIDGE_DX, true, seats, machine.model());
+    }
+
+    /**
+     * The Workstation Computer's tower for its era: the towers' back panel and front, its bays and its supply where
+     * the era's towers have them, in the Mainframe's width; the two processors in two rows, each with its four
+     * modules; seven slots in two columns, four and three; four disks down the front.
+     */
+    public static AssemblyGeometry workstation(final Era era, final CaseCooling cooling, final int readouts) {
+        return new AssemblyGeometry(Kind.TOWER, CaseBays.workstation(era), era.isAtMost(HardwareEra.TRANSITION), true,
+                cooling, readouts, false, 0, WIDE_BRIDGE_DX, true);
     }
 
     /** The Mainframe's geometry: its cabinet cools as {@link CaseCooling#MAINFRAME}, a cooler over each socket. */
@@ -299,7 +377,7 @@ public final class AssemblyGeometry {
      */
     public static AssemblyGeometry wanGateway(final int readouts) {
         return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, false, 0,
-                BRIDGE_DX);
+                BRIDGE_DX, false);
     }
 
     /** A rack server's geometry: its rack cools it, so it has no cooling face. */
@@ -312,7 +390,8 @@ public final class AssemblyGeometry {
      * era's), no cooling face, since it stands open in the air, and two switches, auto start and mine at start.
      */
     public static AssemblyGeometry rig(final int risers, final int readouts) {
-        return new AssemblyGeometry(Kind.RIG, 0, false, false, CaseCooling.NONE, readouts, false, risers, BRIDGE_DX);
+        return new AssemblyGeometry(Kind.RIG, 0, false, false, CaseCooling.NONE, readouts, false, risers, BRIDGE_DX,
+                false);
     }
 
     /** The rig's risers: none on any other case. */
@@ -357,6 +436,20 @@ public final class AssemblyGeometry {
     /** Where a tower's bridge runs along its cards, from their seats' left. */
     public int bridgeDx() {
         return bridgeDx;
+    }
+
+    /** Whether this is the Workstation Computer's wide tower, whose case has pictures of its own. */
+    public boolean wide() {
+        return wide;
+    }
+
+    /**
+     * The pictures its case and board are drawn with, {@code case_<picture>_<age>}: the Workstation Computer's, or one
+     * of Sun's workstations by its model; null for its kind's own.
+     */
+    @Nullable
+    public String picture() {
+        return picture;
     }
 
     /** The screen's width and height. */
@@ -669,7 +762,7 @@ public final class AssemblyGeometry {
             return out;
         }
         for (final Seat cpu : board) {
-            if (cpu.kind() == SeatKind.CPU) {
+            if (cpu.kind() == SeatKind.CPU && (kind != Kind.TOWER || towerSeats.coolers())) {
                 out.add(new Seat(SeatKind.COOLER, cpu.index(), cpu.x(), cpu.y()));
             }
         }
@@ -715,30 +808,40 @@ public final class AssemblyGeometry {
         final List<Seat> out = new ArrayList<>();
         out.add(new Seat(SeatKind.BOARD, 0, BOARD_X, TOP));
         if (kind == Kind.TOWER) {
-            // The second row, under the first, moves the cards and a supply at the foot down by one.
-            final int rows = secondRow ? 2 : 1;
-            for (int row = 0; row < rows; row++) {
-                out.add(new Seat(SeatKind.CPU, row, CPU_X, TOP + row * PITCH));
-                for (int i = 0; i < TOWER_RAM; i++) {
-                    out.add(new Seat(SeatKind.RAM, row * TOWER_RAM + i, dimmX + i * PITCH, TOP + row * PITCH));
+            // The processors in rows, perRow a row, the memory in rows of four beside them; a second row moves the
+            // cards and a supply at the foot down by one.
+            final TowerSeats s = towerSeats;
+            final int rows = (s.processors() + s.perRow() - 1) / s.perRow();
+            final int ramRows = (s.memory() + TOWER_RAM - 1) / TOWER_RAM;
+            for (int row = 0; row < Math.max(rows, ramRows); row++) {
+                for (int i = row * s.perRow(); i < Math.min(s.processors(), (row + 1) * s.perRow()); i++) {
+                    out.add(new Seat(SeatKind.CPU, i, CPU_X + (i % s.perRow()) * PITCH, TOP + row * PITCH));
+                }
+                for (int i = row * TOWER_RAM; i < Math.min(s.memory(), (row + 1) * TOWER_RAM); i++) {
+                    out.add(new Seat(SeatKind.RAM, i, dimmX + (i % TOWER_RAM) * PITCH, TOP + row * PITCH));
                 }
             }
             final int cardsTop = TOP + (rows - 1) * PITCH;
-            for (int k = 0; k < TOWER_CARDS; k++) {
-                out.add(new Seat(SeatKind.CARD, k, BOARD_X, cardsTop + (k + 1) * PITCH + 4));
+            final int column = s.column();
+            for (int k = 0; k < s.cards(); k++) {
+                // A wide tower's slots past the first column's four stand down a second column.
+                out.add(new Seat(SeatKind.CARD, k, BOARD_X + (k / column) * WIDE_COLUMN_DX,
+                        cardsTop + (k % column + 1) * PITCH + 4));
             }
-            // The bridge along the cards it links, near their far end, as the real ones clip on: its slot centred on
-            // it over the second card's row, which a bridge across the first and the third or the second and the
-            // third crosses alike.
-            out.add(new Seat(SeatKind.BRIDGE, 0, BOARD_X + bridgeDx + BRIDGE_W / 2 - SEAT_HALF,
-                    cardsTop + 2 * PITCH + 4));
-            final int lastCard = cardsTop + TOWER_CARDS * PITCH + 4;
+            if (s.bridge()) {
+                // The bridge along the cards it links, near their far end, as the real ones clip on: its slot centred
+                // on it over the second card's row, which a bridge across the first and the third or the second and
+                // the third crosses alike.
+                out.add(new Seat(SeatKind.BRIDGE, 0, BOARD_X + bridgeDx + BRIDGE_W / 2 - SEAT_HALF,
+                        cardsTop + 2 * PITCH + 4));
+            }
+            final int lastCard = cardsTop + column * PITCH + 4;
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, supplyAtTop ? TOP : lastCard));
             for (int i = 0; i < bays; i++) {
                 out.add(new Seat(SeatKind.BAY, i, frontX, TOP + i * PITCH));
             }
             final int disksTop = TOP + bays * PITCH + (bays > 0 ? 10 : 0);
-            for (int i = 0; i < TOWER_DISKS; i++) {
+            for (int i = 0; i < s.disks(); i++) {
                 out.add(new Seat(SeatKind.DISK, i, frontX, disksTop + i * PITCH));
             }
         } else {

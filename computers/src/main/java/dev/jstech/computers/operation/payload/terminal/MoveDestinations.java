@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.operation.payload.terminal;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StoreSink;
@@ -110,12 +110,12 @@ public final class MoveDestinations {
         }
         return system.locationOf(target)
                 .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
-                        instanceof ServerRackBlockEntity rack
+                        instanceof IServerHost host
                         ? new Dest(new StoreSink(
-                                rack.getServerStorage(loc.slot())),
+                                host.getServerStorage(loc.slot())),
                                 serverLabel(level, target), true, target,
-                                // Gone with its rack, or taken out of the slot it was in.
-                                () -> rack.isRemoved() || !system.locationOf(target).equals(Optional.of(loc)))
+                                // Gone with the block holding it, or taken out of the place it was in.
+                                () -> host.isRemoved() || !system.locationOf(target).equals(Optional.of(loc)))
                         : null)
                 .orElse(null);
     }

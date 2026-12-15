@@ -72,6 +72,10 @@
     "jsc:advanced_speaker",
     "jsc:advanced_scanner",
     "jsc:advanced_vinyl_rw_drive",
-    "jsc:advanced_extended_cd_drive"
+    "jsc:advanced_extended_cd_drive",
+    "jsc:exa_peripheral_cable",
+    "jsc:exa_monitor",
+    "jsc:exa_touch_monitor",
+    "jsc:holographic_monitor"
   ]
 }

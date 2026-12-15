@@ -35,6 +35,7 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.gui.screens.Screen;
@@ -90,7 +91,8 @@ public final class AssemblyScreensClientTests {
                     List.of("hot_swap_drive_bay")),
             new Tower("pc-legacy", ComputingModule.LEGACY_PERSONAL_COMPUTER, PersonalComputerScreen.class,
                     "motherboard_atx_legacy_939", "cpu_velocion_sprint_64_fx_55", List.of("ram_ddr_1024", "ram_ddr_1024"),
-                    List.of("gpu_radiance_x800_xt", "sound_card_tone_blaster_audigy"), "psu_500b",
+                    // The Audigy is a PCI card: past the board's x1 slot, in its first PCI one.
+                    List.of("gpu_radiance_x800_xt", "", "sound_card_tone_blaster_audigy"), "psu_500b",
                     List.of("disk_vaultis_link_ide_40g"), List.of("internal_cd_drive", "hot_swap_drive_bay")),
             new Tower("pc-transition", ComputingModule.TRANSITION_PERSONAL_COMPUTER, PersonalComputerScreen.class,
                     "motherboard_atx_transition_775", "cpu_integra_centro_2_duo_e6600",
@@ -123,7 +125,22 @@ public final class AssemblyScreensClientTests {
                     List.of("gpu_vertex_gt_730", "fabric_host_adapter"), "psu_850g", List.of("disk_hdd_16t"),
                     List.of("internal_dvd_drive")),
             new Tower("pc-standard-empty", ComputingModule.PERSONAL_COMPUTER, PersonalComputerScreen.class, "", "",
-                    List.of(), List.of(), "", List.of(), List.of()));
+                    List.of(), List.of(), "", List.of(), List.of()),
+            new Tower("pc-exa", ComputingModule.EXA_PERSONAL_COMPUTER, PersonalComputerScreen.class,
+                    "motherboard_atx_exa_am6", "cpu_velocion_awayken_9_11900x", List.of("ram_ddr6_131072"),
+                    List.of("gpu_radiance_rx_15900_xt"), "psu_1600t", List.of("disk_nvme_16t"), List.of()),
+            // The Workstation Computers' wide screens, both processors' rows filled on a two-socket board.
+            new Tower("ws-vintage", ComputingModule.VINTAGE_WORKSTATION_COMPUTER, PersonalComputerScreen.class,
+                    "motherboard_eatx_vintage_s8", "cpu_integra_pentix_pro_200", Collections.nCopies(8, "ram_edo_16"),
+                    List.of("gpu_rave_pro"), "psu_300", List.of("disk_vaultis_trench_200m"), List.of()),
+            new Tower("ws-advanced", ComputingModule.ADVANCED_WORKSTATION_COMPUTER, PersonalComputerScreen.class,
+                    "motherboard_eatx_advanced_dual_4677", "cpu_integra_servo_oro_6442y",
+                    Collections.nCopies(8, "ram_ddr5_32768"), List.of("gpu_vertex_rtx_4090"), "psu_1600p",
+                    List.of("disk_nvme_8t"), List.of()),
+            new Tower("ws-exa", ComputingModule.EXA_WORKSTATION_COMPUTER, PersonalComputerScreen.class,
+                    "motherboard_eatx_exa_dual_9324", "cpu_integra_servo_w9_5990x",
+                    Collections.nCopies(8, "ram_ddr5_98304"), List.of("gpu_radiance_rx_15900_xt"), "psu_2200t",
+                    List.of("disk_nvme_16t"), List.of()));
 
     private AssemblyScreensClientTests() {
     }
@@ -388,9 +405,13 @@ public final class AssemblyScreensClientTests {
             final ComputerHardwareLayout layout = computer.hardwareLayout();
             final ItemStackHandler slots = computer.getHardware();
             slots.setStackInSlot(layout.motherboardSlot(), stack(board));
-            slots.setStackInSlot(layout.cpuStart(), stack(cpu));
+            // As many processors as the board has sockets.
+            for (int k = 0; k < Math.max(1, computer.boardCpuSlots()); k++) {
+                slots.setStackInSlot(layout.cpuSlot(k), stack(cpu));
+            }
+            // A workstation's second row has slots of its own, after the case's others.
             for (int k = 0; k < rams.size(); k++) {
-                slots.setStackInSlot(layout.ramStart() + k, stack(rams.get(k)));
+                slots.setStackInSlot(layout.ramSlot(k), stack(rams.get(k)));
             }
             for (int k = 0; k < cards.size(); k++) {
                 slots.setStackInSlot(layout.pcieStart() + k, stack(cards.get(k)));

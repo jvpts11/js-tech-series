@@ -349,10 +349,13 @@ Three EATX boards with two sockets, for the Standard and the Advanced, as the Le
 | MF EATX Advanced WS Motherboard (2x LGA 4677) | EATX | LGA 4677 | 2 | DDR5 | 16 | PCIe 5.0 | 7 | 6 |
 | MF EATX Advanced WS Motherboard (2x SP5) | EATX | SP5 | 2 | DDR5 | 16 | PCIe 5.0 | 7 | 6 |
 
-They go where EATX goes: the Cluster Management Computer, the Personal Computer from the Transition on, and the rack
-servers; never the Crafting Computer. A two-socket EATX board makes the Personal Computer and the Cluster Management
-Computer count two processors and eight memory modules, as real two-socket workstations do, and each processor takes
-its own cooler. The catalogue lists them.
+They go where EATX goes: the Workstation Computer, the Cluster Management Computer and the rack servers; never the
+Personal Computer, which takes consumer ATX boards alone, nor the Crafting Computer. A two-socket EATX board makes the
+Workstation Computer and the Cluster Management Computer count two processors and eight memory modules, as real
+two-socket workstations do, and each processor takes its own cooler. Every two-socket EATX board, from the Vintage's for
+two Pentium Pros to the Exa's, is drawn inside its case as the Workstation Computer lays its row: the first processor at
+the back with its four modules in front of it, the second ahead of them with its own four, the expansion slots below the
+row (a tower cooler leans over the first module of each bank, as in a real workstation). The catalogue lists them.
 
 ### Swap
 
@@ -377,11 +380,6 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
 - **Expansion slots in groups** on every motherboard: see [Eras](eras.md). Today each board has one kind of slot.
 - **Compute cards without video outputs**, on the AI Server's GPU baseboard: see [Artificial intelligence](ai.md). Today
   the Tessera cards work as ordinary graphics cards; the MI300X and the NPUs only exist as art.
-- **The two-socket boards drawn inside their case**, after a mock: first the tower with the EATX board in the Advanced
-  High Performance case. Today the six two-socket boards work and are not drawn in the case.
-- **The workstation EATX boards leave the PC**: the PC takes consumer ATX boards only, and the two-socket workstation
-  boards go to the Workstation Computer ([Computers](computers.md)). The Cluster Management Computer keeps its EATX
-  board. A PC of an existing world on an EATX board loses the board.
 - **Slot widths.** Every slot has one of four physical widths (x1, x4, x8, x16), and a card goes in a slot at least as
   wide as it is. Each slot also has its electrical width (an x16 slot may be wired x8 or x4), and on consumer boards
   the pairs of slots that share lanes do as the real ones: a card in the second x16 slot drops the first from x16 to

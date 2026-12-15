@@ -915,6 +915,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                             case SERVER -> ServerRackTexts.BELONGS_IN_SERVER_RACK;
                             case SUPERCOMPUTER -> ServerRackTexts.BELONGS_IN_SUPERCOMPUTER_RACK;
                             case AI -> ServerRackTexts.BELONGS_IN_AI_RACK;
+                            case FLOOR -> ServerRackTexts.BELONGS_IN_FLOOR_SERVER;
                         };
                 g.renderTooltip(font, GameText.component(belongs), mouseX, mouseY);
             }

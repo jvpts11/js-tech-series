@@ -11,6 +11,7 @@ import dev.jstech.computers.block.CaseStyle;
 import dev.jstech.computers.os.media.EjectButton;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -61,11 +62,26 @@ public record CaseFrontLayout(FrontArea power, List<FrontArea> bays, List<FrontA
             new int[][] {{3, 2}, {3, 6}});
     private static final CaseFrontLayout ADVANCED_AESTHETIC = front(texels(13, 2, 4, 4), 4, 26, new int[0],
             new int[][] {{4, 2}, {4, 6}});
-    /* Each era's front, and the Aesthetic case's where it differs; an era after the Advanced has the Advanced's. */
+    /* The Exa's three cases share the strip along their top: two USB-C ports, the touch button, the lamps. */
+    private static final CaseFrontLayout EXA = front(texels(13, 2, 4, 4), 4, 26, new int[0],
+            new int[][] {{4, 2}, {4, 6}});
+    /* Each era's front, and the Aesthetic case's where it differs; the Exa's cases have their strip. */
     private static final EraTable<CaseFrontLayout> FRONTS = EraTable.ofFive(VINTAGE, LEGACY, TRANSITION, STANDARD,
             ADVANCED);
     private static final EraTable<CaseFrontLayout> AESTHETIC_FRONTS = EraTable.ofFive(VINTAGE, LEGACY, TRANSITION,
             STANDARD_AESTHETIC, ADVANCED_AESTHETIC);
+    /*
+     * The Workstation Computer's one case each era. The Vintage's two bays over its floppy, the button low on the
+     * right; the Legacy's door over its two bays, the button above it, a click on the door working the drive behind
+     * it; the Transition's two bays and ports in the top band; the Standard's optical bay and ports in its solid band;
+     * the Advanced's ports and button in the band at its top; the Exa's strip.
+     */
+    private static final EraTable<CaseFrontLayout> WORKSTATION_FRONTS = EraTable.ofFive(
+            front(texels(22, 19, 4, 5), 5, 26, new int[] {2, 8}, new int[0][]),
+            front(texels(12, 2, 6, 5), 4, 26, new int[] {10, 16}, new int[0][]),
+            front(texels(20, 14, 5, 5), 5, 25, new int[] {2, 8}, new int[][] {{5, 14}, {5, 17}}),
+            front(texels(22, 9, 4, 4), 5, 25, new int[] {3}, new int[][] {{5, 9}, {5, 13}}),
+            front(texels(13, 2, 4, 4), 4, 26, new int[0], new int[][] {{5, 2}, {5, 6}}));
 
     public CaseFrontLayout {
         bays = List.copyOf(bays);
@@ -74,7 +90,15 @@ public record CaseFrontLayout(FrontArea power, List<FrontArea> bays, List<FrontA
 
     /** The front of the case of {@code era} in {@code style}. */
     public static CaseFrontLayout of(final Era era, final CaseStyle style) {
+        if (era.isAtLeast(HardwareEra.EXA)) {
+            return EXA;
+        }
         return (style == CaseStyle.AESTHETIC ? AESTHETIC_FRONTS : FRONTS).get(era);
+    }
+
+    /** The front of the Workstation Computer's case of {@code era}. */
+    public static CaseFrontLayout workstation(final Era era) {
+        return era.isAtLeast(HardwareEra.EXA) ? EXA : WORKSTATION_FRONTS.get(era);
     }
 
     /** The part at texel {@code x}, {@code y} of a case's front, {@code width} by {@code height} texels. */

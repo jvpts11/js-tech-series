@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.core.text.Text;
@@ -84,27 +84,27 @@ public final class DatacompCommand implements ICliCommand {
             ctx.out().error(CliTexts.USAGE.with(name(), usage()));
             return;
         }
-        final ServerRackBlockEntity rack = ctx.computer().hostBlock() instanceof ServerRackBlockEntity at
+        final IServerHost holder = ctx.computer().hostBlock() instanceof IServerHost at
                 && at.soleComputerSlot() >= 0 ? at : null;
-        final int slot = rack == null ? -1 : rack.soleComputerSlot();
-        final int drives = rack == null ? 0 : rack.claimedDriveStacks(slot).size();
-        final boolean packing = drives > 0 && DataCompression.on(rack, slot);
+        final int slot = holder == null ? -1 : holder.soleComputerSlot();
+        final int drives = holder == null ? 0 : holder.claimedDriveStacks(slot).size();
+        final boolean packing = drives > 0 && DataCompression.on(holder, slot);
         ctx.out().styled(STATUS.with(ctx.computer().hostname(), packing ? PACKING.text() : IDLE.text()),
                 packing ? CliStyle.OK : CliStyle.PLAIN);
         if (drives == 0) {
             ctx.out().row(BAY_DRIVES.text(), NO_BAYS.text());
             return;
         }
-        final ServerStore store = rack.getServerStorage(slot);
+        final ServerStore store = holder.getServerStorage(slot);
         ctx.out().row(BAY_DRIVES.text(), IN_BAYS.with(drives));
         ctx.out().row(HOLDS.text(), MORE_ITEMS.text());
         ctx.out().row(COSTS.text(), MORE_TICKS.with(DataCompression.READ_WAIT_TICKS));
         ctx.out().row(PACKED.text(), PACKED_OF.with(CliText.group(store.used()), CliText.group(store.capacity())));
     }
 
-    /** How many drives the server this prompt is on has in its bays: 0 for one with none, or no rack server. */
+    /** How many drives the server this prompt is on has in its bays: 0 for one with none, or for no server. */
     static int bayDrives(final ICliComputer computer) {
-        return computer.hostBlock() instanceof ServerRackBlockEntity rack && rack.soleComputerSlot() >= 0
-                ? rack.claimedDriveStacks(rack.soleComputerSlot()).size() : 0;
+        return computer.hostBlock() instanceof IServerHost holder && holder.soleComputerSlot() >= 0
+                ? holder.claimedDriveStacks(holder.soleComputerSlot()).size() : 0;
     }
 }

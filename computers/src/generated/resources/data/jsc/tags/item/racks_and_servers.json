@@ -1,6 +1,8 @@
 {
   "values": [
     "jsc:vintage_server_rack",
+    "jsc:sun_enterprise_450_machine",
+    "jsc:sun_enterprise_450",
     "jsc:vintage_server_case",
     "jsc:vintage_server",
     "jsc:vintage_storage_server_case",
@@ -8,6 +10,10 @@
     "jsc:vintage_compute_server_case",
     "jsc:vintage_compute_server",
     "jsc:legacy_server_rack",
+    "jsc:floor_server_legacy_machine",
+    "jsc:pakard_integrum_rx4640_machine",
+    "jsc:floor_server_legacy",
+    "jsc:pakard_integrum_rx4640",
     "jsc:legacy_server_case",
     "jsc:legacy_server",
     "jsc:qserve_legacy_case",
@@ -17,6 +23,10 @@
     "jsc:legacy_compute_server_case",
     "jsc:legacy_compute_server",
     "jsc:transition_server_rack",
+    "jsc:floor_server_transition_machine",
+    "jsc:pakard_integrum_rx3600_machine",
+    "jsc:floor_server_transition",
+    "jsc:pakard_integrum_rx3600",
     "jsc:transition_server_case",
     "jsc:transition_server",
     "jsc:qserve_transition_case",
@@ -27,6 +37,8 @@
     "jsc:transition_compute_server",
     "jsc:server_rack",
     "jsc:supercomputer_rack",
+    "jsc:floor_server_machine",
+    "jsc:floor_server",
     "jsc:server_case",
     "jsc:server",
     "jsc:qserve_standard_case",
@@ -39,6 +51,8 @@
     "jsc:cdu",
     "jsc:advanced_server_rack",
     "jsc:advanced_supercomputer_rack",
+    "jsc:floor_server_advanced_machine",
+    "jsc:floor_server_advanced",
     "jsc:advanced_server_case",
     "jsc:advanced_server",
     "jsc:qserve_advanced_case",
@@ -47,6 +61,8 @@
     "jsc:advanced_storage_server",
     "jsc:advanced_compute_server_case",
     "jsc:advanced_compute_server",
-    "jsc:advanced_supercomputer_node"
+    "jsc:advanced_supercomputer_node",
+    "jsc:floor_server_exa_machine",
+    "jsc:floor_server_exa"
   ]
 }

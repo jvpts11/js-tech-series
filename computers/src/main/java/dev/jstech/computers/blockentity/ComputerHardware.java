@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.blockentity;
 
-import dev.jstech.computers.hardware.CaseBays;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -177,9 +176,9 @@ final class ComputerHardware {
         }
     }
 
-    /** How many of the layout's 5.25-inch bays the case really has, by the era of the case. */
-    int caseBays(final Era caseEra) {
-        return Math.min(this.layout.bayCount(), CaseBays.of(caseEra));
+    /** How many of the layout's 5.25-inch bays the case really has, of the {@code caseBays} on its front. */
+    int caseBays(final int caseBays) {
+        return Math.min(this.layout.bayCount(), caseBays);
     }
 
     /** What the whole machine can hold, in mB-equivalent, or nothing when the parts do not make a computer. */
@@ -295,8 +294,13 @@ final class ComputerHardware {
          * does not offer is ignored.
          */
         final List<CpuSpec> cpus = new ArrayList<>();
-        for (int i = 0; i < boardCpuSlots(); i++) {
-            add(cpus, HardwareRegistry.cpu(this.handler.getStackInSlot(this.layout.cpuSlot(i))));
+        if (motherboard.soldered() != null) {
+            // A processor soldered on the board is the machine's, whatever its seat holds.
+            cpus.add(motherboard.soldered());
+        } else {
+            for (int i = 0; i < boardCpuSlots(); i++) {
+                add(cpus, HardwareRegistry.cpu(this.handler.getStackInSlot(this.layout.cpuSlot(i))));
+            }
         }
         final List<RamSpec> rams = new ArrayList<>();
         for (int i = 0; i < boardRamSlots(); i++) {

@@ -7,8 +7,8 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.RackUnitHost;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.StorageKey;
@@ -81,8 +81,8 @@ public final class NetworkLosses extends SavedData {
      */
     public static void lost(final ServerLevel level, final IOsHost host, final Map<StorageKey, Long> lost,
                             final LossCause cause, final int disk) {
-        final boolean inRack = host instanceof ServerRackBlockEntity || host instanceof RackUnitHost;
-        if (!inRack || host.nodeUuid() == null) {
+        final boolean server = host instanceof IServerHost || host instanceof RackUnitHost;
+        if (!server || host.nodeUuid() == null) {
             return;
         }
         lost(level, host.networkUuid(), lost, cause,

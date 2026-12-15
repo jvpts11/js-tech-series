@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.block;
 
+import dev.jstech.computers.hardware.CaseBays;
 import dev.jstech.core.jstechseries.tier.Era;
 
 /**
@@ -19,4 +20,9 @@ public interface IEraChassisBlock {
 
     /** The hardware era this chassis belongs to; never {@code null}. */
     Era chassisEra();
+
+    /** The 5.25-inch bays on the chassis' front: its era's case's, unless its own case has others. */
+    default int caseBays() {
+        return CaseBays.of(chassisEra());
+    }
 }

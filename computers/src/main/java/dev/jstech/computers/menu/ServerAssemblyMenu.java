@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.block.FloorServerBlock;
+import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.ServerAssemblyLayout;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -20,11 +22,15 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
+import dev.jstech.core.menu.MenuOpening;
+import dev.jstech.core.menu.MenuValidity;
 import dev.jstech.core.menu.PlayerSlots;
 import dev.jstech.core.menu.SlotGroup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -35,25 +41,51 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Menu for assembling a Server: hardware slots (board, CPU, RAM, GPU, PSU) over the held Server item's hardware,
- * plus the player inventory.
+ * Menu for assembling a Server: hardware slots (board, CPU, RAM, GPU, PSU) over a Server item's hardware, plus the
+ * player inventory. The server is the one in the player's hand, or the one a Floor Server holds, which its writes
+ * reach in place and the Floor Server is told of.
  */
 public class ServerAssemblyMenu extends CoreMenu {
 
     private static final int HARDWARE_SLOTS = ServerHardwareHandler.SLOTS;
 
-    private final Player owner;
-    private final InteractionHand hand;
+    /* The server assembled, wherever it is held, and what is told when it changes. */
+    private final Supplier<ItemStack> server;
+    private final Runnable changed;
     private final ServerHardwareHandler hw;
 
     public ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
                               final InteractionHand hand) {
-        super(ComputingMenus.SERVER_ASSEMBLY_MENU.get(), containerId, playerInventory,
+        this(containerId, playerInventory, () -> playerInventory.player.getItemInHand(hand), () -> { },
                 player -> player == playerInventory.player
                         && playerInventory.player.getItemInHand(hand).getItem() instanceof ServerItem);
-        this.owner = playerInventory.player;
-        this.hand = hand;
-        this.hw = new ServerHardwareHandler(owner, hand);
+    }
+
+    /** The assembly of the server {@code floor} holds, which stays in the Floor Server as it is changed. */
+    public ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
+                              final FloorServerBlockEntity floor) {
+        this(containerId, playerInventory,
+                () -> floor.getServers().getStackInSlot(FloorServerBlockEntity.SERVER_ROW), floor::serverChanged,
+                MenuValidity.block(floor.getLevel(), floor.getBlockPos(), FloorServerBlock.class));
+    }
+
+    /*
+     * The player's game's copy of a Floor Server's assembly: the server it was sent with the window, as the Floor
+     * Server's own server is never sent to it otherwise; the window's slots write into it as they are told.
+     */
+    private ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
+                               final FloorServerBlockEntity floor, final ItemStack sent) {
+        this(containerId, playerInventory, () -> sent, () -> { },
+                MenuValidity.block(floor.getLevel(), floor.getBlockPos(), FloorServerBlock.class));
+    }
+
+    private ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
+                               final Supplier<ItemStack> server, final Runnable changed,
+                               final Predicate<Player> valid) {
+        super(ComputingMenus.SERVER_ASSEMBLY_MENU.get(), containerId, playerInventory, valid);
+        this.server = server;
+        this.changed = changed;
+        this.hw = new ServerHardwareHandler(server, changed);
 
         final GuiLayout layout = ServerAssemblyLayout.layout();
         final List<Slot> hardwareSlots = new ArrayList<>();
@@ -90,9 +122,9 @@ public class ServerAssemblyMenu extends CoreMenu {
         return PartSlots.refusal(slot, hw, stack, hw::refusal, true);
     }
 
-    /** The chassis of the server in the hand, which its screen is titled by. */
+    /** The chassis of the server assembled, which its screen is titled by. */
     public RackChassis chassis() {
-        final var chassis = ServerItem.chassisOf(owner.getItemInHand(hand));
+        final var chassis = ServerItem.chassisOf(server.get());
         return chassis != null ? chassis : RackChassis.SERVER;
     }
 
@@ -115,9 +147,29 @@ public class ServerAssemblyMenu extends CoreMenu {
                 : Math.min(Math.min(ServerHardwareHandler.GPU, spec.pcieSlots()), chassis().maxPcie());
     }
 
+    /** What the player's game is sent to open the assembly of the server in {@code hand}. */
+    public static void writeHand(final RegistryFriendlyByteBuf buf, final InteractionHand hand) {
+        buf.writeBoolean(false);
+        buf.writeEnum(hand);
+    }
+
+    /** What the player's game is sent to open the assembly of the server {@code floor} holds: where, and the server. */
+    public static void writeFloor(final RegistryFriendlyByteBuf buf, final FloorServerBlockEntity floor) {
+        buf.writeBoolean(true);
+        buf.writeBlockPos(floor.getBlockPos());
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf,
+                floor.getServers().getStackInSlot(FloorServerBlockEntity.SERVER_ROW));
+    }
+
     public static ServerAssemblyMenu fromNetwork(final int containerId, final Inventory playerInventory,
                                                  final RegistryFriendlyByteBuf buf) {
-        return new ServerAssemblyMenu(containerId, playerInventory, buf.readEnum(InteractionHand.class));
+        if (!buf.readBoolean()) {
+            return new ServerAssemblyMenu(containerId, playerInventory, buf.readEnum(InteractionHand.class));
+        }
+        final FloorServerBlockEntity floor = MenuOpening.blockEntity(playerInventory, buf,
+                FloorServerBlockEntity.class);
+        return new ServerAssemblyMenu(containerId, playerInventory, floor,
+                ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
     }
 
     /** What the server's power will draw in its bay: its parts, its supply, the line; it runs on its rack's energy. */
@@ -150,20 +202,21 @@ public class ServerAssemblyMenu extends CoreMenu {
 
     @Nullable
     public UUID nodeUuid() {
-        return ServerItem.nodeUuid(owner.getItemInHand(hand));
+        return ServerItem.nodeUuid(server.get());
     }
 
     public String serverName() {
-        return ServerItem.customName(owner.getItemInHand(hand));
+        return ServerItem.customName(server.get());
     }
 
     public void setServerName(final String name) {
         final String capped = name.strip();
-        ServerItem.setCustomName(owner.getItemInHand(hand),
+        ServerItem.setCustomName(server.get(),
                 capped.length() > RenameServerPayload.MAX_LEN
                         ? capped.substring(0,
                             RenameServerPayload.MAX_LEN)
                         : capped);
+        changed.run();
         broadcastChanges();
     }
 }

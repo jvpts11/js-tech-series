@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.abandoned;
 
+import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.AbstractSmallComputerBlock;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.MiningComputerBlock;
+import dev.jstech.computers.block.PersonalComputerBlock;
 import dev.jstech.computers.block.ServerRackBlock;
+import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
@@ -24,6 +27,7 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableType;
 import dev.jstech.core.cable.CoreCables;
+import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.jstechseries.energy.BatteryBankBlock;
 import dev.jstech.core.jstechseries.energy.BatteryBankBlockEntity;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -38,6 +42,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -70,6 +77,28 @@ final class AbandonedFills {
     private static final String PHI_ADVANCED = "phi_9000";
 
     private AbandonedFills() {
+    }
+
+    /*
+     * The block the computer marked at {@code placed} stands as: a working building's Personal Computer whose desk
+     * drives more screens than a desk board has slots for their cards is its era's Workstation Computer, facing the
+     * same way, as such desks were; anything else as it is.
+     */
+    static StructureTemplate.StructureBlockInfo desk(final StructureTemplate.StructureBlockInfo placed,
+                                                     final CompoundTag mark, final Era era, final boolean working) {
+        final Era own = eraOf(mark, era);
+        if (!working || mark.getBoolean("broken") || !(placed.state().getBlock() instanceof PersonalComputerBlock)
+                || placed.state().getBlock() instanceof WorkstationComputerBlock
+                || !AbandonedLoadouts.needsWorkstation(own, mark.getInt("screens"))) {
+            return placed;
+        }
+        BlockState state = workstationOf(own).defaultBlockState();
+        if (placed.state().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                    placed.state().getValue(BlockStateProperties.HORIZONTAL_FACING));
+        }
+        return new StructureTemplate.StructureBlockInfo(placed.pos(), state, placed.nbt());
     }
 
     /*
@@ -297,5 +326,18 @@ final class AbandonedFills {
     private static Era eraOf(final CompoundTag mark, final Era building) {
         final Era named = mark.contains("era") ? HardwareEra.seriesNamed(mark.getString("era")) : null;
         return named != null ? named : building;
+    }
+
+    /* The Workstation Computer of {@code era}, the Standard's for an era that has none of its own. */
+    private static Block workstationOf(final Era era) {
+        for (final BlockEntry<WorkstationComputerBlock> workstation : List.of(
+                ComputingModule.VINTAGE_WORKSTATION_COMPUTER, ComputingModule.LEGACY_WORKSTATION_COMPUTER,
+                ComputingModule.TRANSITION_WORKSTATION_COMPUTER, ComputingModule.WORKSTATION_COMPUTER,
+                ComputingModule.ADVANCED_WORKSTATION_COMPUTER, ComputingModule.EXA_WORKSTATION_COMPUTER)) {
+            if (workstation.get().chassisEra() == era) {
+                return workstation.get();
+            }
+        }
+        return ComputingModule.WORKSTATION_COMPUTER.get();
     }
 }

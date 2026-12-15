@@ -63,6 +63,10 @@ public class ServerItem extends Item
     private static final TextKey ASSEMBLY = TextKey.of("menu.jsc.server_assembly", "Server Assembly");
     private static final TextKey BAYS =
             TextKey.of("item.jsc.server.bays", "%sU - %s drive bays in the rack");
+    private static final TextKey FLOOR_TOOLTIP = TextKey.of("item.jsc.server.floor_tooltip",
+            "A Floor Server's own server: it is built in its Floor Server and no rack seats it");
+    private static final TextKey FLOOR_BAYS = TextKey.of("item.jsc.server.floor_bays",
+            "%s drive bays in its Floor Server's front");
     private static final TextKey NODE = TextKey.of("item.jsc.server.node", "Node %s");
 
     public ServerItem(final Properties properties) {
@@ -103,7 +107,7 @@ public class ServerItem extends Item
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new ServerAssemblyMenu(id, inv, hand),
                     GameText.component(ASSEMBLY)),
-                    buf -> buf.writeEnum(hand));
+                    buf -> ServerAssemblyMenu.writeHand(buf, hand));
         }
         return InteractionResultHolder.sidedSuccess(
                 player.getItemInHand(hand), level.isClientSide());
@@ -248,12 +252,13 @@ public class ServerItem extends Item
         if (chassis == null) {
             return;
         }
-        tooltip.add(GameText.component(chassis.isSupercomputerNode() ? NODE_TOOLTIP : TOOLTIP)
+        final boolean floor = chassis.rackType() == RackChassis.RackType.FLOOR;
+        tooltip.add(GameText.component(floor ? FLOOR_TOOLTIP : chassis.isSupercomputerNode() ? NODE_TOOLTIP : TOOLTIP)
                 .withStyle(ChatFormatting.GRAY));
         HardwareTooltip.appendEra(tooltip, chassis.era());
-        // Drives (and therefore stored data) belong to the rack bay, not to this item.
-        tooltip.add(GameText.component(BAYS.with(chassis.heightU(), chassis.driveSlots()))
-                .withStyle(ChatFormatting.DARK_GRAY));
+        // Drives (and therefore stored data) belong to the bays of the block holding it, not to this item.
+        tooltip.add(GameText.component(floor ? FLOOR_BAYS.with(chassis.driveSlots())
+                : BAYS.with(chassis.heightU(), chassis.driveSlots())).withStyle(ChatFormatting.DARK_GRAY));
         final UUID uuid = nodeUuid(stack);
         if (uuid != null) {
             tooltip.add(GameText.component(NODE.with(uuid.toString().substring(0, 8)))

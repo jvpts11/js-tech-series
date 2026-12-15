@@ -359,6 +359,7 @@ stable 23
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SOCKET_EM
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SOCKET_F
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SOCKET_Q
+25 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SOLDERED
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP3
 8 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP5
 24 dev.jstech.computers.hardware.CpuSocketId  static final CpuSocketId SP7
@@ -482,8 +483,9 @@ stable 23
 8 dev.jstech.computers.hardware.Microarchitecture  type record(String id, String name, int efficiencyMilli, int coresPerUnit)
 8 dev.jstech.computers.hardware.Microarchitecture  int unitsOf(int)
 8 dev.jstech.computers.hardware.Microarchitecture  new(String, String, int)
-24 dev.jstech.computers.hardware.MotherboardSpec  type record(FormFactor formFactor, Era era, CpuSocketId socket, int cpuSlots, Set<RamGeneration> acceptedRam, int ramSlots, PcieGeneration pcieGeneration, int pcieSlots, int diskSlots, PcieGeneration olderBus, List<ExpansionSlotGroup> slotGroups)
+25 dev.jstech.computers.hardware.MotherboardSpec  type record(FormFactor formFactor, Era era, CpuSocketId socket, int cpuSlots, Set<RamGeneration> acceptedRam, int ramSlots, PcieGeneration pcieGeneration, int pcieSlots, int diskSlots, PcieGeneration olderBus, List<ExpansionSlotGroup> slotGroups, CpuSpec soldered)
 24 dev.jstech.computers.hardware.MotherboardSpec  ExpansionSlotGroup slotAt(int)
+25 dev.jstech.computers.hardware.MotherboardSpec  MotherboardSpec withSoldered(CpuSpec)
 8 dev.jstech.computers.hardware.MotherboardSpec  PcieGeneration slotFor(PcieGeneration)
 23 dev.jstech.computers.hardware.MotherboardSpec  boolean hasBuiltInWifi()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean hasOnBoardAudio()
@@ -491,6 +493,7 @@ stable 23
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean takes(IExpansionCardSpec)
 8 dev.jstech.computers.hardware.MotherboardSpec  new(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, PcieGeneration, int, int)
 24 dev.jstech.computers.hardware.MotherboardSpec  new(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, PcieGeneration, int, int, PcieGeneration)
+25 dev.jstech.computers.hardware.MotherboardSpec  new(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, PcieGeneration, int, int, PcieGeneration, List<ExpansionSlotGroup>)
 24 dev.jstech.computers.hardware.MotherboardSpec  static MotherboardSpec grouped(FormFactor, Era, CpuSocketId, int, Set<RamGeneration>, int, int, ExpansionSlotGroup...)
 8 dev.jstech.computers.hardware.PcieGeneration  type record(String id, int generation, Text label, Text slotName, ExpansionBus family)
 8 dev.jstech.computers.hardware.PcieGeneration  ExpansionBus busFamily()
@@ -644,7 +647,9 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis  int driveSlots()
 8 dev.jstech.computers.rack.RackChassis  int maxCpus()
 8 dev.jstech.computers.rack.RackChassis  int maxPcie()
+25 dev.jstech.computers.rack.RackChassis  static RackChassis floor(Set<FormFactor>, int, Era)
 8 dev.jstech.computers.rack.RackChassis  static RackChassis of(Look, int, int, int, int, RackType, Era)
+25 dev.jstech.computers.rack.RackChassis  static Set<FormFactor> serverBoards()
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_COMPUTE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_STORAGE_SERVER
@@ -675,5 +680,6 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis.Look  STORAGE
 8 dev.jstech.computers.rack.RackChassis.RackType  type enum
 8 dev.jstech.computers.rack.RackChassis.RackType  AI
+25 dev.jstech.computers.rack.RackChassis.RackType  FLOOR
 8 dev.jstech.computers.rack.RackChassis.RackType  SERVER
 8 dev.jstech.computers.rack.RackChassis.RackType  SUPERCOMPUTER

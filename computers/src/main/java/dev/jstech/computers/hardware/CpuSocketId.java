@@ -129,6 +129,12 @@ public record CpuSocketId(String id) {
     public static final CpuSocketId PAC611 = own("pac611");
     @ApiStatus.Experimental
     public static final CpuSocketId LGA_1248 = own("lga_1248");
+    /**
+     * No socket at all: the processor soldered on its board, as the SPARKstations 1 and 5 had theirs. A board of it
+     * carries its processor ({@link MotherboardSpec#soldered()}), and its seat takes no other.
+     */
+    @ApiStatus.Experimental
+    public static final CpuSocketId SOLDERED = own("soldered");
     /* Quince's own, which only Quince's logic boards offer (computers/docs/design/quince.md). */
     /** The Motoroller 68000's long package of 64 pins, on the Russet 128K's board. */
     public static final CpuSocketId DIP_64 = own("dip_64");

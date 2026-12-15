@@ -25,7 +25,7 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- (Computers) Versions: J's Computers' API is at version 24. The entries below say what it brought.
+- (Computers) Versions: J's Computers' API is at version 25. The entries below say what versions 24 and 25 brought.
 - (Computers) Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
   one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
   their lanes with and whether they take a card on a riser; `MotherboardSpec.grouped(...)` declares a board by them and
@@ -47,6 +47,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Quantum (version 24): `QpuSpec` is a quantum processor module's sheet, its logical qubits, its gate
   budget and its draw; `ComputersRegisterEvent.quantumModule` and `JsComputersApi.registerQuantumModule` make an item
   one.
+- (Computers) Boards (version 25): `MotherboardSpec` gains `soldered`, the processor a board carries soldered on it,
+  set by `withSoldered(CpuSpec)`; such a board's socket is `CpuSocketId.SOLDERED`, it has one processor seat, and that
+  seat takes no processor. The eleven-argument constructor stays; a mod that takes a `MotherboardSpec` apart by its
+  components needs the twelfth.
 
 ### Added
 - (Core) Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
@@ -95,8 +99,40 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   houses (Sun Mesosystems, Pakard, Doodle, Metta, Stuttgard Lab, Chronos Group, Flagstaff Foundation, Neurotic and
   ClosedAI); seventeen of them with their marks, the full mark and the 16 x 16 symbol, for a light surface and a dark
   one, for the boot screens and the hardware that will wear them.
+- (Computers) Workstation Computers: a Personal Computer built for heavier work, one sober tower of each era, Vintage
+  to Exa: two processors side by side, eight memory modules, seven cards and four disks on the two-socket EATX boards,
+  and the bays its front draws. The Vintage's takes a new board, the MF EATX Vintage Motherboard (2x Socket 8), for
+  two Pentium Pros. Each is made of its case, its own bezel and two of its era's case fans. Opened, it shows its
+  two-socket board as it stands in the case: both processors under their coolers side by side, each with its four
+  modules, and the expansion slots below them, from the Vintage's board to the Exa's.
+- (Computers) Sun's and Pakard's workstations: the SPARKstation 1, 5 and 20 and the Ultra 1, pizza boxes whose lid
+  comes off, the Ultra 60 and the Blade 1000, Sun's towers, and Pakard's zx6000, its Itanic tower; each opened shows
+  its own board, its processors, memory and cards, and the supply, drives and fans it carries. Their hardware is
+  closed: each takes its own board alone. The Sun-4c board of the SPARKstation 1 and the SPARKstation 5's board carry
+  their processor soldered on, the SPARC 25 and the microSPARK II 110, shown in their seat under a padlock and made of
+  the microSPARK die; their processors' modules carry their own sinks, so they take no cooler.
+- (Computers) SBus graphics cards: Sun's CG3, GX, TurboGX and ZX, for the boards with SBus slots.
+- (Computers) The Exa's computers: the Exa Personal, Crafting and Cluster Management Computers, in the Exa's three
+  cases.
+- (Computers) Exa monitors: the Exa Monitor; the Exa Touch Monitor, touched where it stands, a tap, a long press or a
+  drag; and the Holographic Monitor, its picture projected over its plinth, made wider, up to four blocks, by using
+  the plinth while sneaking. A projection holds four monitors' video memory for each block of its width and, while
+  lit, keeps its computer working, so the computer draws more power and runs hotter. The Exa Peripheral Cable,
+  titanium, reaches 24 blocks.
+- (Computers) Floor Servers: a real server standing on the floor, for small networks and the early game, with no
+  rack: two blocks wide, one tall and two deep, placed whole, lying with its top cover off and its board, memory,
+  supplies and cards in view. One of each era, the Legacy's to the Exa's, Sun's Enterprise 450 in the Vintage and
+  Pakard's Integrum rx4640 and rx3600 in the Legacy and the Transition. Each holds one server of its own, which joins
+  the network at the Floor Server, runs every service a rack server runs and stores the network's items on the drives
+  in the bays of its front; its window shows those bays, its power switch, its server's card and a button that opens
+  its server's assembly, the server switched off. The generic ones take the rack servers' boards, Sun's and Pakard's
+  their maker's own: the Gigaplane, the zx1 and the zx2. Broken, it is given back whole, its server and its drives
+  inside, and placed again it is the same server. Each one's own server, which no rack seats, is shown beside it.
 
 ### Changed
+- (Computers) Quince's Pro machines, the Russet Power G4 and the two Russet Pros, are Workstation Computers, each in
+  its own case on its own logic board: they stand with the Workstation Computers in the creative tab and in their item
+  tag, `#jsc:workstation_computers`.
 - (Computers) Sound cards: the Tone Blaster Live and Audigy go in a PCI slot, as the real cards did.
 - (Computers) Abandoned buildings: an operations desk takes as many graphics cards as its screens need and its board
   has slots for, and a desk whose screens need more stands on a workstation board; the Legacy data centre's desk has
@@ -123,6 +159,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers, Industrial) Textures: the atlases of the computers, cabinets, racks, printers, drives and parts are kept
   out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
   block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
+- (Computers) Boards: a Personal Computer takes the ATX boards alone; the two-socket EATX boards go in the
+  Workstation Computer, where a Personal Computer of an older world built on one has to move it.
+- (Computers) Sun's and Pakard's workstation boards are each their machine's own and go in no other case; Sun's
+  MBus, UPA and Fireplane modules are drawn at the size their machines hold them.
+- (Computers) Chip classes: with the SBus cards in the Vintage's VGA and Rendition families, the Wonder VGA takes the
+  VGA chip's class D, the VGA-256 its class E and the 3D Blaster the Rendition chip's class B.
+- (Computers) The two-socket EATX boards' jig is a Vintage tool, the first board that needs it being the Vintage's.
+- (Computers) Sun's Gigaplane board and Pakard's zx2 are their machines' own, as their workstations' boards are: the
+  Gigaplane goes only in the Enterprise 450, the zx2 only in the Integrum rx3600, and Pakard's zx1 in the zx6000 and
+  the Integrum rx4640, as HP's zx1 served both.
 
 ### Fixed
 - (Computers) Kubiki: its tune never played while the game was open on a monitor rather than at the computer's own
@@ -133,6 +179,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Linux: the kernel's version a system shows at boot, in a crash, in This PC and to `uname` is the one
   built for it, not "6.8-jsc".
 - (Computers) OpenBSD: its boot printed an empty "starting package daemons:" line.
+- (Computers) IQL: `QUERY computers` gave every server of a rack the system of the one the rack's screen showed, not
+  its own.
 - (Computers) Tapes: a tape holding one backup said "1 backups".
 - (Computers) Manuals: the Midsoft Boot Manager of a machine with Frames 7 and Frames XP was pictured blank, its
   example machine of the Transition built with a processor too old to run Frames 7.

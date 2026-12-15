@@ -241,6 +241,15 @@ public final class HardwareItems {
                     CpuSocketId.SOCKET_8, 2, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 16,
                     PcieGeneration.PCI, 10, 8, PcieGeneration.ISA))
             .named("MF EEB-V Server Board").register();
+    /*
+     * The Vintage Workstation Computer's board: two Pentium Pros on a 440FX workstation board of 1996, as Intel's own
+     * and Tyan's Titan Pro were, with eight SIMM slots, four PCI slots and three ISA under them.
+     */
+    public static final DeferredItem<Item> MOTHERBOARD_EATX_VINTAGE_S8 = board("motherboard_eatx_vintage_s8",
+            MotherboardSpec.grouped(FormFactor.EATX, HardwareEra.VINTAGE,
+                    CpuSocketId.SOCKET_8, 2, Set.of(RamGeneration.SIMM, RamGeneration.EDO), 8, 4,
+                    ChipsetSlots.pciAndIsa(4, 3)))
+            .named("MF EATX Vintage Motherboard (2x Socket 8)").register();
 
     /*
      * Vintage spinning disks: MFM and IDE platters of 20, 100 and 200 MB. Tiny by design (the floor of the storage

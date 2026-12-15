@@ -34,7 +34,7 @@ import dev.jstech.computers.block.IPostScreenOpener;
 import dev.jstech.computers.block.ISystemBootScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.client.BootSequenceScreen;
 import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.client.InstallerScreen;
@@ -377,20 +377,20 @@ public final class FirmwarePayloads {
 
     /**
      * What the firmware's storage page shows: the controller in this machine's bay, the array it
-     * runs, and what each mode would give. Only a rack server has one, since a desk computer's firmware
-     * simply has no storage page.
+     * runs, and what each mode would give. Only a server has one, in a rack or a Floor Server, since a desk
+     * computer's firmware simply has no storage page.
      */
     private static FirmwareStatePayload.RaidInfo raidInfoOf(
             final ServerLevel level, final IOsHost computer) {
-        if (!(computer instanceof ServerRackBlockEntity rack)) {
+        if (!(computer instanceof IServerHost holder)) {
             return FirmwareStatePayload.RaidInfo.ABSENT;
         }
-        final int slot = rack.soleComputerSlot();
-        if (slot < 0 || !rack.hasRaidController(slot)) {
+        final int slot = holder.soleComputerSlot();
+        if (slot < 0 || !holder.hasRaidController(slot)) {
             return FirmwareStatePayload.RaidInfo.ABSENT;
         }
         final List<Long> sizes = new ArrayList<>();
-        for (final ItemStack drive : rack.claimedDriveStacks(slot)) {
+        for (final ItemStack drive : holder.claimedDriveStacks(slot)) {
             final DiskSpec disk = HardwareRegistry.disk(drive);
             if (disk != null) {
                 sizes.add(disk.capacityItems());
@@ -403,8 +403,8 @@ public final class FirmwarePayloads {
                     ? sizes.stream().mapToLong(Long::longValue).sum()
                     : mode.usableCapacity(sizes));
         }
-        return new FirmwareStatePayload.RaidInfo(true, rack.raidModeOf(slot).id(),
-                rack.raidMemberCount(slot), sizes.size(), capacities);
+        return new FirmwareStatePayload.RaidInfo(true, holder.raidModeOf(slot).id(),
+                holder.raidMemberCount(slot), sizes.size(), capacities);
     }
 
     private static void handleFirmwareAction(final FirmwareActionPayload payload, final ServerPlayer player,
@@ -503,8 +503,8 @@ public final class FirmwarePayloads {
             case FirmwareActionPayload.ACTION_SET_BOOT -> computer.setBootDiskSlot((int) payload.ref());
             case FirmwareActionPayload.ACTION_RAID_MODE -> {
                 final var mode = RaidMode.find((int) payload.ref());
-                if (computer instanceof ServerRackBlockEntity rack && mode != null) {
-                    rack.setRaidMode(rack.soleComputerSlot(), mode);
+                if (computer instanceof IServerHost holder && mode != null) {
+                    holder.setRaidMode(holder.soleComputerSlot(), mode);
                 }
             }
             case FirmwareActionPayload.ACTION_FORMAT -> {

@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
@@ -50,8 +50,8 @@ public final class NetworkLookup {
         final String fallback = "SRV-" + ShortId.of(node.asString());
         return NetworkSystem.get(level).locationOf(node)
                 .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
-                        instanceof ServerRackBlockEntity rack
-                        ? rack.getServers().getStackInSlot(loc.slot()) : ItemStack.EMPTY)
+                        instanceof IServerHost host
+                        ? host.getServers().getStackInSlot(loc.slot()) : ItemStack.EMPTY)
                 .map(ServerItem::customName)
                 .filter(name -> !name.isEmpty())
                 .orElse(fallback);

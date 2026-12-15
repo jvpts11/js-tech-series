@@ -10,8 +10,8 @@ package dev.jstech.computers.operation;
 import dev.jstech.computers.backup.LossCause;
 import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
@@ -119,9 +119,9 @@ public final class NetworkIndex {
         final NetworkSystem system = NetworkSystem.get(level);
         for (final ServerNode server : system.serversOf(network)) {
             system.locationOf(server.nodeUuid()).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    indexServer(rack, loc.slot(), server.nodeUuid());
-                    indexedModCounts.put(server.nodeUuid(), rack.storageModCount(loc.slot()));
+                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host) {
+                    indexServer(host, loc.slot(), server.nodeUuid());
+                    indexedModCounts.put(server.nodeUuid(), host.storageModCount(loc.slot()));
                 }
             });
         }
@@ -158,10 +158,10 @@ public final class NetworkIndex {
         final List<NodeUuid> dirty = new ArrayList<>();
         for (final ServerNode server : system.serversOf(network)) {
             system.locationOf(server.nodeUuid()).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
+                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host) {
                     live.put(server.nodeUuid(), loc);
                     final Long seen = indexedModCounts.get(server.nodeUuid());
-                    if (seen == null || seen != rack.storageModCount(loc.slot())) {
+                    if (seen == null || seen != host.storageModCount(loc.slot())) {
                         dirty.add(server.nodeUuid());
                     }
                 }
@@ -251,9 +251,9 @@ public final class NetworkIndex {
         for (final NodeUuid node : dirty) {
             final NetworkSystem.ServerLocation loc = live.get(node);
             if (loc != null
-                    && Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                indexServer(rack, loc.slot(), node);
-                indexedModCounts.put(node, rack.storageModCount(loc.slot()));
+                    && Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host) {
+                indexServer(host, loc.slot(), node);
+                indexedModCounts.put(node, host.storageModCount(loc.slot()));
             } else if (livePcs.containsKey(node)) {
                 final PersonalComputerBlockEntity pcBe = livePcs.get(node);
                 indexPc(pcBe, node);
@@ -363,10 +363,10 @@ public final class NetworkIndex {
         }
     }
 
-    private void indexServer(final ServerRackBlockEntity rack, final int slot, final NodeUuid server) {
-        final StorageTier tier = tierOf(rack, slot);
-        final int latency = latencyOf(rack, slot, tier);
-        rack.getServerStorage(slot).view().forEach((key, quantity) -> {
+    private void indexServer(final IServerHost host, final int slot, final NodeUuid server) {
+        final StorageTier tier = tierOf(host, slot);
+        final int latency = latencyOf(host, slot, tier);
+        host.getServerStorage(slot).view().forEach((key, quantity) -> {
             if (quantity > 0L) {
                 catalog.computeIfAbsent(key, k -> new ArrayList<>())
                         .add(new ItemLocation(server, tier, quantity, latency));
@@ -380,14 +380,14 @@ public final class NetworkIndex {
      * cut set by its era; the Predictive Cache is software staging the hot items in RAM. They stack, because one
      * shortens the fetch and the other avoids it. A compressing bay adds the unpacking to whatever is left.
      */
-    private static int latencyOf(final ServerRackBlockEntity rack, final int slot, final StorageTier tier) {
-        int cut = rack.cacheCutPercent(slot);
-        if (rack.serviceUp(slot, Programs.PREDICTIVE_CACHE)) {
+    private static int latencyOf(final IServerHost host, final int slot, final StorageTier tier) {
+        int cut = host.cacheCutPercent(slot);
+        if (host.serviceUp(slot, Programs.PREDICTIVE_CACHE)) {
             cut += PREDICTIVE_CACHE_CUT_PERCENT;
         }
         final int fetch = cut <= 0 ? tier.latencyTicks()
                 : Math.max(1, tier.latencyTicks() * Math.max(0, 100 - cut) / 100);
-        return fetch + DataCompression.readWait(rack, slot);
+        return fetch + DataCompression.readWait(host, slot);
     }
 
     /** One node's contents as read on the main thread, for a catalog built off it. */
@@ -410,11 +410,11 @@ public final class NetworkIndex {
         final NetworkSystem system = NetworkSystem.get(level);
         for (final ServerNode server : system.serversOf(network)) {
             system.locationOf(server.nodeUuid()).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    final StorageTier tier = tierOf(rack, loc.slot());
-                    snapshots.add(new NodeSnapshot(server.nodeUuid(), tier, latencyOf(rack, loc.slot(), tier),
-                            new LinkedHashMap<>(rack.getServerStorage(loc.slot()).view()),
-                            rack.storageModCount(loc.slot())));
+                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host) {
+                    final StorageTier tier = tierOf(host, loc.slot());
+                    snapshots.add(new NodeSnapshot(server.nodeUuid(), tier, latencyOf(host, loc.slot(), tier),
+                            new LinkedHashMap<>(host.getServerStorage(loc.slot()).view()),
+                            host.storageModCount(loc.slot())));
                 }
             });
         }
@@ -525,59 +525,59 @@ public final class NetworkIndex {
             return external.throughput();
         }
         return NetworkSystem.get(level).locationOf(server)
-                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? hardwareCapOf(rack, loc.slot()) : Long.MAX_VALUE)
+                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
+                        ? hardwareCapOf(host, loc.slot()) : Long.MAX_VALUE)
                 .orElse(Long.MAX_VALUE);
     }
 
     /**
-     * How fast data crosses the network between its Mainframe and {@code server}'s rack, in items a tick: what the
-     * slowest cable on the best way between them carries. Without a cable between them to tell (a store of the
-     * Mainframe's own, a rack touching it), nothing on the network limits it.
+     * How fast data crosses the network between its Mainframe and the block holding {@code server}, in items a tick:
+     * what the slowest cable on the best way between them carries. Without a cable between them to tell (a store of
+     * the Mainframe's own, a rack touching it), nothing on the network limits it.
      */
     public static long serverLinkCap(final ServerLevel level, final NetworkUuid network, final NodeUuid server) {
         final NetworkSystem system = NetworkSystem.get(level);
         final Optional<Long> mainframe = system.mainframePositionOf(network);
-        final Optional<NetworkSystem.ServerLocation> rack = system.locationOf(server);
-        if (mainframe.isEmpty() || rack.isEmpty()) {
+        final Optional<NetworkSystem.ServerLocation> holder = system.locationOf(server);
+        if (mainframe.isEmpty() || holder.isEmpty()) {
             return Long.MAX_VALUE;
         }
         final ConnectivityIndex index = system.connectivity();
-        return index.slowestBetween(index.bridgedBy(mainframe.get()), index.bridgedBy(rack.get().rackPos()))
+        return index.slowestBetween(index.bridgedBy(mainframe.get()), index.bridgedBy(holder.get().rackPos()))
                 .map(DataLink::throughput).orElse(Long.MAX_VALUE);
     }
 
-    private static long hardwareCapOf(final ServerRackBlockEntity rack, final int slot) {
+    private static long hardwareCapOf(final IServerHost host, final int slot) {
         /*
-         * The cabinet has this build already and keeps it until the bay's parts change. Asking the item to
+         * The host has this build already and keeps it until the bay's parts change. Asking the item to
          * build it again, which is what this did, walked every part of a server on every transfer that named it.
          */
-        final ComputerBuild build = rack.buildIn(slot);
+        final ComputerBuild build = host.buildIn(slot);
         if (build == null) {
             return Long.MAX_VALUE;
         }
         /*
-         * A cabinet over its thermal budget slows every machine in it, so the throughput a
+         * A host over its thermal budget slows every machine in it, so the throughput a
          * server can promise the network drops with it.
          */
-        return rack.throttled(Math.min(build.totalCapacity(), build.ramBuffer()));
+        return host.throttled(Math.min(build.totalCapacity(), build.ramBuffer()));
     }
 
     /**
-     * How long a read or a write of the server in {@code slot} of {@code rack} waits for its drives with nothing else
+     * How long a read or a write of the server in {@code slot} of {@code host} waits for its drives with nothing else
      * in its way, in ticks: what a transfer pays before its first items, by the fastest drive the server claims.
      */
-    public static int answerTicks(final ServerRackBlockEntity rack, final int slot) {
-        return tierOf(rack, slot).latencyTicks();
+    public static int answerTicks(final IServerHost host, final int slot) {
+        return tierOf(host, slot).latencyTicks();
     }
 
-    private static StorageTier tierOf(final ServerRackBlockEntity rack, final int slot) {
+    private static StorageTier tierOf(final IServerHost host, final int slot) {
         /*
-         * A server's drives live in the rack's front-panel bays, so its access tier is the fastest
+         * A server's drives live in its host's front-panel bays, so its access tier is the fastest
          * drive the unit claims there, since the Server item itself carries no disks.
          */
         StorageTier fastest = StorageTier.HDD;
-        for (final ItemStack drive : rack.claimedDriveStacks(slot)) {
+        for (final ItemStack drive : host.claimedDriveStacks(slot)) {
             if (HardwareRegistry.disk(drive) instanceof DiskSpec disk) {
                 fastest = fastest.faster(disk.tier());
             }
@@ -588,14 +588,14 @@ public final class NetworkIndex {
     /** Returns the best (lowest) RAM staging latency in ticks for the server. Zero if unresolvable. */
     public static int serverRamLatencyTicks(final ServerLevel level, final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
-                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? ramLatencyOf(rack, loc.slot()) : 0)
+                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
+                        ? ramLatencyOf(host, loc.slot()) : 0)
                 .orElse(0);
     }
 
-    private static int ramLatencyOf(final ServerRackBlockEntity rack, final int slot) {
-        // The cabinet keeps this build until the bay's parts change, so no part is walked again here.
-        final ComputerBuild build = rack.buildIn(slot);
+    private static int ramLatencyOf(final IServerHost host, final int slot) {
+        // The host keeps this build until the bay's parts change, so no part is walked again here.
+        final ComputerBuild build = host.buildIn(slot);
         return build == null ? 0 : build.bestRamLatencyTicks();
     }
 
@@ -669,11 +669,11 @@ public final class NetworkIndex {
             final NetworkSystem system = NetworkSystem.get(level);
             for (final ServerNode server : system.serversOf(network)) {
                 system.locationOf(server.nodeUuid()).ifPresent(loc -> {
-                    if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                        final long freeWeight = rack.getServerStorage(loc.slot()).freeWeight();
+                    if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host) {
+                        final long freeWeight = host.getServerStorage(loc.slot()).freeWeight();
                         if (freeWeight > 0L) {
                             room.put(server.nodeUuid(), new ItemLocation(server.nodeUuid(),
-                                    tierOf(rack, loc.slot()), freeWeight));
+                                    tierOf(host, loc.slot()), freeWeight));
                         }
                     }
                 });
@@ -872,8 +872,8 @@ public final class NetworkIndex {
     @Nullable
     private static ServerStore storeOf(final ServerLevel level, final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
-                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? rack.getServerStorage(loc.slot()) : null)
+                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
+                        ? host.getServerStorage(loc.slot()) : null)
                 .orElse(null);
     }
 

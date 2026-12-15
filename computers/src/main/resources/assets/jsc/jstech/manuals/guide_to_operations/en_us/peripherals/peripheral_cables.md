@@ -57,6 +57,7 @@ Table: Device ports by board era
 | Transition | 6 ports |
 | Standard | 8 ports |
 | Advanced | 10 ports |
+| Exa | 12 ports |
 
 A monitor takes a video output instead, and each graphics card has this many:
 
@@ -69,6 +70,7 @@ Table: Video outputs by graphics card era
 | Transition | 2 outputs |
 | Standard | 4 outputs |
 | Advanced | 4 outputs |
+| Exa | 4 outputs |
 
 A server board adds one console output of its own. A processor with built-in graphics adds one output to the board. The audio outputs come from the sound card, and from the board itself from the Transition on ([](jsc:sound_cards)).
 

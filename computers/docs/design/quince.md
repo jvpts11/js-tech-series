@@ -27,6 +27,9 @@ and its own systems, desktop and mobile. It follows the real history of its mode
   it is made of. The Studio's takes its peripherals and its access line only from behind, as the Studio does; the
   crafting cable goes on any face of each, as on every Crafting Computer.
 - **The phones and tablets:** the qPhone and the qPad, with qOS ([Wireless](wireless.md)).
+- **The Pro machines** (the Russet Power G4 and the two Russet Pros) are Workstation Computers
+  ([Computers](computers.md)), each in its own case on its own logic board, with the processors, memory and cards that
+  board takes; the Russet 128K, the qRussets and the Russet Studio are Personal Computers.
 
 ## Closed hardware
 
@@ -118,8 +121,6 @@ Startup** chooses the volume the machine starts from.
 
 ## To build
 
-- **The Quince's Pro machines become Workstation Computers** ([Computers](computers.md)), each in its own case on its
-  own logic board.
 - **quinceOS 30**, the Quince's Exa system, as every era has a new one: its desktop with widgets, Seeker, About and
   Control Centre, its own icons.
 - **The Quince's notebooks**, by real date: the PowerQ Book 100 (1991) and 5300, the qBook G3 and G4, the PowerQ Book

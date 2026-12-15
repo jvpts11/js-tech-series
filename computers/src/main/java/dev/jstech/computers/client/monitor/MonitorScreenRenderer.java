@@ -37,6 +37,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Shows a monitor's face in the world: what its machine shows, live, on its glass, as close as {@link LiveRate} lets a
@@ -52,7 +53,7 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     /** The bezel and the chin of a big screen of each kind of flat panel, as their single panels wear them. */
     private static final Palette<Bezels> BEZELS = Palettes.declare(JsComputers.MODID, "monitor/bezels", new Bezels(
             0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0,
-            0xFFC4C8CC, 0xFF0C0D10));
+            0xFFC4C8CC, 0xFF0C0D10, 0xFF8A8F96, 0xFF3FD6F0));
     /* How far in front of the face the picture is drawn, in blocks, so it never fights the face for the same depth. */
     private static final float LIFT = 0.003F;
     /* How far past its blocks a screen's box reaches, to take in the picture lifted off the glass. */
@@ -86,6 +87,17 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         }
         final int wide = panel == null ? 1 : panel.width();
         final int tall = panel == null ? 1 : panel.height();
+        final MonitorBlockEntity screen = monitor.screen();
+        final int scale = Math.min(MOST_SCALE, Math.max(SCALE, wide));
+        final LiveScreen shown = shown(state, kind, screen, scale, distance);
+        if (kind.hologram()) {
+            // The Holographic Monitor's picture is light in the air over its plinth, not on a glass of its front.
+            if (shown != null) {
+                HologramPainter.draw(pose, buffers, shown, state.getValue(MonitorBlock.FACING),
+                        screen.hologramWidth());
+            }
+            return;
+        }
         pose.pushPose();
         faceFrame(pose, state.getValue(MonitorBlock.FACING), tall);
         if (panel != null) {
@@ -94,33 +106,10 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             LiveScreens.draw(pose, buffers, frame, 0, 0, wide * FRONT, tall * FRONT, light);
             pose.translate(0.0F, 0.0F, -LIFT / 2);
         }
-        final MonitorBlockEntity screen = monitor.screen();
-        final float[] glass = picture(kind, wide, tall);
-        final int scale = Math.min(MOST_SCALE, Math.max(SCALE, wide));
-        if (state.getValue(MonitorBlock.LIT)) {
-            // A lit screen shines by itself, whatever light falls on it.
-            final BlockPos shownFor = screen.getBlockPos();
-            final IMonitorPicture picture = MonitorPictureCache.of(shownFor);
-            final LiveScreen live = LiveScreens.ask(shownFor, (g, w, h, partial) -> MonitorPainter.paint(g, w, h,
-                            picture, shownFor, partial), MonitorGlass.WIDTH, MonitorGlass.HEIGHT, scale, kind.tube(),
-                    distance);
-            LiveScreens.draw(pose, buffers, live, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
-        } else if (screen.starved()) {
-            // Dark for want of video memory: the monitor's own menu says so on the glass.
-            final long need = screen.starvedNeedKb();
-            final long free = screen.starvedFreeKb();
-            final LiveScreen osd = LiveScreens.ask(new OsdKey(screen.getBlockPos()), (g, w, h, partial) ->
-                            MonitorPainter.outOfVideoMemory(g, w, h, need, free), MonitorGlass.WIDTH,
-                    MonitorGlass.HEIGHT, scale, kind.tube(), distance);
-            LiveScreens.draw(pose, buffers, osd, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
-        } else if (screen.switchedOn() && screen.noComputerInReach()) {
-            // No computer in reach: the monitor's own menu says how a monitor finds the one it hangs from.
-            final Era era = kind.era();
-            final int reach = PeripheralLine.range(era);
-            final LiveScreen rule = LiveScreens.ask(new RuleKey(screen.getBlockPos()), (g, w, h, partial) ->
-                            MonitorPainter.noComputer(g, w, h, era, reach), MonitorGlass.WIDTH,
-                    MonitorGlass.HEIGHT, scale, kind.tube(), distance);
-            LiveScreens.draw(pose, buffers, rule, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
+        if (shown != null) {
+            // What the screen shows shines by itself, whatever light falls on it.
+            final float[] glass = picture(kind, wide, tall);
+            LiveScreens.draw(pose, buffers, shown, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
         }
         pose.popPose();
     }
@@ -138,6 +127,13 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
      */
     @Override
     public AABB getRenderBoundingBox(final MonitorBlockEntity monitor) {
+        if (monitor.getBlockState().getBlock() instanceof MonitorBlock block && block.kind().hologram()) {
+            // The projection over the plinth, half its width past each side of it.
+            final int width = monitor.hologramWidth();
+            final double side = (width - 1) / 2.0 + BOX_MARGIN;
+            return new AABB(monitor.getBlockPos()).expandTowards(0, HologramPainter.reach(width), 0)
+                    .inflate(side, BOX_MARGIN, side);
+        }
         final MonitorPanel panel = monitor.panel();
         if (panel == null || !panel.origin().equals(monitor.getBlockPos())) {
             return new AABB(monitor.getBlockPos()).inflate(BOX_MARGIN);
@@ -170,6 +166,37 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
                 tall * FRONT - (FRONT - kind.glass(3)));
     }
 
+    /*
+     * What the screen shows now, or nothing: the picture its machine draws while it is lit; else its own menu, saying
+     * it has no video memory or that no computer is in reach.
+     */
+    @Nullable
+    private static LiveScreen shown(final BlockState state, final MonitorKind kind, final MonitorBlockEntity screen,
+                                    final int scale, final double distance) {
+        if (state.getValue(MonitorBlock.LIT)) {
+            final BlockPos shownFor = screen.getBlockPos();
+            final IMonitorPicture picture = MonitorPictureCache.of(shownFor);
+            return LiveScreens.ask(shownFor, (g, w, h, partial) -> MonitorPainter.paint(g, w, h, picture, shownFor,
+                    partial), MonitorGlass.WIDTH, MonitorGlass.HEIGHT, scale, kind.tube(), distance);
+        }
+        if (screen.starved()) {
+            final long need = screen.starvedNeedKb();
+            final long free = screen.starvedFreeKb();
+            return LiveScreens.ask(new OsdKey(screen.getBlockPos()), (g, w, h, partial) ->
+                    MonitorPainter.outOfVideoMemory(g, w, h, need, free), MonitorGlass.WIDTH, MonitorGlass.HEIGHT,
+                    scale, kind.tube(), distance);
+        }
+        if (screen.switchedOn() && screen.noComputerInReach()) {
+            // The monitor's own menu says how a monitor finds the computer it hangs from.
+            final Era era = kind.era();
+            final int reach = PeripheralLine.range(era);
+            return LiveScreens.ask(new RuleKey(screen.getBlockPos()), (g, w, h, partial) ->
+                    MonitorPainter.noComputer(g, w, h, era, reach), MonitorGlass.WIDTH, MonitorGlass.HEIGHT, scale,
+                    kind.tube(), distance);
+        }
+        return null;
+    }
+
     /** The picture on the glass from (x0, y0) to (x1, y1), keeping its shape, centred where the glass is off it. */
     static float[] fitted(final float x0, final float y0, final float x1, final float y1) {
         final float gw = x1 - x0;
@@ -195,18 +222,25 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             case COLOR, TOUCH_ADVANCED -> bezels.color();
             case QUINCE_TRANSITION, QUINCE_ADVANCED -> bezels.quince();
             case QUINCE_STANDARD -> bezels.quinceGlass();
+            case EXA, TOUCH_EXA -> bezels.exa();
             default -> bezels.standard();
         };
         final int chin = switch (kind) {
             case TRANSITION -> bezels.transitionStrip();
             case COLOR, TOUCH_ADVANCED -> bezels.colorChin();
             case QUINCE_TRANSITION, QUINCE_STANDARD, QUINCE_ADVANCED -> bezels.quince();
+            case EXA, TOUCH_EXA -> bezels.exa();
             default -> bezels.standardChin();
         };
         final int glassBottom = height - ((int) FRONT - kind.glass(3));
         g.fill(0, 0, width, height, bezel);
         g.fill(0, glassBottom + 1, width, height, chin);
         g.fill(kind.glass(0), kind.glass(1), width - ((int) FRONT - kind.glass(2)), glassBottom, bezels.glass());
+        if (kind == MonitorKind.EXA || kind == MonitorKind.TOUCH_EXA) {
+            // The Exa's titanium chin carries its cyan light line under the whole glass.
+            g.fill(kind.glass(0), glassBottom + 2, width - ((int) FRONT - kind.glass(2)), glassBottom + 3,
+                    bezels.exaLine());
+        }
         final int mark = width / 2;
         g.fill(mark - 8, glassBottom + 6, mark + 8, glassBottom + 8, bezels.mark());
     }
@@ -224,6 +258,6 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     }
 
     private record Bezels(int transition, int transitionStrip, int standard, int standardChin, int color,
-                          int colorChin, int glass, int mark, int quince, int quinceGlass) {
+                          int colorChin, int glass, int mark, int quince, int quinceGlass, int exa, int exaLine) {
     }
 }

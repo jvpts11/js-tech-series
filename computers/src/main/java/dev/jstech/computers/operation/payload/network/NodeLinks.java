@@ -12,8 +12,8 @@ import dev.jstech.computers.block.FibreReach;
 import dev.jstech.computers.block.OpticalPort;
 import dev.jstech.computers.block.RouterBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.cable.CableBlockEntity;
@@ -201,7 +201,7 @@ final class NodeLinks {
         // A cabinet's other blocks stand for its origin, where the machine is.
         if (entity instanceof BigBlockPartBlockEntity part && part.originPos() != null) {
             addMachine(part.originPos(), machines);
-        } else if (entity instanceof ServerRackBlockEntity rack && !network.equals(rack.networkUuid())) {
+        } else if (entity instanceof IServerHost host && !network.equals(host.networkUuid())) {
             machines.add(pos.immutable());
         } else if (entity instanceof AbstractComputerBlockEntity computer && !(entity instanceof MainframeBlockEntity)
                 && !network.equals(computer.networkUuid())) {

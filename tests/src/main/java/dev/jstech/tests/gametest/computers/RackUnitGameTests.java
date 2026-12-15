@@ -1125,9 +1125,15 @@ public final class RackUnitGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(rack.rackType() == RackChassis.RackType.SERVER,
                             "the Server Rack is the general cabinet");
-                    // The server chassis belong to this cabinet; the supercomputer nodes, of every era, do not.
+                    /*
+                     * The server chassis belong to this cabinet; the supercomputer nodes, of every era, do not, and a
+                     * Floor Server's own chassis belongs to no rack at all.
+                     */
                     for (final RackChassis chassis : ComputerRegistry.servers().stream().map(ComputerRegistry::chassis)
                             .toList()) {
+                        if (chassis.rackType() == RackChassis.RackType.FLOOR) {
+                            continue;
+                        }
                         final boolean server = !chassis.isSupercomputerNode();
                         helper.assertTrue((chassis.rackType() == RackChassis.RackType.SERVER) == server,
                                 chassis + (server ? " belongs in the Server Rack"
@@ -1135,6 +1141,8 @@ public final class RackUnitGameTests {
                     }
                     helper.assertTrue(!rack.acceptsChassis(ServerStacks.defaultSupercomputerNode()),
                             "a node is refused by the general cabinet");
+                    helper.assertTrue(!rack.acceptsChassis(new ItemStack(ComputingModule.FLOOR_SERVER_MACHINE.get())),
+                            "a Floor Server's own server is refused by every rack");
                     helper.assertTrue(rack.acceptsChassis(ServerStacks.defaultServer()),
                             "a server chassis fits its own cabinet");
                     // Rack equipment fits every cabinet, whatever its type.

@@ -8,16 +8,26 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.block.QuinceComputerBlock;
+import dev.jstech.computers.chain.ChainChips;
+import dev.jstech.computers.client.assembly.AssemblyPainter;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
+import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
+import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
+import dev.jstech.computers.gui.layout.HouseWorkstationLayout;
 import dev.jstech.computers.gui.layout.PersonalComputerLayout;
+import dev.jstech.computers.gui.layout.WorkstationComputerLayout;
+import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.menu.PersonalComputerMenu;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -33,17 +43,58 @@ public class PersonalComputerScreen extends AbstractTowerAssemblyScreen<Personal
 
     @Override
     protected AssemblyGeometry makeGeometry() {
-        return PersonalComputerLayout.geometry(caseEra(), menu.cooling());
+        final HouseWorkstation house = menu.house();
+        if (house != null) {
+            return HouseWorkstationLayout.geometry(house);
+        }
+        return menu.workstation() ? WorkstationComputerLayout.geometry(caseEra(), menu.cooling())
+                : PersonalComputerLayout.geometry(caseEra(), menu.cooling());
     }
 
     @Override
     protected String machineTitle() {
-        return GameText.resolve(quince() ? AssemblyTexts.TITLE_RUSSET : AssemblyTexts.TITLE_PC);
+        final HouseWorkstation house = menu.house();
+        if (house != null) {
+            return GameText.resolve(switch (house.title()) {
+                case "SPARKSTATION" -> AssemblyTexts.TITLE_SPARKSTATION;
+                case "ULTRA" -> AssemblyTexts.TITLE_ULTRA;
+                case "BLADE" -> AssemblyTexts.TITLE_BLADE;
+                case "ZX" -> AssemblyTexts.TITLE_ZX;
+                default -> AssemblyTexts.TITLE_WORKSTATION;
+            });
+        }
+        return GameText.resolve(menu.workstation() ? AssemblyTexts.TITLE_WORKSTATION
+                : quince() ? AssemblyTexts.TITLE_RUSSET : AssemblyTexts.TITLE_PC);
+    }
+
+    /** A pizza box's cover is its lid, which comes off from the top. */
+    @Override
+    protected TextKey coverName() {
+        final HouseWorkstation house = menu.house();
+        return house != null && house.pizza() ? AssemblyTexts.LID : super.coverName();
     }
 
     @Override
     protected TextKey nameHint() {
-        return quince() ? AssemblyTexts.NAME_THIS_COMPUTER : AssemblyTexts.NAME_THIS_PC;
+        return quince() || menu.workstation() ? AssemblyTexts.NAME_THIS_COMPUTER : AssemblyTexts.NAME_THIS_PC;
+    }
+
+    /**
+     * A board with its processor soldered on, as a SPARKstation's, shows the chip in the processor's seat under a
+     * padlock: it comes with the board, and the seat takes none.
+     */
+    @Override
+    protected void drawOnCase(final GuiGraphics g, final int x, final int y) {
+        final MotherboardSpec board = seatedBoard();
+        if (board == null || board.soldered() == null) {
+            return;
+        }
+        final ItemStack chip = ChainChips.soldered(board.era()).map(die -> new ItemStack(die.chip().get()))
+                .orElse(ItemStack.EMPTY);
+        for (final Seat seat : geometry().seats(SeatKind.CPU)) {
+            g.renderItem(chip, x + seat.x(), y + seat.y());
+            AssemblyPainter.drawLock(g, x, y, seat, JsTechTheme.amber());
+        }
     }
 
     /* Whether the machine is one of Quince's own, which are Russets and never PCs. */

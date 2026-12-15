@@ -12,6 +12,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.audio.SoundHardwareTexts;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.hardware.CaseFrontLayout;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.menu.PersonalComputerMenu;
 import dev.jstech.core.connect.FacePorts;
@@ -50,7 +51,13 @@ public class PersonalComputerBlock extends AbstractSmallComputerBlock<PersonalCo
     /* PCs are Ethernet-only, on their back, the access line of their era's cable and every earlier one's; they reach
      * HBW through a Personal Router. */
     public PersonalComputerBlock(final Properties properties, final Era era, final CaseStyle caseStyle) {
-        super(properties, era, caseStyle,
+        this(properties, era, caseStyle, CaseFrontLayout.of(era, caseStyle));
+    }
+
+    /** A Personal Computer in a case of its own, whose front is that case's rather than its age's. */
+    protected PersonalComputerBlock(final Properties properties, final Era era, final CaseStyle caseStyle,
+                                    final CaseFrontLayout front) {
+        super(properties, era, caseStyle, front,
                 FacePorts.builder().port(FaceRule.BACK, DataLines.upTo(era, DataLine.ACCESS))
                         .port(FaceRule.EVERY, PeripheralLine.of(era)).build(),
                 PersonalComputerBlockEntity.class, ComputingModule.PERSONAL_COMPUTER_BE::get,

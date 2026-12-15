@@ -49,7 +49,7 @@ public final class MiningPools {
 
     /** What the pool on {@code host} keeps. */
     public static MiningPool state(final ServerServices.Host host) {
-        final MiningPool pool = host.rack().miningPoolAt(host.slot());
+        final MiningPool pool = host.holder().miningPoolAt(host.slot());
         return pool == null ? new MiningPool() : pool;
     }
 

@@ -74,6 +74,15 @@ public final class ServerStacks {
         return stack;
     }
 
+    /**
+     * Gives {@code server}, a server already held where it stands, such as a Floor Server's, the default server's
+     * parts: the board, a processor, memory and a supply, in place of whatever it had.
+     */
+    public static void fillDefault(final ItemStack server) {
+        server.set(ComputingComponents.SERVER_HARDWARE.get(),
+                built(ComputingModule.SERVER.get(), true, (Item) null).get(ComputingComponents.SERVER_HARDWARE.get()));
+    }
+
     private static ItemStack built(final Item machine, final boolean withCpu, final boolean withPhi) {
         return built(machine, withCpu, withPhi ? ComputingModule.PHI_5100.get() : null);
     }

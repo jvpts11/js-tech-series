@@ -230,7 +230,7 @@ public final class BackupGameTests {
                 .thenExecuteAfter(SETTLE, () -> withLibraryAndDiamonds(helper))
                 .thenExecuteAfter(2, () -> {
                     final ServerServices.Host host = startService(helper, mainframe);
-                    host.rack().backupsAt(host.slot()).put(job(BackupJob.Target.library(
+                    host.holder().backupsAt(host.slot()).put(job(BackupJob.Target.library(
                             NetworkFixtures.seededRack(helper).getBlockPos().asLong(), LIBRARY_ROW),
                             BackupJob.Schedule.BY_HAND));
                     final BackupService.Outcome outcome = BackupService.run(helper.getLevel(),
@@ -289,7 +289,7 @@ public final class BackupGameTests {
                 })
                 .thenExecuteAfter(2, () -> {
                     final ServerServices.Host host = startService(helper, mainframe);
-                    host.rack().backupsAt(host.slot()).put(job(BackupJob.Target.library(
+                    host.holder().backupsAt(host.slot()).put(job(BackupJob.Target.library(
                             NetworkFixtures.seededRack(helper).getBlockPos().asLong(), LIBRARY_ROW),
                             BackupJob.Schedule.BY_HAND));
                     final BackupService.Outcome outcome = BackupService.run(helper.getLevel(),
@@ -332,7 +332,7 @@ public final class BackupGameTests {
                     final List<ItemStack> drives = host.machine().diskStacks();
                     drive[0] = drives.indexOf(drives.stream().filter(stack -> !stack.isEmpty()).findFirst()
                             .orElseThrow());
-                    host.rack().backupsAt(host.slot()).put(job(BackupJob.Target.disk(
+                    host.holder().backupsAt(host.slot()).put(job(BackupJob.Target.disk(
                             host.machine().nodeUuid().value(), drive[0]), BackupJob.Schedule.BY_HAND));
                     final BackupService.Outcome outcome = BackupService.run(helper.getLevel(),
                             mainframe.networkUuid(), host, JOB);
@@ -375,7 +375,7 @@ public final class BackupGameTests {
                     final List<ItemStack> drives = host.machine().diskStacks();
                     final int drive = drives.indexOf(drives.stream().filter(stack -> !stack.isEmpty()).findFirst()
                             .orElseThrow());
-                    host.rack().backupsAt(host.slot()).put(job(BackupJob.Target.disk(
+                    host.holder().backupsAt(host.slot()).put(job(BackupJob.Target.disk(
                             host.machine().nodeUuid().value(), drive), BackupJob.Schedule.BY_HAND));
                     helper.assertTrue(BackupService.run(helper.getLevel(), mainframe.networkUuid(), host, JOB)
                             .result() == BackupJob.RunState.DONE, "a backup onto a drive is written at once");
@@ -413,7 +413,7 @@ public final class BackupGameTests {
                     final List<ItemStack> drives = server.diskStacks();
                     final int drive = drives.indexOf(drives.stream().filter(stack -> !stack.isEmpty()).findFirst()
                             .orElseThrow());
-                    host.rack().backupsAt(host.slot()).put(new BackupJob(JOB, EnumSet.of(BackupPart.WALLETS),
+                    host.holder().backupsAt(host.slot()).put(new BackupJob(JOB, EnumSet.of(BackupPart.WALLETS),
                             BackupJob.Target.disk(server.nodeUuid().value(), drive), BackupJob.Schedule.BY_HAND, -1L,
                             BackupJob.RunState.NEVER));
                     helper.assertTrue(BackupService.run(helper.getLevel(), mainframe.networkUuid(), host, JOB)
@@ -443,7 +443,7 @@ public final class BackupGameTests {
                     final BackupJob nightly = job(BackupJob.Target.library(
                             NetworkFixtures.seededRack(helper).getBlockPos().asLong(), LIBRARY_ROW),
                             new BackupJob.Schedule(BackupJob.Schedule.Kind.DAILY, 2, 0));
-                    host.rack().backupsAt(host.slot()).put(nightly);
+                    host.holder().backupsAt(host.slot()).put(nightly);
                     helper.assertTrue(BackupSchedule.sync(helper.getLevel(), mainframe.networkUuid(), null, nightly),
                             "the Automation Engine runs to fire it");
                     final IqlSavedObject engineJob = mainframe.iqlCatalog().get(IqlDefinition.ObjectType.JOB,

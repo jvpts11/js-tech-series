@@ -92,7 +92,7 @@ public final class BackupPayloads {
         if (parts.isEmpty()) {
             return BackupTexts.NOTHING_CHOSEN.text();
         }
-        final BackupJobs jobs = host.rack().backupsAt(host.slot());
+        final BackupJobs jobs = host.holder().backupsAt(host.slot());
         if (jobs == null) {
             return BackupTexts.NO_SERVICE.text();
         }
@@ -116,7 +116,7 @@ public final class BackupPayloads {
 
     private static Text delete(final ServerLevel level, final NetworkUuid network, final ServerServices.Host host,
                                final String name) {
-        final BackupJobs jobs = host.rack().backupsAt(host.slot());
+        final BackupJobs jobs = host.holder().backupsAt(host.slot());
         final BackupJob job = jobs == null ? null : jobs.named(name);
         if (job == null) {
             return BackupTexts.NO_JOB.with(name);

@@ -22,6 +22,22 @@
         },
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_sun_cg3"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_sun_gx"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_sun_turbogx"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_sun_zx"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_vga_256"
         },
         {

@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.QuinceItems;
@@ -29,6 +30,7 @@ import dev.jstech.computers.monitor.MonitorPictures;
 import dev.jstech.computers.monitor.SessionOpenings;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.registry.ComputingContent.Shelf;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
@@ -43,10 +45,14 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -75,6 +81,25 @@ public final class QuinceGameTests {
     private static final int CRAFTING_CARDS = 4;
 
     private QuinceGameTests() {
+    }
+
+    /*
+     * Quince's Pro machines, the Russet Power G4 and the two Russet Pros, are Workstation Computers, each in its own
+     * case on its own logic board, and stand with them; the qRussets stay Personal Computers.
+     */
+    @GameTest(template = ARENA)
+    public static void proMachines_areWorkstationComputers(final GameTestHelper helper) {
+        final TagKey<Item> workstations = shelf(Shelf.WORKSTATION_COMPUTERS);
+        final TagKey<Item> personal = shelf(Shelf.PERSONAL_COMPUTERS);
+        for (final Block pro : List.of(ComputingModule.RUSSET_POWER_G4.get(),
+                ComputingModule.TRANSITION_RUSSET_PRO.get(), ComputingModule.RUSSET_PRO.get())) {
+            final ItemStack item = new ItemStack(pro);
+            helper.assertTrue(item.is(workstations) && !item.is(personal),
+                    pro.getDescriptionId() + " is a Workstation Computer");
+        }
+        final ItemStack qrusset = new ItemStack(ComputingModule.QRUSSET_WHITE.get());
+        helper.assertTrue(qrusset.is(personal) && !qrusset.is(workstations), "a qRusset stays a Personal Computer");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)
@@ -349,5 +374,10 @@ public final class QuinceGameTests {
         hardware.setStackInSlot(map.diskStart(), new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
         machine.installOs(TestWorldBuilder.LEGACY_DESKTOP_OS);
         return machine;
+    }
+
+    /** The item tag of a shelf of the mod's creative tabs. */
+    private static TagKey<Item> shelf(final Shelf shelf) {
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, shelf.tag()));
     }
 }

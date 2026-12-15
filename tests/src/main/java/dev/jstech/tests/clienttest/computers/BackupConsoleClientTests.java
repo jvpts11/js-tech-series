@@ -94,14 +94,14 @@ public final class BackupConsoleClientTests {
                     final ServerServices.Host host = BackupService.serviceOf(level, rack(ctx, level).networkUuid());
                     final BackupJob.Target library = BackupJob.Target.library(rack(ctx, level).getBlockPos()
                             .asLong(), LIBRARY_ROW);
-                    host.rack().backupsAt(host.slot()).put(job("Nightly", EnumSet.of(BackupPart.ITEMS,
+                    host.holder().backupsAt(host.slot()).put(job("Nightly", EnumSet.of(BackupPart.ITEMS,
                             BackupPart.FILES, BackupPart.SCRIPTS), library,
                             new BackupJob.Schedule(BackupJob.Schedule.Kind.DAILY, 2, 0)));
-                    host.rack().backupsAt(host.slot()).put(job("Images", EnumSet.of(BackupPart.IMAGES), library,
+                    host.holder().backupsAt(host.slot()).put(job("Images", EnumSet.of(BackupPart.IMAGES), library,
                             new BackupJob.Schedule(BackupJob.Schedule.Kind.WEEKLY, 3, 6)));
-                    host.rack().backupsAt(host.slot()).put(job("Settings", EnumSet.of(BackupPart.SETTINGS), library,
+                    host.holder().backupsAt(host.slot()).put(job("Settings", EnumSet.of(BackupPart.SETTINGS), library,
                             BackupJob.Schedule.BY_HAND));
-                    host.rack().backupsAt(host.slot()).put(job("Patterns", EnumSet.of(BackupPart.PATTERNS),
+                    host.holder().backupsAt(host.slot()).put(job("Patterns", EnumSet.of(BackupPart.PATTERNS),
                             library, new BackupJob.Schedule(BackupJob.Schedule.Kind.DAILY, 12, 0)));
                 })
                 .thenBuild(0, world -> {

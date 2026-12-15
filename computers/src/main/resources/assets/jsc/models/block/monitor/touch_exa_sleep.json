@@ -1,0 +1,6 @@
+{
+  "parent": "jsc:block/monitor/touch_exa",
+  "textures": {
+    "button": "jsc:block/monitor/exa_button_sleep"
+  }
+}

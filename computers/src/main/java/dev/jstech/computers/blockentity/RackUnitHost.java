@@ -44,13 +44,13 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * One machine in a rack, addressed as a host of its own. A rack answers machine questions for the
- * unit its monitor's channel is showing; this view pins every such call to {@code row} instead, so a
- * caller that must reach a specific node (the Cluster Manager putting a system on all of them) does
- * not have to touch the KVM. Stateless: it holds nothing but the rack and the row, and every call
- * runs through the rack's own code path.
+ * One machine in a rack (or a Floor Server, which holds one at row 0), addressed as a host of its own. A rack answers
+ * machine questions for the unit its monitor's channel is showing; this view pins every such call to {@code row}
+ * instead, so a caller that must reach a specific node (the Cluster Manager putting a system on all of them) does
+ * not have to touch the KVM. Stateless: it holds nothing but the block holding the machine and the row, and every
+ * call runs through that block's own code path.
  */
-public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHost {
+public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implements IOsHost {
 
     @Override
     public boolean isRunning() {

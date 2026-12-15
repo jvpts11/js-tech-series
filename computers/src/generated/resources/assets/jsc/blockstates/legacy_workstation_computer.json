@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/legacy_workstation_computer_body"
+    }
+  }
+}

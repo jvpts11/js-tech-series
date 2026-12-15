@@ -77,7 +77,7 @@ public final class TeracoinMining {
             miners.add(offer.data());
             if (offer.pool() != null) {
                 MiningPools.state(offer.pool()).work(offer.data(), now);
-                offer.pool().rack().setChanged();
+                offer.pool().holder().setChanged();
             }
         }
         final FoundBlock found = chain.resolve(now, dayTime, dayTime / DAY_TICKS, miners, RANDOM);

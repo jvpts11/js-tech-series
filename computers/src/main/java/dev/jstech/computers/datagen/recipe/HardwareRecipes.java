@@ -142,7 +142,12 @@ final class HardwareRecipes {
             final Era era = board.era();
             final Map<ItemLike, Integer> items = new LinkedHashMap<>();
             items.put(populated(era), LARGE.contains(board.formFactor()) ? 2 : 1);
-            items.put(socket(board.socket()), board.cpuSlots());
+            if (board.soldered() != null) {
+                // A processor soldered on the board: its die, where a board of sockets takes a socket.
+                items.put(chip(ChainChips.PROCESSORS, era, ChainChips.SOLDERED), 1);
+            } else {
+                items.put(socket(board.socket()), board.cpuSlots());
+            }
             final List<RamGeneration> gens = new ArrayList<>(board.acceptedRam());
             // By the slot's pins, and of two alike the older first, as the table of slots lists them.
             gens.sort(Comparator.comparingInt((RamGeneration gen) -> slot(gen).pins())

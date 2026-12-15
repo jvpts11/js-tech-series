@@ -34,6 +34,7 @@ import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -150,7 +151,8 @@ public final class ComputerCaseClientTests {
                     List.of("gpu_3d_blaster", "serial_console_card"), "psu_300", List.of("disk_vaultis_trench_200m")),
             new Build("legacy-939", ComputingModule.LEGACY_PERSONAL_COMPUTER, "motherboard_atx_legacy_939",
                     "cpu_velocion_sprint_64_fx_55", List.of("ram_ddr_1024", "ram_ddr_1024"),
-                    List.of("gpu_radiance_x800_xt", "sound_card_tone_blaster_audigy"), "psu_500b",
+                    // The Audigy is a PCI card: past the board's x1 slot, in its first PCI one.
+                    List.of("gpu_radiance_x800_xt", "", "sound_card_tone_blaster_audigy"), "psu_500b",
                     List.of("disk_vaultis_link_ide_40g")),
             new Build("legacy-crafting", ComputingModule.LEGACY_CRAFTING_COMPUTER, "motherboard_atx_legacy_478",
                     "cpu_integra_pentix_4_2_4c", List.of("ram_ddr_256", "ram_ddr_256"),
@@ -161,7 +163,7 @@ public final class ComputerCaseClientTests {
                     List.of("ram_ddr2_2048", "ram_ddr2_2048"),
                     List.of("gpu_vertex_8800_gt", "sound_card_tone_blaster_hi_fi"), "psu_450b",
                     List.of("disk_hdd_500g")),
-            new Build("transition-x58", ComputingModule.TRANSITION_PERSONAL_COMPUTER,
+            new Build("transition-x58", ComputingModule.TRANSITION_WORKSTATION_COMPUTER,
                     "motherboard_eatx_transition_1366", "cpu_integra_centro_c7_980x",
                     List.of("ram_ddr3_4096", "ram_ddr3_4096", "ram_ddr3_4096"), List.of("gpu_vertex_gtx_480"),
                     "psu_650g", List.of("disk_vaultis_link_sata_ssd_64g")),
@@ -176,7 +178,7 @@ public final class ComputerCaseClientTests {
                     List.of("ram_ddr3_8192", "ram_ddr3_8192"), List.of("gpu_vertex_gtx_970"), "psu_850g",
                     List.of("disk_nvme_500g", "disk_hdd_4t"), "aqualoop_240_standard"),
             new Build("standard-aesthetic", ComputingModule.AESTHETIC_PERSONAL_COMPUTER,
-                    "motherboard_eatx_standard_2011", "cpu_integra_centro_c7_4960x",
+                    "motherboard_atx_standard_lga1150", "cpu_integra_centro_c7_4790k",
                     List.of("ram_ddr3_8192", "ram_ddr3_8192", "ram_ddr3_8192", "ram_ddr3_8192"),
                     List.of("gpu_vertex_gtx_780_ti"), "psu_850g", List.of("disk_hdd_8t", "disk_ssd_1t"),
                     "tower_cooler_standard"),
@@ -206,7 +208,29 @@ public final class ComputerCaseClientTests {
                     List.of("disk_vaultis_link_sata_ssd_64g", "disk_hdd_1t")),
             new Build("transition-newer-supply", ComputingModule.TRANSITION_PERSONAL_COMPUTER,
                     "motherboard_atx_transition_775", "cpu_integra_pentix_4_560", List.of("ram_ddr2_512"),
-                    List.of("gpu_vertex_6600_gt"), "psu_850g", List.of("disk_vaultis_link_ide_40g")));
+                    List.of("gpu_vertex_6600_gt"), "psu_850g", List.of("disk_vaultis_link_ide_40g")),
+            new Build("exa-neutral", ComputingModule.EXA_PERSONAL_COMPUTER, "motherboard_atx_exa_am6",
+                    "cpu_velocion_awayken_9_11900x", List.of("ram_ddr6_131072"), List.of("gpu_radiance_rx_15900_xt"),
+                    "psu_1600t", List.of("disk_nvme_16t"), "tower_cooler_advanced"),
+            // The Workstation Computers on their two-socket boards: both processors under their coolers.
+            new Build("vintage-workstation", ComputingModule.VINTAGE_WORKSTATION_COMPUTER,
+                    "motherboard_eatx_vintage_s8", "cpu_integra_pentix_pro_200", Collections.nCopies(8, "ram_edo_16"),
+                    List.of("gpu_rave_pro"), "psu_300", List.of("disk_vaultis_trench_200m")),
+            new Build("legacy-workstation", ComputingModule.LEGACY_WORKSTATION_COMPUTER,
+                    "motherboard_eatx_legacy_604", "cpu_integra_servo_3200", Collections.nCopies(8, "ram_ddr_1024"),
+                    List.of("gpu_radiance_x800_xt"), "psu_500b", List.of("disk_vaultis_link_ide_40g")),
+            new Build("standard-workstation", ComputingModule.WORKSTATION_COMPUTER,
+                    "motherboard_eatx_standard_dual_2011", "cpu_integra_servo_2609",
+                    Collections.nCopies(8, "ram_ddr3_8192"), List.of("gpu_vertex_gtx_780_ti"), "psu_850g",
+                    List.of("disk_ssd_500g"), "tower_cooler_standard"),
+            new Build("advanced-workstation", ComputingModule.ADVANCED_WORKSTATION_COMPUTER,
+                    "motherboard_eatx_advanced_dual_4677", "cpu_integra_servo_oro_6442y",
+                    Collections.nCopies(8, "ram_ddr5_32768"), List.of("gpu_vertex_rtx_4090"), "psu_1600p",
+                    List.of("disk_nvme_8t"), "tower_cooler_advanced"),
+            new Build("exa-workstation", ComputingModule.EXA_WORKSTATION_COMPUTER,
+                    "motherboard_eatx_exa_dual_9324", "cpu_integra_servo_w9_5990x",
+                    Collections.nCopies(8, "ram_ddr5_98304"), List.of("gpu_radiance_rx_15900_xt"), "psu_2200t",
+                    List.of("disk_nvme_16t"), "tower_cooler_advanced"));
 
     /** The ages, each its rows of cases from the floor up: in a row the three machines, in one case. */
     private static final List<Age> AGES = List.of(
@@ -233,7 +257,22 @@ public final class ComputerCaseClientTests {
                             ComputingModule.ADVANCED_HIGH_PERFORMANCE_CLUSTER_MANAGEMENT_COMPUTER),
                     List.of(ComputingModule.ADVANCED_AESTHETIC_PERSONAL_COMPUTER,
                             ComputingModule.ADVANCED_AESTHETIC_CRAFTING_COMPUTER,
-                            ComputingModule.ADVANCED_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER))));
+                            ComputingModule.ADVANCED_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER))),
+            new Age("exa", List.of(
+                    List.of(ComputingModule.EXA_PERSONAL_COMPUTER, ComputingModule.EXA_CRAFTING_COMPUTER,
+                            ComputingModule.EXA_CLUSTER_MANAGEMENT_COMPUTER),
+                    List.of(ComputingModule.EXA_HIGH_PERFORMANCE_PERSONAL_COMPUTER,
+                            ComputingModule.EXA_HIGH_PERFORMANCE_CRAFTING_COMPUTER,
+                            ComputingModule.EXA_HIGH_PERFORMANCE_CLUSTER_MANAGEMENT_COMPUTER),
+                    List.of(ComputingModule.EXA_AESTHETIC_PERSONAL_COMPUTER,
+                            ComputingModule.EXA_AESTHETIC_CRAFTING_COMPUTER,
+                            ComputingModule.EXA_AESTHETIC_CLUSTER_MANAGEMENT_COMPUTER))),
+            // The Workstation Computer of every era, one sober case each: the three oldest below, the rest above.
+            new Age("workstations", List.of(
+                    List.of(ComputingModule.VINTAGE_WORKSTATION_COMPUTER, ComputingModule.LEGACY_WORKSTATION_COMPUTER,
+                            ComputingModule.TRANSITION_WORKSTATION_COMPUTER),
+                    List.of(ComputingModule.WORKSTATION_COMPUTER, ComputingModule.ADVANCED_WORKSTATION_COMPUTER,
+                            ComputingModule.EXA_WORKSTATION_COMPUTER))));
 
     private ComputerCaseClientTests() {
     }
@@ -753,9 +792,14 @@ public final class ComputerCaseClientTests {
             final ComputerHardwareLayout layout = computer.hardwareLayout();
             final ItemStackHandler slots = computer.getHardware();
             slots.setStackInSlot(layout.motherboardSlot(), stack(board));
-            slots.setStackInSlot(layout.cpuStart(), stack(cpu));
+            // As many processors as the board has sockets, each with the cooler.
+            final int sockets = Math.max(1, computer.boardCpuSlots());
+            for (int k = 0; k < sockets; k++) {
+                slots.setStackInSlot(layout.cpuSlot(k), stack(cpu));
+            }
+            // A workstation's second row has slots of its own, after the case's others.
             for (int k = 0; k < rams.size(); k++) {
-                slots.setStackInSlot(layout.ramStart() + k, stack(rams.get(k)));
+                slots.setStackInSlot(layout.ramSlot(k), stack(rams.get(k)));
             }
             for (int k = 0; k < cards.size(); k++) {
                 slots.setStackInSlot(layout.pcieStart() + k, stack(cards.get(k)));
@@ -765,7 +809,9 @@ public final class ComputerCaseClientTests {
                 slots.setStackInSlot(layout.diskStart() + k, stack(disks.get(k)));
             }
             final String age = HardwareEra.withParts(computer.computer().era()).path();
-            slots.setStackInSlot(layout.coolerStart(), stack(cooler != null ? cooler : "stock_cooler_" + age));
+            for (int k = 0; k < sockets; k++) {
+                slots.setStackInSlot(layout.coolerStart() + k, stack(cooler != null ? cooler : "stock_cooler_" + age));
+            }
             for (int seat = 0; seat < computer.computer().cooling().fans(); seat++) {
                 slots.setStackInSlot(layout.fanStart() + seat, stack("case_fan_" + age));
             }

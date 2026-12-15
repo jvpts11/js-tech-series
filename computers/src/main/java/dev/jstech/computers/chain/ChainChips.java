@@ -31,6 +31,8 @@ import net.minecraft.world.item.Item;
  */
 public final class ChainChips {
 
+    /** The die a board's soldered processor is made of, where a board of sockets takes a socket: the microSPARK. */
+    public static final String SOLDERED = "microspark";
     public static final ItemEntry<Item> MASK_BLANK = part("mask_blank", HardwareEra.VINTAGE).named("Mask Blank")
             .register();
     /* A block of steel the computer at an Injection Moulder cuts a mould, an extrusion die or a board jig into. */
@@ -48,6 +50,7 @@ public final class ChainChips {
             processor(HardwareEra.VINTAGE, "k5").named("K5"),
             processor(HardwareEra.VINTAGE, "p6").named("P6"),
             processor(HardwareEra.VINTAGE, "k6").named("K6"),
+            processor(HardwareEra.VINTAGE, "microspark").named("microSPARK"),
             processor(HardwareEra.VINTAGE, "superspark").named("SuperSPARK"),
             processor(HardwareEra.VINTAGE, "ultraspark").named("UltraSPARK"),
             processor(HardwareEra.LEGACY, "p6").named("P6"),
@@ -207,6 +210,11 @@ public final class ChainChips {
     /** The die whose chip or mask {@code item} is, if it is one. */
     public static Optional<Die> dieOf(final Item item) {
         return all().stream().filter(die -> die.chip().get() == item || die.mask().get() == item).findFirst();
+    }
+
+    /** The die a board of {@code era} carries its soldered processor of, if the era has one ({@link #SOLDERED}). */
+    public static Optional<Die> soldered(final Era era) {
+        return PROCESSORS.stream().filter(die -> die.era() == era && die.path().equals(SOLDERED)).findFirst();
     }
 
     private static DieDeclaration processor(final Era era, final String path) {

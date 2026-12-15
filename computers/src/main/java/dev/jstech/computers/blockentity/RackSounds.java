@@ -27,7 +27,7 @@ import java.util.List;
  */
 final class RackSounds {
 
-    private final ServerRackBlockEntity rack;
+    private final AbstractServerHostBlockEntity rack;
     private final BayFan[] fans;
     /** One bit per bay whose server is running, on both sides. */
     private int running;
@@ -36,9 +36,9 @@ final class RackSounds {
     /** How far in from the cabinet's top and bottom the first and last bays sit, in blocks. */
     private static final double BAY_MARGIN = 0.25;
 
-    RackSounds(final ServerRackBlockEntity rack) {
+    RackSounds(final AbstractServerHostBlockEntity rack) {
         this.rack = rack;
-        this.fans = new BayFan[ServerRackBlockEntity.CAPACITY_U];
+        this.fans = new BayFan[AbstractServerHostBlockEntity.CAPACITY_U];
         for (int slot = 0; slot < fans.length; slot++) {
             fans[slot] = new BayFan(slot);
         }

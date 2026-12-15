@@ -17,7 +17,7 @@ The monitor is the screen of a computer. Everything you do with its programs, yo
 
 When you place a monitor, its glass turns to face you, and the port for its cable sits in the middle of its back. Lay the peripheral cable against that back, or stand the monitor against any face of the computer. A monitor takes no energy cable of its own. Once it finds its computer, the line over your hotbar names that computer, where it stands, and how many blocks of cable lie between them, or says that the monitor stands against it.
 
-Ten monitors come in five eras. The Vintage has four: the Mono I with paper-white, the Mono II with green, the Amber, and the CGA with sixteen colours. The Legacy is the first full colour tube. The Transition, Standard and Advanced monitors are flat colour panels, and the Standard and the Advanced also come as touch monitors.
+Thirteen monitors come in six eras. The Vintage has four: the Mono I with paper-white, the Mono II with green, the Amber, and the CGA with sixteen colours. The Legacy is the first full colour tube. The Transition, Standard, Advanced and Exa monitors are flat colour panels, and the Standard, the Advanced and the Exa also come as touch monitors. The Exa has one more, the Holographic Monitor, which projects its picture over its plinth.
 
 Table: The monitors
 
@@ -33,9 +33,12 @@ Table: The monitors
 | Color Monitor | Advanced | Colour flat panel | Yes |
 | Touch Monitor | Standard | Colour flat panel, touch screen | Yes, touch monitors |
 | Advanced Touch Monitor | Advanced | Colour flat panel, touch screen | Yes, touch monitors |
+| Exa Monitor | Exa | Colour flat panel | Yes |
+| Exa Touch Monitor | Exa | Colour flat panel, touch screen | Yes, touch monitors |
+| Holographic Monitor | Exa | A projection over its plinth | No |
 
 > [!DEFINE] Flat panel
-> A monitor that can join others into one big screen: the Transition, Standard and Advanced monitors.
+> A monitor that can join others into one big screen: the Transition, Standard, Advanced and Exa monitors.
 
 A flat panel joins its neighbours into one big screen. Put monitors of the same kind side by side, touching, in one wall and facing the same way, and they become one screen. A gap, or a step in the wall, leaves them as separate monitors. The game's tooltip reads "Joins the same monitors beside it into one screen, up to 8 wide and 6 tall", so one screen holds 48 monitors at most. Vintage and Legacy monitors do not join.
 
@@ -51,7 +54,7 @@ Each monitor takes one video output of its computer. A video output is a connect
 A lit monitor also takes video memory, one block for each monitor of its screen. The bigger the era, the more memory a block takes:
 
 ```table
-{"caption": "Video memory per block", "heads": ["Monitor", "Memory per block"], "rows": [[{"words": "Vintage, monochrome"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, sixteen colours"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}]]}
+{"caption": "Video memory per block", "heads": ["Monitor", "Memory per block"], "rows": [[{"words": "Vintage, monochrome"}, {"amount": 64, "unit": "KB"}], [{"words": "Vintage, sixteen colours"}, {"amount": 256, "unit": "KB"}], [{"words": "Legacy"}, {"amount": 4, "unit": "MB"}], [{"words": "Transition"}, {"amount": 16, "unit": "MB"}], [{"words": "Standard"}, {"amount": 64, "unit": "MB"}], [{"words": "Advanced"}, {"amount": 256, "unit": "MB"}], [{"words": "Exa"}, {"amount": 1, "unit": "GB"}]]}
 ```
 
 The computer gives its video memory first to its graphics windows, then to the monitors in the order you linked them. A monitor that does not fit stays dark.
@@ -80,7 +83,14 @@ A touch on something that takes typing, a text field, a document or a prompt, br
 Touch monitors join only touch monitors of their own kind, into one big touch screen, one surface.
 
 > [!DEFINE] Touch monitor
-> A flat monitor you use by touching its glass in the world: the Touch Monitor of the Standard and the Advanced Touch Monitor.
+> A flat monitor you use by touching its glass in the world: the Touch Monitor of the Standard, the Advanced Touch Monitor and the Exa Touch Monitor.
+
+The Holographic Monitor shows no glass: its picture floats over its plinth, lit in the Exa's cyan, and from behind you see it mirrored. Use the plinth while you sneak to make the projection a block wider, up to four blocks, and once more to bring it back to one; the line over your hotbar says how wide it is. It joins no other monitor. Sit at it as at any monitor, by using it.
+
+A projection is heavy work for its computer. It holds a picture for every way it is seen from: four monitors' video memory for each block of its width, so 4 GB one block wide and 16 GB four blocks wide. And while it is lit it keeps its computer working, at least fifteen hundredths of all the computer can do for each block of its width, so the computer draws more power and runs hotter, as at any other work.
+
+> [!DEFINE] Holographic Monitor
+> The Exa's monitor without glass: a picture projected over its plinth, one to four blocks wide.
 
 ## How to make it
 

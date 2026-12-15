@@ -6,7 +6,7 @@ covers_family: jsc:quince_computers
 ---
 # Quince's computers
 
-Quince makes its own computers, from the Russet 128K of the Vintage to the coloured qRusset of the Advanced. Each is a Personal Computer in every way but its case: you install a system on it, run programs and reach the network from it ([](jsc:personal_computers)).
+Quince makes its own computers, from the Russet 128K of the Vintage to the coloured qRusset of the Advanced. Each is a Personal Computer in every way but its case: you install a system on it, run programs and reach the network from it ([](jsc:personal_computers)). Quince's Pro machines, the Russet Power G4 and the two Russet Pros, are Workstation Computers, each in its own case on its own logic board ([](jsc:workstation_computers)).
 
 ```scene
 {"blocks": [{"state": "jsc:russet_128k[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "The Russet 128K, Quince's first all-in-one. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}

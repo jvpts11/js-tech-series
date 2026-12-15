@@ -27,7 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * A two-socket workstation board makes a Personal or Cluster Management Computer count two processors and eight
+ * A two-socket workstation board makes a Workstation or Cluster Management Computer count two processors and eight
  * memory modules, as real two-socket workstations do; a board of one socket keeps the first row, however many memory
  * slots it has; and the Crafting Computer takes no workstation board.
  */
@@ -44,7 +44,7 @@ public final class TwoSocketBoardGameTests {
 
     @GameTest(template = ARENA)
     public static void twoSocketBoard_countsTwoProcessorsAndEightModules(final GameTestHelper helper) {
-        final AbstractSmallComputerBlockEntity pc = place(helper, ComputingModule.PERSONAL_COMPUTER.get());
+        final AbstractSmallComputerBlockEntity pc = place(helper, ComputingModule.WORKSTATION_COMPUTER.get());
         fill(pc, HardwareItems.MOTHERBOARD_EATX_STANDARD_DUAL_2011.get(), HardwareItems.CPU_INTEGRA_SERVO_2609.get(),
                 HardwareItems.RAM_DDR3_4096.get());
         final ComputerBuild build = pc.currentBuild();
@@ -56,7 +56,7 @@ public final class TwoSocketBoardGameTests {
 
     @GameTest(template = ARENA)
     public static void oneSocketBoard_keepsTheFirstRowWhateverItsSlots(final GameTestHelper helper) {
-        final AbstractSmallComputerBlockEntity pc = place(helper, ComputingModule.PERSONAL_COMPUTER.get());
+        final AbstractSmallComputerBlockEntity pc = place(helper, ComputingModule.WORKSTATION_COMPUTER.get());
         // The one-socket workstation board has eight memory slots, but its one processor opens only the first four.
         fill(pc, HardwareItems.MOTHERBOARD_EATX_STANDARD_2011.get(), HardwareItems.CPU_INTEGRA_SERVO_2609.get(),
                 HardwareItems.RAM_DDR3_4096.get());

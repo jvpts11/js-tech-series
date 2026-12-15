@@ -1643,11 +1643,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /**
      * How many 5.25-inch bays this computer's case has on its front, where an internal drive or the hot-swap bay goes:
-     * its era's case's, and none on a machine that has no such case.
+     * its case's, and none on a machine that has no such case.
      */
     public int caseBays() {
         return getBlockState().getBlock() instanceof IEraChassisBlock chassis
-                ? hardware.caseBays(chassis.chassisEra()) : 0;
+                ? hardware.caseBays(chassis.caseBays()) : 0;
     }
 
     /** The hardware era of the installed motherboard, or {@code null} when no board is present. */
@@ -2380,6 +2380,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         energy.sizeFor(build == null ? 0.0 : ComputerEnergy.lineWatts(build.psu().wattage(), build.psu()));
         // Its parts draw by how hard it worked the last tick: a share of their watts at rest, all of them at full load.
         final double load = host.load().turn();
+        // A lit holographic projection keeps the machine working this tick, drawing its picture for every view.
+        if (isRunning()) {
+            reportLoad(VideoMemory.hologramLoad(level, this));
+        }
         final double parts = build == null ? 0.0 : ComputerLoad.drawn(build.powerDraw(), load);
         final double watts = build == null ? 0.0 : ComputerEnergy.lineWatts(parts, build.psu());
         if (isRunning() && !energy.draw(watts)) {

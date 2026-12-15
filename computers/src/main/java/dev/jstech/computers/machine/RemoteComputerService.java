@@ -10,10 +10,10 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -123,14 +123,15 @@ public final class RemoteComputerService {
                 candidates.add(be);
             }
         }
-        // A rack holds many servers; its position is collected first so each rack is looked up once.
-        final Set<Long> rackPositions = new LinkedHashSet<>();
+        // A rack holds many servers; where each block holding servers stands is collected first, to look it up once.
+        final Set<Long> holderPositions = new LinkedHashSet<>();
         for (final ServerNode server : system.serversOf(network)) {
-            system.locationOf(server.nodeUuid()).ifPresent(loc -> rackPositions.add(loc.rackPos()));
+            system.locationOf(server.nodeUuid()).ifPresent(loc -> holderPositions.add(loc.rackPos()));
         }
-        for (final long rackPos : rackPositions) {
-            if (Loaded.blockEntity(this.level, BlockPos.of(rackPos)) instanceof ServerRackBlockEntity rack) {
-                candidates.add(rack);
+        for (final long holderPos : holderPositions) {
+            final BlockEntity holder = Loaded.blockEntity(this.level, BlockPos.of(holderPos));
+            if (holder instanceof IServerHost) {
+                candidates.add(holder);
             }
         }
         final BlockEntity self = (BlockEntity) this.terminal;

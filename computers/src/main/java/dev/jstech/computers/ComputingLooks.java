@@ -23,6 +23,7 @@ import dev.jstech.computers.blockentity.Printer3DBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
+import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
@@ -59,6 +60,9 @@ public final class ComputingLooks {
     public static final GeoLook<WanGatewayBlockEntity> WAN_GATEWAY = GeoLook.of(JsComputers.MODID, "mainframe",
             "wan_gateway", gateway -> gateway.getBlockState().getBlock() instanceof WanGatewayBlock block
                     ? block.cabinetModel() : wanGateway(gateway.cabinetEra()));
+    /** The Floor Servers, one model each, named as its block; they share the fans' turning. */
+    public static final GeoLook<FloorServerBlockEntity> FLOOR_SERVER = GeoLook.of(JsComputers.MODID,
+            "floor_server", "floor_server", floor -> floor.model().model());
     /** The Mining Computer's open frames, by era: the Transition's, the Standard's and the Advanced's. */
     public static final GeoLook<MiningComputerBlockEntity> MINING_COMPUTER = GeoLook.of(JsComputers.MODID,
             "mining_computer", "mining_computer", rig -> miningComputer(rig.rigEra()));

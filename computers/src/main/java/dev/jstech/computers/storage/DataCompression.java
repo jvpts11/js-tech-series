@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.storage;
 
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
@@ -31,26 +31,26 @@ public final class DataCompression {
     private DataCompression() {
     }
 
-    /** Whether the server in {@code slot} of that rack compresses what its bay keeps. */
-    public static boolean on(final ServerRackBlockEntity rack, final int slot) {
-        return rack.serviceUp(slot, Programs.DATA_COMPRESSOR);
+    /** Whether the server in {@code slot} of that host compresses what its bay keeps. */
+    public static boolean on(final IServerHost host, final int slot) {
+        return host.serviceUp(slot, Programs.DATA_COMPRESSOR);
     }
 
     /** What that server's drives hold, in hundredths of their plain room. */
-    public static int roomPercent(final ServerRackBlockEntity rack, final int slot) {
-        return on(rack, slot) ? ROOM_PERCENT : LocalStore.PLAIN_ROOM;
+    public static int roomPercent(final IServerHost host, final int slot) {
+        return on(host, slot) ? ROOM_PERCENT : LocalStore.PLAIN_ROOM;
     }
 
     /** The ticks a read of that server waits for the compressor, beyond its drives' own. */
-    public static int readWait(final ServerRackBlockEntity rack, final int slot) {
-        return on(rack, slot) ? READ_WAIT_TICKS : 0;
+    public static int readWait(final IServerHost host, final int slot) {
+        return on(host, slot) ? READ_WAIT_TICKS : 0;
     }
 
-    /** The same for the server with that node, wherever it is mounted; nothing for a node that is no server. */
+    /** The same for the server with that node, wherever it stands; nothing for a node that is no server. */
     public static int readWait(final ServerLevel level, final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
-                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? readWait(rack, at.slot()) : 0)
+                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost host
+                        ? readWait(host, at.slot()) : 0)
                 .orElse(0);
     }
 }

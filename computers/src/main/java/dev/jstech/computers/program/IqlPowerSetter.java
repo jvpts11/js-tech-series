@@ -47,7 +47,7 @@ public final class IqlPowerSetter {
                 continue;
             }
             kept++;
-            if (!bay.rack().setBayPower(bay.slot(), statement.on())) {
+            if (!bay.holder().setBayPower(bay.slot(), statement.on())) {
                 refused++;
             }
         }

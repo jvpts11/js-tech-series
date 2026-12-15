@@ -135,12 +135,16 @@ public final class HardwareCodecs {
             Codec.INT.fieldOf("slots").forGetter(MotherboardSpec::pcieSlots),
             Codec.INT.fieldOf("disk_slots").forGetter(MotherboardSpec::diskSlots),
             SLOT_GENERATION.optionalFieldOf("older_bus").forGetter(board -> Optional.ofNullable(board.olderBus())),
-            SLOT_GROUP.listOf().optionalFieldOf("slot_groups").forGetter(board -> Optional.of(board.slotGroups()))
-    ).apply(i, (form, era, socket, cpus, memory, ramSlots, bus, slots, disks, older, groups) -> groups
-            .map(list -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
-                    older.orElse(null), list))
-            .orElseGet(() -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
-                    older.orElse(null)))));
+            SLOT_GROUP.listOf().optionalFieldOf("slot_groups").forGetter(board -> Optional.of(board.slotGroups())),
+            PROCESSOR.optionalFieldOf("soldered").forGetter(board -> Optional.ofNullable(board.soldered()))
+    ).apply(i, (form, era, socket, cpus, memory, ramSlots, bus, slots, disks, older, groups, soldered) -> {
+        final MotherboardSpec board = groups
+                .map(list -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
+                        older.orElse(null), list))
+                .orElseGet(() -> new MotherboardSpec(form, era, socket, cpus, memory, ramSlots, bus, slots, disks,
+                        older.orElse(null)));
+        return soldered.map(board::withSoldered).orElse(board);
+    }));
     public static final Codec<PsuSpec> POWER_SUPPLY = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("wattage").forGetter(PsuSpec::wattage),
             Codec.INT.fieldOf("efficiency_percent").forGetter(PsuSpec::efficiencyPercent),

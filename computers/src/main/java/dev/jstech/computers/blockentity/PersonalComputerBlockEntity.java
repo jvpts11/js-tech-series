@@ -19,6 +19,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.HouseWorkstation;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
@@ -114,6 +115,12 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      */
     public static final CaseParts PARTS =
             new CaseParts(2, 2 * RAM_SLOTS, GPU_SLOTS, DISK_SLOTS, BAY_SLOTS, STORAGE_SLOTS, RAM_SLOTS);
+    /**
+     * What a Workstation Computer's case counts, whatever its era (computers/docs/design/computers.md): two processors
+     * with four modules each, seven slots, four disks and the era's bays.
+     */
+    public static final CaseParts WORKSTATION_PARTS =
+            new CaseParts(2, 2 * RAM_SLOTS, 7, 4, BAY_SLOTS, STORAGE_SLOTS, RAM_SLOTS);
     /* How often an all-in-one's glass is described for the players near it: twice a second, as a monitor's. */
     private static final int FACE_INTERVAL = 10;
 
@@ -161,12 +168,32 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
 
     /**
      * What a Personal Computer of {@code era} is. Each era takes its own consumer form factor: Vintage on Baby-AT/AT,
-     * Legacy on ATX, and from the Transition on ATX or the workstation's EATX, as the tower cases of the time did. Its
+     * ATX after it, as the tower cases of the time did; the workstation's EATX is the Workstation Computer's. Its
      * case's {@code style} decides how much it cools.
      */
     public static ComputerDef computer(final Era era, final CaseStyle style) {
         return new ComputerDef(era, TowerBoards.personalComputer(era), HostScope.PERSONAL_COMPUTER, PARTS,
                 style.cooling(era));
+    }
+
+    /**
+     * What a Workstation Computer of {@code era} is: the Personal Computer's role, a desktop at its monitor and the
+     * player's way into the network, with a workstation's capacity, on the workstation's EATX boards; its one sober
+     * case cools as the era's tower, the Neutral one from the Standard on.
+     */
+    public static ComputerDef workstation(final Era era) {
+        return new ComputerDef(era, TowerBoards.workstationComputer(era), HostScope.PERSONAL_COMPUTER,
+                WORKSTATION_PARTS, CaseStyle.SOLE.cooling(era));
+    }
+
+    /**
+     * What one of Sun's workstations is: a Workstation Computer that takes only its own board, its seats its board's,
+     * with the bays its front shows; its memory is all its board's, never opened processor by processor.
+     */
+    public static ComputerDef house(final HouseWorkstation machine) {
+        return new ComputerDef(machine.era(), Set.of(machine.board()), HostScope.PERSONAL_COMPUTER,
+                new CaseParts(machine.processors(), machine.memory(), machine.cards(), machine.disks(), BAY_SLOTS,
+                        STORAGE_SLOTS, 0), machine.cooling());
     }
 
     /**

@@ -24,7 +24,8 @@ import java.util.List;
  * Finding the machine on a network that is running a given server service.
  *
  * <p>A service of this kind belongs to a server, not to the network: somebody has to mount a machine in a
- * rack, install the software on it and switch it on, and pulling that machine takes the service with it.
+ * rack or set a Floor Server up, install the software on it and switch it on, and pulling that machine takes the
+ * service with it.
  * What the network provides is only the way for a player sitting at any of its computers to reach it.
  *
  * <p>The first machine found answers, unless the program lets the player pick among them. Two servers running
@@ -36,32 +37,32 @@ public final class ServerServices {
     private ServerServices() {
     }
 
-    /** A running service: the rack it is mounted in and the row it occupies. */
-    public record Host(ServerRackBlockEntity rack, int slot) {
+    /** A running service: the block holding the server that runs it, a rack or a Floor Server, and its place there. */
+    public record Host(IServerHost holder, int slot) {
 
         /** What the machine calls itself, or nothing when nobody has named it. */
         public String name() {
-            return rack.consoleOf(slot) == null ? "" : rack.consoleOf(slot).computerName();
+            return holder.consoleOf(slot) == null ? "" : holder.consoleOf(slot).computerName();
         }
 
         /** What the machine goes by on the network, as the other machines list it. */
         public String hostname() {
-            return rack.asUnit(slot, rack::hostname);
+            return holder.asUnit(slot, holder::hostname);
         }
 
-        /** Where the machine is, told apart from every other: its rack and its row in it. */
+        /** Where the machine is, told apart from every other: the block holding it and its place in it. */
         public String id() {
-            return rack.getBlockPos().asLong() + ":" + slot;
+            return holder.getBlockPos().asLong() + ":" + slot;
         }
 
         /** The machine as a host of its own: its disks, its system, its memory. */
         public IOsHost machine() {
-            return rack.unitHost(slot);
+            return holder.unitHost(slot);
         }
 
         /** Writes what the service changed back onto the Server item. */
         public void changed() {
-            rack.flushServices(slot);
+            holder.flushServices(slot);
         }
     }
 
@@ -91,11 +92,11 @@ public final class ServerServices {
             if (where == null) {
                 continue;
             }
-            if (!(Loaded.blockEntity(level, BlockPos.of(where.rackPos())) instanceof ServerRackBlockEntity rack)) {
+            if (!(Loaded.blockEntity(level, BlockPos.of(where.rackPos())) instanceof IServerHost holder)) {
                 continue;
             }
-            if (rack.serviceUp(where.slot(), program) && rack.unitRunning(where.slot())) {
-                found.add(new Host(rack, where.slot()));
+            if (holder.serviceUp(where.slot(), program) && holder.unitRunning(where.slot())) {
+                found.add(new Host(holder, where.slot()));
             }
         }
         return found;

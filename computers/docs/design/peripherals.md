@@ -17,6 +17,7 @@ There is one cable per era, with the plugs of its era:
 | Transition | white | DVI and the white USB | 14 |
 | Standard | braided | HDMI and USB 3 | 16 |
 | Advanced | space grey | DisplayPort and USB-C | 20 |
+| Exa | titanium | USB-C of the Thunderbolt kind | 24 |
 
 - A computer's port takes the cable of its era and of every era before it; cables of two eras never join. A device's
   port takes the cable of every era, as a real old drive still works on a newer computer: a newer computer reaches an
@@ -44,7 +45,7 @@ A block that shows the screen of the computer it is linked to: firmware, system,
 computer (no cable) or be linked by a peripheral cable. A computer without a monitor runs just the same, but nobody sees
 it; the computer's block only opens its case ([Computers](computers.md)).
 
-Eight monitors, all of their time:
+Ten monitors, all of their time:
 
 | Monitor | Era | Screen |
 | --- | --- | --- |
@@ -56,9 +57,18 @@ Eight monitors, all of their time:
 | Transition Monitor | Transition | 19" flat panel |
 | Monitor | Standard | flat panel |
 | Color Monitor | Advanced | 27" IPS panel |
+| Exa Monitor | Exa | 32" microLED panel |
+| Holographic Monitor | Exa | a projection over its plinth |
 
-The tube paints what reaches the glass: a phosphor monitor shows the screen in its own colour. The Holographic Monitor
-(volumetric projection) waits for the Exa to have hardware.
+The tube paints what reaches the glass: a phosphor monitor shows the screen in its own colour. The Exa Monitor's glass
+runs edge to edge in a titanium hairline, over a titanium chin with a cyan light line and a round button, cyan when on
+and amber asleep. The Holographic Monitor has no glass: a low titanium plinth (6/16 of a block) projects the screen
+floating over it, with no frame, seen from every side (mirrored from behind), in its own colours with a cyan cast, every
+third row open, a cyan rule at its top and foot and a sheet of light from the emitter. Using the plinth while sneaking
+makes the projection a block wider, up to four blocks, and once more brings it back to one; it joins no other monitor. A
+projection is heavy work: it holds four monitors' video memory for each block of its width, and while lit it keeps its
+computer working, at least fifteen hundredths of all the computer can do for each block of its width, so the computer
+draws more power and runs hotter.
 
 - A monitor takes a video output ([Hardware](hardware.md)). Without a graphics card, a processor with graphics on the
   die or an EEB board, there is nowhere to plug a monitor.
@@ -209,11 +219,12 @@ Controller bay gadget ([Servers and racks](servers-and-racks.md)).
 - **The DVD Drive is a Transition drive,** as the real ones were and as the Transition's programs need, since they
   install from DVD ([Programs](programs.md)); the internal DVD drive of a case's bay is of the Transition too.
 - **Touchscreen monitors:** a touch version of the flat monitors from the Standard on. A player uses the computer by
-  touching the monitor's face in the world, with the right button, without opening the screen. Its glass is flush to
-  the edge, with the touch mark on its chin, and joined touch monitors make one big screen, one surface. The first
-  touch only wakes the monitor; then a right click taps, holding and moving drags, and holding still for a second is
-  the right click. The touch keyboard is that of Frames 10 and 11; the other systems take the text through the typing
-  line alone, where the chat's is, which sends every key but Esc. Clicking the frame still sits the player down.
+  touching the monitor's face in the world, with the right button, without opening the screen. Its glass is flush to the
+  edge, with the touch mark on its chin, and joined touch monitors make one big screen, one surface (the Exa's is the
+  Exa Touch Monitor). The first touch only wakes the monitor; then a right click taps, holding and moving drags, and
+  holding still for a second is the right click. The touch keyboard is that of Frames 10 and 11; the other systems take
+  the text through the typing line alone, where the chat's is, which sends every key but Esc. Clicking the frame still
+  sits the player down.
 - **The Dock Station only takes disks of its era or older** in its trays, the Standard's and older; a pen drive in its
   USB port goes in whatever its era ([Eras](eras.md)).
 
@@ -270,22 +281,9 @@ The Wi-Fi cards ([Wireless](wireless.md)), the WAN Interface Cards and the Netwo
   Accura 56K (1998, 16-bit ISA, Legacy) and Accura V.92 (2001, PCI, for the late Legacy boards with no ISA), the
   telephone line in and the phone out on each. They dial out over the telephone line ([The Internet of the
   world](internet.md)). The WAN Gateway's Modem Card stays the gateway's line card only.
-- **The Exa's peripheral cable is titanium**, its reach 24 ([Eras](eras.md)).
-- **The Exa's monitors.** The **Exa Monitor**, a 32" microLED panel (glass edge to edge in a titanium hairline, a
-  titanium chin with a cyan light line, a round button cyan when on and amber asleep, a dimpled titanium lattice at the
-  back, a USB-C of the Thunderbolt kind as its video input), after the Advanced's 27" colour monitor. The **Exa Touch
-  Monitor**, the same with the touch mark, is touched in the world without opening the screen: using its surface is a
-  tap at that point, holding is a long press (the right button), holding and moving drags; the screen's window stays
-  for fine work. Kiosks, wall control panels, factory terminals, on the monitor that already mirrors its screen.
-- **The Holographic Monitor**, the Exa's: a low titanium plinth (6/16 of a block), its emitter on top, its button in
-  front, its video input behind, projects the screen floating a quarter block above it, with no frame, seen from every
-  side (walking round it, the picture is mirrored from behind): one block wide by default (3:2), as large as the player
-  sets, in its own colours with a cyan cast, every third row open, a cyan rule at its top and foot and a sheet of light
-  from the emitter. One projector stands for a wall of monitors. Its video memory is the existing rule's, 1 GB per Exa
-  screen block times the projection's size. It shows in 3D what no flat monitor can: the Network Manager's map as a
-  volume (machines at their places, cables at the floor, Operations as pulses running along them) when its window is on
-  a holographic monitor, and, from a machine's page, a multiblock part by part, its parts drawn out of their seats.
-  Flat monitors are unchanged.
+- **The Holographic Monitor's 3D views**, with the Map: the Network Manager's map as a volume (machines at their places,
+  cables at the floor, Operations as pulses running along them) when its window is on a holographic monitor, and, from a
+  machine's page, a multiblock part by part, its parts drawn out of their seats.
 - **The augmented reality glasses**, Metta's, worn on the head (or in a face slot of Curios or Accessories, when one
   is installed), with a battery, linked to the player's network over the wireless or tethered to a Smartphone, as real
   ones are. Over the world, for the wearer only: looking at a network machine shows its name, the Operation it runs,

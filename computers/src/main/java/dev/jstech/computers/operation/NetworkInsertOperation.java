@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.index.Allocation;
 import dev.jstech.computers.operation.index.ItemLocation;
@@ -187,8 +187,8 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
     @Nullable
     private ServerStore storeOf(final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
-                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? rack.getServerStorage(loc.slot()) : null)
+                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
+                        ? host.getServerStorage(loc.slot()) : null)
                 .orElse(null);
     }
 

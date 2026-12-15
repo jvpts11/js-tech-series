@@ -62,6 +62,8 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
     private final BoolField switchedOn = fields().flag("SwitchedOn", true).save();
     /** The terminal tab the player last used on this screen, which it reopens on. */
     private final IntField lastTab = fields().integer("LastTab", ComputerTerminalMenu.TAB_NETWORK).save();
+    /* How many blocks wide a Holographic Monitor projects its picture, as its player set it: one by default. */
+    private final IntField hologramWidth = fields().integer("HologramWidth", 1).save().toClient();
     /*
      * While its computer runs but its video memory has no room for this monitor: what the monitor needs and what was
      * free, both 0 while it fits. The monitor stays dark and its own menu says so on the glass.
@@ -83,6 +85,8 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
     private MonitorPanel panel;
     private int panelAt = -1;
 
+    /** The widest a Holographic Monitor projects, in blocks. */
+    public static final int WIDEST_HOLOGRAM = 4;
     private static final int BOOT_DELAY = 20;
     private static final int BATTLESTATION_MONITORS = 4;
     /* How often the face is described for the players near it: twice a second. */
@@ -137,6 +141,18 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
     @Override
     public boolean lit() {
         return lit.get();
+    }
+
+    /** How many blocks wide a Holographic Monitor projects its picture, from one to {@link #WIDEST_HOLOGRAM}. */
+    public int hologramWidth() {
+        return Math.max(1, Math.min(WIDEST_HOLOGRAM, hologramWidth.get()));
+    }
+
+    /** Widens the projection by a block, back to one past the widest, and answers the new width. */
+    public int widenHologram() {
+        final int next = hologramWidth() % WIDEST_HOLOGRAM + 1;
+        hologramWidth.set(next);
+        return next;
     }
 
     @Override

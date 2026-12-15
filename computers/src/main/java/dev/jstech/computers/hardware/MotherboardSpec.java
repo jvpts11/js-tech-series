@@ -33,6 +33,9 @@ import org.jetbrains.annotations.Nullable;
  * @param pcieSlots      how many slots its groups have
  * @param olderBus       the older bus the board also has slots of, or null when it has only {@code pcieGeneration}'s
  * @param slotGroups     its slots, group by group, in the order they stand
+ * @param soldered       the processor soldered on it, as the SPARKstations 1 and 5 carried theirs, or null on a board
+ *                       whose processors sit in its sockets; a board with one has the {@link CpuSocketId#SOLDERED}
+ *                       socket and one processor seat, which takes nothing else
  */
 @ApiStatus.Experimental
 public record MotherboardSpec(FormFactor formFactor,
@@ -45,10 +48,20 @@ public record MotherboardSpec(FormFactor formFactor,
                               int pcieSlots,
                               int diskSlots,
                               @Nullable PcieGeneration olderBus,
-                              List<ExpansionSlotGroup> slotGroups) {
+                              List<ExpansionSlotGroup> slotGroups,
+                              @Nullable CpuSpec soldered) {
 
     /* How many of a two-bus board's slots are of the older bus, the last of its slots. */
     private static final int OLDER_SLOTS = 2;
+
+    /** A board whose processors sit in its sockets, its slots standing in {@code slotGroups}. */
+    public MotherboardSpec(final FormFactor formFactor, final Era era, final CpuSocketId socket,
+                           final int cpuSlots, final Set<RamGeneration> acceptedRam, final int ramSlots,
+                           final PcieGeneration pcieGeneration, final int pcieSlots, final int diskSlots,
+                           @Nullable final PcieGeneration olderBus, final List<ExpansionSlotGroup> slotGroups) {
+        this(formFactor, era, socket, cpuSlots, acceptedRam, ramSlots, pcieGeneration, pcieSlots, diskSlots, olderBus,
+                slotGroups, null);
+    }
 
     /** A board with slots of one bus, every one as wide as the bus's widest card. */
     public MotherboardSpec(final FormFactor formFactor, final Era era, final CpuSocketId socket,
@@ -87,6 +100,10 @@ public record MotherboardSpec(FormFactor formFactor,
         if (diskSlots < 0) {
             throw new IllegalArgumentException("diskSlots must be >= 0; got " + diskSlots);
         }
+        if (soldered != null && (socket != CpuSocketId.SOLDERED || cpuSlots != 1)) {
+            throw new IllegalArgumentException("a board with its processor soldered has the soldered socket and one "
+                    + "seat; got " + socket + " and " + cpuSlots);
+        }
         slotGroups = List.copyOf(slotGroups);
         final int grouped = slotGroups.stream().mapToInt(ExpansionSlotGroup::count).sum();
         if (grouped != pcieSlots) {
@@ -113,6 +130,15 @@ public record MotherboardSpec(FormFactor formFactor,
         }
         return new MotherboardSpec(formFactor, era, socket, cpuSlots, acceptedRam, ramSlots, bus, slots, diskSlots,
                 older, List.of(groups));
+    }
+
+    /**
+     * This board with {@code cpu} soldered on it in place of a socket: the {@link CpuSocketId#SOLDERED} socket and
+     * one seat, which the soldered processor fills.
+     */
+    public MotherboardSpec withSoldered(final CpuSpec cpu) {
+        return new MotherboardSpec(formFactor, era, CpuSocketId.SOLDERED, 1, acceptedRam, ramSlots, pcieGeneration,
+                pcieSlots, diskSlots, olderBus, slotGroups, Objects.requireNonNull(cpu, "cpu"));
     }
 
     /** The group of the slot at {@code seat}, counted from 0 along the board; null past its last slot. */

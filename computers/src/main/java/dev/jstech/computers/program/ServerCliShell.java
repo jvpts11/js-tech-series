@@ -9,8 +9,9 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.DiskSpec;
@@ -400,14 +401,14 @@ abstract class ServerCliShell implements ICliComputer {
         return WORLD_TIME.with(day, String.format(Locale.ROOT, "%02d:%02d", minutes / 60L % 24L, minutes % 60L));
     }
 
-    /* The Messenger Service's conversations are kept by the server in the rack's row this shell addresses. */
+    /* The Messenger Service's conversations are kept by the server this shell addresses, in a rack or on the floor. */
     @Override
     @Nullable
     public IKeptConversations keptConversations() {
-        if (!(hostBlock instanceof ServerRackBlockEntity rack) || rack.soleComputerSlot() < 0) {
+        if (!(hostBlock instanceof IServerHost holder) || holder.soleComputerSlot() < 0) {
             return null;
         }
-        return KeptConversations.at(level, new ServerServices.Host(rack, rack.soleComputerSlot()));
+        return KeptConversations.at(level, new ServerServices.Host(holder, holder.soleComputerSlot()));
     }
 
     @Override
@@ -544,9 +545,12 @@ abstract class ServerCliShell implements ICliComputer {
         if (hostBlock instanceof AbstractComputerBlockEntity computer) {
             return new ProgramService(computer, host, level, files(), remotes());
         }
-        // A server in a rack runs programs as a computer does, each server its own; the rack answers for this one.
-        return hostBlock instanceof ServerRackBlockEntity rack && rack.programs() != null
-                ? new ProgramService(rack, host, level, files(), remotes()) : null;
+        /*
+         * A server runs programs as a computer does, each server its own; the rack or the Floor Server holding it
+         * answers for this one.
+         */
+        return hostBlock instanceof AbstractServerHostBlockEntity holder && holder.programs() != null
+                ? new ProgramService(holder, host, level, files(), remotes()) : null;
     }
 
     /*

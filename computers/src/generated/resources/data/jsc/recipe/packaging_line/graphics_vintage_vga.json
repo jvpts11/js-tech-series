@@ -45,6 +45,36 @@
       },
       "count": 4,
       "id": "jsc:graphics_chip_vintage_vga"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_vintage_vga"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 4
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_vintage_vga"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 5
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_vintage_vga"
     }
   ]
 }

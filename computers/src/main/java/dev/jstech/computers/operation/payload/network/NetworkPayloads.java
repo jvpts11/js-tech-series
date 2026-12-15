@@ -13,9 +13,9 @@ import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
@@ -222,12 +222,12 @@ public final class NetworkPayloads {
         }
     }
 
-    /* The storage of the server {@code node}, or null when its cabinet is unknown or not loaded. */
+    /* The storage of the server {@code node}, or null when the block holding it is unknown or not loaded. */
     @Nullable
     private static ServerStore storeOf(final ServerLevel level, final NetworkSystem system, final NodeUuid node) {
         return system.locationOf(node)
                 .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
-                        instanceof ServerRackBlockEntity rack ? rack.getServerStorage(loc.slot()) : null)
+                        instanceof IServerHost host ? host.getServerStorage(loc.slot()) : null)
                 .orElse(null);
     }
 
@@ -397,15 +397,16 @@ public final class NetworkPayloads {
     }
 
     /*
-     * The machines joined to the network that lost their link, after the ones on it: a computer as itself, a cabinet as
-     * each server seated in it. They are on no list of the network's, so they come from the cables around them.
+     * The machines joined to the network that lost their link, after the ones on it: a computer as itself, a block
+     * holding servers as each server in it. They are on no list of the network's, so they come from the cables around
+     * them.
      */
     private static void lostNodes(final ServerLevel level, final NodeLinks links, final List<NetworkNodeInfo> nodes) {
         for (final Map.Entry<BlockPos, NodeLink> lost : links.lost().entrySet()) {
             final BlockEntity entity = Loaded.blockEntity(level, lost.getKey());
-            if (entity instanceof ServerRackBlockEntity rack) {
-                for (int slot = 0; slot < rack.getServers().getSlots(); slot++) {
-                    final ItemStack stack = rack.getServers().getStackInSlot(slot);
+            if (entity instanceof IServerHost host) {
+                for (int slot = 0; slot < host.getServers().getSlots(); slot++) {
+                    final ItemStack stack = host.getServers().getStackInSlot(slot);
                     if (!(stack.getItem() instanceof ServerItem) || nodes.size() >= NetworkManagerPayload.MAX_NODES) {
                         continue;
                     }
@@ -506,7 +507,7 @@ public final class NetworkPayloads {
                 0, 0, 0L, 0L, NetworkNodeInfo.SHARE_UNKNOWN, "", NodeLink.NONE);
     }
 
-    /** A server lives as a disk in a rack, so it carries a name and storage but no processor/OS of its own. */
+    /** A server lives in a rack or a Floor Server, so it carries a name and storage but no processor/OS of its own. */
     private static NetworkNodeInfo serverNodeInfo(final ServerLevel level, final NetworkSystem system,
                                                   final ServerNode server, final UnitFormatter fmt,
                                                   @Nullable final NodeLinks links) {
@@ -517,7 +518,7 @@ public final class NetworkPayloads {
         final NodeLink link = location.map(loc -> linkOf(level, links, BlockPos.of(loc.rackPos())))
                 .orElse(NodeLink.NONE);
         final long up = location.map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
-                instanceof ServerRackBlockEntity rack ? rack.upTicks(loc.slot(), level.getGameTime()) : 0L)
+                instanceof IServerHost host ? host.upTicks(loc.slot(), level.getGameTime()) : 0L)
                 .orElse(0L);
         return new NetworkNodeInfo(NetworkNodeInfo.KIND_SERVER, ShortId.of(server.nodeUuid().asString()),
                 serverLabel(level, server.nodeUuid()), String.format(Locale.ROOT, "%,d items", total), true,
@@ -618,7 +619,7 @@ public final class NetworkPayloads {
     private static DiskHealth healthOf(final ServerLevel level, final NetworkSystem system, final NodeUuid node) {
         final Optional<NetworkSystem.ServerLocation> where = system.locationOf(node);
         if (where.isEmpty() || !(Loaded.blockEntity(level, BlockPos.of(where.get().rackPos()))
-                instanceof ServerRackBlockEntity rack)) {
+                instanceof IServerHost host)) {
             return DiskHealth.SOUND;
         }
         long corrupted = 0L;
@@ -626,7 +627,7 @@ public final class NetworkPayloads {
         long used = 0L;
         int bad = 0;
         boolean dead = false;
-        for (final ItemStack drive : rack.claimedDriveStacks(where.get().slot())) {
+        for (final ItemStack drive : host.claimedDriveStacks(where.get().slot())) {
             final DiskHealth one = DriveVolumes.health(drive);
             corrupted += one.corruptedWeight();
             items += one.corruptedItems();

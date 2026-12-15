@@ -10,10 +10,14 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.block.HouseWorkstationBlock;
 import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
+import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
+import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.DiskSize;
@@ -52,13 +56,17 @@ public final class CaseBaysGameTests {
     /** The bays of each era's case: one on the AT tower, two on the ATX towers, one on a Standard case, none after. */
     private static final Map<Era, Integer> BAYS = Map.of(HardwareEra.VINTAGE, 1, HardwareEra.LEGACY, 2,
             HardwareEra.TRANSITION, 2, HardwareEra.STANDARD, 1, HardwareEra.ADVANCED, 0);
+    /** The Workstation Computer's own cases: the Vintage's two bays over its floppy, the Legacy's behind its door. */
+    private static final Map<Era, Integer> WORKSTATION_BAYS = Map.of(HardwareEra.VINTAGE, 2, HardwareEra.LEGACY, 2,
+            HardwareEra.TRANSITION, 2, HardwareEra.STANDARD, 1, HardwareEra.ADVANCED, 0);
     /**
-     * The cases there are: nine for each of the Personal, Crafting and Cluster Management Computers and for J's
-     * Industrial's Industrial Controller Computer, the test mod's Quantum computer, whose era has the Advanced's case,
-     * and Quince's twenty computers and three Crafting Computers, whose closed cases have no bay
-     * (computers/docs/design/quince.md).
+     * The cases there are: twelve for each of the Personal, Crafting and Cluster Management Computers, nine for J's
+     * Industrial's Industrial Controller Computer, the Workstation Computer's six, the test mod's Quantum computer,
+     * whose era has the Advanced's case, Quince's twenty computers and three Crafting Computers, whose closed cases
+     * have no bay (computers/docs/design/quince.md), and Sun's six workstations and Pakard's zx6000, each with the
+     * bays its own front draws.
      */
-    private static final int CASES = 60;
+    private static final int CASES = 82;
     /** How many parts a small computer held before its case had bays. */
     private static final int SLOTS_BEFORE_BAYS = 13;
 
@@ -74,8 +82,10 @@ public final class CaseBaysGameTests {
             }
             helper.setBlock(WHERE, block);
             final AbstractComputerBlockEntity machine = helper.getBlockEntity(WHERE);
+            final Era era = HardwareEra.withParts(computerCase.chassisEra());
             final int bays = block instanceof QuinceComputerBlock || block instanceof QuinceCraftingComputerBlock ? 0
-                    : BAYS.get(HardwareEra.withParts(computerCase.chassisEra()));
+                    : block instanceof HouseWorkstationBlock house ? house.machine().bays().size()
+                    : block instanceof WorkstationComputerBlock ? WORKSTATION_BAYS.get(era) : BAYS.get(era);
             helper.assertValueEqual(machine.caseBays(), bays,
                     "the 5.25-inch bays of " + BuiltInRegistries.BLOCK.getKey(block));
             cases++;
@@ -93,11 +103,13 @@ public final class CaseBaysGameTests {
                 continue;
             }
             helper.setBlock(WHERE, block);
-            final AbstractComputerBlockEntity machine = helper.getBlockEntity(WHERE);
+            final AbstractSmallComputerBlockEntity machine = helper.getBlockEntity(WHERE);
             final ItemStackHandler slots = machine.getHardware();
+            // Each machine's own map: a Workstation's seven cards and four disks put its bays further along.
+            final ComputerHardwareLayout layout = machine.hardwareLayout();
             final String name = BuiltInRegistries.BLOCK.getKey(block).getPath();
             for (int bay = 0; bay < PersonalComputerBlockEntity.BAY_SLOTS; bay++) {
-                final int slot = PersonalComputerBlockEntity.BAY_SLOTS_START + bay;
+                final int slot = layout.bayStart() + bay;
                 final boolean has = bay < machine.caseBays();
                 for (final Item part : parts) {
                     helper.assertValueEqual(slots.isItemValid(slot, new ItemStack(part)), has,
@@ -106,7 +118,7 @@ public final class CaseBaysGameTests {
                 helper.assertFalse(slots.isItemValid(slot, new ItemStack(HardwareItems.DISK_LINK_IDE_4G.get())),
                         "a bay of " + name + " takes no disk");
             }
-            helper.assertFalse(slots.isItemValid(PersonalComputerBlockEntity.DISK_SLOTS_START,
+            helper.assertFalse(slots.isItemValid(layout.diskStart(),
                     new ItemStack(HardwareItems.INTERNAL_CD_DRIVE.get())), "a disk slot of " + name + " takes no drive");
         }
         helper.succeed();

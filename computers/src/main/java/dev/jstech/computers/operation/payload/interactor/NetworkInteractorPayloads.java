@@ -245,8 +245,8 @@ public final class NetworkInteractorPayloads {
         return () -> { };
     }
 
-    /** A human label for a storage node in the details panel's per-server breakdown, such as a server's rack position
-     *  and slot, or a generic label for a published Personal Computer (which has no rack location). */
+    /** A human label for a storage node in the details panel's per-server breakdown, such as where the block holding a
+     *  server stands and its place there, or a generic label for a published Personal Computer (which has neither). */
     static Text serverLabel(final NetworkSystem system, final NodeUuid node) {
         return system.locationOf(node)
                 .map(loc -> {

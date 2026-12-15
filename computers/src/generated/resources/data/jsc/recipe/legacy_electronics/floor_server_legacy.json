@@ -1,0 +1,39 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 10,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 5,
+      "item": "jsc:case_fan_legacy"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 6,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_floor_server_legacy"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:floor_server_legacy"
+    }
+  ]
+}

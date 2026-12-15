@@ -7,6 +7,9 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.machine.ChainMachineTerminalBlock;
 import dev.jstech.computers.hardware.FormFactor;
@@ -33,6 +36,7 @@ import dev.jstech.core.variant.Variant;
 import dev.jstech.core.variant.Variants;
 import dev.jstech.tests.JsTests;
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -378,6 +382,44 @@ public final class ContentGameTests {
         report(helper, wrong, "parts the computers cannot draw");
     }
 
+    /**
+     * Every board a small computer's case holds carries a seat for each of its processors and one for its memory, the
+     * places its parts are drawn on: a part with no seat to stand on is not drawn at all.
+     */
+    @GameTest(template = ARENA)
+    public static void smallComputerBoards_haveASeatForEachProcessorAndTheirMemory(final GameTestHelper helper) {
+        final List<String> wrong = new ArrayList<>();
+        int boards = 0;
+        for (final Item item : BuiltInRegistries.ITEM) {
+            final ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            final HardwareRegistry.Part part = HardwareRegistry.part(item);
+            if (!JsComputers.MODID.equals(id.getNamespace()) || part == null
+                    || !(part.spec() instanceof MotherboardSpec board) || !SMALL_BOARDS.contains(board.formFactor())) {
+                continue;
+            }
+            boards++;
+            final Path model = resource(JsComputers.MODID, "geo", "part", OwnHardware.modelOf(id).getPath()
+                    + ".geo.json");
+            if (!Files.exists(model)) {
+                continue;
+            }
+            final Set<String> bones = boneNames(model);
+            for (int k = 0; k < board.cpuSlots(); k++) {
+                final String seat = k == 0 ? "seat_cpu" : "seat_cpu_" + k;
+                if (!bones.contains(seat)) {
+                    wrong.add(id + " has no " + seat);
+                }
+            }
+            if (!bones.contains("seat_ram_0")) {
+                wrong.add(id + " has no seat_ram_0");
+            }
+        }
+        if (boards == 0) {
+            wrong.add("no board goes into a small computer");
+        }
+        report(helper, wrong, "seats missing on the boards");
+    }
+
     /** Every program says what it does, in the language file, where its install disc and the lists show it. */
     @GameTest(template = ARENA)
     public static void programs_sayWhatTheyDo(final GameTestHelper helper) {
@@ -414,15 +456,13 @@ public final class ContentGameTests {
     }
 
     /**
-     * Whether a computer takes the item and draws it: a board of the forms a small computer's cases hold, a Mainframe's
-     * MTX board, or any other part. A board for two processors works in a workstation's case but has no model drawn in
-     * it yet.
+     * Whether a computer takes the item and draws it: a board of the forms a small computer's cases hold, for one
+     * processor or two, a Mainframe's MTX board, or any other part.
      */
     private static boolean installable(final Item item) {
         final HardwareRegistry.Part part = HardwareRegistry.part(item);
         if (part != null && part.spec() instanceof MotherboardSpec board) {
-            return SMALL_BOARDS.contains(board.formFactor()) && board.cpuSlots() == 1
-                    || board.formFactor() == FormFactor.MTX;
+            return SMALL_BOARDS.contains(board.formFactor()) || board.formFactor() == FormFactor.MTX;
         }
         // A quantum processor module goes into the quantum computer's chandelier, never into a computer's case.
         return part != null && part.kind() != HardwareRegistry.Kind.QUANTUM_MODULE;
@@ -432,6 +472,21 @@ public final class ContentGameTests {
     private static List<ResourceLocation> partFiles(final String part) {
         return List.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "geo/part/" + part + ".geo.json"),
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/model/part/" + part + ".png"));
+    }
+
+    /** The names of the bones a GeckoLib model file declares. */
+    private static Set<String> boneNames(final Path model) {
+        final Set<String> names = new HashSet<>();
+        try (Reader reader = Files.newBufferedReader(model)) {
+            final JsonObject geometry = JsonParser.parseReader(reader).getAsJsonObject()
+                    .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+            for (final JsonElement bone : geometry.getAsJsonArray("bones")) {
+                names.add(bone.getAsJsonObject().get("name").getAsString());
+            }
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return names;
     }
 
     /** Whether a file of a mod's assets is there. */

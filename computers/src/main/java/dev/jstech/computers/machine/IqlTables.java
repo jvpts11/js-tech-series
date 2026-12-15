@@ -8,12 +8,12 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.block.IEraChassisBlock;
-import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
@@ -345,19 +345,19 @@ public final class IqlTables {
         final NetworkSystem system = NetworkSystem.get(level);
         final List<PowerBay> bays = new ArrayList<>();
         for (final ServerNode node : system.serversOf(network)) {
-            final ServerRackBlockEntity rack = rackOf(level, node.nodeUuid());
+            final IServerHost holder = holderOf(level, node.nodeUuid());
             final int slot = system.locationOf(node.nodeUuid()).map(at -> at.slot()).orElse(-1);
-            if (rack == null || slot < 0 || !rack.hasPdu()) {
+            if (holder == null || slot < 0 || !holder.hasPdu()) {
                 continue;
             }
-            final boolean on = rack.bayPowerOn(slot);
+            final boolean on = holder.bayPowerOn(slot);
             final Map<String, Text> row = new LinkedHashMap<>();
             row.put("server", Text.literal(NetworkLookup.serverLabel(level, node.nodeUuid())));
             row.put("row", Text.literal(Integer.toString(slot + 1)));
             row.put("watts", Text.literal(Long.toString((long) Math.ceil(
-                    ServerRackBlockEntity.bayWatts(rack.buildIn(slot), on)))));
+                    ServerRackBlockEntity.bayWatts(holder.buildIn(slot), on)))));
             row.put("on", (on ? IqlStateTables.YES : IqlStateTables.NO).text());
-            bays.add(new PowerBay(rack, slot, row));
+            bays.add(new PowerBay(holder, slot, row));
         }
         return bays;
     }
@@ -461,9 +461,8 @@ public final class IqlTables {
             row.put("name", Text.literal(NetworkLookup.serverLabel(level, node.nodeUuid())));
             row.put("used", Text.literal(Long.toString(used)));
             row.put("free", Text.literal(Long.toString(Math.max(0L, capacity - used))));
-            final ServerRackBlockEntity rack = rackOf(level, node.nodeUuid());
-            row.put("era", rack != null && rack.getBlockState().getBlock() instanceof ServerRackBlock block
-                    ? block.era().text() : Text.EMPTY);
+            final IServerHost holder = holderOf(level, node.nodeUuid());
+            row.put("era", holder != null ? holder.hostEra().text() : Text.EMPTY);
             rows.add(row);
         }
         return rows;
@@ -472,13 +471,13 @@ public final class IqlTables {
     private static List<Map<String, Text>> disks(final ServerLevel level, final NetworkUuid network) {
         final List<Map<String, Text>> rows = new ArrayList<>();
         for (final ServerNode node : NetworkSystem.get(level).serversOf(network)) {
-            final ServerRackBlockEntity rack = rackOf(level, node.nodeUuid());
+            final IServerHost holder = holderOf(level, node.nodeUuid());
             final int slot = NetworkSystem.get(level).locationOf(node.nodeUuid()).map(at -> at.slot()).orElse(-1);
-            if (rack == null || slot < 0) {
+            if (holder == null || slot < 0) {
                 continue;
             }
             final String label = NetworkLookup.serverLabel(level, node.nodeUuid());
-            for (final ItemStack disk : rack.claimedDriveStacks(slot)) {
+            for (final ItemStack disk : holder.claimedDriveStacks(slot)) {
                 if (!(HardwareRegistry.disk(disk) instanceof DiskSpec spec)) {
                     continue;
                 }
@@ -575,15 +574,16 @@ public final class IqlTables {
             }
         });
         for (final ServerNode node : system.serversOf(network)) {
-            final ServerRackBlockEntity rack = rackOf(level, node.nodeUuid());
+            final IServerHost holder = holderOf(level, node.nodeUuid());
             final int slot = system.locationOf(node.nodeUuid()).map(at -> at.slot()).orElse(-1);
+            final boolean found = holder != null && slot >= 0;
             final Map<String, Text> row = new LinkedHashMap<>();
             row.put("name", Text.literal(NetworkLookup.serverLabel(level, node.nodeUuid())));
             row.put("kind", SERVER.text());
-            row.put("era", rack != null && rack.getBlockState().getBlock() instanceof ServerRackBlock block
-                    ? block.era().text() : Text.EMPTY);
-            row.put("state", (rack != null && slot >= 0 && rack.unitRunning(slot) ? RUNNING : OFF).text());
-            final OsDef os = rack == null ? null : rack.installedOs();
+            row.put("era", holder != null ? holder.hostEra().text() : Text.EMPTY);
+            row.put("state", (found && holder.unitRunning(slot) ? RUNNING : OFF).text());
+            // Each server's own system, not the one of the server its block's screen happens to show.
+            final OsDef os = found ? holder.asUnit(slot, holder::installedOs) : null;
             row.put("os", os == null ? Text.EMPTY : Text.literal(os.displayName()));
             rows.add(row);
         }
@@ -662,21 +662,22 @@ public final class IqlTables {
                 : pattern.outputs().get(0).chancePercent()).orElse(100);
     }
 
+    /* The block holding the server {@code node}, a rack or a Floor Server, or null when none is loaded. */
     @Nullable
-    private static ServerRackBlockEntity rackOf(final ServerLevel level, final NodeUuid node) {
+    private static IServerHost holderOf(final ServerLevel level, final NodeUuid node) {
         return NetworkSystem.get(level).locationOf(node)
-                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof ServerRackBlockEntity rack
-                        ? rack : null)
+                .map(at -> Loaded.blockEntity(level, BlockPos.of(at.rackPos())) instanceof IServerHost holder
+                        ? holder : null)
                 .orElse(null);
     }
 
     /**
      * A bay of a rack with a PDU, as the {@code power} table shows it.
      *
-     * @param rack the rack it is in
-     * @param slot the rack unit its server tops, from 0
-     * @param row  its row of the table
+     * @param holder the rack it is in
+     * @param slot   the rack unit its server tops, from 0
+     * @param row    its row of the table
      */
-    public record PowerBay(ServerRackBlockEntity rack, int slot, Map<String, Text> row) {
+    public record PowerBay(IServerHost holder, int slot, Map<String, Text> row) {
     }
 }

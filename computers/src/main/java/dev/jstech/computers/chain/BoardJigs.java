@@ -40,9 +40,10 @@ public final class BoardJigs {
             formFactor(HardwareEra.VINTAGE, FormFactor.BABY_AT).named("Board Jig (Baby-AT)"),
             formFactor(HardwareEra.VINTAGE, FormFactor.EEB).named("Board Jig (EEB)"),
             formFactor(HardwareEra.VINTAGE, FormFactor.MTX).named("Board Jig (MTX)"),
+            // The Vintage's two-socket Socket 8 board is the first that needs it, before any one-socket EATX board.
+            new Declaration(HardwareEra.VINTAGE, DUAL_EATX, "board_jig_dual_eatx").named("Board Jig (Dual EATX)"),
             formFactor(HardwareEra.LEGACY, FormFactor.ATX).named("Board Jig (ATX)"),
             formFactor(HardwareEra.LEGACY, FormFactor.EATX).named("Board Jig (EATX)"),
-            new Declaration(HardwareEra.LEGACY, DUAL_EATX, "board_jig_dual_eatx").named("Board Jig (Dual EATX)"),
             formFactor(HardwareEra.TRANSITION, FormFactor.MNG).named("Board Jig (MNG)"));
     /** A jig for each of Quince's logic boards, in the order of the eras. */
     public static final List<Jig> QUINCE = List.of(
@@ -67,6 +68,8 @@ public final class BoardJigs {
      * its own way, so none is assembled on a form factor's jig.
      */
     public static final List<Jig> HOUSES = List.of(
+            house(HardwareEra.VINTAGE, "sun_board_sun4c").named("Board Jig (Sun Sun-4c)"),
+            house(HardwareEra.VINTAGE, "sun_board_sparkstation_5").named("Board Jig (Sun SPARKstation 5)"),
             house(HardwareEra.VINTAGE, "sun_board_mbus").named("Board Jig (Sun MBus)"),
             house(HardwareEra.VINTAGE, "sun_board_upa").named("Board Jig (Sun UPA)"),
             house(HardwareEra.VINTAGE, "sun_board_pci").named("Board Jig (Sun PCI)"),

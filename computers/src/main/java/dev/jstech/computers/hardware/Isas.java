@@ -75,8 +75,14 @@ public final class Isas {
      * Integra's Itanic and ARM beyond Quince. None runs another's programs as they are: a program crosses by being
      * built for both, or through a translator, as x86 programs run on an Itanic through its own emulation.
      */
-    /** SPARC V8, the 32-bit SPARC of the SPARKstations, the SuperSPARK and the microSPARK. */
-    public static final IsaSpec SPARC_V8 = own("sparc_v8", "SPARC V8", 32);
+    /** SPARC V7, the first SPARC, the Sun-4c's: the SPARC 25 soldered on the SPARKstation 1's board. */
+    public static final IsaSpec SPARC_V7 = own("sparc_v7", "SPARC V7", 32);
+
+    /**
+     * SPARC V8, the 32-bit SPARC of the later SPARKstations, the SuperSPARK and the microSPARK, which runs what was
+     * built for V7 as well.
+     */
+    public static final IsaSpec SPARC_V8 = own("sparc_v8", "SPARC V8", 32, SPARC_V7);
 
     /** SPARC V9, the 64-bit SPARC of the UltraSPARK on, which runs what was built for V8 as well. */
     public static final IsaSpec SPARC_V9 = own("sparc_v9", "SPARC V9", 64, SPARC_V8);

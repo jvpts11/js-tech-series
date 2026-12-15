@@ -136,7 +136,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
         if (reach == null) {
             return null;
         }
-        final KnotRepository repository = reach.host().rack().knotAt(reach.host().slot());
+        final KnotRepository repository = reach.host().holder().knotAt(reach.host().slot());
         if (repository == null) {
             return null;
         }

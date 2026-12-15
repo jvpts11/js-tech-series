@@ -239,6 +239,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.SPEAKER_MENU.get(), SpeakerScreen::new);
         event.register(ComputingMenus.REDSTONE_INTERFACE_MENU.get(), RedstoneInterfaceScreen::new);
         event.register(ComputingMenus.SERVER_ASSEMBLY_MENU.get(), ServerAssemblyScreen::new);
+        event.register(ComputingMenus.FLOOR_SERVER_MENU.get(), FloorServerScreen::new);
         // The screens of the blocks for Create: none of them names Create's classes.
         event.register(ComputingMenus.ROTATIONAL_INTERFACE_MENU.get(), RotationalInterfaceScreen::new);
         event.register(ComputingMenus.ROTATIONAL_SCANNER_MENU.get(), RotationalScannerScreen::new);
@@ -279,6 +280,8 @@ public final class ComputingClientSetup {
         }
         // The Mining Computers: each era's open frame, the parts in it, the cards standing on its risers.
         event.registerBlockEntityRenderer(ComputingModule.MINING_COMPUTER_BE.get(), RigRenderer::create);
+        // The Floor Servers: each model lying with its top cover off, its fans turning while its server runs.
+        event.registerBlockEntityRenderer(ComputingModule.FLOOR_SERVER_BE.get(), FloorServerRenderer::create);
         // Blockwright's ASICs: each model's chassis, its fans turning while it mines.
         event.registerBlockEntityRenderer(ComputingModule.ASIC_BE.get(), AsicRenderer::create);
         // The 3D printers: each model's frame, its parts moving as it prints, and the item rising on its bed.

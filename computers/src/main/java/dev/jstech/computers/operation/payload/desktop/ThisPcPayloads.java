@@ -11,10 +11,10 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.MonitorBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
+import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.FilesApps;
@@ -209,7 +209,7 @@ public final class ThisPcPayloads {
             kind = ThisPcPayload.CRAFTING_COMPUTER;
         } else if (computer instanceof ClusterManagementComputerBlockEntity) {
             kind = ThisPcPayload.CLUSTER_MANAGEMENT_COMPUTER;
-        } else if (computer instanceof ServerRackBlockEntity) {
+        } else if (computer instanceof IServerHost) {
             kind = ThisPcPayload.SERVER;
         } else if (computer instanceof WanGatewayBlockEntity) {
             kind = ThisPcPayload.WAN_GATEWAY_COMPUTER;

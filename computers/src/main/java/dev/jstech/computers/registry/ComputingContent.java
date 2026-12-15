@@ -75,6 +75,8 @@ public final class ComputingContent {
     public enum Shelf {
         /** Personal Computers, in every case of their era. */
         PERSONAL_COMPUTERS("personal_computers"),
+        /** Workstation Computers, one case each era, the makers' own beside them. */
+        WORKSTATION_COMPUTERS("workstation_computers"),
         /** Crafting Computers. */
         CRAFTING_COMPUTERS("crafting_computers"),
         /** Cluster Management Computers. */

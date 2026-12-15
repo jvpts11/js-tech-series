@@ -65,7 +65,7 @@ public final class MiningPanelPayloads {
 
     /* A pool's own server is the one place its settings are changed. */
     private static boolean yours(final ServerServices.Host pool, final BlockPos hostPos) {
-        return pool.rack().getBlockPos().equals(hostPos) && pool.rack().shownRow() == pool.slot();
+        return pool.holder().getBlockPos().equals(hostPos) && pool.holder().shownRow() == pool.slot();
     }
 
     private static void change(final MiningPool pool, final MiningPanelRequestPayload payload) {

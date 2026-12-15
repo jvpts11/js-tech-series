@@ -1,0 +1,31 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 3,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 2,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 1,
+      "item": "jsc:case_fan_vintage"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_sun_sparkstation_1"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:sun_sparkstation_1"
+    }
+  ]
+}

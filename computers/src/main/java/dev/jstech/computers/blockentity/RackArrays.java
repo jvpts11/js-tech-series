@@ -61,7 +61,7 @@ final class RackArrays {
     private static final int MIN_TICKS = 40;
     private static final int MAX_TICKS = 20 * 60 * 3; // three minutes on a huge array
 
-    private final ServerRackBlockEntity rack;
+    private final AbstractServerHostBlockEntity rack;
 
     /** Remaining rebuild ticks per unit, and the total each rebuild started with (for the bar). */
     private final int[] rebuildTicks;
@@ -70,7 +70,7 @@ final class RackArrays {
     /** Units whose redundant array lost a member and is waiting for a replacement drive. */
     private final Set<Integer> pendingRebuild = new HashSet<>();
 
-    RackArrays(final ServerRackBlockEntity rack, final int capacityU) {
+    RackArrays(final AbstractServerHostBlockEntity rack, final int capacityU) {
         this.rack = rack;
         this.rebuildTicks = new int[capacityU];
         this.rebuildTotal = new int[capacityU];

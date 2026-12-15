@@ -28,4 +28,12 @@ public final class CaseBays {
     public static int of(final Era era) {
         return BAYS.get(era);
     }
+
+    /**
+     * The 5.25-inch bays of the Workstation Computer's case of that era, its own front's: the Vintage's two over its
+     * floppy, where the beige tower had one, and the Legacy's two behind its door.
+     */
+    public static int workstation(final Era era) {
+        return CaseFrontLayout.workstation(era).bays().size();
+    }
 }

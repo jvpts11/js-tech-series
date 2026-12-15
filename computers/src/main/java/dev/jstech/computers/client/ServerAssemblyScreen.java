@@ -108,7 +108,11 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
                 ? new Readout(GameText.resolve(AssemblyTexts.GPU_BONUS),
                         GameText.resolve(AssemblyTexts.GPU_BONUS_VALUE.with(build.serverGpuBonusPercent(),
                                 fmt.compact(build.serverGpuBonus(), Unit.IT_PER_TICK))), JsTechTheme.accent())
-                // Its drives live in the rack's hot-swap bays, so the assembly has no storage of its own to meter.
+                // Its drives live in the bays that seat it, a rack's or its Floor Server's front, so the assembly has
+                // no storage of its own to meter.
+                : floor()
+                ? new Readout(GameText.resolve(AssemblyTexts.STORAGE), GameText.resolve(AssemblyTexts.IN_ITS_FRONT),
+                        JsTechTheme.dim(), List.of(GameText.component(AssemblyTexts.DRIVES_IN_FLOOR_BAYS)))
                 : new Readout(GameText.resolve(AssemblyTexts.STORAGE), GameText.resolve(AssemblyTexts.IN_THE_RACK),
                         JsTechTheme.dim(), List.of(GameText.component(AssemblyTexts.DRIVES_IN_BAYS)));
         return List.of(
@@ -177,5 +181,10 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     /* Whether the server in the hand is a supercomputer's node. */
     private boolean node() {
         return menu.chassis().rackType() == RackChassis.RackType.SUPERCOMPUTER;
+    }
+
+    /* Whether the server is a Floor Server's own, its drives in its Floor Server's front rather than a rack's. */
+    private boolean floor() {
+        return menu.chassis().rackType() == RackChassis.RackType.FLOOR;
     }
 }

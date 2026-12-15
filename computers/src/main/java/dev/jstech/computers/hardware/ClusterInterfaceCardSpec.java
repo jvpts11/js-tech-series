@@ -55,7 +55,8 @@ public record ClusterInterfaceCardSpec(Era era, IndustrialTier tier, PcieGenerat
         /** Whether this reach covers a cabinet of the given kind. */
         public boolean covers(final RackChassis.RackType kind) {
             return switch (kind) {
-                case SERVER -> true;
+                // A Floor Server holds a server as a Server Rack does.
+                case SERVER, FLOOR -> true;
                 case SUPERCOMPUTER -> this != DATACENTERS;
                 case AI -> this == ALL;
             };

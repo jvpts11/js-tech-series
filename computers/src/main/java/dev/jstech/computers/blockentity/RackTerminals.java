@@ -29,13 +29,13 @@ import net.minecraft.server.level.ServerPlayer;
  */
 final class RackTerminals {
 
-    private final ServerRackBlockEntity rack;
+    private final AbstractServerHostBlockEntity rack;
     private final Viewers viewers;
     private final Map<Integer, TerminalFeed> feeds = new HashMap<>();
     /** What each server's programs print in front of its terminal, sent to whoever is watching that server. */
     private final Map<Integer, ProgramFeed> programFeeds = new HashMap<>();
 
-    RackTerminals(final ServerRackBlockEntity rack) {
+    RackTerminals(final AbstractServerHostBlockEntity rack) {
         this.rack = rack;
         this.viewers = new Viewers(rack.getBlockPos());
     }
@@ -88,7 +88,7 @@ final class RackTerminals {
 
         @Override
         public MachinePrograms programs() {
-            final ServerRackBlockEntity rack = RackTerminals.this.rack;
+            final AbstractServerHostBlockEntity rack = RackTerminals.this.rack;
             return rack.asUnit(this.row, rack::programs);
         }
 
@@ -100,7 +100,7 @@ final class RackTerminals {
 
         @Override
         public CliLine prompt(final int session) {
-            final ServerRackBlockEntity rack = RackTerminals.this.rack;
+            final AbstractServerHostBlockEntity rack = RackTerminals.this.rack;
             return rack.getLevel() instanceof ServerLevel level
                     ? rack.asUnit(this.row, () -> {
                         final ServerCliComputer shell = new ServerCliComputer(rack, level);
@@ -112,7 +112,7 @@ final class RackTerminals {
 
         @Override
         public ITtyProcess remake(final ServerLevel level, final String line, final int session) {
-            final ServerRackBlockEntity rack = RackTerminals.this.rack;
+            final AbstractServerHostBlockEntity rack = RackTerminals.this.rack;
             return rack.asUnit(this.row, () -> TerminalTools.remake(rack, level, line, session));
         }
 
@@ -124,7 +124,7 @@ final class RackTerminals {
         // The rack's monitor shows the server its switch is turned to, and no other.
         @Override
         public boolean inSight(final ServerLevel level) {
-            final ServerRackBlockEntity rack = RackTerminals.this.rack;
+            final AbstractServerHostBlockEntity rack = RackTerminals.this.rack;
             return rack.shownRow() == this.row && IFedTerminal.nearAPlayer(level, rack.getBlockPos());
         }
     }

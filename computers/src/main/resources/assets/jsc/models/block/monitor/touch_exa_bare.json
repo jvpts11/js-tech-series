@@ -1,0 +1,10 @@
+{
+  "parent": "jsc:block/monitor/body",
+  "textures": {
+    "particle": "jsc:block/monitor/exa_side",
+    "front": "jsc:block/monitor/touch_exa_front",
+    "side": "jsc:block/monitor/exa_side",
+    "top": "jsc:block/monitor/exa_top",
+    "back": "jsc:block/monitor/exa_back"
+  }
+}

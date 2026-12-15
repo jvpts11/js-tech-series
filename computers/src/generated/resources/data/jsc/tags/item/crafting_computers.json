@@ -11,6 +11,9 @@
     "jsc:advanced_crafting_computer",
     "jsc:advanced_high_performance_crafting_computer",
     "jsc:advanced_aesthetic_crafting_computer",
-    "jsc:russet_studio_crafting_computer"
+    "jsc:russet_studio_crafting_computer",
+    "jsc:exa_crafting_computer",
+    "jsc:exa_high_performance_crafting_computer",
+    "jsc:exa_aesthetic_crafting_computer"
   ]
 }

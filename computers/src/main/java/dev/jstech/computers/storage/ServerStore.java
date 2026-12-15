@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.storage;
 
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.RaidMode;
 import net.minecraft.world.item.Item;
@@ -17,32 +17,32 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A live, capacity-bounded view of one rack unit's storage: the union of the bay drives its chassis
- * claims from the rack's front-panel hotswap slots. The data lives on each drive's own disk
- * components (exactly like a computer's local disks) so pulling a drive takes its data with it,
- * and pulling the server leaves both drives and data in the rack for the next chassis.
+ * A live, capacity-bounded view of one server's storage: the union of the bay drives its chassis
+ * claims from its host's front-panel hotswap slots, a rack's or a Floor Server's. The data lives on each drive's own
+ * disk components (exactly like a computer's local disks) so pulling a drive takes its data with it,
+ * and pulling the server leaves both drives and data in its host for the next chassis.
  */
 public final class ServerStore implements IWeightedStore {
 
-    private final ServerRackBlockEntity rack;
+    private final IServerHost host;
     private final int serverSlot;
 
-    public ServerStore(final ServerRackBlockEntity rack, final int serverSlot) {
-        this.rack = rack;
+    public ServerStore(final IServerHost host, final int serverSlot) {
+        this.host = host;
         this.serverSlot = serverSlot;
     }
 
-    /** Whether the cabinet behind this store is still in the world; a removed one must read as empty. */
+    /** Whether the host behind this store is still in the world; a removed one must read as empty. */
     public boolean isLive() {
-        return !rack.isRemoved();
+        return !host.isRemoved();
     }
 
     private LocalStore drives() {
         /*
-         * A cabinet that left the world this tick still sits in shared per-tick views; it reads as empty
+         * A host that left the world this tick still sits in shared per-tick views; it reads as empty
          * rather than serving drives that have already dropped as items.
          */
-        final List<ItemStack> claimed = rack.isRemoved() ? List.of() : rack.claimedDriveStacks(serverSlot);
+        final List<ItemStack> claimed = host.isRemoved() ? List.of() : host.claimedDriveStacks(serverSlot);
         /*
          * With the Load Balancer running, writes spread across the bay's drives instead of filling
          * them in order, the service's whole point.
@@ -52,9 +52,9 @@ public final class ServerStore implements IWeightedStore {
              * Component writes on the drive stacks never pass through the item handler, so bump the
              * bay's change counter here, which is what lets the NetworkIndex re-read only changed bays.
              */
-            rack.markStorageChanged(serverSlot);
-            rack.setChanged();
-        }, rack.serviceUp(serverSlot, Programs.LOAD_BALANCER), DataCompression.roomPercent(rack, serverSlot));
+            host.markStorageChanged(serverSlot);
+            host.setChanged();
+        }, host.serviceUp(serverSlot, Programs.LOAD_BALANCER), DataCompression.roomPercent(host, serverSlot));
     }
 
     public long capacity() {
@@ -66,29 +66,29 @@ public final class ServerStore implements IWeightedStore {
     }
 
     private long capacity(final LocalStore drives) {
-        // An array's size is read off the cabinet, not off its drives, so a cabinet gone this tick says none too.
+        // An array's size is read off the host, not off its drives, so a host gone this tick says none too.
         if (!isLive()) {
             return 0L;
         }
-        final RaidMode mode = rack.raidModeOf(serverSlot);
+        final RaidMode mode = host.raidModeOf(serverSlot);
         if (mode == RaidMode.NONE) {
             return drives.capacity();
         }
-        if (rack.raidFailed(serverSlot)) {
+        if (host.raidFailed(serverSlot)) {
             return 0L; // the array lost more members than its mode tolerates
         }
         /*
          * A configured array presents ONE logical volume whose size its mode decides; the drives
          * behind it are members, not separate disks.
          */
-        final List<Long> sizes = rack.raidDriveSizes(serverSlot);
+        final List<Long> sizes = host.raidDriveSizes(serverSlot);
         /*
          * A degraded array still presents the volume it promised, so the size is charged against the
          * member count and the size it was formed with rather than what is left in the bay right now. A compressed
          * array holds a share more on that volume, as a compressed drive does.
          */
-        return mode.volumeOf(sizes, rack.raidMemberCount(serverSlot), rack.raidPromisedVolume(serverSlot))
-                * DataCompression.roomPercent(rack, serverSlot) / LocalStore.PLAIN_ROOM;
+        return mode.volumeOf(sizes, host.raidMemberCount(serverSlot), host.raidPromisedVolume(serverSlot))
+                * DataCompression.roomPercent(host, serverSlot) / LocalStore.PLAIN_ROOM;
     }
 
     /**
