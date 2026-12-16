@@ -219,6 +219,10 @@ Codename: Carbon.
   picture can show a part of a screen larger, so a console's lines can be read in a page's column, and a desktop's
   picture can open its Wi-Fi list on example networks, the Network Manager on its Wireless tab, or BorderLink on a
   gateway's four ports.
+- (Core) Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world
+  changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player
+  stepping away from a screen). Keeping the cursor in place between two windows now answers only the window that
+  really comes up.
 - (Computers) Secure by Default, the book of OpenBSD: a yellow paperback from the Blowfish Project with Puffy on its
   cover, in the order a new machine goes: the machine and its sets, the installer question by question and the disk
   it lays out, the boot> prompt, what the kernel and rc print and the first login, the daemons and a desktop, packages

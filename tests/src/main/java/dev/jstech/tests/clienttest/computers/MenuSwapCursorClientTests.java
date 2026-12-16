@@ -12,6 +12,7 @@ import com.mojang.logging.LogUtils;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.client.AbstractComputerScreen;
 import dev.jstech.computers.client.SystemBootScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.hardware.StorageTier;
@@ -20,6 +21,7 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -98,6 +100,46 @@ public final class MenuSwapCursorClientTests {
                     ctx.assertTrue(standsAt(ctx.mc().getWindow().getWindow(), put),
                             "the desktop opens with the cursor where the player left it, at " + put[0] + ", "
                                     + put[1] + ", but it is at " + x[0] + ", " + y[0]);
+                });
+    }
+
+    /**
+     * A monitor's face built in the world just after a window closed takes nothing from the player: the cursor stays
+     * the world's. The glass builds its picture offscreen as a screen whenever the picture changes, and a machine
+     * moving on (a setup restarting after its copy, a system coming up) changes it right as its window closes.
+     */
+    @ClientTest(timeoutTicks = 3600)
+    public static void faceBuiltRightAfterAWindowCloses_leavesTheMouseToTheWorld(final ClientTestContext ctx) {
+        final int[] mode = new int[1];
+        ctx.thenBuild(0, world -> {
+                    world.setBlock(MACHINE, ComputingModule.MAINFRAME.get());
+                    final MainframeBlockEntity machine = world.blockEntity(MACHINE, MainframeBlockEntity.class);
+                    TestWorldBuilder.installMainframeParts(machine, StorageTier.SSD, true);
+                    machine.installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_11"));
+                    machine.setSystemWelcome(machine.systemWelcome().met());
+                    machine.togglePower();
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(SystemBootScreen.class, BOOT_WAIT)
+                .then(SETTLE, () -> {
+                    final SystemBootScreen open = ctx.screen(SystemBootScreen.class);
+                    final long window = ctx.mc().getWindow().getWindow();
+                    // The window closes as the server closes it, and the player is back in the world.
+                    ctx.mc().player.closeContainer();
+                    ctx.assertTrue(ctx.mc().screen == null, "the window closed");
+                    final int before = GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR);
+                    GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
+                    try {
+                        AbstractComputerScreen.face(() -> new SystemBootScreen(open.getMenu(),
+                                ctx.mc().player.getInventory(), Component.empty()), 0, 0);
+                        mode[0] = GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR);
+                    } finally {
+                        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, before);
+                    }
+                    ctx.assertTrue(mode[0] == GLFW.GLFW_CURSOR_DISABLED,
+                            "a face built offscreen leaves the mouse to the world, but freed it: " + mode[0]);
                 });
     }
 

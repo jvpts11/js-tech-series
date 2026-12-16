@@ -31,6 +31,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine
   names them, and the words go once the line is moved.
 
+### Fixed
+- Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world
+  changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player
+  stepping away from a screen). Keeping the cursor in place between two windows now answers only the window that
+  really comes up.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

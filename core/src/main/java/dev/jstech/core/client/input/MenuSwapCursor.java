@@ -61,11 +61,16 @@ public final class MenuSwapCursor {
 
     public static void onInit(final ScreenEvent.Init.Post event) {
         final Closed last = closed;
-        if (last == null) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        /*
+         * A screen built offscreen posts the same event (a monitor's picture in the world, a screen held on a touch
+         * monitor's glass): it opens in front of nobody, so it neither frees the mouse nor takes the cursor kept for
+         * the window that does come up next.
+         */
+        if (last == null || event.getScreen() != minecraft.screen) {
             return;
         }
         closed = null;
-        final Minecraft minecraft = Minecraft.getInstance();
         if (isCoreWindow(event.getScreen()) && minecraft.gui.getGuiTicks() - last.tick() <= SWAP_TICKS) {
             InputConstants.grabOrReleaseMouse(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR_NORMAL,
                     last.x(), last.y());
