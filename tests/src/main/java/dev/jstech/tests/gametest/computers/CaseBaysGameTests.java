@@ -12,6 +12,7 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.HouseWorkstationBlock;
 import dev.jstech.computers.block.IComputerCase;
+import dev.jstech.computers.block.NotebookBlock;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
 import dev.jstech.computers.block.WorkstationComputerBlock;
@@ -63,10 +64,11 @@ public final class CaseBaysGameTests {
      * The cases there are: twelve for each of the Personal, Crafting and Cluster Management Computers, nine for J's
      * Industrial's Industrial Controller Computer, the Workstation Computer's six, the test mod's Quantum computer,
      * whose era has the Advanced's case, Quince's twenty computers and three Crafting Computers, whose closed cases
-     * have no bay (computers/docs/design/quince.md), and Sun's six workstations and Pakard's zx6000, each with the
-     * bays its own front draws.
+     * have no bay (computers/docs/design/quince.md), Sun's six workstations and Pakard's zx6000, each with the bays
+     * its own front draws, and the 87 notebooks, whose drives are inside them and which have no bay either
+     * (computers/docs/design/computers.md).
      */
-    private static final int CASES = 82;
+    private static final int CASES = 169;
     /** How many parts a small computer held before its case had bays. */
     private static final int SLOTS_BEFORE_BAYS = 13;
 
@@ -83,7 +85,8 @@ public final class CaseBaysGameTests {
             helper.setBlock(WHERE, block);
             final AbstractComputerBlockEntity machine = helper.getBlockEntity(WHERE);
             final Era era = HardwareEra.withParts(computerCase.chassisEra());
-            final int bays = block instanceof QuinceComputerBlock || block instanceof QuinceCraftingComputerBlock ? 0
+            final int bays = block instanceof QuinceComputerBlock || block instanceof QuinceCraftingComputerBlock
+                    || block instanceof NotebookBlock ? 0
                     : block instanceof HouseWorkstationBlock house ? house.machine().bays().size()
                     : block instanceof WorkstationComputerBlock ? WORKSTATION_BAYS.get(era) : BAYS.get(era);
             helper.assertValueEqual(machine.caseBays(), bays,
