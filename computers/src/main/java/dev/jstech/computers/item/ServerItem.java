@@ -11,6 +11,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionCardKind;
+import dev.jstech.computers.hardware.ExpansionSlotGroup;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
@@ -40,8 +41,10 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * A Server: a complete computer in item form. Since the racks rework the item carries no drives, and a
@@ -236,13 +239,52 @@ public class ServerItem extends Item
         if (board == null || psu == null) {
             return null;
         }
-        return new ComputerBuild(board, cpus, pcieCards, rams, psu, disks);
+        return new ComputerBuild(board, cpus, pcieCards, rams, psu, disks, List.of(), seatsByFit(board, pcieCards));
     }
 
     /* Whether {@code part} is a card of {@code kind}. */
     private static boolean isCardOf(final ItemStack part, final ExpansionCardKind kind) {
         final IExpansionCardSpec card = HardwareRegistry.card(part);
         return card != null && card.kind() == kind;
+    }
+
+    /*
+     * The board slot each card sits in, in the cards' order. A server's expansion seats are not its board's slots laid
+     * out one by one, so each card sits in the board's first free slot that takes it, the widest first so a narrow card
+     * never holds the only slot a wide one fits: a card of the board's older bus finds the older slots at its end. A
+     * card no free slot takes sits in the first free one, where the build says why it does not run.
+     */
+    private static List<Integer> seatsByFit(final MotherboardSpec board, final List<IExpansionCardSpec> cards) {
+        final boolean[] taken = new boolean[Math.max(board.pcieSlots(), cards.size())];
+        final Integer[] seats = new Integer[cards.size()];
+        final List<Integer> widestFirst = IntStream.range(0, cards.size()).boxed()
+                .sorted(Comparator.comparingInt((Integer card) -> cards.get(card).width().lanes()).reversed())
+                .toList();
+        for (final int card : widestFirst) {
+            final int seat = firstFreeSeat(board, taken, cards.get(card));
+            taken[seat] = true;
+            seats[card] = seat;
+        }
+        return List.of(seats);
+    }
+
+    /* The first free slot of {@code board} that takes {@code card}, or the first free one when none does. */
+    private static int firstFreeSeat(final MotherboardSpec board, final boolean[] taken,
+                                     final IExpansionCardSpec card) {
+        int free = -1;
+        for (int seat = 0; seat < taken.length; seat++) {
+            if (taken[seat]) {
+                continue;
+            }
+            final ExpansionSlotGroup group = board.slotAt(seat);
+            if (group != null && group.takes(card)) {
+                return seat;
+            }
+            if (free < 0) {
+                free = seat;
+            }
+        }
+        return free;
     }
 
     @Override

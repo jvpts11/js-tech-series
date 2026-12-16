@@ -14,6 +14,7 @@ import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
@@ -22,6 +23,7 @@ import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import java.util.List;
@@ -107,6 +109,29 @@ public final class RackEraGameTests {
                 stack(HardwareItems.RAM_DDR4_16384.get())), "memory of another generation stays out");
         helper.assertTrue(slots.isItemValid(ServerHardwareHandler.GPU_START,
                 stack(ComputingModule.VAULTIS_ARRAY_PCIE3.get())), "a card of the board's bus goes in");
+        helper.succeed();
+    }
+
+    /**
+     * A server's expansion seats are not its board's slots laid out one by one: a card any of them takes sits in the
+     * board's first free slot of its bus. On a Vintage server board, whose first slots are PCI and whose last ones are
+     * ISA, the era's ISA storage card taken into the first seat beside a PCI card runs, as it always did.
+     */
+    @GameTest(template = ARENA)
+    public static void serverCard_sitsInTheBoardsFirstSlotOfItsBus(final GameTestHelper helper) {
+        final Item board = HardwareItems.MOTHERBOARD_EEB_VINTAGE.get();
+        final Item isa = ComputingModule.VAULTIS_ARRAY_ISA.get();
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, EraNetwork.built(ComputingModule.VINTAGE_SERVER.get(), board));
+        final ServerHardwareHandler slots = new ServerHardwareHandler(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(EraParts.seatFor(board, isa, 0) > 0, "the board's first slot is not an ISA one");
+        helper.assertTrue(slots.isItemValid(ServerHardwareHandler.GPU_START, stack(isa)),
+                "the ISA card goes into the server's first expansion seat");
+        final Item pci = EraParts.cardFor(board, GpuSpec.class);
+        final ComputerBuild build = ServerItem.build(EraNetwork.built(ComputingModule.VINTAGE_SERVER.get(), board,
+                isa, pci));
+        helper.assertTrue(build != null && build.validate().valid(), "and the server runs it beside a PCI card: "
+                + (build == null ? "no build" : build.validate().problems()));
         helper.succeed();
     }
 

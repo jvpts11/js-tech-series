@@ -360,10 +360,21 @@ public final class EraBuildClientTests {
                 // Put back where it came from, and the hand that held it emptied for what comes after.
                 .then(2, () -> ctx.clickGui(hotbarX(EMPTY_HAND), hotbarY(ctx, PersonalComputerScreen.class)))
                 .thenServer(SETTLE, level -> ctx.give(EMPTY_HAND, ItemStack.EMPTY));
+        int nextCardSeat = 0;
         for (int i = 1; i < seats.size(); i++) {
             final int slot = i;
             final SeatKind kind = seats.get(i);
-            final int index = (int) seats.subList(0, i).stream().filter(kind::equals).count();
+            /*
+             * A card goes into the next of the board's slots that takes it, as a player puts it: a board's slots are
+             * not all of one bus or width, and each holds only a card of its own.
+             */
+            final int index;
+            if (kind == SeatKind.CARD) {
+                index = EraParts.seatFor(board, parts.get(i), nextCardSeat);
+                nextCardSeat = index + 1;
+            } else {
+                index = (int) seats.subList(0, i).stream().filter(kind::equals).count();
+            }
             ctx.then(2, () -> seatFromHotbar(ctx, PersonalComputerScreen.class, slot, kind, index));
         }
         ctx.thenGive(SETTLE, stacks(bays));

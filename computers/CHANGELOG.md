@@ -57,7 +57,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for a slot does not go in, and one in a slot with fewer lanes runs slower, by an eighth at the most. The two x16 slots
   of a board made for two cards share their lanes, x8 each once both hold one; a mining board's x1 slots take a card on
   a riser. The assembly screen draws each slot at its width, its lanes printed on the board, and says in its tooltip
-  what a slot takes and what it shares.
+  what a slot takes and what it shares. A server's expansion seats are not its board's slots one by one: each card sits
+  in the board's first free slot that takes it, so a Vintage server's ISA cards find the ISA slots at its board's end.
 - Linked graphics cards: two to four cards of one chip linked by their bridge (SLI, SLX with its HB bridge,
   CrossWire, bridgeless from the R9 290, EVLink) run as one, 1.8, 2.4 or 2.8 times one card, in one queue, their video
   memory mirrored, or pooled over EVLink. The bridges are items, set in the bridge seat over the cards, which says why
