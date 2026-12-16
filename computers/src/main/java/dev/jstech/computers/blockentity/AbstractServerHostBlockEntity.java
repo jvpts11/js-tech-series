@@ -30,11 +30,15 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.ExpansionCardKind;
+import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.hardware.RamGeneration;
+import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.item.RackUnitItem;
@@ -56,6 +60,7 @@ import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.computers.os.boot.BootLines;
@@ -84,6 +89,7 @@ import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SoundfoundryListeners;
 import dev.jstech.computers.program.install.LiveInstallState;
+import dev.jstech.computers.rack.CxlLending;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
@@ -226,6 +232,23 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public static final int UNIT_QSERVE_ADVANCED = 54;
     /* The Tape Libraries, five in a row from the Vintage's to the Advanced's. */
     public static final int UNIT_TAPE_LIBRARY_VINTAGE = 55;
+    /* The Exa's units, in its titanium rack: its four computers first, then what serves its cabinet. */
+    public static final int UNIT_SERVER_EXA = 60;
+    public static final int UNIT_STORAGE_2U_EXA = 61;
+    public static final int UNIT_COMPUTE_2U_EXA = 62;
+    public static final int UNIT_NODE_2U_EXA = 63;
+    public static final int UNIT_KVM_SWITCH_EXA = 64;
+    public static final int UNIT_RACK_UPS_EXA = 65;
+    public static final int UNIT_COOLING_UNIT_EXA = 66;
+    public static final int UNIT_FIBRE_EXA = 67;
+    public static final int UNIT_UPS_BATTERY_EXA = 68;
+    public static final int UNIT_PDU_EXA = 69;
+    public static final int UNIT_VENT_PANEL_EXA = 70;
+    public static final int UNIT_TAPE_LIBRARY_EXA = 71;
+    /* The CXL units of the Exa's racks: the switch and the two pools it lends from. */
+    public static final int UNIT_CXL_SWITCH = 72;
+    public static final int UNIT_CXL_MEMORY_POOL = 73;
+    public static final int UNIT_ACCELERATOR_POOL = 74;
     /** The most a Tape Library's drive keeps queued for the Backup Service, the one at the drive among them. */
     public static final int MOST_TAPE_WORK = 8;
     /* Where a server's Mining Pool rides on its item. */
@@ -239,11 +262,34 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public static final int POOL_BLOCKS = 3;
     public static final int POOL_LAST_MINUTES = 4;
     private static final int POOL_FIGURES = 5;
-    /* The 1U server's face of each era, and the supercomputer node's, which only the Standard and the Advanced make. */
+    /** What a server's card reads of its CXL loans: a switch is mounted, its own memory, pooled, and its reserve. */
+    public static final int CXL_SWITCH = 0;
+    public static final int CXL_OWN_MB = 1;
+    public static final int CXL_POOLED_MB = 2;
+    public static final int CXL_POOLED_CARDS = 3;
+    public static final int CXL_RESERVE_MB = 4;
+    public static final int CXL_RESERVE_CARDS = 5;
+    /* How each of those figures is read, in their order. */
+    private static final List<ICxlReading> CXL_READINGS = List.of(
+            (host, row) -> 1L,
+            AbstractServerHostBlockEntity::ownMemoryMb,
+            (host, row) -> host.cxl.pooledMb(row),
+            (host, row) -> host.cxl.pooledCards(row).size(),
+            (host, row) -> host.cxl.reserveOf(row).mb(),
+            (host, row) -> host.cxl.reserveOf(row).cards());
+    private static final int CXL_FIGURES = CXL_READINGS.size();
+    /*
+     * The 1U server's face of each era, and the supercomputer node's, which only the Standard, the Advanced and the
+     * Exa make.
+     */
     private static final EraTable<Integer> SERVER_FACES = EraTable.ofFive(UNIT_SERVER_VINTAGE, UNIT_SERVER_LEGACY,
-            UNIT_SERVER_TRANSITION, UNIT_SERVER_STANDARD, UNIT_SERVER_ADVANCED);
+            UNIT_SERVER_TRANSITION, UNIT_SERVER_STANDARD, UNIT_SERVER_ADVANCED).from(HardwareEra.EXA, UNIT_SERVER_EXA);
     private static final EraTable<Integer> NODE_FACES = EraTable.ofFive(UNIT_NODE_2U, UNIT_NODE_2U, UNIT_NODE_2U,
-            UNIT_NODE_2U, UNIT_NODE_2U_ADVANCED);
+            UNIT_NODE_2U, UNIT_NODE_2U_ADVANCED).from(HardwareEra.EXA, UNIT_NODE_2U_EXA);
+    /* The Fibre Optic Interface's face of each reach. */
+    private static final Map<FibreReach, Integer> FIBRE_FACES = Map.of(FibreReach.NONE, UNIT_FIBRE_STANDARD,
+            FibreReach.STANDARD, UNIT_FIBRE_STANDARD, FibreReach.ADVANCED, UNIT_FIBRE_ADVANCED, FibreReach.EXA,
+            UNIT_FIBRE_EXA);
 
     /** The model bone names, indexed by unit code. */
     public static final String[] UNIT_BONES = {"", "server_1u_standard", "server_1u_legacy", "server_1u_vintage",
@@ -259,7 +305,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             "drive_shelf", "vent_panel_vintage", "vent_panel_legacy", "vent_panel_transition", "vent_panel_standard",
             "vent_panel_advanced", "qserve_legacy", "qserve_transition", "qserve_standard", "qserve_advanced",
             "tape_library_vintage", "tape_library_legacy", "tape_library_transition", "tape_library_standard",
-            "tape_library_advanced"};
+            "tape_library_advanced", "server_1u_exa", "storage_2u_exa", "compute_2u_exa", "node_2u_exa",
+            "kvm_switch_exa", "rack_ups_exa", "cooling_unit_exa", "fibre_interface_exa", "ups_battery_exa", "pdu_exa",
+            "vent_panel_exa", "tape_library_exa", "cxl_switch", "cxl_memory_pool", "accelerator_pool"};
 
     /*
      * What the client copy knows about the cabinet: it holds no inventory, so the server sends the unit
@@ -287,8 +335,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             return switch (chassis.look()) {
                 case SERVER -> SERVER_FACES.get(chassis.era());
                 case NODE -> NODE_FACES.get(chassis.era());
-                case STORAGE -> eraUnit(UNIT_STORAGE_2U, UNIT_STORAGE_2U_VINTAGE, chassis.era());
-                case COMPUTE -> eraUnit(UNIT_COMPUTE_2U, UNIT_COMPUTE_2U_VINTAGE, chassis.era());
+                case STORAGE -> exaOr(chassis.era(), UNIT_STORAGE_2U_EXA,
+                        eraUnit(UNIT_STORAGE_2U, UNIT_STORAGE_2U_VINTAGE, chassis.era()));
+                case COMPUTE -> exaOr(chassis.era(), UNIT_COMPUTE_2U_EXA,
+                        eraUnit(UNIT_COMPUTE_2U, UNIT_COMPUTE_2U_VINTAGE, chassis.era()));
                 case QSERVE -> Math.max(UNIT_QSERVE_LEGACY,
                         UNIT_QSERVE_LEGACY - 1 + HardwareEra.partsIndex(chassis.era()));
             };
@@ -296,30 +346,39 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (!(stack.getItem() instanceof RackUnitItem unit)) {
             return UNIT_NONE;
         }
+        // Each kind in its era's version, the Exa's its own.
+        final Era era = unit.era();
         return switch (unit.kind()) {
-            case KVM_SWITCH -> eraUnit(UNIT_KVM_SWITCH, UNIT_KVM_SWITCH_VINTAGE, unit.era());
-            case RACK_UPS -> eraUnit(UNIT_RACK_UPS, UNIT_RACK_UPS_VINTAGE, unit.era());
-            case COOLING_UNIT -> eraUnit(UNIT_COOLING_UNIT, UNIT_COOLING_UNIT_VINTAGE, unit.era());
-            case FIBRE_INTERFACE -> RackUnitItem.fibreReachOf(stack) == FibreReach.ADVANCED
-                    ? UNIT_FIBRE_ADVANCED : UNIT_FIBRE_STANDARD;
-            case UPS_BATTERY -> UNIT_UPS_BATTERY_VINTAGE + HardwareEra.partsIndex(unit.era());
-            case PDU -> UNIT_PDU_VINTAGE + HardwareEra.partsIndex(unit.era());
+            case KVM_SWITCH -> exaOr(era, UNIT_KVM_SWITCH_EXA, eraUnit(UNIT_KVM_SWITCH, UNIT_KVM_SWITCH_VINTAGE, era));
+            case RACK_UPS -> exaOr(era, UNIT_RACK_UPS_EXA, eraUnit(UNIT_RACK_UPS, UNIT_RACK_UPS_VINTAGE, era));
+            case COOLING_UNIT -> exaOr(era, UNIT_COOLING_UNIT_EXA,
+                    eraUnit(UNIT_COOLING_UNIT, UNIT_COOLING_UNIT_VINTAGE, era));
+            case FIBRE_INTERFACE -> FIBRE_FACES.get(RackUnitItem.fibreReachOf(stack));
+            case UPS_BATTERY -> exaOr(era, UNIT_UPS_BATTERY_EXA,
+                    UNIT_UPS_BATTERY_VINTAGE + HardwareEra.partsIndex(era));
+            case PDU -> exaOr(era, UNIT_PDU_EXA, UNIT_PDU_VINTAGE + HardwareEra.partsIndex(era));
             case DRIVE_SHELF -> UNIT_DRIVE_SHELF;
-            case VENT_PANEL -> UNIT_VENT_PANEL_VINTAGE + HardwareEra.partsIndex(hostEra());
-            case TAPE_LIBRARY -> UNIT_TAPE_LIBRARY_VINTAGE + HardwareEra.partsIndex(unit.era());
+            case VENT_PANEL -> exaOr(hostEra(), UNIT_VENT_PANEL_EXA,
+                    UNIT_VENT_PANEL_VINTAGE + HardwareEra.partsIndex(hostEra()));
+            case TAPE_LIBRARY -> exaOr(era, UNIT_TAPE_LIBRARY_EXA,
+                    UNIT_TAPE_LIBRARY_VINTAGE + HardwareEra.partsIndex(era));
+            case CXL_SWITCH -> UNIT_CXL_SWITCH;
+            case CXL_MEMORY_POOL -> UNIT_CXL_MEMORY_POOL;
+            case ACCELERATOR_POOL -> UNIT_ACCELERATOR_POOL;
         };
     }
 
     /** Whether a unit code is a supercomputer node, of any era: the rows whose chassis bands light. */
     public static boolean isNodeUnit(final int unitCode) {
-        return unitCode == UNIT_NODE_2U || unitCode == UNIT_NODE_2U_ADVANCED;
+        return unitCode == UNIT_NODE_2U || unitCode == UNIT_NODE_2U_ADVANCED || unitCode == UNIT_NODE_2U_EXA;
     }
 
     /** Whether a unit code is a computer's, rather than a unit's that serves the cabinet. */
     public static boolean isComputerUnit(final int unitCode) {
         return unitCode > UNIT_NONE && unitCode <= UNIT_NODE_2U_ADVANCED
                 || unitCode >= UNIT_STORAGE_2U_VINTAGE && unitCode < UNIT_UPS_BATTERY_VINTAGE
-                || unitCode >= UNIT_QSERVE_LEGACY && unitCode <= UNIT_QSERVE_ADVANCED;
+                || unitCode >= UNIT_QSERVE_LEGACY && unitCode <= UNIT_QSERVE_ADVANCED
+                || unitCode >= UNIT_SERVER_EXA && unitCode <= UNIT_NODE_2U_EXA;
     }
 
     /** Whether the bay at {@code slot} is switched on, on either side. */
@@ -439,6 +498,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final DerivedInt[] tapeDriveShown = new DerivedInt[CAPACITY_U];
     /* What the card of a server running the Mining Pool reads, by figure and by the row it is topped at. */
     private final DerivedInt[][] poolShown = new DerivedInt[POOL_FIGURES][CAPACITY_U];
+    private final DerivedInt[][] cxlShown = new DerivedInt[CXL_FIGURES][CAPACITY_U];
     /*
      * What the Backup Service queued at each Tape Library's drive, by the row it is topped at, the first at the drive;
      * kept only while the world runs, as the service writes down a job cut short. The count spares the tick a look.
@@ -481,8 +541,21 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                     leaving.host.programs().stopAll();
                 }
                 flushConsole(slot);
+                if (amount > 0) {
+                    packDrives(slot, getStackInSlot(slot));
+                }
             }
             return super.extractItem(slot, amount, simulate);
+        }
+
+        /* A machine replaced by another takes its drives with it, as one pulled out does. */
+        @Override
+        public void setStackInSlot(final int slot, final ItemStack stack) {
+            final ItemStack old = getStackInSlot(slot);
+            if (!old.isEmpty() && old != stack) {
+                packDrives(slot, old);
+            }
+            super.setStackInSlot(slot, stack);
         }
 
         @Override
@@ -494,6 +567,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
         @Override
         protected void onContentsChanged(final int slot) {
+            unpackDrives(slot);
             railsMoved(slot, !getStackInSlot(slot).isEmpty());
             /*
              * A freshly mounted (or swapped) machine runs POST on its next session; whatever
@@ -522,6 +596,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             updateFibrePort();
         }
     };
+
+    /* One figure a server's card reads of its CXL loans, for the server topped at a row of {@code host}. */
+    @FunctionalInterface
+    private interface ICxlReading {
+        long read(AbstractServerHostBlockEntity host, int row);
+    }
 
     /**
      * The transient software state of the machine mounted at one rack-unit row: its console (loaded
@@ -933,6 +1013,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return asUnit(slot, () -> body.apply(unitState(slot).kernel, server));
     }
 
+    /** The rack's CXL lending: who of its servers borrows which of its pools' modules and cards. */
+    private final RackCxl cxl = new RackCxl(this);
     // Five hotswap slots per rack unit, owned by the rack: index = uRow * SLOTS_PER_U + column.
     private final ItemStackHandler frontSlots = new ItemStackHandler(CAPACITY_U * RackLayout.SLOTS_PER_U) {
         @Override
@@ -944,6 +1026,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             return switch (roleOfFrontSlot(slot)) {
                 case DRIVE -> fitsBay(stack);
                 case TAPE -> fitsTapeSlot(slot, stack);
+                case MODULE -> fitsPoolModule(stack);
+                case CARD -> fitsPoolCard(stack);
                 case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> false;
             };
         }
@@ -981,6 +1065,78 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     };
 
     /*
+     * A machine's drives go with it (computers/docs/design/servers-and-racks.md): the drives of the bays its own rows
+     * cable, in their order, are written into {@code stack}, the machine at {@code slot} leaving, and its bays are
+     * emptied without the array's pulled-member test, since the array leaves whole with its controller. A shelf's
+     * bays are the shelf's and stay.
+     */
+    private void packDrives(final int slot, final ItemStack stack) {
+        final List<Integer> bays = ownBays(slot, stack);
+        if (bays.isEmpty()) {
+            return;
+        }
+        final List<ItemStack> drives = new ArrayList<>(bays.size());
+        boolean any = false;
+        for (final int bay : bays) {
+            final ItemStack drive = frontSlots.getStackInSlot(bay);
+            drives.add(drive.copy());
+            any |= !drive.isEmpty();
+            if (!drive.isEmpty()) {
+                frontSlots.setStackInSlot(bay, ItemStack.EMPTY);
+            }
+        }
+        if (any) {
+            stack.set(ComputingComponents.SERVER_DRIVES.get(), ItemContainerContents.fromItems(drives));
+        }
+    }
+
+    /*
+     * A machine mounted with drives in its item puts them back into its own bays, in their order; a drive whose bay is
+     * taken stays in the item, so nothing is lost.
+     */
+    private void unpackDrives(final int slot) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        final ItemContainerContents carried = stack.get(ComputingComponents.SERVER_DRIVES.get());
+        if (carried == null) {
+            return;
+        }
+        final List<Integer> bays = ownBays(slot, stack);
+        final List<ItemStack> left = new ArrayList<>();
+        boolean any = false;
+        for (int i = 0; i < carried.getSlots(); i++) {
+            final ItemStack drive = carried.getStackInSlot(i).copy();
+            if (!drive.isEmpty() && i < bays.size() && frontSlots.getStackInSlot(bays.get(i)).isEmpty()) {
+                frontSlots.setStackInSlot(bays.get(i), drive);
+                left.add(ItemStack.EMPTY);
+            } else {
+                left.add(drive);
+                any |= !drive.isEmpty();
+            }
+        }
+        if (any) {
+            stack.set(ComputingComponents.SERVER_DRIVES.get(), ItemContainerContents.fromItems(left));
+        } else {
+            stack.remove(ComputingComponents.SERVER_DRIVES.get());
+        }
+    }
+
+    /* The front slots a computer topped at {@code slot} cables of its own, in order; none for anything else. */
+    static List<Integer> ownBays(final int slot, final ItemStack stack) {
+        final RackChassis chassis = ServerItem.chassisOf(stack);
+        if (chassis == null) {
+            return List.of();
+        }
+        final List<Integer> bays = new ArrayList<>();
+        final int rows = Math.min(chassis.heightU(), CAPACITY_U - slot);
+        for (int ordinal = 0; ordinal < Math.min(ServerItem.ownBays(chassis), rows * RackLayout.SLOTS_PER_U);
+                ordinal++) {
+            bays.add((slot + ordinal / RackLayout.SLOTS_PER_U) * RackLayout.SLOTS_PER_U
+                    + ordinal % RackLayout.SLOTS_PER_U);
+        }
+        return bays;
+    }
+
+    /*
      * A Fibre Optic Interface mounted here opens the cabinet's back to the fibre, the newest one mounted as far as it
      * reaches; the last one out shuts it.
      */
@@ -1002,6 +1158,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * The code of a unit of {@code era}: the Standard's own, or its era's among the other four kept in a row, the
      * Vintage's first; an era after the Advanced is drawn as the Advanced.
      */
+    /* The Exa's own unit code for a unit of the Exa or after, {@code before} for one of an earlier era. */
+    private static int exaOr(final Era era, final int exa, final int before) {
+        return era.isAtLeast(HardwareEra.EXA) ? exa : before;
+    }
+
     private static int eraUnit(final int standard, final int vintage, final Era era) {
         final int index = HardwareEra.partsIndex(era);
         final int standardIndex = HardwareEra.seriesIndex(HardwareEra.STANDARD);
@@ -1080,12 +1241,26 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** The build of the machine mounted at {@code slot} (null for none, or an invalid one), parsed once per mount. */
     @Nullable
-    private ComputerBuild buildAt(final int slot) {
+    ComputerBuild buildAt(final int slot) {
         if (!buildCached[slot]) {
-            buildCache[slot] = ServerItem.build(servers.getStackInSlot(slot));
+            final ComputerBuild own = ServerItem.build(servers.getStackInSlot(slot));
+            // The cards the rack's Accelerator Pools lend it over CXL stand behind the switch, beside its own.
+            buildCache[slot] = own == null ? null : own.withCardsBehindSwitch(pooledCardSpecs(slot));
             buildCached[slot] = true;
         }
         return buildCache[slot];
+    }
+
+    /* The specs of the cards lent to the server in {@code slot} over CXL. */
+    private List<IExpansionCardSpec> pooledCardSpecs(final int slot) {
+        final List<IExpansionCardSpec> out = new ArrayList<>();
+        for (final ItemStack stack : cxl.pooledCards(slot)) {
+            final IExpansionCardSpec card = HardwareRegistry.card(stack);
+            if (card != null) {
+                out.add(card);
+            }
+        }
+        return out;
     }
 
     /**
@@ -1278,6 +1453,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 poolShown[figure][slot] = fields().derived("Pool" + which + "_" + row, () -> poolFigure(row, which))
                         .toMenu();
             }
+            for (int figure = 0; figure < CXL_FIGURES; figure++) {
+                final int which = figure;
+                cxlShown[figure][slot] = fields().derived("Cxl" + which + "_" + row, () -> cxlFigure(row, which))
+                        .toMenu();
+            }
         }
     }
 
@@ -1288,6 +1468,28 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public int poolShown(final int row, final int figure) {
         return row >= 0 && row < CAPACITY_U && figure >= 0 && figure < POOL_FIGURES
                 ? poolShown[figure][row].getAsInt() : 0;
+    }
+
+    /**
+     * What the card of the server topped at {@code row} reads of its CXL loans: one of the {@code CXL_} figures, in
+     * megabytes for memory; 0 for every one in a rack with no CXL Switch.
+     */
+    public int cxlShown(final int row, final int figure) {
+        return row >= 0 && row < CAPACITY_U && figure >= 0 && figure < CXL_FIGURES
+                ? cxlShown[figure][row].getAsInt() : 0;
+    }
+
+    private int cxlFigure(final int row, final int figure) {
+        if (!cxl.hasSwitch()) {
+            return 0;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, CXL_READINGS.get(figure).read(this, row));
+    }
+
+    /* The own memory of the server topped at {@code row}, in megabytes; none for a row with no server. */
+    private long ownMemoryMb(final int row) {
+        final ComputerBuild build = buildAt(row);
+        return build == null ? 0L : build.ramBuffer() * RamLedger.MB_PER_BUFFER_ITEM;
     }
 
     private int poolFigure(final int row, final int figure) {
@@ -1362,6 +1564,16 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return frontSlots;
     }
 
+    /**
+     * Puts each mounted machine's drives into its item, as when it is pulled out: called as the host breaks, so the
+     * machines fall out with their drives inside, and the drives a shelf holds fall out on their own.
+     */
+    public void packDrivesIntoMachines() {
+        for (int slot = 0; slot < servers.getSlots(); slot++) {
+            packDrives(slot, servers.getStackInSlot(slot));
+        }
+    }
+
     public RackLayout layout() {
         return layout;
     }
@@ -1412,6 +1624,20 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             mountedCache = List.copyOf(mountedUnitsExcept(-1));
         }
         return mountedCache;
+    }
+
+    /** The front slots whose role is {@code role} with the units mounted now, in rack order. */
+    public List<Integer> frontSlotsOf(final RackLayout.SlotRole role) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final List<Integer> out = new ArrayList<>();
+        for (int row = 0; row < CAPACITY_U; row++) {
+            for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
+                if (layout().roleAt(row, column, mounted) == role) {
+                    out.add(row * RackLayout.SLOTS_PER_U + column);
+                }
+            }
+        }
+        return out;
     }
 
     private List<RackLayout.Unit> mountedUnitsExcept(final int exceptSlot) {
@@ -1658,6 +1884,15 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     private void tick(final ServerLevel level) {
         tickHost(level);
+        // Who borrows what of the CXL pools, each second; a server's memory follows its loans.
+        if (cxl.tick(level)) {
+            // The lent cards are part of each borrower's build: worked out again with the new loans.
+            for (int slot = 0; slot < CAPACITY_U; slot++) {
+                buildCached[slot] = false;
+            }
+            setChanged();
+            fields().syncToClients();
+        }
         drawEnergy(level);
         wearPsus(level);
         tickHeat(level);
@@ -1924,6 +2159,14 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     /**
+     * The fluid port at {@code part}, one of this cabinet's own blocks, as its {@code side} offers it: a rack's
+     * coolant ports are taken from above; a cabinet of its own shape answers on its own.
+     */
+    public @Nullable IFluidHandler coolantPort(final BlockPos part, final @Nullable Direction side) {
+        return side == null || side == Direction.UP ? coolantPort(part) : null;
+    }
+
+    /**
      * The coolant's port at {@code part}, one of this rack's own blocks, as its roof draws them to one facing its
      * front: the cold water's inlet in the top block at its back right, the hot water's outlet in the top block at its
      * front left; none elsewhere or on a rack cooled by air only.
@@ -2044,8 +2287,22 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return switch (roleOfFrontSlot(slot)) {
             case DRIVE -> DriveVolumes.isDisk(stack) ? PartRefusals.DISK_TOO_NEW : PartRefusals.DRIVE_BAY;
             case TAPE -> TapeItem.formatOf(stack) != null ? PartRefusals.TAPE_OF_ITS_ERA : PartRefusals.TAPE_SLOT;
+            case MODULE -> PartRefusals.POOL_MODULE;
+            case CARD -> PartRefusals.POOL_CARD;
             case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> null;
         };
+    }
+
+    /* A Memory Pool's tray: a DDR5 or a DDR6 module, the memory CXL lends. */
+    private boolean fitsPoolModule(final ItemStack stack) {
+        final RamSpec ram = HardwareRegistry.ram(stack);
+        return ram != null && (ram.generation() == RamGeneration.DDR5 || ram.generation() == RamGeneration.DDR6);
+    }
+
+    /* An Accelerator Pool's sled: a graphics card or a compute card. */
+    private boolean fitsPoolCard(final ItemStack stack) {
+        final IExpansionCardSpec card = HardwareRegistry.card(stack);
+        return card != null && (card.kind().equals(ExpansionCardKind.GPU) || card.kind().equals(ExpansionCardKind.PHI));
     }
 
     /* A tape of the library's own era, the only one its drive reads. */
@@ -2747,10 +3004,53 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /** Its own memory's buffer, and its CXL-pooled memory's at half: pooled memory answers about twice as slowly. */
     @Override
     public long ramBuffer() {
         final ComputerBuild build = soleBuild();
-        return build == null ? 0L : build.ramBuffer();
+        return build == null ? 0L : build.ramBuffer() + cxl.pooledBufferItems(soleComputerSlot());
+    }
+
+    /** Its own memory and its CXL-pooled memory, both in full, as much as its programs can hold. */
+    @Override
+    public int ramTotalMb() {
+        final ComputerBuild build = soleBuild();
+        return build == null ? 0 : (int) Math.min(Integer.MAX_VALUE,
+                build.ramBuffer() * RamLedger.MB_PER_BUFFER_ITEM + cxl.pooledMb(soleComputerSlot()));
+    }
+
+    /** The CXL pools' loans in this rack, as they stand. */
+    public CxlLending.Loans cxlLoans() {
+        return cxl.loans();
+    }
+
+    /** The memory pinned for the server in {@code row}, in megabytes, and the cards pinned for it. */
+    public long cxlReserveMb(final int row) {
+        return cxl.reserveOf(row).mb();
+    }
+
+    /** The cards pinned for the server in {@code row}. */
+    public int cxlReserveCards(final int row) {
+        return cxl.reserveOf(row).cards();
+    }
+
+    /**
+     * Pins a reserve of the CXL pools for the server in {@code row}: {@code mb} megabytes of memory and {@code cards}
+     * cards, lent whatever its demand.
+     */
+    public void pinCxlReserve(final int row, final long mb, final int cards) {
+        cxl.pin(row, new RackCxl.Reserve(Math.max(0L, mb), Math.max(0, cards)));
+        setChanged();
+    }
+
+    /** The memory lent to the server in {@code row} over CXL, in megabytes. */
+    public long cxlPooledMb(final int row) {
+        return cxl.pooledMb(row);
+    }
+
+    /** The cards lent to the server in {@code row} over CXL. */
+    public List<ItemStack> cxlPooledCards(final int row) {
+        return cxl.pooledCards(row);
     }
 
     @Override
@@ -3289,6 +3589,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     private void loadRack(final CompoundTag tag, final HolderLookup.Provider registries) {
+        cxl.load(tag);
         servers.deserializeNBT(registries, tag.getCompound("Servers"));
         resizeAfterLoad(servers, CAPACITY_U);
         // Loading replaces the units without telling the handler's change hook, so what was kept of them goes.
@@ -3328,6 +3629,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     private void saveRack(final CompoundTag tag, final HolderLookup.Provider registries) {
+        cxl.save(tag);
         /*
          * Each Server item names its machine's session in the world's save, so the live sessions are written there
          * before the stacks themselves are serialized.
@@ -3529,7 +3831,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     /* Writes {@code message} into the network's log under the machine in {@code slot}. */
-    private void logBay(final ServerLevel level, final int slot, final EventLevel what, final Text message) {
+    void logBay(final ServerLevel level, final int slot, final EventLevel what, final Text message) {
         final ItemStack stack = servers.getStackInSlot(slot);
         final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
         if (node != null) {

@@ -143,13 +143,23 @@ public final class AssemblyPainter {
             NotebookUnderside.draw(g, left, top, geometry);
             return;
         }
-        final Box box = geometry.caseBox();
+        // A server's strips of drive bays are drawn as its front's sheet metal, past the picture, never stretching it.
+        final Box strips = geometry.bayStripsBox();
+        if (strips != null) {
+            final int sx = left + strips.x();
+            final int sy = top + strips.y();
+            g.fill(sx - 1, sy, sx + strips.w(), sy + strips.h(), mix(JsTechTheme.panel(), JsTechTheme.screen(), 0.3f));
+            frame(g, sx - 1, sy, sx + strips.w(), sy + strips.h(), JsTechTheme.line());
+        }
+        final Box box = geometry.pictureBox();
         // The Workstation Computer's wide tower and each of Sun's workstations have pictures of their own; the other
         // towers share theirs.
         final String kind = geometry.picture() != null ? geometry.picture()
                 : geometry.kind().name().toLowerCase(Locale.ROOT);
-        // The pictures are the five eras with parts'; a later era is drawn as the one it wears.
-        final String age = HardwareEra.withParts(era).path();
+        // The pictures are the five eras with parts'; a later era is drawn as the one it wears. A maker's own case has
+        // pictures for its own era alone, the Exa Mainframe's in the Exa's skin.
+        final boolean own = geometry.picture() != null && !geometry.wide();
+        final String age = (own ? era : HardwareEra.withParts(era)).path();
         final String name = "case_" + caseName(kind) + "_" + age + (boardIn ? "" : "_bare");
         blit(g, tex(name), left + box.x(), top + box.y(), box.w(), box.h());
         if (boardIn) {

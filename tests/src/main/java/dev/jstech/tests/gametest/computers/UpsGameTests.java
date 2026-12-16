@@ -416,8 +416,17 @@ public final class UpsGameTests {
         helper.assertTrue(rack.storageModCount(0) > storageBefore,
                 "and the network is told the server's storage changed");
         rack.getServers().setStackInSlot(2, new ItemStack(ComputingModule.DRIVE_SHELF.get()));
+        // The storage server replaced takes its own drives with it; the shelf's stay with the shelf.
         rack.getServers().setStackInSlot(0, new ItemStack(ComputingModule.SERVER.get()));
-        helper.assertTrue(rack.claimedDriveStacks(0).size() == 4,
+        helper.assertTrue(rack.claimedDriveStacks(0).isEmpty()
+                        && DriveVolumes.isDisk(rack.getFrontSlots().getStackInSlot(2 * RackLayout.SLOTS_PER_U)),
+                "the storage server's drives left with it, the shelf's stayed; got "
+                        + rack.claimedDriveStacks(0).size());
+        int again = 0;
+        while (again < 10 && rack.insertDrive(0, nvmeDrive())) {
+            again++;
+        }
+        helper.assertTrue(again == 4 && rack.claimedDriveStacks(0).size() == 4,
                 "a 1U server leaves a row between it and the shelf, which then serves nobody; got "
                         + rack.claimedDriveStacks(0).size());
         helper.succeed();

@@ -55,7 +55,7 @@ chests of a library, a university lab, a Midsoft office and a software house off
 ## To build
 
 - **Every new thing in the manuals**, in English and Portuguese, as it is built: the Exa and its machines, the
-  Workstation Computers, the Floor Servers, the notebooks, the Mainframes' modules, the new systems and programs,
-  the internet of the world, the databases, the CXL racks, immersion cooling, the QPU, the Crypto Shop Terminal,
-  OpenSouk and Ethera, the Seismic Survey Station, the phones' new apps and every new setting
+  Workstation Computers, the Floor Servers, the notebooks, the new systems and programs, the internet of the world,
+  the databases, the QPU, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station, the phones' new
+  apps and every new setting
   ([The Internet of the world](internet.md), [Databases](databases.md), [Quantum computing](quantum.md)).

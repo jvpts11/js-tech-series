@@ -155,7 +155,7 @@ public final class BackupPayloads {
             }
             default -> {
                 final ItemStack taken = library.take(n);
-                Block.popResource(level, library.rack().getBlockPos(), taken);
+                Block.popResource(level, library.host().tapeHostPos(), taken);
                 yield BackupTexts.EJECTED.with(n + 1);
             }
         };

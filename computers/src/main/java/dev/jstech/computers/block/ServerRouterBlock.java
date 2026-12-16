@@ -34,8 +34,9 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The Server Router: a network topology element that switches the network and groups Server Racks into datacenter
- * sections, one per output face. Its facing is purely cosmetic (the port banks); sections still bind per face
- * regardless.
+ * sections (computers/docs/design/servers-and-racks.md). Its input face, where the network comes in, is turned toward
+ * the player who placed it and tagged IN; each of its five other faces is one section's, tagged DC1 to DC5
+ * ({@link ServerRouterFaces}).
  *
  * <p>Each era from the Legacy on has its own, like the ordinary routers: it takes the data cables of its era and of
  * every earlier one on any face, and manages more racks the newer it is (the Vintage has no datacenter sections).

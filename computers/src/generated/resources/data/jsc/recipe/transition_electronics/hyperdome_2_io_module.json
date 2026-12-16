@@ -1,0 +1,27 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hyperdome_2_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:dvd_drive"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_transition"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_2_io_module"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:standard_module_cabinet"
+    },
+    {
+      "count": 4,
+      "item": "jsc:etched_board_standard"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_standard"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:standard_memory_expansion_module"
+    }
+  ]
+}

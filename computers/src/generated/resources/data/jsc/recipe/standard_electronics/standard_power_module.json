@@ -1,0 +1,31 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:standard_module_cabinet"
+    },
+    {
+      "count": 4,
+      "item": "jscore:lead_acid_battery"
+    },
+    {
+      "count": 2,
+      "item": "jsc:transformer"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_standard"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:standard_power_module"
+    }
+  ]
+}

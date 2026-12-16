@@ -317,6 +317,15 @@ final class ComputerHardware {
                 cardSeats.add(i);
             }
         }
+        // The cards behind a module's switch sit past the board's own slots, each at the board's best of its bus.
+        int behindSwitch = motherboard.pcieSlots();
+        for (final ItemStack stack : this.machine.moduleCards()) {
+            final IExpansionCardSpec card = HardwareRegistry.card(stack);
+            if (card != null) {
+                pcieCards.add(card);
+                cardSeats.add(behindSwitch++);
+            }
+        }
         final List<DiskSpec> disks = seatedDisks(motherboard);
         // The disks in the case's hot-swap bays, which hold, draw and run as the board's do.
         final List<DiskSpec> frontDisks = new ArrayList<>();
@@ -410,7 +419,9 @@ final class ComputerHardware {
             fans.add(fan);
             turning += fan == null ? 0 : 1;
         }
-        return new CoolingFit(cooling.budgetWatts(coolers, fans), turning, seats - radiators.size(), bare);
+        // What its modules carry away from outside the case adds to what the case, the coolers and the fans do.
+        return new CoolingFit(cooling.budgetWatts(coolers, fans) + this.machine.moduleCoolingWatts(), turning,
+                seats - radiators.size(), bare);
     }
 
     private static <S> void add(final List<S> into, final @Nullable S part) {

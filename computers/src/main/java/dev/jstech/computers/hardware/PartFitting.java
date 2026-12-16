@@ -9,6 +9,7 @@ package dev.jstech.computers.hardware;
 
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +33,20 @@ public final class PartFitting {
      */
     public static boolean boardFits(final MotherboardSpec board, final Set<FormFactor> formFactors,
                                     final @Nullable Era requiredEra) {
-        return formFactors.contains(board.formFactor()) && (requiredEra == null || board.era() == requiredEra);
+        return boardFits(board, formFactors, requiredEra, false);
+    }
+
+    /**
+     * The same, and of a later era than the case's too when {@code laterEras}: a maker's cabinet that took the later
+     * boards of its line (computers/docs/design/computers.md).
+     */
+    public static boolean boardFits(final MotherboardSpec board, final Set<FormFactor> formFactors,
+                                    final @Nullable Era requiredEra, final boolean laterEras) {
+        if (!formFactors.contains(board.formFactor())) {
+            return false;
+        }
+        return requiredEra == null || board.era() == requiredEra
+                || laterEras && HardwareEra.seriesLevel(board.era()) > HardwareEra.seriesLevel(requiredEra);
     }
 
     /** Whether {@code cpu} seats on {@code board}: the socket has to match, and so does the era. */

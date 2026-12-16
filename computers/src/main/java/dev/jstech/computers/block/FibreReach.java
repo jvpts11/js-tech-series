@@ -14,14 +14,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * How much of the fibre backbone a server rack's back takes, set by the newest Fibre Optic Interface mounted in it:
- * none without one, the Standard's Fibre Optic Cable with the Standard interface, and the Advanced's OM5 Fibre Cable
- * as well with the Advanced one.
+ * none without one, the Standard's Fibre Optic Cable with the Standard interface, the Advanced's OM5 Fibre Cable as
+ * well with the Advanced one, and the Exa's fibre too with the Exa's 800G one.
  */
 public enum FibreReach implements StringRepresentable {
 
     NONE("none", null),
     STANDARD("standard", HardwareEra.STANDARD),
-    ADVANCED("advanced", HardwareEra.ADVANCED);
+    ADVANCED("advanced", HardwareEra.ADVANCED),
+    EXA("exa", HardwareEra.EXA);
 
     private final String name;
     @Nullable

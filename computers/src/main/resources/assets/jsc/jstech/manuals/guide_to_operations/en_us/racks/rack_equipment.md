@@ -20,10 +20,14 @@ Table: Rack units that are not computers
 | Vent Panel | 1 U | Adds 500 W to the heat budget, in a rack of any era |
 | Fibre Optic Interface | 1 U | Lets the rack's back take the Fibre Optic Cable |
 | Advanced Fibre Optic Interface | 1 U | Lets the rack's back take the Fibre Optic Cable and the OM5 Fibre Cable |
+| Exa 800G Fibre Optic Interface | 1 U | Lets an Exa rack's back take every fibre up to the CPO Fibre Cable |
 | UPS Battery Expansion | 1 U | Adds 2.7 MJ to the Rack UPS's battery; they stack |
 | PDU | 1 U | Measures each bay's draw, and lets IQL and jobs switch the bays |
 | Drive Shelf | 2 U | Ten more drive bays for the server right above it |
 | Tape Library | 2 U | Ten tapes of its era, where the Backup Service keeps its backups |
+| CXL Switch, CXL Memory Pool, Accelerator Pool | 1 U, 2 U, 2 U | Memory and cards lent to the rack's servers, in the Exa's racks ([](jsc:cxl)) |
+
+The Exa's racks, the Exa Server Rack and the Exa Supercomputer Rack, take the Exa's own units: its KVM switch, its UPS and battery expansion, its Cooling Unit (a coolant distribution unit, 4,000 W), its power shelf, its vent panel, its 800G fibre interface and its tape library, whose LTO-10 cartridges hold 122,880 items each.
 
 The KVM Switch, the Rack UPS and the Cooling Unit come in every era, from the Vintage to the Advanced. A rack seats the units of its own era and of the earlier ones, as it does servers: a Vintage KVM Switch goes in a Standard rack, a Standard one never in a Vintage rack.
 

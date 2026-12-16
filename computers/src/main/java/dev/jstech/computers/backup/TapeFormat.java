@@ -30,7 +30,9 @@ public enum TapeFormat {
     /** The LTO-6 cartridge of the Standard: 2.5 TB. */
     LTO_6(HardwareEra.STANDARD, 10_240L, 100),
     /** The LTO-9 cartridge of the Advanced: 18 TB. */
-    LTO_9(HardwareEra.ADVANCED, 73_728L, 110);
+    LTO_9(HardwareEra.ADVANCED, 73_728L, 110),
+    /** The LTO-10 cartridge of the Exa: 30 TB. */
+    LTO_10(HardwareEra.EXA, 122_880L, 120);
 
     private final Era era;
     private final long capacityItems;
@@ -45,7 +47,7 @@ public enum TapeFormat {
         this.fullWindSeconds = fullWindSeconds;
     }
 
-    /** What the format is called, a name rather than a word: 9-track, DLT, LTO-3, LTO-6 and LTO-9. */
+    /** What the format is called, a name rather than a word: 9-track, DLT, LTO-3, LTO-6, LTO-9 and LTO-10. */
     public String label() {
         return this == REEL ? "9-track" : name().replace('_', '-');
     }
@@ -76,11 +78,13 @@ public enum TapeFormat {
 
     /** The format a tape of {@code era} is, the newest era's for one past them all. */
     public static TapeFormat of(final Era era) {
+        TapeFormat newest = LTO_10;
         for (final TapeFormat format : values()) {
             if (format.era.equals(era)) {
                 return format;
             }
+            newest = format.era.isAtLeast(newest.era) ? format : newest;
         }
-        return LTO_9;
+        return newest;
     }
 }

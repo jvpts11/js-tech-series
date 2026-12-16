@@ -128,8 +128,9 @@ public final class ServerRouterScreen extends CoreContainerScreen<ServerRouterMe
         }
         for (int i = 0; i < count; i++) {
             final int ry = ServerRouterLayout.ROW_Y0 + i * ServerRouterLayout.ROW_PITCH;
-            final Direction face = menu.sectionFace(i);
-            JsTechTheme.textS(g, font, face == null ? "?" : GameText.resolve(faceName(face)),
+            // A section is named by its face's tag, DC1 to DC5, as the router's faces read.
+            final int number = menu.sectionNumber(i);
+            JsTechTheme.textS(g, font, number <= 0 ? "?" : GameText.resolve(ServerRouterTexts.SECTION_DC.with(number)),
                     ServerRouterLayout.ROW_FACE_X, ry + 3, JsTechTheme.text());
             JsTechTheme.textS(g, font, GameText.resolve(ServerRouterTexts.SECTION_SIZE.with(menu.sectionRacks(i),
                     menu.sectionServers(i))), ServerRouterLayout.ROW_COUNT_X, ry + 3, JsTechTheme.dim());
@@ -196,18 +197,6 @@ public final class ServerRouterScreen extends CoreContainerScreen<ServerRouterMe
             case ROUND_ROBIN -> JsTechTheme.accent2();
             case LEAST_LOADED -> JsTechTheme.amber();
             case MANUAL -> JsTechTheme.dim();
-        };
-    }
-
-    /** A section's face, as its row names it. */
-    private static TextKey faceName(final Direction face) {
-        return switch (face) {
-            case DOWN -> ServerRouterTexts.DOWN;
-            case UP -> ServerRouterTexts.UP;
-            case NORTH -> ServerRouterTexts.NORTH;
-            case SOUTH -> ServerRouterTexts.SOUTH;
-            case WEST -> ServerRouterTexts.WEST;
-            case EAST -> ServerRouterTexts.EAST;
         };
     }
 

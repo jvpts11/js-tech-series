@@ -43,6 +43,7 @@ import dev.jstech.tests.clienttest.computers.DiskToolsClientTests;
 import dev.jstech.tests.clienttest.computers.DockStationClientTests;
 import dev.jstech.tests.clienttest.computers.EasyDiscCreatorClientTests;
 import dev.jstech.tests.clienttest.computers.EraBuildClientTests;
+import dev.jstech.tests.clienttest.computers.ExaRackClientTests;
 import dev.jstech.tests.clienttest.computers.FloorServerClientTests;
 import dev.jstech.tests.clienttest.computers.NotebookClientTests;
 import dev.jstech.tests.clienttest.computers.HolographicMonitorClientTests;
@@ -382,6 +383,7 @@ public final class ClientTestSuite {
             AssemblyScreensClientTests.class,
             LinkedGraphicsClientTests.class,
             RackCoolingClientTests.class,
+            ExaRackClientTests.class,
             CduClientTests.class,
             FloorServerClientTests.class,
             NotebookClientTests.class,

@@ -222,7 +222,7 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(10, PcieGeneration.PCI)))
                     .named("Sun Gigaplane Board").register();
     public static final DeferredItem<Item> SUN_BOARD_STARFLARE =
-            board("sun_board_starflare", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.VINTAGE,
+            board("sun_board_starflare", MotherboardSpec.grouped(HouseBoards.SUN_STARFLARE, HardwareEra.VINTAGE,
                     CpuSocketId.UPA, 4, Set.of(RamGeneration.SDRAM), 16, 0,
                     ExpansionSlotGroup.legacy(2, PcieGeneration.SBUS)))
                     .named("Sun Starflare System Board").register();
@@ -278,7 +278,8 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Pakard zx1 Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_SX1000_CELL =
-            board("pakard_board_sx1000_cell", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.LEGACY,
+            board("pakard_board_sx1000_cell", MotherboardSpec.grouped(HouseBoards.PAKARD_HYPERDOME,
+                    HardwareEra.LEGACY,
                     CpuSocketId.PAC611, 4, Set.of(RamGeneration.DDR), 32, 0,
                     ExpansionSlotGroup.legacy(4, PcieGeneration.PCI)))
                     .named("Pakard sx1000 Cell Board").register();
@@ -289,7 +290,8 @@ public final class HouseParts {
                     ExpansionSlotGroup.legacy(2, PcieGeneration.PCI)))
                     .named("Pakard zx2 Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_SX2000_CELL =
-            board("pakard_board_sx2000_cell", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.TRANSITION,
+            board("pakard_board_sx2000_cell", MotherboardSpec.grouped(HouseBoards.PAKARD_HYPERDOME,
+                    HardwareEra.TRANSITION,
                     CpuSocketId.PAC611, 4, Set.of(RamGeneration.DDR2), 32, 0,
                     ExpansionSlotGroup.of(4, PcieGeneration.PCIE_1_0, SlotWidth.X8),
                     ExpansionSlotGroup.legacy(2, PcieGeneration.PCI)))
@@ -300,7 +302,8 @@ public final class HouseParts {
                     ExpansionSlotGroup.of(6, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard Boxboro Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_HYPERDOME_2_CELL =
-            board("pakard_board_hyperdome_2_cell", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.TRANSITION,
+            board("pakard_board_hyperdome_2_cell", MotherboardSpec.grouped(HouseBoards.PAKARD_HYPERDOME_2,
+                    HardwareEra.TRANSITION,
                     CpuSocketId.LGA_1248, 4, Set.of(RamGeneration.DDR3), 32, 0,
                     ExpansionSlotGroup.of(4, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard Hyperdome 2 Cell Board").register();
@@ -310,7 +313,8 @@ public final class HouseParts {
                     ExpansionSlotGroup.of(6, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard i4 Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_HYPERDOME_2_I4_CELL =
-            board("pakard_board_hyperdome_2_i4_cell", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.STANDARD,
+            board("pakard_board_hyperdome_2_i4_cell", MotherboardSpec.grouped(HouseBoards.PAKARD_HYPERDOME_2,
+                    HardwareEra.STANDARD,
                     CpuSocketId.LGA_1248, 4, Set.of(RamGeneration.DDR3), 32, 0,
                     ExpansionSlotGroup.of(4, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard Hyperdome 2 i4 Cell Board").register();
@@ -320,22 +324,18 @@ public final class HouseParts {
                     ExpansionSlotGroup.of(6, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard i6 Board").register();
     public static final DeferredItem<Item> PAKARD_BOARD_HYPERDOME_2_I6_CELL =
-            board("pakard_board_hyperdome_2_i6_cell", MotherboardSpec.grouped(FormFactor.MTX, HardwareEra.ADVANCED,
+            board("pakard_board_hyperdome_2_i6_cell", MotherboardSpec.grouped(HouseBoards.PAKARD_HYPERDOME_2,
+                    HardwareEra.ADVANCED,
                     CpuSocketId.LGA_1248, 4, Set.of(RamGeneration.DDR3), 32, 0,
                     ExpansionSlotGroup.of(4, PcieGeneration.PCIE_2_0, SlotWidth.X8)))
                     .named("Pakard Hyperdome 2 i6 Cell Board").register();
 
     static {
         // Until their own models are drawn, a house's board inside a case looks as a board of its form and era does.
-        // The boards of Sun's workstations and Pakard's zx6000 have their own, each drawn for its machine's inside.
+        // The boards of Sun's workstations, Pakard's zx6000 and the houses' Mainframes have their own, each drawn for
+        // its machine's inside.
         OwnHardware.drawnAs("sun_board_gigaplane", "motherboard_at_vintage");
-        OwnHardware.drawnAs("sun_board_starflare", "motherboard_mtx_vintage");
         OwnHardware.drawnAs("pakard_board_i2000", "motherboard_eatx_legacy_604");
-        OwnHardware.drawnAs("pakard_board_sx1000_cell", "motherboard_mtx_legacy");
-        OwnHardware.drawnAs("pakard_board_sx2000_cell", "motherboard_mtx_t");
-        OwnHardware.drawnAs("pakard_board_hyperdome_2_cell", "motherboard_mtx_t");
-        OwnHardware.drawnAs("pakard_board_hyperdome_2_i4_cell", "motherboard_mtx_s_2011");
-        OwnHardware.drawnAs("pakard_board_hyperdome_2_i6_cell", "motherboard_mtx_a_sp5");
     }
 
     private HouseParts() {

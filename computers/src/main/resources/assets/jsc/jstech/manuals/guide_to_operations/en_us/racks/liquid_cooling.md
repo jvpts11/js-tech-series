@@ -2,7 +2,7 @@
 section: racks
 order: 60
 icon: jsc:cooling_tower_fan
-covers: [jsc:cooling_tower_basin, jsc:cooling_tower_louvre, jsc:cooling_tower_fill, jsc:cooling_tower_fan, jsc:cooling_tower_terminal, jsc:chiller_evaporator, jsc:chiller_condenser, jsc:chiller_compressor, jsc:chiller_terminal, jsc:cdu]
+covers: [jsc:cooling_tower_basin, jsc:cooling_tower_louvre, jsc:cooling_tower_fill, jsc:cooling_tower_fan, jsc:cooling_tower_terminal, jsc:chiller_evaporator, jsc:chiller_condenser, jsc:chiller_compressor, jsc:chiller_terminal, jsc:cdu, jsc:dry_cooler_coil, jsc:dry_cooler_fan, jsc:dry_cooler_header, jsc:dry_cooler_terminal]
 ---
 # Liquid cooling
 
@@ -30,12 +30,15 @@ Table: What each machine does at full load
 | CDU | up to 64 mB/s, eight racks | up to 1.5 kW, and 64 mB/s of the Chiller's cold water |
 | Chiller | up to 120 mB/s, 120 kW | 30 kW, and 150 mB/s of the tower's cold water |
 | Cooling Tower | up to 200 mB/s, 200 kW | up to 2 kW, and 20 mB/s of plain water |
+| Dry Cooler | up to 100 mB/s, 100 kW, as far as the air allows | up to 3 kW, and no water |
+
+The **Dry Cooler** cools the hot water with air alone, as an immersion tank's or a Cooling Module's water is often cooled ([](jsc:immersion_tank)): Hot Water in, Cold Water out. It cools as much as the air round it lets: all of its 100 mB a second in a cold biome, about half at 17 °C, and a tenth in a desert or the Nether.
 
 The rack's window shows a **drop** before its state while water cools it: blue while it gets all it asks for, amber when it is short. Point at the drop to see the watts the water takes away and the flow.
 
 ## The machines' shapes
 
-The Chiller and the Cooling Tower are chain machines: you build each block by block, with its terminal at the terminal's place, as [Building a chain machine](jsc:building_chain_machines) tells you, and a Structure Projector shows you their shapes ([](jscore:structure_projector)).
+The Chiller, the Cooling Tower and the Dry Cooler are chain machines: you build each block by block, with its terminal at the terminal's place, as [Building a chain machine](jsc:building_chain_machines) tells you, and a Structure Projector shows you their shapes ([](jscore:structure_projector)).
 
 {{table}} shows the blocks of each machine.
 
@@ -45,6 +48,7 @@ Table: The blocks of each machine
 | --- | --- | --- |
 | Chiller | 3 wide, 2 deep, 2 tall | 3 Machine Casing, a Chiller Evaporator, a Chiller Condenser, a Chiller Compressor, 2 Liquid Inlets, 2 Liquid Outlets, a Power Entry and the Chiller Terminal |
 | Cooling Tower | 3 wide, 3 deep, 4 tall | 19 Machine Casing, a Cooling Tower Basin, 8 Cooling Tower Louvres, 2 Cooling Tower Fills, a Cooling Tower Fan, 2 Liquid Inlets, a Liquid Outlet, a Power Entry and the Cooling Tower Terminal |
+| Dry Cooler | 3 wide, 2 deep, 2 tall | 3 Dry Cooler Coils, 3 Dry Cooler Fans, 2 Dry Cooler Headers, a Liquid Inlet, a Liquid Outlet, a Power Entry and the Dry Cooler Terminal |
 
 The Chiller's terminal stands at one end of the top of its front, over its Power Entry. The Cooling Tower stands in four layers: at the bottom a ring of casing round its basin, above it a ring of louvres round a fill, then the layer with its terminal in the middle of its front, its entries round a second fill, and on top a ring of casing round its fan.
 

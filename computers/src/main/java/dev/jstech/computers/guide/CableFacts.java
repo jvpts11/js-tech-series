@@ -44,15 +44,17 @@ public final class CableFacts {
     private static final TextKey CRAFTING = TextKey.of("jsc.guide.facts.line.crafting", "Crafting");
     /** What a table says in an era a line does not exist in. */
     static final TextKey NONE = TextKey.of("jsc.guide.facts.none", "none");
-    /** The eras the tables run across, in the order of their columns. */
-    private static final List<Era> ERAS = HardwareEra.WITH_PARTS;
+    /** The eras the tables run across, in the order of their columns: the eras of parts, then the Exa. */
+    private static final List<Era> ERAS = List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY, HardwareEra.TRANSITION,
+            HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA);
     /* Each era's peripheral cable, asked for when a page is written, never while this class loads. */
-    private static final EraTable<Supplier<CableEntry>> PERIPHERAL_CABLES = EraTable.ofFive(
+    private static final EraTable<Supplier<CableEntry>> PERIPHERAL_CABLES = EraTable.<Supplier<CableEntry>>ofFive(
             () -> ComputingModule.VINTAGE_PERIPHERAL_CABLE,
             () -> ComputingModule.LEGACY_PERIPHERAL_CABLE,
             () -> ComputingModule.TRANSITION_PERIPHERAL_CABLE,
             () -> ComputingModule.PERIPHERAL_CABLE,
-            () -> ComputingModule.ADVANCED_PERIPHERAL_CABLE);
+            () -> ComputingModule.ADVANCED_PERIPHERAL_CABLE)
+            .from(HardwareEra.EXA, () -> ComputingModule.EXA_PERIPHERAL_CABLE);
 
     private CableFacts() {
     }

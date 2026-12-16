@@ -8,6 +8,7 @@
 package dev.jstech.computers.menu;
 
 import dev.jstech.computers.block.ServerRouterBlock;
+import dev.jstech.computers.block.ServerRouterFaces;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.datacenter.LoadBalanceMode;
 import dev.jstech.computers.registry.ComputingMenus;
@@ -19,6 +20,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -89,6 +92,14 @@ public class ServerRouterMenu extends CoreMenu {
     @Nullable
     public Direction sectionFace(final int i) {
         return blockEntity.sectionFaceShown(i);
+    }
+
+    /** The number section {@code i}'s face carries on its tag, DC1 to DC5; 0 when it is not known. */
+    public int sectionNumber(final int i) {
+        final Direction face = sectionFace(i);
+        final BlockState state = blockEntity.getBlockState();
+        return face == null || !state.hasProperty(HorizontalDirectionalBlock.FACING) ? 0
+                : ServerRouterFaces.numberOf(state.getValue(HorizontalDirectionalBlock.FACING), face);
     }
 
     public int sectionRacks(final int i) {

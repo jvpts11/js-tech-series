@@ -33,7 +33,9 @@ import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.NetworkGatewayBlock;
 import dev.jstech.computers.block.PatternEncoderBlock;
 import dev.jstech.computers.block.PersonalComputerBlock;
+import dev.jstech.computers.block.HouseWanGatewayBlock;
 import dev.jstech.computers.block.HouseWorkstationBlock;
+import dev.jstech.computers.block.HouseMainframeBlock;
 import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
@@ -45,6 +47,7 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.RedstoneInterfaceBlock;
 import dev.jstech.computers.block.RepeaterBlock;
 import dev.jstech.computers.block.RouterBlock;
+import dev.jstech.computers.block.ImmersionTankBlock;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackPartBlock;
 import dev.jstech.computers.block.ServerRouterBlock;
@@ -75,6 +78,7 @@ import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.RepeaterBlockEntity;
 import dev.jstech.computers.blockentity.RouterBlockEntity;
+import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
@@ -89,6 +93,8 @@ import dev.jstech.computers.block.FloorServerBlock;
 import dev.jstech.computers.block.FloorServerPartBlock;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.hardware.QuinceBoards;
+import dev.jstech.computers.hardware.HouseBoards;
+import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.HouseWorkstation;
 import dev.jstech.computers.hardware.HouseWorkstations;
 import dev.jstech.computers.hardware.QuinceCase;
@@ -228,6 +234,13 @@ public final class ComputingModule {
     /** A rack's parts shown only when fitted or lit: the units seated in its rows and its light bars. */
     private static final List<String> RACK_FITTED = List.of("row_", "lightbar_");
     /**
+     * How the immersion tank sits in an item slot: 3 blocks long is its longest side, and its model spans x -1.5..1.5,
+     * y 0..2, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
+     */
+    private static final CabinetBlockItem.Fit TANK_FIT = new CabinetBlockItem.Fit(48.0F, 0.0F, -1.0F, -0.5F);
+    /** The tank's parts shown only when in use: its seated servers, its fluids and what boils in them. */
+    private static final List<String> TANK_FITTED = List.of("seat_", "fluid_", "vapour", "condenser", "bubbles_");
+    /**
      * How a Floor Server sits in an item slot: 2 blocks wide and deep is its longest side, and its model spans
      * x -1.5..0.5, y 0..1, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
      */
@@ -302,6 +315,20 @@ public final class ComputingModule {
             "qsfp").named("High Compute Cable").register();
     public static final CableEntry OSFP_CABLE = dataCable("osfp_cable", DataLine.HPC, HardwareEra.ADVANCED,
             "osfp_dac", "osfp").named("OSFP Cable").register();
+    /*
+     * The Exa's generation of every line (computers/docs/design/network.md): Cat 8 copper, shorter in reach than the
+     * Cat 6a; the co-packaged optics' fibre; the hollow-core fibre for the long distance; the photonic link to the
+     * graphics cards.
+     */
+    public static final CableEntry CAT8_CABLE = dataCable("cat8_cable", DataLine.ACCESS, HardwareEra.EXA, "cat8",
+            "rj45_cat8").named("Cat 8 Cable").register();
+    public static final CableEntry CPO_FIBRE_CABLE = dataCable("cpo_fibre_cable", DataLine.BACKBONE, HardwareEra.EXA,
+            "cpo_fibre", "mmc").named("CPO Fibre Cable").register();
+    public static final CableEntry HOLLOW_CORE_FIBRE_CABLE = dataCable("hollow_core_fibre_cable",
+            DataLine.LONG_DISTANCE, HardwareEra.EXA, "hollow_core", "sn_duplex").named("Hollow-Core Fibre Cable")
+            .register();
+    public static final CableEntry PHOTONIC_LINK_CABLE = dataCable("photonic_link_cable", DataLine.HPC,
+            HardwareEra.EXA, "photonic", "osfp_xd").named("Photonic Link Cable").register();
     public static final CableEntry CRAFTING_CABLE = dataCable("crafting_cable", DataLine.CRAFTING,
             HardwareEra.VINTAGE, "crafting", "crafting").named("Crafting Cable").register();
     /*
@@ -430,10 +457,27 @@ public final class ComputingModule {
             HardwareEra.STANDARD, QuinceBoards.MAINFRAME_STANDARD).named("Quince Mainframe (Standard)").register();
     public static final BlockEntry<QuinceMainframeBlock> QUINCE_MAINFRAME_ADVANCED = quinceMainframe(
             HardwareEra.ADVANCED, QuinceBoards.MAINFRAME_ADVANCED).named("Quince Mainframe (Advanced)").register();
+
+    /*
+     * The makers' own Mainframes (computers/docs/design/computers.md): Sun's Starflare and Pakard's Hyperdomes take the
+     * boards of their own line alone, from their era on; IMB's Exa Mainframe is the Exa's, on the Exa's MTX boards.
+     */
+    public static final BlockEntry<HouseMainframeBlock> STARFLARE_MAINFRAME = houseMainframe("starflare_mainframe",
+            MainframeBlockEntity.house(HardwareEra.VINTAGE, HouseBoards.SUN_STARFLARE)).named("Sun Starflare")
+            .register();
+    public static final BlockEntry<HouseMainframeBlock> HYPERDOME_MAINFRAME = houseMainframe("hyperdome_mainframe",
+            MainframeBlockEntity.house(HardwareEra.LEGACY, HouseBoards.PAKARD_HYPERDOME)).named("Pakard Hyperdome")
+            .register();
+    public static final BlockEntry<HouseMainframeBlock> HYPERDOME_2_MAINFRAME = houseMainframe(
+            "hyperdome_2_mainframe", MainframeBlockEntity.house(HardwareEra.TRANSITION, HouseBoards.PAKARD_HYPERDOME_2))
+            .named("Pakard Hyperdome 2").register();
+    public static final BlockEntry<HouseMainframeBlock> EXA_MAINFRAME = houseMainframe("exa_mainframe",
+            MainframeBlockEntity.computer(HardwareEra.EXA)).named("IMB Exa Mainframe").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainframeBlockEntity>> MAINFRAME_BE =
             CONTENT.blockEntity("mainframe", MainframeBlockEntity::new, MAINFRAME, VINTAGE_MAINFRAME, LEGACY_MAINFRAME,
                     TRANSITION_MAINFRAME, ADVANCED_MAINFRAME, QUINCE_MAINFRAME_TRANSITION, QUINCE_MAINFRAME_STANDARD,
-                    QUINCE_MAINFRAME_ADVANCED);
+                    QUINCE_MAINFRAME_ADVANCED, STARFLARE_MAINFRAME, HYPERDOME_MAINFRAME, HYPERDOME_2_MAINFRAME,
+                    EXA_MAINFRAME);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainframePartBlockEntity>>
             MAINFRAME_PART_BE = CONTENT.blockEntity("mainframe_part", MainframePartBlockEntity::new, MAINFRAME_PART);
 
@@ -469,10 +513,42 @@ public final class ComputingModule {
     public static final BlockEntry<QuinceWanGatewayBlock> QUINCE_WAN_GATEWAY_ADVANCED = quinceWanGateway(
             HardwareEra.ADVANCED, QuinceBoards.MAINFRAME_ADVANCED).named("Quince WAN Gateway Computer (Advanced)")
             .register();
+    // The Exa's, on the Exa Mainframe's cabinet, its ports the Hollow-Core Fibre's (computers/docs/design/network.md).
+    public static final BlockEntry<WanGatewayBlock> EXA_WAN_GATEWAY =
+            wanGateway("exa_wan_gateway", HardwareEra.EXA).named("Exa WAN Gateway Computer").register();
+    // Sun's carrier-grade Netra line, one an era of SPARC, each on Sun's server board of its era.
+    public static final BlockEntry<HouseWanGatewayBlock> SUN_NETRA_T1 = houseWanGateway("sun_netra_t1",
+            HardwareEra.VINTAGE, HouseBoards.SUN_ULTRA_60).named("Sun Netra T1").register();
+    public static final BlockEntry<HouseWanGatewayBlock> SUN_NETRA_240 = houseWanGateway("sun_netra_240",
+            HardwareEra.LEGACY, FormFactor.EEB).named("Sun Netra 240").register();
+    public static final BlockEntry<HouseWanGatewayBlock> SUN_NETRA_T2000 = houseWanGateway("sun_netra_t2000",
+            HardwareEra.TRANSITION, FormFactor.EEB).named("Sun Netra T2000").register();
+    public static final BlockEntry<HouseWanGatewayBlock> PROPHET_NETRA_SPARC_T4_1 = houseWanGateway(
+            "prophet_netra_sparc_t4_1", HardwareEra.STANDARD, FormFactor.EEB).named("Prophet Netra SPARC T4-1")
+            .register();
+    public static final BlockEntry<HouseWanGatewayBlock> PROPHET_NETRA_SPARC_S7_2 = houseWanGateway(
+            "prophet_netra_sparc_s7_2", HardwareEra.ADVANCED, FormFactor.EEB).named("Prophet Netra SPARC S7-2")
+            .register();
+    // Pakard's Integrum cx line, one an era of the Itanic, each on Pakard's server board of its era.
+    public static final BlockEntry<HouseWanGatewayBlock> PAKARD_INTEGRUM_CX2600 = houseWanGateway(
+            "pakard_integrum_cx2600", HardwareEra.LEGACY, HouseBoards.PAKARD_ZX1).named("Pakard Integrum cx2600")
+            .register();
+    public static final BlockEntry<HouseWanGatewayBlock> PAKARD_INTEGRUM_CX2620 = houseWanGateway(
+            "pakard_integrum_cx2620", HardwareEra.TRANSITION, HouseBoards.PAKARD_ZX2).named("Pakard Integrum cx2620")
+            .register();
+    public static final BlockEntry<HouseWanGatewayBlock> PAKARD_INTEGRUM_CX2800_I2 = houseWanGateway(
+            "pakard_integrum_cx2800_i2", HardwareEra.STANDARD, FormFactor.EEB).named("Pakard Integrum cx2800 i2")
+            .register();
+    public static final BlockEntry<HouseWanGatewayBlock> PAKARD_INTEGRUM_CX2800_I6 = houseWanGateway(
+            "pakard_integrum_cx2800_i6", HardwareEra.ADVANCED, FormFactor.EEB).named("Pakard Integrum cx2800 i6")
+            .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WanGatewayBlockEntity>> WAN_GATEWAY_BE =
             CONTENT.blockEntity("wan_gateway", WanGatewayBlockEntity::new, WAN_GATEWAY, VINTAGE_WAN_GATEWAY,
                     LEGACY_WAN_GATEWAY, TRANSITION_WAN_GATEWAY, ADVANCED_WAN_GATEWAY, QUINCE_WAN_GATEWAY_TRANSITION,
-                    QUINCE_WAN_GATEWAY_STANDARD, QUINCE_WAN_GATEWAY_ADVANCED);
+                    QUINCE_WAN_GATEWAY_STANDARD, QUINCE_WAN_GATEWAY_ADVANCED, EXA_WAN_GATEWAY, SUN_NETRA_T1,
+                    SUN_NETRA_240, SUN_NETRA_T2000, PROPHET_NETRA_SPARC_T4_1, PROPHET_NETRA_SPARC_S7_2,
+                    PAKARD_INTEGRUM_CX2600, PAKARD_INTEGRUM_CX2620, PAKARD_INTEGRUM_CX2800_I2,
+                    PAKARD_INTEGRUM_CX2800_I6);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WanGatewayPartBlockEntity>>
             WAN_GATEWAY_PART_BE = CONTENT.blockEntity("wan_gateway_part", WanGatewayPartBlockEntity::new,
                     WAN_GATEWAY_PART);
@@ -1071,16 +1147,34 @@ public final class ComputingModule {
     public static final BlockEntry<SupercomputerRackBlock> ADVANCED_SUPERCOMPUTER_RACK =
             supercomputerRack("advanced_supercomputer_rack", HardwareEra.ADVANCED)
                     .named("Advanced Supercomputer Rack").register();
+    // The Exa's titanium cabinets, graphite units, cyan light on the posts and the cornice.
+    public static final BlockEntry<ServerRackBlock> EXA_SERVER_RACK =
+            serverRack("exa_server_rack", HardwareEra.EXA).named("Exa Server Rack").register();
+    public static final BlockEntry<SupercomputerRackBlock> EXA_SUPERCOMPUTER_RACK =
+            supercomputerRack("exa_supercomputer_rack", HardwareEra.EXA).named("Exa Supercomputer Rack").register();
     public static final BlockEntry<ServerRackPartBlock> SERVER_RACK_PART =
             CONTENT.block("server_rack_part", ServerRackPartBlock::new).properties(ComputingModule::rackProperties)
                     .named("Server Rack").look(RACK_BODY).register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRackBlockEntity>> SERVER_RACK_BE =
             CONTENT.blockEntity("server_rack", ServerRackBlockEntity::new,
                     SERVER_RACK, SUPERCOMPUTER_RACK, LEGACY_SERVER_RACK, VINTAGE_SERVER_RACK, TRANSITION_SERVER_RACK,
-                    ADVANCED_SERVER_RACK, ADVANCED_SUPERCOMPUTER_RACK);
+                    ADVANCED_SERVER_RACK, ADVANCED_SUPERCOMPUTER_RACK, EXA_SERVER_RACK, EXA_SUPERCOMPUTER_RACK);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRackPartBlockEntity>>
             SERVER_RACK_PART_BE = CONTENT.blockEntity("server_rack_part", ServerRackPartBlockEntity::new,
                     SERVER_RACK_PART);
+    /*
+     * The immersion tank (computers/docs/design/servers-and-racks.md): the Exa's rack lying on the floor, its servers
+     * standing in a dielectric fluid; its parts are the racks' own.
+     */
+    public static final BlockEntry<ImmersionTankBlock> IMMERSION_TANK =
+            CONTENT.block("immersion_tank", ImmersionTankBlock::new).properties(ComputingModule::rackProperties)
+                    .look(RACK_BODY).geo(ComputingLooks.IMMERSION_TANK)
+                    .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.IMMERSION_TANK,
+                            "immersion_tank", TANK_FIT, TANK_FITTED))
+                    .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE)
+                    .tab(shelf(Shelf.SERVER_RACK, HardwareEra.EXA)).named("Immersion Tank").register();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ImmersionTankBlockEntity>>
+            IMMERSION_TANK_BE = CONTENT.blockEntity("immersion_tank", ImmersionTankBlockEntity::new, IMMERSION_TANK);
 
     /*
      * The Floor Servers (computers/docs/design/computers.md): a real Server standing on the floor with no rack, one per
@@ -1225,6 +1319,10 @@ public final class ComputingModule {
             serverCase("advanced_server_case", RackChassis.ADVANCED_SERVER).named("Advanced Server Case").register();
     public static final ItemEntry<ServerItem> ADVANCED_SERVER =
             server("advanced_server", RackChassis.ADVANCED_SERVER).named("Advanced Server").register();
+    public static final ItemEntry<ServerCaseItem> EXA_SERVER_CASE =
+            serverCase("exa_server_case", RackChassis.EXA_SERVER).named("Exa Server Case").register();
+    public static final ItemEntry<ServerItem> EXA_SERVER =
+            server("exa_server", RackChassis.EXA_SERVER).named("Exa Server").register();
     // Quince's qServe, a 1U server of each era from the Legacy, with its case.
     public static final ItemEntry<ServerCaseItem> QSERVE_LEGACY_CASE =
             serverCase("qserve_legacy_case", RackChassis.QSERVE_LEGACY).named("qServe Case (Legacy)").register();
@@ -1267,6 +1365,10 @@ public final class ComputingModule {
             .register();
     public static final ItemEntry<ServerItem> ADVANCED_STORAGE_SERVER = server("advanced_storage_server",
             RackChassis.ADVANCED_STORAGE_SERVER).named("Advanced Storage Server").register();
+    public static final ItemEntry<ServerCaseItem> EXA_STORAGE_SERVER_CASE = serverCase("exa_storage_server_case",
+            RackChassis.EXA_STORAGE_SERVER).named("Exa Storage Server Case").register();
+    public static final ItemEntry<ServerItem> EXA_STORAGE_SERVER = server("exa_storage_server",
+            RackChassis.EXA_STORAGE_SERVER).named("Exa Storage Server").register();
     public static final ItemEntry<ServerCaseItem> VINTAGE_COMPUTE_SERVER_CASE = serverCase(
             "vintage_compute_server_case", RackChassis.VINTAGE_COMPUTE_SERVER).named("Vintage Compute Server Case")
             .register();
@@ -1291,12 +1393,19 @@ public final class ComputingModule {
             .register();
     public static final ItemEntry<ServerItem> ADVANCED_COMPUTE_SERVER = server("advanced_compute_server",
             RackChassis.ADVANCED_COMPUTE_SERVER).named("Advanced Compute Server").register();
+    public static final ItemEntry<ServerCaseItem> EXA_COMPUTE_SERVER_CASE = serverCase("exa_compute_server_case",
+            RackChassis.EXA_COMPUTE_SERVER).named("Exa Compute Server Case").register();
+    public static final ItemEntry<ServerItem> EXA_COMPUTE_SERVER = server("exa_compute_server",
+            RackChassis.EXA_COMPUTE_SERVER).named("Exa Compute Server").register();
     // The supercomputer's nodes are rack computers too, shown with the racks that seat them.
     public static final ItemEntry<ServerItem> SUPERCOMPUTER_NODE =
             server("supercomputer_node", RackChassis.SUPERCOMPUTER_NODE).named("Supercomputer Node").register();
     public static final ItemEntry<ServerItem> ADVANCED_SUPERCOMPUTER_NODE =
             server("advanced_supercomputer_node", RackChassis.ADVANCED_SUPERCOMPUTER_NODE)
                     .named("Advanced Supercomputer Node").register();
+    public static final ItemEntry<ServerItem> EXA_SUPERCOMPUTER_NODE =
+            server("exa_supercomputer_node", RackChassis.EXA_SUPERCOMPUTER_NODE).named("Exa Supercomputer Node")
+                    .register();
 
     // Rack equipment: rack units spend the cabinet's unit budget.
 
@@ -1311,6 +1420,8 @@ public final class ComputingModule {
             RackUnitItem.Kind.KVM_SWITCH, HardwareEra.STANDARD).named("KVM Switch").register();
     public static final ItemEntry<RackUnitItem> ADVANCED_KVM_SWITCH = rackUnit("advanced_kvm_switch",
             RackUnitItem.Kind.KVM_SWITCH, HardwareEra.ADVANCED).named("Advanced KVM Switch").register();
+    public static final ItemEntry<RackUnitItem> EXA_KVM_SWITCH = rackUnit("exa_kvm_switch",
+            RackUnitItem.Kind.KVM_SWITCH, HardwareEra.EXA).named("Exa KVM Switch").register();
     public static final ItemEntry<RackUnitItem> VINTAGE_RACK_UPS = rackUnit("vintage_rack_ups",
             RackUnitItem.Kind.RACK_UPS, HardwareEra.VINTAGE).named("Vintage Rack UPS").register();
     public static final ItemEntry<RackUnitItem> LEGACY_RACK_UPS = rackUnit("legacy_rack_ups",
@@ -1321,6 +1432,8 @@ public final class ComputingModule {
             RackUnitItem.Kind.RACK_UPS, HardwareEra.STANDARD).named("Rack UPS").register();
     public static final ItemEntry<RackUnitItem> ADVANCED_RACK_UPS = rackUnit("advanced_rack_ups",
             RackUnitItem.Kind.RACK_UPS, HardwareEra.ADVANCED).named("Advanced Rack UPS").register();
+    public static final ItemEntry<RackUnitItem> EXA_RACK_UPS = rackUnit("exa_rack_ups",
+            RackUnitItem.Kind.RACK_UPS, HardwareEra.EXA).named("Exa Rack UPS").register();
     public static final ItemEntry<RackUnitItem> VINTAGE_COOLING_UNIT = rackUnit("vintage_cooling_unit",
             RackUnitItem.Kind.COOLING_UNIT, HardwareEra.VINTAGE).named("Vintage Cooling Unit").register();
     public static final ItemEntry<RackUnitItem> LEGACY_COOLING_UNIT = rackUnit("legacy_cooling_unit",
@@ -1331,6 +1444,9 @@ public final class ComputingModule {
             RackUnitItem.Kind.COOLING_UNIT, HardwareEra.STANDARD).named("Cooling Unit").register();
     public static final ItemEntry<RackUnitItem> ADVANCED_COOLING_UNIT = rackUnit("advanced_cooling_unit",
             RackUnitItem.Kind.COOLING_UNIT, HardwareEra.ADVANCED).named("Advanced Cooling Unit").register();
+    // The Exa's cooling unit is a coolant distribution unit of the rack's own.
+    public static final ItemEntry<RackUnitItem> EXA_COOLING_UNIT = rackUnit("exa_cooling_unit",
+            RackUnitItem.Kind.COOLING_UNIT, HardwareEra.EXA).named("Exa Cooling Unit").register();
     // The Rack UPS's battery expansions and the PDU, one of each for every era as the Rack UPS has.
     public static final ItemEntry<RackUnitItem> VINTAGE_UPS_BATTERY_EXPANSION = rackUnit(
             "vintage_ups_battery_expansion", RackUnitItem.Kind.UPS_BATTERY, HardwareEra.VINTAGE)
@@ -1346,6 +1462,8 @@ public final class ComputingModule {
     public static final ItemEntry<RackUnitItem> ADVANCED_UPS_BATTERY_EXPANSION = rackUnit(
             "advanced_ups_battery_expansion", RackUnitItem.Kind.UPS_BATTERY, HardwareEra.ADVANCED)
             .named("Advanced UPS Battery Expansion").register();
+    public static final ItemEntry<RackUnitItem> EXA_UPS_BATTERY_EXPANSION = rackUnit("exa_ups_battery_expansion",
+            RackUnitItem.Kind.UPS_BATTERY, HardwareEra.EXA).named("Exa UPS Battery Expansion").register();
     public static final ItemEntry<RackUnitItem> VINTAGE_PDU = rackUnit("vintage_pdu", RackUnitItem.Kind.PDU,
             HardwareEra.VINTAGE).named("Vintage PDU").register();
     public static final ItemEntry<RackUnitItem> LEGACY_PDU = rackUnit("legacy_pdu", RackUnitItem.Kind.PDU,
@@ -1356,6 +1474,9 @@ public final class ComputingModule {
             .named("PDU").register();
     public static final ItemEntry<RackUnitItem> ADVANCED_PDU = rackUnit("advanced_pdu", RackUnitItem.Kind.PDU,
             HardwareEra.ADVANCED).named("Advanced PDU").register();
+    // The Exa's PDU is an ORv3 power shelf.
+    public static final ItemEntry<RackUnitItem> EXA_PDU = rackUnit("exa_pdu", RackUnitItem.Kind.PDU,
+            HardwareEra.EXA).named("Exa Power Shelf").register();
     // The shelf of drives of the late game, which turns a Storage Server into a great store.
     public static final ItemEntry<RackUnitItem> DRIVE_SHELF = rackUnit("drive_shelf", RackUnitItem.Kind.DRIVE_SHELF,
             HardwareEra.STANDARD).named("Drive Shelf").register();
@@ -1370,6 +1491,8 @@ public final class ComputingModule {
             RackUnitItem.Kind.TAPE_LIBRARY, HardwareEra.STANDARD).named("Tape Library").register();
     public static final ItemEntry<RackUnitItem> ADVANCED_TAPE_LIBRARY = rackUnit("advanced_tape_library",
             RackUnitItem.Kind.TAPE_LIBRARY, HardwareEra.ADVANCED).named("Advanced Tape Library").register();
+    public static final ItemEntry<RackUnitItem> EXA_TAPE_LIBRARY = rackUnit("exa_tape_library",
+            RackUnitItem.Kind.TAPE_LIBRARY, HardwareEra.EXA).named("Exa Tape Library").register();
     public static final ItemEntry<TapeItem> TAPE_REEL = tape("tape_reel", TapeFormat.REEL).named("Tape Reel")
             .register();
     public static final ItemEntry<TapeItem> DLT_TAPE = tape("dlt_tape", TapeFormat.DLT).named("DLT Tape").register();
@@ -1378,6 +1501,8 @@ public final class ComputingModule {
     public static final ItemEntry<TapeItem> LTO6_TAPE = tape("lto6_tape", TapeFormat.LTO_6).named("LTO-6 Tape")
             .register();
     public static final ItemEntry<TapeItem> LTO9_TAPE = tape("lto9_tape", TapeFormat.LTO_9).named("LTO-9 Tape")
+            .register();
+    public static final ItemEntry<TapeItem> LTO10_TAPE = tape("lto10_tape", TapeFormat.LTO_10).named("LTO-10 Tape")
             .register();
     /*
      * The passive partner of the Cooling Unit: one panel for every era, drawn in the colour of the rack it is in, so it
@@ -1393,6 +1518,16 @@ public final class ComputingModule {
     public static final ItemEntry<RackUnitItem> ADVANCED_FIBRE_OPTIC_INTERFACE = rackUnit(
             "advanced_fibre_optic_interface", RackUnitItem.Kind.FIBRE_INTERFACE, HardwareEra.ADVANCED)
             .named("Advanced Fibre Optic Interface").register();
+    // The Exa's 800G interface, which takes every fibre, the Exa's links too.
+    public static final ItemEntry<RackUnitItem> EXA_FIBRE_OPTIC_INTERFACE = rackUnit("exa_fibre_optic_interface",
+            RackUnitItem.Kind.FIBRE_INTERFACE, HardwareEra.EXA).named("Exa 800G Fibre Optic Interface").register();
+    // The Exa racks' CXL units: the switch that joins servers and pools, and the two pools it lends from.
+    public static final ItemEntry<RackUnitItem> CXL_SWITCH = rackUnit("cxl_switch", RackUnitItem.Kind.CXL_SWITCH,
+            HardwareEra.EXA).named("CXL Switch").register();
+    public static final ItemEntry<RackUnitItem> CXL_MEMORY_POOL = rackUnit("cxl_memory_pool",
+            RackUnitItem.Kind.CXL_MEMORY_POOL, HardwareEra.EXA).named("CXL Memory Pool").register();
+    public static final ItemEntry<RackUnitItem> ACCELERATOR_POOL = rackUnit("accelerator_pool",
+            RackUnitItem.Kind.ACCELERATOR_POOL, HardwareEra.EXA).named("Accelerator Pool").register();
 
     /*
      * The parts of the first machines, Standard era; the rest of every era is in HardwareItems. The Mainframe's
@@ -1621,6 +1756,7 @@ public final class ComputingModule {
         QuinceItems.init();
         PortableItems.init();
         Notebooks.init();
+        MainframeModules.init();
         CoolingItems.init();
         MediaDevices.init();
         ComputingSounds.init();
@@ -1756,14 +1892,14 @@ public final class ComputingModule {
     }
 
     /*
-     * The Server Router of {@code era}, wearing the model of the same name. Every face is a port bank, one datacenter
-     * section each, so all six look alike and the facing shows none.
+     * The Server Router of {@code era}, wearing the model of the same name: its input face, the model's north with its
+     * IN tag, turned toward the player who placed it, and its five datacenter faces tagged DC1 to DC5.
      */
     private static BlockBuilder<ServerRouterBlock> serverRouter(final String id, final Era era, final String model) {
         return CONTENT.block(id, properties -> new ServerRouterBlock(properties, era))
                 .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(0.6F)
                         .sound(SoundType.METAL).noOcclusion())
-                .look(IBlockLook.fixed(new IBlockModel.Handmade("network/" + model)))
+                .look(IBlockLook.facing(new IBlockModel.Handmade("network/" + model)))
                 .item().itemLook(IItemLook.parent("block/network/" + model)).tab(shelf(Shelf.NETWORK, era));
     }
 
@@ -1810,6 +1946,17 @@ public final class ComputingModule {
                 .tab(shelf(Shelf.MAINFRAMES, era));
     }
 
+    /* A maker's own Mainframe, {@code id} as its cabinet's model is named, the computer {@code computer} says. */
+    private static BlockBuilder<HouseMainframeBlock> houseMainframe(final String id, final ComputerDef computer) {
+        OwnComputers.computer(id, computer);
+        return CONTENT.block(id, properties -> new HouseMainframeBlock(properties, computer.era(), id))
+                .properties(ComputingModule::mainframeProperties).look(MAINFRAME_BODY)
+                .geo(ComputingLooks.MAINFRAME)
+                .item((block, properties) -> new MainframeBlockItem(block, properties, id))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                .tab(shelf(Shelf.MAINFRAMES, computer.era()));
+    }
+
     /* Quince's WAN Gateway Computer of {@code era}, named by its cabinet's model: quince_wan_gateway_transition. */
     private static BlockBuilder<QuinceWanGatewayBlock> quinceWanGateway(final Era era, final FormFactor board) {
         final String id = "quince_wan_gateway_" + era.path();
@@ -1847,6 +1994,18 @@ public final class ComputingModule {
     /* An open frame of metal (the Transition's of oak and steel), light enough to carry off. */
     private static BlockBehaviour.Properties rigProperties(final BlockBehaviour.Properties properties) {
         return properties.mapColor(MapColor.METAL).strength(2.0F).sound(SoundType.METAL).noOcclusion();
+    }
+
+    /* A maker's own WAN Gateway Computer of {@code era}, named by its own model, taking its house's {@code board}. */
+    private static BlockBuilder<HouseWanGatewayBlock> houseWanGateway(final String id, final Era era,
+                                                                      final FormFactor board) {
+        OwnComputers.computer(id, WanGatewayBlockEntity.house(era, Set.of(board)));
+        return CONTENT.block(id, properties -> new HouseWanGatewayBlock(properties, era, id))
+                .properties(ComputingModule::mainframeProperties).look(MAINFRAME_BODY)
+                .geo(ComputingLooks.WAN_GATEWAY)
+                .item((block, properties) -> new WanGatewayBlockItem(block, properties, id))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                .tab(shelf(Shelf.WAN_GATEWAYS, era));
     }
 
     private static BlockBuilder<WanGatewayBlock> wanGateway(final String id, final Era era) {

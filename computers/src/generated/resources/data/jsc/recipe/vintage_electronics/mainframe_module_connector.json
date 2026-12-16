@@ -1,0 +1,23 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 6,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 2,
+      "item": "jsc:ceramic_capacitor"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:mainframe_module_connector"
+    }
+  ]
+}

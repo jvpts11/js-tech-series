@@ -45,6 +45,21 @@ public final class GlassFaces {
      */
     public static void draw(final BlockPos pos, final CaseGlass glass, final PoseStack pose,
                             final MultiBufferSource buffers) {
+        draw(pos, glass, glass.depth(), pose, buffers);
+    }
+
+    /**
+     * Draws what the screen at {@code pos} shows on {@code glass} standing {@code proud} sixty-fourths in front of the
+     * face, as the monitor of a Mainframe's Console Module stands out of its front.
+     */
+    public static void drawProud(final BlockPos pos, final CaseGlass glass, final int proud, final PoseStack pose,
+                                 final MultiBufferSource buffers) {
+        draw(pos, glass, -proud, pose, buffers);
+    }
+
+    /* The picture on {@code glass}, {@code depth} sixty-fourths behind the face, or in front of it for less than 0. */
+    private static void draw(final BlockPos pos, final CaseGlass glass, final int depth, final PoseStack pose,
+                             final MultiBufferSource buffers) {
         final Minecraft game = Minecraft.getInstance();
         final Vec3 eye = game.gameRenderer.getMainCamera().getPosition();
         // A machine aboard a moving structure is seen where the structure has it in the world now.
@@ -59,7 +74,7 @@ public final class GlassFaces {
         }
         pose.pushPose();
         // Units run across the front as it is seen, from its top left (the model's east side) down and to the right.
-        pose.translate(0.5F, 1.0F, -0.5F + glass.depth() / FRONT - LIFT);
+        pose.translate(0.5F, 1.0F, -0.5F + depth / FRONT - LIFT);
         pose.scale(-1.0F / FRONT, -1.0F / FRONT, 1.0F);
         final FrontArea area = glass.area();
         final float[] at = MonitorScreenRenderer.fitted(area.left(), area.top(), area.right(), area.bottom());

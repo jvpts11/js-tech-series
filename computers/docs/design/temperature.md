@@ -93,12 +93,33 @@ the water: **1 mB a second carries 1 kW**. Every number here is an estimate.
   (200 kW), evaporating **1 mB** of plain water from its FILL inlet for every **10 mB** it cools (20 mB/s at full load);
   its fan draws up to **2 kW**. Its inputs, HOT and FILL, are on its left side, its COLD output on its right, its
   power at its back.
+- **The Dry Cooler** (3 wide, 2 deep, 2 tall) cools Hot Water into Cold Water with the outside air alone, spending no
+  water: up to **100 mB/s** (100 kW) in cold air, its fans drawing up to **3 kW** at full load. It cools as much as
+  the air round it lets: all of it at 0 °C and below, falling straight to a tenth at 35 °C and above (about half at
+  17 °C, a tenth in a desert or the Nether), as a real dry cooler's capacity falls with the air's temperature, so the
+  Chiller and the Cooling Tower stay needed where it is warm. It is how an immersion tank's or a Cooling Module's water
+  is often cooled.
+- **The immersion tank** ([Servers and racks](servers-and-racks.md)) stands its servers in a dielectric fluid, their
+  fans stopped, and the facility's water takes the heat from its heat exchanger: Cold Water in at the low port on its
+  end clockwise of its front, Hot Water out at the high one. Once a second its pump moves as much water as its heat
+  asks, **1 mB/s a kilowatt**, up to what its fluid carries, and what could go through is its thermal budget: about
+  **100,000 W** in the **single-phase** synthetic oil, which never boils, and about **200,000 W** in the **two-phase**
+  fluorinated fluid, which boils on the hot chips and condenses on the tank's coil but boils off a millibucket a minute
+  for every 20 kW it takes away and must be topped up (the real problem: fluorinated fluids such as Novec left the
+  market in 2025). Below three quarters full the servers' tops stand out of the fluid and the budget falls in
+  proportion; below nine tenths its FLUID lamp asks for topping up. With its PUMP switch off, no water or no fluid, its
+  budget is nothing: the fluid heats and the servers slow and trip, as in any rack.
+- **The Mainframe's Cooling Module** (Advanced and Exa) is a coolant distribution unit against its side
+  ([Computers](computers.md)): the facility's Cold Water in on the roof of its front block and Hot Water out on the
+  roof of its back block, through the series' liquid ports; it carries the Mainframe's heat into the water, 1 mB/s a
+  kilowatt, up to **16 kW**, and the Mainframe's budget grows by what it carries.
 - **Filling a loop**: plain water piped into any COLD inlet counts as Cold Water, so a loop is filled once from any
   water supply, as a real plant fills its loops from the mains; the tower makes its own from FILL.
 
-The Chiller and the Cooling Tower are built of the chain's kit (Machine Casing, Liquid Inlets and Outlets, a Power
-Entry and the machine's terminal) and parts of their own (the tower's Basin, Louvres, Fills and Fan; the Chiller's
-Evaporator, Condenser and Compressor), and work like any chain machine; each has its own screen.
+The Chiller, the Cooling Tower and the Dry Cooler are built of the chain's kit (Machine Casing, Liquid Inlets and
+Outlets, a Power Entry and the machine's terminal) and parts of their own (the tower's Basin, Louvres, Fills and Fan;
+the Chiller's Evaporator, Condenser and Compressor; the Dry Cooler's three Coils, three Fans and two Headers), and work
+like any chain machine; each has its own screen.
 
 ## Temperature and its thresholds
 
@@ -146,15 +167,7 @@ with no cooler, a closed case in the Nether, too few fans for what is inside): a
 
 ## To build
 
-- **Immersion cooling**, the Exa's ([Servers and racks](servers-and-racks.md)): the immersion tank is a rack type of
-  its own, its servers' fans stopped, its thermal budget far above any rack's (about 100,000 W). Two fluids, as in
-  reality: a **single-phase** synthetic dielectric oil from the start of the Exa, which never boils; and a
-  **two-phase** fluorinated fluid, which boils on the hot chips and condenses on the tank's coil, with a larger budget
-  (about 200,000 W), but slowly evaporates and must be topped up (the real problem: fluorinated fluids such as Novec
-  left the market in 2025). The heat goes out through the tank's heat exchanger: without J's Industrial to a dry cooler
-  on power only; with J's Industrial, through J's Core's HEAT line to warm the industry's machines, as real datacenters
-  reuse their heat, by pipe and never by radius.
-- **The Mainframe's Cooling Module** (Advanced and Exa) is a coolant distribution unit against its side, the
-  Mainframe's loop through the module port and the facility's cold water in and hot water out through the series'
-  liquid ports on its roof, as the cooling plant's CDU ([Computers](computers.md)).
+- **The immersion tank's heat to J's Industrial**: with J's Industrial installed, the tank's heat goes out through
+  J's Core's HEAT line to warm the industry's machines, as real datacenters reuse their heat, by pipe and never by
+  radius; its window's HEAT LINE switch, greyed until then, chooses it.
 - **A notebook's small thermal budget**: a gaming notebook heats and slows down fast ([Computers](computers.md)).

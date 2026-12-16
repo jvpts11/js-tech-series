@@ -9,7 +9,9 @@ package dev.jstech.computers.os.media;
 
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
+import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.SystemTree;
 import java.util.ArrayList;
@@ -48,6 +50,11 @@ public final class MachineMedia {
         final List<IMediaDrive> drives = new ArrayList<>();
         if (machine instanceof AbstractSmallComputerBlockEntity computer) {
             front(computer, drives);
+        }
+        if (machine instanceof MainframeBlockEntity mainframe) {
+            for (final IoModuleBlockEntity module : mainframe.modules().of(IoModuleBlockEntity.class)) {
+                modules(module, drives);
+            }
         }
         boolean complete = true;
         for (final long endpoint : endpoints) {
@@ -138,6 +145,21 @@ public final class MachineMedia {
         for (int port = 0; port < front.ports(); port++) {
             if (!front.stick(port).isEmpty()) {
                 drives.add(new IMediaDrive.OnFront(computer, CaseFront.portSlot(port)));
+            }
+        }
+    }
+
+    /* A Mainframe's I/O Module, after its own front would be: its optical drives, then each port with a stick in it. */
+    private static void modules(final IoModuleBlockEntity module, final List<IMediaDrive> drives) {
+        for (int bay = 0; bay < IoModuleBlockEntity.BAYS; bay++) {
+            final BayDriveSpec.Kind kind = module.kind(bay);
+            if (kind != null && kind.reads() != null) {
+                drives.add(new IMediaDrive.OnModule(module, bay));
+            }
+        }
+        for (int port = 0; port < module.ports(); port++) {
+            if (!module.stick(port).isEmpty()) {
+                drives.add(new IMediaDrive.OnModule(module, IoModuleBlockEntity.portSlot(port)));
             }
         }
     }

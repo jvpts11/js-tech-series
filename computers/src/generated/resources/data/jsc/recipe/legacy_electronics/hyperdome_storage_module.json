@@ -1,0 +1,38 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hyperdome_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 2,
+      "items": "jsc:controller_chip_legacy"
+    },
+    {
+      "count": 6,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_storage_module"
+    }
+  ]
+}

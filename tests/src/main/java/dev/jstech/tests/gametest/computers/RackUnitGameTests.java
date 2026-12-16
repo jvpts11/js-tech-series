@@ -51,6 +51,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -235,33 +236,55 @@ public final class RackUnitGameTests {
                 .thenSucceed();
     }
 
+    /** A server pulled out takes its drives, and their data, into its item, and mounted again brings them back. */
     @GameTest(template = ARENA)
-    public static void pullingServer_leavesDrivesAndDataInBay(final GameTestHelper helper) {
+    public static void pullingServer_takesItsDrivesAndDataWithIt(final GameTestHelper helper) {
         final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(2, 2, 2));
-        final ItemStack server = ServerStacks.defaultServer();
-        rack.getServers().setStackInSlot(0, server);
+        rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         helper.assertTrue(rack.insertDrive(0, nvmeDrive()), "the bay must take the first drive");
         helper.assertTrue(rack.insertDrive(0, nvmeDrive()), "the bay must take the second drive");
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    final ServerStore store = rack.getServerStorage(0);
-                    final long stored = store.insert(StorageKey.of(Items.COBBLESTONE), 100L);
+                    final long stored = rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 100L);
                     helper.assertTrue(stored == 100L, "the bay drives must hold 100 items; got " + stored);
 
-                    // Pull the server: the drives and their data stay with the rack.
-                    rack.getServers().setStackInSlot(0, ItemStack.EMPTY);
-                    helper.assertTrue(DriveVolumes.isDisk(rack.getFrontSlots().getStackInSlot(0)),
-                            "the drives must stay in the front slots when the server is pulled");
-                    helper.assertTrue(rack.getServerStorage(0).count(Items.COBBLESTONE) == 0L,
-                            "an empty rack unit claims no drives, so it reads no storage");
+                    final ItemStack pulled = rack.getServers().extractItem(0, 1, false);
+                    final ItemContainerContents carried = pulled.get(ComputingComponents.SERVER_DRIVES.get());
+                    helper.assertTrue(carried != null && carried.nonEmptyStream().count() == 2,
+                            "the pulled server carries its two drives; got " + carried);
+                    helper.assertTrue(rack.getFrontSlots().getStackInSlot(0).isEmpty()
+                                    && rack.getFrontSlots().getStackInSlot(1).isEmpty(),
+                            "and its bays are left empty");
 
-                    // Mount a chassis over the same rows again: it inherits the drives and the data.
-                    rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
-                    final long recovered = rack.getServerStorage(0).count(Items.COBBLESTONE);
-                    helper.assertTrue(recovered == 100L,
-                            "the next chassis must inherit the bay data; got " + recovered);
+                    // Mounted three rows lower, its drives go into that row's bays, with their data.
+                    helper.assertTrue(rack.getServers().insertItem(3, pulled, false).isEmpty(), "it mounts again");
+                    final ItemStack firstBay = rack.getFrontSlots().getStackInSlot(3 * RackLayout.SLOTS_PER_U);
+                    helper.assertTrue(DriveVolumes.isDisk(firstBay) && !rack.getServers().getStackInSlot(3)
+                                    .has(ComputingComponents.SERVER_DRIVES.get()),
+                            "its drives are back in its new bays and out of its item");
+                    final long recovered = rack.getServerStorage(3).count(Items.COBBLESTONE);
+                    helper.assertTrue(recovered == 100L, "the data came with the drives; got " + recovered);
                 })
                 .thenSucceed();
+    }
+
+    /** A drive whose bay is taken stays in the server's item, so nothing is lost. */
+    @GameTest(template = ARENA)
+    public static void mountingServer_keepsTheDriveWhoseBayIsTaken(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(2, 2, 2));
+        rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
+        rack.insertDrive(0, nvmeDrive());
+        rack.insertDrive(0, nvmeDrive());
+        final ItemStack pulled = rack.getServers().extractItem(0, 1, false);
+        // A drive already in its first bay when it comes back.
+        rack.getFrontSlots().setStackInSlot(0, nvmeDrive());
+        helper.assertTrue(rack.getServers().insertItem(0, pulled, false).isEmpty(), "the server mounts");
+        final ItemContainerContents left = rack.getServers().getStackInSlot(0)
+                .get(ComputingComponents.SERVER_DRIVES.get());
+        helper.assertTrue(left != null && left.nonEmptyStream().count() == 1,
+                "the drive for the taken bay stays in its item; got " + left);
+        helper.assertTrue(DriveVolumes.isDisk(rack.getFrontSlots().getStackInSlot(1)), "the other goes to its bay");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)

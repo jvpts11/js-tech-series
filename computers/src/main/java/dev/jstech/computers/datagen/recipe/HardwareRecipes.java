@@ -30,6 +30,7 @@ import dev.jstech.computers.hardware.CpuSocketId;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionSlotGroup;
+import dev.jstech.computers.hardware.HouseBoards;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
@@ -76,7 +77,8 @@ import org.jetbrains.annotations.Nullable;
 final class HardwareRecipes {
 
     /* The form factors a board takes two populated boards for. */
-    private static final List<FormFactor> LARGE = List.of(FormFactor.EATX, FormFactor.EEB, FormFactor.MTX);
+    private static final List<FormFactor> LARGE = List.of(FormFactor.EATX, FormFactor.EEB, FormFactor.MTX,
+            HouseBoards.SUN_STARFLARE, HouseBoards.PAKARD_HYPERDOME, HouseBoards.PAKARD_HYPERDOME_2);
     /* Video memory each memory chip holds, by era from the Vintage, in megabytes. */
     private static final int[] VRAM_PER_CHIP = {2, 32, 128, 1024, 4096};
     /* A hard disk's platters by era from the Vintage; a supply's watts a transformer. */

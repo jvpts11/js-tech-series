@@ -58,7 +58,11 @@ import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.iql.IqlCatalog;
+import dev.jstech.computers.mainframe.MainframeModuleKind;
+import dev.jstech.computers.mainframe.MainframeModuleRows;
+import dev.jstech.computers.plant.CoolingModuleBlockEntity;
 import dev.jstech.computers.storage.IDataSink;
+import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.computers.wan.FederatedOverflow;
@@ -87,6 +91,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -95,6 +100,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -180,10 +186,19 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     private final MainframeServices services = new MainframeServices(this);
     /** The door the network's work comes in by, handing it to the engine running here. */
     private final NetworkOperationsService networkOperations = new NetworkOperationsService(this);
+    /** The modules docked along its sides, and what they add to it (computers/docs/design/computers.md). */
+    private final MainframeModuleRows modules = new MainframeModuleRows(this);
+    /* The sides with a row of modules, sent to the players so the cabinet's blanking covers there come off. */
+    private final DerivedInt moduleSides = fields().derived("ModuleSides", modules::sides).toClient();
 
     /* The settled Operations it keeps, newest first, for the windows and the network's tables after a restart. */
     private static final int OPERATION_LOG_MAX = 256;
     private static final int FAILOVER_PROMOTE_DELAY = 60;
+    /* What each module that holds parts takes, as the Mainframe would seat it itself; the others take none. */
+    private static final Map<MainframeModuleKind, BiPredicate<MainframeBlockEntity, ItemStack>> MODULE_PARTS =
+            new EnumMap<>(Map.of(MainframeModuleKind.STORAGE, MainframeBlockEntity::acceptsDisk,
+                    MainframeModuleKind.CARD_EXPANSION, MainframeBlockEntity::isValidPcieCard,
+                    MainframeModuleKind.MEMORY_EXPANSION, MainframeBlockEntity::isValidRam));
     private final Deque<OperationRecord>
             operationLog = new ArrayDeque<>();
 
@@ -208,6 +223,15 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
      */
     public static ComputerDef quince(final Era era, final FormFactor board) {
         return new ComputerDef(era, Set.of(board), HostScope.MAINFRAME, PARTS, CaseCooling.MAINFRAME);
+    }
+
+    /**
+     * What a maker's own Mainframe of {@code era} is, Sun's Starflare and Pakard's Hyperdomes: a Mainframe that takes
+     * the boards of its line, {@code board}, from its era on, as the real cabinets took their later cells, and no other
+     * maker's (computers/docs/design/computers.md).
+     */
+    public static ComputerDef house(final Era era, final FormFactor board) {
+        return new ComputerDef(era, Set.of(board), HostScope.MAINFRAME, PARTS, CaseCooling.MAINFRAME, true);
     }
 
     public int parallelQueues() {
@@ -256,6 +280,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     public static void serverTick(final Level level, final BlockPos pos,
                                   final BlockState state, final MainframeBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
+            be.tickModules(serverLevel);
             be.drawEnergy(serverLevel);
             be.tickTerminal(serverLevel);
             /*
@@ -378,8 +403,111 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     /** What a Mainframe being broken leaves behind, which the networking side decides. */
     public void onBroken() {
         broken = true;
+        modules.release();
         if (level instanceof ServerLevel serverLevel) {
             networking.onBroken(serverLevel);
+        }
+    }
+
+    /** The modules docked along its sides (computers/docs/design/computers.md). */
+    public MainframeModuleRows modules() {
+        return modules;
+    }
+
+    /** A module came or went along one of its sides: its rows are walked again on the next tick. */
+    public void modulesChanged() {
+        modules.changed();
+    }
+
+    /** What one of its modules holds changed: its build is worked out again. */
+    public void moduleHardwareChanged() {
+        frontDisksChanged();
+    }
+
+    /** What one of its Cooling Modules carries away changed: its thermal budget is worked out again. */
+    public void moduleCoolingChanged() {
+        markBuildDirty();
+    }
+
+    /** The watts its Cooling Modules carried away in their last second, which its thermal budget counts. */
+    @Override
+    protected int moduleCoolingWatts() {
+        int watts = 0;
+        for (final CoolingModuleBlockEntity cooling : modules.of(CoolingModuleBlockEntity.class)) {
+            watts += cooling.carriedWatts();
+        }
+        return watts;
+    }
+
+    /** The sides with a row of modules, as a mask of their bits, as the players see them. */
+    public int moduleSides() {
+        return moduleSides.getAsInt();
+    }
+
+    /**
+     * Whether a module of {@code kind} docked on it takes {@code stack}, as the Mainframe would seat it itself: a disk
+     * of its era or an older one, a card its board takes, memory its board takes.
+     */
+    public boolean acceptsModulePart(final MainframeModuleKind kind, final ItemStack stack) {
+        final BiPredicate<MainframeBlockEntity, ItemStack> takes = MODULE_PARTS.get(kind);
+        return takes != null && takes.test(this, stack);
+    }
+
+    /** The memory its Memory Expansion Modules add to its index, in items of 4 MB. */
+    public long indexMemoryItems() {
+        return modules.memoryItems();
+    }
+
+    /** The disks in its modules' bays count as its own: its system sees each as a bay after the cabinet's four. */
+    @Override
+    protected int frontDiskSlots() {
+        return modules.diskBays().size();
+    }
+
+    @Override
+    protected ItemStack frontDisk(final int bay) {
+        final List<MainframeModuleRows.DiskBay> bays = modules.diskBays();
+        return bay >= 0 && bay < bays.size() ? bays.get(bay).disk() : ItemStack.EMPTY;
+    }
+
+    @Override
+    protected void putFrontDisk(final int bay, final ItemStack stack) {
+        final List<MainframeModuleRows.DiskBay> bays = modules.diskBays();
+        if (bay >= 0 && bay < bays.size()) {
+            bays.get(bay).module().putDisk(bays.get(bay).bay(), stack);
+        }
+    }
+
+    /** Its modules' cards, behind each Card Expansion Module's switch, counted after the board's own. */
+    @Override
+    protected List<ItemStack> moduleCards() {
+        return modules.cards();
+    }
+
+    /** What its four disks and its modules' disks hold, the store its file manager and the network's index read. */
+    @Override
+    public LocalStore localStore() {
+        final List<MainframeModuleRows.DiskBay> bays = modules.diskBays();
+        final List<ItemStack> disks = new ArrayList<>(DISK_SLOTS + bays.size());
+        for (int i = 0; i < DISK_SLOTS; i++) {
+            disks.add(getHardware().getStackInSlot(DISK_SLOTS_START + i));
+        }
+        for (final MainframeModuleRows.DiskBay bay : bays) {
+            disks.add(bay.disk());
+        }
+        return new LocalStore(disks, () -> {
+            setChanged();
+            for (final MainframeModuleRows.DiskBay bay : bays) {
+                bay.module().disksWritten();
+            }
+        });
+    }
+
+    /* Its rows walked again when a module came or went; what they hold then counts in its build. */
+    private void tickModules(final ServerLevel level) {
+        if (modules.tick(level)) {
+            frontDisksChanged();
+            fields().syncToClients();
         }
     }
 
@@ -394,12 +522,12 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         return networking.adjacentCables(level);
     }
 
-    /* An Optical Network Card put in or taken out opens or closes the cabinet's fibre port. */
+    /* An Optical Network Card put in or taken out, or an Exa board, opens or closes the cabinet's fibre port. */
     @Override
     protected void partsChanged(final List<ResourceLocation> before) {
         super.partsChanged(before);
         if (level != null && !level.isClientSide() && getBlockState().getBlock() instanceof MainframeBlock block) {
-            block.setOptical(level, worldPosition, OpticalPort.holdsCard(currentBuild()));
+            block.setOptical(level, worldPosition, OpticalPort.opens(currentBuild()));
         }
     }
 

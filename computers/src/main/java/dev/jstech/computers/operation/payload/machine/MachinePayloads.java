@@ -16,6 +16,7 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.IKvmScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
@@ -24,6 +25,7 @@ import dev.jstech.computers.integration.create.LogisticsUplinkMenu;
 import dev.jstech.computers.integration.create.UplinkPayload;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
+import dev.jstech.computers.menu.ImmersionTankMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NamedDeviceMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
@@ -39,7 +41,9 @@ import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.monitor.MonitorPicturePayload;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
+import dev.jstech.computers.operation.payload.ImmersionTankPayload;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
+import dev.jstech.computers.operation.payload.RackCxlReservePayload;
 import dev.jstech.computers.operation.payload.RemoteControlPayload;
 import dev.jstech.computers.operation.payload.RemoteHostsPayload;
 import dev.jstech.computers.operation.payload.RenameDevicePayload;
@@ -80,6 +84,12 @@ public final class MachinePayloads {
         ComputerAccess.onMenu(registrar, RackBayPowerPayload.TYPE, RackBayPowerPayload.STREAM_CODEC,
                 ServerRackMenu.class, ServerRackMenu::rackPos, RackBayPowerPayload::rackPos,
                 MachinePayloads::handleRackBayPower);
+        ComputerAccess.onMenu(registrar, RackCxlReservePayload.TYPE, RackCxlReservePayload.STREAM_CODEC,
+                ServerRackMenu.class, ServerRackMenu::rackPos, RackCxlReservePayload::rackPos,
+                MachinePayloads::handleRackCxlReserve);
+        ComputerAccess.onMenu(registrar, ImmersionTankPayload.TYPE, ImmersionTankPayload.STREAM_CODEC,
+                ImmersionTankMenu.class, ImmersionTankMenu::tankPos, ImmersionTankPayload::tankPos,
+                MachinePayloads::handleImmersionTank);
         ComputerAccess.accept(registrar, MachinePowerPayload.TYPE, MachinePowerPayload.STREAM_CODEC,
                 ComputerAccess.machineOrSession(MachinePowerPayload::hostPos), MachinePayloads::handleMachinePower);
         ComputerAccess.accept(registrar, MachineSoundPayload.TYPE, MachineSoundPayload.STREAM_CODEC,
@@ -173,6 +183,29 @@ public final class MachinePayloads {
             // The bay switch is the server's power button, pressed by the player.
             Audio.at(level, menu.rackPos(), ComputingSounds.POWER_BUTTON);
             rack.toggleBayPower(payload.slot());
+        }
+    }
+
+    /* The immersion tank's power button, which is every one of its servers' at once, or its pump's switch. */
+    private static void handleImmersionTank(final ImmersionTankPayload payload, final ImmersionTankMenu menu,
+                                            final ServerPlayer player, final ServerLevel level) {
+        if (!(level.getBlockEntity(menu.tankPos()) instanceof ImmersionTankBlockEntity tank)) {
+            return;
+        }
+        if (payload.action() == ImmersionTankPayload.POWER) {
+            Audio.at(level, menu.tankPos(), ComputingSounds.POWER_BUTTON);
+            tank.powerAll();
+        } else if (payload.action() == ImmersionTankPayload.PUMP) {
+            tank.togglePump();
+        }
+    }
+
+    /* The reserve a player pinned for a server on the rack screen's card, in a rack that lends over CXL. */
+    private static void handleRackCxlReserve(final RackCxlReservePayload payload, final ServerRackMenu menu,
+                                             final ServerPlayer player, final ServerLevel level) {
+        if (level.getBlockEntity(menu.rackPos()) instanceof ServerRackBlockEntity rack && payload.slot() >= 0
+                && payload.slot() < ServerRackBlockEntity.CAPACITY_U) {
+            rack.pinCxlReserve(payload.slot(), payload.reserveMb(), payload.reserveCards());
         }
     }
 

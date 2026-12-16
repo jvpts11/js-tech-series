@@ -8,6 +8,7 @@
 package dev.jstech.computers.rack;
 
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
@@ -27,17 +28,20 @@ public final class RackThermals {
     public static final int VENT_PANEL_W = 500;
 
     /**
-     * What a Cooling Unit mounted in a cabinet sheds on top of that, by its era from the Vintage's to the Advanced's:
-     * each age's fans and coolers move more heat than the last's. Balancing estimates.
+     * What a Cooling Unit mounted in a cabinet sheds on top of that, by its era from the Vintage's to the Exa's (whose
+     * unit is a coolant distribution unit of its own): each age's fans and coolers move more heat than the last's.
+     * Balancing estimates.
      */
-    private static final int[] COOLING_UNIT_W = {300, 600, 1_000, 1_500, 2_500};
+    private static final EraTable<Integer> COOLING_UNIT_W = EraTable.of(300).from(HardwareEra.LEGACY, 600)
+            .from(HardwareEra.TRANSITION, 1_000).from(HardwareEra.STANDARD, 1_500).from(HardwareEra.ADVANCED, 2_500)
+            .from(HardwareEra.EXA, 4_000);
 
     private RackThermals() {
     }
 
-    /** What a Cooling Unit of {@code era} sheds; an era past the Advanced, the Advanced one's. */
+    /** What a Cooling Unit of {@code era} sheds; an era past the Exa, the Exa one's. */
     public static int coolingUnitWatts(final Era era) {
-        return COOLING_UNIT_W[HardwareEra.partsIndex(era)];
+        return COOLING_UNIT_W.get(era);
     }
 
     /** The heat a cabinet can shed with units mounted in it that shed {@code coolingWatts} in all. */

@@ -8,21 +8,15 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ComputingModule;
-import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.UpsBlock;
 import dev.jstech.computers.client.audio.MachineSoundSources;
-import dev.jstech.computers.eventlog.EventLevel;
-import dev.jstech.computers.eventlog.NetworkEvents;
-import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.power.UpsTexts;
-import dev.jstech.core.audio.Audio;
 import dev.jstech.core.audio.IAudible;
 import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
-import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.energy.EnergyFaults;
 import dev.jstech.core.energy.IEnergyPort;
@@ -37,8 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -58,20 +50,16 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribed, IAudible {
 
-    private final UpsRating rating;
-    private final UpsInlet inlet;
-    private final UpsBattery battery = new UpsBattery();
+    private final UpsService ups;
     /* The computers it fed this tick, kept so its tick makes no list of its own. */
     private final List<AbstractComputerBlockEntity> loads = new ArrayList<>(Direction.values().length);
-    /* What they drew in its last tick, in watts, for what it says to a player looking at it. */
-    private double load;
 
     public UpsBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.UPS_BE.get(), pos, state);
-        this.rating = state.getBlock() instanceof UpsBlock ups ? ups.rating() : UpsRating.POWERGUARD_300;
-        this.inlet = new UpsInlet(this.rating, this::markDirtyOnly, this::struck);
-        fields().part("Energy", this.inlet.store()).save();
-        fields().part("Battery", new BatteryPart()).save().toClient();
+        this.ups = new UpsService(state.getBlock() instanceof UpsBlock block ? block.rating()
+                : UpsRating.POWERGUARD_300, this::markDirtyOnly, this::struck);
+        fields().part("Energy", this.ups.inlet().store()).save();
+        fields().part("Battery", this.ups.batteryPart(this::reading)).save().toClient();
     }
 
     /** Its server tick. */
@@ -85,29 +73,28 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
     /** The energy port on {@code side}: the inlet on its back and sides, where the cable plugs in; none elsewhere. */
     @Nullable
     public IEnergyPort energyPort(@Nullable final Direction side) {
-        return takesLineOn(side) ? this.inlet.store() : null;
+        return takesLineOn(side) ? this.ups.inlet().store() : null;
     }
 
     /** What the game's FE capability sees on {@code side}: the inlet, while the series speaks FE; nothing otherwise. */
     @Nullable
     public IEnergyStorage feEnergy(@Nullable final Direction side) {
-        return takesLineOn(side) ? this.inlet.fe() : null;
+        return takesLineOn(side) ? this.ups.inlet().fe() : null;
     }
 
     /** What it holds and carries. */
     public UpsRating rating() {
-        return this.rating;
+        return this.ups.rating();
     }
 
     /** The era of its model. */
     public Era era() {
-        return getBlockState().getBlock() instanceof UpsBlock ups ? ups.era() : HardwareEra.STANDARD;
+        return getBlockState().getBlock() instanceof UpsBlock block ? block.era() : HardwareEra.STANDARD;
     }
 
     /** How it stands, on either side: on the client as its players were last told. */
     public UpsReading reading() {
-        return this.level != null && this.level.isClientSide() ? this.battery.shown()
-                : this.battery.reading(this.rating, this.load);
+        return this.ups.reading(this.level != null && this.level.isClientSide());
     }
 
     /* On the player's game its alarm is heard while it runs on its battery. */
@@ -150,13 +137,12 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
 
     /** What its battery holds, in joules. */
     public long charge() {
-        return this.battery.charge();
+        return this.ups.charge();
     }
 
     /** Sets what its battery holds, for a test to start from. */
     public void setCharge(final long joules) {
-        this.battery.setCharge(joules);
-        markDirtyOnly();
+        this.ups.setCharge(joules);
     }
 
     @Override
@@ -170,59 +156,14 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
         }
         lines.add(UpsTexts.battery(reading));
         if (details) {
-            lines.add(UpsBlock.holds(this.rating));
+            lines.add(UpsBlock.holds(this.ups.rating()));
         }
     }
 
-    /*
-     * A tick: what the computers against it draw, where the power comes from, their feed, the battery's charge, and
-     * what they are told: that they run on the battery as the line goes, and, with the battery low, to shut down.
-     */
+    /* A tick: the computers against it, and the UPS's work for them. */
     private void tick(final ServerLevel level) {
         gatherLoads(level);
-        double watts = 0.0;
-        for (final AbstractComputerBlockEntity computer : this.loads) {
-            watts += computer.isRunning() ? computer.lineWatts() : 0;
-        }
-        final long chargeBefore = this.battery.charge();
-        final UpsReading.Mode was = this.battery.mode();
-        final UpsReading.Mode mode = this.battery.carry(this.rating, this.inlet, watts);
-        for (final AbstractComputerBlockEntity computer : this.loads) {
-            this.inlet.feed(computer.energyPort());
-        }
-        this.battery.charge(this.rating, this.inlet, watts);
-        this.inlet.settle();
-        this.load = watts;
-        final UpsReading reading = this.battery.reading(this.rating, watts);
-        final boolean wentOnBattery = mode == UpsReading.Mode.ON_BATTERY && was != UpsReading.Mode.ON_BATTERY;
-        if (wentOnBattery || was == UpsReading.Mode.ON_BATTERY && mode != UpsReading.Mode.ON_BATTERY) {
-            // Its relay, as the battery takes the load over from the line and gives it back.
-            Audio.at(level, this.worldPosition, ComputingSounds.UPS_SWITCH);
-        }
-        final boolean low = this.battery.low(this.rating);
-        final Text name = GameText.of(getBlockState().getBlock().getName());
-        for (final AbstractComputerBlockEntity computer : this.loads) {
-            computer.upsTold(reading, name, level.getGameTime());
-            // One already closing down, to switch off or to start over, is let finish: told again it would never end.
-            if (!computer.isRunning() || computer.goingDown()) {
-                continue;
-            }
-            if (wentOnBattery) {
-                UpsNotices.onBattery(computer.hostAddress(), computer, computer.consoleViewers(level),
-                        ClientReplication.keyboardOf(computer.console()), reading);
-                computer.logAlert(level, EventLevel.WARN, AlertKind.UPS, NetworkEvents.ON_UPS.text());
-                JscEvents.awardOperator(computer, JscEvents.UPS_CARRIED);
-            }
-            if (low) {
-                // As real UPS software does: the system shuts itself down cleanly before the battery runs out.
-                computer.logEvent(level, EventLevel.WARN, UpsNotices.LOG_SHUTDOWN.text());
-                computer.shutDown();
-            }
-        }
-        if (this.battery.charge() != chargeBefore) {
-            markDirtyOnly();
-        }
-        if (this.battery.shownChanged(reading)) {
+        if (this.ups.tick(level, this.worldPosition, GameText.of(getBlockState().getBlock().getName()), this.loads)) {
             fields().syncToClients();
         }
     }
@@ -260,30 +201,6 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
     private void markDirtyOnly() {
         if (this.level != null) {
             this.level.blockEntityChanged(this.worldPosition);
-        }
-    }
-
-    /* The battery's charge in the save; how it stands for the players who see it. */
-    private final class BatteryPart implements IFieldPart {
-
-        @Override
-        public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
-            battery.save(tag);
-        }
-
-        @Override
-        public void load(final CompoundTag tag, final HolderLookup.Provider registries) {
-            battery.load(tag);
-        }
-
-        @Override
-        public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
-            UpsBattery.writeShown(tag, reading());
-        }
-
-        @Override
-        public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
-            battery.readShown(tag);
         }
     }
 }

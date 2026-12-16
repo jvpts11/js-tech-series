@@ -451,6 +451,12 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
         return rack.asUnit(row, rack::ramBuffer);
     }
 
+    /* Its own memory and what the rack's CXL pools lend it, as the rack counts them for its row. */
+    @Override
+    public int ramTotalMb() {
+        return rack.asUnit(row, rack::ramTotalMb);
+    }
+
     @Override
     public int maxCpuMhz() {
         return rack.asUnit(row, rack::maxCpuMhz);

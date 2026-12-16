@@ -46,9 +46,11 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
         return power.y() + power.h() / 2;
     }
 
+    /** A maker's own Mainframe draws its case and board with its cabinet's pictures; every seat stands alike. */
     @Override
     protected AssemblyGeometry makeGeometry() {
-        return MainframeLayout.geometry();
+        final String picture = menu.cabinetPicture();
+        return picture == null ? MainframeLayout.geometry() : MainframeLayout.geometry(picture);
     }
 
     @Override

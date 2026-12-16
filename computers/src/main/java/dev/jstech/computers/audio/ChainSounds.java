@@ -60,6 +60,8 @@ public final class ChainSounds {
             work(loop("large_scale_printer").subtitle("Printing press runs")),
             work(loop("cooling_tower").subtitle("Cooling tower fan roars")),
             work(loop("chiller").subtitle("Chiller compressor runs")));
+    /* The machines that run another's loop, by their id: the Dry Cooler's fans sound as the Cooling Tower's. */
+    private static final Map<String, String> SHARED = Map.of("dry_cooler", "cooling_tower");
 
     private ChainSounds() {
     }
@@ -72,7 +74,7 @@ public final class ChainSounds {
         if (id.startsWith("assembly_")) {
             return Optional.of(WORK.get(ASSEMBLY));
         }
-        return Optional.ofNullable(WORK.get(id));
+        return Optional.ofNullable(WORK.get(SHARED.getOrDefault(id, id)));
     }
 
     /** Loads the declarations, so they reach the registries with the rest of the mod's content. */

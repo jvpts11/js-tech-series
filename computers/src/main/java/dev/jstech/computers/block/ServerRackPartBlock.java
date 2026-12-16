@@ -11,7 +11,6 @@ import com.mojang.serialization.MapCodec;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
-import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
@@ -31,7 +30,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -82,8 +80,8 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
      * the small computers, which reach it through a router.
      */
     private static final FacePorts PORTS = FacePorts.builder()
-            .port(FaceRule.BACK, DataLines.upTo(HardwareEra.ADVANCED, DataLine.BACKBONE, DataLine.HPC))
-            .port(FaceRule.EVERY, PeripheralLine.of(HardwareEra.ADVANCED))
+            .port(FaceRule.BACK, DataLines.upTo(HardwareEra.EXA, DataLine.BACKBONE, DataLine.HPC))
+            .port(FaceRule.EVERY, PeripheralLine.of(HardwareEra.EXA))
             .build();
     /* What a part takes, as its cabinet does: a server cabinet's of each era, and a compute cabinet's. */
     private static final List<FacePorts> SERVER_PORTS = byEra(false);
@@ -144,9 +142,10 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
         }
         if (level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
                 && part.originPos() != null
-                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack) {
-            // The part knows its cabinet; the row under the crosshair is resolved against the origin.
-            return ServerRackBlock.mountFromHand(rack, part.originPos(), pos, stack, player, hit);
+                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack
+                && rack.getBlockState().getBlock() instanceof ServerRackBlock cabinet) {
+            // The part knows its cabinet; the row under the crosshair is resolved against the origin, by its block.
+            return cabinet.useHeld(rack, part.originPos(), pos, stack, player, hit);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -157,14 +156,11 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
                 && part.originPos() != null
-                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack) {
-            final BlockPos originPos = part.originPos();
+                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack
+                && rack.getBlockState().getBlock() instanceof ServerRackBlock cabinet) {
             MachineOperators.note(rack, player);
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                    (id, inv, p) -> new ServerRackMenu(id, inv, rack),
-                    // The cabinet names itself; every era and the compute cabinet have their own.
-                    rack.getBlockState().getBlock().getName()),
-                    buf -> buf.writeBlockPos(originPos));
+            // The cabinet opens its own screen, titled with its own name.
+            cabinet.openFor(serverPlayer, rack, part.originPos());
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

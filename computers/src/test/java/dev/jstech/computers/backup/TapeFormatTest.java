@@ -21,6 +21,13 @@ class TapeFormatTest {
         assertEquals(400L * 1024L, TapeFormat.LTO_3.capacityMb(), "the LTO-3, 400 GB");
         assertEquals(2_560L * 1024L, TapeFormat.LTO_6.capacityMb(), "the LTO-6, 2.5 TB");
         assertEquals(18L * 1024L * 1024L, TapeFormat.LTO_9.capacityMb(), "the LTO-9, 18 TB");
+        assertEquals(30L * 1024L * 1024L, TapeFormat.LTO_10.capacityMb(), "the LTO-10, 30 TB");
+    }
+
+    @Test
+    void of_givesTheExaItsLto10AndKeepsItPastTheExa() {
+        assertEquals(TapeFormat.LTO_10, TapeFormat.of(HardwareEra.EXA));
+        assertEquals(TapeFormat.LTO_10, TapeFormat.of(HardwareEra.SINGULARITY), "no newer tape than the Exa's");
     }
 
     @Test
@@ -43,5 +50,6 @@ class TapeFormatTest {
         assertEquals("9-track", TapeFormat.REEL.label());
         assertEquals("DLT", TapeFormat.DLT.label());
         assertEquals("LTO-6", TapeFormat.LTO_6.label());
+        assertEquals("LTO-10", TapeFormat.LTO_10.label());
     }
 }

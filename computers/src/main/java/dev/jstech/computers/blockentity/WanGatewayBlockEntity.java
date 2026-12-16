@@ -103,6 +103,14 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return new ComputerDef(era, Set.of(board), HostScope.WAN_GATEWAY_COMPUTER, PARTS, CaseCooling.MAINFRAME);
     }
 
+    /**
+     * What a maker's own WAN Gateway Computer of {@code era} is (computers/docs/design/network.md): a gateway that
+     * takes its house's server board of its era, one of {@code boards}, as Sun's Netra and Pakard's Integrum cx did.
+     */
+    public static ComputerDef house(final Era era, final Set<FormFactor> boards) {
+        return new ComputerDef(era, boards, HostScope.WAN_GATEWAY_COMPUTER, PARTS, CaseCooling.MAINFRAME);
+    }
+
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
                                   final WanGatewayBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
@@ -254,12 +262,12 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return DataWires.isNetwork(wire) && link != null && link.line() != DataLine.LONG_DISTANCE;
     }
 
-    /* An Optical Network Card put in or taken out opens or closes the fibre on every block of the cabinet. */
+    /* An Optical Network Card put in or taken out, or an Exa board, opens or closes the fibre on every block. */
     @Override
     protected void partsChanged(final List<ResourceLocation> before) {
         super.partsChanged(before);
         if (level != null && !level.isClientSide() && getBlockState().getBlock() instanceof WanGatewayBlock block) {
-            block.setOptical(level, worldPosition, OpticalPort.holdsCard(currentBuild()));
+            block.setOptical(level, worldPosition, OpticalPort.opens(currentBuild()));
         }
     }
 

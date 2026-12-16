@@ -1,0 +1,27 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:starflare_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:floppy_drive"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:starflare_io_module"
+    }
+  ]
+}

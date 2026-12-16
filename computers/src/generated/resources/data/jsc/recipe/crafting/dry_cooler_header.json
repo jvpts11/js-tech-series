@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:machine_casing"
+    },
+    "P": {
+      "item": "jscore:steel_plate"
+    },
+    "U": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "pattern": [
+    "UUU",
+    "PCP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:dry_cooler_header"
+  }
+}

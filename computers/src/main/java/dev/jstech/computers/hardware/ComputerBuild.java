@@ -112,6 +112,28 @@ public record ComputerBuild(MotherboardSpec motherboard,
         this(motherboard, cpus, pcieCards, rams, psu, List.of());
     }
 
+    /**
+     * The same build with {@code more} cards beside its own, each behind a switch past the board's own slots, as a
+     * rack's Accelerator Pool lends them over CXL: each runs at the board's best slot of its bus, and none of them
+     * takes one of the board's slots.
+     */
+    public ComputerBuild withCardsBehindSwitch(final List<IExpansionCardSpec> more) {
+        if (more.isEmpty()) {
+            return this;
+        }
+        final List<IExpansionCardSpec> cards = new ArrayList<>(pcieCards);
+        final List<Integer> seats = new ArrayList<>(cardSeats);
+        int seat = motherboard.pcieSlots();
+        for (final int taken : cardSeats) {
+            seat = Math.max(seat, taken + 1);
+        }
+        for (final IExpansionCardSpec card : more) {
+            cards.add(card);
+            seats.add(seat++);
+        }
+        return new ComputerBuild(motherboard, cpus, cards, rams, psu, disks, frontDisks, seats, bridge);
+    }
+
     /** Every disk the build runs: those in the board's slots, then those in the case's hot-swap bays. */
     public List<DiskSpec> allDisks() {
         if (frontDisks.isEmpty()) {
@@ -410,14 +432,21 @@ public record ComputerBuild(MotherboardSpec motherboard,
             }
         }
 
-        if (pcieCards.size() > motherboard.pcieSlots()) {
-            problems.add(TOO_MANY_CARDS.with(pcieCards.size(), motherboard.pcieSlots()));
+        // Only the cards in the board's slots take one: a card behind a module's switch takes none.
+        final long onBoard = cardSeats.stream().filter(seat -> seat < motherboard.pcieSlots()).count();
+        if (onBoard > motherboard.pcieSlots()) {
+            problems.add(TOO_MANY_CARDS.with(onBoard, motherboard.pcieSlots()));
         }
         for (int i = 0; i < pcieCards.size(); i++) {
             final IExpansionCardSpec card = pcieCards.get(i);
             // The slot of the card's own seat: a card goes where it was put, as on a real board.
             final ExpansionSlotGroup slot = motherboard.slotAt(cardSeats.get(i));
-            if (slot != null && !card.fits(slot.bus())) {
+            // Behind a module's switch a card runs on the board's bus for it, which it has to fit.
+            final PcieGeneration behind = slot == null && cardSeats.get(i) >= motherboard.pcieSlots()
+                    ? motherboard.slotFor(card.bus()) : null;
+            if (behind != null && !card.fits(behind)) {
+                problems.add(WRONG_BUS.with(card.bus().busFamily().label(), behind.busFamily().label()));
+            } else if (slot != null && !card.fits(slot.bus())) {
                 problems.add(WRONG_BUS.with(card.bus().busFamily().label(), slot.bus().busFamily().label()));
             } else if (slot != null && !slot.takes(card)) {
                 problems.add(TOO_WIDE.with(card.width().label(), slot.width().label()));

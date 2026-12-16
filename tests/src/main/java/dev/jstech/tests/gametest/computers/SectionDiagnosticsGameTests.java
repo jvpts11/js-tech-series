@@ -127,7 +127,7 @@ public final class SectionDiagnosticsGameTests {
         final MainframeBlockEntity mainframe = world.placeRunningMainframe(MAINFRAME);
         TestCables.lay(helper, CABLE, ComputingModule.HBW_CABLE);
         helper.setBlock(ROUTER, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // its back, the uplink, meets the cable
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST)); // its front, the input, meets the cable
         TestCables.lay(helper, SECTION_CABLE, ComputingModule.HBW_CABLE);
         helper.setBlock(RACK, ComputingModule.SERVER_RACK.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // its rear meets the section cable

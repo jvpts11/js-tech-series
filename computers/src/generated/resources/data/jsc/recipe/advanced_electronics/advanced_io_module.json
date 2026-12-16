@@ -1,0 +1,27 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:advanced_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:blu_ray_drive"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:advanced_io_module"
+    }
+  ]
+}

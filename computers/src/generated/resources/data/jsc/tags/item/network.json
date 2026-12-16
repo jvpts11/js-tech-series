@@ -79,6 +79,10 @@
     "jsc:sunsung_nebula_s10",
     "jsc:qpad_pro",
     "jsc:sunsung_nebula_tab_s7",
-    "jsc:advanced_mobile_device_charging_dock"
+    "jsc:advanced_mobile_device_charging_dock",
+    "jsc:cat8_cable",
+    "jsc:cpo_fibre_cable",
+    "jsc:hollow_core_fibre_cable",
+    "jsc:photonic_link_cable"
   ]
 }

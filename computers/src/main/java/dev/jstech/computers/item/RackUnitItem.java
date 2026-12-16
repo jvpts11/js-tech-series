@@ -26,6 +26,7 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntFunction;
 
 /**
@@ -55,18 +56,32 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
         /** Measures the energy of every bay and lets the network switch the bays' power. */
         PDU("pdu", 1),
         /** Ten drive bays and no server: it extends the bays of the server right above it. */
-        DRIVE_SHELF("drive_shelf", 2),
+        DRIVE_SHELF("drive_shelf", 2, RackLayout.Role.SHELF, 10),
         /** Passive ventilation, the cheap partner of the Cooling Unit: one for every era, in its rack's colour. */
         VENT_PANEL("vent_panel", 1),
         /** Ten tapes of its era and the drive that winds them: the Backup Service's cold storage. */
-        TAPE_LIBRARY("tape_library", 2);
+        TAPE_LIBRARY("tape_library", 2, RackLayout.Role.LIBRARY, 10),
+        /** Joins the rack's servers and its CXL pools: no lending without it. */
+        CXL_SWITCH("cxl_switch", 1),
+        /** Ten trays of memory lent over CXL to the rack's servers short of it. */
+        CXL_MEMORY_POOL("cxl_memory_pool", 2, RackLayout.Role.MEMORY_POOL, 10),
+        /** Eight sleds of graphics and compute cards lent over CXL to the rack's servers whose work asks for them. */
+        ACCELERATOR_POOL("accelerator_pool", 2, RackLayout.Role.ACCELERATOR_POOL, 8);
 
         private final String id;
         private final int heightU;
+        private final RackLayout.Role role;
+        private final int slots;
 
         Kind(final String id, final int heightU) {
+            this(id, heightU, RackLayout.Role.EQUIPMENT, 0);
+        }
+
+        Kind(final String id, final int heightU, final RackLayout.Role role, final int slots) {
             this.id = id;
             this.heightU = heightU;
+            this.role = role;
+            this.slots = slots;
         }
 
         public String id() {
@@ -75,6 +90,16 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
 
         public int heightU() {
             return heightU;
+        }
+
+        /** What a unit of this kind is to the rack. */
+        public RackLayout.Role role() {
+            return role;
+        }
+
+        /** How many of its rows' front slots it takes: drives, tapes, pool trays or sleds; none for most. */
+        public int slots() {
+            return slots;
         }
     }
 
@@ -96,6 +121,11 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             "Takes the Fibre Optic Cable");
     private static final TextKey FIBRE_ADVANCED = TextKey.of("item.jsc.fibre_interface.advanced",
             "Takes the Fibre Optic Cable and the OM5 Fibre Cable");
+    private static final TextKey FIBRE_EXA = TextKey.of("item.jsc.fibre_interface.exa",
+            "Takes every fibre, the Exa's 800G links too");
+    /* What each reach's interface says it takes. */
+    private static final Map<FibreReach, TextKey> FIBRE_TAKES = Map.of(FibreReach.NONE, FIBRE_STANDARD,
+            FibreReach.STANDARD, FIBRE_STANDARD, FibreReach.ADVANCED, FIBRE_ADVANCED, FibreReach.EXA, FIBRE_EXA);
     private static final TextKey EQUIPMENT = TextKey.of("item.jsc.rack_unit.equipment",
             "%sU - rack equipment, not a computer");
     private static final TextKey UPS_BATTERY_TOOLTIP = TextKey.of("item.jsc.ups_battery_expansion.tooltip",
@@ -111,8 +141,12 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
     private static final TextKey ADDS = TextKey.of("item.jsc.rack_unit.adds", "+%s to the rack's UPS");
     private static final TextKey TAPE_TOOLTIP = TextKey.of("item.jsc.tape_library.tooltip",
             "Ten tapes of its era for the Backup Service: cold storage, huge and slow");
-    /* The drive bays of a shelf: two rows of five; as many tapes in a library. */
-    private static final int SHELF_DRIVES = 10;
+    private static final TextKey CXL_SWITCH_TOOLTIP = TextKey.of("item.jsc.cxl_switch.tooltip",
+            "Joins the rack's servers to its CXL pools: no lending without it");
+    private static final TextKey MEMORY_POOL_TOOLTIP = TextKey.of("item.jsc.cxl_memory_pool.tooltip",
+            "Ten trays of memory, lent to the rack's servers that run short; pooled memory runs at half speed");
+    private static final TextKey ACCELERATOR_POOL_TOOLTIP = TextKey.of("item.jsc.accelerator_pool.tooltip",
+            "Eight sleds of graphics and compute cards, lent to the rack's servers whose work asks for them");
 
     public RackUnitItem(final Properties properties, final Kind kind, final Era era) {
         super(properties.stacksTo(1));
@@ -159,19 +193,15 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
         return kind.heightU();
     }
 
-    /** A drive shelf's bays and a tape library's slots; the other units cable none. */
+    /** A drive shelf's bays, a tape library's slots and a pool's trays or sleds; the other units cable none. */
     @Override
     public int driveSlots() {
-        return kind == Kind.DRIVE_SHELF || kind == Kind.TAPE_LIBRARY ? SHELF_DRIVES : 0;
+        return kind.slots();
     }
 
     @Override
     public RackLayout.Role rackRole() {
-        return switch (kind) {
-            case DRIVE_SHELF -> RackLayout.Role.SHELF;
-            case TAPE_LIBRARY -> RackLayout.Role.LIBRARY;
-            default -> RackLayout.Role.EQUIPMENT;
-        };
+        return kind.role();
     }
 
     /** The rack-unit kind of a stack, or null when the stack is not a rack unit. */
@@ -218,6 +248,9 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             case DRIVE_SHELF -> SHELF_TOOLTIP;
             case VENT_PANEL -> VENT_TOOLTIP;
             case TAPE_LIBRARY -> TAPE_TOOLTIP;
+            case CXL_SWITCH -> CXL_SWITCH_TOOLTIP;
+            case CXL_MEMORY_POOL -> MEMORY_POOL_TOOLTIP;
+            case ACCELERATOR_POOL -> ACCELERATOR_POOL_TOOLTIP;
         };
         tooltip.add(GameText.component(what).withStyle(ChatFormatting.GRAY));
         if (kind == Kind.RACK_UPS) {
@@ -228,8 +261,7 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
         if (kind == Kind.FIBRE_INTERFACE) {
-            final TextKey takes = fibreReachOf(stack) == FibreReach.ADVANCED ? FIBRE_ADVANCED : FIBRE_STANDARD;
-            tooltip.add(GameText.component(takes).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(GameText.component(FIBRE_TAKES.get(fibreReachOf(stack))).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (kind == Kind.COOLING_UNIT || kind == Kind.VENT_PANEL) {
             tooltip.add(GameText.component(COOLING_WATTS.with(coolingWattsOf(stack)))

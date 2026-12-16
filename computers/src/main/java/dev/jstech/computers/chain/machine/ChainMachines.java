@@ -15,6 +15,7 @@ import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.plant.ChillerBlockEntity;
 import dev.jstech.computers.plant.CoolingTowerBlockEntity;
+import dev.jstech.computers.plant.DryCoolerBlockEntity;
 import dev.jstech.computers.printer.LargeScalePrinterBlockEntity;
 import dev.jstech.computers.registry.ComputingContent.Shelf;
 import dev.jstech.core.content.BlockEntry;
@@ -299,6 +300,15 @@ public final class ChainMachines {
                 .products('f', "jsc:hot_water", "jsc:cold_water|minecraft:water")
                 .products('g', "jsc:cold_water", "jsc:hot_water")
                 .works(ChillerBlockEntity::new).declare();
+        // The plant's air-cooled heat rejection: the Hot Water in at its header end, the Cold Water out beside it, its
+        // fans on top, its control box at the other end; how much it cools follows the outside air.
+        machine("dry_cooler").named("Dry Cooler").era(HardwareEra.STANDARD).step(1, DryCoolerBlockEntity.FAN_WATTS)
+                .slots(0, 0, 1, 1, 0, 0)
+                .shape("pco,cci", "#fh,ffh")
+                .legend("c=dry_cooler_coil,f=dry_cooler_fan,h=dry_cooler_header,i=liquid_inlet,o=liquid_outlet,"
+                        + "p=power_entry")
+                .products('i', "jsc:hot_water").products('o', "jsc:cold_water")
+                .works(DryCoolerBlockEntity::new).declare();
     }
 
     private ChainMachines() {

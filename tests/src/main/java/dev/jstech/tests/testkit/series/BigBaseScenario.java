@@ -407,9 +407,9 @@ public final class BigBaseScenario {
     /** A Server Router on the backbone with one section of cabinets running away from it. */
     private static List<ServerRackBlockEntity> placeSection(final TestWorldBuilder world, final Params params, final int rx,
                                                             final int routerZ, final Direction away, final int racks) {
-        // The router's back is its uplink: it faces away from the backbone, so its back meets the cable.
+        // The router's front is its input: it faces the backbone, so its front meets the cable.
         world.setBlock(new BlockPos(rx, Y, routerZ), ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(HorizontalDirectionalBlock.FACING, away));
+                .setValue(HorizontalDirectionalBlock.FACING, away.getOpposite()));
         // A cabinet's bays take drives of its own era or older, so the Advanced drives need an Advanced cabinet.
         final Era driveEra = PartSheets.disk(ComputingModule.disk(StorageTier.NVME, params.driveSize())).era();
         final Block cabinet = driveEra.isAtMost(HardwareEra.STANDARD)

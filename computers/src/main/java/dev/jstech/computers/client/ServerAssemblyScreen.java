@@ -69,7 +69,7 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
 
     @Override
     protected AssemblyGeometry makeGeometry() {
-        return ServerAssemblyLayout.geometry();
+        return ServerAssemblyLayout.geometry(menu.driveBays());
     }
 
     @Override
@@ -108,8 +108,12 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
                 ? new Readout(GameText.resolve(AssemblyTexts.GPU_BONUS),
                         GameText.resolve(AssemblyTexts.GPU_BONUS_VALUE.with(build.serverGpuBonusPercent(),
                                 fmt.compact(build.serverGpuBonus(), Unit.IT_PER_TICK))), JsTechTheme.accent())
-                // Its drives live in the bays that seat it, a rack's or its Floor Server's front, so the assembly has
-                // no storage of its own to meter.
+                // The drives it carries in its own bays, which go with it into a rack or a tank.
+                : menu.driveBays() > 0
+                ? new Readout(GameText.resolve(AssemblyTexts.DRIVES), GameText.resolve(AssemblyTexts.DRIVES_COUNT
+                        .with(menu.drivesIn(), menu.driveBays())), JsTechTheme.text(),
+                        List.of(GameText.component(AssemblyTexts.DRIVES_TRAVEL)))
+                // A Floor Server's drives live in its front, so its server's assembly has no storage to meter.
                 : floor()
                 ? new Readout(GameText.resolve(AssemblyTexts.STORAGE), GameText.resolve(AssemblyTexts.IN_ITS_FRONT),
                         JsTechTheme.dim(), List.of(GameText.component(AssemblyTexts.DRIVES_IN_FLOOR_BAYS)))

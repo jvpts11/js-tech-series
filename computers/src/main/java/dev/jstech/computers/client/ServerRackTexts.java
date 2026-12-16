@@ -42,6 +42,19 @@ final class ServerRackTexts {
     static final TextKey CARD_NETWORK = TextKey.of("jsc.rack.card_network", "NETWORK");
     static final TextKey CARD_RAID = TextKey.of("jsc.rack.card_raid", "RAID");
     static final TextKey CARD_KVM = TextKey.of("jsc.rack.card_kvm", "KVM");
+    /* A server's lines in a rack that lends over CXL: its memory, own and pooled, its pooled cards, its reserve. */
+    static final TextKey POOL_TRAY = TextKey.of("jsc.rack.pool_tray", "Memory Pool tray: a DDR5 or DDR6 module");
+    static final TextKey POOL_SLED = TextKey.of("jsc.rack.pool_sled",
+            "Accelerator Pool sled: a graphics or compute card");
+    static final TextKey CARD_MEMORY = TextKey.of("jsc.rack.card_memory", "MEMORY");
+    static final TextKey CARD_POOLED_GPUS = TextKey.of("jsc.rack.card_pooled_gpus", "POOLED GPUS");
+    static final TextKey CARD_RESERVE = TextKey.of("jsc.rack.card_reserve", "RESERVE");
+    static final TextKey MEMORY_POOLED = TextKey.of("jsc.rack.memory_pooled", "%s + %s");
+    static final TextKey RESERVE_OF = TextKey.of("jsc.rack.reserve_of", "%s, %s GPU");
+    static final TextKey RESERVE_TIP = TextKey.of("jsc.rack.reserve_tip",
+            "Pinned for this server whatever its demand. Click for more memory, shift-click for less; "
+                    + "right-click for one more GPU, shift-right-click for one less. "
+                    + "Pooled memory runs at half speed.");
     static final TextKey NO_UNIT = TextKey.of("jsc.rack.no_unit", "no unit");
     /* The disk the machine boots from, counted among its drive bays from 0 as its firmware counts them. */
     static final TextKey BOOT_DISK = TextKey.of("jsc.rack.boot_disk", "Disk %s");

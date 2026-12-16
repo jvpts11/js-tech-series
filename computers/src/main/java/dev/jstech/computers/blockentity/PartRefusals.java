@@ -88,6 +88,10 @@ public final class PartRefusals {
             "A Tape Library's slot takes only a tape");
     public static final TextKey TAPE_OF_ITS_ERA = TextKey.of("jsc.part_refusal.tape_of_its_era",
             "A Tape Library reads only the tapes of its own era");
+    public static final TextKey POOL_MODULE = TextKey.of("jsc.part_refusal.pool_module",
+            "A Memory Pool's tray takes only a DDR5 or DDR6 module");
+    public static final TextKey POOL_CARD = TextKey.of("jsc.part_refusal.pool_card",
+            "An Accelerator Pool's sled takes only a graphics or compute card");
     public static final TextKey COOLER_TOO_NEW = TextKey.of("jsc.part_refusal.cooler_too_new",
             "This cooler is of a later era than the case: its mount has nothing to hold it");
     public static final TextKey NO_RADIATOR_ROOM = TextKey.of("jsc.part_refusal.no_radiator_room",

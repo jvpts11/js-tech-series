@@ -14,7 +14,23 @@ A WAN Gateway Computer stands at either end of a long-distance line: the Telepho
 
 A gateway is a block wider than a Mainframe: four blocks wide, two tall and two deep. Place it on the bottom front row, second from the left as you face it. If the whole 4 by 2 by 2 space is clear, the cabinet forms. If not, the item stays in your hand, and particles outline the blocked spaces.
 
-There is one gateway for each era: the WAN Gateway Computer (Standard), and the Vintage, Legacy, Transition and Advanced ones. Each takes an MTX motherboard of its own era, as a Mainframe does.
+There is one gateway for each era: the WAN Gateway Computer (Standard), and the Vintage, Legacy, Transition, Advanced and Exa ones. Each takes an MTX motherboard of its own era, as a Mainframe does. The Exa's stands on the Exa Mainframe's cabinet, and its ports take the Hollow-Core Fibre.
+
+The makers have gateways of their own, each in its house's dress and on its house's server board of its era, so it runs its house's system ({{table}}).
+
+Table: The makers' gateways
+
+| Gateway | Era | Its board |
+| --- | --- | --- |
+| Sun Netra T1 | Vintage | The Ultra 60's UPA board |
+| Sun Netra 240 | Legacy | The UltraSPARK IIIi board |
+| Sun Netra T2000 | Transition | The Niagara board |
+| Prophet Netra SPARC T4-1 | Standard | Prophet's SPARC T board |
+| Prophet Netra SPARC S7-2 | Advanced | Prophet's SPARC M board |
+| Pakard Integrum cx2600 | Legacy | The zx1 board |
+| Pakard Integrum cx2620 | Transition | The zx2 board |
+| Pakard Integrum cx2800 i2 | Standard | The Boxboro or i4 board |
+| Pakard Integrum cx2800 i6 | Advanced | The i6 board |
 
 {{table}} shows what a gateway holds.
 
@@ -22,7 +38,7 @@ There is one gateway for each era: the WAN Gateway Computer (Standard), and the 
 {"caption": "What a gateway holds", "rows": [[{"words": "Motherboard"}, {"literal": "1 MTX"}], [{"words": "Processors"}, {"literal": "up to 4"}], [{"words": "Memory"}, {"literal": "up to 8"}], [{"words": "Expansion cards"}, {"literal": "up to 6, of them up to 4 WAN Interface Cards"}], [{"words": "Disks"}, {"literal": "up to 4"}], [{"words": "Power supply"}, {"literal": "1"}]]}
 ```
 
-Its four ports for the long-distance line are on its back, one in the middle of each lower block, numbered 1 to 4 from the left as you stand behind it. Each port takes the line of the gateway's era and of every earlier era. The first WAN Interface Card in its card slots works port 1, the second works port 2, and so on, so a port with no card does nothing.
+Its four ports for the long-distance line are on its back, one in the middle of each lower block, numbered 1 to 4 from the left as you stand behind it: each port's number is printed over it, with its link lamp beside it, green while its line is up, red while it is down and dark with no card. Each port takes the line of the gateway's era and of every earlier era. The first WAN Interface Card in its card slots works port 1, the second works port 2, and so on, so a port with no card does nothing.
 
 A line is up while the gateways at both of its ends run Nouvell BorderLink, both ports are on, and each card takes the line between them. A card takes the line of its own era and the older ones, as a port does.
 
@@ -50,7 +66,7 @@ Table: The assembly screen
 {"balloons": [{"detail": "One for each WAN Interface Card, its line's lamps down its front.", "number": 1, "part": {"box": [0, 6, 11, 13, 16, 13], "x": 18, "y": 0, "z": 16}, "text": "Line modules"}, {"detail": "Click it to switch the gateway on or off.", "number": 2, "part": {"box": [7, 3, 14, 9, 6, 16], "x": 16, "y": 0, "z": 16}, "text": "Power button"}, {"detail": "They show that it runs, that it is on a network, and when it has a fault.", "number": 3, "part": {"box": [0, 9, 14, 11, 11, 16], "x": 17, "y": 1, "z": 16}, "text": "Status lamps"}], "blocks": [{"data": "{VisualSystems:0,VisualFlags:15,Lines:37}", "state": "jsc:wan_gateway[facing=south,optical=false]", "x": 16, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=1]", "x": 18, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=2]", "x": 17, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=3]", "x": 16, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=4]", "x": 15, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 16, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 16, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 1, "z": 15}], "caption": "A Standard WAN Gateway Computer, running, with three WAN Interface Cards: two lines up and one down. Drag it to turn it.", "height": 130}
 ```
 
-The cabinet shows its lines too. Its line bay has a line module for each card, with the port's number at the top and its lamps down the front, and a blank where no card is.
+The cabinet shows its lines too. Its line bay has a line module for each card, with the port's number on a plate at the top and its lamps down the front, and a blank where no card is, numbered the same way.
 
 Its power button sits on the sill in the middle of the block you placed. A click on it switches the gateway on or off. A click anywhere else on the cabinet opens its assembly screen, and a sneak-click opens or closes the service panel.
 

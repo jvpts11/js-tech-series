@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "A": {
+      "item": "jscore:aluminium_sheet"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "M": {
+      "item": "jsc:machine_casing"
+    }
+  },
+  "pattern": [
+    "ACA",
+    "AMA",
+    "ACA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:dry_cooler_coil"
+  }
+}

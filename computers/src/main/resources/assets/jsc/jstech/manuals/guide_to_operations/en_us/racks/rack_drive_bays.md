@@ -9,7 +9,11 @@ A drive bay holds one disk. You can pull the disk out of its bay and put it back
 > [!DEFINE] Hot-swap
 > Taking a part out of a machine, or putting one in, while the machine stays on.
 
-The bays belong to the rack, not to the server. A drive stays in its bay when the server is pulled out, and the next server mounted over those rows inherits its drives.
+A server's drives go with it. When you pull a server out of a rack, the drives in its own bays go inside its item, and its tooltip says how many. Mount it again, in any rack or in an immersion tank ([](jsc:immersion_tank)), and they go back into its bays. A rack that is broken drops its servers with their drives inside.
+
+You can also put a server's drives in, or take them out, with the server in your hand. Its assembly screen ([](jsc:assembly_screen)) shows its drive bays at its front, before its wall of fans: five to a strip, two strips for a 2U server. The DRIVES readout counts the drives in them.
+
+A Drive Shelf's drives belong to the shelf, not to the server above it, and stay in the rack.
 
 A drive bay takes only a disk of the rack's era or an older one, as a computer's disk slots do ([](jsc:disks)).
 

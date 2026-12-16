@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.ServerAssemblyLayout;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.item.ServerDrivesHandler;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
@@ -53,6 +54,9 @@ public class ServerAssemblyMenu extends CoreMenu {
     private final Supplier<ItemStack> server;
     private final Runnable changed;
     private final ServerHardwareHandler hw;
+    /* The drives it carries in its item, a slot for each of its own bays; none for a Floor Server's server. */
+    private final ServerDrivesHandler drives;
+    private final int driveBays;
 
     public ServerAssemblyMenu(final int containerId, final Inventory playerInventory,
                               final InteractionHand hand) {
@@ -86,8 +90,10 @@ public class ServerAssemblyMenu extends CoreMenu {
         this.server = server;
         this.changed = changed;
         this.hw = new ServerHardwareHandler(server, changed);
+        this.drives = new ServerDrivesHandler(server, changed);
+        this.driveBays = drives.getSlots();
 
-        final GuiLayout layout = ServerAssemblyLayout.layout();
+        final GuiLayout layout = ServerAssemblyLayout.layout(driveBays);
         final List<Slot> hardwareSlots = new ArrayList<>();
         hardwareSlots.add(slot(hw, ServerHardwareHandler.MOBO, layout.slotAt("mobo")));
         hardwareSlots.add(slot(hw, ServerHardwareHandler.PSU, layout.slotAt("psu")));
@@ -106,6 +112,10 @@ public class ServerAssemblyMenu extends CoreMenu {
             hardwareSlots.add(new BoardSlot(hw, ServerHardwareHandler.GPU_START + i, at.x(), at.y(), i,
                     this::boardGpuSlots));
         }
+        // Its drives after its parts, so the parts' slots keep their places in the menu.
+        for (int i = 0; i < driveBays; i++) {
+            hardwareSlots.add(slot(drives, i, layout.slotAt("disk_" + i)));
+        }
         final SlotGroup hardware = slots(hardwareSlots.toArray(Slot[]::new));
 
         final PlayerSlots player = playerInventory(playerInventory, layout.playerInventoryAt());
@@ -120,6 +130,22 @@ public class ServerAssemblyMenu extends CoreMenu {
     /** Why {@code stack} stays out of {@code slot}, when it is one of the server's part slots; nothing otherwise. */
     public List<Component> refusal(final Slot slot, final ItemStack stack) {
         return PartSlots.refusal(slot, hw, stack, hw::refusal, true);
+    }
+
+    /** The drive bays the server has of its own, which its screen lays out; none for a Floor Server's server. */
+    public int driveBays() {
+        return driveBays;
+    }
+
+    /** How many of its own bays hold a drive. */
+    public int drivesIn() {
+        int count = 0;
+        for (int i = 0; i < driveBays; i++) {
+            if (!drives.getStackInSlot(i).isEmpty()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /** The chassis of the server assembled, which its screen is titled by. */

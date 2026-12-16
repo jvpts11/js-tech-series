@@ -173,12 +173,12 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
         system.unregisterPersonalComputer(network, nodeUuid());
     }
 
-    /* An Optical Network Card put in or taken out opens or closes the machine's fibre port. */
+    /* An Optical Network Card put in or taken out, or an Exa board, opens or closes the machine's fibre port. */
     @Override
     protected void partsChanged(final List<ResourceLocation> before) {
         super.partsChanged(before);
         if (level != null && !level.isClientSide()) {
-            OpticalPort.set(level, List.of(worldPosition), OpticalPort.OPTICAL, OpticalPort.holdsCard(currentBuild()));
+            OpticalPort.set(level, List.of(worldPosition), OpticalPort.OPTICAL, OpticalPort.opens(currentBuild()));
         }
     }
 

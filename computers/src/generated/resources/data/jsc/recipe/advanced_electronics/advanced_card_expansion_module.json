@@ -1,0 +1,27 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:advanced_module_cabinet"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_advanced"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_advanced"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:advanced_card_expansion_module"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -53,6 +54,14 @@ public final class OpticalPort {
     /** Whether {@code build} holds an Optical Network Card; a machine not assembled holds none that works. */
     public static boolean holdsCard(@Nullable final ComputerBuild build) {
         return build != null && !build.cardsOfKind(ExpansionCardKind.NETWORK).isEmpty();
+    }
+
+    /**
+     * Whether a machine of {@code build} takes the fibre: with an Optical Network Card, or on an Exa board, which
+     * carries the optical port itself and needs no card (computers/docs/design/network.md).
+     */
+    public static boolean opens(@Nullable final ComputerBuild build) {
+        return holdsCard(build) || build != null && build.motherboard().era().isAtLeast(HardwareEra.EXA);
     }
 
     /**

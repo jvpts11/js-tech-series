@@ -137,6 +137,11 @@ final class AssemblyTexts {
     static final TextKey POWER = TextKey.of("jsc.assembly.power", "POWER");
     static final TextKey STORAGE = TextKey.of("jsc.assembly.storage", "STORAGE");
     static final TextKey DRIVES_IN_BAYS = TextKey.of("jsc.assembly.drives_in_bays", "drives mount in the rack bays");
+    /* A rack server's own bays at its front: how many hold a drive, and where they go. */
+    static final TextKey DRIVES = TextKey.of("jsc.assembly.drives", "DRIVES");
+    static final TextKey DRIVES_COUNT = TextKey.of("jsc.assembly.drives_count", "%s / %s");
+    static final TextKey DRIVES_TRAVEL = TextKey.of("jsc.assembly.drives_travel",
+            "Its drives go with it, into the bays of the rack or tank it is mounted in");
     static final TextKey DRIVES_IN_FLOOR_BAYS = TextKey.of("jsc.assembly.drives_in_floor_bays",
             "drives mount in its Floor Server's bays");
     static final TextKey INSERT_TO_BEGIN =

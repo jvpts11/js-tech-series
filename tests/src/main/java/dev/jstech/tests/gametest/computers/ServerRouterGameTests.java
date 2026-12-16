@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.ServerRouterFaces;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
@@ -64,7 +65,7 @@ public final class ServerRouterGameTests {
         for (int i = 0; i < routers.size(); i++) {
             TestCables.lay(helper, new BlockPos(2 + i, 2, 2), ComputingModule.HBW_CABLE);
             helper.setBlock(new BlockPos(2 + i, 2, 1), routers.get(i).defaultBlockState()
-                    .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH)); // its back meets the cable
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)); // its input meets the cable
         }
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
@@ -97,9 +98,7 @@ public final class ServerRouterGameTests {
         final BlockPos rack = new BlockPos(5, 2, 2);
         final MainframeBlockEntity mainframe = placeRunningMainframe(helper, m);
         TestCables.lay(helper, hbwA, ComputingModule.HBW_CABLE);
-        helper.setBlock(router, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
-                        Direction.EAST)); // back (the uplink) faces the Mainframe cable to the west
+        placeRouterFacingWest(helper, router);
         TestCables.lay(helper, hbwB, ComputingModule.HBW_CABLE);
         helper.setBlock(rack, ComputingModule.SERVER_RACK.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
@@ -132,9 +131,7 @@ public final class ServerRouterGameTests {
         final BlockPos rackSouth = new BlockPos(3, 2, 4);
         placeRunningMainframe(helper, m);
         TestCables.lay(helper, hbwIn, ComputingModule.HBW_CABLE);
-        helper.setBlock(router, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
-                        Direction.EAST)); // back (the uplink) faces the Mainframe cable to the west
+        placeRouterFacingWest(helper, router);
         TestCables.lay(helper, hbwEast, ComputingModule.HBW_CABLE);
         helper.setBlock(rackEast, ComputingModule.SERVER_RACK.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
@@ -154,10 +151,15 @@ public final class ServerRouterGameTests {
                 .thenExecuteAfter(SETTLE + 4, routerBe::recomputeNow)
                 .thenExecute(() -> {
                     helper.assertTrue(routerBe.inputFace() == Direction.WEST,
-                            "the back face is the dedicated uplink; got " + routerBe.inputFace());
-                    final java.util.List<DatacenterSection> sections = routerBe.sections();
+                            "the front face is the input; got " + routerBe.inputFace());
+                    final List<DatacenterSection> sections = routerBe.sections();
                     helper.assertTrue(sections.size() == 2,
                             "two output faces with racks form two sections; got " + sections.size());
+                    // Facing west, DC2 is the back (east) and DC3 counter-clockwise of the front (south).
+                    helper.assertTrue(sections.get(0).face() == Direction.EAST
+                                    && sections.get(1).face() == Direction.SOUTH,
+                            "the sections come in DC order; got " + sections.get(0).face() + ", "
+                                    + sections.get(1).face());
                     for (final DatacenterSection section : sections) {
                         helper.assertTrue(section.rackCount() == 1,
                                 "each section has one rack; got " + section.rackCount());
@@ -247,9 +249,7 @@ public final class ServerRouterGameTests {
         final BlockPos rackSouth = new BlockPos(3, 2, 4);
         placeRunningMainframe(helper, m);
         TestCables.lay(helper, hbwIn, ComputingModule.HBW_CABLE);
-        helper.setBlock(router, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
-                        Direction.EAST)); // back (the uplink) faces the Mainframe cable to the west
+        placeRouterFacingWest(helper, router);
         TestCables.lay(helper, hpcEast, ComputingModule.HPC_CABLE);
         helper.setBlock(scRack, ComputingModule.SUPERCOMPUTER_RACK.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
@@ -287,9 +287,7 @@ public final class ServerRouterGameTests {
         final BlockPos hbwB = new BlockPos(4, 2, 2);
         final MainframeBlockEntity mainframe = placeRunningMainframe(helper, m);
         TestCables.lay(helper, hbwA, ComputingModule.HBW_CABLE);
-        helper.setBlock(router, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
-                        Direction.EAST)); // back (the uplink) faces the Mainframe cable to the west
+        placeRouterFacingWest(helper, router);
         TestCables.lay(helper, hbwB, ComputingModule.HBW_CABLE);
         final NetworkUuid[] net = new NetworkUuid[1];
         helper.startSequence()
@@ -311,5 +309,31 @@ public final class ServerRouterGameTests {
                             "the removed router unregisters itself from the network");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The router's faces read from its input, its front: DC1 clockwise of it, DC2 its back, DC3 counter-clockwise,
+     * DC4 its top and DC5 its bottom, whichever way it was placed.
+     */
+    @GameTest(template = ARENA)
+    public static void serverRouterFaces_numberFromTheFront(final GameTestHelper helper) {
+        for (final Direction facing : Direction.Plane.HORIZONTAL) {
+            helper.assertTrue(ServerRouterFaces.input(facing) == facing, "the input is the front, " + facing);
+            helper.assertTrue(ServerRouterFaces.sections(facing).equals(List.of(facing.getClockWise(),
+                            facing.getOpposite(), facing.getCounterClockWise(), Direction.UP, Direction.DOWN)),
+                    "DC1 to DC5 of a router facing " + facing);
+            helper.assertTrue(ServerRouterFaces.numberOf(facing, facing) == ServerRouterFaces.INPUT,
+                    "the input is no section");
+            helper.assertTrue(ServerRouterFaces.numberOf(facing, facing.getOpposite()) == 2, "the back is DC2");
+            helper.assertTrue(ServerRouterFaces.numberOf(facing, Direction.DOWN) == ServerRouterFaces.SECTIONS,
+                    "the bottom is DC5");
+        }
+        helper.succeed();
+    }
+
+    /* A Server Router whose front, its input, faces the Mainframe's cable to the west. */
+    private static void placeRouterFacingWest(final GameTestHelper helper, final BlockPos at) {
+        helper.setBlock(at, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
     }
 }

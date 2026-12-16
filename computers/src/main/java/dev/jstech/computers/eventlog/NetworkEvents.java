@@ -39,6 +39,8 @@ public final class NetworkEvents {
     public static final TextKey POWER_LOST = TextKey.of("jsc.event_log.power_lost", "Power lost: no energy reached it");
     public static final TextKey UNSTABLE_POWER = TextKey.of("jsc.event_log.unstable_power",
             "Power lost: the line gave less than it draws (unstable power)");
+    public static final TextKey CXL_MEMORY_LOST = TextKey.of("jsc.event_log.cxl_memory_lost",
+            "A CXL pool went down: %s of its pooled memory is gone, and what no longer fits was closed");
     public static final TextKey STORAGE_DARK = TextKey.of("jsc.event_log.storage_dark",
             "Its storage left the network with it: orders needing what it held wait until it is back");
     public static final TextKey THERMAL_TRIP = TextKey.of("jsc.event_log.thermal_trip",

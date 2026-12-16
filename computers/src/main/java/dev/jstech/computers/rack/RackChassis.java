@@ -127,6 +127,27 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     /** The Advanced qServe: five drives behind its lattice. */
     public static final RackChassis QSERVE_ADVANCED = qServe(QuinceBoards.QSERVE_ADVANCED, 5,
             HardwareEra.ADVANCED);
+    /*
+     * The Exa's units (computers/docs/design/servers-and-racks.md), in its titanium rack: the 1U server, the storage
+     * server, the compute server and the 2U supercomputer node. Their drives are counted in the rack's bays, five to a
+     * rack unit, as every other server's are; the model's rows of E3.S drives are drawn finer than the bays.
+     */
+    /** The Exa 1U server: two sockets, five drive bays, any cards. */
+    @ApiStatus.Experimental
+    public static final RackChassis EXA_SERVER = of(Look.SERVER, 1, 5, 2, CaseParts.AS_THE_BOARD, RackType.SERVER,
+            HardwareEra.EXA);
+    /** The Exa 2U storage server: ten drive bays, one socket, two expansion slots. */
+    @ApiStatus.Experimental
+    public static final RackChassis EXA_STORAGE_SERVER = of(Look.STORAGE, 2, 10, 1, 2, RackType.SERVER,
+            HardwareEra.EXA);
+    /** The Exa 2U compute server: four sockets, four drives, as many cards as its board takes. */
+    @ApiStatus.Experimental
+    public static final RackChassis EXA_COMPUTE_SERVER = of(Look.COMPUTE, 2, 4, 4, CaseParts.AS_THE_BOARD,
+            RackType.SERVER, HardwareEra.EXA);
+    /** The Exa 2U node: its accelerator sleds and three E3.S drives, seated only in a Supercomputer Rack of its era. */
+    @ApiStatus.Experimental
+    public static final RackChassis EXA_SUPERCOMPUTER_NODE = of(Look.NODE, 2, 3, 2, 4, RackType.SUPERCOMPUTER,
+            HardwareEra.EXA);
 
     public RackChassis {
         Objects.requireNonNull(computer, "computer");

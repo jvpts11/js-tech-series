@@ -41,6 +41,7 @@ public final class ComputersRecipes extends RecipeProvider {
         MachineBlockRecipes.write(classing);
         CardRecipes.write(classing);
         ComputerRecipes.write(classing);
+        MainframeModuleRecipes.write(classing);
         PeripheralRecipes.write(classing);
         NetworkRecipes.write(classing);
         PowerRecipes.write(classing);

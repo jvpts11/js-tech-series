@@ -30,6 +30,9 @@ import org.junit.jupiter.api.Test;
 
 class AssemblyGeometryTest {
 
+    /* The most drive bays a server has of its own: the 2U storage servers'. */
+    private static final int MOST_BAYS = 10;
+
     @Test
     void seats_standInsideTheirCase() {
         for (final AssemblyGeometry geo : everyGeometry()) {
@@ -194,6 +197,43 @@ class AssemblyGeometryTest {
         }
     }
 
+    @Test
+    void serverBays_noneLeavesTheServerAsItWas() {
+        final AssemblyGeometry plain = AssemblyGeometry.server(5);
+        final AssemblyGeometry none = AssemblyGeometry.server(5, 0);
+        assertEquals(plain.width(), none.width());
+        assertEquals(plain.caseBox(), none.caseBox());
+        assertTrue(none.bayStripsBox() == null, "no strip of bays");
+        assertTrue(none.seats(SeatKind.DISK).isEmpty(), "no drive seats");
+    }
+
+    @Test
+    void serverBays_fiveDownEachStrip() {
+        final List<Seat> disks = AssemblyGeometry.server(5, MOST_BAYS).seats(SeatKind.DISK);
+        assertEquals(MOST_BAYS, disks.size());
+        assertEquals(disks.get(0).y() + 4 * AssemblyGeometry.PITCH, disks.get(4).y(), "the fifth at the strip's foot");
+        assertEquals(disks.get(0).y(), disks.get(5).y(), "the sixth at the top of the next strip");
+        assertEquals(disks.get(0).x() + 22, disks.get(5).x(), "a strip's width to the right");
+    }
+
+    @Test
+    void serverBays_eachStripWidensTheCaseAndKeepsThePicture() {
+        final AssemblyGeometry plain = AssemblyGeometry.server(5);
+        final AssemblyGeometry two = AssemblyGeometry.server(5, MOST_BAYS);
+        assertEquals(plain.width() + 44, two.width());
+        assertEquals(plain.caseBox().w() + 44, two.caseBox().w());
+        assertEquals(plain.pictureBox(), two.pictureBox(), "the picture is never stretched");
+        assertEquals(new Box(plain.pictureBox().x() + plain.pictureBox().w(), plain.pictureBox().y(), 44,
+                plain.pictureBox().h()), two.bayStripsBox());
+    }
+
+    @Test
+    void serverBays_theDrivesStandRightOfTheFanWall() {
+        final AssemblyGeometry geo = AssemblyGeometry.server(5, 3);
+        assertEquals(geo.serverDrivesX(), geo.seats(SeatKind.DISK).get(0).x());
+        assertTrue(geo.serverDrivesX() > geo.frontX(), "past the fans at the front");
+    }
+
     private static AssemblyGeometry tower(final Era era, final Set<FormFactor> boards, final CaseCooling cooling,
                                           final int readouts) {
         return AssemblyGeometry.tower(era, boards, cooling, readouts);
@@ -212,6 +252,7 @@ class AssemblyGeometryTest {
         out.add(AssemblyGeometry.mainframe(6));
         out.add(AssemblyGeometry.wanGateway(6));
         out.add(AssemblyGeometry.server(5));
+        out.add(AssemblyGeometry.server(5, MOST_BAYS));
         for (final HouseWorkstation machine : HouseWorkstations.ALL) {
             out.add(HouseWorkstationLayout.geometry(machine));
         }

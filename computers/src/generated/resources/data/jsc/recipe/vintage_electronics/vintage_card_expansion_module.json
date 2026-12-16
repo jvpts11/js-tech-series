@@ -1,0 +1,27 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:vintage_module_cabinet"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_vintage"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_vintage"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:vintage_card_expansion_module"
+    }
+  ]
+}

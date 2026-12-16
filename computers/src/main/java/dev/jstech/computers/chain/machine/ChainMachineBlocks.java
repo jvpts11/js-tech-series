@@ -225,6 +225,9 @@ public final class ChainMachineBlocks {
         put(plain("chiller_evaporator", HardwareEra.STANDARD).named("Chiller Evaporator").register());
         put(plain("chiller_condenser", HardwareEra.STANDARD).named("Chiller Condenser").register());
         put(plain("chiller_compressor", HardwareEra.STANDARD).named("Chiller Compressor").register());
+        put(plain("dry_cooler_header", HardwareEra.STANDARD).named("Dry Cooler Header").register());
+        put(plain("dry_cooler_coil", HardwareEra.STANDARD).named("Dry Cooler Coil").register());
+        put(plain("dry_cooler_fan", HardwareEra.STANDARD).named("Dry Cooler Fan").register());
     }
 
     private static <B extends Block> BlockEntry<B> put(final BlockEntry<B> block) {

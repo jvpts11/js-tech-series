@@ -43,6 +43,7 @@ import dev.jstech.computers.menu.PrinterMenu;
 import dev.jstech.computers.menu.ReceivingBusMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
 import dev.jstech.computers.menu.ScannerMenu;
+import dev.jstech.computers.menu.ImmersionTankMenu;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.menu.ServerRouterMenu;
@@ -93,6 +94,9 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<ServerAssemblyMenu>> SERVER_ASSEMBLY_MENU =
             menu("server_assembly", ServerAssemblyMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<ImmersionTankMenu>> IMMERSION_TANK_MENU =
+            menu("immersion_tank", ImmersionTankMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<FloorServerMenu>> FLOOR_SERVER_MENU =
             menu("floor_server", FloorServerMenu::fromNetwork);

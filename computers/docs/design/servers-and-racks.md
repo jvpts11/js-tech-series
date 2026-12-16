@@ -70,9 +70,11 @@ There are no hidden bonuses. The three rack computers differ like this:
 1. Hold the Server item and use it: the assembly window opens, the same as every other computer's.
 2. The window has 1 EEB or EATX motherboard of the server's era; processors, memory and cards as the board offers and
    the chassis allows (the table above); and 1 power supply.
-3. There are **no disk slots**. A server's disks live in the rack's hot-swap bays: adding or removing storage never
-   means taking the server apart.
-4. The hardware is kept on the Server item.
+3. Its **own drive bays** stand at its front, past its wall of fans, five down each strip, as a real server's: as many
+   as its chassis cables, up to five a rack unit (the drives in the table below). A drive put in here rides in the
+   item and goes into the matching bay of whatever rack or immersion tank the server is mounted in; adding or removing
+   storage never means taking the server apart, and the rack's bays take the drives as well.
+4. The hardware is kept on the Server item, and the drives of its bays with it.
 
 A server has no UPS slot: in a rack, the Rack UPS protects it from losing power ([Power](power.md)).
 
@@ -100,9 +102,9 @@ one it is a full computer:
 ## The Server Rack
 
 A 2 wide × 3 tall × 2 deep big block (12 blocks, placed whole), drawn as **one** model by its origin block. It holds
-servers and rack units in bays measured in U, and it is the only place servers work. There is a Server Rack per era
-(Vintage, Legacy, Transition, Standard, Advanced), and each takes servers of its era or older: a chassis of a later era
-is refused.
+servers and rack units in bays measured in U, and it is the only place servers work, with the immersion tank (below).
+There is a Server Rack per era (Vintage, Legacy, Transition, Standard, Advanced, Exa), and each takes servers of its
+era or older: a chassis of a later era is refused.
 
 - The rack carries the network without being a member of it: the servers inside are members, with their own ids, and the
   rack is only their physical container. It has no hardware of its own; every server has its own power supply,
@@ -111,8 +113,12 @@ is refused.
   (1U or 2U), and the player arranges the rack freely within the 8U.
 - **Front slots:** 5 hot-swap slots per U, which belong to the **rack** (they are positions on its front panel). A
   server that takes U 3 and 4 claims the slots of those rows, as its chassis allows; the rest are blocked, with the
-  reason visible. Taking the server out **leaves** the drives where they are; the next chassis put in the same rows gets
-  them.
+  reason visible. A server's drives **go with it**: taken out, the drives of its bays go inside its item, their data
+  with them (a drive keeps its data on itself), and its tooltip says how many; mounted again, in any rack or tank, they
+  go back into its new bays in their order, and a drive whose bay is taken stays in the item, so nothing is lost. A
+  machine replaced by another takes its drives the same way. A Drive Shelf's drives are the shelf's and stay. A broken
+  rack drops its servers with their drives inside, and spills what is left in its front slots (a shelf's drives, the
+  tapes, a pool's modules and cards).
 - **Sound and light:** the fans spin while any bay is on; every server has its own noise, and the room its hum.
 - **Heat:** a rack has a thermal budget its machines share ([Temperature](temperature.md)).
 
@@ -225,16 +231,79 @@ puzzle of trade-offs.
 | KVM Switch | 1U | Lets a monitor reach a rack with two or more computers. A rack with one computer doesn't need it. |
 | Rack UPS | 1U | The UPS of the **whole** rack. |
 | Cooling Unit | 1U | Active cooling: adds 1,500 W to the rack's thermal budget ([Temperature](temperature.md)). Dense racks of 2U Compute Servers need cooling or they throttle. |
+| CXL Switch | 1U | The Exa's: joins the rack's servers to its CXL pools. No lending without it (below). |
+| CXL Memory Pool | 2U | The Exa's: ten trays of DDR5 or DDR6 modules, lent to the rack's servers (below). |
+| Accelerator Pool | 2U | The Exa's: eight sleds of graphics and compute cards, lent to the rack's servers (below). |
 
 ## Racks by type
 
 Racks share the same foundation (8U, 5 slots per U, units, the KVM, the physical window), with their own structures and
 looks. Each takes **only** its type of computer: putting in the wrong item is refused with a clear message in the action
-bar. Rack units go in all of them.
+bar. Rack units go in all of them but the immersion tank.
 
 - **Server Rack** (one per era): Servers, Storage Servers, Compute Servers.
-- **Supercomputer Rack** (Standard and Advanced): only Supercomputer Nodes. It only joins the High compute line (a
+- **Supercomputer Rack** (Standard, Advanced and Exa): only Supercomputer Nodes. It only joins the High compute line (a
   Server Rack refuses High compute, and a Supercomputer Rack never hands a data network on).
+- **The immersion tank** (the Exa's): servers alone, standing in a fluid (below).
+
+## The Exa's racks
+
+The Exa has its Server Rack and its Supercomputer Rack, in a titanium cabinet with graphite units, cyan light on the
+front posts and the cornice, and lattice rear doors, and every unit in its Exa version: KVM, UPS and its battery
+expansion, the cooling unit (4,000 W, its CDU), the 800G Fibre Optic Interface (it takes every fibre, the Exa's 800G
+links too), the ORv3 power shelf as its PDU, the titanium vent panel and the LTO-10 tape library (30 TB a tape). Its
+servers (estimates):
+
+| Server | Height | Drives | Processors | Cards |
+| --- | --- | ---: | ---: | ---: |
+| Exa Server | 1U | 5 | 2 | the board's |
+| Exa Storage Server | 2U | 10 | 1 | 2 |
+| Exa Compute Server | 2U | 4 | 4 | the board's |
+| Exa Supercomputer Node | 2U | 3 | 2 | 4 |
+
+The real machines take more drives (the 1U server ten E3.S drives, the storage server twenty-two), but a server's
+drives are its own bays and a rack row has five, so the Exa's are cut to the bays they cover.
+
+### Lending over CXL
+
+The Exa's racks lend memory and cards over CXL, as CXL 3 and 4 shared pools were in 2026 to 2028, through three units:
+the **CXL Memory Pool** (2U, ten trays of DDR5 or DDR6 modules), the **Accelerator Pool** (2U, eight sleds of graphics
+and compute cards) and the **CXL Switch** (1U, which joins the rack's servers and its pools; without it nothing is
+lent). Lending stays within one rack.
+
+- Once a second the rack works out who borrows what, each server in rack order. The **reserve** the player pinned for a
+  server is lent first; then each server short of memory (its memory over nine tenths full) borrows modules until its
+  own and the pooled hold what it uses with room to spare. A server keeps what it holds while it still needs it, so a
+  loan does not jump from module to module, and what it no longer needs goes back.
+- Pooled memory counts in full as capacity, but the work that lands in it runs at half speed (CXL's latency is about
+  twice local memory's): it adds half its share to the server's buffer.
+- Lent cards sit behind the switch, in seats past the board's own, and take the switch's slot cut
+  ([Hardware](hardware.md)). Today cards are lent by the reserve alone: the AI's INFER, which will ask for them by
+  demand, is still to build ([Artificial intelligence](ai.md)).
+- The rack's window shows a pooled server's card: its own memory and the pooled one, the pooled cards, and its
+  **RESERVE**, set there (a click for 64 GB more, shift for less; a right click for one more card, shift for one less).
+  The pools' trays and sleds are drawn with a lamp each.
+- A pool that goes down (its box taken out or its modules pulled) is like pulling the modules: a server left with less
+  than it still needs weighs its memory again, the programs that no longer fit are closed, and the network's event log
+  says what happened.
+
+## The immersion tank
+
+The immersion tank is the Exa's rack of its own kind: a big block lying on the floor, 3 long, 2 deep and 2 tall, placed
+whole, its servers standing upright in a dielectric fluid in eight seats along its length, which are its rack rows (the
+first at its ports' end). It seats the 1U, storage and compute servers and the qServes of every era, and nothing else:
+no rack units. A server is set in from its window, or held and used on the roof over the seat wanted; it brings its
+drives inside its item. A server in it stops its fans.
+
+- Its fluid is poured in through its roof, by bucket or pipe: sixteen buckets, one fluid at a time, the single-phase
+  oil or the two-phase fluid ([Temperature](temperature.md)). Its water goes in and out at its end clockwise of its
+  front: Cold Water at the low port, Hot Water at the high one.
+- Its window shows its servers standing in the fluid, their heat sinks glowing with their load, its state (off, online,
+  slowed, tripped), HEAT (what its servers give off against what its water carries), LEVEL, the fluid's temperature,
+  and HEAT OUT; a POWER button that switches every server off, or every one on when none runs; a PUMP switch; and a
+  HEAT LINE switch, greyed until J's Industrial's HEAT line (to build).
+- Its model shows the fluid by its kind, the servers in their seats, and in two-phase bubbles rising from the hot
+  chips.
 
 ## Datacenters and the Server Router
 
@@ -245,9 +314,11 @@ The **Server Router** is a routing block that makes sections of the network out 
 element: not a member of the network, and it receives no Operations. It has no motherboard and no processor of its own:
 it is pure routing, like a layer 2 switch.
 
-- Its **back** face (the one opposite its front) is the **input**: cabled to the backbone that goes to the Mainframe.
-  Every Operation that enters the Server Router comes in through that face.
-- The other **5** faces are **outputs**, and each defines a section. Output faces with no cable do nothing.
+- Its **front** face, turned toward the player who placed it and marked IN, is the **input**: cabled to the backbone
+  that goes to the Mainframe. Every Operation that enters the Server Router comes in through that face.
+- The other **5** faces are **outputs**, each a datacenter's, numbered as their tags read and its window shows them:
+  **DC1** clockwise of the input, **DC2** its back, **DC3** counter-clockwise of it, **DC4** its top and **DC5** its
+  bottom, each with the series' data port. Each defines a section; output faces with no cable do nothing.
 
 ```
                        [Mainframe]
@@ -351,9 +422,10 @@ Items keep their state in data components, never in raw NBT:
 
 ## Models
 
-The Server Racks (five eras), the Supercomputer Racks and the Mainframes (five eras) are each **one** model of the
-Core's model kit, drawn by the origin block, with every other block of the big block invisible (rack 2×3×2, Mainframe
-3×2×2). A big block is placed whole and is no multiblock: nothing in it is built block by block.
+The Server Racks (six eras), the Supercomputer Racks, the immersion tank and the Mainframes (nine) are each **one**
+model of the Core's model kit, drawn by the origin block, with every other block of the big block invisible (rack
+2×3×2, immersion tank 3×2×2 lying, Mainframe 3×2×2). A big block is placed whole and is no multiblock: nothing in it is
+built block by block.
 
 - The rack shows every mounted unit at its U (counted from the top), and its fans spin while any bay is on.
 - The Supercomputer Rack has a light bar and a service panel; its coolant inlet and outlet are on separate top blocks,
@@ -405,28 +477,11 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
   in the era's accent, honeycomb sides, no roof fans, a cold ring behind and a warm one in front, and rear doors with
   the cold and warm manifolds. The Cerebrum CS-3 is an AI Rack unit three bays tall.
 - **The bay drives' own draw**, when bay drives draw energy: the Drive Shelf then shows its watts.
-- **The Exa's racks**: its Server Rack, its AI Rack and its Supercomputer Rack, in a titanium cabinet with graphite
-  units, cyan light on the front posts and the cornice and lattice rear doors, and every unit in its Exa version (the
-  1U server of ten E3.S drives, storage of twenty-two, compute, KVM, UPS, the CDU cooling unit, the 800G fibre
-  interface, the battery expansion, the ORv3 power shelf as its PDU, the titanium vent panel, the qServe, the LTO-10
-  tape library, the 2U supercomputer node).
-- **Racks that lend over CXL** (the Exa's, as CXL 3 and 4 shared pools were in 2026 to 2028): three new rack units,
-  the **CXL Memory Pool** (2U, a box of DDR5 and DDR6 modules lent to the rack's servers; what a server takes joins its
-  memory ledger: programs, windows, buffer, the AI's offload), the **Accelerator Pool** (2U, graphics and compute cards
-  attached to servers on demand) and the **CXL Switch** (1U, which joins servers and pools; no lending without it).
-  Lending is automatic by demand (a server short of memory, an INFER asking for graphics) and given back when done; the
-  player may pin a reserve for a server in the rack's screen. Distance has its price: pooled memory counts in full as
-  capacity, but the work that lands in it runs at half speed (CXL's latency is about twice local memory's); pooled cards
-  pass through the switch and take its slot cut ([Hardware](hardware.md)). A pool that goes down (power, or the box
-  taken out) is like pulling the modules: the server shrinks at once, the programs that no longer fit are closed, and
-  the event log says what happened. Lending stays within one rack, in the Exa's three racks.
-- **The immersion tank**, a rack type of its own: a lying multiblock, 3 long, 2 wide and 2 tall, its servers set in
-  upright from the top in eight seats (the 1U, storage and compute servers and the qServes of every era, nothing else);
-  a server in it stops its fans. Its thermal budget is far above any rack's ([Temperature](temperature.md)). The fluid
-  shines with the servers seen through it; in two-phase, bubbles rise from the hot chips.
-- **The Server Router reworked**, as the Research Router: one input face, where the network comes in, placed facing
-  the player and marked IN, and the five other faces for the datacenters it serves, DC1 to DC5, each with the series'
-  data port.
+- **The Exa's AI Rack**, in the Exa's cabinet, with the AI Rack (above), and its lending over CXL as the other two
+  Exa racks'.
+- **The Exa's qServe**, once Quince has a socketed Exa processor for it ([Quince](quince.md)).
+- **Cards lent by demand**: an INFER asking for graphics borrows the Accelerator Pool's cards, as a server short of
+  memory borrows modules today ([Artificial intelligence](ai.md)).
 - **The supercomputer's uses**, so a supercomputer is used: AI training across its nodes ([Artificial
   intelligence](ai.md)); the world's weather forecast (the **Weather** program: five days, with how sure it is, as far
   as its compute reaches: six hours alone, a day on a server, five days on 8 nodes, ten on 48; the phones' Weather app

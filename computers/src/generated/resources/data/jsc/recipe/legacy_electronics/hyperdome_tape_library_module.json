@@ -1,0 +1,31 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hyperdome_module_cabinet"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 2,
+      "item": "jscore:magnetic_head"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_legacy"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_tape_library_module"
+    }
+  ]
+}

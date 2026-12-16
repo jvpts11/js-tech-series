@@ -96,15 +96,15 @@ describes it.
 - The recipes of every new thing. [Recipes](recipes.md)
 - Disks' real speeds, the Exa's disks and the computational drives. [Storage devices](storage-devices.md)
 - The bypass beep and a power supply's coil whine. [Power](power.md)
-- Immersion cooling and the Mainframe's Cooling Module. [Temperature](temperature.md)
-- The nine Mainframes and their modules, the Subframes splitting the index, and the network that disappears with its
-  Mainframe. [Computers](computers.md)
-- The AI Rack's units by era, the Exa's racks, CXL, the immersion tank, the Server Router, the supercomputer's uses,
+- The immersion tank's heat to J's Industrial's HEAT line. [Temperature](temperature.md)
+- The Memory Expansion Module's memory in the index, the Subframes splitting the index, and the network that
+  disappears with its Mainframe. [Computers](computers.md)
+- The AI Rack's units by era, the Exa's among them, the Exa's qServe, cards lent by demand, the supercomputer's uses,
   Slurry, the Seismic Survey Station and the Cluster Manager. [Servers and racks](servers-and-racks.md)
 - The cards still to build, the modems, the holographic monitor's 3D views, the augmented reality glasses and the
   Structure Projector's drawings. [Peripherals](peripherals.md)
 - The phones raised a great deal. [Wireless](wireless.md)
-- The Exa's data cables, no chunk quota by default, names, the call right and the new gateways. [The network](network.md)
+- No chunk quota by default, names and the call right. [The network](network.md)
 - Addresses, names, ports, HTTP, the web, dial-up and the ICI card. [The Internet of the world](internet.md)
 - Databases, the query in the log, item work's weight and OPTIMIZE. [Operations](operations.md),
   [Databases](databases.md)

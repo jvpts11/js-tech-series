@@ -8,11 +8,13 @@
 package dev.jstech.computers.hardware;
 
 /**
- * The forms of Sun's and Pakard's own boards, for their workstations and their Floor Servers
+ * The forms of Sun's and Pakard's own boards, for their workstations, their Floor Servers and their Mainframes
  * (computers/docs/design/computers.md). Their machines are closed hardware, as Quince's machines are: each takes only
  * the board made for it, and that board goes in no other maker's case, neither a Personal Computer nor a generic
- * Workstation Computer or Floor Server, so every machine has a form of its own. Pakard's zx1 is the one shared, by the
- * zx6000 and the Integrum rx4640, as HP's zx1 chipset served both.
+ * Workstation Computer, Floor Server or Mainframe, so every machine has a form of its own. Pakard's zx1 is the one
+ * shared, by the zx6000 and the Integrum rx4640, as HP's zx1 chipset served both. A Mainframe's cabinet took the
+ * later boards of its line, as the Superdome took the sx2000 cells and the Superdome 2 its i4 and i6 blades, so the
+ * Hyperdomes' forms hold boards of more than one era.
  *
  * <p>None of these boards drives a screen by itself: the workstations of the time showed their picture through a
  * graphics card, an SBus frame buffer in the SPARKstations and the Ultra 1, a card in a PCI slot after them.
@@ -29,6 +31,12 @@ public final class HouseBoards {
     public static final FormFactor SUN_ENTERPRISE_450 = FormFactor.own("sun_enterprise_450", "Enterprise 450", false);
     public static final FormFactor PAKARD_ZX1 = FormFactor.own("pakard_zx1", "zx1", false);
     public static final FormFactor PAKARD_ZX2 = FormFactor.own("pakard_zx2", "zx2", false);
+    /** The Starflare's system board. */
+    public static final FormFactor SUN_STARFLARE = FormFactor.own("sun_starflare", "Starflare", false);
+    /** The Hyperdome's cells, the sx1000 and the later sx2000. */
+    public static final FormFactor PAKARD_HYPERDOME = FormFactor.own("pakard_hyperdome", "Hyperdome", false);
+    /** The Hyperdome 2's cells, its own and the later i4 and i6. */
+    public static final FormFactor PAKARD_HYPERDOME_2 = FormFactor.own("pakard_hyperdome_2", "Hyperdome 2", false);
 
     private HouseBoards() {
     }

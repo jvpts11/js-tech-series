@@ -843,10 +843,9 @@ public final class AbandonedBuildingGameTests {
             final Set<Long> inSections = new HashSet<>();
             for (final ServerRouterBlockEntity router : routers) {
                 router.recomputeNow();
-                final Direction back = router.getBlockState().getValue(HorizontalDirectionalBlock.FACING)
-                        .getOpposite();
+                final Direction front = router.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
                 final String at = "the router at " + helper.relativePos(router.getBlockPos());
-                helper.assertTrue(router.inputFace() == back, at + " takes the network on its back: "
+                helper.assertTrue(router.inputFace() == front, at + " takes the network on its front: "
                         + router.inputFace());
                 helper.assertTrue(router.unmanagedRacks().isEmpty(), at + " manages every rack it reaches: "
                         + router.unmanagedRacks().size() + " over");

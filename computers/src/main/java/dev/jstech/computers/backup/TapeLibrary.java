@@ -7,12 +7,13 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
-import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -26,32 +27,35 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One Tape Library as the Backup Service sees it: the 2U unit topped at a row of a rack, its ten tapes of its own era
- * and its drive (computers/docs/design/servers-and-racks.md). A library serves the network of the servers in its rack,
- * and the network calls it by the rack's number among its own and the row it is topped at.
+ * One Tape Library as the Backup Service sees it: the 2U unit topped at a row of a rack, or a Mainframe's Tape Library
+ * Module, its tapes of its own era and its drive (computers/docs/design/servers-and-racks.md,
+ * computers/docs/design/computers.md). A rack's library serves the network of the servers in its rack, a module the
+ * network of its Mainframe, and the network calls each by its host's number among its own and the row it is topped at.
  */
 public final class TapeLibrary {
 
-    private final ServerRackBlockEntity rack;
+    private final ITapeHost host;
     private final int row;
-    private final RackUnitItem unit;
+    private final Era era;
     private final int rackNumber;
 
-    private TapeLibrary(final ServerRackBlockEntity rack, final int row, final RackUnitItem unit,
-                        final int rackNumber) {
-        this.rack = rack;
+    private TapeLibrary(final ITapeHost host, final int row, final Era era, final int rackNumber) {
+        this.host = host;
         this.row = row;
-        this.unit = unit;
+        this.era = era;
         this.rackNumber = rackNumber;
     }
 
-    /** The library topped at {@code row} of {@code rack}, or null when none is; its rack numbered 0. */
+    /** The library topped at {@code row} of {@code host}, or null when none is; its host numbered 0. */
     @Nullable
-    public static TapeLibrary at(final ServerRackBlockEntity rack, final int row) {
-        return at(rack, row, 0);
+    public static TapeLibrary at(final ITapeHost host, final int row) {
+        return at(host, row, 0);
     }
 
-    /** Every library of {@code network}: those in the racks of its servers, rack by rack, top row first. */
+    /**
+     * Every library of {@code network}: those in the racks of its servers, rack by rack, top row first, then its
+     * Mainframe's Tape Library Modules, numbered on after the racks.
+     */
     public static List<TapeLibrary> of(final ServerLevel level, final NetworkUuid network) {
         final List<TapeLibrary> out = new ArrayList<>();
         int number = 0;
@@ -65,15 +69,27 @@ public final class TapeLibrary {
                 }
             }
         }
+        final MainframeBlockEntity mainframe = NetworkSystem.get(level).mainframePositionOf(network)
+                .map(pos -> Loaded.blockEntity(level, BlockPos.of(pos)) instanceof MainframeBlockEntity mf ? mf : null)
+                .orElse(null);
+        if (mainframe != null) {
+            for (final ITapeHost module : mainframe.modules().of(ITapeHost.class)) {
+                number++;
+                final TapeLibrary library = at(module, 0, number);
+                if (library != null) {
+                    out.add(library);
+                }
+            }
+        }
         return out;
     }
 
-    /** The library of {@code network} topped at {@code row} of the rack at {@code rackPos}, or null when none is. */
+    /** The library of {@code network} topped at {@code row} of the host at {@code hostPos}, or null when none is. */
     @Nullable
-    public static TapeLibrary find(final ServerLevel level, final NetworkUuid network, final long rackPos,
+    public static TapeLibrary find(final ServerLevel level, final NetworkUuid network, final long hostPos,
                                    final int row) {
         for (final TapeLibrary library : of(level, network)) {
-            if (library.rack.getBlockPos().asLong() == rackPos && library.row == row) {
+            if (library.host.tapeHostPos().asLong() == hostPos && library.row == row) {
                 return library;
             }
         }
@@ -94,46 +110,46 @@ public final class TapeLibrary {
         return List.copyOf(racks);
     }
 
-    /** The rack it is mounted in. */
-    public ServerRackBlockEntity rack() {
-        return rack;
+    /** What it is held in: a rack, or a Mainframe's Tape Library Module. */
+    public ITapeHost host() {
+        return host;
     }
 
-    /** The row it is topped at. */
+    /** The row it is topped at; a module's is 0. */
     public int row() {
         return row;
     }
 
-    /** The rack's number among its network's, from 1, or 0 when it was found without its network. */
+    /** Its host's number among its network's, from 1, or 0 when it was found without its network. */
     public int rackNumber() {
         return rackNumber;
     }
 
     /** The format of the tapes it takes, those of its own era. */
     public TapeFormat format() {
-        return TapeFormat.of(unit.era());
+        return TapeFormat.of(era);
     }
 
     /** The drive, which winds one tape at a time. */
     public TapeDrive drive() {
-        return rack.tapeDrive(row);
+        return host.tapeDrive(row);
     }
 
     /** What its drive is doing for the Backup Service, or null when nothing. */
     @Nullable
     public TapeWork work() {
-        return rack.tapeWork(row);
+        return host.tapeWork(row);
     }
 
-    /** How many slots it has: ten. */
+    /** How many slots it has. */
     public int slots() {
-        return frontSlots().size();
+        return host.tapeSlots(row).size();
     }
 
     /** The tape in slot {@code n}, counted from 0, or an empty stack. */
     public ItemStack tape(final int n) {
-        final List<Integer> slots = frontSlots();
-        return n >= 0 && n < slots.size() ? rack.getFrontSlots().getStackInSlot(slots.get(n)) : ItemStack.EMPTY;
+        final List<Integer> slots = host.tapeSlots(row);
+        return n >= 0 && n < slots.size() ? host.tapes().getStackInSlot(slots.get(n)) : ItemStack.EMPTY;
     }
 
     /** What the tape in slot {@code n} holds; blank for an empty slot. */
@@ -146,17 +162,17 @@ public final class TapeLibrary {
         final ItemStack tape = tape(n);
         if (!tape.isEmpty()) {
             TapeItem.setContents(tape, contents);
-            rack.setChanged();
+            host.tapesWritten();
         }
     }
 
     /** Takes the tape out of slot {@code n}, answering it, or an empty stack for an empty slot. */
     public ItemStack take(final int n) {
-        final List<Integer> slots = frontSlots();
+        final List<Integer> slots = host.tapeSlots(row);
         if (n < 0 || n >= slots.size()) {
             return ItemStack.EMPTY;
         }
-        return rack.getFrontSlots().extractItem(slots.get(n), 1, false);
+        return host.tapes().extractItem(slots.get(n), 1, false);
     }
 
     /** How many of its slots hold a tape. */
@@ -236,28 +252,9 @@ public final class TapeLibrary {
         return -1;
     }
 
-    /* The rack's front slots that are this library's tape slots, in order. */
-    private List<Integer> frontSlots() {
-        final List<RackLayout.Unit> mounted = rack.mountedUnits();
-        final RackLayout.Unit here = RackLayout.unitAt(row, mounted);
-        final List<Integer> out = new ArrayList<>();
-        for (int r = row; here != null && r < row + here.heightU(); r++) {
-            for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
-                if (rack.layout().roleAt(r, column, mounted) == RackLayout.SlotRole.TAPE) {
-                    out.add(r * RackLayout.SLOTS_PER_U + column);
-                }
-            }
-        }
-        return out;
-    }
-
     @Nullable
-    private static TapeLibrary at(final ServerRackBlockEntity rack, final int row, final int number) {
-        final RackLayout.Unit unit = RackLayout.unitAt(row, rack.mountedUnits());
-        if (unit == null || unit.role() != RackLayout.Role.LIBRARY || unit.topU() != row
-                || !(rack.getServers().getStackInSlot(row).getItem() instanceof RackUnitItem item)) {
-            return null;
-        }
-        return new TapeLibrary(rack, row, item, number);
+    private static TapeLibrary at(final ITapeHost host, final int row, final int number) {
+        final Era era = host.libraryEra(row);
+        return era == null ? null : new TapeLibrary(host, row, era, number);
     }
 }

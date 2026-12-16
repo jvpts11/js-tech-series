@@ -1,0 +1,31 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hyperdome_2_module_cabinet"
+    },
+    {
+      "count": 4,
+      "item": "jscore:lead_acid_battery"
+    },
+    {
+      "count": 2,
+      "item": "jsc:transformer"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_transition"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_2_power_module"
+    }
+  ]
+}

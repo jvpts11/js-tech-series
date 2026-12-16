@@ -29,6 +29,14 @@ public final class MainframeLayout {
         return AssemblyGeometry.mainframe(READOUTS);
     }
 
+    /**
+     * The same for a maker's own Mainframe, whose case and board are drawn with its cabinet's pictures,
+     * {@code case_<picture>_<age>}; every seat stands where the Mainframe's does.
+     */
+    public static AssemblyGeometry geometry(final String picture) {
+        return AssemblyGeometry.mainframe(READOUTS, picture);
+    }
+
     /** The layout the menu seats its board's slots from: every seat, the panels, the inventory and the captions. */
     public static GuiLayout layout() {
         return geometry().layout("gpu");

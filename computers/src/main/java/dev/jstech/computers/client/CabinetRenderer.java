@@ -12,6 +12,7 @@ import com.mojang.math.Axis;
 import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.IKitExtras;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
@@ -83,7 +84,15 @@ public class CabinetRenderer<B extends AbstractCabinetComputerBlockEntity> imple
     /** The renderer of the Mainframes; the cabinet spans twelve blocks, so it is drawn within its whole box. */
     public static BlockEntityRenderer<MainframeBlockEntity> mainframe(
             final BlockEntityRendererProvider.Context context) {
-        return build(ComputingLooks.MAINFRAME, new CabinetRenderer<>(MAINFRAME_WORK));
+        return build(ComputingLooks.MAINFRAME, new CabinetRenderer<>(MAINFRAME_WORK) {
+            /* Each side's blanking cover comes off where a row of modules docks through its port. */
+            @Override
+            protected void moveOwn(final MainframeBlockEntity cabinet, final ModelPose pose) {
+                for (final MainframeSide side : MainframeSide.values()) {
+                    DeviceLamps.show(pose, side.cover(), !side.in(cabinet.moduleSides()));
+                }
+            }
+        });
     }
 
     /* The lamps and the panel are bones shown or hidden, the parts drawn by their own models, not clips. */

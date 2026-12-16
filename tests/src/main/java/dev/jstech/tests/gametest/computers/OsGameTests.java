@@ -238,7 +238,7 @@ public final class OsGameTests {
         // Place a Server Router (Category B, no OS concept).
         helper.setBlock(routerPos, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
-                        Direction.EAST));
+                        Direction.WEST));
 
         // Place a Cluster Management Computer (Category A, a computer that runs a system).
         helper.setBlock(managerPos, ComputingModule.CLUSTER_MANAGEMENT_COMPUTER.get());

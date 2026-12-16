@@ -1,0 +1,31 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:case_fan_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:mainframe_module_connector"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_hyperdome_mainframe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_module_cabinet"
+    }
+  ]
+}

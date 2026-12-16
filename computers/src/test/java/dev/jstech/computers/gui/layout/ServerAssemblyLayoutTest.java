@@ -45,6 +45,21 @@ class ServerAssemblyLayoutTest {
         assertEquals(0, geo.switches());
     }
 
+    @Test
+    void layout_isCleanWithTheMostBays() {
+        // The 2U storage servers' ten bays: two strips past the fans.
+        final GuiLayout l = ServerAssemblyLayout.layout(10);
+        assertTrue(l.isClean(), () -> "overlaps " + l.overlaps() + ", out of bounds " + l.outOfBounds());
+    }
+
+    @Test
+    void layout_seatsEachDriveSlotWhereItsBayIsDrawn() {
+        final AssemblyGeometry geo = ServerAssemblyLayout.geometry(10);
+        final GuiLayout l = ServerAssemblyLayout.layout(10);
+        assertEquals(at(geo.seats(SeatKind.DISK).get(0)), l.slotAt("disk_0"));
+        assertEquals(at(geo.seats(SeatKind.DISK).get(9)), l.slotAt("disk_9"));
+    }
+
     private static GuiLayout.SlotPosition at(final Seat seat) {
         return new GuiLayout.SlotPosition(seat.x(), seat.y());
     }

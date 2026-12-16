@@ -277,10 +277,11 @@ stable 23
 9 dev.jstech.computers.hardware.CaseParts  type record(int processors, int memory, int cards, int disks, int bays, int storage, int memoryPerProcessor)
 9 dev.jstech.computers.hardware.CaseParts  new(int, int, int, int, int, int)
 8 dev.jstech.computers.hardware.CaseParts  static final int AS_THE_BOARD
-11 dev.jstech.computers.hardware.ComputerDef  type record(Era era, Set<FormFactor> formFactors, HostScope machine, CaseParts parts, CaseCooling cooling)
+27 dev.jstech.computers.hardware.ComputerDef  type record(Era era, Set<FormFactor> formFactors, HostScope machine, CaseParts parts, CaseCooling cooling, boolean laterEras)
 11 dev.jstech.computers.hardware.ComputerDef  boolean cooled()
 8 dev.jstech.computers.hardware.ComputerDef  boolean takesBoard(MotherboardSpec)
 11 dev.jstech.computers.hardware.ComputerDef  new(Era, Set<FormFactor>, HostScope, CaseParts)
+27 dev.jstech.computers.hardware.ComputerDef  new(Era, Set<FormFactor>, HostScope, CaseParts, CaseCooling)
 11 dev.jstech.computers.hardware.CoolerSpec  type record(Era era, Kind kind, int takesAwayWatts)
 11 dev.jstech.computers.hardware.CoolerSpec  int radiatorFans()
 11 dev.jstech.computers.hardware.CoolerSpec.Kind  type enum
@@ -678,6 +679,10 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_STORAGE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_SUPERCOMPUTER_NODE
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis COMPUTE_SERVER
+28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_COMPUTE_SERVER
+28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_SERVER
+28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_STORAGE_SERVER
+28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_SUPERCOMPUTER_NODE
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_COMPUTE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_STORAGE_SERVER

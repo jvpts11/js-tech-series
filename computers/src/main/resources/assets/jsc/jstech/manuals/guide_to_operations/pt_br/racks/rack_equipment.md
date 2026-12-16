@@ -20,10 +20,14 @@ Table: Unidades de rack que não são computadores
 | Painel de Ventilação | 1 U | Soma 500 W ao orçamento de calor, num rack de qualquer era |
 | Interface de Fibra Óptica | 1 U | Deixa a traseira do rack aceitar o Cabo de Fibra Óptica |
 | Interface de Fibra Óptica Advanced | 1 U | Deixa a traseira do rack aceitar o Cabo de Fibra Óptica e o Cabo de Fibra OM5 |
+| Interface de Fibra Óptica 800G Exa | 1 U | Deixa a traseira de um rack Exa aceitar todas as fibras até o Cabo de Fibra CPO |
 | Expansão de Bateria do Nobreak | 1 U | Soma 2,7 MJ à bateria do Nobreak de Rack; elas se somam |
 | PDU | 1 U | Mede o consumo de cada baia e deixa o IQL e os jobs ligarem e desligarem as baias |
 | Gaveta de Discos | 2 U | Mais dez baias de disco para o servidor logo acima dela |
 | Biblioteca de Fitas | 2 U | Dez fitas da sua era, onde o Serviço de Backup guarda os seus backups |
+| CXL Switch, CXL Memory Pool, Accelerator Pool | 1 U, 2 U, 2 U | Memória e placas emprestadas aos servidores do rack, nos racks do Exa ([](jsc:cxl)) |
+
+Os racks do Exa, o Exa Server Rack e o Exa Supercomputer Rack, aceitam as unidades do próprio Exa: o KVM Switch, o Nobreak e a sua expansão de bateria, a Unidade de Refrigeração (uma unidade de distribuição de refrigerante, 4.000 W), a prateleira de energia, o painel de ventilação, a interface de fibra 800G e a biblioteca de fitas, cujos cartuchos LTO-10 guardam 122.880 itens cada.
 
 O KVM Switch, o Nobreak de Rack e a Unidade de Refrigeração existem em todas as eras, da Vintage à Advanced. Um rack recebe as unidades da sua própria era e das anteriores, como faz com os servidores: um KVM Switch Vintage entra num rack Standard, mas um Standard nunca entra num rack Vintage.
 

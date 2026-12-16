@@ -27,6 +27,7 @@ import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
+import dev.jstech.computers.operation.payload.RackCxlReservePayload;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.power.UpsRating;
@@ -78,6 +79,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
 
     private static final int ROWS = ServerRackLayout.ROWS;
     private static final int PITCH = ServerRackLayout.ROW_PITCH;
+    /* A CXL server card's RESERVE line, the sixth, and the memory one click pins: 64 GB, a pool module's size. */
+    private static final int RESERVE_LINE = 5;
+    private static final long RESERVE_STEP_MB = 65_536L;
+    private static final int RESERVE_TIP_WIDTH = 220;
     /** The post's holes, three to a rack unit, from the unit's top. */
     private static final int[] POST_HOLES = {3, 9, 15};
     private static final int GHOST_ALPHA = 110;
@@ -122,6 +127,19 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
         final int relX = (int) Math.floor(mouseX - leftPos);
         final int relY = (int) Math.floor(mouseY - topPos);
+        // On the picked server's RESERVE line in a rack that lends over CXL: more or less memory, more or fewer GPUs.
+        if (onReserveLine(relX, relY) && (button == 0 || button == 1)) {
+            final boolean less = hasShiftDown();
+            long mb = menu.cxlFigure(selected, ServerRackBlockEntity.CXL_RESERVE_MB);
+            int cards = menu.cxlFigure(selected, ServerRackBlockEntity.CXL_RESERVE_CARDS);
+            if (button == 0) {
+                mb = Math.max(0L, mb + (less ? -RESERVE_STEP_MB : RESERVE_STEP_MB));
+            } else {
+                cards = Math.max(0, cards + (less ? -1 : 1));
+            }
+            send(new RackCxlReservePayload(menu.rackPos(), selected, mb, cards));
+            return true;
+        }
         final int row = rowAt(relX, relY);
         final int top = row < 0 ? -1 : menu.unitTopOf(row);
         if (selectable(top)) {
@@ -140,6 +158,20 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         // The base binds the cabinet's era skin for the whole pass and renders the hovered slot's own tooltip.
         super.render(g, mouseX, mouseY, partialTick);
         renderRackTooltip(g, mouseX, mouseY);
+        if (onReserveLine((int) Math.floor(mouseX - leftPos), (int) Math.floor(mouseY - topPos))) {
+            g.renderTooltip(font, font.split(GameText.component(ServerRackTexts.RESERVE_TIP), RESERVE_TIP_WIDTH),
+                    mouseX, mouseY);
+        }
+    }
+
+    /* Whether the point is on the RESERVE line of the picked server's card, in a rack that lends over CXL. */
+    private boolean onReserveLine(final int relX, final int relY) {
+        if (selected < 0 || !isComputer(selected) || menu.cxlFigure(selected, ServerRackBlockEntity.CXL_SWITCH) <= 0) {
+            return false;
+        }
+        final int top = ServerRackLayout.cardLineY(RESERVE_LINE);
+        return relX >= ServerRackLayout.CARD_X && relX < ServerRackLayout.CARD_X + ServerRackLayout.CARD_W
+                && relY >= top && relY < ServerRackLayout.cardLineY(RESERVE_LINE + 1);
     }
 
     /** The cabinet's own era, so its screen (labels included) wears that decade's skin. */
@@ -540,6 +572,14 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             }
             // A Tape Library's slot is a plain slot for a tape: its drive, not the slot, shows what it does.
             case TAPE -> JsTechTheme.slot(g, cx, cy);
+            // A pool's tray or sled is a plain slot too, its lamp lit while what it holds is lent out.
+            case MODULE, CARD -> {
+                JsTechTheme.slot(g, cx, cy);
+                if (!stack.isEmpty()) {
+                    g.fill(cx + 13, cy + 1, cx + 15, cy + 3, on ? JsTechTheme.accent()
+                            : AssemblyPainter.mix(JsTechTheme.accent(), JsTechTheme.screen(), 0.75f));
+                }
+            }
             case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> {
                 if (!stack.isEmpty()) {
                     JsTechTheme.slot(g, cx, cy);
@@ -602,6 +642,9 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         if (menu.poolFigure(top, ServerRackBlockEntity.POOL_MINERS) > 0) {
             return poolLines(top);
         }
+        if (menu.cxlFigure(top, ServerRackBlockEntity.CXL_SWITCH) > 0) {
+            return cxlLines(top);
+        }
         final UnitState state = stateOf(top);
         final int disk = menu.bootDisk(top);
         final OsDef system = menu.system(top);
@@ -617,6 +660,34 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 raidLine(top),
                 // A hot cabinet's temperature is what its machines most need said: it takes the KVM's line.
                 menu.temperature() >= ThermalModel.FULL_UP_TO ? tempLine() : kvmLine(top));
+    }
+
+    /*
+     * A server in a rack that lends over CXL: its state, its system and its network, then its memory (its own and the
+     * pooled), the cards lent to it and the reserve pinned for it.
+     */
+    private List<CardLine> cxlLines(final int top) {
+        final UnitState state = stateOf(top);
+        final OsDef system = menu.system(top);
+        final boolean linked = menu.networkLinked();
+        final long pooled = menu.cxlFigure(top, ServerRackBlockEntity.CXL_POOLED_MB);
+        final int cards = menu.cxlFigure(top, ServerRackBlockEntity.CXL_POOLED_CARDS);
+        final long reserveMb = menu.cxlFigure(top, ServerRackBlockEntity.CXL_RESERVE_MB);
+        final int reserveCards = menu.cxlFigure(top, ServerRackBlockEntity.CXL_RESERVE_CARDS);
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(state.word()), state.colour()),
+                new CardLine(ServerRackTexts.CARD_SYSTEM, system == null ? GameText.resolve(ServerRackTexts.NONE)
+                        : system.displayName(), system == null ? JsTechTheme.dim() : JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_NETWORK, linked ? GameText.resolve(ServerRackTexts.NETWORK_LINKED)
+                        : "--", linked ? JsTechTheme.accent() : JsTechTheme.dim()),
+                new CardLine(ServerRackTexts.CARD_MEMORY, GameText.resolve(ServerRackTexts.MEMORY_POOLED.with(
+                        DiskSpec.sizeLabel(menu.cxlFigure(top, ServerRackBlockEntity.CXL_OWN_MB)),
+                        DiskSpec.sizeLabel(pooled))), pooled > 0 ? JsTechTheme.accent() : JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_POOLED_GPUS, String.valueOf(cards),
+                        cards > 0 ? JsTechTheme.accent() : JsTechTheme.dim()),
+                new CardLine(ServerRackTexts.CARD_RESERVE, GameText.resolve(ServerRackTexts.RESERVE_OF.with(
+                        DiskSpec.sizeLabel(reserveMb), reserveCards)), reserveMb > 0 || reserveCards > 0
+                        ? JsTechTheme.amber() : JsTechTheme.dim()));
     }
 
     /* A server running the Mining Pool: the service, its miners, its hashrate, its fee, its blocks and the last one. */
@@ -942,6 +1013,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                         : ServerRackTexts.DRIVE_BAY.text()), mouseX, mouseY);
             } else if (role == RackLayout.SlotRole.TAPE) {
                 g.renderTooltip(font, GameText.component(ServerRackTexts.TAPE_SLOT), mouseX, mouseY);
+            } else if (role == RackLayout.SlotRole.MODULE) {
+                g.renderTooltip(font, GameText.component(ServerRackTexts.POOL_TRAY), mouseX, mouseY);
+            } else if (role == RackLayout.SlotRole.CARD) {
+                g.renderTooltip(font, GameText.component(ServerRackTexts.POOL_SLED), mouseX, mouseY);
             }
             return;
         }

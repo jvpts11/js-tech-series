@@ -38,6 +38,17 @@
     "jsc:advanced_pdu",
     "jsc:advanced_tape_library",
     "jsc:lto9_tape",
-    "jsc:advanced_fibre_optic_interface"
+    "jsc:advanced_fibre_optic_interface",
+    "jsc:exa_kvm_switch",
+    "jsc:exa_rack_ups",
+    "jsc:exa_cooling_unit",
+    "jsc:exa_ups_battery_expansion",
+    "jsc:exa_pdu",
+    "jsc:exa_tape_library",
+    "jsc:lto10_tape",
+    "jsc:exa_fibre_optic_interface",
+    "jsc:cxl_switch",
+    "jsc:cxl_memory_pool",
+    "jsc:accelerator_pool"
   ]
 }

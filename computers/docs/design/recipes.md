@@ -1141,17 +1141,7 @@ tablets; and its case, PVC, polycarbonate, aluminium, or the qPhone X's steel.
   `FD P / Pl Pl / Pl Pl`, the floppy disk and the sheet of code on it;
   the Repair Bench is `So Fe / Pl Pl / Pl Pl`, the solder and the iron of its tools.
 
-## To build
-
-The recipes of the things designed for Nitrogen, made with J's Computers and J's Core alone; the paths J's Industrial
-adds when installed come later. They follow every rule above, and three more the new things needed: a bench or a
-machine holds at most its nine trays, its tool among them; no tray takes more than a stack (the one board with 96
-memory slots takes them in two trays, 64 and the rest, one class of chip in both); and a family of chips takes its
-classes so that no recipe's lot holds another's, as the shipped ones do. A die's chain (its mask, the era's
-Lithography Station, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line) is its era's,
-as [Survival](survival.md) describes; only the families are listed.
-
-### The Mainframe modules and the new Mainframes
+### The Mainframe modules and the makers' Mainframes
 
 Each Mainframe style has its own modules, on a cabinet whose front is that Mainframe's own bezel. The memory and the cards go in by the player, as in a computer.
 
@@ -1230,6 +1220,16 @@ Each Mainframe style has its own modules, on a cabinet whose front is that Mainf
 | Hyperdome 2 Power Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 4 lead acid batteries, 2 transformers, 1 Transition controller chip and 4 copper wires |
 | Hyperdome 2 Tape Library Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Transition etched board and 1 Transition controller chip |
 | Hyperdome 2 Memory Expansion Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 4 Transition etched boards, 2 Transition controller chips and 4 steel plates |
+
+## To build
+
+The recipes of the things designed for Nitrogen, made with J's Computers and J's Core alone; the paths J's Industrial
+adds when installed come later. They follow every rule above, and three more the new things needed: a bench or a
+machine holds at most its nine trays, its tool among them; no tray takes more than a stack (the one board with 96
+memory slots takes them in two trays, 64 and the rest, one class of chip in both); and a family of chips takes its
+classes so that no recipe's lot holds another's, as the shipped ones do. A die's chain (its mask, the era's
+Lithography Station, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line) is its era's,
+as [Survival](survival.md) describes; only the families are listed.
 
 ### Modems, GPU bridges, the Crypto Shop Terminal, the cold wallet and the survey
 

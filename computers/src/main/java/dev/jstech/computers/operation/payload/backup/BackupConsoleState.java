@@ -139,7 +139,7 @@ final class BackupConsoleState {
                 free += library.tape(n).isEmpty() ? 0L : library.format().capacityItems() - library.contents(n).used();
             }
             places.add(new BackupStatePayload.Place(
-                    BackupJob.Target.library(library.rack().getBlockPos().asLong(), library.row()),
+                    BackupJob.Target.library(library.host().tapeHostPos().asLong(), library.row()),
                     BackupHolders.libraryName(library), free * mbPerItem, mbPerItem));
         }
         return new BackupStatePayload.Form(items, weight, first(files), first(names), first(wallets), first(places),
@@ -226,7 +226,7 @@ final class BackupConsoleState {
         }
         TapeLibrary shown = libraries.getFirst();
         for (final TapeLibrary library : libraries) {
-            if (wanted.library() && library.rack().getBlockPos().asLong() == wanted.rack()
+            if (wanted.library() && library.host().tapeHostPos().asLong() == wanted.rack()
                     && library.row() == wanted.row()) {
                 shown = library;
             }
@@ -249,7 +249,8 @@ final class BackupConsoleState {
                 drive.ticksLeft(), work.job(), work instanceof TapeWork.Read, write == null ? 1 : write.part(),
                 write == null ? 1 : write.parts(), write == null ? 0L : write.written() * mbPerItem,
                 write == null ? 0L : write.size() * mbPerItem);
-        return new BackupStatePayload.Tapes(BackupJob.Target.library(shown.rack().getBlockPos().asLong(), shown.row()),
+        return new BackupStatePayload.Tapes(BackupJob.Target.library(shown.host().tapeHostPos().asLong(),
+                shown.row()),
                 BackupHolders.libraryName(shown), libraries.size(), shown.format().label(),
                 shown.format().capacityMb(), slots, state);
     }

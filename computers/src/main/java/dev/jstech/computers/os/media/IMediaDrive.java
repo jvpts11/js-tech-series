@@ -10,6 +10,7 @@ package dev.jstech.computers.os.media;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.hardware.BayDriveSpec;
+import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.storage.ServerStorageContents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -190,6 +191,44 @@ public sealed interface IMediaDrive {
         @Override
         public void eject(final ServerLevel level, final ServerPlayer player) {
             computer.front().eject(slot, level, player);
+        }
+    }
+
+    /**
+     * A drive on a Mainframe's I/O Module, which its Mainframe reads as its own: an optical drive in one of its bays,
+     * reading the disc on its tray with the tray in, or a USB flash drive in one of its ports.
+     *
+     * @param module the I/O Module
+     * @param slot   the slot on its front: a bay's, then a port's
+     */
+    record OnModule(IoModuleBlockEntity module, int slot) implements IMediaDrive {
+
+        @Override
+        public MediaVolume volume() {
+            return MediaVolume.front(module.getBlockPos().asLong(), slot);
+        }
+
+        @Override
+        public ItemStack medium() {
+            return slot < IoModuleBlockEntity.BAYS ? module.readable(slot)
+                    : module.stick(slot - IoModuleBlockEntity.BAYS);
+        }
+
+        @Override
+        public MediaDriveType type() {
+            final BayDriveSpec.Kind kind = slot < IoModuleBlockEntity.BAYS ? module.kind(slot) : null;
+            return kind != null && kind.reads() != null ? kind.reads() : MediaDriveType.USB_PORT;
+        }
+
+        @Override
+        public void commit() {
+            module.setChanged();
+            module.fields().syncToClients();
+        }
+
+        @Override
+        public void eject(final ServerLevel level, final ServerPlayer player) {
+            module.eject(slot, level, player);
         }
     }
 

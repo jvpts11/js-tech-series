@@ -15,6 +15,7 @@ import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.plant.ChillerBlockEntity;
 import dev.jstech.computers.plant.CoolingTowerBlockEntity;
 import dev.jstech.computers.plant.CoolingWater;
+import dev.jstech.computers.plant.DryCoolerBlockEntity;
 import dev.jstech.core.machine.MachineStructure;
 import dev.jstech.core.multiblock.PortKind;
 import dev.jstech.tests.JsTests;
@@ -143,6 +144,41 @@ public final class CoolingPlantGameTests {
                 .thenExecute(() -> helper.assertTrue(held(helper, machineAt(helper, terminal), CoolingWater.COLD.get())
                         == 0, "with no cold water from the tower to carry its heat away, it cools nothing"))
                 .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void dryCooler_coolsHotWaterAsFarAsTheAirLets(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("dry_cooler"));
+        final int[] hot = new int[1];
+        helper.startSequence()
+                .thenIdle(FORMS)
+                .thenExecute(() -> {
+                    if (!(machineAt(helper, terminal) instanceof DryCoolerBlockEntity cooler)) {
+                        throw new IllegalStateException("no Dry Cooler at " + terminal);
+                    }
+                    final int most = cooler.mostHere();
+                    helper.assertTrue(most >= DryCoolerBlockEntity.MOST_A_SECOND / 10
+                            && most <= DryCoolerBlockEntity.MOST_A_SECOND, "the air lets it cool " + most + " mB/s");
+                    hot[0] = 2 * most;
+                    pour(helper, cooler, CoolingWater.HOT.get(), hot[0]);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(held(helper, machineAt(helper, terminal),
+                        CoolingWater.COLD.get()) == hot[0], "its two seconds of hot water came out cold"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void dryCooler_coolsLessAsTheAirWarms(final GameTestHelper helper) {
+        final double zero = 273.15;
+        helper.assertTrue(DryCoolerBlockEntity.climateShare(zero) == 1.0, "all of it at 0 degrees");
+        helper.assertTrue(DryCoolerBlockEntity.climateShare(zero - 20.0) == 1.0, "and below");
+        helper.assertTrue(Math.abs(DryCoolerBlockEntity.climateShare(zero + 17.5) - 0.5) < 1e-9,
+                "half of it at 17.5 degrees");
+        helper.assertTrue(DryCoolerBlockEntity.climateShare(zero + DryCoolerBlockEntity.HOT_AIR_CELSIUS)
+                == DryCoolerBlockEntity.LEAST_SHARE, "a tenth at 35 degrees");
+        helper.assertTrue(DryCoolerBlockEntity.climateShare(zero + 60.0) == DryCoolerBlockEntity.LEAST_SHARE,
+                "and never less, in a desert or the Nether");
+        helper.succeed();
     }
 
     /* Pours {@code amount} of {@code fluid} into the machine's inlet that takes it. */

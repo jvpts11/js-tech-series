@@ -176,7 +176,7 @@ public final class ClusterManagerGameTests {
     /** A datacenter section on the backbone: the router's east branch, with a cabinet holding {@code servers}. */
     private static ServerRackBlockEntity placeDatacenter(final GameTestHelper helper, final int servers) {
         helper.setBlock(ROUTER, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // back (the uplink) meets the backbone
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST)); // its front, its input, on the backbone
         TestCables.lay(helper, SECTION_CABLE, ComputingModule.HBW_CABLE);
         helper.setBlock(SERVER_RACK, ComputingModule.SERVER_RACK.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // rear meets the section cable

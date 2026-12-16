@@ -57,8 +57,8 @@ public class MainframePartBlock extends HorizontalDirectionalBlock
      * every era's backbone; the origin's own faces are where the age is held to.
      */
     private static final FacePorts PORTS =
-            FacePorts.everyFace(DataLines.upTo(HardwareEra.ADVANCED, DataLine.BACKBONE),
-                    PeripheralLine.of(HardwareEra.ADVANCED));
+            FacePorts.everyFace(DataLines.upTo(HardwareEra.EXA, DataLine.BACKBONE),
+                    PeripheralLine.of(HardwareEra.EXA));
     /* What a part of each era's Mainframe takes: that era's backbone and peripheral cables, and the earlier ones. */
     private static final List<FacePorts> BY_ERA = byEra();
 

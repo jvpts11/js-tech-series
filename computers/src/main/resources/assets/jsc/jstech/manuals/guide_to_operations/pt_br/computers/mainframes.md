@@ -71,6 +71,21 @@ Uma reserva assume uma rede que não tem proprietário. Depois de 3 segundos, ou
 
 Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e os itens do seu inventário se espalham. Se ele era o último Mainframe da sua rede, a rede fica órfã, não é apagada, então o seu armazenamento sobrevive ([](jsc:network_identity)).
 
+## Os Mainframes dos fabricantes
+
+Quatro Mainframes são de um fabricante. Cada um funciona como qualquer Mainframe, mas tem o seu próprio gabinete, a sua própria tela de montagem e a sua própria moldura.
+
+Table: Os Mainframes dos fabricantes
+
+| Mainframe | Era | Placas que aceita |
+| --- | --- | --- |
+| Sun Starflare | Vintage | a Sun Starflare System Board |
+| Pakard Hyperdome | Legacy | as Pakard sx1000 e sx2000 Cell Boards |
+| Pakard Hyperdome 2 | Transition | as Pakard Hyperdome 2, Hyperdome 2 i4 e Hyperdome 2 i6 Cell Boards |
+| IMB Exa Mainframe | Exa | as placas-mãe MTX do Exa |
+
+O Starflare e os dois Hyperdomes são hardware fechado. Cada um aceita só as placas da sua própria linha, e nenhum outro Mainframe aceita essas placas. Um Hyperdome também aceita as placas mais novas da sua linha: o Hyperdome do Legacy aceita a cell sx2000 do Transition, e o Hyperdome 2 aceita a cell i4 do Standard e a cell i6 do Advanced. Processadores e memória seguem sempre a era da própria placa, então uma cell sx2000 aceita processadores e memória do Transition. Os módulos UltraSPARK do Starflare ficam de pé nos seus próprios conectores na placa.
+
 ## Como fazer
 
 A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
@@ -100,6 +115,23 @@ type: jsc:advanced_electronics
 making: jsc:advanced_mainframe
 ```
 
+Os Mainframes dos fabricantes também são feitos na bancada da sua era, cada um com a sua própria moldura de policarbonato. O IMB Exa Mainframe chega com as receitas do Exa.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:starflare_mainframe
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:hyperdome_mainframe
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:hyperdome_2_mainframe
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O Mainframe não se forma.
@@ -122,6 +154,9 @@ making: jsc:advanced_mainframe
 
 > [!PROBLEM] O cabo de acesso de um computador não se liga ao Mainframe.
 > O Mainframe só aceita o backbone. Leve o cabo de acesso até um roteador, e o backbone do roteador até o Mainframe ([](jsc:routers)).
+
+> [!PROBLEM] Um Mainframe não aceita uma placa da Sun ou da Pakard.
+> Essas placas são hardware fechado. Ponha cada uma no seu próprio Mainframe: a Starflare System Board no Sun Starflare, uma cell do Hyperdome num Pakard Hyperdome ou Hyperdome 2.
 
 > [!PROBLEM] O Mainframe não liga quando você clica no botão de energia.
 > Nenhuma energia chega a ele, ou a montagem dele não está completa. Leve um cabo que traga energia a qualquer bloco do gabinete ([](jsc:power_supplies)), e veja na tela de montagem o que falta.

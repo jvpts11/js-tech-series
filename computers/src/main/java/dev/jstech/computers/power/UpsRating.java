@@ -29,6 +29,10 @@ public record UpsRating(long batteryJoules, int carryWatts) {
     public static final UpsRating POWERGUARD_1500 = new UpsRating(1_350_000L, 1_500);
     /** The Rack UPS: fifteen minutes at 3 kW, for the whole rack. */
     public static final UpsRating RACK = new UpsRating(2_700_000L, 3_000);
+    /** A Mainframe's Power Module on lead-acid batteries, Vintage to Hyperdome 2: fifteen minutes at 3 kW. */
+    public static final UpsRating POWER_MODULE = new UpsRating(2_700_000L, 3_000);
+    /** A Mainframe's Power Module on lithium-ion cells, the Advanced's and the Exa's: fifteen minutes at 6 kW. */
+    public static final UpsRating POWER_MODULE_LITHIUM = new UpsRating(5_400_000L, 6_000);
     /** What every UPS Battery Expansion in the rack adds to its Rack UPS. */
     public static final long EXPANSION_JOULES = 2_700_000L;
     /** The share of a full battery at which the system shuts itself down cleanly, in thousandths. */

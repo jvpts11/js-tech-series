@@ -122,10 +122,16 @@ public final class MachineRemovalGameTests {
         final ServerRackBlockEntity rack = TestWorldBuilder.forGameTest(helper).placeSeededRack(AT);
         standUp(helper, AT);
         final List<ItemStack> held = contents(rack.getServers());
-        held.addAll(contents(rack.getFrontSlots()));
+        final int drives = contents(rack.getFrontSlots()).size();
         held.add(new ItemStack(ComputingModule.SERVER_RACK.get()));
         helper.getLevel().destroyBlock(helper.absolutePos(AT), true);
-        expectEach(helper, held, dropped(helper), "the rack, its servers and its drives");
+        final List<ItemStack> fell = dropped(helper);
+        expectEach(helper, held, fell, "the rack and its servers");
+        // A server's drives go with it, inside its item, as when it is pulled out of a standing rack.
+        final long carried = fell.stream().mapToLong(stack -> stack.getOrDefault(
+                ComputingComponents.SERVER_DRIVES.get(), ItemContainerContents.EMPTY).nonEmptyStream().count()).sum();
+        helper.assertTrue(drives > 0 && carried == drives, "the servers carry their " + drives + " drives; got "
+                + carried);
         helper.succeed();
     }
 

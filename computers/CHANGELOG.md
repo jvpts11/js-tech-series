@@ -10,7 +10,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 26. The entries below say what versions 24 to 26 brought.
+- Versions: J's Computers' API is at version 28. The entries below say what versions 24 to 28 brought.
 - Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
   one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
   their lanes with and whether they take a card on a riser; `MotherboardSpec.grouped(...)` declares a board by them and
@@ -46,8 +46,63 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   desktop's `RamForm.DIMM` or a notebook's `RamForm.SO_DIMM`, and a build takes only modules of that form. The
   record's canonical constructor gains the field; the four-argument constructor stays and seats DIMMs. `FormFactor`
   is experimental again for the change.
+- Later boards (version 27): a `ComputerDef` says whether its case takes the boards of its forms of later
+  eras too, `laterEras()`, as a maker's Mainframe takes the later boards of its line; every other case takes its own
+  era's alone. The record's canonical constructor gains the field; the five-argument constructor stays and takes its
+  own era's. `ComputerDef` is experimental for the change.
+- Racks (version 28): the Exa's server chassis, `RackChassis.EXA_SERVER`, `EXA_STORAGE_SERVER`,
+  `EXA_COMPUTE_SERVER` and `EXA_SUPERCOMPUTER_NODE`, experimental.
 
 ### Added
+- Sun's Starflare (Vintage), Pakard's Hyperdome (Legacy) and Hyperdome 2 (Transition) and IMB's Exa
+  Mainframe: Mainframes in every way but their cabinets, each in its own dress, with its own window and its own
+  bezel. The Starflare and the Hyperdomes are closed hardware: each takes the boards of its own line alone (the
+  Starflare System Board; the Hyperdome the sx1000 and sx2000 cells; the Hyperdome 2 its own cell and the i4 and i6),
+  from its era on, as the real cabinets took their later cells, and no other Mainframe takes those boards. The Exa
+  Mainframe takes the Exa's MTX boards; it comes with the Exa's recipes.
+- Mainframe modules: cabinets that dock on a Mainframe's side, behind the blanking cover of its module
+  port, up to four a side, each one chained on the outer side of the one before, in every Mainframe's style. The I/O
+  Module (optical drives, hot-swap bays, USB ports and the peripheral port), the Console Module (a screen and keyboard
+  joined to an I/O Module beside it by a short console cable), the Storage Module (six drives), the Card Expansion
+  Module (seven card slots behind the board's switch), the Power Module (a UPS for the Mainframe, the Advanced's and
+  the Exa's on lithium), the Tape Library Module (ten tapes of its era, a library numbered after the racks'), the
+  Cooling Module (the Advanced's and the Exa's: a coolant distribution unit, the facility's cold water in and hot
+  water out through its roof) and the Memory Expansion Module (sixteen modules of its era). Everything is done on the
+  module in the world, none has a window; a module docked on another style's Mainframe does nothing. Built from a
+  Module Cabinet of its style and the Module Connector.
+- The Exa's racks: the Exa Server Rack and the Exa Supercomputer Rack, in titanium, and the Exa's units:
+  the 1U server (five drives), the 2U storage server (ten) and compute server, the 2U supercomputer node, the KVM
+  switch, the UPS and its battery expansion, the CDU cooling unit (4,000 W), the power shelf, the 800G fibre
+  interface, the vent panel and the tape library with its LTO-10 cartridges. They come with the Exa's recipes.
+- CXL in the Exa's racks: the CXL Switch (1U), the CXL Memory Pool (2U, ten trays of DDR5 or DDR6) and the
+  Accelerator Pool (2U, eight graphics or compute cards). With a switch mounted, a server short of memory borrows from
+  the rack's pools by itself and gives it back when done, and a player can pin a reserve for a server on its card in
+  the rack's screen (click for more memory, shift-click for less, right-click for cards). Pooled memory counts in full
+  but runs at half speed; pooled cards pass through the switch. A pool that goes down takes its memory away at once:
+  the programs that no longer fit are closed and the event log says so. Lending stays within one rack.
+- The immersion tank, the Exa's rack type of its own: a cabinet lying on the floor, 3 long, 2 deep and 2
+  tall, its eight seats taking the 1U, storage and compute servers and the qServes of every era, set in from the top
+  or from its screen, their fans stopped. Its servers stand in Immersion Oil (single-phase, up to about 100 kW) or
+  Two-Phase Immersion Fluid (up to about 200 kW, which boils off slowly as it works and must be topped up), poured in
+  from above; the facility's cold water comes in low on its end and leaves hot high up, a kilowatt for each
+  millibucket a second. Its screen shows its servers standing in the fluid, its heat against what its water takes
+  away, its level and temperature, with PUMP and power switches. With the pump off, no water or no fluid, its servers
+  heat, slow down and trip. Its heat out through a HEAT line comes with J's Industrial.
+- The Dry Cooler, a machine of the cooling plant, three blocks of coils and fans: Hot Water in, Cold Water
+  out, up to 100 mB a second, as much as the air around it allows (a cold biome all of it, a desert a tenth). Its fans
+  sound as the Cooling Tower's while it works.
+- The Exa's data cables, one for every line: the Cat 8 Cable (access, 1,024 items a tick over 48
+  cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
+  Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
+  64). An Exa board carries its optical port itself: an Exa Mainframe, Cluster Management Computer or WAN Gateway takes
+  the fibre with no Optical Network Card. They come with the Exa's recipes.
+- New WAN Gateway Computers: the Exa's, on the Exa Mainframe's cabinet; Sun's Netra line, one an era of
+  SPARC (the Netra T1, 240 and T2000, Prophet's Netra SPARC T4-1 and S7-2), and Pakard's Integrum cx line, one an era
+  of the Itanic (the cx2600, cx2620, cx2800 i2 and cx2800 i6), each in its house's dress and on its house's server
+  board of its era. They come with their recipes later.
+- The WAN Gateways' ports numbered: each back port's number printed over it with its link lamp beside it
+  (green while its line is up, red while it is down, dark with no card), and each line module and blank on the front
+  carries its port's number at its top, on every gateway.
 - Manuals: a picture of a desktop can fill Settings and the Task Manager with what the example machine
   of its era says of itself (`"example": "machine"`), the Network window with an example network's storage
   (`"storage"`) and the Network Manager with its Services tab (`"services"`). Settings and the Control Panel, the Task
@@ -149,6 +204,19 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   portable up lifts it before the chest, a tablet in both hands.
 
 ### Changed
+- A server's drives go with it: pulled out of a rack, a server takes the drives of its own bays inside
+  its item (its tooltip says how many), and they go back into its bays wherever it is mounted again, in a rack or an
+  immersion tank; a rack broken drops its servers with their drives inside. A server's assembly screen, opened with it
+  in hand, shows its drive bays at its front, before its fans, where its drives are put in or taken out. A Drive
+  Shelf's drives stay the shelf's.
+- The Server Router reworked: its input face, where the network comes in, turns toward the player who
+  places it and carries the IN tag; each of its five other faces is one datacenter section's, tagged DC1 to DC5, the
+  series' data port on every face, and its screen names the sections by their tags. The input was its back face. The
+  abandoned datacenters' routers are turned round with it, so their fronts still meet the backbone.
+- The makers' Mainframe boards (Sun's Starflare System Board and Pakard's cells) are each drawn as itself
+  inside its Mainframe, in its own colours and with its own slots, where it was drawn as its era's board; the
+  Starflare's UltraSPARK modules stand in their own connectors. The Exa's three Mainframe boards are drawn in the
+  frame of every Mainframe board, with the seats their parts stand on, so their processors, memory and cards show.
 - Quince's Pro machines, the Russet Power G4 and the two Russet Pros, are Workstation Computers, each in
   its own case on its own logic board: they stand with the Workstation Computers in the creative tab and in their item
   tag, `#jsc:workstation_computers`.

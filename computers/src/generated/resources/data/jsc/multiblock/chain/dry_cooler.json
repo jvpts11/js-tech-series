@@ -1,0 +1,51 @@
+{
+  "key": {
+    "c": {
+      "blocks": [
+        "jsc:dry_cooler_coil"
+      ]
+    },
+    "f": {
+      "blocks": [
+        "jsc:dry_cooler_fan"
+      ]
+    },
+    "h": {
+      "blocks": [
+        "jsc:dry_cooler_header"
+      ]
+    },
+    "i": {
+      "blocks": [
+        "jsc:liquid_inlet"
+      ]
+    },
+    "o": {
+      "blocks": [
+        "jsc:liquid_outlet"
+      ]
+    },
+    "p": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "pco",
+      "cci"
+    ],
+    [
+      "#fh",
+      "ffh"
+    ]
+  ],
+  "name": "dry_cooler",
+  "ports": {
+    "i": "fluid_input",
+    "o": "fluid_output",
+    "p": "energy_input"
+  },
+  "terminal": "jsc:dry_cooler_terminal"
+}

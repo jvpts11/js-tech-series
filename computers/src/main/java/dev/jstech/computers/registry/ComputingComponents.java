@@ -90,6 +90,13 @@ public final class ComputingComponents {
             SERVER_HARDWARE = saved("server_hardware", ItemContainerContents.CODEC,
                     ItemContainerContents.STREAM_CODEC);
 
+    /*
+     * The drives of a server taken out of its rack, in the order of its own bays: they go with it and back into its
+     * bays wherever it is mounted again. Absent while it is mounted, and on a server that held none.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>>
+            SERVER_DRIVES = saved("server_drives", ItemContainerContents.CODEC, ItemContainerContents.STREAM_CODEC);
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
             SERVER_NODE_UUID = saved("server_node_uuid", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
 

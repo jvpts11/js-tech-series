@@ -62,7 +62,17 @@
     "jsc:advanced_compute_server_case",
     "jsc:advanced_compute_server",
     "jsc:advanced_supercomputer_node",
+    "jsc:exa_server_rack",
+    "jsc:exa_supercomputer_rack",
+    "jsc:immersion_tank",
     "jsc:floor_server_exa_machine",
-    "jsc:floor_server_exa"
+    "jsc:floor_server_exa",
+    "jsc:exa_server_case",
+    "jsc:exa_server",
+    "jsc:exa_storage_server_case",
+    "jsc:exa_storage_server",
+    "jsc:exa_compute_server_case",
+    "jsc:exa_compute_server",
+    "jsc:exa_supercomputer_node"
   ]
 }

@@ -19,6 +19,7 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.registry.ComputerRegistry;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -71,6 +72,8 @@ public class ServerItem extends Item
     private static final TextKey FLOOR_BAYS = TextKey.of("item.jsc.server.floor_bays",
             "%s drive bays in its Floor Server's front");
     private static final TextKey NODE = TextKey.of("item.jsc.server.node", "Node %s");
+    private static final TextKey CARRIED_DRIVES = TextKey.of("item.jsc.server.carried_drives",
+            "%s drives inside, back into its bays when mounted");
 
     public ServerItem(final Properties properties) {
         super(properties.stacksTo(1));
@@ -114,6 +117,15 @@ public class ServerItem extends Item
         }
         return InteractionResultHolder.sidedSuccess(
                 player.getItemInHand(hand), level.isClientSide());
+    }
+
+    /**
+     * The drive bays a server cables of its own: as many as its chassis takes, within the five bays each of its rack
+     * units has at the front. Its drives go in these, in its rack's front or in its assembly, and travel with it.
+     */
+    public static int ownBays(final RackChassis chassis) {
+        return chassis.rackType() == RackChassis.RackType.FLOOR ? 0
+                : Math.min(chassis.driveSlots(), chassis.heightU() * RackLayout.SLOTS_PER_U);
     }
 
     public static ItemContainerContents hardware(final ItemStack stack) {
@@ -298,9 +310,17 @@ public class ServerItem extends Item
         tooltip.add(GameText.component(floor ? FLOOR_TOOLTIP : chassis.isSupercomputerNode() ? NODE_TOOLTIP : TOOLTIP)
                 .withStyle(ChatFormatting.GRAY));
         HardwareTooltip.appendEra(tooltip, chassis.era());
-        // Drives (and therefore stored data) belong to the bays of the block holding it, not to this item.
+        // Its drives sit in the bays of the block holding it, and travel inside this item when it is pulled out.
         tooltip.add(GameText.component(floor ? FLOOR_BAYS.with(chassis.driveSlots())
                 : BAYS.with(chassis.heightU(), chassis.driveSlots())).withStyle(ChatFormatting.DARK_GRAY));
+        final ItemContainerContents drives = stack.get(ComputingComponents.SERVER_DRIVES.get());
+        if (drives != null) {
+            int count = 0;
+            for (final ItemStack ignored : drives.nonEmptyItems()) {
+                count++;
+            }
+            tooltip.add(GameText.component(CARRIED_DRIVES.with(count)).withStyle(ChatFormatting.DARK_GRAY));
+        }
         final UUID uuid = nodeUuid(stack);
         if (uuid != null) {
             tooltip.add(GameText.component(NODE.with(uuid.toString().substring(0, 8)))

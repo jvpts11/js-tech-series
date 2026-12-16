@@ -64,6 +64,7 @@ import dev.jstech.computers.operation.payload.update.UpdatePayloads;
 import dev.jstech.computers.operation.payload.workshop.WorkshopPayloads;
 import dev.jstech.computers.plant.CoolingPlant;
 import dev.jstech.computers.plant.CoolingWater;
+import dev.jstech.computers.plant.ImmersionFluids;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.os.OsRegistry;
@@ -165,6 +166,8 @@ public class JsComputers {
         ChainMaterials.declare();
         // The cold and the hot water of the datacenter's cooling loops.
         CoolingWater.declare();
+        // The oil and the two-phase fluid the immersion tank's servers stand in.
+        ImmersionFluids.declare();
         CoolingPlant.declare();
         ChainDeposits.declare();
         ChainParts.declare();

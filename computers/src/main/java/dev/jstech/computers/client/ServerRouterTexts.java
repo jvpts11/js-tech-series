@@ -29,13 +29,8 @@ final class ServerRouterTexts {
     /* A section's racks and servers. */
     static final TextKey SECTION_SIZE = TextKey.of("jsc.server_router.section_size", "%sR · %sS");
 
-    // The faces, as a section is named and as the input is.
-    static final TextKey DOWN = TextKey.of("jsc.server_router.down", "DOWN");
-    static final TextKey UP = TextKey.of("jsc.server_router.up", "UP");
-    static final TextKey NORTH = TextKey.of("jsc.server_router.north", "NORTH");
-    static final TextKey SOUTH = TextKey.of("jsc.server_router.south", "SOUTH");
-    static final TextKey WEST = TextKey.of("jsc.server_router.west", "WEST");
-    static final TextKey EAST = TextKey.of("jsc.server_router.east", "EAST");
+    // A section as its face's tag names it, and the input face as the compass names it.
+    static final TextKey SECTION_DC = TextKey.of("jsc.server_router.section_dc", "DC%s");
     static final TextKey INPUT_DOWN = TextKey.of("jsc.server_router.input_down", "Down");
     static final TextKey INPUT_UP = TextKey.of("jsc.server_router.input_up", "Up");
     static final TextKey INPUT_NORTH = TextKey.of("jsc.server_router.input_north", "North");

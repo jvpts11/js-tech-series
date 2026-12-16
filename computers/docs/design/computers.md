@@ -94,6 +94,40 @@ It is a 3×2×2 big block, placed whole, drawn as **one** model by its origin bl
 lights and a service panel that comes off. It has no operator panel: it is read on a monitor. It has a failover switch
 (below).
 
+There are **nine**: the five eras' and three makers' own, Sun's **Starflare** (after the Starfire, in the Vintage),
+Pakard's **Hyperdome** (after the Superdome, Legacy) and **Hyperdome 2** (Transition), and IMB's **Exa Mainframe**.
+Each takes a board of four sockets ([Hardware](hardware.md)); a maker's Mainframe takes the boards of its own line, from
+its era on, as the real cabinets took their later cells (the Hyperdome its sx1000 and the later sx2000), and no other
+maker's.
+
+**Its modules.** Each side of a Mainframe has a module port behind a blanking cover, and a module, a block of its own,
+1 wide, 2 tall and 2 deep, docks on it: placed against the side, facing the same way, or against the last module of
+that side, up to **four** on each side (an estimate), each chained on the outer side of the one before. A module docks
+only on a Mainframe of its own style, so each of the eight is drawn and made in each style (about seventy blocks); one
+docked on nothing keeps its covers shut and does nothing, and the cabinet's cover comes off on a side with modules.
+None has a window of its own: parts go in by hand (used with the part, it goes in the first free place; used with an
+empty hand while sneaking, the last comes out), and what they hold counts in the Mainframe's build as its own.
+
+- **I/O**: the era's drive bays with their trays and eject buttons, the USB ports and the peripheral port, each
+  clickable as on a PC; the Mainframe's system reads its discs and sticks as its own drives.
+- **Console**: a monitor over a keyboard drawer, showing the Mainframe's screen. It needs the **console cable**, a
+  short jumper only between it and an I/O Module beside it, put in by using a peripheral cable on it (the cable is
+  spent), and a free video output of the Mainframe's; without either it says "No signal". Two give two monitors.
+- **Storage**: six disk bays, of its era or older, the Mainframe's own after the cabinet's four.
+- **Card Expansion**: seven card slots behind a PCI Express switch, at the back, its cover off for the cards to go in;
+  its cards seat in slots of the board's newest bus, past the board's own, and count with the Mainframe's.
+- **Power**: a UPS for the Mainframe, **2.7 MJ and 3 kW**, or **5.4 MJ and 6 kW** on lithium in the Advanced and the
+  Exa (estimates), taking energy at the back of its back blocks ([Power](power.md)).
+- **Tape Library**: ten tapes of its era for the Backup Service, a library numbered after the network's racks'
+  ([Programs](programs.md)); the Vintage's and the Starflare's with two turning reels.
+- **Cooling** (Advanced and Exa only): a coolant distribution unit, the facility's water in and out on its roof, which
+  carries up to 16 kW of the Mainframe's heat away ([Temperature](temperature.md)).
+- **Memory Expansion**: four drawers of four banks, sixteen memory modules of its style's era; their memory is counted
+  as the Mainframe's index memory and shown.
+
+A module is built from its style's Module Cabinet, whose front is that Mainframe's own bezel, and the Mainframe Module
+Connector.
+
 ### Crafting Computer
 
 It drives the network's crafts with its Crafting Cards: bench recipes live in the cards' memory, machine recipes in the
@@ -261,33 +295,10 @@ Each of these is designed with its own system, and like everything in J's Comput
 | Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |
 | Quantum computer | The QPU, a multiblock the Mainframe dispatches to. | [Quantum computing](quantum.md) |
 
-- **The Mainframes grow from five to nine**: the five eras' and Sun's **Starflare** (after the Starfire, in the
-  Vintage), Pakard's **Hyperdome** (after the Superdome, Legacy) and **Hyperdome 2** (Transition), and IMB's **Exa
-  Mainframe**. Each takes a board of four sockets ([Hardware](hardware.md)).
-- **The Mainframe's modules.** Each side of a Mainframe has a module port behind a blanking cover, between its
-  louvres; a module is a block of its own, 1 by 2 by 2, set against a side, and modules chain through the same port on
-  their outer side. Eight modules, each drawn in each Mainframe style and each style its own block (about seventy
-  blocks):
-  - **I/O**: the era's drive bays with their trays and eject buttons, the USB ports and the peripheral port, built of
-    the small computers' case-front parts, each clickable as on a PC;
-  - **Console**: a monitor over a keyboard drawer, with its video input; it needs a graphics card and the console
-    cable (a jumper from the peripheral port to the console input, put in by using a peripheral cable on the two
-    ports); without either, "No signal"; two Console Modules give two monitors;
-  - **Storage**: six of the Mainframe's own disk bays;
-  - **Card Expansion**: a board at the back with seven PCI Express slots, the cards standing in them with their
-    brackets on an I/O panel on the outer side, a PCI Express switch, the Mainframe's own fan in its roof;
-  - **Power**: a UPS, its battery packs behind a louvred bezel;
-  - **Tape Library**: a library of barcoded cartridges with its accessor and two drives; the Vintage's and the
-    Starflare's two turning reels, as the Vintage Mainframe's;
-  - **Cooling** (Advanced and Exa only): a coolant distribution unit, its pumps, its level gauge, the Mainframe's loop
-    through the module port, and the facility's cold water in and hot water out through the series' own liquid ports,
-    flush on its roof, COLD over the front block and HOT over the back one, as the cooling plant's CDU
-    ([Temperature](temperature.md));
-  - **Memory Expansion**: four drawers of memory, each with its label and four bank lamps, a gauge above; it adds
-    memory to the Mainframe's index ([Databases](databases.md)). Its memory is of the machine's real date: core
-    planes in the Vintage, SIMMs in the Legacy, SDRAM in the Starflare, DDR in the Hyperdome, FB-DIMMs in the
-    Transition, DDR3 in the Hyperdome 2, DDR4 RDIMMs in the Standard, DDR5 in the Advanced, CXL drives in the Exa. The
-    memory and the cards of the modules go in by the player, as in a computer.
+- **The Memory Expansion Module's memory in the index**: the memory its modules hold, counted and shown today,
+  enlarges the network's index ([Databases](databases.md)), of the machine's real date: core planes in the Vintage,
+  SIMMs in the Legacy, SDRAM in the Starflare, DDR in the Hyperdome, FB-DIMMs in the Transition, DDR3 in the
+  Hyperdome 2, DDR4 RDIMMs in the Standard, DDR5 in the Advanced, CXL drives in the Exa.
 - **The Subframes split the index**: each takes a part of it, by item kind, and an Operation whose item lies in another
   frame's part pays a hop over the data cable, shorter on a faster cable, its latency shown in the Network Manager
   ([Databases](databases.md)).

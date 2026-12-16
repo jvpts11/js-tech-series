@@ -9,16 +9,24 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.backup.BackupService;
+import dev.jstech.computers.backup.ITapeHost;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackStructure;
+import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,10 +34,15 @@ import java.util.List;
  * rack's own equipment (KVM switch, UPS, cooling, PDU, Tape Libraries). Its block decides its era and which chassis it
  * seats; the server machinery it shares with the Floor Server lives in {@link AbstractServerHostBlockEntity}.
  */
-public class ServerRackBlockEntity extends AbstractServerHostBlockEntity {
+public class ServerRackBlockEntity extends AbstractServerHostBlockEntity implements ITapeHost {
 
     public ServerRackBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.SERVER_RACK_BE.get(), pos, state);
+    }
+
+    /** A cabinet of a shape of its own, as the immersion tank is, with its own block entity type. */
+    protected ServerRackBlockEntity(final BlockEntityType<?> type, final BlockPos pos, final BlockState state) {
+        super(type, pos, state);
     }
 
     /** The era of this cabinet, read from its block. */
@@ -51,12 +64,58 @@ public class ServerRackBlockEntity extends AbstractServerHostBlockEntity {
     }
 
     @Override
+    @Nullable
+    public Level tapeLevel() {
+        return level;
+    }
+
+    @Override
+    public BlockPos tapeHostPos() {
+        return getBlockPos();
+    }
+
+    /** The era of the Tape Library topped at {@code row}, the 2U unit there, or none when no library is. */
+    @Override
+    @Nullable
+    public Era libraryEra(final int row) {
+        final RackLayout.Unit unit = RackLayout.unitAt(row, mountedUnits());
+        return unit != null && unit.role() == RackLayout.Role.LIBRARY && unit.topU() == row
+                && getServers().getStackInSlot(row).getItem() instanceof RackUnitItem item ? item.era() : null;
+    }
+
+    /** The front slots the library topped at {@code row} keeps its tapes in, row by row of its height. */
+    @Override
+    public List<Integer> tapeSlots(final int row) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit here = RackLayout.unitAt(row, mounted);
+        final List<Integer> out = new ArrayList<>();
+        for (int r = row; here != null && r < row + here.heightU(); r++) {
+            for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
+                if (layout().roleAt(r, column, mounted) == RackLayout.SlotRole.TAPE) {
+                    out.add(r * RackLayout.SLOTS_PER_U + column);
+                }
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public IItemHandlerModifiable tapes() {
+        return getFrontSlots();
+    }
+
+    @Override
+    public void tapesWritten() {
+        setChanged();
+    }
+
+    @Override
     protected List<BlockPos> footprint(final BlockPos origin, final Direction facing) {
         return ServerRackStructure.allPositions(origin, facing);
     }
 
     @Override
     protected void tickTapeWork(final ServerLevel level) {
-        BackupService.tick(level, this);
+        BackupService.tick(level, this, CAPACITY_U);
     }
 }

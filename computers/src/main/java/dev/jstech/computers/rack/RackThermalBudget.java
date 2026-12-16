@@ -14,6 +14,7 @@ import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.heat.IThermalBudget;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,14 +43,18 @@ public record RackThermalBudget(AbstractServerHostBlockEntity rack) implements I
                 ? new RackThermalBudget(host) : null;
     }
 
-    /** The coolant's port at {@code part}, a block of a liquid-cooled rack, or none. */
-    public static @Nullable IFluidHandler coolantPort(final ServerRackPartBlockEntity part) {
+    /**
+     * The fluid port at {@code part} through {@code side}, a block of a liquid-cooled rack or of an immersion tank, as
+     * its cabinet offers it; none elsewhere.
+     */
+    public static @Nullable IFluidHandler coolantPort(final ServerRackPartBlockEntity part,
+                                                      final @Nullable Direction side) {
         final BlockPos origin = part.originPos();
         if (origin == null || part.getLevel() == null) {
             return null;
         }
         return Loaded.blockEntity(part.getLevel(), origin) instanceof ServerRackBlockEntity rack
-                ? rack.coolantPort(part.getBlockPos()) : null;
+                ? rack.coolantPort(part.getBlockPos(), side) : null;
     }
 
     @Override

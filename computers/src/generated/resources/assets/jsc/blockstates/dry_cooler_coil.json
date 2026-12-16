@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/dry_cooler_coil"
+    }
+  }
+}

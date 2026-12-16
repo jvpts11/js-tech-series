@@ -8,6 +8,7 @@
 package dev.jstech.computers.datagen.recipe;
 
 import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumPlate;
+import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumSheet;
 import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.controller;
 import static dev.jstech.computers.datagen.recipe.BenchItems.grid;
@@ -336,6 +337,12 @@ final class MachineBlockRecipes {
         grid(output, block("chiller_condenser"), 1, rows("UUU", "PCP", "UUU"), 'U', Items.COPPER_INGOT,
                 'P', steelPlate(), 'C', mc);
         grid(output, block("chiller_compressor"), 1, rows("PMP", "PCP"), 'P', steelPlate(), 'M', motor, 'C', mc);
+        // The Dry Cooler's: the copper tubes in their aluminium fins, the fan and its motor, the copper header.
+        grid(output, block("dry_cooler_coil"), 1, rows("ACA", "AMA", "ACA"), 'A', aluminiumSheet(),
+                'C', Items.COPPER_INGOT, 'M', mc);
+        grid(output, block("dry_cooler_fan"), 1, rows("PMP", " C "), 'P', steelPlate(), 'M', motor, 'C', mc);
+        grid(output, block("dry_cooler_header"), 1, rows("UUU", "PCP"), 'U', Items.COPPER_INGOT, 'P', steelPlate(),
+                'C', mc);
         // The CDU whole: its four ports, its two pumps' motors, its cabinet.
         grid(output, CoolingPlant.CDU.get(), 1, rows("IPO", "MCM", "IPO"), 'I', block("liquid_inlet"),
                 'P', steelPlate(), 'O', block("liquid_outlet"), 'M', motor, 'C', mc);

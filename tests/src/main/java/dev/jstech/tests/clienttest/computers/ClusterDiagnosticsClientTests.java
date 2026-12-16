@@ -67,7 +67,7 @@ public final class ClusterDiagnosticsClientTests {
                     world.setBlock(CABLE_A, ComputingModule.HBW_CABLE);
                     world.setBlock(CABLE_B, ComputingModule.HBW_CABLE);
                     world.setBlock(ROUTER, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
-                            .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
                     world.setBlock(SECTION_CABLE, ComputingModule.HBW_CABLE);
                     world.setBlock(RACK, ComputingModule.SERVER_RACK.get().defaultBlockState()
                             .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));

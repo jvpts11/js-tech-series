@@ -111,6 +111,9 @@ public final class MouldedParts {
             bezel(HardwareEra.TRANSITION, "quince_mainframe_transition").named("Bezel (Quince Mainframe, Transition)"),
             bezel(HardwareEra.STANDARD, "quince_mainframe_standard").named("Bezel (Quince Mainframe, Standard)"),
             bezel(HardwareEra.ADVANCED, "quince_mainframe_advanced").named("Bezel (Quince Mainframe, Advanced)"),
+            bezel(HardwareEra.VINTAGE, "starflare_mainframe").named("Bezel (Sun Starflare)"),
+            bezel(HardwareEra.LEGACY, "hyperdome_mainframe").named("Bezel (Pakard Hyperdome)"),
+            bezel(HardwareEra.TRANSITION, "hyperdome_2_mainframe").named("Bezel (Pakard Hyperdome 2)"),
             bezel(HardwareEra.TRANSITION, "quince_wan_gateway_transition")
                     .named("Bezel (Quince WAN Gateway Computer, Transition)"),
             bezel(HardwareEra.STANDARD, "quince_wan_gateway_standard")

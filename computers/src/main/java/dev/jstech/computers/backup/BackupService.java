@@ -8,7 +8,6 @@
 package dev.jstech.computers.backup;
 
 import dev.jstech.computers.blockentity.IServerHost;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DriveTable;
@@ -101,7 +100,7 @@ public final class BackupService {
             final int tape = library.tapeHolding(id);
             if (tape >= 0) {
                 final TapeWork.Read work = new TapeWork.Read(id, backup.job(), network, parts, images, 1);
-                return library.rack().queueTapeWork(library.row(), work) ? BackupTexts.WINDING.with(tape + 1)
+                return library.host().queueTapeWork(library.row(), work) ? BackupTexts.WINDING.with(tape + 1)
                         : BackupTexts.QUEUE_FULL.text();
             }
         }
@@ -153,19 +152,20 @@ public final class BackupService {
     }
 
     /**
-     * One tick of the drives of {@code rack}'s Tape Libraries that have work: a drive with none under way takes the
-     * next, a winding one winds, and one that got there reads or writes. Work whose library or tape went is cut short.
+     * One tick of the drives of the Tape Libraries {@code host} holds in its first {@code rows} rows that have work: a
+     * drive with none under way takes the next, a winding one winds, and one that got there reads or writes. Work whose
+     * library or tape went is cut short.
      */
-    public static void tick(final ServerLevel level, final ServerRackBlockEntity rack) {
-        for (int row = 0; row < ServerRackBlockEntity.CAPACITY_U; row++) {
-            final TapeWork work = rack.tapeWork(row);
+    public static void tick(final ServerLevel level, final ITapeHost host, final int rows) {
+        for (int row = 0; row < rows; row++) {
+            final TapeWork work = host.tapeWork(row);
             if (work == null) {
                 continue;
             }
-            final TapeLibrary library = TapeLibrary.at(rack, row);
-            final TapeDrive drive = rack.tapeDrive(row);
+            final TapeLibrary library = TapeLibrary.at(host, row);
+            final TapeDrive drive = host.tapeDrive(row);
             if (library == null || drive.busy() && library.tape(drive.tape()).isEmpty()) {
-                stop(level, rack, row, work, BackupJob.RunState.INTERRUPTED);
+                stop(level, host, row, work, BackupJob.RunState.INTERRUPTED);
                 continue;
             }
             if (!drive.busy()) {
@@ -200,7 +200,7 @@ public final class BackupService {
                 captured.content());
         final TapeWork.Write work = new TapeWork.Write(backup, size, host.holder().getBlockPos().asLong(), host.slot(),
                 0L, 1, parts);
-        if (!library.rack().queueTapeWork(library.row(), work)) {
+        if (!library.host().queueTapeWork(library.row(), work)) {
             return new Outcome(BackupJob.RunState.NO_TARGET, BackupTexts.QUEUE_FULL.text());
         }
         return new Outcome(BackupJob.RunState.RUNNING, BackupTexts.QUEUED.with(job.name()));
@@ -246,7 +246,7 @@ public final class BackupService {
         if (library == null) {
             return false;
         }
-        for (final TapeWork work : library.rack().tapeQueue(library.row())) {
+        for (final TapeWork work : library.host().tapeQueue(library.row())) {
             if (work instanceof TapeWork.Write && work.job().equalsIgnoreCase(job.name())) {
                 return true;
             }
@@ -260,7 +260,7 @@ public final class BackupService {
         if (work instanceof TapeWork.Write write) {
             final int tape = library.tapeWithAnyRoom();
             if (tape < 0) {
-                stop(level, library.rack(), library.row(), work, BackupJob.RunState.NO_ROOM);
+                stop(level, library.host(), library.row(), work, BackupJob.RunState.NO_ROOM);
                 return;
             }
             final TapeContents on = library.contents(tape);
@@ -268,7 +268,7 @@ public final class BackupService {
         } else if (work instanceof TapeWork.Read read) {
             final int tape = library.tapeHolding(read.backup(), read.piece());
             if (tape < 0) {
-                stop(level, library.rack(), library.row(), work, BackupJob.RunState.INTERRUPTED);
+                stop(level, library.host(), library.row(), work, BackupJob.RunState.INTERRUPTED);
                 return;
             }
             final TapeContents on = library.contents(tape);
@@ -284,7 +284,7 @@ public final class BackupService {
         if (work instanceof TapeWork.Write write) {
             final long room = library.roomOn(tape);
             if (room <= 0L) {
-                stop(level, library.rack(), library.row(), work, BackupJob.RunState.NO_ROOM);
+                stop(level, library.host(), library.row(), work, BackupJob.RunState.NO_ROOM);
                 return;
             }
             final BackupArchive.Backup backup = write.backup();
@@ -296,11 +296,11 @@ public final class BackupService {
             if (!last) {
                 // This tape is full: the rest of the backup goes on the next one with room, before any other work.
                 library.drive().finish();
-                library.rack().continueTapeWork(library.row(), write.after(piece));
+                library.host().continueTapeWork(library.row(), write.after(piece));
                 return;
             }
             BackupArchive.of(level).put(backup);
-            stop(level, library.rack(), library.row(), work, BackupJob.RunState.DONE);
+            stop(level, library.host(), library.row(), work, BackupJob.RunState.DONE);
             return;
         }
         final TapeWork.Read read = (TapeWork.Read) work;
@@ -312,20 +312,20 @@ public final class BackupService {
         // A backup on several tapes is read from each in turn, and restored once its last part is read.
         if (spot != null && spot.part() < spot.parts()) {
             library.drive().finish();
-            library.rack().continueTapeWork(library.row(), read.next());
+            library.host().continueTapeWork(library.row(), read.next());
             return;
         }
         if (spot != null && backup != null) {
             apply(level, read.network(), backup, read.parts(), read.images());
         }
-        stop(level, library.rack(), library.row(), work, BackupJob.RunState.DONE);
+        stop(level, library.host(), library.row(), work, BackupJob.RunState.DONE);
     }
 
     /* Ends the work at a drive, telling the job that wrote it how its run ended. */
-    private static void stop(final ServerLevel level, final ServerRackBlockEntity rack, final int row,
+    private static void stop(final ServerLevel level, final ITapeHost host, final int row,
                              final TapeWork work, final BackupJob.RunState how) {
-        rack.tapeDrive(row).finish();
-        rack.tapeWorkDone(row);
+        host.tapeDrive(row).finish();
+        host.tapeWorkDone(row);
         if (work instanceof TapeWork.Write write
                 && Loaded.blockEntity(level, BlockPos.of(write.serviceRack())) instanceof IServerHost at) {
             final BackupJobs jobs = at.backupsAt(write.serviceRow());

@@ -1,0 +1,27 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:starflare_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:vintage_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:console_keyboard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_vintage"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:starflare_console_module"
+    }
+  ]
+}

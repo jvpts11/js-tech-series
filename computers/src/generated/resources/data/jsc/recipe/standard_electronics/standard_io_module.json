@@ -1,0 +1,27 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:standard_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:blu_ray_drive"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_standard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:standard_io_module"
+    }
+  ]
+}

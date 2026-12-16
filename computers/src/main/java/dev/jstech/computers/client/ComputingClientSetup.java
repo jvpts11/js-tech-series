@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
@@ -253,6 +254,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.LINUX_TTY_MENU.get(), LinuxTtyScreen::new);
         event.register(ComputingMenus.NET_TERMINAL_MENU.get(), NetTerminalScreen::new);
         event.register(ComputingMenus.SERVER_RACK_MENU.get(), ServerRackScreen::new);
+        event.register(ComputingMenus.IMMERSION_TANK_MENU.get(), ImmersionTankScreen::new);
         event.register(ComputingMenus.SERVER_ROUTER_MENU.get(), ServerRouterScreen::new);
         event.register(ComputingMenus.SPEAKER_MENU.get(), SpeakerScreen::new);
         event.register(ComputingMenus.REDSTONE_INTERFACE_MENU.get(), RedstoneInterfaceScreen::new);
@@ -285,8 +287,16 @@ public final class ComputingClientSetup {
     public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
         // Every rack cabinet (server, per era, and supercomputer) is one model on its origin.
         event.registerBlockEntityRenderer(ComputingModule.SERVER_RACK_BE.get(), RackRenderer::create);
+        event.registerBlockEntityRenderer(ComputingModule.IMMERSION_TANK_BE.get(), ImmersionTankRenderer::create);
         // The Mainframe is the same idea: one cabinet per era, drawn from the origin block.
         event.registerBlockEntityRenderer(ComputingModule.MAINFRAME_BE.get(), CabinetRenderer::mainframe);
+        // Its modules, each kind's block entity drawn as the module of its style.
+        event.registerBlockEntityRenderer(MainframeModules.PARTS_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.TAPE_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.POWER_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.IO_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.CONSOLE_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.COOLING_BE.get(), MainframeModuleRenderer::create);
         // And the WAN Gateway Computer, a block wider, with its line modules.
         event.registerBlockEntityRenderer(ComputingModule.WAN_GATEWAY_BE.get(), WanGatewayRenderer::create);
         // The CDU, a rack's cabinet with pumps in its bay, drawn whole from its origin too.

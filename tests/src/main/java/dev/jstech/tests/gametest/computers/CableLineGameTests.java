@@ -62,8 +62,8 @@ public final class CableLineGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
-    /** The manual's table of reaches: the line, then one column for each era from the Vintage to the Advanced. */
-    private static final int REACH_COLUMNS = 6;
+    /** The manual's table of reaches: the line, then one column for each era from the Vintage to the Exa. */
+    private static final int REACH_COLUMNS = 7;
 
     /** Every data cable, with the line and era it is. */
     private static final List<Laid> CABLES = List.of(
@@ -72,19 +72,23 @@ public final class CableLineGameTests {
             new Laid(ComputingModule.CAT5E_CABLE, DataLine.ACCESS, HardwareEra.TRANSITION),
             new Laid(ComputingModule.GIGABIT_CABLE, DataLine.ACCESS, HardwareEra.STANDARD),
             new Laid(ComputingModule.CAT6A_CABLE, DataLine.ACCESS, HardwareEra.ADVANCED),
+            new Laid(ComputingModule.CAT8_CABLE, DataLine.ACCESS, HardwareEra.EXA),
             new Laid(ComputingModule.THICK_COAX_CABLE, DataLine.BACKBONE, HardwareEra.VINTAGE),
             new Laid(ComputingModule.HBW_CABLE, DataLine.BACKBONE, HardwareEra.LEGACY),
             new Laid(ComputingModule.CX4_CABLE, DataLine.BACKBONE, HardwareEra.TRANSITION),
             new Laid(ComputingModule.FIBRE_CABLE, DataLine.BACKBONE, HardwareEra.STANDARD),
             new Laid(ComputingModule.OM5_CABLE, DataLine.BACKBONE, HardwareEra.ADVANCED),
+            new Laid(ComputingModule.CPO_FIBRE_CABLE, DataLine.BACKBONE, HardwareEra.EXA),
             new Laid(ComputingModule.TELEPHONE_LINE, DataLine.LONG_DISTANCE, HardwareEra.VINTAGE),
             new Laid(ComputingModule.LEASED_LINE, DataLine.LONG_DISTANCE, HardwareEra.LEGACY),
             new Laid(ComputingModule.T3_LINE, DataLine.LONG_DISTANCE, HardwareEra.TRANSITION),
             new Laid(ComputingModule.VLDC_CABLE, DataLine.LONG_DISTANCE, HardwareEra.STANDARD),
             new Laid(ComputingModule.DARK_FIBRE_CABLE, DataLine.LONG_DISTANCE, HardwareEra.ADVANCED),
+            new Laid(ComputingModule.HOLLOW_CORE_FIBRE_CABLE, DataLine.LONG_DISTANCE, HardwareEra.EXA),
             new Laid(ComputingModule.INFINIBAND_CABLE, DataLine.HPC, HardwareEra.TRANSITION),
             new Laid(ComputingModule.HPC_CABLE, DataLine.HPC, HardwareEra.STANDARD),
             new Laid(ComputingModule.OSFP_CABLE, DataLine.HPC, HardwareEra.ADVANCED),
+            new Laid(ComputingModule.PHOTONIC_LINK_CABLE, DataLine.HPC, HardwareEra.EXA),
             new Laid(ComputingModule.CRAFTING_CABLE, DataLine.CRAFTING, HardwareEra.VINTAGE));
 
     /** Each age's Mainframe and the backbone cable of each era. */

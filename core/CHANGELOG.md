@@ -24,6 +24,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
 
 ### Added
+- The Exa's data cables, one for every line: the Cat 8 Cable (access, 1,024 items a tick over 48
+  cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
+  Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
+  64). An Exa board carries its optical port itself: an Exa Mainframe, Cluster Management Computer or WAN Gateway takes
+  the fibre with no Optical Network Card. They come with the Exa's recipes.
 - Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
   each corner ticked; the machine screens of the Exa wear it, and it is among the styles a player picks.
 - Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no

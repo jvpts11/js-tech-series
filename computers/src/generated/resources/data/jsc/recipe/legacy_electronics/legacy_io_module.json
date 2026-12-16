@@ -1,0 +1,27 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:legacy_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:cd_drive"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:legacy_io_module"
+    }
+  ]
+}

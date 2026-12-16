@@ -10,26 +10,36 @@ package dev.jstech.computers.gui.layout;
 import dev.jstech.core.gui.layout.GuiLayout;
 
 /**
- * A rack server's assembly screen: its chassis with four sockets, eight banks and six cards in two I/O cages and its
- * wall of fans where a tower has its drives (a server's drives are the rack's), and five readouts on its front panel
- * (orchestration, queues, RAM buffer, draw, storage). The menu seats its slots from here and the screen draws from here,
- * so the two can never disagree.
+ * A rack server's assembly screen: its chassis with four sockets, eight banks and six cards in two I/O cages, its wall
+ * of fans, and before them the drive bays it carries in its item, five to a strip (computers/docs/design/
+ * servers-and-racks.md), and five readouts on its front panel (orchestration, queues, RAM buffer, draw, drives or
+ * storage). The menu seats its slots from here and the screen draws from here, so the two can never disagree.
  */
 public final class ServerAssemblyLayout {
 
-    /** The front panel's readouts: orchestration, queues, RAM buffer, draw, storage. */
+    /** The front panel's readouts: orchestration, queues, RAM buffer, draw, drives. */
     public static final int READOUTS = 5;
 
     private ServerAssemblyLayout() {
     }
 
-    /** Where everything stands on a server's screen. */
+    /** Where everything stands on a server's screen with no bays of its own, as a Floor Server's server has. */
     public static AssemblyGeometry geometry() {
-        return AssemblyGeometry.server(READOUTS);
+        return geometry(0);
+    }
+
+    /** Where everything stands on the screen of a server with {@code bays} drive bays of its own. */
+    public static AssemblyGeometry geometry(final int bays) {
+        return AssemblyGeometry.server(READOUTS, bays);
     }
 
     /** The layout the menu seats its slots from: every seat, the panels, the inventory and the captions. */
     public static GuiLayout layout() {
-        return geometry().layout("gpu");
+        return layout(0);
+    }
+
+    /** As {@link #layout()}, for a server with {@code bays} drive bays of its own: their slots {@code disk_<i>}. */
+    public static GuiLayout layout(final int bays) {
+        return geometry(bays).layout("gpu");
     }
 }

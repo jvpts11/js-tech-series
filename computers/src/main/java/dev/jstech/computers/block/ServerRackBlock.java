@@ -204,9 +204,11 @@ public class ServerRackBlock extends AbstractBigBlock
         // Its own item, so a broken cabinet gives back its era, and a Supercomputer Rack never a Server Rack.
         Block.popResource(level, origin, new ItemStack(asItem()));
         if (level.getBlockEntity(origin) instanceof ServerRackBlockEntity rack) {
+            // Each server's drives go inside it, as when it is pulled out of a standing rack.
+            rack.packDrivesIntoMachines();
             // The servers fall out with the cabinet rather than slide out of it, which is heard as the cabinet.
             rack.quietly(() -> BlockDrops.spill(level, origin, rack.getServers()));
-            // The hotswap drives belong to the rack, not to the servers, so they spill too.
+            // What is left in the front slots (a shelf's drives, the tapes, a pool's modules and cards) spills too.
             BlockDrops.spill(level, origin, rack.getFrontSlots());
         }
     }
@@ -244,9 +246,32 @@ public class ServerRackBlock extends AbstractBigBlock
             return ItemInteractionResult.sidedSuccess(true);
         }
         if (level.getBlockEntity(pos) instanceof ServerRackBlockEntity rack) {
-            return mountFromHand(rack, pos, pos, stack, player, hit);
+            return useHeld(rack, pos, pos, stack, player, hit);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /**
+     * What the stack in a player's hand does used on any block of this cabinet, its origin's or a part's: a server or
+     * a unit is seated in the row under the crosshair, or the first free one. A cabinet of another shape answers on
+     * its own.
+     */
+    public ItemInteractionResult useHeld(final ServerRackBlockEntity rack, final BlockPos originPos,
+                                         final BlockPos hitPos, final ItemStack stack, final Player player,
+                                         final BlockHitResult hit) {
+        return mountFromHand(rack, originPos, hitPos, stack, player, hit);
+    }
+
+    /** Opens this cabinet's screen for {@code player}, from any block of it; a cabinet of its own kind its own. */
+    public void openFor(final ServerPlayer player, final ServerRackBlockEntity rack, final BlockPos originPos) {
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new ServerRackMenu(id, inv, rack),
+                /*
+                 * The cabinet's own name: a compute cabinet is not a Server Rack, and each era has its own. It used to
+                 * open every one of them titled "Server Rack".
+                 */
+                rack.getBlockState().getBlock().getName()),
+                buf -> buf.writeBlockPos(originPos));
     }
 
     /*
@@ -386,14 +411,7 @@ public class ServerRackBlock extends AbstractBigBlock
                 rack.toggleServicePanel();
                 return InteractionResult.sidedSuccess(false);
             }
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                    (id, inv, p) -> new ServerRackMenu(id, inv, rack),
-                    /*
-                     * The cabinet's own name: a compute cabinet is not a Server Rack, and each era has its
-                     * own. It used to open every one of them titled "Server Rack".
-                     */
-                    state.getBlock().getName()),
-                    buf -> buf.writeBlockPos(pos));
+            openFor(serverPlayer, rack, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

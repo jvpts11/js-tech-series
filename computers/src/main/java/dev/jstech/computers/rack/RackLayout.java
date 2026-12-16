@@ -9,6 +9,7 @@ package dev.jstech.computers.rack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pure geometry of a rack measured in rack units: which vertical spans are free, and what role each of
@@ -53,7 +54,11 @@ public final class RackLayout {
         /** Equipment that serves the cabinet: a KVM switch, a UPS, a PDU, cooling. */
         EQUIPMENT,
         /** A tape library, whose front slots take tapes rather than drives. */
-        LIBRARY
+        LIBRARY,
+        /** A CXL Memory Pool, whose front slots are trays of memory lent to the rack's servers. */
+        MEMORY_POOL,
+        /** An Accelerator Pool, whose front slots are sleds of cards lent to the rack's servers. */
+        ACCELERATOR_POOL
     }
 
     /** What one front-panel slot is, and, when blocked, why. */
@@ -62,6 +67,10 @@ public final class RackLayout {
         DRIVE,
         /** A tape library's slot, which takes a tape of the library's era. */
         TAPE,
+        /** A Memory Pool's tray, which takes a memory module of its era. */
+        MODULE,
+        /** An Accelerator Pool's sled, which takes a graphics or compute card. */
+        CARD,
         /** No unit occupies this row, so the slot has nothing to cable it. */
         BLOCKED_NO_UNIT,
         /** A unit occupies the row but its chassis does not cable this many slots. */
@@ -69,6 +78,10 @@ public final class RackLayout {
     }
 
     private final int capacityU;
+
+    /* The slot role of the front slots a unit of each role takes; a computer's and a shelf's are drive bays. */
+    private static final Map<Role, SlotRole> SLOT_ROLES = Map.of(Role.LIBRARY, SlotRole.TAPE, Role.MEMORY_POOL,
+            SlotRole.MODULE, Role.ACCELERATOR_POOL, SlotRole.CARD);
 
     public RackLayout(final int capacityU) {
         if (capacityU <= 0) {
@@ -185,7 +198,7 @@ public final class RackLayout {
         if (ordinal >= unit.driveSlots()) {
             return SlotRole.BLOCKED_BUDGET;
         }
-        return unit.role() == Role.LIBRARY ? SlotRole.TAPE : SlotRole.DRIVE;
+        return SLOT_ROLES.getOrDefault(unit.role(), SlotRole.DRIVE);
     }
 
     /** How many rack units are currently occupied. */

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.block.HouseMainframeBlock;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.gui.layout.MainframeLayout;
 import dev.jstech.computers.registry.ComputingMenus;
@@ -14,6 +15,7 @@ import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.menu.MenuOpening;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Menu for the Mainframe: a cabinet's slots and buttons ({@link AbstractCabinetMenu}), with its failover switch and
@@ -70,5 +72,12 @@ public class MainframeMenu extends AbstractCabinetMenu<MainframeBlockEntity> {
 
     public FailoverRole failoverRole() {
         return blockEntity().assemblyFailoverRole();
+    }
+
+    /** The pictures a maker's own Mainframe's case is drawn with, its cabinet's; null for an era's Mainframe. */
+    @Nullable
+    public String cabinetPicture() {
+        return blockEntity().getBlockState().getBlock() instanceof HouseMainframeBlock house
+                ? house.cabinetModel() : null;
     }
 }

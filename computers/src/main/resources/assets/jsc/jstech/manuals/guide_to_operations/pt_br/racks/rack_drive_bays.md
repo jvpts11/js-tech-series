@@ -9,7 +9,11 @@ Uma baia de unidades guarda um disco. Você pode retirar o disco da baia e coloc
 > [!DEFINE] Troca a quente
 > Retirar uma peça de uma máquina, ou colocar uma, enquanto a máquina continua ligada.
 
-As baias pertencem ao rack, não ao servidor. Uma unidade permanece na baia quando o servidor é retirado, e o próximo servidor montado sobre essas fileiras herda suas unidades.
+As unidades de um servidor vão com ele. Quando você retira um servidor de um rack, as unidades das baias dele vão para dentro do item, e a dica do item diz quantas são. Monte-o de novo, em qualquer rack ou num tanque de imersão ([](jsc:immersion_tank)), e elas voltam para as baias dele. Um rack quebrado larga os servidores com as unidades dentro.
+
+Você também pode pôr ou tirar as unidades de um servidor com ele na mão. A tela de montagem dele ([](jsc:assembly_screen)) mostra as baias de unidades na frente, antes da parede de ventoinhas: cinco por coluna, duas colunas num servidor de 2U. A leitura UNIDADES conta as unidades que há nelas.
+
+As unidades de uma Gaveta de Discos pertencem à gaveta, não ao servidor de cima, e ficam no rack.
 
 Uma baia de unidades aceita apenas um disco da era do rack ou de uma anterior, como os compartimentos de disco de um computador ([](jsc:disks)).
 

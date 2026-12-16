@@ -13,6 +13,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.ServerRouterBlock;
+import dev.jstech.computers.block.ServerRouterFaces;
 import dev.jstech.computers.datacenter.DatacenterSection;
 import dev.jstech.computers.datacenter.LoadBalanceMode;
 import dev.jstech.computers.datacenter.SectionDiagnostics;
@@ -366,18 +367,17 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
         final List<DatacenterSection> found = new ArrayList<>();
         final Set<Set<Long>> seenRackSets = new HashSet<>();
         /*
-         * The back face is the dedicated uplink to the Mainframe; every other face is a
-         * potential datacenter section.
+         * The input face, turned toward the player who placed the router, is where the network comes in; the five
+         * others are its datacenter sections, DC1 to DC5, walked in that order so the sections keep their numbers.
          */
-        final Direction uplink = getBlockState().getBlock()
-                instanceof ServerRouterBlock
-                ? getBlockState().getValue(
-                        HorizontalDirectionalBlock.FACING).getOpposite()
-                : null;
+        final Direction facing = getBlockState().getBlock() instanceof ServerRouterBlock
+                ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : null;
+        final Direction uplink = facing == null ? null : ServerRouterFaces.input(facing);
+        final List<Direction> faces = facing == null ? List.of(Direction.values()) : ServerRouterFaces.sections(facing);
 
-        for (final Direction face : Direction.values()) {
+        for (final Direction face : faces) {
             if (face == uplink) {
-                continue; // the uplink side is never a datacenter section
+                continue; // the input face is never a datacenter section
             }
             final List<Long> wires = DataWires.numbersReaching(level, worldPosition, face,
                     wire -> DataWires.linkOf(wire) != null);

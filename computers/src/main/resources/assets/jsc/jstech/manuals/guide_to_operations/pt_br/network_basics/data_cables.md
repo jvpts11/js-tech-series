@@ -24,6 +24,7 @@ Table: O cabo de cada linha, por era
 | Transition | Cabo Cat 5e | Cabo 10GBASE-CX4 | Linha T3 | Cabo InfiniBand |
 | Standard | Cabo Gigabit Ethernet | Cabo de Fibra Óptica | Cabo VLDC | Cabo de Alta Computação |
 | Advanced | Cabo Cat 6a | Cabo de Fibra OM5 | Cabo de Fibra Escura | Cabo OSFP |
+| Exa | Cabo Cat 8 | Cabo de Fibra CPO | Cabo de Fibra de Núcleo Oco | Cabo Photonic Link |
 
 A linha de fabricação tem um só cabo para todas as eras, o Cabo de Fabricação. É a única linha que não é dividida por era.
 
@@ -32,15 +33,17 @@ A {{table}} mostra até onde cada linha chega:
 ```table
 source: jsc:line_reach
 caption: Até onde um trecho de cada linha alcança, em cabos
-heads: Linha | Vintage | Legacy | Transition | Standard | Advanced
+heads: Linha | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
+
+O Cat 8 do Exa alcança menos que o Cat 6a do Advanced, como o Cat 8 de verdade alcança 30 metros contra os 100 metros do Cat 6a: é a única linha em que um cabo mais novo alcança menos.
 
 Cada linha tem esta velocidade:
 
 ```table
 source: jsc:line_speed
 caption: Quantos itens por tick cada linha move
-heads: Linha | Vintage | Legacy | Transition | Standard | Advanced
+heads: Linha | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
 
 Todo cabo tem uma velocidade e um alcance, e os dois contam. Um trecho mais longo que o seu alcance não transporta nada, então tudo o que fica apenas além dele fica fora da rede. A dica de um cabo diz até onde um trecho dele alcança e o que começa um novo trecho.
@@ -49,7 +52,7 @@ Ao montar um trecho, conte-o pelo alcance do seu cabo, e conte os repetidores e 
 
 Duas regras regem duas das linhas. A partir do Standard, a fibra do backbone só corre em linha reta, então ela faz a curva em um roteador óptico ([](jsc:routers)). E a linha de longa distância liga exatamente duas pontas e mantém o seu bloco sozinho.
 
-A fibra também só entra em um Mainframe ou em um Computador de Gerenciamento de Cluster enquanto essa máquina tem uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra em um Rack de Servidores por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
+A fibra também só entra em um Mainframe ou em um Computador de Gerenciamento de Cluster enquanto essa máquina tem uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra em um Rack de Servidores por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)). Uma placa-mãe Exa traz a porta óptica nela mesma: um Mainframe, um Computador de Gerenciamento de Cluster ou um WAN Gateway com placa-mãe Exa aceita a fibra sem a placa.
 
 ## Passando um cabo
 

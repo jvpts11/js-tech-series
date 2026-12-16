@@ -7,13 +7,15 @@ covers_family: jsc:server_router
 ---
 # Server Router
 
-The Server Router is how you organise a datacenter. It groups Server Racks into sections, one for each of its faces besides the uplink ([](jsc:datacenters)). Each era from the Legacy on has its own, and its faces take the data cables of its era and of every earlier one ([](jsc:data_cables)).
+The Server Router is how you organise a datacenter. It groups Server Racks into sections, one for each of its faces besides its input ([](jsc:datacenters)). Each era from the Legacy on has its own, and its faces take the data cables of its era and of every earlier one ([](jsc:data_cables)).
 
-Place it facing you: its back, the face away from you, is the uplink. The router needs no energy of its own.
+Placed, its input face turns toward you: that is where the network comes in, and it carries the green IN tag. Each of its five other faces is one datacenter section's, tagged in blue: DC1 to its right as you face it, DC2 its back, DC3 its left, DC4 its top and DC5 its bottom. Every face carries the series' data port, its lamps pointing in on the input and out on the sections. The router needs no energy of its own.
 
-1. Join its uplink face to the network.
-2. Join a section of racks to each of its other faces.
-3. Open it to see each section and its rack count.
+1. Join its IN face to the network.
+2. Join a section of racks to each DC face you need.
+3. Open it to see each section by its tag and its rack count.
+
+A cable on the IN face never makes a section, and a section is never joined to the network through its DC face.
 
 A Server Router manages a number of Server Racks in all, across sections, which its era sets: 4 in the Legacy, 8 in the Transition, 16 in the Standard and 32 in the Advanced. Its window shows its era in the corner and its rack count against that budget. Racks past it are counted as unmanaged, and the router shows its rack count in red.
 
@@ -28,9 +30,9 @@ Table: The Server Router's window
 | Part | What it shows |
 | --- | --- |
 | NAME | The router's name. Click the field and type to rename it; a section's default name starts with it. |
-| INPUT | The face of its uplink, or none while the router is on no network. |
+| INPUT | The way its IN face looks, or none while the router is on no network. |
 | RACKS | The racks it manages, against its era's budget, in red when it goes over. |
-| SECTIONS | Each section's face, its racks and servers, as 2R · 6S, and its balancing mode. |
+| SECTIONS | Each section by its face's tag, DC1 to DC5, its racks and servers, as 2R · 6S, and its balancing mode. |
 
 Click a section's mode to move that section to the next mode ([](jsc:load_balancing)). With no section at all, the window says "No datacenter sections".
 
@@ -66,9 +68,9 @@ making: jsc:advanced_server_router
 > More racks sit on the router than its era manages. Move some to a second Server Router, which has its own budget, or use a router of a newer era.
 
 > [!PROBLEM] INPUT reads none.
-> The router is on no network. Join its back to your network with data cable.
+> The router is on no network. Join its IN face to your network with data cable.
 
 > [!PROBLEM] The window says "No datacenter sections".
-> No face but the back reaches a Server Rack, or each face's cable leads back to the Mainframe. Join your racks to another face ([](jsc:datacenters)).
+> No DC face reaches a Server Rack, or each DC face's cable leads back to the Mainframe. Join your racks to another face ([](jsc:datacenters)).
 
 > [!SEE] jsc:datacenters, jsc:load_balancing

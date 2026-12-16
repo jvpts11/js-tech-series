@@ -460,6 +460,22 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     /**
+     * The cards a machine holds outside its board's own slots, behind a switch of their own, as a Mainframe's Card
+     * Expansion Modules hold them: none unless the machine has such.
+     */
+    protected List<ItemStack> moduleCards() {
+        return List.of();
+    }
+
+    /**
+     * The watts a machine's heat is carried away by from outside its case, as a Mainframe's Cooling Modules carry it
+     * into the facility's water, which its thermal budget counts on top of its own: none unless it has such.
+     */
+    protected int moduleCoolingWatts() {
+        return 0;
+    }
+
+    /**
      * A disk went into a bay of the case's front or came out of one: to the machine it is a part put in or taken out,
      * so its build is worked out again, with all that follows from it, as for a part on the assembly screen.
      */

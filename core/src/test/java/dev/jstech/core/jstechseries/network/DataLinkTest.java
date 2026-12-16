@@ -57,9 +57,27 @@ class DataLinkTest {
     }
 
     @Test
-    void exists_noLineGoesPastTheAdvanced() {
-        assertFalse(new DataLink(DataLine.ACCESS, HardwareEra.EXA).exists());
-        assertEquals(0L, new DataLink(DataLine.ACCESS, HardwareEra.EXA).throughput());
+    void exists_noLineGoesPastTheExa() {
+        assertFalse(new DataLink(DataLine.ACCESS, HardwareEra.SINGULARITY).exists());
+        assertEquals(0L, new DataLink(DataLine.ACCESS, HardwareEra.SINGULARITY).throughput());
+    }
+
+    @Test
+    void exa_everyLineHasItsCable() {
+        assertEquals(1_024L, new DataLink(DataLine.ACCESS, HardwareEra.EXA).throughput());
+        assertEquals(48, new DataLink(DataLine.ACCESS, HardwareEra.EXA).range());
+        assertEquals(8_192L, new DataLink(DataLine.BACKBONE, HardwareEra.EXA).throughput());
+        assertEquals(2_048, new DataLink(DataLine.BACKBONE, HardwareEra.EXA).range());
+        assertEquals(1_024L, new DataLink(DataLine.LONG_DISTANCE, HardwareEra.EXA).throughput());
+        assertEquals(40_000, new DataLink(DataLine.LONG_DISTANCE, HardwareEra.EXA).range());
+        assertEquals(32_768L, new DataLink(DataLine.HPC, HardwareEra.EXA).throughput());
+        assertEquals(64, new DataLink(DataLine.HPC, HardwareEra.EXA).range());
+    }
+
+    @Test
+    void range_exaAccessReachesLessThanTheAdvanced() {
+        assertTrue(new DataLink(DataLine.ACCESS, HardwareEra.EXA).range()
+                < new DataLink(DataLine.ACCESS, HardwareEra.ADVANCED).range());
     }
 
     @Test

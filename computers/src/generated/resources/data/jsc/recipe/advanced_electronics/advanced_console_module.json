@@ -1,0 +1,27 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:advanced_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:advanced_touch_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:console_keyboard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:advanced_console_module"
+    }
+  ]
+}

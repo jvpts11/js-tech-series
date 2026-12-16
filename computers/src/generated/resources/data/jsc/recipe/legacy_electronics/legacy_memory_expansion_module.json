@@ -1,0 +1,27 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:legacy_module_cabinet"
+    },
+    {
+      "count": 4,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_legacy"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:legacy_memory_expansion_module"
+    }
+  ]
+}

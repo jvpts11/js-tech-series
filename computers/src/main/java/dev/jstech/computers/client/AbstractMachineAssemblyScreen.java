@@ -1259,6 +1259,9 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         if (geo.hasFront()) {
             JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.FRONT), x + geo.frontX() - 2, rail, dim);
         }
+        if (geo.serverBays() > 0) {
+            JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.FRONT), x + geo.serverDrivesX(), rail, dim);
+        }
         if (geo.bays() > 0) {
             JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.DISK), x + geo.frontX(),
                     y + geo.diskCaptionY(), dim);

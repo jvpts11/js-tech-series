@@ -1,0 +1,31 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:case_fan_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:mainframe_module_connector"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_hyperdome_2_mainframe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_2_module_cabinet"
+    }
+  ]
+}

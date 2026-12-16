@@ -20,13 +20,16 @@ import org.jetbrains.annotations.Nullable;
  * of it can be before a router or a repeater renews it. The numbers are first estimates, to tune in play:
  *
  * <pre>
- *               Vintage    Legacy     Transition  Standard           Advanced
- *   access      4 / 32     16 / 48    64 / 64     128 / 80           256 / 96
- *   backbone    16 / 96    64 / 160   256 / 200   512 / 512 straight 2,048 / 1,024 straight
- *   long dist.  1 / 2,000  8 / 5,000  24 / 7,500  64 / 10,000        256 / 20,000
- *   HPC         none       none       1,024 / 24  2,048 / 32         8,192 / 48
+ *               Vintage    Legacy     Transition  Standard           Advanced                Exa
+ *   access      4 / 32     16 / 48    64 / 64     128 / 80           256 / 96                1,024 / 48
+ *   backbone    16 / 96    64 / 160   256 / 200   512 / 512 straight 2,048 / 1,024 straight  8,192 / 2,048 straight
+ *   long dist.  1 / 2,000  8 / 5,000  24 / 7,500  64 / 10,000        256 / 20,000            1,024 / 40,000
+ *   HPC         none       none       1,024 / 24  2,048 / 32         8,192 / 48              32,768 / 64
  *   crafting    32 / 16, the same cable in every era
  * </pre>
+ *
+ * <p>The Exa's access cable reaches less than the Advanced's, as the real Cat 8 reaches 30 m against Cat 6a's 100 m:
+ * the only line where a newer cable reaches less.
  *
  * <p>The backbone's fibre, from the Standard on, runs only straight: an optical router is what turns it. The long
  * distance line runs between exactly two ends and never shares a block with another cable.
@@ -41,20 +44,20 @@ public record DataLink(DataLine line, Era era) {
     /** How many ends a run of a line that runs between two places has, and so how many cables a block of it joins. */
     public static final int ENDS = 2;
 
-    /* Items a tick and range in cables, by line and era from Vintage to Advanced; none where the cable is missing. */
+    /* Items a tick and range in cables, by line and era from Vintage to Exa; none where the cable is missing. */
     private static final long[][] THROUGHPUT = {
-            {4L, 16L, 64L, 128L, 256L},
-            {16L, 64L, 256L, 512L, 2_048L},
-            {1L, 8L, 24L, 64L, 256L},
-            {0L, 0L, 1_024L, 2_048L, 8_192L},
-            {32L, 32L, 32L, 32L, 32L},
+            {4L, 16L, 64L, 128L, 256L, 1_024L},
+            {16L, 64L, 256L, 512L, 2_048L, 8_192L},
+            {1L, 8L, 24L, 64L, 256L, 1_024L},
+            {0L, 0L, 1_024L, 2_048L, 8_192L, 32_768L},
+            {32L, 32L, 32L, 32L, 32L, 32L},
     };
     private static final int[][] RANGE = {
-            {32, 48, 64, 80, 96},
-            {96, 160, 200, 512, 1_024},
-            {2_000, 5_000, 7_500, 10_000, 20_000},
-            {0, 0, 24, 32, 48},
-            {16, 16, 16, 16, 16},
+            {32, 48, 64, 80, 96, 48},
+            {96, 160, 200, 512, 1_024, 2_048},
+            {2_000, 5_000, 7_500, 10_000, 20_000, 40_000},
+            {0, 0, 24, 32, 48, 64},
+            {16, 16, 16, 16, 16, 16},
     };
 
     public DataLink {
@@ -101,8 +104,8 @@ public record DataLink(DataLine line, Era era) {
     }
 
     /**
-     * Whether the line has a cable in this era: HPC begins at the Transition, and no line goes past the Advanced. The
-     * data cables are the series' own, so only the series' eras have them.
+     * Whether the line has a cable in this era: HPC begins at the Transition, and no line goes past the Exa. The data
+     * cables are the series' own, so only the series' eras have them.
      */
     public boolean exists() {
         final int index = HardwareEra.seriesIndex(this.era);

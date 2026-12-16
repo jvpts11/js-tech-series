@@ -27,12 +27,17 @@ import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
+import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
+import dev.jstech.computers.mainframe.IMainframeModule;
+import dev.jstech.computers.mainframe.MainframeModuleKind;
+import dev.jstech.computers.mainframe.MainframeSide;
+import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.teracoin.AsicModel;
@@ -63,6 +68,12 @@ public final class ComputingLooks {
     public static final GeoLook<WanGatewayBlockEntity> WAN_GATEWAY = GeoLook.of(JsComputers.MODID, "mainframe",
             "wan_gateway", gateway -> gateway.getBlockState().getBlock() instanceof WanGatewayBlock block
                     ? block.cabinetModel() : wanGateway(gateway.cabinetEra()));
+    /**
+     * The Mainframe's modules, one model each kind in each style, named as its block; a Card Expansion Module in a row
+     * along a Mainframe's left is drawn as its own left-hand model, its cards' brackets out at its outer side.
+     */
+    public static final GeoLook<BlockEntity> MAINFRAME_MODULE = GeoLook.of(JsComputers.MODID, "mainframe",
+            "mainframe_module", ComputingLooks::mainframeModule);
     /** The notebooks, one model each, named as its notebook; they share the lid's opening and closing. */
     public static final GeoLook<NotebookBlockEntity> NOTEBOOK = GeoLook.of(JsComputers.MODID, "notebook",
             "notebook", notebook -> notebook.model().id());
@@ -87,6 +98,9 @@ public final class ComputingLooks {
     /** The racks: the Supercomputer Rack's own, the Server Rack's by era; they share the roof fans. */
     public static final GeoLook<ServerRackBlockEntity> RACK = GeoLook.of(JsComputers.MODID, "rack", "rack",
             ComputingLooks::rack);
+    /** The immersion tank, one model in the racks' family: its seats, its two fluids, its bubbles. */
+    public static final GeoLook<ImmersionTankBlockEntity> IMMERSION_TANK = GeoLook.of(JsComputers.MODID, "rack",
+            "rack", tank -> "immersion_tank");
     /** The Pattern Encoder's bodies, by era; they share the medium going in and out. */
     public static final GeoLook<PatternEncoderBlockEntity> PATTERN_ENCODER = GeoLook.of(JsComputers.MODID,
             "pattern_encoder", "pattern_encoder", encoder -> patternEncoder(encoder.era()));
@@ -226,7 +240,8 @@ public final class ComputingLooks {
     private static final EraTable<String> MAINFRAMES = EraTable.ofFive("vintage_mainframe", "legacy_mainframe",
             "transition_mainframe", "mainframe", "advanced_mainframe");
     private static final EraTable<String> WAN_GATEWAYS = EraTable.ofFive("vintage_wan_gateway",
-            "legacy_wan_gateway", "transition_wan_gateway", "wan_gateway", "advanced_wan_gateway");
+            "legacy_wan_gateway", "transition_wan_gateway", "wan_gateway", "advanced_wan_gateway")
+            .from(HardwareEra.EXA, "exa_wan_gateway");
     private static final EraTable<String> MINING_COMPUTERS = EraTable.of("mining_computer_transition")
             .from(HardwareEra.STANDARD, "mining_computer_standard")
             .from(HardwareEra.ADVANCED, "mining_computer_advanced");
@@ -239,9 +254,10 @@ public final class ComputingLooks {
     private static final EraTable<String> VINYL_DRIVES = EraTable.ofFive("vintage_vinyl_rw_drive",
             "legacy_vinyl_rw_drive", "transition_vinyl_rw_drive", "vinyl_rw_drive", "advanced_vinyl_rw_drive");
     private static final EraTable<String> SERVER_RACKS = EraTable.ofFive("vintage_server_rack",
-            "legacy_server_rack", "transition_server_rack", "server_rack", "advanced_server_rack");
+            "legacy_server_rack", "transition_server_rack", "server_rack", "advanced_server_rack")
+            .from(HardwareEra.EXA, "exa_server_rack");
     private static final EraTable<String> SUPERCOMPUTER_RACKS = EraTable.of("supercomputer_rack")
-            .from(HardwareEra.ADVANCED, "advanced_supercomputer_rack");
+            .from(HardwareEra.ADVANCED, "advanced_supercomputer_rack").from(HardwareEra.EXA, "exa_supercomputer_rack");
 
     private ComputingLooks() {
     }
@@ -313,6 +329,19 @@ public final class ComputingLooks {
     /** The model of a Mainframe cabinet of {@code era}. */
     public static String mainframe(final Era era) {
         return MAINFRAMES.get(era);
+    }
+
+    /**
+     * The model a Mainframe module is drawn with: its block's, {@code hyperdome_2_card_expansion_module}, a Card
+     * Expansion Module in a row along a Mainframe's left drawn with its left-hand model.
+     */
+    public static String mainframeModule(final BlockEntity drawn) {
+        if (!(drawn instanceof IMainframeModule module)) {
+            return MainframeModuleKind.STORAGE.id(MainframeStyle.STANDARD);
+        }
+        final String model = module.kind().id(module.style());
+        return module.kind() == MainframeModuleKind.CARD_EXPANSION && module.row() == MainframeSide.LEFT
+                ? model + "_left" : model;
     }
 
     /** The model of a WAN Gateway Computer's cabinet of {@code era}. */

@@ -1,0 +1,27 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hyperdome_2_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:transition_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:console_keyboard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_transition"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hyperdome_2_console_module"
+    }
+  ]
+}

@@ -14,7 +14,23 @@ Um Computador Gateway WAN fica em cada ponta de uma linha de longa distância: a
 
 Um gateway é um bloco mais largo que um Mainframe: quatro blocos de largura, dois de altura e dois de profundidade. Coloque-o na fileira da frente do térreo, o segundo a partir da esquerda olhando de frente. Se todo o espaço de 4 por 2 por 2 estiver livre, o gabinete se forma. Se não, o item fica na sua mão, e partículas delineiam os espaços bloqueados.
 
-Há um gateway para cada era: o Computador Gateway WAN (Standard), e os Vintage, Legacy, Transition e Advanced. Cada um aceita uma placa-mãe MTX da sua própria era, como um Mainframe.
+Há um gateway para cada era: o Computador Gateway WAN (Standard), e os Vintage, Legacy, Transition, Advanced e Exa. Cada um aceita uma placa-mãe MTX da sua própria era, como um Mainframe. O do Exa fica no gabinete do Exa Mainframe, e as suas portas aceitam a Fibra de Núcleo Oco.
+
+Os fabricantes têm gateways próprios, cada um com o visual da sua marca e com a placa-mãe de servidor da sua marca na sua era, para rodar o sistema da marca ({{table}}).
+
+Table: Os gateways dos fabricantes
+
+| Gateway | Era | A placa-mãe |
+| --- | --- | --- |
+| Sun Netra T1 | Vintage | A placa UPA do Ultra 60 |
+| Sun Netra 240 | Legacy | A placa do UltraSPARK IIIi |
+| Sun Netra T2000 | Transition | A placa Niagara |
+| Prophet Netra SPARC T4-1 | Standard | A placa SPARC T da Prophet |
+| Prophet Netra SPARC S7-2 | Advanced | A placa SPARC M da Prophet |
+| Pakard Integrum cx2600 | Legacy | A placa zx1 |
+| Pakard Integrum cx2620 | Transition | A placa zx2 |
+| Pakard Integrum cx2800 i2 | Standard | A placa Boxboro ou i4 |
+| Pakard Integrum cx2800 i6 | Advanced | A placa i6 |
 
 A {{table}} mostra o que um gateway guarda.
 
@@ -22,7 +38,7 @@ A {{table}} mostra o que um gateway guarda.
 {"caption": "O que um gateway guarda", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores"}, {"literal": "up to 4"}], [{"words": "Memória"}, {"literal": "up to 8"}], [{"words": "Placas de expansão"}, {"literal": "up to 6, of them up to 4 WAN Interface Cards"}], [{"words": "Discos"}, {"literal": "up to 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}]]}
 ```
 
-As suas quatro portas para a linha de longa distância ficam atrás, uma no meio de cada bloco de baixo, numeradas de 1 a 4 a partir da esquerda quando você está atrás dele. Cada porta aceita a linha da era do gateway e de todas as eras anteriores. A primeira Placa de Interface WAN nos slots de placa opera a porta 1, a segunda opera a porta 2, e assim por diante, então uma porta sem placa não faz nada.
+As suas quatro portas para a linha de longa distância ficam atrás, uma no meio de cada bloco de baixo, numeradas de 1 a 4 a partir da esquerda quando você está atrás dele: o número de cada porta está impresso sobre ela, com a luz de ligação ao lado, verde com a linha ativa, vermelha com ela caída e apagada sem placa. Cada porta aceita a linha da era do gateway e de todas as eras anteriores. A primeira Placa de Interface WAN nos slots de placa opera a porta 1, a segunda opera a porta 2, e assim por diante, então uma porta sem placa não faz nada.
 
 Uma linha está ativa enquanto os gateways das suas duas pontas rodam o Nouvell BorderLink, as duas portas estão ligadas, e cada placa aceita a linha entre eles. Uma placa aceita a linha da sua própria era e as mais antigas, como uma porta.
 
@@ -50,7 +66,7 @@ Table: A tela de montagem
 {"balloons": [{"detail": "Um para cada Placa de Interface WAN, com as luzes da sua linha descendo pela frente.", "number": 1, "part": {"box": [0, 6, 11, 13, 16, 13], "x": 18, "y": 0, "z": 16}, "text": "Módulos de linha"}, {"detail": "Clique nele para ligar ou desligar o gateway.", "number": 2, "part": {"box": [7, 3, 14, 9, 6, 16], "x": 16, "y": 0, "z": 16}, "text": "Botão de energia"}, {"detail": "Elas mostram que ele está em execução, que está em uma rede e quando tem uma falha.", "number": 3, "part": {"box": [0, 9, 14, 11, 11, 16], "x": 17, "y": 1, "z": 16}, "text": "Luzes de estado"}], "blocks": [{"data": "{VisualSystems:0,VisualFlags:15,Lines:37}", "state": "jsc:wan_gateway[facing=south,optical=false]", "x": 16, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 0, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=1]", "x": 18, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=2]", "x": 17, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=3]", "x": 16, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=4]", "x": 15, "y": 0, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 16, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 1, "z": 16}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 18, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 17, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 16, "y": 1, "z": 15}, {"state": "jsc:wan_gateway_part[facing=south,era=3,optical=false,port=0]", "x": 15, "y": 1, "z": 15}], "caption": "Um Computador Gateway WAN Standard, em execução, com três Placas de Interface WAN: duas linhas ativas e uma caída. Arraste para girá-lo.", "height": 130}
 ```
 
-O gabinete também mostra as suas linhas. A sua baia de linhas tem um módulo de linha para cada placa, com o número da porta em cima e as suas luzes descendo pela frente, e uma tampa onde não há placa.
+O gabinete também mostra as suas linhas. A sua baia de linhas tem um módulo de linha para cada placa, com o número da porta numa plaquinha em cima e as suas luzes descendo pela frente, e uma tampa onde não há placa, numerada do mesmo jeito.
 
 O seu botão de energia fica no peitoril, no meio do bloco que você colocou. Um clique nele liga ou desliga o gateway. Um clique em qualquer outro ponto do gabinete abre a sua tela de montagem, e um clique agachado abre ou fecha o painel de serviço.
 

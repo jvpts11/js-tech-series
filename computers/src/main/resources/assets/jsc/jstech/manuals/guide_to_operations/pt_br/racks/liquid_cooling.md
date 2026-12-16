@@ -2,7 +2,7 @@
 section: racks
 order: 60
 icon: jsc:cooling_tower_fan
-covers: [jsc:cooling_tower_basin, jsc:cooling_tower_louvre, jsc:cooling_tower_fill, jsc:cooling_tower_fan, jsc:cooling_tower_terminal, jsc:chiller_evaporator, jsc:chiller_condenser, jsc:chiller_compressor, jsc:chiller_terminal, jsc:cdu]
+covers: [jsc:cooling_tower_basin, jsc:cooling_tower_louvre, jsc:cooling_tower_fill, jsc:cooling_tower_fan, jsc:cooling_tower_terminal, jsc:chiller_evaporator, jsc:chiller_condenser, jsc:chiller_compressor, jsc:chiller_terminal, jsc:cdu, jsc:dry_cooler_coil, jsc:dry_cooler_fan, jsc:dry_cooler_header, jsc:dry_cooler_terminal]
 ---
 # Resfriamento líquido
 
@@ -30,12 +30,15 @@ Table: O que cada máquina faz na carga máxima
 | CDU | até 64 mB/s, oito racks | até 1,5 kW, e 64 mB/s da água fria do Chiller |
 | Chiller | até 120 mB/s, 120 kW | 30 kW, e 150 mB/s da água fria da torre |
 | Torre de Resfriamento | até 200 mB/s, 200 kW | até 2 kW, e 20 mB/s de água comum |
+| Dry Cooler | até 100 mB/s, 100 kW, até onde o ar deixa | até 3 kW, e nenhuma água |
+
+O **Dry Cooler** esfria a água quente só com ar, como muitas vezes se esfria a água de um tanque de imersão ou de um Módulo de Refrigeração ([](jsc:immersion_tank)): a Água Quente entra e a Água Fria sai. Ele esfria tanto quanto o ar em volta deixa: todos os seus 100 mB por segundo num bioma frio, cerca de metade a 17 °C, e um décimo num deserto ou no Nether.
 
 A janela do rack mostra uma **gota** antes do estado enquanto a água o resfria: azul quando ele recebe tudo o que pede, âmbar quando falta água. Passe o mouse sobre a gota para ver os watts que a água leva e a vazão.
 
 ## As formas das máquinas
 
-O Chiller e a Torre de Resfriamento são máquinas da cadeia: você monta cada uma bloco a bloco, com o terminal no lugar do terminal, como [Montando uma máquina da cadeia](jsc:building_chain_machines) explica, e um Projetor de Estruturas mostra as formas delas para você ([](jscore:structure_projector)).
+O Chiller, a Torre de Resfriamento e o Dry Cooler são máquinas da cadeia: você monta cada uma bloco a bloco, com o terminal no lugar do terminal, como [Montando uma máquina da cadeia](jsc:building_chain_machines) explica, e um Projetor de Estruturas mostra as formas delas para você ([](jscore:structure_projector)).
 
 A {{table}} mostra os blocos de cada máquina.
 
@@ -45,6 +48,7 @@ Table: Os blocos de cada máquina
 | --- | --- | --- |
 | Chiller | 3 de largura, 2 de profundidade, 2 de altura | 3 Carcaças de Máquina, um Evaporador do Chiller, um Condensador do Chiller, um Compressor do Chiller, 2 Entradas de Líquido, 2 Saídas de Líquido, uma Entrada de Energia e o Terminal do Chiller |
 | Torre de Resfriamento | 3 de largura, 3 de profundidade, 4 de altura | 19 Carcaças de Máquina, uma Bacia da Torre de Resfriamento, 8 Venezianas da Torre de Resfriamento, 2 Enchimentos da Torre de Resfriamento, um Ventilador da Torre de Resfriamento, 2 Entradas de Líquido, uma Saída de Líquido, uma Entrada de Energia e o Terminal da Torre de Resfriamento |
+| Dry Cooler | 3 de largura, 2 de profundidade, 2 de altura | 3 Serpentinas do Dry Cooler, 3 Ventiladores do Dry Cooler, 2 Coletores do Dry Cooler, uma Entrada de Líquido, uma Saída de Líquido, uma Entrada de Energia e o Terminal do Dry Cooler |
 
 O terminal do Chiller fica numa ponta do alto da frente dele, sobre a Entrada de Energia. A Torre de Resfriamento se ergue em quatro camadas: embaixo, um anel de carcaça em volta da bacia; acima, um anel de venezianas em volta de um enchimento; depois, a camada com o terminal no meio da frente e as entradas e saídas em volta de um segundo enchimento; e em cima, um anel de carcaça em volta do ventilador.
 

@@ -43,6 +43,7 @@ import dev.jstech.computers.registry.EmptyComputerIngredient;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -71,6 +72,9 @@ final class ComputerRecipes {
     private static final List<Chassis> CHASSIS = List.of(new Chassis("server", 1, new int[] {1, 2, 4, 3, 4}),
             new Chassis("storage_server", 2, new int[] {4, 4, 6, 8, 10}),
             new Chassis("compute_server", 2, new int[] {1, 1, 1, 1, 1}));
+    /* The makers' own Mainframes made at their era's bench; the Exa Mainframe comes with the Exa's recipes. */
+    private static final Map<Era, String> HOUSE_MAINFRAMES = Map.of(HardwareEra.VINTAGE, "starflare_mainframe",
+            HardwareEra.LEGACY, "hyperdome_mainframe", HardwareEra.TRANSITION, "hyperdome_2_mainframe");
 
     private ComputerRecipes() {
     }
@@ -382,6 +386,13 @@ final class ComputerRecipes {
             final Item gateway = item("quince_wan_gateway_" + era.path());
             made(output, era, gateway, aluminiumPlate(), 20, caseFan(era), 4, board(era), 2, wire, 8,
                     controller(era), 4, Items.GLASS_PANE, 2, mouldedFor(output, gateway, polycarbonate(), 2), 1);
+        }
+        // The makers' own Mainframes are their era's Mainframe in their own dress, their bezels of polycarbonate.
+        for (final Map.Entry<Era, String> house : HOUSE_MAINFRAMES.entrySet()) {
+            final Era era = house.getKey();
+            final Item mainframe = item(house.getValue());
+            made(output, era, mainframe, steelPlate(), 12, aluminiumPlate(), 4, caseFan(era), 4, board(era), 2, wire,
+                    8, mouldedFor(output, mainframe, polycarbonate(), 2), 1);
         }
         // A qServe is a 1U of aluminium: its chassis, then the chassis with its fans and its rails, as a server is.
         final int[] qserveDrives = {0, 4, 3, 3, 4};

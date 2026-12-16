@@ -22,7 +22,10 @@ import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
 import dev.jstech.computers.blockentity.ComputerThermalBudget;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.integration.computercraft.ComputerCraftIntegration;
+import dev.jstech.computers.blockentity.PowerModuleBlockEntity;
+import dev.jstech.computers.mainframe.MainframeModulePartBlockEntity;
 import dev.jstech.computers.plant.CduBlockEntity;
+import dev.jstech.computers.plant.CoolingModuleBlockEntity;
 import dev.jstech.computers.plant.CoolingPlant;
 import dev.jstech.computers.rack.RackThermalBudget;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
@@ -32,6 +35,7 @@ import dev.jstech.core.signal.Signals;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -80,9 +84,14 @@ public final class ComputingCapabilities {
                 (floor, side) -> new RackThermalBudget(floor));
         ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.FLOOR_SERVER_PART_BE.get(),
                 (part, side) -> RackThermalBudget.ofPart(part));
-        // A liquid-cooled rack's two water ports, each in its own top block, taken from above.
+        // A liquid-cooled rack's two water ports, each in its own top block, taken from above; an immersion tank's two
+        // on its end and its fluid through its roof.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ComputingModule.SERVER_RACK_PART_BE.get(),
-                (part, side) -> side == null || side == Direction.UP ? RackThermalBudget.coolantPort(part) : null);
+                RackThermalBudget::coolantPort);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ComputingModule.IMMERSION_TANK_BE.get(),
+                (tank, side) -> tank.coolantPort(tank.getBlockPos(), side));
+        ThermalBudgets.BUDGET.onBlockEntity(event, ComputingModule.IMMERSION_TANK_BE.get(),
+                (tank, side) -> new RackThermalBudget(tank));
         // The CDU's four water ports in its roof, taken from above, and its energy at its back.
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CoolingPlant.CDU_PART_BE.get(), (part, side) -> {
             final CduBlockEntity cdu = CduBlockEntity.of(part);
@@ -96,6 +105,27 @@ public final class ComputingCapabilities {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, CoolingPlant.CDU_PART_BE.get(), (part, side) -> {
             final CduBlockEntity cdu = CduBlockEntity.of(part);
             return cdu != null && (side == null || side == cdu.back()) ? cdu.feEnergyPort(part.getBlockPos()) : null;
+        });
+        // A Mainframe module's ports, all in its other blocks: a Power Module's line and a Cooling Module's energy at
+        // their backs, a Cooling Module's water in its roof.
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MainframeModules.PART_BE.get(), (part, side) ->
+                moduleOf(part) instanceof CoolingModuleBlockEntity cooling
+                        ? cooling.waterPort(part.getBlockPos(), side) : null);
+        event.registerBlockEntity(EnergyPorts.PORT, MainframeModules.PART_BE.get(), (part, side) -> {
+            final BlockEntity module = moduleOf(part);
+            if (module instanceof PowerModuleBlockEntity power) {
+                return power.energyPort(part.getBlockPos(), side);
+            }
+            return module instanceof CoolingModuleBlockEntity cooling
+                    ? cooling.energyClassPort(part.getBlockPos(), side) : null;
+        });
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MainframeModules.PART_BE.get(), (part, side) -> {
+            final BlockEntity module = moduleOf(part);
+            if (module instanceof PowerModuleBlockEntity power) {
+                return power.feEnergy(part.getBlockPos(), side);
+            }
+            return module instanceof CoolingModuleBlockEntity cooling
+                    ? cooling.feEnergyPort(part.getBlockPos(), side) : null;
         });
         // What every computer draws its energy through, on every face; the Mainframe's other blocks take it for it.
         offerEnergy(event, ComputingModule.PERSONAL_COMPUTER_BE.get());
@@ -143,6 +173,10 @@ public final class ComputingCapabilities {
                 (rack, side) -> rack.energyPort());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.SERVER_RACK_BE.get(),
                 (rack, side) -> rack.feEnergy());
+        event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.IMMERSION_TANK_BE.get(),
+                (tank, side) -> tank.energyPort());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.IMMERSION_TANK_BE.get(),
+                (tank, side) -> tank.feEnergy());
         event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.SERVER_RACK_PART_BE.get(), (part, side) -> {
             final ServerRackBlockEntity rack = rackOf(part);
             return rack == null ? null : rack.energyPort();
@@ -187,6 +221,13 @@ public final class ComputingCapabilities {
     public static <B extends AbstractComputerBlockEntity> void offerHeat(final RegisterCapabilitiesEvent event,
                                                                        final BlockEntityType<B> type) {
         ThermalBudgets.BUDGET.onBlockEntity(event, type, (computer, side) -> ComputerThermalBudget.of(computer));
+    }
+
+    /* The Mainframe module a block of it belongs to, or none while it is bound to none that is loaded. */
+    @Nullable
+    private static BlockEntity moduleOf(final MainframeModulePartBlockEntity part) {
+        final BlockPos origin = part.originPos();
+        return origin == null || part.getLevel() == null ? null : Loaded.blockEntity(part.getLevel(), origin);
     }
 
     /* The Floor Server a block of it belongs to, or none while it is bound to none that is loaded. */

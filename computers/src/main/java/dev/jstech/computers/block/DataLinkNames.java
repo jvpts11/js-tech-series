@@ -39,24 +39,28 @@ public final class DataLinkNames {
     private static final TextKey HPC = TextKey.of("jsc.cable.link.hpc", "HPC");
     private static final TextKey OSFP = TextKey.of("jsc.cable.link.osfp", "OSFP");
     private static final TextKey CRAFTING = TextKey.of("jsc.cable.link.crafting", "Crafting");
+    private static final TextKey CAT8 = TextKey.of("jsc.cable.link.cat8", "Cat 8");
+    private static final TextKey CPO_FIBRE = TextKey.of("jsc.cable.link.cpo_fibre", "CPO fibre");
+    private static final TextKey HOLLOW_CORE = TextKey.of("jsc.cable.link.hollow_core", "Hollow-core fibre");
+    private static final TextKey PHOTONIC = TextKey.of("jsc.cable.link.photonic", "Photonic Link");
 
-    /* Each line's names, from the Vintage cable to the Advanced one; the HPC line begins at the Transition. */
-    private static final TextKey[] ACCESS = {THIN_COAX, ETHERNET, CAT5E, GIGABIT, CAT6A};
-    private static final TextKey[] BACKBONE = {THICK_COAX, HBW, CX4, FIBRE, OM5};
-    private static final TextKey[] LONG_DISTANCE = {TELEPHONE, LEASED, T3, VLDC, DARK_FIBRE};
-    private static final TextKey[] COMPUTE = {INFINIBAND, INFINIBAND, INFINIBAND, HPC, OSFP};
+    /* Each line's names, from the Vintage cable to the Exa one; the HPC line begins at the Transition. */
+    private static final TextKey[] ACCESS = {THIN_COAX, ETHERNET, CAT5E, GIGABIT, CAT6A, CAT8};
+    private static final TextKey[] BACKBONE = {THICK_COAX, HBW, CX4, FIBRE, OM5, CPO_FIBRE};
+    private static final TextKey[] LONG_DISTANCE = {TELEPHONE, LEASED, T3, VLDC, DARK_FIBRE, HOLLOW_CORE};
+    private static final TextKey[] COMPUTE = {INFINIBAND, INFINIBAND, INFINIBAND, HPC, OSFP, PHOTONIC};
 
     private DataLinkNames() {
     }
 
     /** The short name of the access cable of {@code era}, which is the cable a board of that era takes. */
     public static TextKey access(final Era era) {
-        return ACCESS[HardwareEra.partsIndex(era)];
+        return ACCESS[cableIndex(era)];
     }
 
     /** The short name of the cable {@code link} is. */
     public static TextKey of(final DataLink link) {
-        final int era = HardwareEra.partsIndex(link.era());
+        final int era = cableIndex(link.era());
         return switch (link.line()) {
             case ACCESS -> ACCESS[era];
             case BACKBONE -> BACKBONE[era];
@@ -64,5 +68,10 @@ public final class DataLinkNames {
             case HPC -> COMPUTE[era];
             case CRAFTING -> CRAFTING;
         };
+    }
+
+    /* The cable of {@code era}'s place in the lines' rows: the series' era at or before it, the Exa's at most. */
+    private static int cableIndex(final Era era) {
+        return Math.min(HardwareEra.seriesLevel(era), ACCESS.length - 1);
     }
 }

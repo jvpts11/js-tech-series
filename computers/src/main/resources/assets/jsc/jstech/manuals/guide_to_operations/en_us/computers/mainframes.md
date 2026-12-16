@@ -71,6 +71,21 @@ A standby takes over a network that has no owner. After 3 seconds, which is 60 t
 
 If you break a Mainframe, it drops the Mainframe of its own era, and the items in its inventory spill out. If it was the last Mainframe of its network, the network is orphaned, not deleted, so its storage survives ([](jsc:network_identity)).
 
+## The makers' Mainframes
+
+Four Mainframes belong to a maker. Each works like any Mainframe, but has its own cabinet, its own assembly screen and its own bezel.
+
+Table: The makers' Mainframes
+
+| Mainframe | Era | Boards it takes |
+| --- | --- | --- |
+| Sun Starflare | Vintage | the Sun Starflare System Board |
+| Pakard Hyperdome | Legacy | the Pakard sx1000 and sx2000 Cell Boards |
+| Pakard Hyperdome 2 | Transition | the Pakard Hyperdome 2, Hyperdome 2 i4 and Hyperdome 2 i6 Cell Boards |
+| IMB Exa Mainframe | Exa | the Exa's MTX motherboards |
+
+The Starflare and the two Hyperdomes are closed hardware. Each takes only the boards of its own line, and no other Mainframe takes those boards. A Hyperdome also takes the later boards of its line: the Legacy Hyperdome takes the Transition's sx2000 cell, and the Hyperdome 2 takes the Standard's i4 cell and the Advanced's i6 cell. Processors and memory always go with the board's own era, so an sx2000 cell takes Transition processors and memory. The Starflare's UltraSPARK modules stand in their own connectors on the board.
+
 ## How to make it
 
 The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
@@ -100,6 +115,23 @@ type: jsc:advanced_electronics
 making: jsc:advanced_mainframe
 ```
 
+The makers' Mainframes are made at their era's bench too, each with its own bezel of polycarbonate. The IMB Exa Mainframe comes with the Exa's recipes.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:starflare_mainframe
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:hyperdome_mainframe
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:hyperdome_2_mainframe
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Mainframe does not form.
@@ -122,6 +154,9 @@ making: jsc:advanced_mainframe
 
 > [!PROBLEM] A computer's access cable does not join the Mainframe.
 > The Mainframe takes only the backbone. Run the access cable to a router, and the backbone from the router to the Mainframe ([](jsc:routers)).
+
+> [!PROBLEM] A Mainframe will not take a Sun or Pakard board.
+> Those boards are closed hardware. Put each one in its own Mainframe: the Starflare System Board in the Sun Starflare, a Hyperdome cell in a Pakard Hyperdome or Hyperdome 2.
 
 > [!PROBLEM] The Mainframe does not start when you click its power button.
 > No energy reaches it, or its build is not whole. Bring a cable that carries energy to any block of the cabinet ([](jsc:power_supplies)), and check the assembly screen for what it lacks.

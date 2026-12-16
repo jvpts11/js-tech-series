@@ -155,6 +155,8 @@ public final class AssemblyGeometry {
     private final int rightX;
     private final int frontX;
     private final int caseRight;
+    /* A rack server's drive bays at its front, before its wall of fans; none on any other case. */
+    private final int serverBays;
     private final int caseBottom;
     private final int inventoryY;
     /* The rig's risers, none on any other case. */
@@ -261,6 +263,9 @@ public final class AssemblyGeometry {
     private static final int MAINFRAME_DISKS = 4;
     /** The rack server's wall of fans, five high. */
     private static final int SERVER_FANS = 5;
+    /* A server's drive bays stand five to a strip, as a rack's front has five to a rack unit; a strip's width. */
+    private static final int RACK_BAYS_A_STRIP = 5;
+    private static final int BAY_STRIP_W = 22;
     /** The tabs of the case's two faces under the lamps: their height and the gap between them. */
     private static final int TAB_H = 13;
     private static final int TAB_GAP = 2;
@@ -347,7 +352,18 @@ public final class AssemblyGeometry {
                              final CaseCooling cooling, final int readouts, final boolean operations,
                              final int risers, final int bridgeDx, final boolean wide, final TowerSeats towerSeats,
                              @Nullable final String picture, @Nullable final NotebookSeats notebook) {
+        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, operations, risers, bridgeDx, wide, towerSeats,
+                picture, notebook, 0);
+    }
+
+    /* As the one above, a rack server with {@code serverBays} drive bays at its front, before its wall of fans. */
+    private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
+                             final CaseCooling cooling, final int readouts, final boolean operations,
+                             final int risers, final int bridgeDx, final boolean wide, final TowerSeats towerSeats,
+                             @Nullable final String picture, @Nullable final NotebookSeats notebook,
+                             final int serverBays) {
         this.kind = kind;
+        this.serverBays = kind == Kind.SERVER ? Math.max(0, serverBays) : 0;
         this.towerSeats = towerSeats;
         this.picture = picture;
         this.notebook = kind == Kind.NOTEBOOK ? Objects.requireNonNull(notebook, "a notebook's seats") : null;
@@ -367,12 +383,14 @@ public final class AssemblyGeometry {
         final boolean tower = kind == Kind.TOWER;
         // A wide tower takes the Mainframe's widths, keeping a tower's seats down its back and its front.
         final boolean narrow = (tower || kind == Kind.RIG || kind == Kind.NOTEBOOK) && !this.wide;
-        this.width = narrow ? TOWER_W : BIG_W;
+        // A server's bays stand in strips of five at its front, each strip widening the case and the screen.
+        final int strips = bayStrips();
+        this.width = (narrow ? TOWER_W : BIG_W) + strips * BAY_STRIP_W;
         this.trayRight = kind == Kind.RIG ? RIG_TRAY_RIGHT : narrow ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
         this.dimmX = kind == Kind.RIG ? RIG_DIMM_X : narrow ? TOWER_DIMM_X : BIG_DIMM_X;
-        this.rightX = narrow ? TOWER_RIGHT_X : BIG_RIGHT_X;
+        this.rightX = (narrow ? TOWER_RIGHT_X : BIG_RIGHT_X) + strips * BAY_STRIP_W;
         this.frontX = trayRight + 2;
-        this.caseRight = frontX + 21;
+        this.caseRight = frontX + 21 + strips * BAY_STRIP_W;
         final List<Seat> board = seatMap();
         int bottom = 0;
         for (final Seat seat : board) {
@@ -471,6 +489,15 @@ public final class AssemblyGeometry {
     }
 
     /**
+     * A maker's own Mainframe: the Mainframe's geometry, its case and board drawn with {@code picture}'s, its cabinet's
+     * own (computers/docs/design/computers.md).
+     */
+    public static AssemblyGeometry mainframe(final int readouts, final String picture) {
+        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, true, 0,
+                BRIDGE_DX, false, TowerSeats.tower(false), picture, null);
+    }
+
+    /**
      * The WAN Gateway Computer's geometry: the Mainframe's cabinet, the same board in it and the same cooling, with no
      * operations strip, since a gateway runs no Operations of its own.
      */
@@ -481,7 +508,16 @@ public final class AssemblyGeometry {
 
     /** A rack server's geometry: its rack cools it, so it has no cooling face. */
     public static AssemblyGeometry server(final int readouts) {
-        return new AssemblyGeometry(Kind.SERVER, 0, false, false, CaseCooling.NONE, readouts);
+        return server(readouts, 0);
+    }
+
+    /**
+     * A rack server's geometry with {@code bays} drive bays at its front, before its wall of fans, five to a strip: the
+     * drives it carries in its item, which go into the bays of the rack or tank it is mounted in.
+     */
+    public static AssemblyGeometry server(final int readouts, final int bays) {
+        return new AssemblyGeometry(Kind.SERVER, 0, false, false, CaseCooling.NONE, readouts, false, 0, BRIDGE_DX,
+                false, TowerSeats.tower(false), null, null, bays);
     }
 
     /**
@@ -651,6 +687,29 @@ public final class AssemblyGeometry {
     /** Where the memory's caption goes on the rail. */
     public int dimmX() {
         return dimmX;
+    }
+
+    /** A rack server's drive bays at its front; none on any other case. */
+    public int serverBays() {
+        return serverBays;
+    }
+
+    /** The part of the case its picture covers: the whole case but a server's strips of drive bays. */
+    public Box pictureBox() {
+        final Box whole = caseBox();
+        return new Box(whole.x(), whole.y(), whole.w() - bayStrips() * BAY_STRIP_W, whole.h());
+    }
+
+    /** A server's strips of drive bays at the case's front edge, drawn on their own; null on a case without. */
+    public @Nullable Box bayStripsBox() {
+        final Box picture = pictureBox();
+        return bayStrips() == 0 ? null
+                : new Box(picture.x() + picture.w(), picture.y(), bayStrips() * BAY_STRIP_W, picture.h());
+    }
+
+    /** Where a rack server's first strip of drive bays stands: past its wall of fans. */
+    public int serverDrivesX() {
+        return frontX + BAY_STRIP_W;
     }
 
     /** Whether the case has a front with drives: every machine but the rack server and the open rig. */
@@ -964,6 +1023,11 @@ public final class AssemblyGeometry {
         return x - PITCH + SEAT;
     }
 
+    /* How many strips of five a server's drive bays take. */
+    private int bayStrips() {
+        return (serverBays + RACK_BAYS_A_STRIP - 1) / RACK_BAYS_A_STRIP;
+    }
+
     private List<Seat> seatMap() {
         if (kind == Kind.RIG) {
             return rigSeats();
@@ -1027,6 +1091,11 @@ public final class AssemblyGeometry {
                 for (int i = 0; i < MAINFRAME_DISKS; i++) {
                     out.add(new Seat(SeatKind.DISK, i, frontX, TOP + i * PITCH));
                 }
+            }
+            // A server's drives at its front, before its fans, as a real one has them: five down each strip.
+            for (int i = 0; i < serverBays; i++) {
+                out.add(new Seat(SeatKind.DISK, i, serverDrivesX() + (i / RACK_BAYS_A_STRIP) * BAY_STRIP_W,
+                        TOP + (i % RACK_BAYS_A_STRIP) * PITCH));
             }
         }
         return out;

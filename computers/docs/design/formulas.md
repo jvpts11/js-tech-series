@@ -10,6 +10,7 @@ kept on the parts: it always comes from the formula, and a computer keeps the re
 | --- | --- | --- |
 | A processor's capacity | 40 × (P cores × GHz × efficiency × 1.2 with SMT + E cores × E GHz × E efficiency), rounded, never below 1 | [Hardware](hardware.md) |
 | A computer's capacity | the sum of its processors | [Hardware](hardware.md) |
+| Pooled memory over CXL | counts in full as capacity; the work in it runs at half speed | [Servers and racks](servers-and-racks.md) |
 | The network's orchestration capacity | Mainframe + Σ (Subframe × 0.6) | [Computers](computers.md) |
 | The memory buffer | GB × 256 items; the Mainframe works at the smaller of its capacity and its buffer | [Hardware](hardware.md) |
 | A graphics card's power | units × GHz × efficiency, rounded, never below 1 | [Hardware](hardware.md) |
@@ -62,7 +63,6 @@ The formulas of the systems still to build:
 | A card's AI power | its power × its slot cut × its chip's matrix factor; tokens per tick = (processors' capacity / 10 + the cards' and neural processors' AI power) × thermal cut, for each model ÷ (its share in video memory + 10 × its share in system memory) | [Artificial intelligence](ai.md) |
 | Linked graphics cards | one card of the group's summed power × 0.9 for two, × 0.8 for three, × 0.7 for four (1.8, 2.4 and 2.8 times one); SLX and CrossWire video memory the smallest card's, EVLink's the sum | [Hardware](hardware.md) |
 | A slot's width | each step of lanes fewer than the card's counts as one generation behind, never below an eighth | [Hardware](hardware.md) |
-| Pooled memory over CXL | counts in full as capacity; the work in it runs at half speed | [Servers and racks](servers-and-racks.md) |
 | Moving items on disks | one item 4 MB at each disk's speed (a hard disk about 30 items a second, an SSD about 125, NVMe about 875), several disks adding up | [Operations](operations.md) |
 | A database in memory | one row per item kind per server; a player table's row its bytes and a small header (about 50 bytes for three numbers) | [Databases](databases.md) |
 | An Exa supply | a transformer for every 1 kW (the earlier eras' every 300 W), one more than the smaller supply of its era | [New parts](new-parts.md) |

@@ -41,7 +41,12 @@ class RackThermalsTest {
     }
 
     @Test
-    void coolingUnitWatts_holdsTheAdvancedFigurePastIt() {
-        assertEquals(2_500, RackThermals.coolingUnitWatts(HardwareEra.SINGULARITY));
+    void coolingUnitWatts_exaHasItsOwn() {
+        assertEquals(4_000, RackThermals.coolingUnitWatts(HardwareEra.EXA));
+    }
+
+    @Test
+    void coolingUnitWatts_holdsTheExaFigurePastIt() {
+        assertEquals(4_000, RackThermals.coolingUnitWatts(HardwareEra.SINGULARITY));
     }
 }

@@ -65,13 +65,13 @@ Computers. They all share space without getting in each other's way.
 
 Each line does one job and has a cable per era it exists in, with the era's plug where it meets a device.
 
-| Line | What it links | Vintage | Legacy | Transition | Standard | Advanced |
-| --- | --- | --- | --- | --- | --- | --- |
-| Access | small computers to a router | Thin Coaxial | Ethernet | Cat 5e | Gigabit Ethernet | Cat 6a |
-| Backbone | routers, the Mainframe and racks | Thick Coaxial | HBW | 10GBASE-CX4 | Fibre Optic | OM5 Fibre |
-| Long distance | distant networks, between WAN Gateway Computers | Telephone | Leased Line | T3 Line | VLDC | Dark Fibre |
-| High compute | a supercomputer's nodes to its HBW Interface | | | InfiniBand | High Compute | OSFP |
-| Crafting | a Crafting Computer to the parts that feed its machines | Crafting Cable, the same in every era | | | | |
+| Line | What it links | Vintage | Legacy | Transition | Standard | Advanced | Exa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Access | small computers to a router | Thin Coaxial | Ethernet | Cat 5e | Gigabit Ethernet | Cat 6a | Cat 8 |
+| Backbone | routers, the Mainframe and racks | Thick Coaxial | HBW | 10GBASE-CX4 | Fibre Optic | OM5 Fibre | CPO Fibre |
+| Long distance | distant networks, between WAN Gateway Computers | Telephone | Leased Line | T3 Line | VLDC | Dark Fibre | Hollow-Core Fibre |
+| High compute | a supercomputer's nodes to its HBW Interface | | | InfiniBand | High Compute | OSFP | Photonic Link |
+| Crafting | a Crafting Computer to the parts that feed its machines | Crafting Cable, the same in every era | | | | | |
 
 ### Speed and reach
 
@@ -83,15 +83,20 @@ cables a stretch of it can have before a router or a repeater renews it). Both c
 - An Operation between two machines goes no faster than the slowest cable of the best path between them. The limit is
   per Operation, not a bandwidth shared out: two Operations through the same cable each get its full speed.
 
-| Line | Vintage | Legacy | Transition | Standard | Advanced |
-| --- | --- | --- | --- | --- | --- |
-| Access | 4 / 32 | 16 / 48 | 64 / 64 | 128 / 80 | 256 / 96 |
-| Backbone | 16 / 96 | 64 / 160 | 256 / 200 | 512 / 512 | 2,048 / 1,024 |
-| Long distance | 1 / 2,000 | 8 / 5,000 | 24 / 7,500 | 64 / 10,000 | 256 / 20,000 |
-| High compute | | | 1,024 / 24 | 2,048 / 32 | 8,192 / 48 |
-| Crafting | 32 / 16 in every era | | | | |
+| Line | Vintage | Legacy | Transition | Standard | Advanced | Exa |
+| --- | --- | --- | --- | --- | --- | --- |
+| Access | 4 / 32 | 16 / 48 | 64 / 64 | 128 / 80 | 256 / 96 | 1,024 / 48 |
+| Backbone | 16 / 96 | 64 / 160 | 256 / 200 | 512 / 512 | 2,048 / 1,024 | 8,192 / 2,048 |
+| Long distance | 1 / 2,000 | 8 / 5,000 | 24 / 7,500 | 64 / 10,000 | 256 / 20,000 | 1,024 / 40,000 |
+| High compute | | | 1,024 / 24 | 2,048 / 32 | 8,192 / 48 | 32,768 / 64 |
+| Crafting | 32 / 16 in every era | | | | | |
 
 (speed in items per tick / reach in cables)
+
+The Exa's Cat 8 reaches less than the Advanced's Cat 6a, as the real Cat 8 reaches 30 m against Cat 6a's 100 m: the
+only line where a newer cable reaches less. Its CPO Fibre is co-packaged optics, as the switches of 2026 have them in
+the package; its Hollow-Core Fibre carries light in air down its middle, as the fibre laid across real datacenters; its
+Photonic Link carries optics to the graphics cards, as the racks of 576 GPUs.
 
 ### Eras and shapes that are rules
 
@@ -101,7 +106,9 @@ cables a stretch of it can have before a router or a repeater renews it). Both c
 - Wires of the same line join when they are of the same era and their colours agree. Devices like routers join every
   line they take.
 - Backbone fibre, from the Standard on, only runs straight: a cable touching its side is left out, and what turns it is
-  an Optical Router. A machine only takes the fibre with an Optical Network Card ([Peripherals](peripherals.md)).
+  an Optical Router. A machine only takes the fibre with an Optical Network Card ([Peripherals](peripherals.md)), or on
+  an Exa board, which carries the optical port itself: a Mainframe, Cluster Management Computer or WAN Gateway on one
+  takes the fibre with no card.
 - The long-distance line runs between exactly two ends and takes no third; it is thicker than the other cables and never
   shares a block.
 - **Who joins where:** the small computers (Personal Computer, Crafting Computer, Cluster Management Computer) join on
@@ -193,16 +200,27 @@ Computers loads a chunk on its own; J's Core already has chunk loading per owner
 ## The WAN Gateway Computer
 
 The **WAN Gateway Computer** links distant places through the **long-distance line**: the Telephone, the Leased
-Line, the T3 Line, the VLDC and the Dark Fibre, one per era. (The Network Gateway is something else: the bridge with
+Line, the T3 Line, the VLDC, the Dark Fibre and the Hollow-Core Fibre, one per era. (The Network Gateway is something
+else: the bridge with
 ComputerCraft, [Peripherals](peripherals.md).)
 
 **Its shape:** a very wide computer, a 4×2×2 big block, bigger than the Mainframe's 3×2×2, drawn as one model per era
-from the Vintage to the Advanced, like the long-distance line, with 4 ports for that line. It takes hardware like any
+from the Vintage to the Exa, like the long-distance line, with 4 ports for that line. It takes hardware like any
 computer (motherboard, processors, memory, power supply), runs a system, and its function is **software**: the
 **Nouvell BorderLink** service, by Nouvell Networks after the real BorderManager, one version per era, installed on it.
 Hardware is capacity, software is role. A line works only while the gateways at both ends run BorderLink and both
 ports are on; a new port starts with leave to look only. The gateway joins the backbone on any face, as a Personal
-Computer's node does, and takes a fibre backbone only with the Optical Network Card.
+Computer's node does, and takes a fibre backbone only with the Optical Network Card, or on an Exa board.
+
+**Its ports are numbered**, on every gateway: each back port's number printed over it, a link lamp beside it (green
+while its line is up, red while it is down, dark with no card), and a small numbered plate on each front line module
+and blank.
+
+**The gateways of the makers and the Exa's:** beside the eras' and Quince's, the Exa has its own, on the Exa
+Mainframe's cabinet, its ports the Hollow-Core Fibre's; Sun has one an era of SPARC, after its carrier-grade Netra line
+(the Netra T1 in the Vintage, the Netra 240 and T2000, and Prophet's Netra SPARC T4-1 and S7-2), and Pakard one an era
+of the Itanic, after the Integrity cx line (the Integrum cx2600 in the Legacy, cx2620, cx2800 i2 and cx2800 i6). A
+maker's gateway takes its house's server board of its era and no other maker's.
 
 **Its specialised hardware:** the **WAN Interface Cards**, one per port (4 ports, so up to 4 cards), only in the WAN
 Gateway Computer, each in its era's bus slot. A card takes the line of its era and the earlier ones, like cable ports:
@@ -238,8 +256,8 @@ it to C; the items travel both lines at the speed of the slower one, and B logs 
 the shortest by number of networks, never loops, and crosses at most three hops. Extension sites need no relay: they
 are the same network.
 
-**Speed:** that of the slowest cable on the path, with the long-distance line at its own figures (1, 8, 24, 64 and 256
-items per tick, from the Vintage to the Advanced).
+**Speed:** that of the slowest cable on the path, with the long-distance line at its own figures (1, 8, 24, 64, 256 and
+1,024 items per tick, from the Vintage to the Exa).
 
 **Permissions, before security exists:** per port, what may cross and in which direction (SELECT, pull, push, craft),
 whether it relays for other networks, and turning the port on or off. Groups of players come with security
@@ -255,15 +273,6 @@ crafts 1, or 64 with Shift.
 
 - **Addresses, names, ports and the web** across the network and between networks: see [The Internet of the
   world](internet.md).
-- **The Exa's generation of every data cable line** (speed in items per tick / reach in cables, estimates):
-
-  | Line | Exa | Its cable |
-  | --- | --- | --- |
-  | Access | 1,024 / 48 | Cat 8, the 25 and 40 Gb copper standard; its reach drops from the Advanced's 96, as the real Cat 8 only reaches 30 m against Cat 6a's 100 m, the only line where that happens |
-  | Backbone | 8,192 / 2,048 | CPO Fibre, co-packaged optics as the switches of 2026 have them in the package; Exa machines have the optical port on their board and need no Optical Network Card |
-  | Long distance | 1,024 / 40,000 | Hollow-Core Fibre, light carried in air down its middle, as the fibre laid across real datacenters |
-  | High compute | 32,768 / 64 | Photonic Link, optics to the graphics cards, as the racks of 576 GPUs |
-
 - **No chunk-loading quota by default.** When the mod is installed there is no quota at all, neither per owner nor the
   server's budget; a quota exists only once the player sets a number (an off switch with the numbers under it, as the
   time away is under keeping chunks loaded while away). When a quota is set, or lowered below what is held, the chunks
@@ -274,12 +283,5 @@ crafts 1, or 64 with Shift.
   without its Mainframe disappears ([The Internet of the world](internet.md), [Computers](computers.md)).
 - **BorderLink's call right**, beside see, take, send and craft: a federated network's programs may call this network's
   servers, port by port ([The Internet of the world](internet.md)).
-- **The WAN Gateway's ports numbered**: each back port's number printed over it, a link lamp beside it (green while
-  up, red while down, dark with no card), and a small numbered plate on each front line module and blank, on every
-  gateway.
-- **New WAN Gateways**: the Exa's, on the Exa Mainframe's cabinet, its back port the Hollow-Core Fibre's; Sun's, one an
-  era of SPARC, after its carrier-grade Netra line (the Netra T1, 240 and T2000; Prophet's Netra SPARC T4-1 and S7-2),
-  running Solarix; and Pakard's, one an era of the Itanic, after the Integrity cx line (the Integrum cx2600, cx2620,
-  cx2800 i2 and cx2800 i6), running PK-UX.
 - **The cheap, slow federation by dial-up** in the Vintage and the Legacy, and **the link between dimensions** with the
   WAN Gateway's ICI card ([The Internet of the world](internet.md)).

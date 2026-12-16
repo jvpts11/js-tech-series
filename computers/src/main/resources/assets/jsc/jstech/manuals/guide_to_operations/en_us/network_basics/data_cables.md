@@ -24,6 +24,7 @@ Table: The cable of each line, by era
 | Transition | Cat 5e Cable | 10GBASE-CX4 Cable | T3 Line | InfiniBand Cable |
 | Standard | Gigabit Ethernet Cable | Fibre Optic Cable | VLDC Cable | High Compute Cable |
 | Advanced | Cat 6a Cable | OM5 Fibre Cable | Dark Fibre Cable | OSFP Cable |
+| Exa | Cat 8 Cable | CPO Fibre Cable | Hollow-Core Fibre Cable | Photonic Link Cable |
 
 The crafting line has one cable for all eras, the Crafting Cable. It is the only line that is not split by era.
 
@@ -32,15 +33,17 @@ The crafting line has one cable for all eras, the Crafting Cable. It is the only
 ```table
 source: jsc:line_reach
 caption: How far a run of each line reaches, in cables
-heads: Line | Vintage | Legacy | Transition | Standard | Advanced
+heads: Line | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
+
+The Exa's Cat 8 reaches less than the Advanced's Cat 6a, as the real Cat 8 reaches 30 metres against Cat 6a's 100 metres: it is the only line where a newer cable reaches less.
 
 Each line is this fast:
 
 ```table
 source: jsc:line_speed
 caption: How many items a tick each line moves
-heads: Line | Vintage | Legacy | Transition | Standard | Advanced
+heads: Line | Vintage | Legacy | Transition | Standard | Advanced | Exa
 ```
 
 Every cable has a speed and a range, and both count. A run longer than its range carries nothing, so whatever lies only beyond it is off the network. A cable's tooltip says how far one run of it reaches, and what starts a new run.
@@ -49,7 +52,7 @@ When you lay a run, count it against the range of its cable, and count the repea
 
 Two rules govern two of the lines. From the Standard on, the backbone's fibre runs only straight, so it turns at an optical router ([](jsc:routers)). And the long distance line runs between exactly two ends and holds its block alone.
 
-Fibre also goes into a Mainframe or a Cluster Management Computer only while that machine holds an Optical Network Card ([](jsc:expansion_cards)), and into a Server Rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
+Fibre also goes into a Mainframe or a Cluster Management Computer only while that machine holds an Optical Network Card ([](jsc:expansion_cards)), and into a Server Rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)). An Exa board carries its optical port itself: a Mainframe, Cluster Management Computer or WAN Gateway on an Exa board takes the fibre with no card.
 
 ## Laying a cable
 
