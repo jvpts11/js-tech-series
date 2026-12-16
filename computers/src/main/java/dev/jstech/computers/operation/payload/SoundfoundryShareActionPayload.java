@@ -9,9 +9,9 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param text    what was searched for, or where the song to download is
  * @param indexes the places in the list of downloads an action is about
  */
-public record SoundfoundryShareActionPayload(BlockPos hostPos, int action, int index, long value, String text,
+public record SoundfoundryShareActionPayload(IHostAddress hostPos, int action, int index, long value, String text,
                                              List<Integer> indexes) implements CustomPacketPayload {
 
     public static final int LOOK = 0;
@@ -45,7 +45,7 @@ public record SoundfoundryShareActionPayload(BlockPos hostPos, int action, int i
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SoundfoundryShareActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SoundfoundryShareActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SoundfoundryShareActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, SoundfoundryShareActionPayload::action,
                     ByteBufCodecs.VAR_INT, SoundfoundryShareActionPayload::index,
                     ByteBufCodecs.VAR_LONG, SoundfoundryShareActionPayload::value,
@@ -61,7 +61,7 @@ public record SoundfoundryShareActionPayload(BlockPos hostPos, int action, int i
     }
 
     /** An action about nothing but itself, or a switch. */
-    public static SoundfoundryShareActionPayload of(final BlockPos host, final int action, final int index) {
+    public static SoundfoundryShareActionPayload of(final IHostAddress host, final int action, final int index) {
         return new SoundfoundryShareActionPayload(host, action, index, 0L, "", List.of());
     }
 

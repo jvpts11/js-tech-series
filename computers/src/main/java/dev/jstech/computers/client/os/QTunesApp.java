@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.client.audio.SoundfoundryStates;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.core.client.gui.component.Draw;
@@ -18,7 +19,6 @@ import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 final class QTunesApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The row picked in the library. */
     private int picked = -1;
     private int scroll;
@@ -58,7 +58,7 @@ final class QTunesApp implements IDesktopApp {
     private static final int TOP_H = 30;
     private static final int BUTTON = 13;
 
-    QTunesApp(final BlockPos host) {
+    QTunesApp(final IHostAddress host) {
         this.host = host;
     }
 

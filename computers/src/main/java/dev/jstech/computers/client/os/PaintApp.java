@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.os.fs.FileType;
@@ -25,7 +26,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -100,7 +100,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The tools in the order the column offers them, read the same way by the drawing and the click. */
     private static final List<Tool> TOOLS = List.of(Tool.values());
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final FileDialog dialog;
     private final Panel root = new Panel();
     private final Button newButton;
@@ -149,7 +149,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private int hoverX = -1;
     private int hoverY = -1;
 
-    public PaintApp(final BlockPos host) {
+    public PaintApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
         newButton = root.add(new Button(GameText.resolve(PaintTexts.NEW), this::newPicture));

@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.hazard.GasClouds;
 import dev.jstech.core.jstechseries.Element;
@@ -111,7 +112,7 @@ public final class MachineMonitorClientTests {
                 .thenWaitUntil(() -> window(ctx) != null, WAIT, "the Machine Monitor to open")
                 .thenWaitUntil(() -> has(ctx, AlertKind.OVERHEATING) && has(ctx, AlertKind.GAS_LEAK), WAIT,
                         "the Machine Monitor to show the overheating and the gas leak", () -> String.valueOf(
-                                MachineMonitorPayloads.latest(ctx.abs(EraNetwork.COMPUTER))))
+                                MachineMonitorPayloads.latest(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)))))
                 .thenWaitUntil(() -> window(ctx).width() == (classic ? MachineMonitorLayout.CLASSIC_W
                                 : MachineMonitorLayout.MODERN_W), WAIT,
                         "the window to open in its " + (classic ? "classic" : "modern") + " look",
@@ -128,10 +129,10 @@ public final class MachineMonitorClientTests {
                 // Past the computer's check of the devices it holds ports for, which a machine is not.
                 .then((int) PeripheralReconciler.INTERVAL_TICKS, () -> { })
                 .thenWaitUntil(() -> {
-                    final Answer answer = MachineMonitorPayloads.latest(ctx.abs(EraNetwork.COMPUTER));
+                    final Answer answer = MachineMonitorPayloads.latest(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
                     return answer != null && answer.machines() == 2;
                 }, WAIT, "the controller to read both machines still", () -> String.valueOf(
-                        MachineMonitorPayloads.latest(ctx.abs(EraNetwork.COMPUTER))))
+                        MachineMonitorPayloads.latest(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)))))
                 .then(0, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE * 3, "machine-monitor-" + era + "-acknowledged");
     }
@@ -170,7 +171,7 @@ public final class MachineMonitorClientTests {
     }
 
     private static List<Row> rows(final ClientTestContext ctx) {
-        final Answer answer = MachineMonitorPayloads.latest(ctx.abs(EraNetwork.COMPUTER));
+        final Answer answer = MachineMonitorPayloads.latest(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
         return answer == null ? List.of() : answer.rows();
     }
 

@@ -267,7 +267,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
             be.tickSounds(serverLevel);
             // Its desktop asks for its video memory as any computer's does, and tickNode is never run for it.
             be.publishVideoMemory(serverLevel);
-            OsInstallRunner.tick(be, serverLevel, be.getBlockPos());
+            OsInstallRunner.tick(be, serverLevel, be.hostAddress());
             be.tick(serverLevel);
         }
     }
@@ -285,7 +285,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
             return;
         }
         // Whatever the machine is setting up copies on while it is up, network or no network.
-        SetupRunner.tick(this, level, worldPosition);
+        SetupRunner.tick(this, level, hostAddress());
         DefragRunner.tick(this, level);
         MinerRunner.tick(this, level, worldPosition, false);
         // Without its network driver the cabinet has no use of its card: it is off its network, as one switched off.

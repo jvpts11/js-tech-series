@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.EngineActionPayload;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkServicesPayload;
@@ -22,7 +23,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class ServerAdminApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final QuinceLook look;
     /** What the Mainframe last said it runs, or null before it answered. */
     @Nullable
@@ -68,7 +68,7 @@ public final class ServerAdminApp implements IDesktopApp {
     @Nullable
     private static ServerAdminApp active;
 
-    ServerAdminApp(final BlockPos host, final ResourceLocation desktopId) {
+    ServerAdminApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, null);
         this.look = face == null ? QuinceLook.FLAT : face;

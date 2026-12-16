@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.ExplorerMarks.FolderMark;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
@@ -26,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -113,8 +113,8 @@ final class ExplorerHome {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/explorer_home",
             new Colours(0xFF26A0DA, 0xFFDA2626));
     /* The files opened last on each machine, newest first, and how often each folder was gone to. */
-    private static final Map<Long, List<String>> RECENT_FILES = new HashMap<>();
-    private static final Map<Long, Map<String, Integer>> VISITS = new HashMap<>();
+    private static final Map<IHostAddress, List<String>> RECENT_FILES = new HashMap<>();
+    private static final Map<IHostAddress, Map<String, Integer>> VISITS = new HashMap<>();
     private static final int MOST_RECENT = 8;
     private static final int MOST_FREQUENT = 6;
     private static final int HEADING_H = 12;
@@ -163,8 +163,8 @@ final class ExplorerHome {
     }
 
     /** Remembers that a file was opened on the machine at {@code host}, for Quick access's recent files. */
-    static void opened(final BlockPos host, final String path) {
-        final List<String> recent = RECENT_FILES.computeIfAbsent(host.asLong(), any -> new ArrayList<>());
+    static void opened(final IHostAddress host, final String path) {
+        final List<String> recent = RECENT_FILES.computeIfAbsent(host, any -> new ArrayList<>());
         recent.remove(path);
         recent.addFirst(path);
         while (recent.size() > MOST_RECENT) {
@@ -173,21 +173,21 @@ final class ExplorerHome {
     }
 
     /** Remembers that a folder was gone to on the machine at {@code host}, for Quick access's frequent folders. */
-    static void visited(final BlockPos host, final String path) {
+    static void visited(final IHostAddress host, final String path) {
         if (!path.isEmpty() && !path.endsWith(":")) {
-            VISITS.computeIfAbsent(host.asLong(), any -> new LinkedHashMap<>()).merge(path, 1, Integer::sum);
+            VISITS.computeIfAbsent(host, any -> new LinkedHashMap<>()).merge(path, 1, Integer::sum);
         }
     }
 
     /** The files opened last on that machine, newest first. */
-    static List<String> recentFiles(final BlockPos host) {
-        return List.copyOf(RECENT_FILES.getOrDefault(host.asLong(), List.of()));
+    static List<String> recentFiles(final IHostAddress host) {
+        return List.copyOf(RECENT_FILES.getOrDefault(host, List.of()));
     }
 
     /** The folders gone to most on that machine, beyond those pinned, most first. */
-    static List<String> frequentFolders(final BlockPos host, final List<String> pinned) {
+    static List<String> frequentFolders(final IHostAddress host, final List<String> pinned) {
         final List<Map.Entry<String, Integer>> visits = new ArrayList<>(
-                VISITS.getOrDefault(host.asLong(), Map.of()).entrySet());
+                VISITS.getOrDefault(host, Map.of()).entrySet());
         visits.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
         final List<String> out = new ArrayList<>();
         for (final Map.Entry<String, Integer> visit : visits) {

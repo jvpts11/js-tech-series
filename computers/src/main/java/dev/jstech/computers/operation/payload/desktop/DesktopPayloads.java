@@ -40,11 +40,12 @@ import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.live.LiveRate;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.util.Loaded;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -113,7 +114,7 @@ public final class DesktopPayloads {
 
     private static void handleRequestDesktopFiles(final RequestDesktopFilesPayload payload, final ServerPlayer player,
                                                   final ServerLevel level) {
-        final IOsHost shown = level.getBlockEntity(payload.hostPos()) instanceof IOsHost machine ? machine : null;
+        final IOsHost shown = Hosts.at(level, payload.hostPos()) instanceof IOsHost machine ? machine : null;
         /*
          * The machine's open windows travel with the desktop listing, so the desktop that is opening
          * restores them from the machine and not from a cache in this client.
@@ -121,7 +122,7 @@ public final class DesktopPayloads {
         PacketDistributor.sendToPlayer(player, DesktopWindowsPayload.of(payload.hostPos(),
                 shown == null ? List.of() : shown.openWindows(), shown == null ? 0 : shown.desktopWorkspace()));
         final IComputerTerminalHost terminal =
-                level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host ? host : null;
+                Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host ? host : null;
         PacketDistributor.sendToPlayer(player, DesktopListings.of(shown, terminal));
     }
 
@@ -134,8 +135,8 @@ public final class DesktopPayloads {
         if (!(Loaded.blockEntity(level, payload.monitor()) instanceof IScreen monitor) || !monitor.lit()) {
             return;
         }
-        final BlockPos owner = monitor.shownMachine();
-        if (owner == null || !(Loaded.blockEntity(level, owner) instanceof IOsHost shown) || !shown.isRunning()) {
+        final IHostAddress owner = monitor.shownMachine();
+        if (owner == null || !(Hosts.loaded(level, owner) instanceof IOsHost shown) || !shown.isRunning()) {
             return;
         }
         final IComputerTerminalHost terminal = shown instanceof IComputerTerminalHost host ? host : null;
@@ -149,7 +150,7 @@ public final class DesktopPayloads {
 
     private static void handleSetDesktopPrefs(final SetDesktopPrefsPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             computer.console().desktop().setWallpaper(payload.wallpaper());
             computer.setCustomName(payload.computerName());
             computer.setChanged();
@@ -158,21 +159,21 @@ public final class DesktopPayloads {
 
     private static void handleRequestSettings(final RequestSettingsPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             PacketDistributor.sendToPlayer(player, SettingsSnapshots.of(computer, payload.hostPos()));
         }
     }
 
     private static void handleRequestReadings(final RequestMachineReadingsPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer) {
             PacketDistributor.sendToPlayer(player, computer.readingsOver(payload.hours()));
         }
     }
 
     private static void handleEndProcess(final EndProcessPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos())
+        if (Hosts.at(level, payload.hostPos())
                 instanceof AbstractComputerBlockEntity computer
                 && computer.programs().stop(payload.id())) {
             JscEvents.award(player, JscEvents.TASK_ENDED);
@@ -183,7 +184,7 @@ public final class DesktopPayloads {
 
     private static void handleSetSetting(final SetSettingPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer
                 && computer instanceof IComputerTerminalHost host) {
             /*
              * Route through the same setConfig the MC-DOS 'config' command uses, so both front-ends
@@ -206,7 +207,7 @@ public final class DesktopPayloads {
 
     private static void handleSetIconPosition(final SetIconPositionPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             computer.console().desktop().setIconCell(payload.iconKey(), payload.cell());
             computer.setChanged();
         }
@@ -219,7 +220,7 @@ public final class DesktopPayloads {
     /** A player left the monitor: the layout they left behind becomes the machine's. */
     private static void handleDesktopWindowsOnServer(final DesktopWindowsPayload payload, final ServerPlayer player,
                                                      final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost computer
+        if (Hosts.at(level, payload.host()) instanceof IOsHost computer
                 && computer.isRunning()) {
             /*
              * A machine that has since been switched off or restarted keeps its empty desktop: the

@@ -21,6 +21,8 @@ import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RecordingFile;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
@@ -71,7 +73,7 @@ public final class VinylPayloads {
     }
 
     private static void handle(final VinylActionPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         final VinylDriveBlockEntity drive = driveOf(level, host);
@@ -99,7 +101,7 @@ public final class VinylPayloads {
     }
 
     /** How the drive on {@code host}'s cable is, with the recordings in the system's Music/Vinyl folder. */
-    public static VinylStatePayload state(final ServerLevel level, final IOsHost host, final BlockPos hostPos,
+    public static VinylStatePayload state(final ServerLevel level, final IOsHost host, final IHostAddress hostPos,
                                           @Nullable final VinylDriveBlockEntity drive, final boolean upload) {
         final List<VinylStatePayload.Recording> recordings = recordings(level, host);
         if (drive == null) {

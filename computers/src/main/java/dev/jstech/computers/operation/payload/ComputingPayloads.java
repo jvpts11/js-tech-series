@@ -43,7 +43,9 @@ import dev.jstech.computers.operation.payload.program.StorePayloads;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
+import dev.jstech.computers.client.NotebookMirrors;
 import dev.jstech.computers.client.os.PlayerPages;
+import dev.jstech.computers.notebook.NotebookMirrorPayload;
 import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.os.player.PlayerBoot;
 import dev.jstech.computers.os.player.PlayerSystems;
@@ -144,6 +146,9 @@ public final class ComputingPayloads {
         registrar.playToClient(PlayerSystemsPayload.TYPE, PlayerSystemsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PlayerSystems.know(payload)));
         PlayerScreenPayloads.register(registrar);
+        // What a notebook its player carries is now, which its desktop on the client reads.
+        registrar.playToClient(NotebookMirrorPayload.TYPE, NotebookMirrorPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> NotebookMirrors.accept(payload, player)));
         // A player's system coming up: the picture its own calls set, for the monitor to draw.
         registrar.playToClient(PlayerBoot.TYPE, PlayerBoot.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PlayerPages.accept(payload)));

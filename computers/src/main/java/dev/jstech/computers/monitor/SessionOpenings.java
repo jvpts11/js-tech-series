@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.monitor;
 
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallDonePayload;
@@ -34,7 +36,6 @@ import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -52,9 +53,9 @@ public final class SessionOpenings {
     }
 
     /** The self-test of the machine at {@code owner}, at the point it has reached, as shown on {@code monitorPos}. */
-    public static OpenPostPayload post(final Level level, final BlockPos monitorPos, final BlockPos owner,
+    public static OpenPostPayload post(final Level level, final IHostAddress monitorPos, final IHostAddress owner,
                                        @Nullable final IOsHost machine) {
-        final String name = level.getBlockState(owner).getBlock().getName().getString();
+        final String name = Hosts.nameOf(level, owner).getString();
         final Era era = machine == null ? null : machine.displayEra();
         final FirmwareKind kind = FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD);
         final int remaining = machine == null ? 0 : machine.postRemaining();
@@ -81,14 +82,14 @@ public final class SessionOpenings {
     }
 
     /** The boot manager the machine is standing at, with what is left of its wait. */
-    public static OpenBootMenuPayload bootMenu(final BlockPos monitorPos, final BlockPos owner,
+    public static OpenBootMenuPayload bootMenu(final IHostAddress monitorPos, final IHostAddress owner,
                                                final IOsHost computer) {
         return new OpenBootMenuPayload(owner, monitorPos, BootLines.menuFor(computer, computer.menuRemaining()),
                 computer.menuRemaining());
     }
 
     /** The system the machine is bringing up, at the point it has reached. */
-    public static OpenSystemBootPayload systemBoot(final BlockPos monitorPos, final BlockPos owner,
+    public static OpenSystemBootPayload systemBoot(final IHostAddress monitorPos, final IHostAddress owner,
                                                    final IOsHost computer) {
         return new OpenSystemBootPayload(owner, monitorPos, computer.bootRemaining(), computer.bootTotal(),
                 computer.bootSequence(), false, splashOf(computer), identityOf(computer), computer.diskCheck());
@@ -98,7 +99,7 @@ public final class SessionOpenings {
      * The system the machine is closing down, at the point it has reached: on its way off the system says so and the
      * screen ends dark; on its way round it says it is restarting.
      */
-    public static OpenSystemBootPayload systemDown(final BlockPos monitorPos, final BlockPos owner,
+    public static OpenSystemBootPayload systemDown(final IHostAddress monitorPos, final IHostAddress owner,
                                                    final IOsHost computer) {
         final boolean off = computer.poweringOff();
         return new OpenSystemBootPayload(owner, monitorPos, computer.downRemaining(), computer.downTotal(),
@@ -109,7 +110,8 @@ public final class SessionOpenings {
      * The page the machine's system crashed onto, at the point it has reached; null when it stands on none.
      */
     @Nullable
-    public static OpenCrashPayload crash(final BlockPos monitorPos, final BlockPos owner, final IOsHost computer) {
+    public static OpenCrashPayload crash(final IHostAddress monitorPos, final IHostAddress owner,
+                                         final IOsHost computer) {
         final CrashPage page = computer.crashPage();
         return page == null ? null : new OpenCrashPayload(owner, monitorPos, page, computer.crashRemaining(),
                 computer.crashHeld(), computer.crashEndsDark());
@@ -120,7 +122,7 @@ public final class SessionOpenings {
      * behind it, or the copy alone where no installer runs it; null when it is installing nothing.
      */
     @Nullable
-    public static CustomPacketPayload installProgress(final BlockPos monitorPos, final BlockPos owner,
+    public static CustomPacketPayload installProgress(final IHostAddress monitorPos, final IHostAddress owner,
                                                       final IOsHost computer) {
         final InstallerFlow flow = computer.installer();
         final OsInstallJob job = computer.installing();
@@ -138,7 +140,7 @@ public final class SessionOpenings {
     }
 
     /** The finished installer's last page, the restart into the system it just put on the disk. */
-    public static OpenInstallDonePayload installDone(final BlockPos monitorPos, final BlockPos owner,
+    public static OpenInstallDonePayload installDone(final IHostAddress monitorPos, final IHostAddress owner,
                                                      final IOsHost computer) {
         final int slot = computer.pendingInstallSlot();
         final ResourceLocation osId = slot < 0 ? computer.installedOsId() : OsDisks.systemOn(computer.diskInSlot(slot));
@@ -148,9 +150,9 @@ public final class SessionOpenings {
     }
 
     /** The machine's firmware setup, in the firmware its era wears. */
-    public static OpenComputerUiPayload firmware(final Level level, final BlockPos monitorPos, final BlockPos owner,
-                                                 @Nullable final IOsHost computer) {
-        final String name = level.getBlockState(owner).getBlock().getName().getString();
+    public static OpenComputerUiPayload firmware(final Level level, final IHostAddress monitorPos,
+                                                 final IHostAddress owner, @Nullable final IOsHost computer) {
+        final String name = Hosts.nameOf(level, owner).getString();
         final Era era = computer == null ? null : computer.displayEra();
         return new OpenComputerUiPayload(owner, monitorPos,
                 FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id(), name);

@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import java.util.Optional;
  * @param whole      true to deposit the whole held stack, false to hand over one
  * @param entry      the grid entry under the cursor on a right-click, if any
  */
-public record NiDepositPayload(BlockPos host, BlockPos monitorPos, int target, boolean whole,
+public record NiDepositPayload(IHostAddress host, IHostAddress monitorPos, int target, boolean whole,
                                Optional<StorageKey> entry)
         implements CustomPacketPayload {
 
@@ -42,8 +42,8 @@ public record NiDepositPayload(BlockPos host, BlockPos monitorPos, int target, b
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NiDepositPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NiDepositPayload::host,
-                    BlockPos.STREAM_CODEC, NiDepositPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, NiDepositPayload::host,
+                    IHostAddress.STREAM_CODEC, NiDepositPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, NiDepositPayload::target,
                     ByteBufCodecs.BOOL, NiDepositPayload::whole,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), NiDepositPayload::entry,

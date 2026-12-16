@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.AutomationPayload;
 import dev.jstech.computers.operation.payload.CreateAutomationJobPayload;
 import dev.jstech.computers.operation.payload.JobActionPayload;
@@ -31,7 +32,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,8 +69,8 @@ public final class AutomationManagerApp implements IDesktopApp {
     private static final TextKey[] TYPE_LABELS =
             {AutomationTexts.RESTOCK_BELOW, AutomationTexts.BATCH_CRAFT, AutomationTexts.MOVE, AutomationTexts.IQL};
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private AutomationPayload data;
@@ -137,7 +137,7 @@ public final class AutomationManagerApp implements IDesktopApp {
     private final Panel scripts = new Panel();
     private final Button create;
 
-    public AutomationManagerApp(final BlockPos host, final BlockPos monitorPos) {
+    public AutomationManagerApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 

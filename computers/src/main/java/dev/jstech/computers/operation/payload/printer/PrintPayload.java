@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.printer;
 
 import dev.jstech.computers.printer.PrintedDocument;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,7 +30,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param fromPage    the first page to print, from 1; 0 prints them all
  * @param toPage      the last page to print, from 1; 0 runs to the end
  */
-public record PrintPayload(BlockPos hostPos, long printer, String title, String program, String text, String picture,
+public record PrintPayload(IHostAddress hostPos, long printer, String title, String program, String text,
+        String picture,
                            String pictureName, int copies, boolean landscape, int fromPage, int toPage)
         implements CustomPacketPayload {
 
@@ -43,7 +44,7 @@ public record PrintPayload(BlockPos hostPos, long printer, String title, String 
     // Written by hand: composite() tops out at six pairs, and a print job carries eleven fields.
     public static final StreamCodec<RegistryFriendlyByteBuf, PrintPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                BlockPos.STREAM_CODEC.encode(buf, p.hostPos());
+                IHostAddress.write(buf, p.hostPos());
                 buf.writeLong(p.printer());
                 buf.writeUtf(p.title(), PrintedDocument.MAX_NAME);
                 buf.writeUtf(p.program(), PrintedDocument.MAX_NAME);
@@ -55,13 +56,14 @@ public record PrintPayload(BlockPos hostPos, long printer, String title, String 
                 buf.writeVarInt(p.fromPage());
                 buf.writeVarInt(p.toPage());
             },
-            buf -> new PrintPayload(BlockPos.STREAM_CODEC.decode(buf), buf.readLong(),
+            buf -> new PrintPayload(IHostAddress.read(buf), buf.readLong(),
                     buf.readUtf(PrintedDocument.MAX_NAME), buf.readUtf(PrintedDocument.MAX_NAME), buf.readUtf(MAX_TEXT),
                     buf.readUtf(PrintedDocument.MAX_PICTURE), buf.readUtf(PrintedDocument.MAX_NAME), buf.readVarInt(),
                     buf.readBoolean(), buf.readVarInt(), buf.readVarInt()));
 
     /** A text document from {@code program}, every page, one copy, upright, to the computer's first printer. */
-    public static PrintPayload text(final BlockPos host, final String title, final String program, final String text) {
+    public static PrintPayload text(final IHostAddress host, final String title, final String program,
+            final String text) {
         return new PrintPayload(host, -1L, title, program, text, "", "", 1, false, 0, 0);
     }
 

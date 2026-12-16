@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,7 +35,7 @@ import java.util.List;
  * @param destKey    the destination key ({@code ""} = this computer, else a Server/computer key)
  * @param priority   the level the Operation is scheduled at
  */
-public record NiSelectPayload(BlockPos host, BlockPos monitorPos, StorageKey key, long quantity,
+public record NiSelectPayload(IHostAddress host, IHostAddress monitorPos, StorageKey key, long quantity,
                               List<String> serverKeys, String destKey,
                               OperationPriority priority) implements CustomPacketPayload {
 
@@ -49,8 +49,8 @@ public record NiSelectPayload(BlockPos host, BlockPos monitorPos, StorageKey key
     public static final StreamCodec<RegistryFriendlyByteBuf, NiSelectPayload> STREAM_CODEC =
             StreamCodec.of(
                     (buf, p) -> {
-                        BlockPos.STREAM_CODEC.encode(buf, p.host());
-                        BlockPos.STREAM_CODEC.encode(buf, p.monitorPos());
+                        IHostAddress.write(buf, p.host());
+                        IHostAddress.write(buf, p.monitorPos());
                         StorageKey.STREAM_CODEC.encode(buf, p.key());
                         buf.writeVarLong(p.quantity());
                         final int count = Math.min(p.serverKeys().size(), MAX_SERVERS);
@@ -62,8 +62,8 @@ public record NiSelectPayload(BlockPos host, BlockPos monitorPos, StorageKey key
                         PayloadCodecs.PRIORITY.encode(buf, p.priority());
                     },
                     buf -> {
-                        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
-                        final BlockPos monitor = BlockPos.STREAM_CODEC.decode(buf);
+                        final IHostAddress host = IHostAddress.read(buf);
+                        final IHostAddress monitor = IHostAddress.read(buf);
                         final StorageKey key = StorageKey.STREAM_CODEC.decode(buf);
                         final long quantity = buf.readVarLong();
                         // Bounded both ways: a count below none, which only a tampered client sends, reads as none.

@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -66,7 +67,8 @@ public final class MonitorSessionGameTests {
      */
     private static void holding(final ServerPlayer player, final BlockPos host,
                                 final MonitorSessionMenu.Phase phase) {
-        player.containerMenu = new MonitorSessionMenu(1, player.getInventory(), host, host,
+        player.containerMenu = new MonitorSessionMenu(1, player.getInventory(), IHostAddress.of(host),
+                IHostAddress.of(host),
                 HardwareEra.STANDARD, phase);
     }
 
@@ -92,7 +94,8 @@ public final class MonitorSessionGameTests {
         final ServerPlayer player = holder(helper);
         final BlockPos host = helper.absolutePos(COMPUTER);
         holding(player, host, MonitorSessionMenu.Phase.INSTALLER);
-        helper.assertTrue(MonitorSessionMenu.isShowing(player, host, MonitorSessionMenu.Phase.INSTALLER),
+        helper.assertTrue(MonitorSessionMenu.isShowing(player, IHostAddress.of(host),
+                MonitorSessionMenu.Phase.INSTALLER),
                 "the installer they are holding is the installer they are holding");
         helper.succeed();
     }
@@ -106,9 +109,11 @@ public final class MonitorSessionGameTests {
         final ServerPlayer player = holder(helper);
         final BlockPos host = helper.absolutePos(COMPUTER);
         holding(player, host, MonitorSessionMenu.Phase.FIRMWARE);
-        helper.assertFalse(MonitorSessionMenu.isShowing(player, host, MonitorSessionMenu.Phase.INSTALLER),
+        helper.assertFalse(MonitorSessionMenu.isShowing(player, IHostAddress.of(host),
+                MonitorSessionMenu.Phase.INSTALLER),
                 "the setup is not the installer");
-        helper.assertFalse(MonitorSessionMenu.isShowing(player, host, MonitorSessionMenu.Phase.INSTALL_PROGRESS),
+        helper.assertFalse(MonitorSessionMenu.isShowing(player, IHostAddress.of(host),
+                MonitorSessionMenu.Phase.INSTALL_PROGRESS),
                 "nor the copy");
         helper.succeed();
     }
@@ -118,7 +123,7 @@ public final class MonitorSessionGameTests {
     public static void isShowing_theSamePhaseOfAnotherMachine_isNo(final GameTestHelper helper) {
         final ServerPlayer player = holder(helper);
         holding(player, helper.absolutePos(ELSEWHERE), MonitorSessionMenu.Phase.INSTALLER);
-        helper.assertFalse(MonitorSessionMenu.isShowing(player, helper.absolutePos(COMPUTER),
+        helper.assertFalse(MonitorSessionMenu.isShowing(player, IHostAddress.of(helper.absolutePos(COMPUTER)),
                         MonitorSessionMenu.Phase.INSTALLER),
                 "an installer on another machine is not this machine's");
         helper.succeed();
@@ -134,12 +139,12 @@ public final class MonitorSessionGameTests {
         final ServerPlayer second = FakePlayerFactory.get(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "second-player"));
         final BlockPos monitor = helper.absolutePos(MONITOR);
-        first.containerMenu = new MonitorSessionMenu(1, first.getInventory(), monitor,
-                helper.absolutePos(COMPUTER), HardwareEra.STANDARD, MonitorSessionMenu.Phase.POST);
+        first.containerMenu = new MonitorSessionMenu(1, first.getInventory(), IHostAddress.of(monitor),
+                IHostAddress.of(helper.absolutePos(COMPUTER)), HardwareEra.STANDARD, MonitorSessionMenu.Phase.POST);
         second.containerMenu = second.inventoryMenu;
-        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), monitor, second) == first,
+        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), IHostAddress.of(monitor), second) == first,
                 "the second player is told the first has the monitor");
-        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), monitor, first) == null,
+        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), IHostAddress.of(monitor), first) == null,
                 "while the first, using it again, is in nobody's way but their own");
         helper.succeed();
     }
@@ -150,9 +155,11 @@ public final class MonitorSessionGameTests {
         final ServerPlayer first = holder(helper);
         final ServerPlayer second = FakePlayerFactory.get(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "second-player"));
-        first.containerMenu = new MonitorSessionMenu(1, first.getInventory(), helper.absolutePos(ELSEWHERE),
-                helper.absolutePos(COMPUTER), HardwareEra.STANDARD, MonitorSessionMenu.Phase.POST);
-        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), helper.absolutePos(MONITOR), second) == null,
+        first.containerMenu = new MonitorSessionMenu(1, first.getInventory(),
+                IHostAddress.of(helper.absolutePos(ELSEWHERE)),
+                IHostAddress.of(helper.absolutePos(COMPUTER)), HardwareEra.STANDARD, MonitorSessionMenu.Phase.POST);
+        helper.assertTrue(IMonitorMenu.userOf(List.of(first, second), IHostAddress.of(helper.absolutePos(MONITOR)),
+                second) == null,
                 "another monitor's session does not hold this one");
         helper.succeed();
     }
@@ -163,7 +170,8 @@ public final class MonitorSessionGameTests {
         final ServerPlayer player = holder(helper);
         player.containerMenu = player.inventoryMenu;
         for (final MonitorSessionMenu.Phase phase : MonitorSessionMenu.Phase.values()) {
-            helper.assertFalse(MonitorSessionMenu.isShowing(player, helper.absolutePos(COMPUTER), phase),
+            helper.assertFalse(MonitorSessionMenu.isShowing(player, IHostAddress.of(helper.absolutePos(COMPUTER)),
+                    phase),
                     phase.name() + " is not open on somebody holding nothing");
         }
         helper.succeed();

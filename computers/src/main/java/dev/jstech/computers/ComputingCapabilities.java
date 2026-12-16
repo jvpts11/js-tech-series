@@ -13,6 +13,8 @@ import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.blockentity.FloorServerPartBlockEntity;
+import dev.jstech.computers.blockentity.NotebookBlockEntity;
+import dev.jstech.computers.blockentity.NotebookChargerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.chain.ChainBenches;
@@ -125,6 +127,13 @@ public final class ComputingCapabilities {
                 ChargingDockBlockEntity::energyPort);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PortableItems.CHARGING_DOCK_BE.get(),
                 ChargingDockBlockEntity::feEnergy);
+        // A notebook takes its line only through the dock under it, at the dock's back; a charger at its own back.
+        event.registerBlockEntity(EnergyPorts.PORT, Notebooks.NOTEBOOK_BE.get(), NotebookBlockEntity::dockEnergy);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Notebooks.NOTEBOOK_BE.get(),
+                NotebookBlockEntity::dockFeEnergy);
+        event.registerBlockEntity(EnergyPorts.PORT, Notebooks.CHARGER_BE.get(), NotebookChargerBlockEntity::energyPort);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, Notebooks.CHARGER_BE.get(),
+                NotebookChargerBlockEntity::feEnergy);
         // An Electronics Workbench takes its energy behind it, at the socket on its drawers, and nowhere else.
         event.registerBlockEntity(EnergyPorts.PORT, ChainBenches.BENCH_BE.get(), WorkbenchBlockEntity::energyPort);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ChainBenches.BENCH_BE.get(),

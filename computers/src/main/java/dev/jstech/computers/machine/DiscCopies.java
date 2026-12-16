@@ -11,6 +11,8 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.VinylDiscs;
 import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.vinyl.VinylPayloads;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -130,7 +132,7 @@ public final class DiscCopies {
      * Starts copying what lies in the drive at {@code source} onto the blank in the drive at {@code target}; why not,
      * or nothing when it started.
      */
-    public static Text start(final ServerLevel level, final IOsHost host, final BlockPos hostPos,
+    public static Text start(final ServerLevel level, final IOsHost host, final IHostAddress hostPos,
                              final ServerPlayer player, final long source, final long target, final int copies) {
         final Key key = new Key(level.dimension(), hostPos);
         final Job running = JOBS.get(key);
@@ -162,7 +164,7 @@ public final class DiscCopies {
     }
 
     /** The player said OK to what the program asked: the blank is in, the next step goes on. */
-    public static Text proceed(final ServerLevel level, final IOsHost host, final BlockPos hostPos) {
+    public static Text proceed(final ServerLevel level, final IOsHost host, final IHostAddress hostPos) {
         final Key key = new Key(level.dimension(), hostPos);
         final Job job = JOBS.get(key);
         if (job == null || job.phase != Phase.ASKING) {
@@ -192,7 +194,7 @@ public final class DiscCopies {
     }
 
     /** Stops the copy on {@code hostPos}: what was written stays, and a drive at work stops. */
-    public static void cancel(final ServerLevel level, final BlockPos hostPos) {
+    public static void cancel(final ServerLevel level, final IHostAddress hostPos) {
         final Job job = JOBS.remove(new Key(level.dimension(), hostPos));
         if (job != null && job.vinyl && Loaded.blockEntity(level, BlockPos.of(job.target))
                 instanceof VinylDriveBlockEntity drive) {
@@ -201,7 +203,7 @@ public final class DiscCopies {
     }
 
     /** The copy on {@code hostPos}, as it stands, or empty. */
-    public static Optional<Job> of(final ServerLevel level, final BlockPos hostPos) {
+    public static Optional<Job> of(final ServerLevel level, final IHostAddress hostPos) {
         return Optional.ofNullable(JOBS.get(new Key(level.dimension(), hostPos)));
     }
 
@@ -317,7 +319,7 @@ public final class DiscCopies {
     }
 
     /* A vinyl copy: the disc on a Vinyl RW Drive is recorded, then cut onto a blank vinyl there. */
-    private static Text startVinyl(final ServerLevel level, final IOsHost host, final BlockPos hostPos,
+    private static Text startVinyl(final ServerLevel level, final IOsHost host, final IHostAddress hostPos,
                                    final ServerPlayer player, final Key key, final Place from, final Place to) {
         if (!from.vinyl() || from.pos() != to.pos()
                 || !(Loaded.blockEntity(level, BlockPos.of(from.pos())) instanceof VinylDriveBlockEntity drive)) {
@@ -352,8 +354,10 @@ public final class DiscCopies {
      * is gone from where it stood, as nobody is left to read how it went. A finished one stays to be read, until the
      * computer starts another.
      */
-    private static boolean step(final ServerLevel level, final BlockPos host, final Job job) {
-        if (Loaded.at(level, host) && !(level.getBlockEntity(host) instanceof IOsHost)) {
+    private static boolean step(final ServerLevel level, final IHostAddress host, final Job job) {
+        // A computer gone from its loaded block ends its copy; a notebook carried elsewhere keeps it.
+        final BlockPos at = host.blockPos();
+        if (at != null && Loaded.at(level, at) && !(level.getBlockEntity(at) instanceof IOsHost)) {
             return true;
         }
         if (job.vinyl) {
@@ -390,7 +394,7 @@ public final class DiscCopies {
                 // A medium with no kind reads as a system's installer, so only one carrying a system counts.
                 if (MediaItem.kind(job.image) == MediaKind.OS_INSTALL
                         && job.image.has(ComputingComponents.MEDIA_PAYLOAD.get())) {
-                    JscEvents.awardOperatorAt(level, host, JscEvents.INSTALLER_COPIED);
+                    JscEvents.awardOperator(Hosts.loaded(level, host), JscEvents.INSTALLER_COPIED);
                 }
                 if (job.made >= job.copies) {
                     job.phase = Phase.DONE;
@@ -444,7 +448,7 @@ public final class DiscCopies {
     /* The drives the copy's host has, found again: the job keeps their places, not the drives themselves. */
     private static List<IMediaDrive> drivesAt(final ServerLevel level, final Job job) {
         for (final Map.Entry<Key, Job> entry : JOBS.entrySet()) {
-            if (entry.getValue() == job && Loaded.blockEntity(level, entry.getKey().host()) instanceof IOsHost host) {
+            if (entry.getValue() == job && Hosts.loaded(level, entry.getKey().host()) instanceof IOsHost host) {
                 return MachineMedia.of(host, level).drives();
             }
         }
@@ -600,7 +604,7 @@ public final class DiscCopies {
         }
     }
 
-    /* A computer, by its world and place. */
-    private record Key(ResourceKey<Level> dimension, BlockPos host) {
+    /* A computer, by its world and its address. */
+    private record Key(ResourceKey<Level> dimension, IHostAddress host) {
     }
 }

@@ -8,11 +8,11 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.eventlog.NetworkEventLog;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param rows      the events the filters keep, newest first
  * @param machines  the machines the log names, the most recent first
  */
-public record NetworkEventsPayload(BlockPos hostPos, long revision, boolean unchanged, List<Row> rows,
+public record NetworkEventsPayload(IHostAddress hostPos, long revision, boolean unchanged, List<Row> rows,
                                    List<Machine> machines) implements CustomPacketPayload {
 
     /** The most machines the filter offers. */
@@ -43,7 +43,7 @@ public record NetworkEventsPayload(BlockPos hostPos, long revision, boolean unch
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkEventsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NetworkEventsPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, NetworkEventsPayload::hostPos,
                     ByteBufCodecs.VAR_LONG, NetworkEventsPayload::revision,
                     ByteBufCodecs.BOOL, NetworkEventsPayload::unchanged,
                     Row.STREAM_CODEC.apply(ByteBufCodecs.list(NetworkEventLog.MOST)), NetworkEventsPayload::rows,
@@ -57,7 +57,7 @@ public record NetworkEventsPayload(BlockPos hostPos, long revision, boolean unch
     }
 
     /** The answer for a window that already shows the log at {@code revision}. */
-    public static NetworkEventsPayload unchanged(final BlockPos hostPos, final long revision) {
+    public static NetworkEventsPayload unchanged(final IHostAddress hostPos, final long revision) {
         return new NetworkEventsPayload(hostPos, revision, true, List.of(), List.of());
     }
 

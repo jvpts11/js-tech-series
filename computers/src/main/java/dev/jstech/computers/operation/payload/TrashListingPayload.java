@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +17,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Server to client: what is in the trash of the computer at {@code hostPos}, in the order it went in. */
-public record TrashListingPayload(BlockPos hostPos, List<WireEntry> entries) implements CustomPacketPayload {
+public record TrashListingPayload(IHostAddress hostPos, List<WireEntry> entries) implements CustomPacketPayload {
 
     /** The most things one listing carries; a trash holding more lists the ones that went in first. */
     public static final int MAX_ENTRIES = 256;
@@ -30,7 +30,7 @@ public record TrashListingPayload(BlockPos hostPos, List<WireEntry> entries) imp
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TrashListingPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TrashListingPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TrashListingPayload::hostPos,
                     WireEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), TrashListingPayload::entries,
                     TrashListingPayload::new);
 

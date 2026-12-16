@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineSwap;
 import dev.jstech.computers.gui.layout.NetworkServicesLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.EngineActionPayload;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkServicesPayload;
@@ -37,7 +38,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 final class NetworkServicesView {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final ScrollPanel body = new ScrollPanel();
     private final Sheet sheet = new Sheet();
     private final Button configure;
@@ -105,7 +105,7 @@ final class NetworkServicesView {
             new Colours(0xFF3A6AE0, 0xFF7B52C9, 0xFF9A9A9A, 0xFF2EA043, 0xFFE0A020, 0x30E0A020, 0xFFE8C98A,
                     0x22E0A020, 0xB0000000));
 
-    NetworkServicesView(final BlockPos host) {
+    NetworkServicesView(final IHostAddress host) {
         this.host = host;
         body.add(sheet);
         configure = body.add(new Button(GameText.resolve(NetworkServicesTexts.CONFIGURE), () -> { }));

@@ -61,13 +61,19 @@ A câmera tira uma foto do que você vê, sem o HUD, na resolução da sua era; 
 
 Enquanto você leva um portátil numa rede, também constrói com o armazenamento dessa rede: uma ferramenta de construção tira dela o que falta no seu inventário, e o Multiblock Builder tira dela quando você escolhe Armazenamento da rede como fonte. O visor do Builder então mostra o que a rede guarda de cada bloco. Um bloco que não pode ficar volta para a rede, ou para você quando a rede não tem espaço. Sem nenhum access point ao alcance, a rede não é fonte.
 
+## A sua tela
+
+Fechar a tela de um portátil não o bloqueia: ele mantém o app que você tinha aberto, e reabre nele. A tela dele mostra o mesmo onde quer que seja vista: em qualquer das suas mãos, a segunda também, na base, e aos jogadores atrás ou ao seu lado enquanto você o segura erguido, o braço levantando-o diante do peito, um tablet com as duas mãos. Ele bloqueia quando você aperta o botão de bloquear na faixa ao lado da tela erguida, quando é desligado, ou quando a tela fica fechada mais tempo que o tempo de bloqueio automático, contado pelo relógio do servidor; aí ele abre no bloqueio, que solta no app que você tinha aberto.
+
+Você define o tempo de bloqueio automático nos ajustes do sistema dele, como num real: o Bloqueio Automático do qOS, de 1 a 5 minutos ou Nunca, um minuto de fábrica (30 segundos também a partir do qOS de 2017, que vem nele); o Tempo limite da tela do Droidix, de 15 segundos a 30 minutos, 30 segundos de fábrica; a Energia do Frames Pocket, de 1 a 5 minutos ou Nunca, 3 minutos de fábrica.
+
 ## A sua bateria
 
 Um portátil roda na bateria enquanto você o leva: cerca de dois dias de jogo num smartphone ou num tablet, um dia e meio num PDA. A bateria dele é a barra embaixo do ícone, e o tooltip diz a porcentagem. Sem carga, ele desliga e sai da rede.
 
 Um portátil pode se perder. Se o item dele é destruído, por lava, fogo, vazio ou despawn, o servidor larga na hora o que havia nele: os apps, os alertas, o armazenamento e as fotos. Um portátil que fica fora de todo inventário e de toda base também é largado, depois do número de horas de servidor rodando que o ajuste `lost_device_hours`, em `[wireless]`, do servidor define. São 72 horas, a não ser que o servidor mude. Um portátil no seu inventário ou numa base nunca se perde assim.
 
-Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito, e tire-o com a mão vazia; a base não tem janela. A base pega a energia por trás e carrega a bateria nos watts do carregador dela, gastando só o que dá à bateria. Enquanto ele está nela o portátil fica desligado, a tela mostrando a bateria enchendo, e a luz da base fica acesa; fora da base ele liga de novo.
+Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito; a base não tem janela. O botão direito com a mão vazia usa o portátil onde ele está, ainda carregando, e o botão direito agachado o tira. A base pega a energia por trás e carrega a bateria nos watts do carregador dela, gastando só o que dá à bateria, e a luz dela fica acesa enquanto carrega. Um portátil ligado continua ligado na base, o bloqueio mostrando quanto está carregado, com um raio enquanto carrega; um desligado mostra a bateria enchendo, e liga de novo fora da base.
 
 ## Se algo der errado
 

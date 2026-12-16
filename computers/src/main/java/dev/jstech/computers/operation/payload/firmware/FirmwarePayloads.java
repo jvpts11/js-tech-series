@@ -82,13 +82,14 @@ import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -198,7 +199,7 @@ public final class FirmwarePayloads {
 
     private static void handleRequestFirmwareState(final RequestFirmwareStatePayload payload, final ServerPlayer player,
                                                    final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             PacketDistributor.sendToPlayer(player, buildFirmwareState(level, computer, payload.hostPos()));
         }
     }
@@ -211,7 +212,7 @@ public final class FirmwarePayloads {
      * wants to know what a machine would say about itself asks here rather than working it out again.
      */
     public static FirmwareStatePayload buildFirmwareState(final ServerLevel level,
-                                                  final IOsHost computer, final BlockPos pos) {
+                                                  final IOsHost computer, final IHostAddress pos) {
         final Era era = computer.displayEra() != null ? computer.displayEra() : HardwareEra.STANDARD;
         final List<FirmwareStatePayload.Entry> entries = new ArrayList<>();
         for (int i = 0; i < computer.diskSlots(); i++) {
@@ -334,7 +335,7 @@ public final class FirmwarePayloads {
      * shows, which its firmware is the firmware of.
      */
     private static FirmwareStatePayload.Machine machineOf(final ServerLevel level, final IOsHost computer,
-                                                          final BlockPos pos) {
+                                                          final IHostAddress pos) {
         final ComputerBuild build = computer.currentBuild();
         if (!(computer instanceof AbstractComputerBlockEntity) && build == null) {
             return FirmwareStatePayload.Machine.NONE;
@@ -366,7 +367,7 @@ public final class FirmwarePayloads {
                 : build == null ? 0 : build.motherboard().ramSlots();
         // What the player called it is theirs; what kind of machine it is, the game names.
         final Text name = computer.customName().isEmpty()
-                ? GameText.of(level.getBlockState(pos).getBlock().getName()) : Text.literal(computer.customName());
+                ? GameText.of(Hosts.nameOf(level, pos)) : Text.literal(computer.customName());
         return new FirmwareStatePayload.Machine(name, cpuName, cpu == null ? 0 : cpu.cores(),
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
@@ -409,7 +410,7 @@ public final class FirmwarePayloads {
 
     private static void handleFirmwareAction(final FirmwareActionPayload payload, final ServerPlayer player,
                                              final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         // Whatever the player picked, a machine waiting at its start-up choices has had its answer.
@@ -748,7 +749,7 @@ public final class FirmwarePayloads {
 
     private static void handleRequestFirmware(final RequestFirmwarePayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost) {
             // Leave whatever screen the request came from (the desktop or the terminal) and enter setup.
             player.closeContainer();
             MonitorBlock.openFirmware(
@@ -763,7 +764,7 @@ public final class FirmwarePayloads {
      */
     private static void handleRecovery(final RecoveryPayload payload, final ServerPlayer player,
                                        final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost machine) || !machine.isRunning()) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) || !machine.isRunning()) {
             return;
         }
         final OsDef system = machine.installedOs();
@@ -797,7 +798,7 @@ public final class FirmwarePayloads {
 
     private static void handlePostComplete(final PostCompletePayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         if (!computer.isRunning()) {

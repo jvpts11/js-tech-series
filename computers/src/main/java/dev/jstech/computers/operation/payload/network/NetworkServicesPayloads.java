@@ -26,11 +26,11 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.jstechseries.network.SubframeNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,13 +96,13 @@ public final class NetworkServicesPayloads {
         final List<NetworkServicesPayload.ServiceRow> services = List.of(
                 serviceRow(Programs.AUTOMATION_ENGINE, mainframe.isAutomationEngineActive()),
                 serviceRow(Programs.MIRROR, mainframe.isMirrorActive()));
-        return new NetworkServicesPayload(mainframe.getBlockPos(), engineOf(mainframe, active, replacing), installed,
+        return new NetworkServicesPayload(mainframe.hostAddress(), engineOf(mainframe, active, replacing), installed,
                 subframes, services, replacementOf(mainframe, replacing));
     }
 
     private static void handleRequest(final RequestNetworkServicesPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mainframe) {
+        if (Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mainframe) {
             PacketDistributor.sendToPlayer(player, collect(mainframe));
         }
     }
@@ -113,7 +113,7 @@ public final class NetworkServicesPayloads {
      */
     private static void handleAction(final EngineActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mainframe)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mainframe)) {
             return;
         }
         final ResourceLocation program = ResourceLocation.tryParse(payload.program());

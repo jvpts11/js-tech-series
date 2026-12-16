@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.industrial;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.integration.create.KineticTable;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -301,7 +302,7 @@ public final class ControllerOperationsGameTests {
                     helper.assertTrue(column(alerts, "alert").containsAll(Set.of("overheating", "gas_leak")),
                             "the alerts table has both: " + column(alerts, "alert"));
                     final MachineMonitorPayloads.Answer answer = MachineMonitorPayloads.collect(helper.getLevel(),
-                            controller.getBlockPos());
+                            IHostAddress.of(controller.getBlockPos()));
                     helper.assertTrue(answer.rows().size() == controller.alerts().size() && answer.controllers() == 1
                             && answer.machines() == 2, "the Machine Monitor is sent every alert: " + answer);
                     final int kept = controller.alerts().size();

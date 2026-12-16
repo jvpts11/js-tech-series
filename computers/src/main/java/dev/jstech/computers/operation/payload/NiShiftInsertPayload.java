@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param slot       the player-inventory slot index to pull the stack from
  * @param target     {@link #TARGET_NETWORK} or {@link #TARGET_STORAGE}
  */
-public record NiShiftInsertPayload(BlockPos host, BlockPos monitorPos, int slot, int target)
+public record NiShiftInsertPayload(IHostAddress host, IHostAddress monitorPos, int slot, int target)
         implements CustomPacketPayload {
 
     public static final int TARGET_NETWORK = 0;
@@ -36,8 +36,8 @@ public record NiShiftInsertPayload(BlockPos host, BlockPos monitorPos, int slot,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NiShiftInsertPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NiShiftInsertPayload::host,
-                    BlockPos.STREAM_CODEC, NiShiftInsertPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, NiShiftInsertPayload::host,
+                    IHostAddress.STREAM_CODEC, NiShiftInsertPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, NiShiftInsertPayload::slot,
                     ByteBufCodecs.VAR_INT, NiShiftInsertPayload::target,
                     NiShiftInsertPayload::new);

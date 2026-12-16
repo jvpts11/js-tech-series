@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.client.term.TermPalette;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.gui.term.TermRow;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellRunPayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
@@ -30,7 +31,6 @@ import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -45,7 +45,7 @@ import org.lwjgl.glfw.GLFW;
  */
 final class TaskPrompt implements ShellViews.IListener {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final String name;
     private final Platform platform;
     private final int session = ShellViews.newSession();
@@ -96,7 +96,7 @@ final class TaskPrompt implements ShellViews.IListener {
      * A prompt of its own on the machine at {@code host}, named {@code name} in the shell's list of tasks; when
      * {@code program} is given, the task runs it at once and says {@code closing} when it is done.
      */
-    TaskPrompt(final BlockPos host, final String name, final Platform platform, @Nullable final String program,
+    TaskPrompt(final IHostAddress host, final String name, final Platform platform, @Nullable final String program,
                @Nullable final Text closing) {
         this.host = host;
         this.name = name;
@@ -123,7 +123,7 @@ final class TaskPrompt implements ShellViews.IListener {
     }
 
     @Override
-    public BlockPos host() {
+    public IHostAddress host() {
         return this.host;
     }
 

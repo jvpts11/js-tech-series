@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.CdePalette;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout.Rect;
 import dev.jstech.computers.gui.layout.WorkstationInfoLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWorkstationInfoPayload;
 import dev.jstech.computers.operation.payload.WorkstationInfoPayload;
 import dev.jstech.computers.os.WorkstationFacts;
@@ -25,7 +26,6 @@ import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class WorkstationInfoApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
 
     /** What the machine last said it is, or null until it has answered. */
     @Nullable
@@ -62,7 +62,7 @@ public final class WorkstationInfoApp implements IDesktopApp {
     /** Every window of this kind that is up, so an answer from the machine reaches the one that asked. */
     private static final List<WorkstationInfoApp> OPEN = new ArrayList<>();
 
-    public WorkstationInfoApp(final BlockPos host) {
+    public WorkstationInfoApp(final IHostAddress host) {
         this.host = host;
         OPEN.add(this);
         ask();

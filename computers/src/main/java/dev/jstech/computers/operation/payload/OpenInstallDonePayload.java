@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,7 +29,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param failure      empty when the system is on the disk; otherwise why the write was refused, so the
  *                     installer ends on that instead of a "complete" it never earned
  */
-public record OpenInstallDonePayload(BlockPos host, BlockPos monitorPos, int firmwareKind, String osName,
+public record OpenInstallDonePayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind, String osName,
                                      Text targetLabel, int targetSlot, Text failure)
         implements CustomPacketPayload {
 
@@ -41,8 +41,8 @@ public record OpenInstallDonePayload(BlockPos host, BlockPos monitorPos, int fir
             StreamCodec.of(OpenInstallDonePayload::write, OpenInstallDonePayload::read);
 
     private static void write(final RegistryFriendlyByteBuf buf, final OpenInstallDonePayload payload) {
-        buf.writeBlockPos(payload.host);
-        buf.writeBlockPos(payload.monitorPos);
+        IHostAddress.write(buf, payload.host);
+        IHostAddress.write(buf, payload.monitorPos);
         buf.writeVarInt(payload.firmwareKind);
         buf.writeUtf(payload.osName);
         TextCodecs.STREAM_CODEC.encode(buf, payload.targetLabel);
@@ -51,7 +51,8 @@ public record OpenInstallDonePayload(BlockPos host, BlockPos monitorPos, int fir
     }
 
     private static OpenInstallDonePayload read(final RegistryFriendlyByteBuf buf) {
-        return new OpenInstallDonePayload(buf.readBlockPos(), buf.readBlockPos(), buf.readVarInt(), buf.readUtf(),
+        return new OpenInstallDonePayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(),
+                buf.readUtf(),
                 TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf));
     }
 

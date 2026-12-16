@@ -32,6 +32,12 @@ public record MobileTap(Action action, @Nullable MobileApp app, int tab, @Nullab
     public static final MobileTap PROGRAMS = of(Action.PROGRAMS);
     public static final MobileTap CLEAR_ALERTS = of(Action.CLEAR_ALERTS);
     public static final MobileTap DISMISS = of(Action.DISMISS);
+    public static final MobileTap AUTO_LOCK = of(Action.AUTO_LOCK);
+
+    /** Sets the auto-lock time to {@code seconds}, or never. */
+    public static MobileTap autoLock(final int seconds) {
+        return new MobileTap(Action.AUTO_LOCK_SET, null, seconds, null);
+    }
 
     /** Opens {@code app}. */
     public static MobileTap open(final MobileApp app) {
@@ -72,6 +78,10 @@ public record MobileTap(Action action, @Nullable MobileApp app, int tab, @Nullab
         TAB,
         CLEAR_ALERTS,
         DISMISS,
-        RUN
+        RUN,
+        /** Opens the auto-lock times, from the settings. */
+        AUTO_LOCK,
+        /** Sets the auto-lock time, its seconds in {@code tab}. */
+        AUTO_LOCK_SET
     }
 }

@@ -53,6 +53,10 @@ public final class ChainChips {
             processor(HardwareEra.VINTAGE, "microspark").named("microSPARK"),
             processor(HardwareEra.VINTAGE, "superspark").named("SuperSPARK"),
             processor(HardwareEra.VINTAGE, "ultraspark").named("UltraSPARK"),
+            // The notebooks' own processors of the Vintage: the first portables', and PowerQ Book's.
+            processor(HardwareEra.VINTAGE, "i8088").named("Integra 8088"),
+            processor(HardwareEra.VINTAGE, "i286").named("Integra 286"),
+            processor(HardwareEra.VINTAGE, "ppc603").named("PowerQ 603"),
             processor(HardwareEra.LEGACY, "p6").named("P6"),
             processor(HardwareEra.LEGACY, "k7").named("K7"),
             processor(HardwareEra.LEGACY, "netburst").named("NetBurst"),
@@ -62,6 +66,8 @@ public final class ChainChips {
             processor(HardwareEra.LEGACY, "ultraspark_iii").named("UltraSPARK III"),
             processor(HardwareEra.LEGACY, "merced").named("Merced"),
             processor(HardwareEra.LEGACY, "itanic_2").named("Itanic 2"),
+            processor(HardwareEra.LEGACY, "banias").named("Pentix M (Banias)"),
+            processor(HardwareEra.LEGACY, "dothan").named("Pentix M (Dothan)"),
             processor(HardwareEra.TRANSITION, "netburst").named("NetBurst"),
             processor(HardwareEra.TRANSITION, "k8").named("K8"),
             processor(HardwareEra.TRANSITION, "centro").named("Centro"),
@@ -71,6 +77,8 @@ public final class ChainChips {
             processor(HardwareEra.TRANSITION, "niagara").named("Niagara"),
             processor(HardwareEra.TRANSITION, "montecito").named("Montecito"),
             processor(HardwareEra.TRANSITION, "tukwila").named("Tukwila"),
+            processor(HardwareEra.TRANSITION, "yonah").named("Centro Duo (Yonah)"),
+            processor(HardwareEra.TRANSITION, "bonnell").named("Atomo (Bonnell)"),
             processor(HardwareEra.STANDARD, "sandy_bridge").named("Sandy Bridge"),
             processor(HardwareEra.STANDARD, "ivy_bridge").named("Ivy Bridge"),
             processor(HardwareEra.STANDARD, "haswell").named("Haswell"),
@@ -80,6 +88,10 @@ public final class ChainChips {
             processor(HardwareEra.STANDARD, "sparc_s3").named("SPARC S3"),
             processor(HardwareEra.STANDARD, "sparc_s4").named("SPARC S4"),
             processor(HardwareEra.STANDARD, "poulson").named("Poulson"),
+            processor(HardwareEra.STANDARD, "bobcat").named("Velocion Bobcat"),
+            processor(HardwareEra.STANDARD, "broadwell").named("Broadwell"),
+            processor(HardwareEra.STANDARD, "airmont").named("Atomo (Airmont)"),
+            processor(HardwareEra.STANDARD, "skylake").named("Skylake"),
             processor(HardwareEra.ADVANCED, "kaby_lake").named("Kaby Lake"),
             processor(HardwareEra.ADVANCED, "coffee_lake").named("Coffee Lake"),
             processor(HardwareEra.ADVANCED, "comet_lake").named("Comet Lake"),
@@ -103,7 +115,15 @@ public final class ChainChips {
             processor(HardwareEra.ADVANCED, "q2").named("Quince Q2"),
             processor(HardwareEra.ADVANCED, "q3").named("Quince Q3"),
             processor(HardwareEra.ADVANCED, "sparc_s5").named("SPARC S5"),
-            processor(HardwareEra.ADVANCED, "kittson").named("Kittson"));
+            processor(HardwareEra.ADVANCED, "kittson").named("Kittson"),
+            processor(HardwareEra.ADVANCED, "ice_lake").named("Ice Lake"),
+            processor(HardwareEra.ADVANCED, "tiger_lake").named("Tiger Lake"),
+            processor(HardwareEra.ADVANCED, "meteor_lake").named("Meteor Lake"),
+            processor(HardwareEra.ADVANCED, "panther_lake").named("Panther Lake"),
+            processor(HardwareEra.ADVANCED, "q4").named("Quince Q4"),
+            processor(HardwareEra.ADVANCED, "q5").named("Quince Q5"),
+            processor(HardwareEra.ADVANCED, "oryon").named("Snapdrake Oryon"),
+            processor(HardwareEra.ADVANCED, "a76").named("Snapdrake SQ (A76)"));
 
     /** The graphics dies, each era's from the oldest, in the order the catalogue first builds on them. */
     public static final List<Die> GRAPHICS = List.of(

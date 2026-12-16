@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
 import dev.jstech.computers.engine.nextgre.NextgrePlanView;
 import dev.jstech.computers.gui.layout.NextgreStudioLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NextgreActionPayload;
 import dev.jstech.computers.operation.payload.NextgreStudioPayload;
 import dev.jstech.computers.os.edit.CodeRuns;
@@ -30,7 +31,6 @@ import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -49,8 +49,8 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class NextgreStudioApp implements IDesktopApp {
 
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     private final int window;
     private final Panel root = new Panel();
     private final TabStrip tabs;
@@ -96,7 +96,7 @@ public final class NextgreStudioApp implements IDesktopApp {
     private static final List<NextgreStudioApp> OPEN = new ArrayList<>();
     private static int windows;
 
-    public NextgreStudioApp(final BlockPos host, final BlockPos monitor) {
+    public NextgreStudioApp(final IHostAddress host, final IHostAddress monitor) {
         this.host = host;
         this.monitor = monitor;
         this.window = ++windows;

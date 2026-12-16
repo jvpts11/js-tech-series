@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload.crash;
 
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -23,14 +23,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param host   the machine
  * @param tokens what to force quit
  */
-public record ForceQuitPayload(BlockPos host, List<String> tokens) implements CustomPacketPayload {
+public record ForceQuitPayload(IHostAddress host, List<String> tokens) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ForceQuitPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "force_quit"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ForceQuitPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeBlockPos(p.host());
+                IHostAddress.write(buf, p.host());
                 final List<String> sent = p.tokens().subList(0,
                         Math.min(MemoryAskPayload.MAX_PROGRAMS, p.tokens().size()));
                 buf.writeVarInt(sent.size());
@@ -39,7 +39,7 @@ public record ForceQuitPayload(BlockPos host, List<String> tokens) implements Cu
                 }
             },
             buf -> {
-                final BlockPos host = buf.readBlockPos();
+                final IHostAddress host = IHostAddress.read(buf);
                 final int count = Math.min(MemoryAskPayload.MAX_PROGRAMS, Math.max(0, buf.readVarInt()));
                 final List<String> tokens = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {

@@ -208,7 +208,7 @@ public final class UpsBlockEntity extends SyncedBlockEntity implements IDescribe
                 continue;
             }
             if (wentOnBattery) {
-                UpsNotices.onBattery(computer.getBlockPos(), computer, computer.consoleViewers(level),
+                UpsNotices.onBattery(computer.hostAddress(), computer, computer.consoleViewers(level),
                         ClientReplication.keyboardOf(computer.console()), reading);
                 computer.logAlert(level, EventLevel.WARN, AlertKind.UPS, NetworkEvents.ON_UPS.text());
                 JscEvents.awardOperator(computer, JscEvents.UPS_CARRIED);

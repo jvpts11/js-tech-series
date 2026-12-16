@@ -45,6 +45,7 @@ public final class ComputersRecipes extends RecipeProvider {
         NetworkRecipes.write(classing);
         PowerRecipes.write(classing);
         WirelessRecipes.write(classing);
+        NotebookRecipes.write(classing);
         VillagerRecipes.write(classing);
         IntegrationRecipes.write(classing);
         classing.finish();

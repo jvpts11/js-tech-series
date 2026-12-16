@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import java.util.Optional;
  * holds); with {@code CURSOR_ONE}, {@code entry} names the fluid or chemical entry under the cursor so a held
  * empty container fills from it instead.
  */
-public record TerminalLocalDepositPayload(BlockPos monitorPos, BlockPos hostPos, int slotIndex,
+public record TerminalLocalDepositPayload(IHostAddress monitorPos, IHostAddress hostPos, int slotIndex,
                                           Optional<StorageKey> entry)
         implements CustomPacketPayload {
 
@@ -37,8 +37,8 @@ public record TerminalLocalDepositPayload(BlockPos monitorPos, BlockPos hostPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalLocalDepositPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalLocalDepositPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalLocalDepositPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalLocalDepositPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalLocalDepositPayload::hostPos,
                     ByteBufCodecs.VAR_INT, TerminalLocalDepositPayload::slotIndex,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), TerminalLocalDepositPayload::entry,
                     TerminalLocalDepositPayload::new);

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param rackPos the rack, for a per-node action (as a long; ignored otherwise)
  * @param row     the unit row, for a per-node action (ignored otherwise)
  */
-public record ClusterManagerActionPayload(BlockPos hostPos, int action, int kind, int index, long rackPos, int row)
+public record ClusterManagerActionPayload(IHostAddress hostPos, int action, int kind, int index, long rackPos, int row)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClusterManagerActionPayload> TYPE =
@@ -47,7 +47,7 @@ public record ClusterManagerActionPayload(BlockPos hostPos, int action, int kind
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClusterManagerActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ClusterManagerActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ClusterManagerActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, ClusterManagerActionPayload::action,
                     ByteBufCodecs.VAR_INT, ClusterManagerActionPayload::kind,
                     ByteBufCodecs.VAR_INT, ClusterManagerActionPayload::index,
@@ -55,7 +55,8 @@ public record ClusterManagerActionPayload(BlockPos hostPos, int action, int kind
                     ByteBufCodecs.VAR_INT, ClusterManagerActionPayload::row,
                     ClusterManagerActionPayload::new);
 
-    public static ClusterManagerActionPayload bulk(final BlockPos hostPos, final int action, final int kind, final int index) {
+    public static ClusterManagerActionPayload bulk(final IHostAddress hostPos, final int action, final int kind,
+            final int index) {
         return new ClusterManagerActionPayload(hostPos, action, kind, index, 0L, -1);
     }
 

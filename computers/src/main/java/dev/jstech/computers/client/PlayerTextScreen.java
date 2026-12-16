@@ -9,6 +9,7 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.os.player.SystemScreen;
@@ -20,7 +21,6 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -37,8 +37,8 @@ import java.util.Map;
 @PaletteHolder
 public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     /* The last cell the mouse was over, so a move is told once a cell rather than once a pixel. */
     private int lastColumn = -1;
     private int lastRow = -1;
@@ -56,7 +56,7 @@ public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessio
             new Glass(0xFF000000, 0xFFAAAAAA, 0xFFAAAAAA));
 
     /* What each machine's system shows, as it was last sent. */
-    private static final Map<BlockPos, PlayerScreenPayloads.Screen> SHOWN = new HashMap<>();
+    private static final Map<IHostAddress, PlayerScreenPayloads.Screen> SHOWN = new HashMap<>();
 
     public PlayerTextScreen(final MonitorSessionMenu session, final Inventory inventory, final Component title) {
         super(session, inventory, title);
@@ -64,8 +64,8 @@ public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessio
         this.imageHeight = H;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.host = session.hostPos();
-        this.monitor = session.monitorPos();
+        this.host = session.hostAddress();
+        this.monitor = session.screenAddress();
     }
 
     /** Takes what a system's screen shows now. */
@@ -78,7 +78,7 @@ public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessio
         final int x = this.leftPos;
         final int y = this.topPos;
         final Era era = screenEra() == null ? HardwareEra.STANDARD : screenEra();
-        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenAddress());
         final Glass glass = GLASS.get();
         g.fill(x, y, x + W, y + H, glass.ground());
         final PlayerScreenPayloads.Screen screen = SHOWN.get(this.host);

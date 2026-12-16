@@ -208,6 +208,15 @@ class HardcodedTextTest {
                     "the names of the notebooks' soldered processors and graphics (Integra Pentix M 1.6, Envya Vertex"
                             + " RTX 4090 Laptop) and of the graphics on a processor's die, which are names in every"
                             + " language"),
+            data(COMPUTERS + "notebook/NotebookCatalogue.java", 232,
+                    "the names of the notebooks (IMB ThinkPack T40), of the processors and graphics soldered in them"
+                            + " and the maker's word printed under their glass, which are names in every language"),
+            data(COMPUTERS + "datagen/recipe/NotebookRecipeTable.java", 756,
+                    "the ids of the items a notebook's recipe takes and of the era whose bench makes it, which the"
+                            + " data generator looks up"),
+            data(COMPUTERS + "block/NotebookDock.java", 4,
+                    "the English names the docks' blocks are declared with, which go to the language file as any"
+                            + " block's name does"),
             data(COMPUTERS + "hardware/IsaTranslators.java", 2,
                     "the names of the Itanic's x86 emulation (IA-32 Execution Layer), which are names in every"
                             + " language"),

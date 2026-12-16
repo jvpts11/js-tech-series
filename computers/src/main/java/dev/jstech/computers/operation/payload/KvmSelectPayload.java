@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: the player picked a channel on the KVM Switch, so put the machine in rack row
  * {@code slot} on the monitor and start its session.
  */
-public record KvmSelectPayload(BlockPos rackPos, BlockPos monitorPos, int slot)
+public record KvmSelectPayload(IHostAddress rackPos, IHostAddress monitorPos, int slot)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<KvmSelectPayload> TYPE =
@@ -26,8 +26,8 @@ public record KvmSelectPayload(BlockPos rackPos, BlockPos monitorPos, int slot)
 
     public static final StreamCodec<RegistryFriendlyByteBuf, KvmSelectPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, KvmSelectPayload::rackPos,
-                    BlockPos.STREAM_CODEC, KvmSelectPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, KvmSelectPayload::rackPos,
+                    IHostAddress.STREAM_CODEC, KvmSelectPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, KvmSelectPayload::slot,
                     KvmSelectPayload::new);
 

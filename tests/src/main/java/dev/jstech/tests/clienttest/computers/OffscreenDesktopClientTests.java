@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.OffscreenDesktop;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,7 +54,8 @@ public final class OffscreenDesktopClientTests {
                 // The identity the monitor hands its screen: the machine, the monitor, the system and the desktop
                 // Frames bundles, and the machine's memory.
                 .then(SETTLE, () -> {
-                    canvas.desktop = new OffscreenDesktop(ctx.abs(COMPUTER), ctx.abs(MONITOR), FRAMES_XP, FRAMES_XP,
+                    canvas.desktop = new OffscreenDesktop(IHostAddress.of(ctx.abs(COMPUTER)),
+                            IHostAddress.of(ctx.abs(MONITOR)), FRAMES_XP, FRAMES_XP,
                             ram[0], ram[1]);
                     ctx.mc().setScreen(canvas);
                 })

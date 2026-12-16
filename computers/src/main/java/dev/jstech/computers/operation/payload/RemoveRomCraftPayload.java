@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +28,7 @@ import java.util.List;
  * @param romIndices zero-based indices of the ROM patterns to remove
  */
 public record RemoveRomCraftPayload(
-        BlockPos hostPos,
+        IHostAddress hostPos,
         List<Integer> romIndices) implements CustomPacketPayload {
 
     /** The most patterns one payload removes: more go in payloads one after another. */
@@ -38,10 +38,10 @@ public record RemoveRomCraftPayload(
             new CustomPacketPayload.Type<>(
                     ResourceLocation.fromNamespaceAndPath("jsc", "remove_rom_craft"));
 
-    private record Wire(BlockPos pos, List<Integer> indices) {
+    private record Wire(IHostAddress pos, List<Integer> indices) {
         static final StreamCodec<RegistryFriendlyByteBuf, Wire> STREAM_CODEC =
                 StreamCodec.composite(
-                        BlockPos.STREAM_CODEC, Wire::pos,
+                        IHostAddress.STREAM_CODEC, Wire::pos,
                         ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_INDICES)), Wire::indices,
                         Wire::new);
 

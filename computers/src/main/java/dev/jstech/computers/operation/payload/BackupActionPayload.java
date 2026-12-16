@@ -9,9 +9,9 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.backup.BackupJob;
 import dev.jstech.computers.backup.TapeContents;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -37,7 +37,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param tape       the tape handled, by its slot from 0
  * @param text       the label written on a tape
  */
-public record BackupActionPayload(BlockPos hostPos, BlockPos monitorPos, int action, String job, String was,
+public record BackupActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action, String job, String was,
                                   int parts, BackupJob.Target target, BackupJob.Schedule when, UUID backup,
                                   List<UUID> images, int tape, String text) implements CustomPacketPayload {
 
@@ -73,7 +73,7 @@ public record BackupActionPayload(BlockPos hostPos, BlockPos monitorPos, int act
     }
 
     /** A request with nothing but an action and the job, library and backup it is about. */
-    public static BackupActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    public static BackupActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
                                          final String job, final BackupJob.Target target, final UUID backup) {
         return new BackupActionPayload(hostPos, monitorPos, action, job, "", 0, target,
                 BackupJob.Schedule.BY_HAND, backup, List.of(), -1, "");
@@ -85,8 +85,8 @@ public record BackupActionPayload(BlockPos hostPos, BlockPos monitorPos, int act
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final BackupActionPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
-        BlockPos.STREAM_CODEC.encode(buf, payload.monitorPos);
+        IHostAddress.write(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.monitorPos);
         buf.writeVarInt(payload.action);
         buf.writeUtf(payload.job, BackupJob.MOST_NAME);
         buf.writeUtf(payload.was, BackupJob.MOST_NAME);
@@ -100,7 +100,7 @@ public record BackupActionPayload(BlockPos hostPos, BlockPos monitorPos, int act
     }
 
     private static BackupActionPayload read(final RegistryFriendlyByteBuf buf) {
-        return new BackupActionPayload(BlockPos.STREAM_CODEC.decode(buf), BlockPos.STREAM_CODEC.decode(buf),
+        return new BackupActionPayload(IHostAddress.read(buf), IHostAddress.read(buf),
                 buf.readVarInt(), buf.readUtf(BackupJob.MOST_NAME), buf.readUtf(BackupJob.MOST_NAME), buf.readVarInt(),
                 BackupJob.Target.STREAM_CODEC.decode(buf), BackupJob.Schedule.STREAM_CODEC.decode(buf),
                 UUIDUtil.STREAM_CODEC.decode(buf),

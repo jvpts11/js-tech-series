@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.automation;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.AutomationManagerApp;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.AutomationPayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -31,7 +32,6 @@ import dev.jstech.core.text.Text;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -239,7 +239,7 @@ public final class AutomationPayloads {
 
     /* The Mainframe the monitor's host answers to, or null when there is no such host or Mainframe. */
     private static MainframeBlockEntity mainframeOf(final ServerPlayer player, final ServerLevel level,
-                                                     final BlockPos hostPos, final BlockPos monitorPos) {
+                                                     final IHostAddress hostPos, final IHostAddress monitorPos) {
         final var host = niHost(player, level, hostPos, monitorPos);
         if (host == null || host.networkUuid() == null) {
             return null;

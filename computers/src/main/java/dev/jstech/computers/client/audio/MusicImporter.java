@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.audio;
 
 import dev.jstech.computers.audio.MusicImports;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.core.client.audio.media.MediaUploader;
 import dev.jstech.core.text.GameText;
@@ -19,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
@@ -62,7 +62,7 @@ public final class MusicImporter {
      * @param folder   the folder to put the songs in, or {@code ""} for the system's music folder
      * @param playlist whether they go at the end of Soundfoundry's playlist too
      */
-    public static void pick(final BlockPos host, final String folder, final boolean playlist,
+    public static void pick(final IHostAddress host, final String folder, final boolean playlist,
                             final IListener listener) {
         final String title = GameText.resolve(PICK_TITLE.text());
         final String filter = GameText.resolve(PICK_FILTER.text());
@@ -89,7 +89,7 @@ public final class MusicImporter {
      * @param folder   the folder to put them in, or {@code ""} for the system's music folder
      * @param playlist whether they go at the end of Soundfoundry's playlist too
      */
-    public static void bring(final List<Path> files, final BlockPos host, final String folder,
+    public static void bring(final List<Path> files, final IHostAddress host, final String folder,
                              final boolean playlist, final IListener listener) {
         next(List.copyOf(files), 0, MusicImports.context(host, folder, playlist), listener);
     }

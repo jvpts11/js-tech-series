@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.client.os.FilesApps;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RenameFilePayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -99,7 +100,7 @@ public final class FilesSyncClientTests {
                  */
                 .then(SETTLE, () -> {
                     final var host = ctx.abs(COMPUTER);
-                    PacketDistributor.sendToServer(new RenameFilePayload(host, FOLDER + "/first.txt",
+                    PacketDistributor.sendToServer(new RenameFilePayload(IHostAddress.of(host), FOLDER + "/first.txt",
                             FOLDER + "/first.sgs"));
                     FilesApps.diskChanged();
                 })

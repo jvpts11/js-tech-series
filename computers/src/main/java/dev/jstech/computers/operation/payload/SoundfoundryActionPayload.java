@@ -9,8 +9,8 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param paths   the files or folder an action is about
  * @param indexes the places in the playlist an action is about
  */
-public record SoundfoundryActionPayload(BlockPos hostPos, int action, int index, long value, List<String> paths,
+public record SoundfoundryActionPayload(IHostAddress hostPos, int action, int index, long value, List<String> paths,
                                         List<Integer> indexes) implements CustomPacketPayload {
 
     public static final int LOOK = 0;
@@ -91,7 +91,7 @@ public record SoundfoundryActionPayload(BlockPos hostPos, int action, int index,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SoundfoundryActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SoundfoundryActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SoundfoundryActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, SoundfoundryActionPayload::action,
                     ByteBufCodecs.VAR_INT, SoundfoundryActionPayload::index,
                     ByteBufCodecs.VAR_LONG, SoundfoundryActionPayload::value,
@@ -107,7 +107,7 @@ public record SoundfoundryActionPayload(BlockPos hostPos, int action, int index,
     }
 
     /** An action about nothing but itself, or one place, volume or switch. */
-    public static SoundfoundryActionPayload of(final BlockPos host, final int action, final int index) {
+    public static SoundfoundryActionPayload of(final IHostAddress host, final int action, final int index) {
         return new SoundfoundryActionPayload(host, action, index, 0L, List.of(), List.of());
     }
 

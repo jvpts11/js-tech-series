@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.crafting.CraftingLog;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload;
 import dev.jstech.computers.operation.payload.CraftingInterfaceEditPayload;
 import dev.jstech.computers.operation.payload.CraftingInterfaceStatePayload;
@@ -93,20 +94,22 @@ public final class MachinePayloadGameTests {
         final String flood = "x".repeat(20_000);
         final BlockPos at = new BlockPos(1, 2, 3);
 
-        final CreateAutomationJobPayload job = new CreateAutomationJobPayload(at, at,
+        final CreateAutomationJobPayload job = new CreateAutomationJobPayload(IHostAddress.of(at), IHostAddress.of(at),
                 CreateAutomationJobPayload.TYPE_PERIODIC_MOVE, flood, flood, 64, flood, flood, flood);
         helper.assertTrue(job.name().length() == 64 && job.item().length() == 128 && job.interval().length() == 32,
                 "a job's fields are cut to what the form holds");
         assertRoundTrip(helper, CreateAutomationJobPayload.STREAM_CODEC, job);
 
-        final TerminalSelectPayload select = new TerminalSelectPayload(at, at, StorageKey.of(Items.DIRT), 1L,
+        final TerminalSelectPayload select = new TerminalSelectPayload(IHostAddress.of(at), IHostAddress.of(at),
+                StorageKey.of(Items.DIRT), 1L,
                 List.of(flood, flood), TerminalSelectPayload.DEST_SERVER, flood);
         helper.assertTrue(select.serverKeys().getFirst().length() == 64 && select.destServer().length() == 64,
                 "a terminal's server names are cut to the desktop's own limit");
         assertRoundTrip(helper, TerminalSelectPayload.STREAM_CODEC, select);
 
-        assertRoundTrip(helper, UninstallProgramPayload.STREAM_CODEC, new UninstallProgramPayload(at, flood));
-        assertRoundTrip(helper, RequestHelpPayload.STREAM_CODEC, new RequestHelpPayload(at, flood));
+        assertRoundTrip(helper, UninstallProgramPayload.STREAM_CODEC, new UninstallProgramPayload(IHostAddress.of(at),
+                flood));
+        assertRoundTrip(helper, RequestHelpPayload.STREAM_CODEC, new RequestHelpPayload(IHostAddress.of(at), flood));
         helper.succeed();
     }
 
@@ -189,14 +192,17 @@ public final class MachinePayloadGameTests {
     @GameTest(template = ARENA)
     public static void patternStudioEdit_streamCodecRoundTrip(final GameTestHelper helper) {
         assertRoundTrip(helper, PatternStudioEditPayload.STREAM_CODEC,
-                PatternStudioEditPayload.number(new BlockPos(1, 2, 3), new BlockPos(2, 2, 3),
+                PatternStudioEditPayload.number(IHostAddress.of(new BlockPos(1, 2, 3)), IHostAddress.of(new BlockPos(2,
+                        2, 3)),
                         PatternStudioEditPayload.PROC_SET_CHANCE, 4, 75));
         assertRoundTrip(helper, PatternStudioEditPayload.STREAM_CODEC,
-                PatternStudioEditPayload.text(new BlockPos(-5, 60, -9), new BlockPos(-4, 60, -9),
+                PatternStudioEditPayload.text(IHostAddress.of(new BlockPos(-5, 60, -9)),
+                        IHostAddress.of(new BlockPos(-4, 60, -9)),
                         PatternStudioEditPayload.PROC_SET_NAME, 0, "Kiln stone", "made in the test kiln"));
         // An item rides the wire by value; compare the fields around it (ItemStack has no value equality).
-        final PatternStudioEditPayload withItem = PatternStudioEditPayload.item(new BlockPos(0, 1, 0),
-                new BlockPos(1, 1, 0), PatternStudioEditPayload.BENCH_SET_CELL, 8, new ItemStack(Items.OAK_LOG, 3));
+        final PatternStudioEditPayload withItem = PatternStudioEditPayload.item(IHostAddress.of(new BlockPos(0, 1, 0)),
+                IHostAddress.of(new BlockPos(1, 1,
+                        0)), PatternStudioEditPayload.BENCH_SET_CELL, 8, new ItemStack(Items.OAK_LOG, 3));
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
         PatternStudioEditPayload.STREAM_CODEC.encode(buf, withItem);

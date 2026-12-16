@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.blockentity.Printer3DBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.teracoin.WalletRequestPayload;
 import dev.jstech.computers.operation.payload.teracoin.WalletStatePayload;
 import dev.jstech.computers.teracoin.Printer3DModel;
@@ -39,7 +40,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -58,7 +58,7 @@ import static dev.jstech.computers.client.os.TabbedWindowLook.PAD;
  */
 final class CryptoWalletPrint {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Supplier<WalletStatePayload> state;
     private final Supplier<String> wallet;
     private final Supplier<String> note;
@@ -140,7 +140,7 @@ final class CryptoWalletPrint {
      * @param gold   Blockwright's gold, the colour of money
      * @param sent   told when a request leaves, so the wallet waits for the answer before asking again
      */
-    CryptoWalletPrint(final Panel root, final BlockPos host, final Supplier<WalletStatePayload> state,
+    CryptoWalletPrint(final Panel root, final IHostAddress host, final Supplier<WalletStatePayload> state,
                       final Supplier<String> wallet, final Supplier<String> note, final IntSupplier gold,
                       final Runnable sent) {
         this.root = root;

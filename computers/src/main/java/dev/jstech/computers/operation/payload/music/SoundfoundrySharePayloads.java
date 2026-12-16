@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongDownload;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -71,7 +72,8 @@ public final class SoundfoundrySharePayloads {
         final List<String> sharedSongs = SoundfoundryShare.sharedSongs(level, computer);
         final Optional<List<String>> names = shared ? Optional.of(sharedSongs.stream()
                 .map(SongFiles::nameOf).toList()) : Optional.empty();
-        return new SoundfoundryShareStatePayload(computer.getBlockPos(), found.map(SoundfoundrySharePayloads::listed),
+        return new SoundfoundryShareStatePayload(Hosts.addressOf(computer),
+                found.map(SoundfoundrySharePayloads::listed),
                 fetches, names, SoundfoundryShare.shownFolderOf(computer), sharedSongs.size(),
                 SoundfoundryShare.peerCount(level, computer), SoundfoundryShare.storeOpen(computer),
                 SoundfoundryShareStatePayload.linkOf(SoundfoundryShare.ownLink(level, computer)), trouble);
@@ -79,7 +81,7 @@ public final class SoundfoundrySharePayloads {
 
     private static void handle(final SoundfoundryShareActionPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
                 || !computer.console().isInstalled(Programs.SOUNDFOUNDRY.toString())) {
             return;
         }

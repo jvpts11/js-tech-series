@@ -12,6 +12,7 @@ import dev.jstech.computers.client.audio.MusicImporter;
 import dev.jstech.computers.client.audio.SoundfoundryStates;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
@@ -34,7 +35,6 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -50,7 +50,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class SoundfoundryApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final FileDialog dialog;
     private final ContextMenu menu = new ContextMenu(MENU_W, MENU_ROW_H);
     private final TreeSet<Integer> picked = new TreeSet<>();
@@ -103,7 +103,7 @@ public final class SoundfoundryApp implements IDesktopApp {
     private static final long MILLIS_A_TICK = 50L;
     private static final int VINYL_RECORDING = 1;
 
-    public SoundfoundryApp(final BlockPos host) {
+    public SoundfoundryApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
         this.vinyl = new SoundfoundryVinylPlate(host);

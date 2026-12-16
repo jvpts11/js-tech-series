@@ -7,11 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.files.SaveBuiltPayload;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.text.Text;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -30,7 +30,7 @@ public final class FileSaves {
      * Sends the file to be saved; false, with nothing sent, when it is longer than a file holds or its path longer
      * than a disk's paths go, which a program's own save path can be.
      */
-    public static boolean send(final BlockPos host, final String path, final String content) {
+    public static boolean send(final IHostAddress host, final String path, final String content) {
         if (content.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;
         }
@@ -42,7 +42,7 @@ public final class FileSaves {
      * Sends a program a studio built to be written where the machine's own build writes one, with the memory it asks
      * for in the {@code .config} beside it; false, with nothing sent, when it is too long to travel.
      */
-    public static boolean sendBuilt(final BlockPos host, final String path, final String listing, final int heapMb,
+    public static boolean sendBuilt(final IHostAddress host, final String path, final String listing, final int heapMb,
                                     final String builtFor) {
         if (listing.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;

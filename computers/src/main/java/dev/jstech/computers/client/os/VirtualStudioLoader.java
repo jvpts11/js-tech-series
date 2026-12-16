@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.SolutionFile;
@@ -23,7 +24,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 final class VirtualStudioLoader {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private final CodeFileReplies.IReader reader;
     /** Run when a solution or a plain folder is ready to be shown, which is when the window leaves its Start Window. */
@@ -56,9 +56,9 @@ final class VirtualStudioLoader {
     static final String RECENT_FILE = "ProgramData/Virtual Studio/recent.txt";
 
     /** The solutions opened on each machine lately, as the machine's file last said, for the Start Window. */
-    private static final Map<BlockPos, Deque<Recent>> RECENT = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<Recent>> RECENT = new LinkedHashMap<>();
 
-    VirtualStudioLoader(final BlockPos host, final CodeWorkspace workspace, final CodeFileReplies.IReader reader,
+    VirtualStudioLoader(final IHostAddress host, final CodeWorkspace workspace, final CodeFileReplies.IReader reader,
                         final Runnable onOpened) {
         this.host = host;
         this.workspace = workspace;

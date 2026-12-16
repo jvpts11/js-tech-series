@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,13 +21,13 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param hostPos the machine
  */
-public record CancelSetupPayload(BlockPos hostPos) implements CustomPacketPayload {
+public record CancelSetupPayload(IHostAddress hostPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<CancelSetupPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "cancel_setup"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CancelSetupPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, CancelSetupPayload::hostPos, CancelSetupPayload::new);
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, CancelSetupPayload::hostPos, CancelSetupPayload::new);
 
     @Override
     public CustomPacketPayload.Type<CancelSetupPayload> type() {

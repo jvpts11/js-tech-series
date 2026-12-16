@@ -1,0 +1,10 @@
+{
+  "black": "#FF000000",
+  "board": "#FF266E3E",
+  "chip": "#FF18181A",
+  "chipEdge": "#FF38383C",
+  "copper": "#FFBE703C",
+  "die": "#FF8C8F98",
+  "metal": "#FF7A7F87",
+  "white": "#FFFFFFFF"
+}

@@ -8,9 +8,9 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -31,15 +31,15 @@ public final class SceneHandoff {
     }
 
     /** A boot screen going away from that monitor, leaving the colour its picture was drawn on. */
-    public static void leave(final BlockPos monitor, final int colour) {
-        left = new Left(monitor.immutable(), colour, MotionClock.now());
+    public static void leave(final IHostAddress monitor, final int colour) {
+        left = new Left(monitor, colour, MotionClock.now());
     }
 
     /**
      * The veil a desktop coming up on that monitor draws over itself: the colour left there a moment ago, giving way
      * at the pace of the desktop's own fade, or none when no boot screen just left it.
      */
-    static Veil take(final BlockPos monitor, final DesktopMotion motion) {
+    static Veil take(final IHostAddress monitor, final DesktopMotion motion) {
         final Left was = left;
         if (was == null || !was.monitor().equals(monitor) || MotionClock.now() - was.atMs() > WAIT_MS) {
             return Veil.NONE;
@@ -49,7 +49,7 @@ public final class SceneHandoff {
     }
 
     /** What a boot screen left behind. */
-    private record Left(BlockPos monitor, int colour, double atMs) {
+    private record Left(IHostAddress monitor, int colour, double atMs) {
     }
 
     /**

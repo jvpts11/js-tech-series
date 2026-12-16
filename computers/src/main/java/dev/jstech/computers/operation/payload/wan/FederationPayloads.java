@@ -30,6 +30,7 @@ import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.wan.WanTexts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.NetworkNames;
@@ -42,7 +43,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -77,7 +77,7 @@ public final class FederationPayloads {
      * {@code shown} holds and can craft, or the nearest's when {@code shown} names none of them.
      */
     public static FederationStatePayload state(final ServerLevel level, final IComputerTerminalHost host,
-                                               final BlockPos hostPos, final String shown) {
+                                               final IHostAddress hostPos, final String shown) {
         final NetworkUuid home = host.networkUuid();
         if (home == null) {
             return FederationStatePayload.none(hostPos);
@@ -325,7 +325,8 @@ public final class FederationPayloads {
     /* Hands the state to the Federated tab of the Network Interactor, and to the terminal's when that is open. */
     private static void handleState(final FederationStatePayload payload, final Player player) {
         InteractorFederation.accept(payload);
-        if (player.containerMenu instanceof ComputerTerminalMenu menu && menu.hostPos().equals(payload.hostPos())) {
+        if (player.containerMenu instanceof ComputerTerminalMenu menu
+                && menu.hostAddress().equals(payload.hostPos())) {
             menu.setFederation(payload);
         }
     }

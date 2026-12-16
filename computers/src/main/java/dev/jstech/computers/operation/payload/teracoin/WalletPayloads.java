@@ -19,13 +19,14 @@ import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.WalletFiles;
 import dev.jstech.computers.teracoin.WalletPrinting;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.time.GameCalendar;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -60,7 +61,7 @@ public final class WalletPayloads {
      * The wallet at {@code path} on {@code host}, the computer at {@code hostPos}, or its first when the path holds
      * none, as its window shows it.
      */
-    public static WalletStatePayload state(final ServerLevel level, final BlockPos hostPos, final IOsHost host,
+    public static WalletStatePayload state(final ServerLevel level, final IHostAddress hostPos, final IOsHost host,
                                            final FileService files, final String path, final int note) {
         final TeracoinChain chain = TeracoinState.of(level.getServer()).chain();
         final List<WalletFiles.Wallet> found = WalletFiles.all(files, host);
@@ -94,7 +95,7 @@ public final class WalletPayloads {
     }
 
     private static void handle(final WalletRequestPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host) || host.services() == null
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host) || host.services() == null
                 || host.services().files() == null) {
             return;
         }

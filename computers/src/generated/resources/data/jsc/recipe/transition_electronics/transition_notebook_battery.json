@@ -1,0 +1,27 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "item": "jscore:lithium_ion_cell"
+    },
+    {
+      "count": 1,
+      "item": "jscore:nickel_foil"
+    },
+    {
+      "count": 1,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_transition"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:transition_notebook_battery"
+    }
+  ]
+}

@@ -8,14 +8,14 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -109,10 +109,8 @@ public enum QuinceLook {
      * that machine at, or null when that is no desktop of Quince's.
      */
     @Nullable
-    public static QuinceLook ofMachine(@Nullable final ResourceLocation desktopId, final BlockPos host) {
-        final Minecraft minecraft = Minecraft.getInstance();
-        final Era era = minecraft.level != null && minecraft.level.getBlockEntity(host) instanceof IOsHost machine
-                ? machine.displayEra() : null;
+    public static QuinceLook ofMachine(@Nullable final ResourceLocation desktopId, final IHostAddress host) {
+        final Era era = ClientHosts.at(host) instanceof IOsHost machine ? machine.displayEra() : null;
         return of(desktopId, era);
     }
 

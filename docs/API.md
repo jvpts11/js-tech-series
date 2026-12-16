@@ -57,12 +57,20 @@ because a mod cannot add anything without holding them:
   (`EraMedia`, `MediaFormat`).
 - The computers a mod brings: `ComputerDef` and `CaseParts`, how its case cools (`CaseCooling`), the machine a computer
   is (`HostScope`), and the chassis of a server (`RackChassis`).
+- Where a machine is found: `IHostAddress`, the block a computer stands in or the notebook it is, by the notebook's
+  `NotebookId`, wherever that notebook is carried.
 
 Everything public in one of these is part of the promise, as it is in the packages.
 
 An operating space's screen is handed the machine through `IOperatingSpace`, a narrow face of the machine's menu:
 the menu itself as the game's own kind of menu, holding the player's inventory as real slots, and which machine,
-monitor, space and era it is. The menu behind it is the mod's own, and changes without a word.
+screen, space and era it is. The machine and its screen are addresses (`hostAddress()`, `screenAddress()`): a
+notebook's machine stands in no block, and its screen is its own glass. The menu behind it is the mod's own, and
+changes without a word.
+
+A program's window is made by an `IDesktopProgramFactory`. The desktop asks its address form, `create(IHostAddress,
+IHostAddress, ResourceLocation)`; by default that hands a block's computer to the block form and opens nothing on a
+notebook, so a program written for blocks keeps working unchanged, and one that runs on notebooks overrides it.
 
 ## What a mod draws on a player's game
 

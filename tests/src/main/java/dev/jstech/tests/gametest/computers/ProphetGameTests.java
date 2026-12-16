@@ -13,6 +13,7 @@ import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.engine.prophet.ProphetTexts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ProphetActionPayload;
 import dev.jstech.computers.operation.payload.ProphetConsolePayload;
 import dev.jstech.computers.operation.payload.prophet.ProphetPayloads;
@@ -372,7 +373,7 @@ public final class ProphetGameTests {
     private static ProphetConsolePayload act(final GameTestHelper helper, final TestWorldBuilder.CraftingNetwork net,
                                              final int action, final String arg) {
         return ProphetPayloads.act(helper.getLevel(), net.cc(), null,
-                new ProphetActionPayload(net.cc().getBlockPos(), 3, action, arg));
+                new ProphetActionPayload(IHostAddress.of(net.cc().getBlockPos()), 3, action, arg));
     }
 
     /* The items the network keeps states for, by their ids, in the order they were declared. */

@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
@@ -29,7 +31,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -44,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class QuinceAboutApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final QuinceLook look;
     /** What the machine last said of itself, or null before it answered. */
     @Nullable
@@ -79,7 +80,7 @@ public final class QuinceAboutApp implements IDesktopApp {
     @Nullable
     private static QuinceAboutApp active;
 
-    QuinceAboutApp(final BlockPos host, final ResourceLocation desktopId) {
+    QuinceAboutApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, eraOf(host));
         this.look = face == null ? QuinceLook.PULP : face;
@@ -240,10 +241,8 @@ public final class QuinceAboutApp implements IDesktopApp {
     }
 
     @Nullable
-    private static Era eraOf(final BlockPos host) {
-        final Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level != null && minecraft.level.getBlockEntity(host) instanceof IOsHost machine
-                ? machine.displayEra() : null;
+    private static Era eraOf(final IHostAddress host) {
+        return ClientHosts.at(host) instanceof IOsHost machine ? machine.displayEra() : null;
     }
 
     private static void pair(final GuiGraphics g, final Font font, final String label, final String value,

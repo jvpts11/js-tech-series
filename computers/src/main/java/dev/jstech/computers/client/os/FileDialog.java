@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.operation.payload.RenameFilePayload;
@@ -36,7 +37,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -139,7 +139,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
     private static final int MENU_W = 96;
     private static final int MENU_ITEM_H = 11;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The program that opened this window, whose window it sits over and holds. */
     private final IDesktopApp owner;
     private final Panel root = new Panel();
@@ -195,7 +195,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
     private int contentW;
     private int contentH;
 
-    public FileDialog(final BlockPos host, final IDesktopApp owner) {
+    public FileDialog(final IHostAddress host, final IDesktopApp owner) {
         this.host = host;
         this.owner = owner;
         this.back = this.root.add(new Button("<", this::goBack));

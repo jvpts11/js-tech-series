@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.lithography.LithographyLook;
 import dev.jstech.computers.operation.payload.lithography.LithographyRequestPayload;
 import dev.jstech.computers.operation.payload.lithography.LithographyStatePayload;
@@ -24,7 +25,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +43,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class LithoKeys implements TtyEditor.IKeys {
 
-    private @Nullable BlockPos machine;
+    private @Nullable IHostAddress machine;
     private @Nullable LithographyStatePayload state;
     private int station;
     private int kind;

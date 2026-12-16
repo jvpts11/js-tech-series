@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.media.MediaVolume;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,26 +29,28 @@ import net.minecraft.resources.ResourceLocation;
  * @param bay        for an action on a medium, which of the reader's volumes it is on, as {@link MediaVolume#bay()}
  *                   counts them; {@link MediaVolume#MEDIUM} otherwise
  */
-public record FirmwareActionPayload(BlockPos hostPos, BlockPos monitorPos, int action, long ref, int target,
+public record FirmwareActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action, long ref, int target,
                                     String osId, int bay) implements CustomPacketPayload {
 
     /** The longest a system's id may be on the wire; longer than any the registry holds. */
     public static final int MAX_ID = 64;
 
     /** An action about a particular system, on a disk or on a reader's own medium. */
-    public FirmwareActionPayload(final BlockPos hostPos, final BlockPos monitorPos, final int action, final long ref,
+    public FirmwareActionPayload(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
+            final long ref,
                                  final int target, final String osId) {
         this(hostPos, monitorPos, action, ref, target, osId, MediaVolume.MEDIUM);
     }
 
     /** An action that is not about a particular system. */
-    public static FirmwareActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    public static FirmwareActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
                                            final long ref, final int target) {
         return new FirmwareActionPayload(hostPos, monitorPos, action, ref, target, "");
     }
 
     /** An action on the medium of a boot entry, which names its reader and the volume of the reader it is on. */
-    public static FirmwareActionPayload onMedium(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    public static FirmwareActionPayload onMedium(final IHostAddress hostPos, final IHostAddress monitorPos,
+            final int action,
                                                  final FirmwareStatePayload.Entry entry, final int target) {
         return new FirmwareActionPayload(hostPos, monitorPos, action, entry.ref(), target, "", entry.bay());
     }
@@ -98,14 +100,14 @@ public record FirmwareActionPayload(BlockPos hostPos, BlockPos monitorPos, int a
     // Written by hand: composite() tops out at six pairs, and an action carries seven fields.
     public static final StreamCodec<RegistryFriendlyByteBuf, FirmwareActionPayload> STREAM_CODEC =
             StreamCodec.of((buf, p) -> {
-                buf.writeBlockPos(p.hostPos());
-                buf.writeBlockPos(p.monitorPos());
+                IHostAddress.write(buf, p.hostPos());
+                IHostAddress.write(buf, p.monitorPos());
                 buf.writeVarInt(p.action());
                 buf.writeVarLong(p.ref());
                 buf.writeVarInt(p.target());
                 buf.writeUtf(p.osId(), MAX_ID);
                 buf.writeInt(p.bay());
-            }, buf -> new FirmwareActionPayload(buf.readBlockPos(), buf.readBlockPos(), buf.readVarInt(),
+            }, buf -> new FirmwareActionPayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(),
                     buf.readVarLong(), buf.readVarInt(), buf.readUtf(MAX_ID), buf.readInt()));
 
     @Override

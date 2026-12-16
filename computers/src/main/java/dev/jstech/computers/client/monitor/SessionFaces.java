@@ -16,6 +16,7 @@ import dev.jstech.computers.client.OsInstallScreen;
 import dev.jstech.computers.client.CrashScreen;
 import dev.jstech.computers.client.SystemBootScreen;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
@@ -194,10 +195,10 @@ public final class SessionFaces {
     }
 
     /* The session's menu as this client would be given it, which holds nothing but who is looked at where. */
-    private static MonitorSessionMenu menu(final Inventory inventory, final BlockPos monitor, final BlockPos host,
+    private static MonitorSessionMenu menu(final Inventory inventory, final BlockPos monitor, final IHostAddress host,
                                            final IMonitorPicture.Session picture,
                                            final MonitorSessionMenu.Phase phase) {
-        return new MonitorSessionMenu(0, inventory, monitor, host, picture.era(), phase);
+        return new MonitorSessionMenu(0, inventory, IHostAddress.of(monitor), host, picture.era(), phase);
     }
 
     /** One face drawn by a screen: the session it was built for, the screen, and the tick it was last drawn at. */

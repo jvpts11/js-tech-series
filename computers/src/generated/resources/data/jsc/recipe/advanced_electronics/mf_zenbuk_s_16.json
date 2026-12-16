@@ -1,0 +1,42 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_advanced"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 1,
+      "items": "jsc:processor_chip_advanced_way_5"
+    },
+    {
+      "count": 16,
+      "item": "jsc:memory_chip_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:mf_zenbuk_s_16"
+    }
+  ]
+}

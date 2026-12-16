@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  * and which buses filter it). The server replies with an {@link ItemDetailPayload}. Proximity + monitor
  * gated like the rest of the network views.
  */
-public record RequestItemDetailPayload(BlockPos host, BlockPos monitorPos, ItemStack item)
+public record RequestItemDetailPayload(IHostAddress host, IHostAddress monitorPos, ItemStack item)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestItemDetailPayload> TYPE =
@@ -27,8 +27,8 @@ public record RequestItemDetailPayload(BlockPos host, BlockPos monitorPos, ItemS
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestItemDetailPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestItemDetailPayload::host,
-                    BlockPos.STREAM_CODEC, RequestItemDetailPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestItemDetailPayload::host,
+                    IHostAddress.STREAM_CODEC, RequestItemDetailPayload::monitorPos,
                     ItemStack.STREAM_CODEC, RequestItemDetailPayload::item,
                     RequestItemDetailPayload::new);
 

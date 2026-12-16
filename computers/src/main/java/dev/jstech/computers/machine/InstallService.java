@@ -155,8 +155,8 @@ public final class InstallService {
         if (machine == null) {
             return ICliComputer.OpResult.fail(PackageService.NO_STORE);
         }
-        final Optional<Text> refusal = SetupRunner.begin(machine, this.level,
-                ((BlockEntity) this.terminal).getBlockPos(), program, medium, false);
+        final Optional<Text> refusal = SetupRunner.begin(machine, this.level, machine.hostAddress(), program, medium,
+                false);
         return refusal.map(ICliComputer.OpResult::fail)
                 .orElseGet(() -> ICliComputer.OpResult.ok(SETTING_UP.with(program.commandName(), driveName(medium))));
     }

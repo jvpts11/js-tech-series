@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.TrashActionPayload;
 import dev.jstech.computers.operation.payload.TrashFilePayload;
@@ -20,7 +21,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -53,7 +53,7 @@ final class DeskTrash {
      * Deletes the things at those paths the way a desktop does: into the trash for what is on the system disk, and
      * for good, once the player says yes, for what is on a medium or a share.
      */
-    static void delete(final BlockPos host, final List<String> paths) {
+    static void delete(final IHostAddress host, final List<String> paths) {
         final List<String> forGood = new ArrayList<>();
         boolean trashed = false;
         for (final String path : paths) {
@@ -87,7 +87,7 @@ final class DeskTrash {
      * Deletes the system's own files or a program's at those paths, for good, once the player says yes to the warning
      * a system gave about its files: they come back only when the system or the program is installed again.
      */
-    static void deleteSystem(final BlockPos host, final List<String> paths, final String system) {
+    static void deleteSystem(final IHostAddress host, final List<String> paths, final String system) {
         if (paths.isEmpty()) {
             return;
         }
@@ -188,7 +188,7 @@ final class DeskTrash {
 
     /** Empties the trash from its icon, once the player says yes. */
     private void empty() {
-        final BlockPos host = this.desktop.hostPos();
+        final IHostAddress host = this.desktop.hostPos();
         final Text trash = TrashApp.kindOf(this.desktop.panelStyle()).titleText();
         ActiveDesktop.ask(GameText.resolve(TrashTexts.CONFIRM),
                 GameText.resolve(TrashTexts.EMPTY_EVERYTHING.with(trash)), () -> {

@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
 public final class HardwareBoxBlock extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    public static final IntegerProperty ERA = PartEras.property();
+    public static final IntegerProperty ERA = PartEras.drawnProperty();
     public static final EnumProperty<HardwareBoxKind> KIND = EnumProperty.create("kind", HardwareBoxKind.class);
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     private static final MapCodec<HardwareBoxBlock> CODEC = simpleCodec(HardwareBoxBlock::new);

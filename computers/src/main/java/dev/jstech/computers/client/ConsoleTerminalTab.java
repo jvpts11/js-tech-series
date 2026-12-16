@@ -141,7 +141,7 @@ final class ConsoleTerminalTab extends AbstractTerminalTab {
     private ShellView shell() {
         if (this.view == null) {
             // The line this system uses to say where to start, which is its own word and not the DOS family's.
-            this.view = KeptConsoles.of(menu.hostPos(), () -> new ShellView(menu.hostPos(), false,
+            this.view = KeptConsoles.of(menu.hostAddress(), () -> new ShellView(menu.hostAddress(), false,
                     screen.systemName(), GameText.resolve(TerminalUpkeepTexts.START_HINT.with("showcommands"))));
         }
         return this.view;

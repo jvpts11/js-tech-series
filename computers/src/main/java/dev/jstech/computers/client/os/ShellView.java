@@ -9,12 +9,14 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermPainter;
 import dev.jstech.computers.client.term.TermPalette;
 import dev.jstech.computers.client.term.TermSelector;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.gui.term.TermRow;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellRunPayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
@@ -41,10 +43,8 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -77,7 +77,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** The command that opens a program's window from the prompt, a word of the prompt and not of any language. */
     private static final String RUN = "run";
 
-    private final BlockPos host;
+    private final IHostAddress host;
 
     /**
      * This window's shell session on the machine.
@@ -160,7 +160,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      * @param banner whether to greet the player, which the terminal window does and a panel inside
      *               another program does not
      */
-    public ShellView(final BlockPos host, final boolean posix, final String systemName) {
+    public ShellView(final IHostAddress host, final boolean posix, final String systemName) {
         this(host, posix, systemName, GameText.resolve(ShellViewTexts.START_HINT.with("HELP")));
     }
 
@@ -171,7 +171,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      * @param startHint the one line this family uses to say where to start, which is its own words and
      *                  not every family's: one says HELP and another says showcommands
      */
-    public ShellView(final BlockPos host, final boolean posix, final String systemName,
+    public ShellView(final IHostAddress host, final boolean posix, final String systemName,
                      final String startHint) {
         this.host = host;
         if (posix) {
@@ -239,7 +239,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     }
 
     @Override
-    public BlockPos host() {
+    public IHostAddress host() {
         return this.host;
     }
 
@@ -285,7 +285,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** What an editor running here can ask the terminal to do for it. */
     private final TtyEditor.IHost terminalHost = new TtyEditorWire(this::machine, this::editorDone);
 
-    private BlockPos machine() {
+    private IHostAddress machine() {
         return this.host;
     }
 
@@ -706,9 +706,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      * the computer is not loaded, which only decides a year for a system nobody has heard of.
      */
     private Era era() {
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(this.host)
-                instanceof AbstractComputerBlockEntity computer
+        if (ClientHosts.at(this.host) instanceof AbstractComputerBlockEntity computer
                 && computer.displayEra() != null) {
             return computer.displayEra();
         }

@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.os.WindowKeys;
@@ -23,7 +24,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -60,7 +60,7 @@ public final class SetupApp implements IDesktopApp {
     /** How long a finished setup keeps its window up before going on its own, in milliseconds. */
     private static final long LINGER_MS = 2500;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final String os;
     private OsSkin skin = OsSkin.fallback();
 
@@ -77,7 +77,7 @@ public final class SetupApp implements IDesktopApp {
     private final Button cancel;
     private final Button close;
 
-    public SetupApp(final BlockPos host, final String os) {
+    public SetupApp(final IHostAddress host, final String os) {
         this.host = host;
         this.os = os;
         this.headline = this.root.add(new Label(this::headlineText));

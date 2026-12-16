@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.client.assembly.AssemblyPainter;
 import dev.jstech.computers.config.ComputersServerConfig;
@@ -226,6 +227,12 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                     GameText.component(BoardFirmware.BLANK).withStyle(ChatFormatting.WHITE),
                     GameText.component(BoardFirmware.FANS_ONLY).withStyle(ChatFormatting.GOLD),
                     GameText.component(BoardFirmware.WRITTEN_BY).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            return;
+        }
+        // A board its case does not take, kept in its seat from an earlier version, says why the machine stays dark.
+        if (menu.getCarried().isEmpty() && slot != null && slot.hasItem() && refusedBoard(slot)) {
+            g.renderComponentTooltip(font, List.of(slot.getItem().getHoverName().copy().withStyle(ChatFormatting.WHITE),
+                    GameText.component(PartRefusals.BOARD_NOT_TAKEN).withStyle(ChatFormatting.GOLD)), mouseX, mouseY);
             return;
         }
         if (menu.getCarried().isEmpty() && slot != null && slot.hasItem() && coolingSlot(slot)) {
@@ -548,10 +555,7 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                     lampRows.get(i).caption(), colours, on);
         }
         final boolean[] lit = lampsLit();
-        AssemblyPainter.drawLamps(g, font, x, y, geo.lamps(),
-                new String[] {GameText.resolve(AssemblyTexts.LAMP_POWER), GameText.resolve(AssemblyTexts.LAMP_DISK),
-                        GameText.resolve(AssemblyTexts.LAMP_NETWORK)},
-                lit, new int[] {JsTechTheme.green(), JsTechTheme.amber(), JsTechTheme.accent()});
+        AssemblyPainter.drawLamps(g, font, x, y, geo.lamps(), lampCaptions(), lit, lampColours());
         if (geo.cooled()) {
             drawTabs(g, geo, x, y, mouseX, mouseY);
         }
@@ -998,6 +1002,11 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         return List.of();
     }
 
+    /** Whether {@code slot} holds the machine's board and its case does not take it: none does on most machines. */
+    protected boolean refusedBoard(final Slot slot) {
+        return false;
+    }
+
     /** The operations strip's counts, or null for a machine with no strip. */
     @Nullable
     protected Operations operations() {
@@ -1007,6 +1016,22 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     /** The service panel's rows of lamps, under its switches and in the places they leave: none on most machines. */
     protected List<LampRow> lampRows() {
         return List.of();
+    }
+
+    /** The three lamps' captions, as {@link #lampsLit} lights them: power, disk and network on most machines. */
+    protected String[] lampCaptions() {
+        return new String[] {GameText.resolve(AssemblyTexts.LAMP_POWER), GameText.resolve(AssemblyTexts.LAMP_DISK),
+                GameText.resolve(AssemblyTexts.LAMP_NETWORK)};
+    }
+
+    /** The three lamps' colours when lit: green, amber and the accent on most machines. */
+    protected int[] lampColours() {
+        return new int[] {JsTechTheme.green(), JsTechTheme.amber(), JsTechTheme.accent()};
+    }
+
+    /** What the case's caption says, over the case: a notebook names its underside; nothing on any other. */
+    protected String caseCaption() {
+        return "";
     }
 
     /* The face drawn: the board's on a machine whose case does not cool. */
@@ -1212,6 +1237,11 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     private void drawCaptions(final GuiGraphics g, final AssemblyGeometry geo, final int x, final int y,
                               final Era era, final boolean boardIn) {
         final int dim = JsTechTheme.dim();
+        if (geo.kind() == AssemblyGeometry.Kind.NOTEBOOK) {
+            JsTechTheme.textS(g, font, caseCaption(), x + AssemblyGeometry.CASE_LEFT, y + AssemblyGeometry.RAIL_Y,
+                    dim);
+            return;
+        }
         if (geo.kind() == AssemblyGeometry.Kind.RIG) {
             final SeatKind[] kinds = {SeatKind.RISER, SeatKind.PSU, SeatKind.CPU, SeatKind.RAM, SeatKind.DISK};
             final TextKey[] words = {AssemblyTexts.RISERS, AssemblyTexts.PSU, AssemblyTexts.CPU, AssemblyTexts.DIMM,

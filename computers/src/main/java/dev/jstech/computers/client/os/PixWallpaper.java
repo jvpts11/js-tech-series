@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWallpaperImagePayload;
 import dev.jstech.computers.os.fs.PixImage;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +57,7 @@ public final class PixWallpaper {
      * <p>Called from the draw, so it has to do nothing at all in the ordinary case, which is the same
      * picture as last frame.
      */
-    public static void want(@Nullable final BlockPos host, final String choice) {
+    public static void want(@Nullable final IHostAddress host, final String choice) {
         final String path = pathOf(choice);
         if (path.isEmpty() || host == null) {
             return;
@@ -100,7 +100,7 @@ public final class PixWallpaper {
      * <p>Scaled up by whole pixels and centred, never stretched by a fraction: a drawing made pixel by
      * pixel looks wrong the moment its pixels stop being square.
      */
-    public static boolean paint(final GuiGraphics g, @Nullable final BlockPos host, final String choice,
+    public static boolean paint(final GuiGraphics g, @Nullable final IHostAddress host, final String choice,
                                 final int width, final int height) {
         final String path = pathOf(choice);
         final PixImage image = path.isEmpty() || host == null ? null : PICTURES.get(keyOf(host, path));
@@ -141,8 +141,8 @@ public final class PixWallpaper {
     }
 
     /* A machine's picture's key: the machine, then the path, which a reply names alone. */
-    private static String keyOf(final BlockPos host, final String path) {
-        return host.asLong() + KEY_JOIN + path;
+    private static String keyOf(final IHostAddress host, final String path) {
+        return host.asText() + KEY_JOIN + path;
     }
 
     /** The colour the wall around the picture is painted, taken from the picture's own corner. */

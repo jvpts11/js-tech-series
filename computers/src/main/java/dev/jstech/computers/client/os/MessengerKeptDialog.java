@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.MessengerKeptPayload;
 import dev.jstech.computers.program.MessengerLog;
@@ -22,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -36,8 +36,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MessengerKeptDialog implements IDesktopApp {
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final Panel root = new Panel();
     private final ColumnHeader header;
     private final ListView<MessengerKeptPayload.Kept> list;
@@ -64,7 +64,7 @@ public final class MessengerKeptDialog implements IDesktopApp {
     @Nullable
     private static MessengerKeptDialog open;
 
-    private MessengerKeptDialog(final BlockPos host, final BlockPos monitorPos) {
+    private MessengerKeptDialog(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         this.header = root.add(new ColumnHeader(List.of(GameText.resolve(SocialTexts.KEPT_CONVERSATION),
@@ -78,7 +78,7 @@ public final class MessengerKeptDialog implements IDesktopApp {
     }
 
     /** Opens the list over {@code owner}, the Messenger at the service's server, or brings the open one up to date. */
-    public static void openFor(final IDesktopApp owner, final BlockPos host, final BlockPos monitorPos) {
+    public static void openFor(final IDesktopApp owner, final IHostAddress host, final IHostAddress monitorPos) {
         if (open != null && (!open.host.equals(host) || !open.monitorPos.equals(monitorPos))) {
             // A list open for another server or monitor is closed: this one asks its own, over its own Messenger.
             ActiveDesktop.closeDialog(open);

@@ -7,13 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWallpaperImagePayload;
 import dev.jstech.computers.os.fs.PixImage;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -30,7 +30,7 @@ public final class SigmaImages {
     }
 
     /** The picture at that path, asking the machine for it the first time; empty while it is on its way or missing. */
-    public static Optional<PixImage> get(final BlockPos host, final String path) {
+    public static Optional<PixImage> get(final IHostAddress host, final String path) {
         if (path.isEmpty()) {
             return Optional.empty();
         }

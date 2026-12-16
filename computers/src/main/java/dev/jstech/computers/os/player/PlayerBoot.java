@@ -7,8 +7,8 @@
  */
 package dev.jstech.computers.os.player;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param background the colour behind the page, or empty for the mod's
  * @param text       the colour of its bar and its words, or empty for the mod's
  */
-public record PlayerBoot(BlockPos host, String system, String logo, String line, int progress, String background,
+public record PlayerBoot(IHostAddress host, String system, String logo, String line, int progress, String background,
                          String text) implements CustomPacketPayload {
 
     private static final int MOST_TEXT = 256;
@@ -36,7 +36,7 @@ public record PlayerBoot(BlockPos host, String system, String logo, String line,
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "player_boot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerBoot> STREAM_CODEC = StreamCodec.of(
             (buf, boot) -> {
-                buf.writeBlockPos(boot.host());
+                IHostAddress.write(buf, boot.host());
                 buf.writeUtf(TextBounds.clip(boot.system(), MOST_TEXT), MOST_TEXT);
                 buf.writeUtf(TextBounds.clip(boot.logo(), MOST_TEXT), MOST_TEXT);
                 buf.writeUtf(TextBounds.clip(boot.line(), MOST_TEXT), MOST_TEXT);
@@ -44,11 +44,11 @@ public record PlayerBoot(BlockPos host, String system, String logo, String line,
                 buf.writeUtf(TextBounds.clip(boot.background(), MOST_TEXT), MOST_TEXT);
                 buf.writeUtf(TextBounds.clip(boot.text(), MOST_TEXT), MOST_TEXT);
             },
-            buf -> new PlayerBoot(buf.readBlockPos(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
+            buf -> new PlayerBoot(IHostAddress.read(buf), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
                     buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT)));
 
     /** Word that the machine is coming up with one of the mod's own systems, which forgets any picture it had. */
-    public static PlayerBoot none(final BlockPos host) {
+    public static PlayerBoot none(final IHostAddress host) {
         return new PlayerBoot(host, "", "", "", 0, "", "");
     }
 

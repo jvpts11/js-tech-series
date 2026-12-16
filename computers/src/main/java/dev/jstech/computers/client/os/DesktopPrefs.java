@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.CdePalette;
 import dev.jstech.computers.gui.CdeStyle;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
@@ -176,8 +177,7 @@ final class DesktopPrefs {
      * Standard one, since the frame's geometry is asked for every frame by the recipe viewer as well.
      */
     Era era() {
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(desktop.hostPos()) instanceof IOsHost be) {
+        if (ClientHosts.at(desktop.hostPos()) instanceof IOsHost be) {
             final Era era = be.displayEra();
             if (era != null) {
                 return era;

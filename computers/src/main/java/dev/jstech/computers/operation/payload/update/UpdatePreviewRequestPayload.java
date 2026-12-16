@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.update;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * computer at {@code hostPos} through its monitor at {@code monitorPos}. {@code name} is what the window's name field
  * holds, which the anvil's result and price depend on; empty keeps the item's own.
  */
-public record UpdatePreviewRequestPayload(BlockPos monitorPos, BlockPos hostPos, ItemStack item, String name)
+public record UpdatePreviewRequestPayload(IHostAddress monitorPos, IHostAddress hostPos, ItemStack item, String name)
         implements CustomPacketPayload {
 
     /** The longest name the field sends, a little over an anvil's own limit so a cut name still reads as cut. */
@@ -32,8 +32,8 @@ public record UpdatePreviewRequestPayload(BlockPos monitorPos, BlockPos hostPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, UpdatePreviewRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, UpdatePreviewRequestPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, UpdatePreviewRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, UpdatePreviewRequestPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, UpdatePreviewRequestPayload::hostPos,
                     ItemStack.STREAM_CODEC, UpdatePreviewRequestPayload::item,
                     ByteBufCodecs.stringUtf8(MAX_NAME), UpdatePreviewRequestPayload::name,
                     UpdatePreviewRequestPayload::new);

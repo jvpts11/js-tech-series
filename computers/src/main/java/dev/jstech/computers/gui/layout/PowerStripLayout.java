@@ -23,6 +23,8 @@ public final class PowerStripLayout {
     public static final int PAD = 2;
     public static final int POWER_Y = 4;
     public static final int RESTART_Y = POWER_Y + BUTTON + 5;
+    /** The strip of a held-up portable, its one Lock button where the power button stands. */
+    public static final int LOCK_H = POWER_Y + BUTTON + POWER_Y;
     /** The air between the strip and the frame. */
     public static final int GAP = 2;
     /** How far below the frame's top edge the strip starts. */

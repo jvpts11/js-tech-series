@@ -24,6 +24,7 @@ import dev.jstech.computers.client.os.PaintApp;
 import dev.jstech.computers.client.os.SoundfoundryApp;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SpeakerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.program.Programs;
@@ -180,13 +181,14 @@ public final class EraPeripheralsClientTests {
                 .thenRightClick(SETTLE, EraNetwork.MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, EraJourney.BOOT_WAIT);
         EraJourney.launch(ctx, kit, SOUNDFOUNDRY)
-                .thenWaitUntil(() -> SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER)) != null
-                                && !SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER)).songs().isEmpty(), WAIT,
-                        "Soundfoundry to list the song kept on the computer")
+                .thenWaitUntil(() -> SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER))) != null
+                                && !SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER))).songs()
+                                .isEmpty(), WAIT, "Soundfoundry to list the song kept on the computer")
                 .then(SETTLE, () -> ctx.clickDesktop(app(ctx, SOUNDFOUNDRY, SoundfoundryApp.class)
                         .playerPoint(SoundfoundryLayout.PLAY)))
                 .thenWaitUntil(() -> {
-                    final SoundfoundryStates.Known known = SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER));
+                    final SoundfoundryStates.Known known =
+                            SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
                     return known != null && known.state().status() == SoundfoundryStatePayload.PLAYING
                             && MediaPlayer.heard(MusicPlayer.keyOf(ctx.abs(EraNetwork.COMPUTER)));
                 }, WAIT, "the song to be heard out of the machine and its speaker")
@@ -266,7 +268,7 @@ public final class EraPeripheralsClientTests {
         try {
             final MediaStore store = MediaStore.current().orElseThrow();
             final MediaId song = store.put(TestMedia.tone(60_000, "Desk song " + System.nanoTime()), "wav");
-            MusicImports.keep(level, machine, "", true, "Desk song.wav", song, store.info(song));
+            MusicImports.keep(level, IHostAddress.of(machine), "", true, "Desk song.wav", song, store.info(song));
         } catch (final IOException unexpected) {
             throw new IllegalStateException(unexpected);
         }

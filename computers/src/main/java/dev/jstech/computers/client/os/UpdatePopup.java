@@ -91,6 +91,7 @@ import static dev.jstech.computers.gui.layout.UpdateWindowLayout.tabX;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.UpdateWindowLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.update.UpdatePreviewPayload;
 import dev.jstech.computers.operation.payload.update.UpdatePreviewRequestPayload;
 import dev.jstech.computers.operation.payload.update.UpdateSubmitPayload;
@@ -118,7 +119,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -137,8 +137,8 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 public final class UpdatePopup extends Popup {
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final TabStrip tabs;
     private final UiComponent panel;
     private final TextField nameField;
@@ -165,7 +165,7 @@ public final class UpdatePopup extends Popup {
     @Nullable
     private static UpdatePopup active;
 
-    public UpdatePopup(final BlockPos host, final BlockPos monitorPos) {
+    public UpdatePopup(final IHostAddress host, final IHostAddress monitorPos) {
         super(UpdatePopup::titleText, UpdateWindowLayout.W, UpdateWindowLayout.H);
         this.host = host;
         this.monitorPos = monitorPos;

@@ -8,12 +8,12 @@
 package dev.jstech.computers.operation.payload.program;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -33,7 +33,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param waiting  whether it waits for a line to be typed
  * @param output   what it printed since the last state was sent
  */
-public record DebugStatePayload(BlockPos hostPos, int status, String reason, int exitCode, Text halt,
+public record DebugStatePayload(IHostAddress hostPos, int status, String reason, int exitCode, Text halt,
                                 List<Frame> stack, List<Variable> locals, List<Variable> watches, long spent,
                                 long steps, List<Cost> calls, long memory, long elapsed, boolean waiting,
                                 List<String> output) implements CustomPacketPayload {
@@ -68,7 +68,7 @@ public record DebugStatePayload(BlockPos hostPos, int status, String reason, int
     }
 
     /** A state that says no program is being debugged. */
-    public static DebugStatePayload none(final BlockPos hostPos) {
+    public static DebugStatePayload none(final IHostAddress hostPos) {
         return new DebugStatePayload(hostPos, NONE, "", 0, Text.literal(""), List.of(), List.of(), List.of(), 0, 0,
                 List.of(), 0, 0, false, List.of());
     }
@@ -84,7 +84,7 @@ public record DebugStatePayload(BlockPos hostPos, int status, String reason, int
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final DebugStatePayload state) {
-        BlockPos.STREAM_CODEC.encode(buf, state.hostPos);
+        IHostAddress.write(buf, state.hostPos);
         buf.writeVarInt(state.status);
         buf.writeUtf(state.reason, MOST_NAME);
         buf.writeVarInt(state.exitCode);
@@ -105,7 +105,7 @@ public record DebugStatePayload(BlockPos hostPos, int status, String reason, int
     }
 
     private static DebugStatePayload read(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
         final int status = buf.readVarInt();
         final String reason = buf.readUtf(MOST_NAME);
         final int exitCode = buf.readVarInt();

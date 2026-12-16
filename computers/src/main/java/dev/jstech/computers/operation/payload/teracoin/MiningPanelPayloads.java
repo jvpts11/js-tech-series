@@ -19,12 +19,13 @@ import dev.jstech.computers.teracoin.MiningPools;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.WalletFiles;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,23 +50,18 @@ public final class MiningPanelPayloads {
 
     private static void handle(final MiningPanelRequestPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         final List<ServerServices.Host> pools = MiningPools.on(level, host.networkUuid());
         final int chosen = pools.isEmpty() ? 0 : Math.max(0, Math.min(payload.pool(), pools.size() - 1));
         if (!pools.isEmpty() && payload.action() != MiningPanelRequestPayload.LOOK
-                && yours(pools.get(chosen), payload.hostPos())) {
+                && MiningPools.ownedFrom(pools.get(chosen), payload.hostPos())) {
             final ServerServices.Host pool = pools.get(chosen);
             change(MiningPools.state(pool), payload);
             pool.changed();
         }
         PacketDistributor.sendToPlayer(player, state(level, host, payload.hostPos(), pools, chosen));
-    }
-
-    /* A pool's own server is the one place its settings are changed. */
-    private static boolean yours(final ServerServices.Host pool, final BlockPos hostPos) {
-        return pool.holder().getBlockPos().equals(hostPos) && pool.holder().shownRow() == pool.slot();
     }
 
     private static void change(final MiningPool pool, final MiningPanelRequestPayload payload) {
@@ -81,7 +77,8 @@ public final class MiningPanelPayloads {
         }
     }
 
-    private static MiningPanelStatePayload state(final ServerLevel level, final IOsHost host, final BlockPos hostPos,
+    private static MiningPanelStatePayload state(final ServerLevel level, final IOsHost host,
+            final IHostAddress hostPos,
                                                  final List<ServerServices.Host> pools, final int chosen) {
         final TeracoinChain chain = TeracoinState.of(level.getServer()).chain();
         final long dayTime = level.getServer().overworld().getDayTime();
@@ -120,7 +117,8 @@ public final class MiningPanelPayloads {
                     block.reward()));
         }
         return new MiningPanelStatePayload(hostPos, line, names, chosen, new MiningPanelStatePayload.Pool(
-                MiningPools.name(at), MiningPools.server(at), pool.feePermille(), pool.owner(), yours(at, hostPos),
+                MiningPools.name(at), MiningPools.server(at), pool.feePermille(), pool.owner(),
+                MiningPools.ownedFrom(at, hostPos),
                 pool.acceptedOnly(), hashrate, pool.foundCount(), pool.roundStart() < 0L ? -1L
                 : now - pool.roundStart(), pool.lastHour(now), shares, miners, blocks));
     }

@@ -25,6 +25,7 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.portable.PortableLink;
+import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.wireless.KnownWifi;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrintedDocuments;
@@ -306,6 +307,24 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
             PORTABLE_ID = saved("portable_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
 
+    /*
+     * A notebook's identity, the key its machine is kept by on the server, given the first time it is carried or
+     * placed. Absent on one never used, as the creative tab shows it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
+            NOTEBOOK_ID = saved("notebook_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
+
+    /*
+     * How full a notebook's battery is, in millionths: one battery of an era fits every notebook of it, its watt-hours
+     * that notebook's. Absent on one never used: full, as a new battery comes.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
+            NOTEBOOK_BATTERY_CHARGE = saved("notebook_battery_charge", Codec.INT, ByteBufCodecs.VAR_INT);
+
+    /* How many full charges a notebook's battery has been through, in thousandths: what wears it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
+            NOTEBOOK_BATTERY_CYCLES = saved("notebook_battery_cycles", Codec.INT, ByteBufCodecs.VAR_INT);
+
     /* What a portable's battery holds, in millijoules: its bar under its icon. Absent on one never carried: full. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
             PORTABLE_BATTERY = saved("portable_battery", Codec.INT, ByteBufCodecs.VAR_INT);
@@ -320,6 +339,13 @@ public final class ComputingComponents {
     /* The link a portable is on, while an access point reaches it: for its tooltip and its system. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PortableLink>>
             PORTABLE_LINK = saved("portable_link", PortableLink.CODEC, PortableLink.STREAM_CODEC);
+
+    /*
+     * What a portable's screen shows (its page and app last open, its lock, when it was closed, its auto-lock time):
+     * kept by the server and drawn alike on its glass wherever it is seen. Absent on one never held up: locked.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PortableShown>>
+            PORTABLE_SHOWN = saved("portable_shown", PortableShown.CODEC, PortableShown.STREAM_CODEC);
 
     /*
      * The Wi-Fi networks a device was joined to by its player, which it joins again by itself in reach: it rides on

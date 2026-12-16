@@ -15,6 +15,7 @@ import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.IMonitorPicture;
@@ -97,7 +98,8 @@ public final class MonitorGameTests {
                 said.add(message);
             }
         };
-        MonitorBlock.openSession(player, helper.getLevel(), helper.absolutePos(PC.east()), helper.absolutePos(PC));
+        MonitorBlock.openSession(player, helper.getLevel(), IHostAddress.of(helper.absolutePos(PC.east())),
+                IHostAddress.of(helper.absolutePos(PC)));
         helper.assertTrue(said.size() == 1 && said.getFirst().getContents() instanceof TranslatableContents line
                 && "block.jsc.monitor.build_incomplete".equals(line.getKey()), "the monitor says the parts: " + said);
         helper.succeed();
@@ -274,9 +276,11 @@ public final class MonitorGameTests {
                 .thenExecute(() -> {
                     final BlockPos monitor = helper.absolutePos(monitorAt);
                     final BlockPos host = helper.absolutePos(PC);
-                    final MonitorSessionMenu session = new MonitorSessionMenu(1, player.getInventory(), monitor, host,
+                    final MonitorSessionMenu session = new MonitorSessionMenu(1, player.getInventory(),
+                            IHostAddress.of(monitor), IHostAddress.of(host),
                             HardwareEra.STANDARD, MonitorSessionMenu.Phase.FIRMWARE);
-                    final DesktopMenu desktop = new DesktopMenu(2, player.getInventory(), monitor, host,
+                    final DesktopMenu desktop = new DesktopMenu(2, player.getInventory(), IHostAddress.of(monitor),
+                            IHostAddress.of(host),
                             ResourceLocation.fromNamespaceAndPath("jsc", "frames_xp"), "Desk", 8192, 0);
                     helper.assertTrue(session.stillValid(player) && desktop.stillValid(player),
                             "screens open on the monitor hold while it is on");

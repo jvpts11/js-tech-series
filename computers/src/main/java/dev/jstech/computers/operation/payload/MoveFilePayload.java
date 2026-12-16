@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param replace whether a file of the same name already in {@code destDir} gives way to the one moved, which the
  *                player chose when asked; otherwise a name already taken there leaves the file where it was
  */
-public record MoveFilePayload(BlockPos hostPos, String srcPath, String destDir, boolean replace)
+public record MoveFilePayload(IHostAddress hostPos, String srcPath, String destDir, boolean replace)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MoveFilePayload> TYPE =
@@ -30,14 +30,14 @@ public record MoveFilePayload(BlockPos hostPos, String srcPath, String destDir, 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MoveFilePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MoveFilePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MoveFilePayload::hostPos,
                     PayloadCodecs.PATH, MoveFilePayload::srcPath,
                     PayloadCodecs.PATH, MoveFilePayload::destDir,
                     ByteBufCodecs.BOOL, MoveFilePayload::replace,
                     MoveFilePayload::new);
 
     /** A move that never takes the place of a file already there. */
-    public MoveFilePayload(final BlockPos hostPos, final String srcPath, final String destDir) {
+    public MoveFilePayload(final IHostAddress hostPos, final String srcPath, final String destDir) {
         this(hostPos, srcPath, destDir, false);
     }
 

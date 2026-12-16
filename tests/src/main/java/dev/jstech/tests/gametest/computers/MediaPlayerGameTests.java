@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.audio.MediaLibrary;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MediaLibraryPayload;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
@@ -95,7 +96,8 @@ public final class MediaPlayerGameTests {
     /* What the Media Player is told travels whole: its songs, its sequences, the one asked about and the sound card. */
     @GameTest(template = ARENA)
     public static void library_travelsWholeToThePlayer(final GameTestHelper helper) {
-        final MediaLibraryPayload sent = new MediaLibraryPayload(PC, List.of(new MediaLibrary.Song("Music/a.ogg",
+        final MediaLibraryPayload sent = new MediaLibraryPayload(IHostAddress.of(PC),
+                List.of(new MediaLibrary.Song("Music/a.ogg",
                 "A", 61_000L)), List.of(new MediaLibrary.Sequence(SUNRISE, List.of(SUNRISE + "/frame01.pix",
                 SUNRISE + "/frame02.pix"))), new MediaLibrary.Sequence(SUNRISE, List.of(SUNRISE + "/frame01.pix")),
                 true);

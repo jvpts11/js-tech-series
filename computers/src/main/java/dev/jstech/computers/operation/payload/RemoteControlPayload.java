@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * reachable-host list or a take-over of the machine at {@code targetPos}, the graphical route to a
  * headless server, for players who would rather not live in a shell.
  */
-public record RemoteControlPayload(BlockPos hostPos, BlockPos monitorPos, long targetPos, int action)
+public record RemoteControlPayload(IHostAddress hostPos, IHostAddress monitorPos, long targetPos, int action)
         implements CustomPacketPayload {
 
     /** Asks the server for the machines this computer can take over. */
@@ -32,8 +32,8 @@ public record RemoteControlPayload(BlockPos hostPos, BlockPos monitorPos, long t
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RemoteControlPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RemoteControlPayload::hostPos,
-                    BlockPos.STREAM_CODEC, RemoteControlPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RemoteControlPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RemoteControlPayload::monitorPos,
                     ByteBufCodecs.VAR_LONG, RemoteControlPayload::targetPos,
                     ByteBufCodecs.VAR_INT, RemoteControlPayload::action,
                     RemoteControlPayload::new);

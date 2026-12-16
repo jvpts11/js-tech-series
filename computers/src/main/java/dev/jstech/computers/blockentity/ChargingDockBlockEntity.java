@@ -13,8 +13,11 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.ChargingDockBlock;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableDevices;
+import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
+import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.portable.Portables;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
@@ -80,10 +83,13 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
         return Boolean.TRUE.equals(charging.get());
     }
 
-    /** Stands {@code stack}, a portable of its era, in it, switched off. */
+    /**
+     * Stands {@code stack}, a portable of its era, in it, as it was: on, it stays on, to be used where it stands, its
+     * screen closed.
+     */
     public void put(final ItemStack stack) {
         if (level instanceof ServerLevel server) {
-            Portables.switchOff(server, stack);
+            stack.set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(stack).putDown(server.getGameTime()));
             // Set down in it, it clicks into its contacts and the dock beeps.
             Audio.at(server, worldPosition, ComputingSounds.DOCK_PLACE);
         }
@@ -95,9 +101,19 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
     /** Takes out the portable it holds, which comes on again once it is carried. */
     public ItemStack take() {
         final ItemStack taken = device.extractItem(0, 1, false);
+        // Taken out while someone used it where it stood, its screen is closed: it locks after its time.
+        if (level != null && !taken.isEmpty()) {
+            Portables.putDown(taken, level.getGameTime());
+        }
         charging.set(false);
         fields().syncToClients();
         return taken;
+    }
+
+    /** What the device it holds shows changed, as its user used it in place: those who see it are told. */
+    public void deviceChanged() {
+        setChanged();
+        fields().syncToClients();
     }
 
     /** Its energy port, behind it and nowhere else. */
@@ -125,6 +141,16 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
                 setChanged();
             }
             final int percent = PortableBattery.percent(Portables.battery(held, portable.model()), capacity);
+            // Left held up with nobody near to use it, its screen is closed; then it locks after its auto-lock time.
+            if (level != null && Portables.shown(held).closedAt() == PortableShown.HELD_UP
+                    && level.getNearestPlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5, PortableDocking.REACH, false) == null) {
+                held.set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(held).putDown(level.getGameTime()));
+                deviceChanged();
+            }
+            if (level != null && Portables.autoLock(held, portable.model(), level.getGameTime())) {
+                deviceChanged();
+            }
             if (percent != shownPercent) {
                 shownPercent = percent;
                 fields().syncToClients();

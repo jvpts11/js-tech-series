@@ -8,11 +8,11 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param page    the name whose page this is
  * @param lines   that page, laid out
  */
-public record HelpPayload(BlockPos hostPos, List<Entry> entries, String page, List<WireLine> lines)
+public record HelpPayload(IHostAddress hostPos, List<Entry> entries, String page, List<WireLine> lines)
         implements CustomPacketPayload {
 
     /** One command in the list: what it is filed under, what it is called, and what it is for. */
@@ -55,7 +55,7 @@ public record HelpPayload(BlockPos hostPos, List<Entry> entries, String page, Li
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final HelpPayload payload) {
-        buf.writeBlockPos(payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         buf.writeVarInt(Math.min(payload.entries.size(), MOST));
         for (int i = 0; i < payload.entries.size() && i < MOST; i++) {
             final Entry entry = payload.entries.get(i);
@@ -71,7 +71,7 @@ public record HelpPayload(BlockPos hostPos, List<Entry> entries, String page, Li
     }
 
     private static HelpPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
         final int count = Math.min(buf.readVarInt(), MOST);
         final List<Entry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {

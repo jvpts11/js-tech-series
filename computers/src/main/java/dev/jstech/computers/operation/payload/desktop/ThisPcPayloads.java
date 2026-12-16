@@ -56,6 +56,7 @@ import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -112,7 +113,7 @@ public final class ThisPcPayloads {
         final List<ThisPcPayload.WireDisk> disks = new ArrayList<>();
         final List<ThisPcPayload.WireMedia> media = new ArrayList<>();
         final List<String> installed = new ArrayList<>();
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack sys = computer.systemDisk();
             int slot = 0;
             for (final ItemStack stack : computer.diskStacks()) {
@@ -133,13 +134,15 @@ public final class ThisPcPayloads {
                 slot++;
             }
             // In the order the machine letters them, so a row's letter is the drive's; a dock's disks after its stick.
+            // Where the machine stands now, a notebook's where it is carried, which a drive's distance is counted from.
+            final BlockPos where = computer.block().getBlockPos();
             for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
-                media.add(drive.volume().docked() ? dockedRow(payload.hostPos(), drive)
-                        : mediaRow(computer, payload.hostPos(), drive));
+                media.add(drive.volume().docked() ? dockedRow(where, drive)
+                        : mediaRow(computer, where, drive));
             }
             installed.addAll(computer.console().installed());
             PacketDistributor.sendToPlayer(player, new ThisPcPayload(payload.hostPos(),
-                    machineCard(level, computer, payload.hostPos()), disks, media, installed));
+                    machineCard(level, computer, where), disks, media, installed));
             return;
         }
         PacketDistributor.sendToPlayer(player,
@@ -354,7 +357,7 @@ public final class ThisPcPayloads {
 
     private static void handleEjectMedia(final EjectMediaPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         // Only one of the machine's own drives answers, whatever volume the screen named.
@@ -374,7 +377,7 @@ public final class ThisPcPayloads {
 
     private static void handleInstallFromMedia(final InstallFromMediaPayload payload, final ServerPlayer player,
                                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         // The drive must be one of this computer's, holding a program's installer.
@@ -403,7 +406,7 @@ public final class ThisPcPayloads {
     /** A player at the Setup window's Cancel: the machine stops and nothing is installed. */
     private static void handleCancelSetup(final CancelSetupPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost host) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
             SetupRunner.cancel(host, level, payload.hostPos());
         }
     }

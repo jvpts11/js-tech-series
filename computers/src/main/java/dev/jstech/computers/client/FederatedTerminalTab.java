@@ -238,11 +238,12 @@ final class FederatedTerminalTab extends AbstractTerminalTab {
     }
 
     private void ask() {
-        PacketDistributor.sendToServer(FederationRequestPayload.ask(menu.hostPos(), menu.monitorPos(), shown));
+        PacketDistributor.sendToServer(FederationRequestPayload.ask(menu.hostAddress(), menu.screenAddress(), shown));
     }
 
     private void act(final byte action, final Optional<StorageKey> key, final long amount) {
-        PacketDistributor.sendToServer(new FederationRequestPayload(menu.hostPos(), menu.monitorPos(), shown, action,
+        PacketDistributor.sendToServer(new FederationRequestPayload(menu.hostAddress(), menu.screenAddress(), shown,
+                action,
                 key, amount));
     }
 

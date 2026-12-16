@@ -23,12 +23,15 @@ import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableDevices;
+import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableLink;
 import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.portable.PortableState;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -44,6 +47,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
 import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import dev.jstech.testkit.gametest.GameTestPlayers;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -85,8 +89,12 @@ public final class PortableGameTests {
     private static final BlockPos MAINFRAME = new BlockPos(1, 2, 2);
     private static final BlockPos ACCESS_POINT = new BlockPos(5, 2, 2);
     private static final BlockPos NEAR = new BlockPos(5, 2, 6);
+    /* An inventory slot past the hotbar, in no hand. */
+    private static final int OUT_OF_HAND = 20;
     private static final BlockPos DOCK = new BlockPos(3, 2, 3);
     private static final int SETTLE = 60;
+    /* The game's ticks in a second, as a portable's lock times count. */
+    private static final long TICKS = 20L;
 
     private PortableGameTests() {
     }
@@ -371,6 +379,23 @@ public final class PortableGameTests {
                 .thenSucceed();
     }
 
+    /** A player using the device in a dock uses it no longer once they leave the game. */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void dock_usedByAPlayerWhoLeaves_isUsedNoLonger(final GameTestHelper helper) {
+        final ChargingDockBlockEntity dock = dock(helper, PortableItems.STANDARD_CHARGING_DOCK.get());
+        final ItemStack phone = new ItemStack(PortableItems.QPHONE_5.get());
+        phone.set(ComputingComponents.PORTABLE_ID.get(), UUID.randomUUID());
+        dock.put(phone);
+        final ServerPlayer player = GameTestPlayers.connected(helper, "dock-user");
+        player.setPos(Vec3.atCenterOf(helper.absolutePos(DOCK.south(2))));
+        PortableDocking.use(player, helper.absolutePos(DOCK));
+        final UUID id = Portables.id(dock.held());
+        helper.assertFalse(PortableDocking.used(player, id).isEmpty(), "near it, they use the device in the dock");
+        GameTestPlayers.leave(player);
+        helper.assertTrue(PortableDocking.used(player, id).isEmpty(), "gone, they use it no longer");
+        helper.succeed();
+    }
+
     /** A dock holds a portable of its era alone; one of another era is left in the hand. */
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void dock_refusesAPortableOfAnotherEra(final GameTestHelper helper) {
@@ -387,18 +412,18 @@ public final class PortableGameTests {
     }
 
     /**
-     * A portable stood in a dock is switched off and charged; taken out with an empty hand, it comes on again once it
-     * is carried; a dock broken lets it fall.
+     * A portable stood in a dock stays on and charges; used with an empty hand, it is used where it stands; taken out
+     * by a sneaking hand, it runs on in the hand; a dock broken lets it fall.
      */
     @GameTest(template = ARENA, timeoutTicks = 200)
-    public static void dock_switchesItOffAndGivesItBack(final GameTestHelper helper) {
+    public static void dock_keepsItOnAndGivesItBackToASneakingHand(final GameTestHelper helper) {
         final ChargingDockBlockEntity dock = dock(helper, PortableItems.STANDARD_CHARGING_DOCK.get());
         final ServerPlayer player = player(helper, DOCK.south(2));
         final ItemStack phone = carry(player, PortableItems.QPHONE_5.get());
         Portables.setBattery(phone, PortableModel.QPHONE_5, PortableBattery.capacity(PortableModel.QPHONE_5) / 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, phone);
         helper.useBlock(DOCK, player);
-        helper.assertFalse(Portables.isOn(dock.held()), "switched off in the dock");
+        helper.assertTrue(Portables.isOn(dock.held()), "it stays on in the dock");
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> {
@@ -406,12 +431,16 @@ public final class PortableGameTests {
                             > PortableBattery.capacity(PortableModel.QPHONE_5) / 2, "charging");
                     player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     helper.useBlock(DOCK, player);
-                    helper.assertTrue(dock.held().isEmpty(), "taken out");
+                    helper.assertFalse(dock.held().isEmpty(), "used, it is used where it stands");
+                    player.setShiftKeyDown(true);
+                    helper.useBlock(DOCK, player);
+                    player.setShiftKeyDown(false);
+                    helper.assertTrue(dock.held().isEmpty(), "taken out by a sneaking hand");
                     final ItemStack back = player.getInventory().items.stream()
                             .filter(stack -> stack.getItem() instanceof PortableItem).findFirst()
                             .orElse(ItemStack.EMPTY);
                     tick(player, back);
-                    helper.assertTrue(Portables.isOn(back), "on again once carried");
+                    helper.assertTrue(Portables.isOn(back), "running on in the hand");
                     dock.put(new ItemStack(PortableItems.QPAD_AIR.get()));
                     helper.setBlock(DOCK, Blocks.AIR);
                 })
@@ -422,6 +451,107 @@ public final class PortableGameTests {
                             "a dock broken lets its portable fall");
                 })
                 .thenSucceed();
+    }
+
+    /** A portable's screen locks once left unused for its time, its system's or its own; held up, it never does. */
+    @GameTest(template = ARENA)
+    public static void shown_locksOnceLeftUnusedForItsTime(final GameTestHelper helper) {
+        final PortableModel model = PortableModel.QPHONE_5;
+        final int after = model.system().lockDefault();
+        final long closed = 1_000L;
+        final PortableShown left = PortableShown.NEW.on("HOME", Optional.empty()).putDown(closed);
+        helper.assertFalse(left.locksAt(model, closed + after * TICKS - 1), "not before its time");
+        helper.assertTrue(left.locksAt(model, closed + after * TICKS), "at its time it locks");
+        helper.assertFalse(left.heldUp().locksAt(model, Long.MAX_VALUE / 2), "held up, never");
+        helper.assertFalse(left.autoLockAfter(MobileSystem.NEVER).locksAt(model, Long.MAX_VALUE / 2),
+                "set to lock never, never");
+        helper.assertTrue(left.autoLockAfter(after * 2).lockAfter(model) == after * 2,
+                "its own setting before its system's");
+        helper.assertTrue(left.lock().page().equals("HOME"), "locked, it keeps the page it opens on again");
+        helper.succeed();
+    }
+
+    /**
+     * What a portable's screen shows is kept as its player's game tells the server: held up, on a page, put down, set
+     * to lock after one of its system's times and locked; switched off, it locks.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void screen_keepsWhatItShowsAndLocksWhenSwitchedOff(final GameTestHelper helper) {
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = hold(player, PortableItems.QPHONE_5.get());
+        final UUID id = Portables.id(phone);
+        final List<Integer> times = PortableModel.QPHONE_5.system().lockTimes();
+        Portables.act(PortableActionPayload.of(id, PortableActionPayload.Action.RAISED), player, helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).closedAt() == PortableShown.HELD_UP, "held up");
+        Portables.act(PortableActionPayload.named(id, PortableActionPayload.Action.SHOWN, "SETTINGS"), player,
+                helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).page().equals("SETTINGS") && !Portables.shown(phone).locked(),
+                "on its settings, unlocked");
+        Portables.act(PortableActionPayload.numbered(id, PortableActionPayload.Action.AUTO_LOCK, "",
+                times.getFirst()), player, helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).autoLock() == times.getFirst(), "set to lock after its least time");
+        Portables.act(PortableActionPayload.numbered(id, PortableActionPayload.Action.AUTO_LOCK, "", 7), player,
+                helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).autoLock() == times.getFirst(), "a time its system lacks is refused");
+        Portables.act(PortableActionPayload.of(id, PortableActionPayload.Action.PUT_DOWN), player, helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).closedAt() == helper.getLevel().getGameTime(), "put down now");
+        Portables.act(PortableActionPayload.of(id, PortableActionPayload.Action.LOCK), player, helper.getLevel());
+        helper.assertTrue(Portables.shown(phone).locked() && Portables.shown(phone).page().equals("SETTINGS"),
+                "locked by its button, keeping its page");
+        Portables.act(PortableActionPayload.named(id, PortableActionPayload.Action.SHOWN, "HOME"), player,
+                helper.getLevel());
+        Portables.switchOff(helper.getLevel(), phone);
+        helper.assertTrue(Portables.shown(phone).locked(), "switched off, it locks");
+        helper.succeed();
+    }
+
+    /** Carried, a portable left unused past its time locks. */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void carried_locksAPortableLeftUnusedPastItsTime(final GameTestHelper helper) {
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = hold(player, PortableItems.QPHONE_5.get());
+        final long now = helper.getLevel().getGameTime();
+        final int after = PortableModel.QPHONE_5.system().lockDefault();
+        phone.set(ComputingComponents.PORTABLE_SHOWN.get(), PortableShown.NEW.on("HOME", Optional.empty())
+                .putDown(now - after * TICKS - 1));
+        helper.assertTrue(Portables.autoLock(phone, PortableModel.QPHONE_5, now), "it locks now");
+        helper.assertTrue(Portables.shown(phone).locked(), "and stays locked");
+        helper.assertFalse(Portables.autoLock(phone, PortableModel.QPHONE_5, now), "once");
+        helper.succeed();
+    }
+
+    /**
+     * A device held up and then put out of its player's hands (another hotbar slot, the inventory, a logout with it
+     * raised) has its screen closed, so its auto-lock time starts and it is no longer drawn held up.
+     */
+    @GameTest(template = ARENA)
+    public static void heldUp_putOutOfTheHand_hasItsScreenClosed(final GameTestHelper helper) {
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = hold(player, PortableItems.QPHONE_5.get());
+        phone.set(ComputingComponents.PORTABLE_SHOWN.get(), PortableShown.NEW.on("HOME", Optional.empty()).heldUp());
+        Portables.carried(player, phone, PortableModel.QPHONE_5);
+        helper.assertTrue(Portables.shown(phone).closedAt() == PortableShown.HELD_UP, "in the hand it stays held up");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(OUT_OF_HAND, phone);
+        Portables.carried(player, phone, PortableModel.QPHONE_5);
+        helper.assertTrue(Portables.shown(phone).closedAt() != PortableShown.HELD_UP,
+                "out of the hand, its screen is closed");
+        helper.succeed();
+    }
+
+    /** A device taken out of its dock while someone used it where it stood has its screen closed. */
+    @GameTest(template = ARENA)
+    public static void dock_deviceTakenOutWhileUsed_hasItsScreenClosed(final GameTestHelper helper) {
+        final ChargingDockBlockEntity dock = dock(helper, PortableItems.STANDARD_CHARGING_DOCK.get());
+        final ItemStack phone = new ItemStack(PortableItems.QPHONE_5.get());
+        phone.set(ComputingComponents.PORTABLE_ID.get(), UUID.randomUUID());
+        dock.put(phone);
+        // Used where it stands, as a player near it does: its screen is up.
+        dock.held().set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(dock.held()).heldUp());
+        final ItemStack taken = dock.take();
+        helper.assertTrue(!taken.isEmpty() && Portables.shown(taken).closedAt() != PortableShown.HELD_UP,
+                "taken out, its screen is closed");
+        helper.succeed();
     }
 
     /** A dock takes its energy through its back alone. */

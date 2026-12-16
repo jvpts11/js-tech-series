@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import java.util.List;
  * because a sheet with four asking cells has no use for ten thousand rows and the machine has better
  * things to do than send them.
  */
-public record RequestSheetFactsPayload(BlockPos hostPos, BlockPos monitorPos,
+public record RequestSheetFactsPayload(IHostAddress hostPos, IHostAddress monitorPos,
                                        List<String> items) implements CustomPacketPayload {
 
     public RequestSheetFactsPayload {
@@ -38,8 +38,8 @@ public record RequestSheetFactsPayload(BlockPos hostPos, BlockPos monitorPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestSheetFactsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestSheetFactsPayload::hostPos,
-                    BlockPos.STREAM_CODEC, RequestSheetFactsPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestSheetFactsPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestSheetFactsPayload::monitorPos,
                     ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(MAX_ITEMS)),
                     RequestSheetFactsPayload::items,
                     RequestSheetFactsPayload::new);

@@ -52,6 +52,8 @@ import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.SigmaLanguage;
+import dev.jstech.computers.notebook.NotebookCords;
+import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.payload.ComputingPayloads;
 import dev.jstech.computers.operation.payload.PatternStudioPayloads;
@@ -67,6 +69,7 @@ import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableEvents;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
@@ -222,6 +225,11 @@ public class JsComputers {
         NetworkProgress.listen();
         // The portables' watched items, lost devices and camera pictures.
         PortableEvents.listen();
+        // The notebooks' machines: carried, put away, handed over, let go; and the chargers' cords held.
+        NotebookMachines.listen();
+        NotebookCords.listen();
+        // Who uses the portable standing in a dock.
+        PortableDocking.listen();
         PlayerSystems.listen();
         // A part's tooltip, whichever mod's item it is, on both sides: a server's own checks read it too.
         NeoForge.EVENT_BUS.addListener(PartTooltips::onTooltip);

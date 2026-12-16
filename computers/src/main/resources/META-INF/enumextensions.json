@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "JSC_PORTABLE_HELD_UP",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "dev/jstech/computers/client/portable/PortableArmPoses",
+        "field": "HELD_UP"
+      }
+    },
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "JSC_PORTABLE_HELD_UP_IN_BOTH_HANDS",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "dev/jstech/computers/client/portable/PortableArmPoses",
+        "field": "HELD_UP_IN_BOTH_HANDS"
+      }
+    }
+  ]
+}

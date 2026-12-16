@@ -9,6 +9,7 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.OsInstallLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
@@ -26,7 +27,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -90,8 +90,8 @@ public final class OsInstallScreen extends AbstractComputerScreen<MonitorSession
         }
     }
 
-    private final BlockPos computerPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress computerPos;
+    private final IHostAddress monitorPos;
     private final FirmwareKind kind;
     private final String osName;
     private final String targetLabel;
@@ -112,8 +112,8 @@ public final class OsInstallScreen extends AbstractComputerScreen<MonitorSession
         this.imageHeight = OsInstallLayout.HEIGHT;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.computerPos = session.hostPos();
-        this.monitorPos = session.monitorPos();
+        this.computerPos = session.hostAddress();
+        this.monitorPos = session.screenAddress();
         final Copying copying = forFace != null ? forFace : pending != null ? pending
                 : new Copying(FirmwareKind.forEra(HardwareEra.STANDARD), "", "", -1, Phase.WORKING, "",
                         WORK_TICKS, WORK_TICKS);
@@ -166,7 +166,7 @@ public final class OsInstallScreen extends AbstractComputerScreen<MonitorSession
      * <p>The copy and the word that ends it are the same session, so opening one does not tear the other down
      * and build it again: without this the screen would sit on the bar after the machine had finished.
      */
-    public static void refreshOpen(final BlockPos hostPos) {
+    public static void refreshOpen(final IHostAddress hostPos) {
         if (Minecraft.getInstance().screen instanceof OsInstallScreen open
                 && open.computerPos.equals(hostPos) && pending != null) {
             open.adopt(pending);

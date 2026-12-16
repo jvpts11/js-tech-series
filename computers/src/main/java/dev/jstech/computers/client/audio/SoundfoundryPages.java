@@ -7,11 +7,11 @@
  */
 package dev.jstech.computers.client.audio;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryPagePayload;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SoundfoundryPages {
 
-    private static final Map<BlockPos, Known> KNOWN = new HashMap<>();
+    private static final Map<IHostAddress, Known> KNOWN = new HashMap<>();
 
     private SoundfoundryPages() {
     }
@@ -41,7 +41,7 @@ public final class SoundfoundryPages {
 
     /** The page that machine last answered, or null. */
     @Nullable
-    public static Known of(final BlockPos host) {
+    public static Known of(final IHostAddress host) {
         return KNOWN.get(host);
     }
 

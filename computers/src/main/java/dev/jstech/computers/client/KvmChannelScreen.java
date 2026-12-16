@@ -9,6 +9,7 @@ package dev.jstech.computers.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.gui.layout.KvmChannelLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.KvmSelectPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
@@ -16,7 +17,6 @@ import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -35,8 +35,8 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
     @Nullable
     private static OpenKvmPayload pending;
 
-    private final BlockPos rackPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress rackPos;
+    private final IHostAddress monitorPos;
     private final int activeChannel;
     private final List<OpenKvmPayload.Channel> channels;
 
@@ -45,8 +45,8 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
         this.imageWidth = KvmChannelLayout.WIDTH;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.rackPos = menu.hostPos();
-        this.monitorPos = menu.monitorPos();
+        this.rackPos = menu.hostAddress();
+        this.monitorPos = menu.screenAddress();
         this.activeChannel = pending == null ? -1 : pending.activeChannel();
         this.channels = pending == null ? List.of() : pending.channels();
         this.imageHeight = this.listHeight();

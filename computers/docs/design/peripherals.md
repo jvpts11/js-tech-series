@@ -269,6 +269,17 @@ Controller bay gadget ([Servers and racks](servers-and-racks.md)).
 The Wi-Fi cards ([Wireless](wireless.md)), the WAN Interface Cards and the Network Anchor Card
 ([The network](network.md)).
 
+## The notebook docks
+
+One an era, the series' own: the Expansion Base (Vintage), the Port Replicator (Legacy and Transition), the USB Dock
+(Standard), the USB-C Dock (Advanced, a riser tilting the notebook ten degrees) and the Exa Dock. A dock takes only the
+notebooks of its own era (the Port Replicator those of the Legacy and the Transition), and a notebook set on it stands
+on it as one block. It charges the notebook from the dock's power line and joins it to the network and the dock's
+monitors at once; with the lid closed on a dock, its LID CLOSED: DISPLAYS switch on, the notebook runs on with its
+picture only on the dock's monitors, and with it off the notebook sleeps. Its window, from the dock's plate, shows the
+notebook and the switch; picking the notebook up leaves the dock empty ([Power](power.md),
+[Computers](computers.md)).
+
 ## To build
 
 - **Cards still to build**, each designed with its system and existing per era:
@@ -290,11 +301,6 @@ The Wi-Fi cards ([Wireless](wireless.md)), the WAN Interface Cards and the Netwo
   its temperature, power and storage; cables highlighted by kind and network; items travelling along buses; the event
   log's alerts as notifications in a corner; a marker leading to a chosen machine; and a key opens a network
   computer's remote desktop floating in front of the player.
-- **The docks**, one an era, the series' own: the Expansion Base (Vintage), the Port Replicator (Legacy and
-  Transition), the USB Dock (Standard), the USB-C Dock (Advanced, a riser tilting the notebook ten degrees) and the Exa
-  Dock. A dock takes only the notebooks of its own era (the Port Replicator those of the Legacy and the Transition). It
-  charges the notebook and joins it to power, the network and the dock's monitors at once; with the lid closed on a
-  dock, DISPLAYS drives only the dock's monitors ([Power](power.md)).
 - **The Structure Projector shows an AutodeckCAD drawing**: linked by the peripheral cable to the Workstation Computer
   that has it open, it shows the drawing as its building guide ("Send to projector": turned or mirrored, every layer or
   layer by layer, only what is missing). The projector is J's Core's and keeps working alone: J's Core defines a

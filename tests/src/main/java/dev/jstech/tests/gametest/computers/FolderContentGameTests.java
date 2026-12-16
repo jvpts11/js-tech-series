@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
 import dev.jstech.computers.operation.payload.RequestFolderContentPayload;
 import dev.jstech.tests.JsTests;
@@ -69,7 +70,7 @@ public final class FolderContentGameTests {
     @GameTest(template = ARENA)
     public static void requestFolderContent_encodesALongPath(final GameTestHelper helper) {
         final RequestFolderContentPayload payload =
-                new RequestFolderContentPayload(BlockPos.ZERO, "progs/" + "deep/".repeat(30), ".sgs");
+                new RequestFolderContentPayload(IHostAddress.of(BlockPos.ZERO), "progs/" + "deep/".repeat(30), ".sgs");
         final RegistryFriendlyByteBuf buf = buffer(helper);
         try {
             RequestFolderContentPayload.STREAM_CODEC.encode(buf, payload);

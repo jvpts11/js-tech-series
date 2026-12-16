@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param setting {@link #PAUSED}, {@link #EXCLUSIVE} or {@link #MAX_JOBS}
  * @param value   1 or 0 for the first two, the number of jobs for the last (0 for as many as come)
  */
-public record SetCraftInterfacePayload(BlockPos hostPos, int place, int setting, int value)
+public record SetCraftInterfacePayload(IHostAddress hostPos, int place, int setting, int value)
         implements CustomPacketPayload {
 
     public static final int PAUSED = 0;
@@ -35,7 +35,7 @@ public record SetCraftInterfacePayload(BlockPos hostPos, int place, int setting,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetCraftInterfacePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetCraftInterfacePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SetCraftInterfacePayload::hostPos,
                     ByteBufCodecs.VAR_INT, SetCraftInterfacePayload::place,
                     ByteBufCodecs.VAR_INT, SetCraftInterfacePayload::setting,
                     ByteBufCodecs.VAR_INT, SetCraftInterfacePayload::value,

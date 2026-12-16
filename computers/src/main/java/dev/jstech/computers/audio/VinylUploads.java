@@ -10,6 +10,8 @@ package dev.jstech.computers.audio;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.computers.blockentity.VinylTexts;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.core.audio.media.IMediaUploadHandler;
 import dev.jstech.core.audio.media.MediaId;
@@ -43,8 +45,8 @@ public final class VinylUploads implements IMediaUploadHandler {
     }
 
     /** What the recording player's game sends with the disc's sound: the computer, the drive and the song. */
-    public static String context(final BlockPos host, final BlockPos drive, final String song) {
-        return Long.toString(host.asLong()) + SEPARATOR + drive.asLong() + SEPARATOR + song;
+    public static String context(final IHostAddress host, final BlockPos drive, final String song) {
+        return host.asText() + SEPARATOR + drive.asLong() + SEPARATOR + song;
     }
 
     @Override
@@ -71,11 +73,12 @@ public final class VinylUploads implements IMediaUploadHandler {
     @Nullable
     private static VinylDriveBlockEntity drive(final ServerLevel level, final Target target) {
         return level.getBlockEntity(target.drive()) instanceof VinylDriveBlockEntity drive
-                && target.host().equals(drive.ownerPos()) ? drive : null;
+                && drive.ownerPos() != null && target.host().equals(Hosts.addressAt(level, drive.ownerPos()))
+                ? drive : null;
     }
 
     /** The computer, the drive and the song a sound was brought for, as Soundfoundry wrote them. */
-    private record Target(BlockPos host, BlockPos drive, String song) {
+    private record Target(IHostAddress host, BlockPos drive, String song) {
 
         static Optional<Target> parse(final String context) {
             final String[] parts = context.split(String.valueOf(SEPARATOR), -1);
@@ -83,8 +86,8 @@ public final class VinylUploads implements IMediaUploadHandler {
                 return Optional.empty();
             }
             try {
-                return Optional.of(new Target(BlockPos.of(Long.parseLong(parts[0])),
-                        BlockPos.of(Long.parseLong(parts[1])), parts[2]));
+                final BlockPos drive = BlockPos.of(Long.parseLong(parts[1]));
+                return IHostAddress.parse(parts[0]).map(host -> new Target(host, drive, parts[2]));
             } catch (final NumberFormatException malformed) {
                 return Optional.empty();
             }

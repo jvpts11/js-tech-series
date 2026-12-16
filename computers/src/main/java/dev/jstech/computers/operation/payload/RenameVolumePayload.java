@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,14 +21,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param volumeKey {@code ""} for the system disk, or {@code "media:<readerPos>"} for a removable drive
  * @param label     the new label (blank clears it, restoring the default name)
  */
-public record RenameVolumePayload(BlockPos host, String volumeKey, String label) implements CustomPacketPayload {
+public record RenameVolumePayload(IHostAddress host, String volumeKey, String label) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RenameVolumePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "rename_volume"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RenameVolumePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RenameVolumePayload::host,
+                    IHostAddress.STREAM_CODEC, RenameVolumePayload::host,
                     ByteBufCodecs.stringUtf8(48), RenameVolumePayload::volumeKey,
                     ByteBufCodecs.stringUtf8(64), RenameVolumePayload::label,
                     RenameVolumePayload::new);

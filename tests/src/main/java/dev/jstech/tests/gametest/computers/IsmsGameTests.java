@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.block.part.ImportBusPart;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.IqlResultPayload;
@@ -198,7 +199,8 @@ public final class IsmsGameTests {
     @GameTest(template = ARENA)
     public static void statement_longerThanAPacketIsCutNotCrashing(final GameTestHelper helper) {
         final String longest = "QUERY items WHERE item = \"" + "a".repeat(600) + "\"";
-        final RunIqlPayload payload = new RunIqlPayload(BlockPos.ZERO, BlockPos.ZERO, 1, 1, 0, longest);
+        final RunIqlPayload payload = new RunIqlPayload(IHostAddress.of(BlockPos.ZERO), IHostAddress.of(BlockPos.ZERO),
+                1, 1, 0, longest);
         helper.assertTrue(payload.statement().length() == RunIqlPayload.MAX_LEN,
                 "the statement is cut to what a packet carries");
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
@@ -529,13 +531,15 @@ public final class IsmsGameTests {
     private static IqlResultPayload run(final GameTestHelper helper, final TestWorldBuilder.CraftingNetwork net,
                                         final int window, final int tab, final int seq, final String statement) {
         return IqlPayloads.runStatement(helper.getLevel(), net.cc(), WHO,
-                new RunIqlPayload(net.cc().getBlockPos(), BlockPos.ZERO, window, tab, seq, statement));
+                new RunIqlPayload(IHostAddress.of(net.cc().getBlockPos()), IHostAddress.of(BlockPos.ZERO), window, tab,
+                        seq, statement));
     }
 
     private static ICliComputer.OpResult act(final TestWorldBuilder.CraftingNetwork net,
                                              final ServerCliComputer computer, final int action,
                                              final String target) {
-        return IqlPayloads.act(new IsmsActionPayload(BlockPos.ZERO, net.cc().getBlockPos(), 1, action, target, 0),
+        return IqlPayloads.act(new IsmsActionPayload(IHostAddress.of(BlockPos.ZERO),
+                IHostAddress.of(net.cc().getBlockPos()), 1, action, target, 0),
                 net.mainframe(), computer);
     }
 

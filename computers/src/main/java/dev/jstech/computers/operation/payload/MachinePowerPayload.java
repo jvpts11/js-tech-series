@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * Encerrar from inside the system has to reach the machine, not only the window: a computer whose
  * screen closed is still running, still on the network, and still holding open whatever was open.
  */
-public record MachinePowerPayload(BlockPos hostPos, BlockPos monitorPos, int action)
+public record MachinePowerPayload(IHostAddress hostPos, IHostAddress monitorPos, int action)
         implements CustomPacketPayload {
 
     /** Power the machine off: it leaves the network and its session ends. */
@@ -34,8 +34,8 @@ public record MachinePowerPayload(BlockPos hostPos, BlockPos monitorPos, int act
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MachinePowerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MachinePowerPayload::hostPos,
-                    BlockPos.STREAM_CODEC, MachinePowerPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, MachinePowerPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MachinePowerPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, MachinePowerPayload::action,
                     MachinePowerPayload::new);
 

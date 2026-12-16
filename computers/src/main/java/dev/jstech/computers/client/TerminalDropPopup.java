@@ -309,7 +309,7 @@ final class TerminalDropPopup {
             serverKey = servers.get(Math.floorMod(this.serverIndex, servers.size())).key();
         }
         PacketDistributor.sendToServer(new TerminalDropPayload(
-                menu.monitorPos(), menu.hostPos(), this.scope, chosen, serverKey));
+                menu.screenAddress(), menu.hostAddress(), this.scope, chosen, serverKey));
         screen.maintHint = TerminalTexts.LOGGED.with("DROP");
     }
 }

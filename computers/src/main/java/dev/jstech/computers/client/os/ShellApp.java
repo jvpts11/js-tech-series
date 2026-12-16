@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.term.TermBuffer;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RunProgramPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -21,7 +22,6 @@ import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -54,16 +54,16 @@ public final class ShellApp implements IDesktopApp {
     /** The window title: the desktop environment's own terminal name (Konsole, Terminal, Megashell...). */
     private final String title;
 
-    private final BlockPos host;
+    private final IHostAddress host;
 
     /** Lines still to be typed here, one after the other as each finishes. */
     private final ArrayDeque<String> lines = new ArrayDeque<>();
 
-    public ShellApp(final BlockPos host) {
+    public ShellApp(final IHostAddress host) {
         this(host, null);
     }
 
-    public ShellApp(final BlockPos host, @Nullable final ResourceLocation desktopId) {
+    public ShellApp(final IHostAddress host, @Nullable final ResourceLocation desktopId) {
         final DesktopEnvironmentDef chrome = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         // The desktop says which family it stands on; a list kept here was what left the next desktop out.
         final boolean posix = chrome != null && chrome.panelStyle().unixLike();

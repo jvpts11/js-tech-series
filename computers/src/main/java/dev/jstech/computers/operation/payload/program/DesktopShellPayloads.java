@@ -10,6 +10,8 @@ package dev.jstech.computers.operation.payload.program;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.ShellViews;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -28,7 +30,6 @@ import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -71,7 +72,7 @@ public final class DesktopShellPayloads {
         String prompt = "C:\\>";
         /* Set when the command was one that gives the terminal to an editor. */
         CliShell.HandOver handOver = null;
-        if (level.getBlockEntity(payload.hostPos())
+        if (Hosts.at(level, payload.hostPos())
                 instanceof IComputerTerminalHost host) {
             // Told who is typing, for the words that hand something to the player or take it from them.
             final var computer =
@@ -167,7 +168,7 @@ public final class DesktopShellPayloads {
              * either replays the POST (plain reboot) or enters the firmware setup. The machine() gate that admits
              * this payload only shows it to a desktop, a prompt or a terminal, and all three are IMonitorMenu.
              */
-            final BlockPos monitorPos = ((IMonitorMenu) player.containerMenu).monitorPos();
+            final IHostAddress monitorPos = ((IMonitorMenu) player.containerMenu).screenAddress();
             if (handleReboot(player, level, monitorPos, payload.hostPos(), computer)) {
                 return;
             }
@@ -184,8 +185,8 @@ public final class DesktopShellPayloads {
      * closed and the caller sends no reply. A reboot with last words is not carried out yet: it returns false, so
      * the reply holding those words goes out, and the machine reboots once they have been read.
      */
-    static boolean handleReboot(final ServerPlayer player, final ServerLevel level, final BlockPos monitorPos,
-            final BlockPos hostPos, final ServerCliComputer computer) {
+    static boolean handleReboot(final ServerPlayer player, final ServerLevel level, final IHostAddress monitorPos,
+            final IHostAddress hostPos, final ServerCliComputer computer) {
         if (computer.firmwareRebootRequested()) {
             player.closeContainer();
             MonitorBlock.openFirmware(player, level, monitorPos, hostPos);
@@ -195,7 +196,7 @@ public final class DesktopShellPayloads {
             return false;
         }
         // A reboot with last words, such as an installer's, waits until they have been read on the glass.
-        if (computer.rebootAfterWords() && level.getBlockEntity(hostPos) instanceof AbstractComputerBlockEntity m) {
+        if (computer.rebootAfterWords() && Hosts.at(level, hostPos) instanceof AbstractComputerBlockEntity m) {
             m.rebootAfterWords(player, monitorPos);
             return false;
         }
@@ -207,14 +208,14 @@ public final class DesktopShellPayloads {
      * Restarts the machine at {@code hostPos} and takes {@code player}, who asked for it, to its closing-down, or to
      * the self-test when it has nothing to show on its way down.
      */
-    public static void rebootNow(final ServerPlayer player, final ServerLevel level, final BlockPos monitorPos,
-                                 final BlockPos hostPos) {
+    public static void rebootNow(final ServerPlayer player, final ServerLevel level, final IHostAddress monitorPos,
+                                 final IHostAddress hostPos) {
         /*
          * The system closes down in front of whoever is watching and the self-test follows when it has
          * finished; one with nothing to show on its way down starts over at once, and then the POST is opened
          * here instead.
          */
-        if (level.getBlockEntity(hostPos) instanceof IOsHost be) {
+        if (Hosts.at(level, hostPos) instanceof IOsHost be) {
             be.restart();
             /*
              * Whoever asked for it is at a desktop or a terminal, not at a monitor session, so the machine's

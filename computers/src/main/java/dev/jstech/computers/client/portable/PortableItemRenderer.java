@@ -10,12 +10,16 @@ package dev.jstech.computers.client.portable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.jstech.computers.portable.PortableItem;
+import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.core.client.live.ILivePainter;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -45,6 +49,19 @@ public final class PortableItemRenderer extends BlockEntityWithoutLevelRenderer 
                     made = new PortableItemRenderer();
                 }
                 return made;
+            }
+
+            /* A device whose screen is held up, on, is lifted before the chest: in both hands for a tablet. */
+            @Override
+            @Nullable
+            public HumanoidModel.ArmPose getArmPose(final LivingEntity entity, final InteractionHand hand,
+                                                    final ItemStack stack) {
+                if (!(stack.getItem() instanceof PortableItem item) || !Portables.isOn(stack)
+                        || Portables.shown(stack).closedAt() != PortableShown.HELD_UP) {
+                    return null;
+                }
+                return (item.model().kind().twoHanded() ? PortableArmPoses.HELD_UP_IN_BOTH_HANDS
+                        : PortableArmPoses.HELD_UP).getValue();
             }
         };
     }

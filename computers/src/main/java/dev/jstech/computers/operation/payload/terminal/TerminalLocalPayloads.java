@@ -54,17 +54,19 @@ public final class TerminalLocalPayloads {
     public static void register(final PayloadRegistrar registrar) {
         registrar.playToClient(LocalStorageSnapshotPayload.TYPE, LocalStorageSnapshotPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(TerminalLocalPayloads::handleLocalSnapshot));
-        ComputerAccess.onMenu(registrar, TerminalLocalWithdrawPayload.TYPE, TerminalLocalWithdrawPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalLocalWithdrawPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalLocalWithdrawPayload.TYPE,
+                TerminalLocalWithdrawPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalLocalWithdrawPayload::hostPos,
                 TerminalLocalPayloads::handleLocalWithdraw);
-        ComputerAccess.onMenu(registrar, TerminalDiskPrivacyPayload.TYPE, TerminalDiskPrivacyPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalDiskPrivacyPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalDiskPrivacyPayload.TYPE, TerminalDiskPrivacyPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalDiskPrivacyPayload::hostPos,
                 TerminalLocalPayloads::handleDiskPrivacy);
-        ComputerAccess.onMenu(registrar, TerminalLocalDepositPayload.TYPE, TerminalLocalDepositPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalLocalDepositPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalLocalDepositPayload.TYPE,
+                TerminalLocalDepositPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalLocalDepositPayload::hostPos,
                 TerminalLocalPayloads::handleLocalDeposit);
-        ComputerAccess.onMenu(registrar, TerminalLocalUploadPayload.TYPE, TerminalLocalUploadPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalLocalUploadPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalLocalUploadPayload.TYPE, TerminalLocalUploadPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalLocalUploadPayload::hostPos,
                 TerminalLocalPayloads::handleLocalUpload);
     }
 

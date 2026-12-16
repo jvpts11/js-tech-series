@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.jstechseries.operation.OperationPriority;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +26,7 @@ import java.util.UUID;
  * @param operationId the live Operation, as reported by {@link OperationRecord#id()}
  * @param priority    the level to schedule it at from the next tick on
  */
-public record SetOperationPriorityPayload(BlockPos host, BlockPos monitorPos, UUID operationId,
+public record SetOperationPriorityPayload(IHostAddress host, IHostAddress monitorPos, UUID operationId,
                                           OperationPriority priority) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SetOperationPriorityPayload> TYPE =
@@ -34,8 +34,8 @@ public record SetOperationPriorityPayload(BlockPos host, BlockPos monitorPos, UU
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetOperationPriorityPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetOperationPriorityPayload::host,
-                    BlockPos.STREAM_CODEC, SetOperationPriorityPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, SetOperationPriorityPayload::host,
+                    IHostAddress.STREAM_CODEC, SetOperationPriorityPayload::monitorPos,
                     UUIDUtil.STREAM_CODEC, SetOperationPriorityPayload::operationId,
                     PayloadCodecs.PRIORITY, SetOperationPriorityPayload::priority,
                     SetOperationPriorityPayload::new);

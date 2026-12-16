@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ArchiveFilesPayload;
 import dev.jstech.computers.operation.payload.ExtractArchivePayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
@@ -25,7 +26,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
     /** Which of the two jobs this window is doing. */
     private enum Mode { LIST, BUILD }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final FileDialog dialog;
     private final Panel root = new Panel();
     private final Button openButton;
@@ -92,7 +92,7 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
     private int listTop;
     private int listRows;
 
-    public ArchiverApp(final BlockPos host) {
+    public ArchiverApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
         openButton = root.add(new Button(GameText.resolve(ArchiverTexts.OPEN), this::chooseArchive));

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.core.client.gui.component.Draw;
@@ -18,7 +19,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class QuincePreferencesApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final QuinceLook look;
     /** The panel shown in the window instead of the grid: none, Memory or Mirror. */
     private Pane shown = Pane.ALL;
@@ -95,7 +95,7 @@ public final class QuincePreferencesApp implements IDesktopApp {
     @Nullable
     private static QuincePreferencesApp active;
 
-    QuincePreferencesApp(final BlockPos host, final ResourceLocation desktopId) {
+    QuincePreferencesApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, null);
         this.look = face == null ? QuinceLook.FLAT : face;

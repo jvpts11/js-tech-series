@@ -7,7 +7,8 @@
  */
 package dev.jstech.computers.blockentity;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -27,19 +28,18 @@ public interface IWatchedConsole {
     void consoleClosedBy(ServerPlayer viewer);
 
     /** Tells the machine at {@code host} that this player opened its desktop or prompt; nothing on the client. */
-    static void opened(final Player player, final BlockPos host) {
+    static void opened(final Player player, final IHostAddress host) {
         if (player instanceof ServerPlayer viewer
                 && !(player instanceof FakePlayer)
-                && viewer.level().isLoaded(host)
-                && viewer.level().getBlockEntity(host) instanceof IWatchedConsole machine) {
+                && Hosts.loaded(viewer.level(), host) instanceof IWatchedConsole machine) {
             machine.consoleOpenedBy(viewer);
         }
     }
 
     /** Tells the machine at {@code host} that this player closed its desktop or prompt. */
-    static void closed(final Player player, final BlockPos host) {
-        if (player instanceof ServerPlayer viewer && viewer.level().isLoaded(host)
-                && viewer.level().getBlockEntity(host) instanceof IWatchedConsole machine) {
+    static void closed(final Player player, final IHostAddress host) {
+        if (player instanceof ServerPlayer viewer
+                && Hosts.loaded(viewer.level(), host) instanceof IWatchedConsole machine) {
             machine.consoleClosedBy(viewer);
         }
     }

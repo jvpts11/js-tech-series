@@ -20,6 +20,7 @@ import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.gui.layout.NetworkEventLogLayout;
 import dev.jstech.computers.gui.layout.NetworkLinksLayout;
 import dev.jstech.computers.gui.layout.NetworkServicesLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
@@ -178,8 +179,8 @@ public final class NetworkManagerApp implements IDesktopApp {
     private record DetailRow(String left, String right, int color) {
     }
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private NetworkManagerPayload data;
@@ -234,8 +235,8 @@ public final class NetworkManagerApp implements IDesktopApp {
      * The Mainframes' last answers, by Mainframe: a window drawn on a monitor's face in the world shows its own's,
      * kept between two, rather than an empty window until somebody opens the screen.
      */
-    private static final Map<BlockPos, NetworkManagerPayload> SNAPSHOTS = kept();
-    private static final Map<BlockPos, NetworkServicesPayload> SERVICES = kept();
+    private static final Map<IHostAddress, NetworkManagerPayload> SNAPSHOTS = kept();
+    private static final Map<IHostAddress, NetworkServicesPayload> SERVICES = kept();
     /* How many Mainframes' answers are kept: more than a player ever has in sight. */
     private static final int KEPT = 64;
     /* When this window last asked from a monitor's face, and the services answer it last took. */
@@ -317,7 +318,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final NetworkServicesView services;
     private final NetworkWirelessView wireless;
 
-    public NetworkManagerApp(final BlockPos host, final BlockPos monitorPos) {
+    public NetworkManagerApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 
@@ -752,10 +753,10 @@ public final class NetworkManagerApp implements IDesktopApp {
     }
 
     /* A map of the last answers by Mainframe, letting go of the one least lately read past {@link #KEPT}. */
-    private static <V> Map<BlockPos, V> kept() {
+    private static <V> Map<IHostAddress, V> kept() {
         return new LinkedHashMap<>(16, 0.75F, true) {
             @Override
-            protected boolean removeEldestEntry(final Map.Entry<BlockPos, V> eldest) {
+            protected boolean removeEldestEntry(final Map.Entry<IHostAddress, V> eldest) {
                 return size() > KEPT;
             }
         };

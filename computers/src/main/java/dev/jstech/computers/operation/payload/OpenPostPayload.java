@@ -9,10 +9,10 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.QuincePost;
 import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  *                  hardware fault a machine of Quince's stands at
  * @param quince    what a machine of Quince's puts on the glass besides (computers/docs/design/quince.md)
  */
-public record OpenPostPayload(BlockPos host, BlockPos monitorPos, int firmwareKind, String name,
+public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind, String name,
                               int remainingTicks, boolean halted, Text complaint, QuincePost quince)
         implements CustomPacketPayload {
 
@@ -48,8 +48,8 @@ public record OpenPostPayload(BlockPos host, BlockPos monitorPos, int firmwareKi
             StreamCodec.of(OpenPostPayload::encode, OpenPostPayload::decode);
 
     private static void encode(final RegistryFriendlyByteBuf buf, final OpenPostPayload payload) {
-        buf.writeBlockPos(payload.host);
-        buf.writeBlockPos(payload.monitorPos);
+        IHostAddress.write(buf, payload.host);
+        IHostAddress.write(buf, payload.monitorPos);
         buf.writeVarInt(payload.firmwareKind);
         buf.writeUtf(payload.name);
         buf.writeVarInt(payload.remainingTicks);
@@ -64,7 +64,7 @@ public record OpenPostPayload(BlockPos host, BlockPos monitorPos, int firmwareKi
     }
 
     private static OpenPostPayload decode(final RegistryFriendlyByteBuf buf) {
-        return new OpenPostPayload(buf.readBlockPos(), buf.readBlockPos(), buf.readVarInt(), buf.readUtf(),
+        return new OpenPostPayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(), buf.readUtf(),
                 buf.readVarInt(), buf.readBoolean(), TextCodecs.STREAM_CODEC.decode(buf),
                 new QuincePost(QuinceStart.byId(buf.readVarInt()), buf.readBoolean(), buf.readBoolean()));
     }

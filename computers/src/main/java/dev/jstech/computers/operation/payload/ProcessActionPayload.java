@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * position. For the service kind: Start / Stop / Restart the IQL Engine; for the job kind: End (pause,
  * resumable) / Restart (re-arm the trigger) the named job.
  */
-public record ProcessActionPayload(BlockPos hostPos, int kind, String name, int action)
+public record ProcessActionPayload(IHostAddress hostPos, int kind, String name, int action)
         implements CustomPacketPayload {
 
     public static final int ACTION_START = 0;
@@ -32,7 +32,7 @@ public record ProcessActionPayload(BlockPos hostPos, int kind, String name, int 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ProcessActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ProcessActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ProcessActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, ProcessActionPayload::kind,
                     ByteBufCodecs.stringUtf8(ProcessListPayload.ProcessLine.MAX_NAME), ProcessActionPayload::name,
                     ByteBufCodecs.VAR_INT, ProcessActionPayload::action,

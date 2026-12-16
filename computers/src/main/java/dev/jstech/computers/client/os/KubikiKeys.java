@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.GameMusicPayload;
 import dev.jstech.computers.program.KubikiGame;
 import dev.jstech.core.gui.TextScreen;
@@ -17,7 +18,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -43,7 +43,7 @@ public final class KubikiKeys implements TtyEditor.IKeys {
     private boolean music = true;
     private boolean asking;
     private int best;
-    private BlockPos machine;
+    private IHostAddress machine;
     /* How long this game has been played, the time it was paused or out of sight left out: where its tune is. */
     private long playedMs;
 

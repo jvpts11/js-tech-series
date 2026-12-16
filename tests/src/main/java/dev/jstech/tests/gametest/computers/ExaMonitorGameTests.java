@@ -15,8 +15,11 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.MonitorPanel;
+import dev.jstech.computers.block.ServerRackBlock;
+import dev.jstech.computers.block.ServerRackStructure;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.core.content.BlockEntry;
@@ -24,6 +27,8 @@ import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -162,6 +167,41 @@ public final class ExaMonitorGameTests {
                             + " at fifteen hundredths of all it can do: " + share);
                     helper.assertTrue(computer.loadPercent() >= 15, "and the computer works that hard: "
                             + computer.loadPercent() + "%");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A server in a rack drawing a projection works for it as a desk computer does: its picture took the server's
+     * video memory, yet the server neither worked nor drew any harder for it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void holographicMonitor_keepsItsServerWorking(final GameTestHelper helper) {
+        final BlockPos at = new BlockPos(1, 2, 1);
+        final ServerRackBlockEntity rack = TestWorldBuilder.forGameTest(helper).placeSeededRack(at);
+        // Eight gigabytes on the server's card: room for a projection one block wide.
+        rack.getServers().setStackInSlot(0, ServerStacks.withCard(ComputingModule.SERVER.get(),
+                HardwareItems.GPU_VERTEX_GTX_1080.get()));
+        final BlockPos origin = helper.absolutePos(at);
+        final List<BlockPos> cabinet = ServerRackStructure.allPositions(origin,
+                helper.getBlockState(at).getValue(ServerRackBlock.FACING));
+        final Direction out = Direction.Plane.HORIZONTAL.stream()
+                .filter(side -> !cabinet.contains(origin.relative(side))).findFirst().orElseThrow();
+        final BlockPos mon = at.relative(out, 2);
+        TestCables.lay(helper, at.relative(out), ComputingModule.PERIPHERAL_CABLE);
+        helper.setBlock(mon, ComputingModule.HOLOGRAPHIC_MONITOR.get().defaultBlockState()
+                .setValue(MonitorBlock.FACING, out.getOpposite()));
+        helper.startSequence()
+                .thenExecuteAfter(40, () -> {
+                    final MonitorBlockEntity hologram = entity(helper, mon);
+                    helper.assertTrue(helper.getBlockState(mon).getValue(MonitorBlock.LIT),
+                            "the projection lights once linked: linked to " + hologram.ownerPos() + ", needs "
+                                    + hologram.starvedNeedKb() + " KB, " + hologram.starvedFreeKb() + " KB free");
+                    final double share = VideoMemory.hologramLoad(helper.getLevel(), rack);
+                    helper.assertTrue(Math.abs(share - 0.15) < 1.0E-9, "one block wide, it keeps its server at"
+                            + " fifteen hundredths of all it can do: " + share);
+                    helper.assertTrue(rack.loadPercent(0) >= 15, "and the server works that hard: "
+                            + rack.loadPercent(0) + "%");
                 })
                 .thenSucceed();
     }

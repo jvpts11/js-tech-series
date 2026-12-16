@@ -10,13 +10,13 @@ package dev.jstech.computers.operation.payload;
 import dev.jstech.computers.hardware.ExperienceIndex;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.StereoSide;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -40,7 +40,7 @@ import java.util.List;
  */
 @TextHolder
 public record SettingsSnapshotPayload(
-        BlockPos hostPos,
+        IHostAddress hostPos,
         String wallpaper,
         String computerName,
         int accent,
@@ -76,7 +76,7 @@ public record SettingsSnapshotPayload(
 ) implements CustomPacketPayload {
 
     /** A snapshot of a machine with no swap behind its memory, its memory's kind untold. */
-    public SettingsSnapshotPayload(final BlockPos hostPos, final String wallpaper, final String computerName,
+    public SettingsSnapshotPayload(final IHostAddress hostPos, final String wallpaper, final String computerName,
                                    final int accent, final boolean clock12h, final int guiScale, final int brightness,
                                    final String saveDrive, final boolean removableAutoOpen, final String themePreset,
                                    final boolean taskbarCentered, final boolean darkMode, final int netshare,
@@ -230,7 +230,7 @@ public record SettingsSnapshotPayload(
      * here can promise to be short: a project under progs/<solution>/<project>/build already was not.
      */
     private static void encode(final RegistryFriendlyByteBuf buf, final SettingsSnapshotPayload p) {
-        buf.writeBlockPos(p.hostPos);
+        IHostAddress.write(buf, p.hostPos);
         buf.writeUtf(TextBounds.clip(p.wallpaper, LABEL_MAX), LABEL_MAX);
         buf.writeUtf(TextBounds.clip(p.computerName, InstallerFlow.MOST_NAME_LETTERS), InstallerFlow.MOST_NAME_LETTERS);
         buf.writeInt(p.accent);
@@ -312,7 +312,7 @@ public record SettingsSnapshotPayload(
     }
 
     private static SettingsSnapshotPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos pos = buf.readBlockPos();
+        final IHostAddress pos = IHostAddress.read(buf);
         final String wallpaper = buf.readUtf(48);
         final String computerName = buf.readUtf(InstallerFlow.MOST_NAME_LETTERS);
         final int accent = buf.readInt();

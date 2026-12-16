@@ -12,6 +12,7 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.IOsHost;
@@ -236,7 +237,8 @@ public final class PostGameTests {
                 TestWorldBuilder.at(helper.getLevel(), helper.absolutePos(BlockPos.ZERO))
                         .placeRunningPersonalComputer(WHERE);
         final FirmwareStatePayload state =
-                FirmwarePayloads.buildFirmwareState(helper.getLevel(), computer, helper.absolutePos(WHERE));
+                FirmwarePayloads.buildFirmwareState(helper.getLevel(), computer,
+                        IHostAddress.of(helper.absolutePos(WHERE)));
         final FirmwareStatePayload.Machine machine = state.machine();
         helper.assertFalse(machine.cpuName().isEmpty(), "the processor is named by its own model");
         helper.assertFalse(machine.boardName().isEmpty(), "the board is named");
@@ -259,7 +261,8 @@ public final class PostGameTests {
                 TestWorldBuilder.at(helper.getLevel(), helper.absolutePos(BlockPos.ZERO))
                         .placeRunningPersonalComputer(WHERE);
         final FirmwareStatePayload state =
-                FirmwarePayloads.buildFirmwareState(helper.getLevel(), computer, helper.absolutePos(WHERE));
+                FirmwarePayloads.buildFirmwareState(helper.getLevel(), computer,
+                        IHostAddress.of(helper.absolutePos(WHERE)));
         FirmwareStatePayload.Entry disk = null;
         for (final FirmwareStatePayload.Entry entry : state.entries()) {
             if (entry.kind() == FirmwareStatePayload.KIND_DISK) {

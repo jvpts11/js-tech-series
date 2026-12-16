@@ -216,6 +216,6 @@ final class BorderLinkPortsTab extends AbstractTerminalTab {
 
     /* Sets the port picked's switches on the gateway, which answers with how its lines stand. */
     private void set(final PortSettings settings) {
-        PacketDistributor.sendToServer(new BorderLinkRequestPayload(menu.hostPos(), selected, settings.bits()));
+        PacketDistributor.sendToServer(new BorderLinkRequestPayload(menu.hostAddress(), selected, settings.bits()));
     }
 }

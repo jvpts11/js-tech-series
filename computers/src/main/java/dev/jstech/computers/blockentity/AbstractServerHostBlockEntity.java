@@ -43,6 +43,7 @@ import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.plant.RackCoolant;
@@ -1177,6 +1178,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /** How hard the server whose unit tops at {@code slot} worked its last tick, in whole percent. */
+    public int loadPercent(final int slot) {
+        final UnitState unit = slot >= 0 && slot < CAPACITY_U ? unitStates.get(slot) : null;
+        return unit == null ? 0 : unit.host.load().percent();
+    }
+
     /** Whether the bay whose unit tops at {@code slot} has its power switch on. */
     public boolean bayPowerOn(final int slot) {
         return slot >= 0 && slot < CAPACITY_U && (bayPowerOff & (1 << slot)) == 0;
@@ -1707,10 +1714,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 unitState(row).kernel.tick(this, level);
                 return null;
             });
-            SetupRunner.tick(unit, level, worldPosition);
+            SetupRunner.tick(unit, level, hostAddress());
             DefragRunner.tick(unit, level);
             MinerRunner.tick(unit, level, worldPosition, false);
-            OsInstallRunner.tick(unit, level, worldPosition);
+            OsInstallRunner.tick(unit, level, hostAddress());
             // And whatever was left running in front of its terminal goes on running, watched or not.
             terminals.tick(level, i);
 
@@ -2729,14 +2736,14 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (frontKilled) {
             terminals.frontKilled(level, slot);
         }
-        ClientReplication.windowsEnded(watching, worldPosition, windows);
+        ClientReplication.windowsEnded(watching, hostAddress(), windows);
     }
 
     @Override
     public void memoryAsked(final ServerLevel level, final List<MemoryAskPayload.Asked> programs) {
         final int slot = soleComputerSlot();
         if (slot >= 0) {
-            ClientReplication.memoryAsked(terminals.watching(level, slot), worldPosition, programs);
+            ClientReplication.memoryAsked(terminals.watching(level, slot), hostAddress(), programs);
         }
     }
 
@@ -3372,6 +3379,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private void drawEnergy(final ServerLevel level) {
         // Each server's last tick of work becomes how hard it works, which it draws and heats the cabinet by.
         unitStates.values().forEach(unit -> unit.host.load().turn());
+        // A lit holographic projection keeps the server it shows working this tick, as it does a desk computer.
+        if (isRunning()) {
+            reportLoad(soleComputerSlot(), VideoMemory.hologramLoad(level, this));
+        }
         double supplies = 0.0;
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final ComputerBuild build = buildAt(slot);
@@ -3399,7 +3410,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         energy.settle();
         if (mode == UpsReading.Mode.ON_BATTERY && was != UpsReading.Mode.ON_BATTERY) {
             forEachRunningBay(slot -> {
-                UpsNotices.onBattery(worldPosition, unitHost(slot), terminals.watching(level, slot),
+                UpsNotices.onBattery(hostAddress(), unitHost(slot), terminals.watching(level, slot),
                         ClientReplication.keyboardOf(unitState(slot).console), ups.reading(rating, drawn));
                 logBayAlert(level, slot, EventLevel.WARN, AlertKind.UPS, NetworkEvents.ON_UPS.text());
                 JscEvents.awardOperator(this, JscEvents.UPS_CARRIED);

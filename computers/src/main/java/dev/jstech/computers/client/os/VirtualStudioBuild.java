@@ -11,6 +11,7 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.audio.SystemSound;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -33,7 +34,6 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -55,7 +55,7 @@ final class VirtualStudioBuild {
     record OutputLine(Text text, Tone tone) {
     }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private final VirtualStudioLoader loader;
     private final CodeFileReplies.IReader reader;
@@ -90,7 +90,7 @@ final class VirtualStudioBuild {
      * @param showErrors brings the Error List to the front
      * @param terminal   types lines at the window's terminal, one after another as the machine answers each
      */
-    VirtualStudioBuild(final BlockPos host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
+    VirtualStudioBuild(final IHostAddress host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
                        final CodeFileReplies.IReader reader, final Runnable showOutput, final Runnable showErrors,
                        final Consumer<List<String>> terminal) {
         this.host = host;

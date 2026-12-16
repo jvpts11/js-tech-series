@@ -7,13 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.api.client.ISkin;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 
 /**
  * The controls of the IQL Server Management Studio in the dress of one of its ages: the buttons, fields, tabs,
@@ -157,10 +157,8 @@ final class IsmsSkin implements ISkin {
     }
 
     /** The look of the studio on the computer at {@code host}, by its age as this client sees it. */
-    static IsmsLook lookOf(final BlockPos host) {
-        final Minecraft mc = Minecraft.getInstance();
-        return IsmsLook.of(mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine
-                ? machine.displayEra() : null);
+    static IsmsLook lookOf(final IHostAddress host) {
+        return IsmsLook.of(ClientHosts.at(host) instanceof IOsHost machine ? machine.displayEra() : null);
     }
 
     /** Dresses the controls in {@code value}'s look from now on. */

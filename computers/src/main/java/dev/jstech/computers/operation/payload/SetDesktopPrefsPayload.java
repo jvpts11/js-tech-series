@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * chosen wallpaper id ({@code ""} keeps the OS default) and the computer name ({@code ""} clears it).
  * Persisted on the computer so it survives a reload and shows on every monitor.
  */
-public record SetDesktopPrefsPayload(BlockPos hostPos, String wallpaper, String computerName)
+public record SetDesktopPrefsPayload(IHostAddress hostPos, String wallpaper, String computerName)
         implements CustomPacketPayload {
 
     /**
@@ -40,7 +40,7 @@ public record SetDesktopPrefsPayload(BlockPos hostPos, String wallpaper, String 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetDesktopPrefsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetDesktopPrefsPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SetDesktopPrefsPayload::hostPos,
                     ByteBufCodecs.stringUtf8(48), SetDesktopPrefsPayload::wallpaper,
                     ByteBufCodecs.stringUtf8(InstallerFlow.MOST_NAME_LETTERS), SetDesktopPrefsPayload::computerName,
                     SetDesktopPrefsPayload::new);

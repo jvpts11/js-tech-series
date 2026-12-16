@@ -16,6 +16,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SoundfoundryApp;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.audio.media.MediaSessions;
@@ -116,7 +117,7 @@ public final class SoundfoundryClientTests {
                     try {
                         final MediaStore store = MediaStore.current().orElseThrow();
                         final MediaId song = store.put(wav, "wav");
-                        MusicImports.keep(level, ctx.abs(COMPUTER), "", true, "Copper Rain.wav", song,
+                        MusicImports.keep(level, IHostAddress.of(ctx.abs(COMPUTER)), "", true, "Copper Rain.wav", song,
                                 store.info(song));
                     } catch (final IOException unexpected) {
                         throw new IllegalStateException(unexpected);
@@ -144,7 +145,7 @@ public final class SoundfoundryClientTests {
 
     @Nullable
     private static SoundfoundryStates.Known known(final ClientTestContext ctx) {
-        return SoundfoundryStates.of(ctx.abs(COMPUTER));
+        return SoundfoundryStates.of(IHostAddress.of(ctx.abs(COMPUTER)));
     }
 
     private static int status(final ClientTestContext ctx) {

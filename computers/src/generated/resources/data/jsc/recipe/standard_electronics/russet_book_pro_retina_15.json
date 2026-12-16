@@ -1,0 +1,46 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_standard"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 1,
+      "items": "jsc:processor_chip_standard_ivy_bridge"
+    },
+    {
+      "count": 1,
+      "item": "jsc:graphics_chip_standard_kepler"
+    },
+    {
+      "count": 33,
+      "item": "jsc:memory_chip_standard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:russet_book_pro_retina_15"
+    }
+  ]
+}

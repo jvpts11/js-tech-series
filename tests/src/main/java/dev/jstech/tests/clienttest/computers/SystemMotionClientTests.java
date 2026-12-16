@@ -16,6 +16,7 @@ import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.operation.payload.files.FileTransferPayloads;
 import dev.jstech.computers.os.DesktopEffects;
@@ -238,9 +239,11 @@ public final class SystemMotionClientTests {
                         "the copy window with its pause button")
                 .then(SETTLE, () -> click(ctx, desktop(ctx).copyPausePoint()))
                 .thenWaitUntil(() -> desktop(ctx).copyPaused(), SCREEN_WAIT, "the machine to say its copies are paused")
-                .thenWaitUntilServer(level -> FileCopyJobs.pausedOn(level, ctx.abs(COMPUTER)), SCREEN_WAIT,
+                .thenWaitUntilServer(level -> FileCopyJobs.pausedOn(level, IHostAddress.of(ctx.abs(COMPUTER))),
+                        SCREEN_WAIT,
                         "the machine to hold its copies",
-                        level -> "copies on the machine: " + FileCopyJobs.runningOn(level, ctx.abs(COMPUTER)))
+                        level -> "copies on the machine: " + FileCopyJobs.runningOn(level,
+                                IHostAddress.of(ctx.abs(COMPUTER))))
                 .thenScreenshot(2, "frames11-copy-paused")
                 .then(0, () -> fraction[0] = desktop(ctx).copyFraction())
                 .thenAssert(40, () -> desktop(ctx).copyFraction() == fraction[0],
@@ -277,7 +280,7 @@ public final class SystemMotionClientTests {
                     for (final String part : PARTS) {
                         DiskFilesystem.write(disk, part, FileType.TXT, "x".repeat(PART_CHARS), Long.MAX_VALUE,
                                 FilesystemKind.HIERARCHICAL);
-                        FileTransferPayloads.copy(level, ctx.serverPlayer(), ctx.abs(COMPUTER), part,
+                        FileTransferPayloads.copy(level, ctx.serverPlayer(), IHostAddress.of(ctx.abs(COMPUTER)), part,
                                 "media:" + ctx.abs(DRIVE).asLong());
                     }
                 });

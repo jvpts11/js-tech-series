@@ -15,6 +15,7 @@ import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvent;
 import dev.jstech.computers.eventlog.NetworkEventLog;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
@@ -234,8 +235,8 @@ public final class NetworkEventLogGameTests {
     private static NetworkEventsPayload ask(final NetworkEventLog log, final NetworkUuid network, final byte level,
                                             final String machine, final byte period, final long known,
                                             final long now) {
-        return NetworkEventPayloads.collect(log, HOST, network,
-                new RequestNetworkEventsPayload(HOST, level, machine, period, known), now);
+        return NetworkEventPayloads.collect(log, IHostAddress.of(HOST), network,
+                new RequestNetworkEventsPayload(IHostAddress.of(HOST), level, machine, period, known), now);
     }
 
     private static List<String> words(final NetworkEventsPayload payload) {

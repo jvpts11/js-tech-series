@@ -9,11 +9,11 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.media.MediaTags;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param albums  the albums the page lists: the catalogue's, or the one album the page is
  * @param rows    the songs the page lists, each in its section
  */
-public record SoundfoundryPagePayload(BlockPos hostPos, int page, String arg, Sidebar sidebar, List<Album> albums,
+public record SoundfoundryPagePayload(IHostAddress hostPos, int page, String arg, Sidebar sidebar, List<Album> albums,
                                       List<Row> rows) implements CustomPacketPayload {
 
     public static final int HOME = 0;
@@ -164,7 +164,7 @@ public record SoundfoundryPagePayload(BlockPos hostPos, int page, String arg, Si
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final SoundfoundryPagePayload p) {
-        BlockPos.STREAM_CODEC.encode(buf, p.hostPos);
+        IHostAddress.write(buf, p.hostPos);
         buf.writeVarInt(p.page);
         buf.writeUtf(TextBounds.clip(p.arg, MAX_ID), MAX_ID);
         buf.writeVarInt(p.sidebar.servers().size());
@@ -207,7 +207,7 @@ public record SoundfoundryPagePayload(BlockPos hostPos, int page, String arg, Si
     }
 
     private static SoundfoundryPagePayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
         final int page = buf.readVarInt();
         final String arg = buf.readUtf(MAX_ID);
         final int serverCount = Math.min(buf.readVarInt(), MAX_SERVERS);

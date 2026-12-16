@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.client.ComponentRenderers;
 import dev.jstech.computers.api.client.IComponentRenderer;
 import dev.jstech.computers.gui.layout.UiLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.vm.program.UiWidgets;
@@ -24,7 +25,6 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class SigmaWindowApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final int program;
     private final long window;
     private final SigmaUiState ui = new SigmaUiState();
@@ -68,7 +68,7 @@ public final class SigmaWindowApp implements IDesktopApp {
     private static final ResourceLocation ICON =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "sigma_program");
 
-    public SigmaWindowApp(final BlockPos host, final UiWindowPayload opened) {
+    public SigmaWindowApp(final IHostAddress host, final UiWindowPayload opened) {
         this.host = host;
         this.program = opened.program();
         this.window = opened.window();

@@ -14,6 +14,8 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.Debugger;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -70,7 +71,7 @@ public final class DebugPayloads {
     /** What the program a player is debugging shows now, as the next state would say it, for a test to read. */
     public static DebugStatePayload stateOf(final ServerPlayer player, final ServerLevel level) {
         final Desk desk = DESKS.get(player.getUUID());
-        return desk == null ? DebugStatePayload.none(BlockPos.ZERO) : view(desk, level.getGameTime(), List.of());
+        return desk == null ? DebugStatePayload.none(IHostAddress.NOWHERE) : view(desk, level.getGameTime(), List.of());
     }
 
     /** Answers what a player's studio asked of its debugger. */
@@ -132,7 +133,7 @@ public final class DebugPayloads {
         if (before != null) {
             before.session.end();
         }
-        if (!(level.getBlockEntity(request.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, request.hostPos()) instanceof IComputerTerminalHost host)) {
             return;
         }
         final DebugSession.Started started = new ServerCliComputer(host, level).debugSigma(request.listing(),
@@ -250,17 +251,17 @@ public final class DebugPayloads {
 
         private final ServerPlayer player;
         private final ResourceKey<Level> dimension;
-        private final BlockPos host;
+        private final IHostAddress host;
         private final DebugSession session;
         private List<String> watches = List.of();
         private long sent;
         private boolean paused;
 
-        Desk(final ServerPlayer player, final ResourceKey<Level> dimension, final BlockPos host,
+        Desk(final ServerPlayer player, final ResourceKey<Level> dimension, final IHostAddress host,
              final DebugSession session, final long now) {
             this.player = player;
             this.dimension = dimension;
-            this.host = host.immutable();
+            this.host = host;
             this.session = session;
             this.sent = now;
         }

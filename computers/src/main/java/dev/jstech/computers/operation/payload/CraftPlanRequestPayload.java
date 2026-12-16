@@ -9,7 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * recipes that make the result to plan with, by its index in the list the reply carries; {@link #ANY} lets the
  * machine choose (the one the player picked last for this result, else the first).
  */
-public record CraftPlanRequestPayload(BlockPos monitorPos, BlockPos hostPos,
+public record CraftPlanRequestPayload(IHostAddress monitorPos, IHostAddress hostPos,
                                       StorageKey result, long quantity, int recipe) implements CustomPacketPayload {
 
     /** No recipe named: the machine's own choice. */
@@ -33,7 +33,7 @@ public record CraftPlanRequestPayload(BlockPos monitorPos, BlockPos hostPos,
         quantity = Math.min(quantity, CraftRequest.MOST_DEMAND);
     }
 
-    public CraftPlanRequestPayload(final BlockPos monitorPos, final BlockPos hostPos, final StorageKey result,
+    public CraftPlanRequestPayload(final IHostAddress monitorPos, final IHostAddress hostPos, final StorageKey result,
                                    final long quantity) {
         this(monitorPos, hostPos, result, quantity, ANY);
     }
@@ -43,8 +43,8 @@ public record CraftPlanRequestPayload(BlockPos monitorPos, BlockPos hostPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CraftPlanRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, CraftPlanRequestPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, CraftPlanRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, CraftPlanRequestPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, CraftPlanRequestPayload::hostPos,
                     StorageKey.STREAM_CODEC, CraftPlanRequestPayload::result,
                     ByteBufCodecs.VAR_LONG, CraftPlanRequestPayload::quantity,
                     ByteBufCodecs.VAR_INT, CraftPlanRequestPayload::recipe,

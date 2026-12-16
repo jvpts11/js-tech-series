@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MouldCutting;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.lithography.FilmPrinting;
 import dev.jstech.computers.lithography.LithographyLook;
 import dev.jstech.computers.operation.payload.lithography.LithographyRequestPayload;
@@ -31,7 +32,6 @@ import java.util.Locale;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class LithographyApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Panel root = new Panel();
     private final MenuBar menuBar = new MenuBar(MENU_ITEM_W, MenuBar.HEIGHT + 2);
     private final TabStrip tabs;
@@ -84,7 +84,7 @@ public final class LithographyApp implements IDesktopApp {
     private static @Nullable LithographyApp active;
 
     /** The program on the computer at {@code host}. */
-    public LithographyApp(final BlockPos host) {
+    public LithographyApp(final IHostAddress host) {
         this.host = host;
         this.menuBar.add(GameText.resolve(LithographyTexts.MENU_FILE), this::fileMenu)
                 .add(GameText.resolve(LithographyTexts.MENU_STATION), this::stationMenu)

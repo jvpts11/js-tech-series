@@ -8,12 +8,12 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.devices.DeviceMap;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Server to client: a machine's hardware and ports, for its system's Device Manager, read off it as it stands. */
-public record DeviceMapPayload(BlockPos hostPos, DeviceMap map) implements CustomPacketPayload {
+public record DeviceMapPayload(IHostAddress hostPos, DeviceMap map) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<DeviceMapPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "device_map"));
@@ -49,7 +49,7 @@ public record DeviceMapPayload(BlockPos hostPos, DeviceMap map) implements Custo
 
     private static void encode(final RegistryFriendlyByteBuf buf, final DeviceMapPayload p) {
         final DeviceMap m = p.map();
-        buf.writeBlockPos(p.hostPos());
+        IHostAddress.write(buf, p.hostPos());
         writeString(buf, m.host());
         TextCodecs.STREAM_CODEC.encode(buf, m.board());
         writeTexts(buf, m.processors());
@@ -88,7 +88,7 @@ public record DeviceMapPayload(BlockPos hostPos, DeviceMap map) implements Custo
     }
 
     private static DeviceMapPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
         final String name = buf.readUtf(MAX_TEXT);
         final Text board = TextCodecs.STREAM_CODEC.decode(buf);
         final List<Text> processors = readTexts(buf);

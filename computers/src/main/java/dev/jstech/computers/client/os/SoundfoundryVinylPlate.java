@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.core.text.GameText;
@@ -18,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class SoundfoundryVinylPlate {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private boolean listing;
     private int chosen = -1;
 
@@ -42,7 +42,7 @@ final class SoundfoundryVinylPlate {
     private static final double METER_YELLOW = 26.0 / 30.0;
     private static final String ELLIPSIS = "...";
 
-    SoundfoundryVinylPlate(final BlockPos host) {
+    SoundfoundryVinylPlate(final IHostAddress host) {
         this.host = host;
     }
 

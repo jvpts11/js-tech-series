@@ -79,7 +79,7 @@ public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockE
         return true;
     }
 
-    /* The portable it holds, on its seat, its screen showing the battery. */
+    /* The portable it holds, on its seat: off, its screen showing the battery; on, what it was left showing. */
     private static void device(final ChargingDockBlockEntity dock, final KitInstance instance,
                                final PoseStack poses, final MultiBufferSource buffers, final int light,
                                final int overlay, final float partialTick) {
@@ -93,8 +93,8 @@ public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockE
         poses.pushPose();
         PortableBodies.seat(poses, dock.era(), item.model());
         PortableBodies.draw(held, item.model(), ItemDisplayContext.NONE, poses, buffers, light, overlay,
-                new Docked(dock.getBlockPos()), (g, width, height, partial) -> MobileDisplay.charging(g, item.model(),
-                        percent, filling));
+                new Docked(dock.getBlockPos()), (g, width, height, partial) -> MobileDisplay.docked(g, held,
+                        item.model(), percent, filling));
         poses.popPose();
     }
 

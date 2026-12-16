@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -24,7 +25,6 @@ import dev.jstech.computers.vm.program.Numbers;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.core.text.Text;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -141,7 +141,7 @@ final class ClientReplication {
         final UUID who = viewer.getUUID();
         final Map<WindowId, Long> sent = this.sentByViewer.computeIfAbsent(who, id -> new HashMap<>());
         final Map<CanvasId, CanvasSent> canvases = this.canvasByViewer.computeIfAbsent(who, id -> new HashMap<>());
-        final BlockPos pos = this.machine.getBlockPos();
+        final IHostAddress pos = this.machine.hostAddress();
         final List<UiWindowPayload> owed = new ArrayList<>();
 
         /* A window that has closed always goes, budget or no: it is a few bytes, and one left on a screen is a lie. */
@@ -324,7 +324,7 @@ final class ClientReplication {
 
     /** The desktops among {@code viewers} showing the machine at {@code host} close the windows its kernel ended. */
     /** Shows the desktops in front of the machine its system's question of what to force quit, or takes it down. */
-    static void memoryAsked(final List<ServerPlayer> viewers, final BlockPos host,
+    static void memoryAsked(final List<ServerPlayer> viewers, final IHostAddress host,
                             final List<MemoryAskPayload.Asked> programs) {
         for (final ServerPlayer viewer : viewers) {
             if (viewer.containerMenu instanceof DesktopMenu) {
@@ -333,7 +333,7 @@ final class ClientReplication {
         }
     }
 
-    static void windowsEnded(final List<ServerPlayer> viewers, final BlockPos host, final List<String> windows) {
+    static void windowsEnded(final List<ServerPlayer> viewers, final IHostAddress host, final List<String> windows) {
         if (windows.isEmpty()) {
             return;
         }

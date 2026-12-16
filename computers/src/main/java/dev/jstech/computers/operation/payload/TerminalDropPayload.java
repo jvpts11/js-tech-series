@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * Client to server: a DROP from the terminal's Maintenance tab, destroying stored data, irreversibly, at the chosen scope.
  */
-public record TerminalDropPayload(BlockPos monitorPos, BlockPos hostPos, int scope,
+public record TerminalDropPayload(IHostAddress monitorPos, IHostAddress hostPos, int scope,
                                   List<StorageKey> types, String serverKey) implements CustomPacketPayload {
 
     public static final int SCOPE_NETWORK = 0;
@@ -34,8 +34,8 @@ public record TerminalDropPayload(BlockPos monitorPos, BlockPos hostPos, int sco
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalDropPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalDropPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalDropPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalDropPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalDropPayload::hostPos,
                     ByteBufCodecs.VAR_INT, TerminalDropPayload::scope,
                     StorageKey.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_TYPES)), TerminalDropPayload::types,
                     ByteBufCodecs.stringUtf8(48), TerminalDropPayload::serverKey,

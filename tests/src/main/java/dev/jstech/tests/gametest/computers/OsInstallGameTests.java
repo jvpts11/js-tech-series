@@ -16,6 +16,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.InstallerPayloads;
 import dev.jstech.computers.os.IOsHost;
@@ -101,7 +102,7 @@ public final class OsInstallGameTests {
         helper.assertTrue(job != null, "the machine took the copy on");
         for (int i = 0; i <= job.ticksTotal(); i++) {
             dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(),
-                    mainframe.getBlockPos());
+                    IHostAddress.of(mainframe.getBlockPos()));
         }
         helper.assertTrue(DEBIAN.equals(mainframe.installedOsId()), "the system is on the disk");
     }
@@ -137,7 +138,8 @@ public final class OsInstallGameTests {
                     helper.assertTrue(MonitorBlock.entryFor(mainframe) == MonitorBlock.Entry.INSTALLING,
                             "a monitor opened now joins the installer where it is");
                     for (int i = 0; i < 20; i++) {
-                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(),
+                                IHostAddress.of(pos));
                     }
                     final dev.jstech.computers.os.install.OsInstallJob waiting = mainframe.installing();
                     helper.assertTrue(waiting != null && waiting.ticksLeft() == waiting.ticksTotal(),
@@ -147,7 +149,8 @@ public final class OsInstallGameTests {
                     final dev.jstech.computers.os.install.OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null && job.ticksLeft() == job.ticksTotal(), "with all of it to go");
                     for (int i = 0; i < 20; i++) {
-                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(),
+                                IHostAddress.of(pos));
                     }
                     helper.assertTrue(job.ticksLeft() < job.ticksTotal(), "it moves whether or not anybody watches");
                     helper.assertTrue(!mainframe.hasOs(), "and still nothing is written part way through");
@@ -187,7 +190,7 @@ public final class OsInstallGameTests {
                             "the job was resized to the faster disk's own total before any of it ran");
                     helper.assertTrue(job.targetSlot() == 1, "the job follows the disk that was chosen");
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(DEBIAN.equals(mainframe.installedOsId()),
                             "the install still completes and writes the system");
@@ -220,7 +223,8 @@ public final class OsInstallGameTests {
                     final dev.jstech.computers.os.install.OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the machine took the copy on");
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(),
+                                IHostAddress.of(pos));
                     }
                     helper.assertTrue("LIBRARY".equals(mainframe.console().computerName()),
                             "the machine took the name: " + mainframe.console().computerName());
@@ -247,7 +251,8 @@ public final class OsInstallGameTests {
                         return;
                     }
                     reader.mediaSlot().setStackInSlot(0, ItemStack.EMPTY);
-                    dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                    dev.jstech.computers.os.install.OsInstallRunner.tick(mainframe, helper.getLevel(),
+                            IHostAddress.of(pos));
                     helper.assertTrue(mainframe.installing() == null, "the copy is over");
                     helper.assertTrue(!mainframe.hasOs(), "and the disk never saw the system");
                 })
@@ -408,7 +413,7 @@ public final class OsInstallGameTests {
                             "the copy is flushed onto the Server item, so a save keeps it");
 
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        OsInstallRunner.tick(unit, helper.getLevel(), pos);
+                        OsInstallRunner.tick(unit, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(DEBIAN.equals(unit.installedOsId()),
                             "and when it ends the system is on the bay's drive; got " + unit.installedOsId());

@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.crash.CrashPage;
@@ -22,7 +23,6 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -110,7 +110,7 @@ public final class PlayerSystemBoot {
      * One tick of a machine running a player's system: a system that faulted or ended comes down on its page, and the
      * picture of it coming up goes to whoever watches when it has changed.
      */
-    public static void tick(final IOsHost machine, final ServerLevel level, final BlockPos pos) {
+    public static void tick(final IOsHost machine, final ServerLevel level, final IHostAddress pos) {
         if (!machine.isRunning() || !isPlayers(machine)) {
             return;
         }
@@ -151,7 +151,7 @@ public final class PlayerSystemBoot {
     }
 
     /** The picture of the system coming up on that machine, as its calls set it. */
-    public static PlayerBoot pictureOf(final BlockPos pos, final OsDef os, final SystemRun run) {
+    public static PlayerBoot pictureOf(final IHostAddress pos, final OsDef os, final SystemRun run) {
         return new PlayerBoot(pos, os.displayName(), run.logo(), run.line(), run.progress(), run.background(),
                 run.text());
     }

@@ -10,6 +10,7 @@ package dev.jstech.computers.client.portable;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableAlert;
+import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.core.client.motion.MotionClock;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,8 +21,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Where one portable's system is on its player's game: the page it is on and the app open, the tab and the scroll of
- * a list, how far its lock's slider is drawn, and the balloon of an alert just come in. The device locks each time it
- * is held up, as a phone locks when it goes to sleep.
+ * a list, how far its lock's slider is drawn, and the balloon of an alert just come in. Held up, it shows what it was
+ * left showing, as its server keeps it: the app last open, or its lock once it was locked by its Lock button, by
+ * switching off or by its auto-lock time, as a phone keeps its app until it locks.
  */
 public final class MobileSession {
 
@@ -47,6 +49,10 @@ public final class MobileSession {
     private MobileCanvas.Press lastPress;
     /* Where each app's icon was pressed last, which the app goes back into when it closes. */
     private final Map<MobileApp, MobileCanvas.Press> icons = new EnumMap<>(MobileApp.class);
+    /* What its lock lets go onto: the page and the app it showed when it locked. */
+    private MobilePage resumePage = MobilePage.HOME;
+    @Nullable
+    private MobileApp resumeApp;
 
     /** The tab of the alerts' list that shows them all. */
     public static final int ALL_TAB = 1;
@@ -92,12 +98,40 @@ public final class MobileSession {
         return balloon;
     }
 
-    /** Held up: it shows its lock, and only alerts that come from now on raise a balloon. */
-    public void raised(final List<PortableAlert> alerts) {
-        page = MobilePage.LOCK;
+    /**
+     * Held up: it shows what it was left showing, as its server keeps it, the app last open with it; locked, its lock,
+     * which lets go onto that app. Only alerts that come from now on raise a balloon.
+     */
+    public void raised(final List<PortableAlert> alerts, final PortableShown shown) {
+        // The page it was left on, whether it is locked or not.
+        final MobilePage was = MobileDisplay.shownPage(shown.on(shown.page(), shown.app()));
+        resumePage = was == MobilePage.LOCK ? MobilePage.HOME : was;
+        resumeApp = shown.app().orElse(null);
+        page = shown.locked() ? MobilePage.LOCK : resumePage;
+        app = resumeApp;
+        if (page == MobilePage.APP && app == null) {
+            page = MobilePage.HOME;
+        }
         slide = 0.0F;
         balloon = null;
         ballooned = alerts.isEmpty() ? Long.MIN_VALUE : alerts.getFirst().at();
+    }
+
+    /** Locks it by its Lock button: its lock, which lets go onto what it showed. */
+    public void lock(final Consumer<PortableActionPayload> send) {
+        if (page != MobilePage.LOCK) {
+            resumePage = page;
+            resumeApp = app;
+            page = MobilePage.LOCK;
+            slide = 0.0F;
+            transition = null;
+        }
+        send.accept(PortableActionPayload.of(device, PortableActionPayload.Action.LOCK));
+    }
+
+    /** What it shows now, as its server is told it: "PAGE", or "PAGE:app" with an app open. */
+    public String shownName() {
+        return page == MobilePage.APP && app != null ? page.name() + ":" + app.serializedName() : page.name();
     }
 
     /** An alert newer than any seen so far raises its balloon, on a system that has one. */
@@ -147,7 +181,9 @@ public final class MobileSession {
     public void tap(final MobileTap tap, final Consumer<PortableActionPayload> send) {
         switch (tap.action()) {
             case UNLOCK -> {
-                go(MobilePage.HOME);
+                // Its lock lets go onto what it showed when it locked: the app open then, or its home.
+                app = resumeApp;
+                go(resumePage == MobilePage.APP && app == null ? MobilePage.HOME : resumePage);
                 send.accept(action(PortableActionPayload.Action.UNLOCK, ""));
             }
             case HOME -> {
@@ -161,6 +197,8 @@ public final class MobileSession {
                 // An app goes back inside itself first, and only then to the home.
                 if (page == MobilePage.APP && apps.back()) {
                     apps.askSoon();
+                } else if (page == MobilePage.AUTO_LOCK) {
+                    go(MobilePage.SETTINGS);
                 } else if (page != MobilePage.LOCK && page != MobilePage.HOME) {
                     closing();
                     leaveApp(send);
@@ -211,6 +249,12 @@ public final class MobileSession {
             case DISMISS -> {
                 balloon = null;
                 send.accept(action(PortableActionPayload.Action.SEE_ALERTS, ""));
+            }
+            case AUTO_LOCK -> leaveTo(MobilePage.AUTO_LOCK, send);
+            case AUTO_LOCK_SET -> {
+                send.accept(PortableActionPayload.numbered(device, PortableActionPayload.Action.AUTO_LOCK, "",
+                        tap.tab()));
+                go(MobilePage.SETTINGS);
             }
         }
     }

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.ProgramCue;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.GameWonPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.desktop.GamePayloads;
@@ -24,7 +25,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.EnumMap;
@@ -54,7 +54,7 @@ public final class MinesweeperApp implements IDesktopApp {
                     0xFFFFFFFF, 0xFF7F96B8, 0xFF1E3287, 0xFF3355CC, 0xFF2E8B2E));
     private static final int PANEL_H = 24;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     private MinesweeperGame.Difficulty difficulty = MinesweeperGame.Difficulty.BEGINNER;
     private MinesweeperGame game = new MinesweeperGame(difficulty, System.nanoTime());
@@ -200,7 +200,7 @@ public final class MinesweeperApp implements IDesktopApp {
         }
     }
 
-    public MinesweeperApp(final BlockPos host) {
+    public MinesweeperApp(final IHostAddress host) {
         this.host = host;
         for (final MinesweeperGame.Difficulty d : MinesweeperGame.Difficulty.values()) {
             difficultyButtons.put(d, root.add(new Button(shortLabel(d), () -> newGame(d))));

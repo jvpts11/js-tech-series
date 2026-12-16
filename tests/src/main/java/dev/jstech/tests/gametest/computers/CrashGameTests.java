@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ProgramLauncher;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -188,9 +189,11 @@ public final class CrashGameTests {
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.moveTo(Vec3.atCenterOf(pc.getBlockPos()));
         final BlockPos at = pc.getBlockPos();
-        final MonitorSessionMenu installer = new MonitorSessionMenu(1, player.getInventory(), at, at, null,
+        final MonitorSessionMenu installer = new MonitorSessionMenu(1, player.getInventory(), IHostAddress.of(at),
+                IHostAddress.of(at), null,
                 MonitorSessionMenu.Phase.INSTALLER);
-        final MonitorSessionMenu crash = new MonitorSessionMenu(2, player.getInventory(), at, at, null,
+        final MonitorSessionMenu crash = new MonitorSessionMenu(2, player.getInventory(), IHostAddress.of(at),
+                IHostAddress.of(at), null,
                 MonitorSessionMenu.Phase.SYSTEM_CRASH);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))

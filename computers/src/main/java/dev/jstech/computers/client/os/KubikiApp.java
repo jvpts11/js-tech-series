@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.GameMusicPayload;
 import dev.jstech.computers.program.KubikiGame;
 import dev.jstech.core.client.gui.component.Button;
@@ -21,7 +22,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class KubikiApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Panel root = new Panel();
     private final Button restart;
     private final Button shadowButton;
@@ -93,7 +93,7 @@ public final class KubikiApp implements IDesktopApp {
                     0xFF8C4E7E, 0xFF3D6EA8, 0xFFC26A35, 0xFFD9483E, 0xFF9AA2B4, 0xFFEDE6D6, 0xC0000000,
                     0xFFFFFFFF, 0xD014161C, 0xFFE8E0CC));
 
-    public KubikiApp(final BlockPos host) {
+    public KubikiApp(final IHostAddress host) {
         this.host = host;
         this.restart = root.add(new Button(GameText.resolve(KubikiTexts.NEW), this::newGame));
         this.shadowButton = root.add(new Button(() -> GameText.resolve(KubikiTexts.GHOST), this::toggleShadow));

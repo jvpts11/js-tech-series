@@ -82,7 +82,7 @@ final class TerminalRequestPopup {
         menu.setNetworkServers(List.of());   // ditto the destination picker's computer list
         start(picked);
         PacketDistributor.sendToServer(new RequestServerBreakdownPayload(
-                menu.hostPos(), menu.monitorPos(), picked.key()));
+                menu.hostAddress(), menu.screenAddress(), picked.key()));
     }
 
     /** Asking the machine's own store: there is nothing to choose, only which way it goes. */
@@ -341,7 +341,7 @@ final class TerminalRequestPopup {
             destServer = comp.get(Math.floorMod(this.destServerIndex, comp.size())).key();
         }
         PacketDistributor.sendToServer(new TerminalSelectPayload(
-                menu.monitorPos(), menu.hostPos(), picked.key(), this.amount,
+                menu.screenAddress(), menu.hostAddress(), picked.key(), this.amount,
                 anyDeselected ? keys : List.of(), kind, destServer));
         close();
     }
@@ -353,10 +353,10 @@ final class TerminalRequestPopup {
         }
         if (toNetwork) {
             PacketDistributor.sendToServer(new TerminalLocalUploadPayload(
-                    menu.monitorPos(), menu.hostPos(), picked.key(), this.amount));
+                    menu.screenAddress(), menu.hostAddress(), picked.key(), this.amount));
         } else {
             PacketDistributor.sendToServer(new TerminalLocalWithdrawPayload(
-                    menu.monitorPos(), menu.hostPos(), picked.key(), this.amount));
+                    menu.screenAddress(), menu.hostAddress(), picked.key(), this.amount));
         }
         close();
     }

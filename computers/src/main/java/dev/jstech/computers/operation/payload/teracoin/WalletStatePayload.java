@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param moves   the wallet's movements, the newest first
  * @param print   what the wallet's Print tab shows
  */
-public record WalletStatePayload(BlockPos hostPos, Chain chain, Current current, List<Wallet> wallets,
+public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current current, List<Wallet> wallets,
                                  List<Move> moves, Print print) implements CustomPacketPayload {
 
     /** Nothing to say. */
@@ -77,7 +77,7 @@ public record WalletStatePayload(BlockPos hostPos, Chain chain, Current current,
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final WalletStatePayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         final Chain chain = payload.chain;
         buf.writeVarInt(chain.height());
         buf.writeVarLong(chain.difficulty());
@@ -134,7 +134,7 @@ public record WalletStatePayload(BlockPos hostPos, Chain chain, Current current,
     }
 
     private static WalletStatePayload read(final RegistryFriendlyByteBuf buf) {
-        final BlockPos hostPos = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress hostPos = IHostAddress.read(buf);
         final Chain chain = new Chain(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
         final Current current = new Current(buf.readUtf(MOST_PATH), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH),
                 buf.readUtf(MOST_TEXT), buf.readVarLong(), buf.readVarLong(), buf.readUtf(MOST_PATH), buf.readChar(),

@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.client.os.MessengerApp;
 import dev.jstech.computers.client.os.MessengerKeptDialog;
 import dev.jstech.computers.client.portable.PortableApps;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
@@ -24,7 +25,6 @@ import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -257,7 +257,7 @@ public final class SocialPayloads {
      */
     @Nullable
     private static ServerServices.Host serviceFor(final ServerPlayer player, final ServerLevel level,
-                                                  final BlockPos hostPos, final BlockPos monitorPos,
+                                                  final IHostAddress hostPos, final IHostAddress monitorPos,
                                                   final ResourceLocation program) {
         final IComputerTerminalHost terminal = niHost(player, level, hostPos, monitorPos);
         return terminal == null ? null

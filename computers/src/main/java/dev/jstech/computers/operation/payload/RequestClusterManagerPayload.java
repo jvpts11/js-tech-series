@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,14 +22,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param selKind  the selected cluster kind (0 supercomputer, 1 datacenter, 2 AI)
  * @param selIndex the selected cluster's index within its kind, or -1
  */
-public record RequestClusterManagerPayload(BlockPos hostPos, int selKind, int selIndex) implements CustomPacketPayload {
+public record RequestClusterManagerPayload(IHostAddress hostPos, int selKind,
+        int selIndex) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestClusterManagerPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_cluster_manager"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestClusterManagerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestClusterManagerPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestClusterManagerPayload::hostPos,
                     ByteBufCodecs.VAR_INT, RequestClusterManagerPayload::selKind,
                     ByteBufCodecs.VAR_INT, RequestClusterManagerPayload::selIndex,
                     RequestClusterManagerPayload::new);

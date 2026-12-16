@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.client.printer.PrintedPictureTextures;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.printer.PrintPayload;
 import dev.jstech.computers.operation.payload.printer.PrintersPayload;
 import dev.jstech.computers.operation.payload.printer.RequestPrintersPayload;
@@ -42,7 +43,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,7 +54,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PrintDialog implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The program that opened this window, whose window it sits over and holds. */
     private final IDesktopApp owner;
     private final Panel root = new Panel();
@@ -126,7 +126,7 @@ public final class PrintDialog implements IDesktopApp {
     /* The book's icon beside its line, and the room it takes. */
     private static final int ICON_ROOM = FileIcons.SIZE + 2;
 
-    public PrintDialog(final BlockPos host, final IDesktopApp owner) {
+    public PrintDialog(final IHostAddress host, final IDesktopApp owner) {
         this.host = host;
         this.owner = owner;
         this.printerLabel = root.add(new Label(() -> GameText.resolve(modern() ? PrintTexts.PRINTER
@@ -180,7 +180,7 @@ public final class PrintDialog implements IDesktopApp {
         PacketDistributor.sendToServer(new RequestPrintersPayload(host));
     }
 
-    public BlockPos host() {
+    public IHostAddress host() {
         return host;
     }
 

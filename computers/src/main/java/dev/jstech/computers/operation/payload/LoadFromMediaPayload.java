@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.fs.FsPaths;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +33,7 @@ import java.util.List;
  * @param allMissing     when true, load all files the computer does not keep yet instead of the explicit list
  * @param place          the place to load into, as the state numbers them; -1 for the first with room
  */
-public record LoadFromMediaPayload(BlockPos hostPos, String mediaVolumeKey, String folder, List<String> fileNames,
+public record LoadFromMediaPayload(IHostAddress hostPos, String mediaVolumeKey, String folder, List<String> fileNames,
                                    boolean allMissing, int place) implements CustomPacketPayload {
 
     private static final int MAX_FILES = 64;
@@ -43,7 +43,7 @@ public record LoadFromMediaPayload(BlockPos hostPos, String mediaVolumeKey, Stri
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LoadFromMediaPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, LoadFromMediaPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, LoadFromMediaPayload::hostPos,
                     ByteBufCodecs.stringUtf8(64), LoadFromMediaPayload::mediaVolumeKey,
                     ByteBufCodecs.stringUtf8(FsPaths.MAX_PATH_LENGTH), LoadFromMediaPayload::folder,
                     ByteBufCodecs.stringUtf8(FsPaths.MAX_NAME_LENGTH).apply(ByteBufCodecs.list(MAX_FILES)),

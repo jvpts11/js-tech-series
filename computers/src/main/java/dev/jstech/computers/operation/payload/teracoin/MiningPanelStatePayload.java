@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param chosen  which of them is looked at
  * @param pool    the pool looked at, or {@link Pool#NONE} when the network has none
  */
-public record MiningPanelStatePayload(BlockPos hostPos, WalletStatePayload.Chain chain, List<String> pools,
+public record MiningPanelStatePayload(IHostAddress hostPos, WalletStatePayload.Chain chain, List<String> pools,
                                       int chosen, Pool pool) implements CustomPacketPayload {
 
     public static final int MOST_POOLS = 8;
@@ -57,7 +57,7 @@ public record MiningPanelStatePayload(BlockPos hostPos, WalletStatePayload.Chain
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final MiningPanelStatePayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         buf.writeVarInt(payload.chain.height());
         buf.writeVarLong(payload.chain.difficulty());
         buf.writeVarLong(payload.chain.reward());
@@ -106,7 +106,7 @@ public record MiningPanelStatePayload(BlockPos hostPos, WalletStatePayload.Chain
     }
 
     private static MiningPanelStatePayload read(final RegistryFriendlyByteBuf buf) {
-        final BlockPos hostPos = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress hostPos = IHostAddress.read(buf);
         final WalletStatePayload.Chain chain = new WalletStatePayload.Chain(buf.readVarInt(), buf.readVarLong(),
                 buf.readVarLong(), buf.readVarInt());
         final int poolCount = Math.min(MOST_POOLS, buf.readVarInt());

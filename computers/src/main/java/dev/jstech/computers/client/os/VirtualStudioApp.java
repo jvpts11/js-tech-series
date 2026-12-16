@@ -13,6 +13,7 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.sourceSuffix;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -59,7 +60,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -141,7 +141,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private record Node(int depth, String label, NodeKind kind, String project, String path) {
     }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
     private Page page = Page.START;
@@ -210,7 +210,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final Checkbox completionsBox;
     private final Button optionsClose;
 
-    public VirtualStudioApp(final BlockPos host) {
+    public VirtualStudioApp(final IHostAddress host) {
         this.host = host;
         this.workspace = new CodeWorkspace(host);
         this.loader = new VirtualStudioLoader(host, this.workspace, this, () -> this.page = Page.SOLUTION);

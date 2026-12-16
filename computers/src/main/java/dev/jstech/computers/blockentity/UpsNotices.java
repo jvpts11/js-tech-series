@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
@@ -23,7 +24,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -59,7 +59,7 @@ final class UpsNotices {
      * are the players at its monitor, {@code keyboard} who has the console's keyboard, {@code reading} how the UPS
      * stands.
      */
-    static void onBattery(final BlockPos hostPos, final IOsHost host, final List<ServerPlayer> viewers,
+    static void onBattery(final IHostAddress hostPos, final IOsHost host, final List<ServerPlayer> viewers,
                           final TerminalKeyboard keyboard, final UpsReading reading) {
         final OsDef system = host.installedOs();
         if (system == null || viewers.isEmpty()) {

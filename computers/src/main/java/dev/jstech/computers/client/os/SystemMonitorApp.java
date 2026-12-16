@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
@@ -31,7 +32,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,7 +63,7 @@ public final class SystemMonitorApp implements IDesktopApp {
     private static final int PERIOD_MENU_W = 72;
     private static final int POWER_ROOM = 2 * (12 + 10 + GRAPH_H) + 6;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private SettingsSnapshotPayload data;
@@ -100,7 +100,7 @@ public final class SystemMonitorApp implements IDesktopApp {
     private final int[] drawGraph = new int[4];
     private final int[] temperatureGraph = new int[4];
 
-    public SystemMonitorApp(final BlockPos host) {
+    public SystemMonitorApp(final IHostAddress host) {
         this.host = host;
         this.readings = new MachineReadingsView(host);
         loadingLabel = root.add(new Label(GameText.resolve(SystemMonitorTexts.READING), Label.Tone.DIM));

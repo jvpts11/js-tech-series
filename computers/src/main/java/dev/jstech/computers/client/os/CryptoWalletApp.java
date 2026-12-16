@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.teracoin.WalletRequestPayload;
 import dev.jstech.computers.operation.payload.teracoin.WalletStatePayload;
 import dev.jstech.computers.teracoin.BlockSquare;
@@ -40,7 +41,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -65,7 +65,7 @@ import static dev.jstech.computers.client.os.TabbedWindowLook.TAB_H;
 @PaletteHolder
 public final class CryptoWalletApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private WalletStatePayload state;
@@ -152,7 +152,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     private static CryptoWalletApp active;
 
     /** The wallet of the computer at {@code host}; its monitor shows it as any window. */
-    public CryptoWalletApp(final BlockPos host) {
+    public CryptoWalletApp(final IHostAddress host) {
         this.host = host;
         final List<String> tabLabels = new ArrayList<>();
         for (final TextKey key : TABS) {

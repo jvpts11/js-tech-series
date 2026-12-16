@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.gui.layout.NetworkEventLogLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
 import dev.jstech.computers.printer.PrintLayout;
@@ -41,7 +42,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +57,7 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 final class NetworkEventLogView {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final PrintDialog printDialog;
     private final FileDialog files;
     private final Supplier<String> programName;
@@ -104,7 +104,7 @@ final class NetworkEventLogView {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/network_event_log",
             new Colours(0xFF7D8A9C, 0xFFE0A020, 0xFFD1495B));
 
-    NetworkEventLogView(final BlockPos host, final IDesktopApp owner, final PrintDialog printDialog,
+    NetworkEventLogView(final IHostAddress host, final IDesktopApp owner, final PrintDialog printDialog,
                         final Supplier<String> programName) {
         this.host = host;
         this.printDialog = printDialog;

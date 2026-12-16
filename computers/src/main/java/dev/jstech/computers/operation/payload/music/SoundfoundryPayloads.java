@@ -27,6 +27,7 @@ import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongRefs;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.audio.media.MediaInfo;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
@@ -83,7 +84,7 @@ public final class SoundfoundryPayloads {
                 : monitors && speakers ? SoundfoundryStatePayload.OUT_BOTH
                 : speakers ? SoundfoundryStatePayload.OUT_SPEAKERS
                 : monitors ? SoundfoundryStatePayload.OUT_MONITOR : SoundfoundryStatePayload.OUT_NONE;
-        return new SoundfoundryStatePayload(computer.getBlockPos(), state.revision(), songs, state.current(), status,
+        return new SoundfoundryStatePayload(Hosts.addressOf(computer), state.revision(), songs, state.current(), status,
                 music.position(level), playing, state.shuffle(), state.repeat(), state.volume(), state.balance(),
                 computer.playsRecordings(), output, music.trouble(), music.streaming(level));
     }
@@ -91,7 +92,7 @@ public final class SoundfoundryPayloads {
     private static void handleAction(final SoundfoundryActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
         // The computer's player answers Soundfoundry and the Media Player alike, whichever plays its songs.
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
                 || !(computer.console().isInstalled(Programs.SOUNDFOUNDRY.toString())
                 || MediaLibrary.playerOn(computer))) {
             return;

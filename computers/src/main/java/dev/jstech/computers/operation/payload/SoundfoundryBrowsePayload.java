@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param page    one of the pages of {@link SoundfoundryPagePayload}
  * @param arg     what the page is of: an album, a playlist's name or what is searched for; empty for the others
  */
-public record SoundfoundryBrowsePayload(BlockPos hostPos, int page, String arg) implements CustomPacketPayload {
+public record SoundfoundryBrowsePayload(IHostAddress hostPos, int page, String arg) implements CustomPacketPayload {
 
     /** The longest a page's argument is: an album's id, a playlist's name or a search. */
     public static final int MAX_ARG = 256;
@@ -34,7 +34,7 @@ public record SoundfoundryBrowsePayload(BlockPos hostPos, int page, String arg) 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SoundfoundryBrowsePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SoundfoundryBrowsePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SoundfoundryBrowsePayload::hostPos,
                     ByteBufCodecs.VAR_INT, SoundfoundryBrowsePayload::page,
                     ByteBufCodecs.stringUtf8(MAX_ARG), SoundfoundryBrowsePayload::arg,
                     SoundfoundryBrowsePayload::new);

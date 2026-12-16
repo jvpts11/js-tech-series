@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param index   the selected cluster's index within its kind
  * @param name    the new name, at most {@link #MAX_NAME} characters
  */
-public record ClusterRenamePayload(BlockPos hostPos, int kind, int index, String name) implements CustomPacketPayload {
+public record ClusterRenamePayload(IHostAddress hostPos, int kind, int index,
+        String name) implements CustomPacketPayload {
 
     public static final int MAX_NAME = 24;
 
@@ -33,7 +34,7 @@ public record ClusterRenamePayload(BlockPos hostPos, int kind, int index, String
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClusterRenamePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ClusterRenamePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ClusterRenamePayload::hostPos,
                     ByteBufCodecs.VAR_INT, ClusterRenamePayload::kind,
                     ByteBufCodecs.VAR_INT, ClusterRenamePayload::index,
                     ByteBufCodecs.stringUtf8(64), ClusterRenamePayload::name,

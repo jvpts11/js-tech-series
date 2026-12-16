@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.DebugRequestPayload;
 import dev.jstech.computers.operation.payload.program.DebugStatePayload;
 import dev.jstech.core.text.GameText;
@@ -18,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -32,7 +32,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class StudioDebug {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The breakpoints, by the file on the disk they are in, each a line counted from one. */
     private final Map<String, TreeSet<Integer>> breakpoints = new LinkedHashMap<>();
     private final List<String> watches = new ArrayList<>();
@@ -52,8 +52,8 @@ public final class StudioDebug {
     /** The debugger the machine's answers go to: the one that started the program being debugged. */
     private static StudioDebug listening;
 
-    public StudioDebug(final BlockPos host) {
-        this.host = host.immutable();
+    public StudioDebug(final IHostAddress host) {
+        this.host = host;
     }
 
     /** Says who is told each line the program being debugged prints, as it comes. */

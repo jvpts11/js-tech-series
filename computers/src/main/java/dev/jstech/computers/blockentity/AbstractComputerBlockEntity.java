@@ -51,6 +51,7 @@ import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.BayDriveItem;
 import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.machine.FileCopyJobs;
@@ -238,7 +239,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     /** The program tick, made once rather than on every tick it is run inside its operator's scope. */
     private final Runnable sigmaTick = this::tickSigma;
     /** The players with this computer's console on screen. */
-    private final Viewers viewers = new Viewers(this.worldPosition);
+    private final Viewers viewers = new Viewers(this::hostAddress);
     /** What it sends them: the windows its programs have open, and what those programs print. */
     private final ClientReplication replication = new ClientReplication(this);
     /** What moves the tool in front of its terminal along, and sends what that tool prints. */
@@ -513,10 +514,21 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return PartFitting.cardFits(card, seatedBoard(), computer.machine());
     }
 
-    /* The board in the board slot, or null when there is none yet. */
+    /**
+     * Whether its board slot holds a board its case does not take, as a world kept from before its case changed may:
+     * such a board yields no build, so the machine stays dark until the board is out. It is never trapped.
+     */
+    public boolean seatsRefusedBoard() {
+        final ItemStack stack = getHardware().getStackInSlot(layout().motherboardSlot());
+        return HardwareRegistry.board(stack) != null && !isAcceptedBoard(stack);
+    }
+
+    /* The board in the board slot, or the one it is built on, or null when there is none yet. */
     @Nullable
     private MotherboardSpec seatedBoard() {
-        return HardwareRegistry.board(getHardware().getStackInSlot(layout().motherboardSlot()));
+        final BuiltInParts builtIn = builtInParts();
+        return builtIn != null ? builtIn.board()
+                : HardwareRegistry.board(getHardware().getStackInSlot(layout().motherboardSlot()));
     }
 
     /** Whether this computer seats the personal-use cards, which only a Personal Computer has a program for. */
@@ -830,6 +842,32 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return hardware.layout();
     }
 
+    /**
+     * The parts it is built with that no seat holds, as a notebook's soldered ones; null for a machine whose every
+     * part is an item in a seat, as every desk machine is.
+     */
+    @Nullable
+    BuiltInParts builtInParts() {
+        return null;
+    }
+
+    /**
+     * Before the machine draws its tick of {@code watts} from {@code line}: a machine with a battery of its own makes
+     * up from it what the line lacks, as a notebook does; none has one, for most.
+     */
+    void feedFromBattery(final IUpsLine line, final double watts) {
+    }
+
+    /** After it drew its tick of {@code watts}: a machine with a battery of its own charges it from what was left. */
+    void chargeBattery(final IUpsLine line, final double watts) {
+    }
+
+    /* Charges its battery from its line while the machine draws nothing, as a notebook asleep on its dock does. */
+    void chargeAsleep() {
+        sizeLine();
+        chargeBattery(energy, 0.0);
+    }
+
     protected void markBuildDirty() {
         hardware.markDirty();
     }
@@ -927,7 +965,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * show while it goes on.
      */
     public boolean heldInPlace(final ServerLevel level) {
-        return FileCopyJobs.runningOn(level, worldPosition) > 0 || installing() != null;
+        return FileCopyJobs.runningOn(level, hostAddress()) > 0 || installing() != null;
     }
 
     /** The machine used its disk: a turning hard drive is heard seeking for a moment. */
@@ -1057,16 +1095,16 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 BootRunner.bootLength(this));
         // A system that says goodbye on its screen says it out loud too.
         systemSound(server, SystemSound.SHUTDOWN);
-        ScreenSessions.eachWatcher(server, worldPosition, (player, monitor) -> {
+        ScreenSessions.eachWatcher(server, hostAddress(), (player, monitor) -> {
             PacketDistributor.sendToPlayer(player,
                     new OpenSystemBootPayload(
-                            worldPosition, monitor, ticks, ticks, sequence, !restarting,
+                            hostAddress(), monitor, ticks, ticks, sequence, !restarting,
                             installedOs() == null ? BootSplash.PLAIN : installedOs().bootSplash(),
                             /* A machine on its way down shows no desktop coming up, so it names none. */
                             new BootIdentity("", installedOs() == null ? "" : installedOs().displayName(),
                                     Installers.hostName(this), "")));
             // The words and the screen that shows them, as everywhere else: one without the other shows nothing.
-            MonitorBlock.openSession(player, server, monitor, worldPosition, this,
+            MonitorBlock.openSession(player, server, monitor, hostAddress(), this,
                     MonitorSessionMenu.Phase.SYSTEM_BOOT);
         });
         return ticks;
@@ -1175,7 +1213,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     public void markUnsaved() {
         // The save part flushes the console itself, so the chunk only has to be told it has something to write.
         if (level != null) {
-            level.blockEntityChanged(worldPosition);
+            level.blockEntityChanged(getBlockPos());
         }
     }
 
@@ -1235,7 +1273,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * looking at boots all the same, which is what a machine does.
      */
     protected void tickBootPhases(final ServerLevel level) {
-        BootRunner.tick(this, power.phases(), level, worldPosition);
+        BootRunner.tick(this, power.phases(), level, getBlockPos());
         kernel.tick(this, level);
     }
 
@@ -1287,7 +1325,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Override
     public void leaveBootMenu() {
         if (level instanceof ServerLevel server) {
-            BootRunner.chosen(this, power.phases(), server, worldPosition);
+            BootRunner.chosen(this, power.phases(), server);
             return;
         }
         power.endMenu();
@@ -1430,12 +1468,12 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (frontKilled) {
             programFeed.frontKilled(level);
         }
-        ClientReplication.windowsEnded(consoleViewers(level), worldPosition, windows);
+        ClientReplication.windowsEnded(consoleViewers(level), hostAddress(), windows);
     }
 
     @Override
     public void memoryAsked(final ServerLevel level, final List<MemoryAskPayload.Asked> programs) {
-        ClientReplication.memoryAsked(consoleViewers(level), worldPosition, programs);
+        ClientReplication.memoryAsked(consoleViewers(level), hostAddress(), programs);
     }
 
     @Override
@@ -1790,7 +1828,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /** The blocks this computer's body fills, whose faces a cable meets it on: its own block, for most. */
     public List<BlockPos> bodyBlocks() {
-        return List.of(worldPosition);
+        return List.of(getBlockPos());
     }
 
     /** Whether this computer reads its network off {@code wire}: any line of the network's, for most. */
@@ -2091,9 +2129,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * Reboots in a moment rather than now, for {@code player} at {@code monitorPos}: what a terminal's reboot does
      * when its command still has a last line to show, so the line is read before the console closes.
      */
-    public void rebootAfterWords(final ServerPlayer player, final BlockPos monitorPos) {
+    public void rebootAfterWords(final ServerPlayer player, final IHostAddress monitorPos) {
         if (level != null) {
-            pendingReboot = new PendingReboot(player.getUUID(), monitorPos.immutable(),
+            pendingReboot = new PendingReboot(player.getUUID(), monitorPos,
                     level.getGameTime() + REBOOT_WORDS_TICKS);
         }
     }
@@ -2106,14 +2144,14 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             final ServerPlayer asked = level.getServer().getPlayerList().getPlayer(due.player());
             // Whoever asked is taken along only while still at that monitor; one who has left is not pulled back.
             if (asked != null && asked.containerMenu instanceof IMonitorMenu at
-                    && due.monitor().equals(at.monitorPos())) {
-                DesktopShellPayloads.rebootNow(asked, level, due.monitor(), worldPosition);
+                    && due.monitor().equals(at.screenAddress())) {
+                DesktopShellPayloads.rebootNow(asked, level, due.monitor(), hostAddress());
             } else {
                 restart();
             }
         }
         terminalFeed.tick(level);
-        PeripheralReconciler.reconcile(this, level, worldPosition.asLong());
+        PeripheralReconciler.reconcile(this, level, getBlockPos().asLong());
         // Whether its players still know the system it boots is checked once a second, a change sent at once.
         if (level.getGameTime() % OS_CHECK_TICKS == 0) {
             final ResourceLocation os = session.installedOsId();
@@ -2339,7 +2377,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         final ComputerBuild build = currentBuild();
         final boolean running = isRunning() && build != null;
         final double parts = running ? ComputerLoad.drawn(build.powerDraw(), host.load().now()) : 0.0;
-        return new MachineReadingsPayload(worldPosition, hours,
+        return new MachineReadingsPayload(hostAddress(), hours,
                 readings.series(now, MachineReadings.DRAW, hours), readings.series(now, MachineReadings.LINE, hours),
                 readings.series(now, MachineReadings.TEMPERATURE, hours),
                 (int) Math.round(parts), build == null ? 0 : build.psu().wattage(),
@@ -2376,8 +2414,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     protected void drawEnergy(final ServerLevel level) {
         upsFeed.tick(level.getGameTime());
-        final ComputerBuild build = currentBuild();
-        energy.sizeFor(build == null ? 0.0 : ComputerEnergy.lineWatts(build.psu().wattage(), build.psu()));
+        final ComputerBuild build = sizeLine();
         // Its parts draw by how hard it worked the last tick: a share of their watts at rest, all of them at full load.
         final double load = host.load().turn();
         // A lit holographic projection keeps the machine working this tick, drawing its picture for every view.
@@ -2386,9 +2423,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         final double parts = build == null ? 0.0 : ComputerLoad.drawn(build.powerDraw(), load);
         final double watts = build == null ? 0.0 : ComputerEnergy.lineWatts(parts, build.psu());
+        feedFromBattery(energy, isRunning() ? watts : 0.0);
         if (isRunning() && !energy.draw(watts)) {
             powerLost(level, energy.wavering());
         }
+        chargeBattery(energy, isRunning() ? watts : 0.0);
         energy.payDebt(watts);
         wearPsu(level, build);
         tickHeat(level, parts);
@@ -2403,6 +2442,14 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /* Sizes its line's store for its supply, as built now, and answers that build; null with no board or supply. */
+    @Nullable
+    private ComputerBuild sizeLine() {
+        final ComputerBuild build = currentBuild();
+        energy.sizeFor(build == null ? 0.0 : ComputerEnergy.lineWatts(build.psu().wattage(), build.psu()));
+        return build;
+    }
+
     /*
      * Its heat for the tick: where what its parts draw, {@code parts} watts, leaves it against its cooling, and the
      * trip when not even a quarter of its clock holds the heat, which brings the system down on its red page and the
@@ -2414,7 +2461,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         final boolean running = isRunning();
         // A processor under no cooler heats by itself, whatever the case takes away.
-        if (heat.tick(level, worldPosition, level.getGameTime(), running, running ? parts : 0,
+        if (heat.tick(level, getBlockPos(), level.getGameTime(), running, running ? parts : 0,
                 hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
             stopSuddenly(CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
             JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
@@ -2589,13 +2636,13 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         tickTerminal(level);
         tickBootPhases(level);
         tickSounds(level);
-        OsInstallRunner.tick(this, level, worldPosition);
+        OsInstallRunner.tick(this, level, hostAddress());
         // What the machine's programs and jobs ask the network for is the doing of whoever works it.
         Acting.asOperatorOf(this, sigmaTick);
-        SetupRunner.tick(this, level, worldPosition);
+        SetupRunner.tick(this, level, hostAddress());
         DefragRunner.tick(this, level);
-        MinerRunner.tick(this, level, worldPosition, cardsOnRisers());
-        WalletPrinting.tickAuto(this, level, worldPosition);
+        MinerRunner.tick(this, level, getBlockPos(), cardsOnRisers());
+        WalletPrinting.tickAuto(this, level, getBlockPos());
         keepAnchored(level);
         attachment.tick(level);
         // A computer whose cards read machines keeps its links on the industrial control cable, once a second.
@@ -2605,10 +2652,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             if (controller != wasController) {
                 // A card put in or taken out makes it a controller or not: the control cables beside it look again.
                 wasController = controller;
-                level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+                level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
             }
             if (controller) {
-                ControlLinks.keep(level, worldPosition, this);
+                ControlLinks.keep(level, getBlockPos(), this);
             }
         }
         publishVideoMemory(level);
@@ -2640,7 +2687,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private void keepAnchored(final ServerLevel level) {
         final int reach = isRunning() ? ChunkAnchor.reachOf(currentBuild()) : -1;
         final ChunkAnchor.Refusal refused =
-                anchor.tick(level, worldPosition, MachineOperators.idOf(this).orElse(null), reach);
+                anchor.tick(level, getBlockPos(), MachineOperators.idOf(this).orElse(null), reach);
         if (refused == null) {
             return;
         }
@@ -2653,7 +2700,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
         logEvent(level, EventLevel.WARN, NetworkEvents.ANCHOR_SHORT.with(refused.kept(), refused.wanted()));
         // Its desktop says so too, to whoever is at it.
-        final DesktopBalloonPayload balloon = new DesktopBalloonPayload(worldPosition, ChunkAnchor.CARD.text(),
+        final DesktopBalloonPayload balloon = new DesktopBalloonPayload(hostAddress(), ChunkAnchor.CARD.text(),
                 (refused.server() ? ChunkAnchor.SERVER_FULL : ChunkAnchor.QUOTA_FULL).with(refused.used(),
                         refused.limit(), RemoteComputerService.typeOf(this)), "");
         for (final ServerPlayer viewer : consoleViewers(level)) {
@@ -2684,7 +2731,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     public void onBroken(final ServerLevel level) {
         attachment.leave(level);
-        ControlLinks.release(level, worldPosition, this);
+        ControlLinks.release(level, getBlockPos(), this);
     }
 
     /**
@@ -2968,7 +3015,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     public void markDirtyOnly() {
         if (level != null) {
-            level.blockEntityChanged(worldPosition);
+            level.blockEntityChanged(getBlockPos());
         }
     }
 
@@ -3000,7 +3047,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     /* A reboot that waits for its last words: who asked for it, at which monitor, and the game tick it is due. */
-    private record PendingReboot(UUID player, BlockPos monitor, long at) {
+    private record PendingReboot(UUID player, IHostAddress monitor, long at) {
     }
 
     /** Where the machine stands on the network: saved whole, and whether it is on one sent to the players. */

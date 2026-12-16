@@ -25,6 +25,7 @@ import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -590,7 +591,7 @@ public final class FederatedOrdersGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(COBBLE) == 64, "stocked"))
                 .thenExecute(() -> {
                     final FederationStatePayload state = FederationPayloads.state(helper.getLevel(), near,
-                            near.getBlockPos(), FederationStatePayload.ALL);
+                            IHostAddress.of(near.getBlockPos()), FederationStatePayload.ALL);
                     helper.assertTrue(state.all() && state.shownPeer() == null, "every network together");
                     final NetworkItemEntry cobble = state.items().stream().filter(e -> e.key().equals(COBBLE))
                             .findFirst().orElse(null);

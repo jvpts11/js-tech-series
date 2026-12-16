@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.hardware.MachineReadings;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.core.text.GameText;
@@ -15,7 +16,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MachineReadingsView {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private int period;
     private int frame;
     /* When the view last asked from a monitor's face in the world. */
@@ -40,9 +40,9 @@ public final class MachineReadingsView {
     private static final double JOULES_PER_KWH = 3_600_000.0;
 
     /* The last answer for each machine; a window reads only the one of its own machine and period. */
-    private static final Map<BlockPos, MachineReadingsPayload> LATEST = new HashMap<>();
+    private static final Map<IHostAddress, MachineReadingsPayload> LATEST = new HashMap<>();
 
-    MachineReadingsView(final BlockPos host) {
+    MachineReadingsView(final IHostAddress host) {
         this.host = host;
     }
 

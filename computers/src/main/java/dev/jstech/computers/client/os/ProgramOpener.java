@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.CdeAppGroup;
@@ -24,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -39,8 +39,8 @@ import org.jetbrains.annotations.Nullable;
 final class ProgramOpener {
 
     private final DesktopState desktop;
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final ResourceLocation desktopId;
     /**
      * The program chosen with Always for each extension on this machine, as the desktop listing brings it. A choice
@@ -54,7 +54,7 @@ final class ProgramOpener {
     private static final String EDITOR_KEY =
             WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, FileOpeners.EDITOR));
 
-    ProgramOpener(final DesktopState desktop, final BlockPos host, final BlockPos monitorPos,
+    ProgramOpener(final DesktopState desktop, final IHostAddress host, final IHostAddress monitorPos,
                   final ResourceLocation desktopId) {
         this.desktop = desktop;
         this.host = host;

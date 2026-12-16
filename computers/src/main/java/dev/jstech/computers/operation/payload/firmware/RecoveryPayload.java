@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.firmware;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param monitorPos the screen the choice was made at
  * @param action     {@link #REINSTALL} or {@link #FIRST_AID}
  */
-public record RecoveryPayload(BlockPos hostPos, BlockPos monitorPos, byte action) implements CustomPacketPayload {
+public record RecoveryPayload(IHostAddress hostPos, IHostAddress monitorPos,
+        byte action) implements CustomPacketPayload {
 
     /** Puts a fresh copy of the system the machine runs on its disk, from the network. */
     public static final byte REINSTALL = 0;
@@ -34,8 +35,8 @@ public record RecoveryPayload(BlockPos hostPos, BlockPos monitorPos, byte action
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "recovery"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RecoveryPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, RecoveryPayload::hostPos,
-            BlockPos.STREAM_CODEC, RecoveryPayload::monitorPos,
+            IHostAddress.STREAM_CODEC, RecoveryPayload::hostPos,
+            IHostAddress.STREAM_CODEC, RecoveryPayload::monitorPos,
             ByteBufCodecs.BYTE, RecoveryPayload::action,
             RecoveryPayload::new);
 

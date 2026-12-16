@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.printer;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param hostPos the computer
  * @param manual  the manual shown, by its id
  */
-public record PrintManualPayload(BlockPos hostPos, String manual) implements CustomPacketPayload {
+public record PrintManualPayload(IHostAddress hostPos, String manual) implements CustomPacketPayload {
 
     /** The longest manual id that travels. */
     public static final int MAX_MANUAL = 64;
@@ -29,7 +29,7 @@ public record PrintManualPayload(BlockPos hostPos, String manual) implements Cus
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "print_manual"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PrintManualPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, PrintManualPayload::hostPos,
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, PrintManualPayload::hostPos,
                     ByteBufCodecs.stringUtf8(MAX_MANUAL), PrintManualPayload::manual, PrintManualPayload::new);
 
     @Override

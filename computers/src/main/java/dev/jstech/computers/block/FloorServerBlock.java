@@ -7,7 +7,10 @@
  */
 package dev.jstech.computers.block;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
@@ -33,6 +36,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -72,9 +76,16 @@ public class FloorServerBlock extends AbstractBigBlock implements IFaceConnector
             .layer("#P", "PP")
             .where('P', IBlockMatcher.any())
             .build());
-    /* Every Floor Server is one of the eight, so the block's codec is the Standard's; nothing reads it back. */
-    public static final MapCodec<FloorServerBlock> CODEC = simpleCodec(properties -> new FloorServerBlock(properties,
-            FloorServers.STANDARD, ComputingModule.FLOOR_SERVER_MACHINE));
+    /** Which of the eight Floor Servers one is, by its model's name. */
+    public static final Codec<FloorServer> MODEL_CODEC = Codec.STRING.comapFlatMap(name -> FloorServers.named(name)
+            .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "no Floor Server " + name)),
+            FloorServer::model);
+    /* Which of the eight it is and the machine it holds, so a block read back is the Floor Server written. */
+    public static final MapCodec<FloorServerBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            propertiesCodec(),
+            MODEL_CODEC.fieldOf("model").forGetter(FloorServerBlock::model),
+            BuiltInRegistries.ITEM.byNameCodec().fieldOf("machine").forGetter(FloorServerBlock::machine)
+    ).apply(instance, (properties, model, machine) -> new FloorServerBlock(properties, model, () -> machine)));
 
     public FloorServerBlock(final Properties properties, final FloorServer model,
                             final Supplier<? extends Item> machine) {

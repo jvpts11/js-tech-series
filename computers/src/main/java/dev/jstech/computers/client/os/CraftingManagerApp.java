@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.crafting.CraftingFloor;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WireInterface;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WirePlace;
@@ -37,7 +38,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,7 +107,7 @@ import static dev.jstech.computers.client.os.CraftingManagerTexts.WAITING;
 @PaletteHolder
 public final class CraftingManagerApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     private List<WirePlace> places = List.of();
     private List<WireInterface> interfaces = List.of();
@@ -204,7 +204,7 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     private static CraftingManagerApp active;
 
-    public CraftingManagerApp(final BlockPos host) {
+    public CraftingManagerApp(final IHostAddress host) {
         this.host = host;
         tabs = root.add(new TabStrip(List.of(GameText.resolve(RECIPES_TAB), GameText.resolve(INTERFACES_TAB)))
                 .setOnSelect(i -> tab = i));

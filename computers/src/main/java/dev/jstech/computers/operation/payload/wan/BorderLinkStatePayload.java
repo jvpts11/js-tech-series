@@ -11,10 +11,10 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanMode;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.persistence.NetworkNames;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  * @param ports       its four ports, in order
  * @param log         the gateway's own events, newest first, at most {@link #LOG_ROWS}
  */
-public record BorderLinkStatePayload(BlockPos hostPos, String name, String networkName, String version,
+public record BorderLinkStatePayload(IHostAddress hostPos, String name, String networkName, String version,
                                      List<Port> ports, List<NetworkEventsPayload.Row> log)
         implements CustomPacketPayload {
 
@@ -47,7 +47,7 @@ public record BorderLinkStatePayload(BlockPos hostPos, String name, String netwo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BorderLinkStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, BorderLinkStatePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, BorderLinkStatePayload::hostPos,
                     ByteBufCodecs.stringUtf8(NAME), BorderLinkStatePayload::name,
                     ByteBufCodecs.stringUtf8(NetworkNames.MOST), BorderLinkStatePayload::networkName,
                     ByteBufCodecs.stringUtf8(SHORT), BorderLinkStatePayload::version,

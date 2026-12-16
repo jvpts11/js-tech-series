@@ -9,8 +9,8 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * recipes that make the result to run, by its index in the list the plan carried; with
  * {@link CraftPlanRequestPayload#ANY} the {@code multiStage} flag decides the old way, pipeline or flat.
  */
-public record CraftSubmitPayload(BlockPos monitorPos, BlockPos hostPos,
+public record CraftSubmitPayload(IHostAddress monitorPos, IHostAddress hostPos,
                                  StorageKey result, long quantity, boolean partial, boolean multiStage,
                                  OperationPriority priority, int recipe)
         implements CustomPacketPayload {
@@ -31,7 +31,7 @@ public record CraftSubmitPayload(BlockPos monitorPos, BlockPos hostPos,
         quantity = Math.min(quantity, CraftRequest.MOST_DEMAND);
     }
 
-    public CraftSubmitPayload(final BlockPos monitorPos, final BlockPos hostPos, final StorageKey result,
+    public CraftSubmitPayload(final IHostAddress monitorPos, final IHostAddress hostPos, final StorageKey result,
                               final long quantity, final boolean partial, final boolean multiStage,
                               final OperationPriority priority) {
         this(monitorPos, hostPos, result, quantity, partial, multiStage, priority, CraftPlanRequestPayload.ANY);
@@ -44,8 +44,8 @@ public record CraftSubmitPayload(BlockPos monitorPos, BlockPos hostPos,
     public static final StreamCodec<RegistryFriendlyByteBuf, CraftSubmitPayload> STREAM_CODEC =
             StreamCodec.of(
                     (buf, p) -> {
-                        BlockPos.STREAM_CODEC.encode(buf, p.monitorPos());
-                        BlockPos.STREAM_CODEC.encode(buf, p.hostPos());
+                        IHostAddress.write(buf, p.monitorPos());
+                        IHostAddress.write(buf, p.hostPos());
                         StorageKey.STREAM_CODEC.encode(buf, p.result());
                         buf.writeVarLong(p.quantity());
                         buf.writeBoolean(p.partial());
@@ -54,8 +54,8 @@ public record CraftSubmitPayload(BlockPos monitorPos, BlockPos hostPos,
                         buf.writeVarInt(p.recipe());
                     },
                     buf -> new CraftSubmitPayload(
-                            BlockPos.STREAM_CODEC.decode(buf),
-                            BlockPos.STREAM_CODEC.decode(buf),
+                            IHostAddress.read(buf),
+                            IHostAddress.read(buf),
                             StorageKey.STREAM_CODEC.decode(buf),
                             buf.readVarLong(),
                             buf.readBoolean(),

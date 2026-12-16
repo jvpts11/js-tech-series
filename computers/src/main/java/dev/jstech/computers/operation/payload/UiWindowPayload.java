@@ -11,6 +11,7 @@ import dev.jstech.computers.vm.program.ComponentValues;
 import dev.jstech.computers.vm.program.Numbers;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.computers.vm.program.Values;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -19,7 +20,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -42,7 +42,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param program the number the machine lists the program under, so an event can find it again
  * @param open    false once, when the window is gone, so the desktop takes it off the screen
  */
-public record UiWindowPayload(BlockPos hostPos, int program, long window, String title, int width, int height,
+public record UiWindowPayload(IHostAddress hostPos, int program, long window, String title, int width, int height,
                               boolean ask, boolean open, List<Widget> widgets) implements CustomPacketPayload {
 
     /** Whether a widget shows, whether it answers, and whether it is ticked (or a radio group lies across). */
@@ -186,7 +186,7 @@ public record UiWindowPayload(BlockPos hostPos, int program, long window, String
     }
 
     /** The window as it stands, flattened for the wire; null when that object is not a window. */
-    public static UiWindowPayload of(final BlockPos host, final int program, final Values.Obj window) {
+    public static UiWindowPayload of(final IHostAddress host, final int program, final Values.Obj window) {
         if (window == null || !UiWidgets.WINDOW.equals(window.type())) {
             return null;
         }
@@ -212,7 +212,7 @@ public record UiWindowPayload(BlockPos hostPos, int program, long window, String
     }
 
     /** A window that has gone, which is all the desktop needs to take it off the screen. */
-    public static UiWindowPayload gone(final BlockPos host, final int program, final long window) {
+    public static UiWindowPayload gone(final IHostAddress host, final int program, final long window) {
         return new UiWindowPayload(host, program, window, "", 0, 0, false, false, List.of());
     }
 
@@ -476,7 +476,7 @@ public record UiWindowPayload(BlockPos hostPos, int program, long window, String
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final UiWindowPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos());
+        IHostAddress.write(buf, payload.hostPos());
         ByteBufCodecs.VAR_INT.encode(buf, payload.program());
         ByteBufCodecs.VAR_LONG.encode(buf, payload.window());
         WORDS.encode(buf, payload.title());
@@ -488,7 +488,7 @@ public record UiWindowPayload(BlockPos hostPos, int program, long window, String
     }
 
     private static UiWindowPayload read(final RegistryFriendlyByteBuf buf) {
-        return new UiWindowPayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+        return new UiWindowPayload(IHostAddress.read(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_LONG.decode(buf), WORDS.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf),
                 WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).decode(buf));

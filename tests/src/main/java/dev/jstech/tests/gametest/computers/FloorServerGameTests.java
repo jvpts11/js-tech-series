@@ -9,6 +9,8 @@ package dev.jstech.tests.gametest.computers;
 
 import static dev.jstech.tests.testkit.computers.NetworkFixtures.placeRunningMainframe;
 
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HouseParts;
 import dev.jstech.computers.block.FloorServerBlock;
@@ -230,6 +232,30 @@ public final class FloorServerGameTests {
                     "which the Floor Server reads afresh");
         } finally {
             GameTestPlayers.leave(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Every Floor Server's block writes through its codec which of the eight it is and the machine it holds, and the
+     * model reads back as itself: the codec wrote every one of them as the Standard. (A block itself is never read
+     * back while the game runs: its registry is closed by then.)
+     */
+    @GameTest(template = ARENA)
+    public static void floorServerBlocks_keepTheirModelThroughTheirCodec(final GameTestHelper helper) {
+        for (final Block block : List.of(ComputingModule.EXA_FLOOR_SERVER.get(),
+                ComputingModule.SUN_ENTERPRISE_450.get(), ComputingModule.FLOOR_SERVER.get())) {
+            final FloorServerBlock floor = (FloorServerBlock) block;
+            final JsonObject written = FloorServerBlock.CODEC.codec().encodeStart(JsonOps.INSTANCE, floor)
+                    .getOrThrow().getAsJsonObject();
+            final String name = floor.model().model();
+            helper.assertTrue(name.equals(written.get("model").getAsString()), name + " writes itself, not "
+                    + written.get("model"));
+            helper.assertTrue(BuiltInRegistries.ITEM.getKey(floor.machine()).toString()
+                    .equals(written.get("machine").getAsString()), name + " writes its own machine: "
+                    + written.get("machine"));
+            helper.assertTrue(FloorServerBlock.MODEL_CODEC.parse(JsonOps.INSTANCE, written.get("model")).getOrThrow()
+                    == floor.model(), name + " reads back as itself");
         }
         helper.succeed();
     }

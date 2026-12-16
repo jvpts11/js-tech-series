@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.update;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,8 @@ import net.minecraft.world.item.ItemStack;
  * Client to server: the UPDATE the window set up, for the item as the network holds it: the action by its number,
  * how many (smelting only), which enchanting offer from zero, and the name the anvil gives (empty keeps the item's).
  */
-public record UpdateSubmitPayload(BlockPos monitorPos, BlockPos hostPos, ItemStack item, int action, long quantity,
+public record UpdateSubmitPayload(IHostAddress monitorPos, IHostAddress hostPos, ItemStack item, int action,
+        long quantity,
                                   int offer, String name) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<UpdateSubmitPayload> TYPE =
@@ -29,8 +30,8 @@ public record UpdateSubmitPayload(BlockPos monitorPos, BlockPos hostPos, ItemSta
     public static final StreamCodec<RegistryFriendlyByteBuf, UpdateSubmitPayload> STREAM_CODEC =
             StreamCodec.of(
                     (buf, p) -> {
-                        BlockPos.STREAM_CODEC.encode(buf, p.monitorPos());
-                        BlockPos.STREAM_CODEC.encode(buf, p.hostPos());
+                        IHostAddress.write(buf, p.monitorPos());
+                        IHostAddress.write(buf, p.hostPos());
                         ItemStack.STREAM_CODEC.encode(buf, p.item());
                         buf.writeVarInt(p.action());
                         buf.writeVarLong(p.quantity());
@@ -38,8 +39,8 @@ public record UpdateSubmitPayload(BlockPos monitorPos, BlockPos hostPos, ItemSta
                         ByteBufCodecs.stringUtf8(UpdatePreviewRequestPayload.MAX_NAME).encode(buf, p.name());
                     },
                     buf -> new UpdateSubmitPayload(
-                            BlockPos.STREAM_CODEC.decode(buf),
-                            BlockPos.STREAM_CODEC.decode(buf),
+                            IHostAddress.read(buf),
+                            IHostAddress.read(buf),
                             ItemStack.STREAM_CODEC.decode(buf),
                             buf.readVarInt(),
                             buf.readVarLong(),

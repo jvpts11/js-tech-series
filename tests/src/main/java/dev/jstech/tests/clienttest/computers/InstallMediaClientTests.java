@@ -14,6 +14,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.EditorApp;
 import dev.jstech.computers.client.os.FilesApp;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.media.MediaItem;
@@ -145,7 +146,7 @@ public final class InstallMediaClientTests {
                         "the program is not there before setup")
                 // What the disc's setup.exe and This PC's Install button both send.
                 .then(SETTLE, () -> PacketDistributor.sendToServer(new InstallFromMediaPayload(
-                        ctx.abs(COMPUTER), ctx.abs(DRIVE).asLong(), MediaVolume.MEDIUM)))
+                        IHostAddress.of(ctx.abs(COMPUTER)), ctx.abs(DRIVE).asLong(), MediaVolume.MEDIUM)))
                 .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor(WindowKeys.SETUP) != null,
                         SCREEN_WAIT, "the Setup window to open")
                 .thenScreenshot(2, "setup-copying")

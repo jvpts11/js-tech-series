@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.fs.FsPaths;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import java.util.List;
  * @param romIndices     the refs of the recipes to write
  */
 public record DownloadToMediaPayload(
-        BlockPos hostPos,
+        IHostAddress hostPos,
         String mediaVolumeKey,
         String folder,
         List<Integer> romIndices) implements CustomPacketPayload {
@@ -44,7 +44,7 @@ public record DownloadToMediaPayload(
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DownloadToMediaPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, DownloadToMediaPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, DownloadToMediaPayload::hostPos,
                     ByteBufCodecs.stringUtf8(64), DownloadToMediaPayload::mediaVolumeKey,
                     ByteBufCodecs.stringUtf8(FsPaths.MAX_PATH_LENGTH), DownloadToMediaPayload::folder,
                     ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_INDICES)), DownloadToMediaPayload::romIndices,

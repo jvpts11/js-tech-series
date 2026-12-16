@@ -61,13 +61,19 @@ The camera takes a picture of what you see, without the HUD, at its era's resolu
 
 While you carry a portable on a network, you build from that network's storage too: a building tool takes from it what your inventory lacks, and the Multiblock Builder takes from it when you choose Network storage as its source. The Builder's display then shows what the network holds of each block. A block that cannot stay goes back to the network, or to you when the network has no room. With no access point in reach, the network is no source.
 
+## Its screen
+
+Closing a portable's screen does not lock it: it keeps the app you had open, and opens on it again. Its glass shows the same wherever it is seen: in either of your hands, the second one too, in its dock, and to the players behind or beside you while you hold it up, your arm lifting it before your chest, a tablet in both hands. It locks when you press the Lock button on the strip beside its held-up screen, when it is switched off, or when its screen has been closed longer than its auto-lock time, counted by the server's clock; then it opens on its lock, which lets go onto the app you had open.
+
+You set the auto-lock time in its system's settings, as a real one's: qOS's Auto-Lock, from 1 to 5 minutes or Never, a minute as it comes (30 seconds too from the qOS of 2017, which comes set to it); Droidix's Screen timeout, from 15 seconds to 30 minutes, 30 seconds as it comes; Frames Pocket's Power, from 1 to 5 minutes or Never, 3 minutes as it comes.
+
 ## Its battery
 
 A portable runs on its battery while you carry it: about two game days on a smartphone or a tablet, a day and a half on a PDA. Its battery is the bar under its icon, and its tooltip says its share. Flat, it switches off and leaves the network.
 
 A portable can be lost. If its item is destroyed, by lava, fire, the void or despawning, the server lets go of what was on it at once: its apps, its alerts, its storage and its pictures. A portable that lies out of every inventory and every dock is let go too, after the number of hours of the server running that the server's `lost_device_hours` setting in `[wireless]` sets. It is 72 hours unless the server changes it. A portable in your inventory or in a dock is never lost this way.
 
-Stand it in the Mobile Device Charging Dock of its era with a right click, and take it out with an empty hand; the dock has no window. The dock takes its energy from behind and charges the battery at its charger's watts, using only what it gives the battery. While it stands there the portable is off, its screen showing the battery filling, and the dock's lamp is lit; out of the dock it starts again.
+Stand it in the Mobile Device Charging Dock of its era with a right click; the dock has no window. A right click with an empty hand uses the portable where it stands, still charging, and a right click sneaking takes it out. The dock takes its energy from behind and charges the battery at its charger's watts, using only what it gives the battery, and its lamp is lit while it does. A portable switched on stays on in the dock, its lock showing how full it is with a bolt while it charges; one off shows its battery filling, and starts again out of the dock.
 
 ## If something goes wrong
 

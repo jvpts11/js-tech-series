@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,14 +22,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param ref     the recipe, as the state names it
  * @param place   the place it goes to, as the state numbers it
  */
-public record MoveCraftPayload(BlockPos hostPos, int ref, int place) implements CustomPacketPayload {
+public record MoveCraftPayload(IHostAddress hostPos, int ref, int place) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MoveCraftPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "move_craft"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MoveCraftPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MoveCraftPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MoveCraftPayload::hostPos,
                     ByteBufCodecs.VAR_INT, MoveCraftPayload::ref,
                     ByteBufCodecs.VAR_INT, MoveCraftPayload::place,
                     MoveCraftPayload::new);

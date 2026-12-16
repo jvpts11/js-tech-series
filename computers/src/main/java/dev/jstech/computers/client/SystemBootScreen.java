@@ -10,6 +10,7 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.PlayerPages;
 import dev.jstech.computers.client.os.SceneHandoff;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.player.PlayerBoot;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.SystemBootLayout;
@@ -30,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -227,7 +227,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         final int x = this.leftPos;
         final int y = this.topPos;
         final Era era = screenEra() == null ? HardwareEra.STANDARD : screenEra();
-        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenAddress());
         final Colours c = PALETTE.get();
         g.fill(x, y, x + W, y + H, c.ground());
 
@@ -238,7 +238,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         }
 
         // A player's system comes up on its own page, as its code draws it (computers/docs/design/player-systems.md).
-        final PlayerBoot player = this.endsDark ? null : PlayerPages.booting(this.getMenu().hostPos());
+        final PlayerBoot player = this.endsDark ? null : PlayerPages.booting(this.getMenu().hostAddress());
         if (player != null) {
             PlayerPages.boot(g, font, x, y, player);
             return;
@@ -408,8 +408,8 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
     }
 
     /** The monitor this is drawn on, for whatever asks. */
-    public BlockPos monitor() {
-        return this.getMenu().monitorPos();
+    public IHostAddress monitor() {
+        return this.getMenu().screenAddress();
     }
 
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */

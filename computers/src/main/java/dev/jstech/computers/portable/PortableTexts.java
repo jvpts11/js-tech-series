@@ -17,6 +17,12 @@ public final class PortableTexts {
     public static final TextKey KIND_PDA = TextKey.of("jsc.portable.kind.pda", "PDA");
     public static final TextKey KIND_SMARTPHONE = TextKey.of("jsc.portable.kind.smartphone", "smartphone");
     public static final TextKey KIND_TABLET = TextKey.of("jsc.portable.kind.tablet", "tablet");
+    /* The Lock button beside a held-up device's screen, by what the device is. */
+    public static final TextKey LOCK_PDA = TextKey.of("jsc.portable.lock.pda", "Lock PDA");
+    public static final TextKey LOCK_SMARTPHONE = TextKey.of("jsc.portable.lock.smartphone", "Lock phone");
+    public static final TextKey LOCK_TABLET = TextKey.of("jsc.portable.lock.tablet", "Lock tablet");
+    /* A docked device's lock screen: how full it is, charging. */
+    public static final TextKey CHARGED = TextKey.of("jsc.portable.charged", "%s%% charged");
     public static final TextKey FRAMES_POCKET = TextKey.of("jsc.portable.system.frames_pocket", "Frames Pocket");
     public static final TextKey QOS = TextKey.of("jsc.portable.system.qos", "qOS");
     public static final TextKey DROIDIX = TextKey.of("jsc.portable.system.droidix", "Droidix");

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -18,14 +18,14 @@ import net.minecraft.resources.ResourceLocation;
  * on the system disk of the computer at {@code hostPos}. Only a hierarchical filesystem (a desktop
  * OS) supports real folders; the server rejects the request otherwise.
  */
-public record MkdirPayload(BlockPos hostPos, String path) implements CustomPacketPayload {
+public record MkdirPayload(IHostAddress hostPos, String path) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MkdirPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "mkdir"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MkdirPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MkdirPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MkdirPayload::hostPos,
                     PayloadCodecs.PATH, MkdirPayload::path,
                     MkdirPayload::new);
 

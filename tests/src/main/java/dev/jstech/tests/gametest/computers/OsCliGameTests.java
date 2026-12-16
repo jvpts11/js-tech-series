@@ -15,6 +15,7 @@ import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ConsoleInitPayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.OsDisks;
@@ -89,7 +90,8 @@ public final class OsCliGameTests {
                 for (final ICliCommand command : CliCommands.commandsFor(family, live)) {
                     commands.add(new ConsoleInitPayload.WireCommand(command.name(), command.usage()));
                 }
-                final ConsoleInitPayload payload = new ConsoleInitPayload(BlockPos.ZERO, List.of(), commands, List.of(),
+                final ConsoleInitPayload payload = new ConsoleInitPayload(IHostAddress.of(BlockPos.ZERO), List.of(),
+                        commands, List.of(),
                         0);
                 final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                         helper.getLevel().registryAccess());

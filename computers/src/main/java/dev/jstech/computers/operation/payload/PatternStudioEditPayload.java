@@ -7,8 +7,8 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
  * and answers with a fresh {@link PatternStudioStatePayload}. Which of {@code index}, {@code value},
  * {@code text}, {@code text2} and {@code item} an action reads is listed on each action constant.
  */
-public record PatternStudioEditPayload(BlockPos host, BlockPos monitorPos, int action, int index, long value,
+public record PatternStudioEditPayload(IHostAddress host, IHostAddress monitorPos, int action, int index, long value,
                                        String text, String text2, ItemStack item) implements CustomPacketPayload {
 
     public static final int MAX_TEXT = 128;
@@ -84,10 +84,10 @@ public record PatternStudioEditPayload(BlockPos host, BlockPos monitorPos, int a
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "pattern_studio_edit"));
 
     // Two nested records keep each composite inside the six-pair limit.
-    private record Target(BlockPos host, BlockPos monitorPos) {
+    private record Target(IHostAddress host, IHostAddress monitorPos) {
         static final StreamCodec<RegistryFriendlyByteBuf, Target> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Target::host,
-                BlockPos.STREAM_CODEC, Target::monitorPos,
+                IHostAddress.STREAM_CODEC, Target::host,
+                IHostAddress.STREAM_CODEC, Target::monitorPos,
                 Target::new);
     }
 
@@ -110,26 +110,30 @@ public record PatternStudioEditPayload(BlockPos host, BlockPos monitorPos, int a
                             b.text(), b.text2(), b.item()));
 
     /** An edit with no payload beyond its action. */
-    public static PatternStudioEditPayload of(final BlockPos host, final BlockPos monitorPos, final int action) {
+    public static PatternStudioEditPayload of(final IHostAddress host, final IHostAddress monitorPos,
+            final int action) {
         return new PatternStudioEditPayload(host, monitorPos, action, 0, 0L, "", "", ItemStack.EMPTY);
     }
 
-    public static PatternStudioEditPayload at(final BlockPos host, final BlockPos monitorPos, final int action,
+    public static PatternStudioEditPayload at(final IHostAddress host, final IHostAddress monitorPos, final int action,
                                               final int index) {
         return new PatternStudioEditPayload(host, monitorPos, action, index, 0L, "", "", ItemStack.EMPTY);
     }
 
-    public static PatternStudioEditPayload item(final BlockPos host, final BlockPos monitorPos, final int action,
+    public static PatternStudioEditPayload item(final IHostAddress host, final IHostAddress monitorPos,
+            final int action,
                                                 final int index, final ItemStack item) {
         return new PatternStudioEditPayload(host, monitorPos, action, index, 0L, "", "", item.copy());
     }
 
-    public static PatternStudioEditPayload number(final BlockPos host, final BlockPos monitorPos, final int action,
+    public static PatternStudioEditPayload number(final IHostAddress host, final IHostAddress monitorPos,
+            final int action,
                                                   final int index, final long value) {
         return new PatternStudioEditPayload(host, monitorPos, action, index, value, "", "", ItemStack.EMPTY);
     }
 
-    public static PatternStudioEditPayload text(final BlockPos host, final BlockPos monitorPos, final int action,
+    public static PatternStudioEditPayload text(final IHostAddress host, final IHostAddress monitorPos,
+            final int action,
                                                 final int index, final String text, final String text2) {
         return new PatternStudioEditPayload(host, monitorPos, action, index, 0L, TextBounds.clip(text, MAX_TEXT),
                 TextBounds.clip(text2, MAX_TEXT2), ItemStack.EMPTY);

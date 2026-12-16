@@ -14,6 +14,7 @@ import dev.jstech.computers.client.CrashScreen;
 import dev.jstech.computers.client.InstallerScreen;
 import dev.jstech.computers.client.SystemBootScreen;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.SessionOpenings;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
@@ -47,7 +48,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -183,7 +183,7 @@ public final class SessionPictures implements IGuideBlockRenderer {
                 KernelNames.release(system.platform(), system.id().getPath()), "", "Integra",
                 SystemProcesses.initName(system.platform(), system.packageManager()), UPTIME_TICKS,
                 machine.ramTotalMb() * 1_048_576L, moment));
-        CrashScreen.faceWith(new OpenCrashPayload(BlockPos.ZERO, BlockPos.ZERO, page, page.totalTicks(),
+        CrashScreen.faceWith(new OpenCrashPayload(IHostAddress.NOWHERE, IHostAddress.NOWHERE, page, page.totalTicks(),
                 page.holdsOnKey(), false), page.totalTicks());
         return face(machine.installedEra(), MonitorSessionMenu.Phase.SYSTEM_CRASH,
                 (session, inventory) -> new CrashScreen(session, inventory, Component.empty()));
@@ -203,7 +203,7 @@ public final class SessionPictures implements IGuideBlockRenderer {
                 system.footprintMb(), COPY_TICKS, Installers.disksOf(machine, style), List.of(), "", stage, 0,
                 machine.customName(), "", -1);
         flow.setFacts(Installers.factsFor(machine, system));
-        InstallerScreen.faceWith(OpenInstallerPayload.of(BlockPos.ZERO, BlockPos.ZERO, flow,
+        InstallerScreen.faceWith(OpenInstallerPayload.of(IHostAddress.NOWHERE, IHostAddress.NOWHERE, flow,
                 COPY_TICKS - remaining(data, COPY_TICKS)), FirmwarePictures.stateFor(machine.installedEra()));
         return face(machine.installedEra(), MonitorSessionMenu.Phase.INSTALLER,
                 (session, inventory) -> new InstallerScreen(session, inventory, Component.empty()));
@@ -218,8 +218,8 @@ public final class SessionPictures implements IGuideBlockRenderer {
             return null;
         }
         final Inventory inventory = minecraft.player.getInventory();
-        final MonitorSessionMenu session = new MonitorSessionMenu(0, inventory, BlockPos.ZERO, BlockPos.ZERO, era,
-                phase);
+        final MonitorSessionMenu session = new MonitorSessionMenu(0, inventory, IHostAddress.NOWHERE,
+                IHostAddress.NOWHERE, era, phase);
         final Supplier<AbstractComputerScreen<?>> built = () -> make.build(session, inventory);
         return AbstractComputerScreen.face(built, MonitorGlass.BESIDE, MonitorGlass.ABOVE_AND_BELOW);
     }

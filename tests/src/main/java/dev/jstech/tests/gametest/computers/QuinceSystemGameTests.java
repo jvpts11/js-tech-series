@@ -12,6 +12,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.QuinceItems;
 import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ProgramLauncher;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
@@ -132,7 +133,8 @@ public final class QuinceSystemGameTests {
         final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
         try {
-            OpenInstallerPayload.STREAM_CODEC.encode(wire, OpenInstallerPayload.of(BlockPos.ZERO, BlockPos.ZERO, flow,
+            OpenInstallerPayload.STREAM_CODEC.encode(wire, OpenInstallerPayload.of(IHostAddress.of(BlockPos.ZERO),
+                    IHostAddress.of(BlockPos.ZERO), flow,
                     0));
             final InstallPlan.Facts back = OpenInstallerPayload.STREAM_CODEC.decode(wire).facts();
             helper.assertTrue(back.fileSystem() == FileSystemType.HFS_PLUS_JOURNALED,
@@ -172,11 +174,11 @@ public final class QuinceSystemGameTests {
                     for (int disk = 2; disk <= floppies.size(); disk++) {
                         copyUntil(helper, russet, InstallerPage.INSERT);
                         helper.assertValueEqual(flow.disk(), disk, "the disk asked for");
-                        OsInstallRunner.tick(russet, helper.getLevel(), russet.getBlockPos());
+                        OsInstallRunner.tick(russet, helper.getLevel(), IHostAddress.of(russet.getBlockPos()));
                         helper.assertTrue(flow.page() == InstallerPage.INSERT && russet.installing() != null,
                                 "the disk already read does not answer it");
                         drive.mediaSlot().setStackInSlot(0, floppies.get(disk - 1).copy());
-                        OsInstallRunner.tick(russet, helper.getLevel(), russet.getBlockPos());
+                        OsInstallRunner.tick(russet, helper.getLevel(), IHostAddress.of(russet.getBlockPos()));
                         helper.assertTrue(flow.page() == InstallerPage.COPY,
                                 "disk " + disk + " goes in and the copy goes on; got " + flow.page());
                     }
@@ -366,7 +368,7 @@ public final class QuinceSystemGameTests {
             if (page == null ? machine.installing() == null : flow != null && flow.page() == page) {
                 return;
             }
-            OsInstallRunner.tick(machine, helper.getLevel(), machine.getBlockPos());
+            OsInstallRunner.tick(machine, helper.getLevel(), IHostAddress.of(machine.getBlockPos()));
         }
         helper.fail("the copy never reached " + (page == null ? "its end" : page));
     }

@@ -1,0 +1,35 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jsc:processor_chip_advanced_panther_lake"
+    },
+    {
+      "count": 16,
+      "item": "jsc:memory_chip_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:dwell_xpz_14"
+    }
+  ]
+}

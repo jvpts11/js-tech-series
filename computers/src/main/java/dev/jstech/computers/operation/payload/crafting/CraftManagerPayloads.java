@@ -33,6 +33,7 @@ import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -122,7 +123,7 @@ public final class CraftManagerPayloads {
 
     private static void handleRequestCraftManager(final RequestCraftManagerPayload payload, final ServerPlayer player,
                                                   final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         // Self-heal the crafts/ mirror against the cards' ROM before presenting the state.
@@ -160,7 +161,7 @@ public final class CraftManagerPayloads {
     /** Loads the {@code .craft} files the player chose in a folder of a disk and shows them the Manager again. */
     private static void handleLoadFromMedia(final LoadFromMediaPayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         final CraftSources.Volume volume = CraftSources.resolve(level, cc, payload.mediaVolumeKey());
@@ -238,7 +239,7 @@ public final class CraftManagerPayloads {
     /** Removes the chosen recipes, highest first so an earlier removal does not move a later one. */
     private static void handleRemoveRomCraft(final RemoveRomCraftPayload payload, final ServerPlayer player,
                                              final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         // Each once: a recipe named twice would take off the one that moved into its place after the first.
@@ -259,7 +260,7 @@ public final class CraftManagerPayloads {
     /** Moves a recipe to another place of the same kind: a pattern to another interface, a bench recipe to a card. */
     private static void handleMoveCraft(final MoveCraftPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         final CraftPlaces places = CraftPlaces.of(cc, level);
@@ -290,7 +291,7 @@ public final class CraftManagerPayloads {
     /** Sets one thing of an interface from the Interfaces tab, as a hand in its own window would. */
     private static void handleSetCraftInterface(final SetCraftInterfacePayload payload, final ServerPlayer player,
                                                 final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         final CraftPlaces.Place place = CraftPlaces.of(cc, level).at(payload.place());
@@ -310,7 +311,7 @@ public final class CraftManagerPayloads {
     /** Writes the chosen recipes as {@code .craft} files into a folder of a disk the computer reads. */
     private static void handleDownloadToMedia(final DownloadToMediaPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof CraftingComputerBlockEntity cc)) {
             return;
         }
         final CraftSources.Volume volume = CraftSources.resolve(level, cc, payload.mediaVolumeKey());

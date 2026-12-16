@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.FirmwareLayout;
 import dev.jstech.computers.gui.layout.PlayerPagesLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.crash.PlayerPanic;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.player.PlayerBoot;
@@ -24,7 +25,6 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -56,7 +56,7 @@ public final class PlayerPages {
             "Press a key to restart the computer.");
 
     /* The picture each machine's system is coming up with, as the server last said it. */
-    private static final Map<BlockPos, PlayerBoot> BOOTING = new HashMap<>();
+    private static final Map<IHostAddress, PlayerBoot> BOOTING = new HashMap<>();
 
     private PlayerPages() {
     }
@@ -72,7 +72,7 @@ public final class PlayerPages {
 
     /** The picture of the system coming up on that machine, or null when it is not a player's system. */
     @Nullable
-    public static PlayerBoot booting(final BlockPos host) {
+    public static PlayerBoot booting(final IHostAddress host) {
         return BOOTING.get(host);
     }
 
@@ -103,7 +103,7 @@ public final class PlayerPages {
      * The panic page, drawn from the glass's corner: what the system went down with at the top beside its logo, the
      * error under it, the system and its facts, and the reboot it asked for at the foot.
      */
-    public static void panic(final GuiGraphics g, final Font font, final BlockPos host, final PlayerPanic panic,
+    public static void panic(final GuiGraphics g, final Font font, final IHostAddress host, final PlayerPanic panic,
                              final int remainingTicks, final boolean endsDark) {
         final Colours c = PALETTE.get();
         final int text = colour(panic.text(), c.text());
@@ -132,7 +132,7 @@ public final class PlayerPages {
     }
 
     /* The system's logo in a square box, when it named one and the machine has sent it. */
-    private static void logo(final GuiGraphics g, final BlockPos host, final String path, final int x, final int y,
+    private static void logo(final GuiGraphics g, final IHostAddress host, final String path, final int x, final int y,
                              final int size) {
         final Optional<PixImage> picture = SigmaImages.get(host, path);
         picture.ifPresent(image -> SigmaImages.paint(g, image, x, y, size, size));

@@ -142,7 +142,7 @@ final class ProcessesTerminalTab extends AbstractTerminalTab {
     }
 
     private void act(final ProcessListPayload.ProcessLine p, final int action) {
-        PacketDistributor.sendToServer(new ProcessActionPayload(menu.hostPos(), p.kind(), p.name(), action));
+        PacketDistributor.sendToServer(new ProcessActionPayload(menu.hostAddress(), p.kind(), p.name(), action));
     }
 
     private void clampSelection(final int size) {

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,14 +21,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param hostPos  the computer running the manager
  * @param selected the selected Gateway's position as a long, or {@link GatewayManagerStatePayload#NONE} for none
  */
-public record RequestGatewayManagerPayload(BlockPos hostPos, long selected) implements CustomPacketPayload {
+public record RequestGatewayManagerPayload(IHostAddress hostPos, long selected) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestGatewayManagerPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_gateway_manager"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestGatewayManagerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestGatewayManagerPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestGatewayManagerPayload::hostPos,
                     ByteBufCodecs.VAR_LONG, RequestGatewayManagerPayload::selected,
                     RequestGatewayManagerPayload::new);
 

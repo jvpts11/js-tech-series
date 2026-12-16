@@ -11,6 +11,7 @@ import dev.jstech.computers.engine.EngineCapability;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -18,7 +19,6 @@ import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -42,7 +42,7 @@ final class ServicesExample {
     }
 
     /** The example network's services, as its Mainframe at {@code host} would send them. */
-    static NetworkServicesPayload of(final BlockPos host) {
+    static NetworkServicesPayload of(final IHostAddress host) {
         final ProgramSpec spec = OsRegistry.getProgram(ENGINE);
         final EngineDef def = NetworkEngines.def(ENGINE);
         final List<String> capabilities = new ArrayList<>();

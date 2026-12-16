@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DefragLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.os.defrag.DefragMap;
@@ -30,7 +31,6 @@ import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +56,7 @@ public final class DefragApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final long ASK_RUNNING_MS = 400L;
     private static final long ASK_IDLE_MS = 2_000L;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final DefragLook formOf;
     private final Panel root = new Panel();
     private final Button[] buttons = new Button[5];
@@ -74,7 +74,7 @@ public final class DefragApp implements IDesktopApp, CodeFileReplies.IReader {
     private String analysis;
     private OsSkin skin = OsSkin.fallback();
 
-    public DefragApp(final BlockPos host, final ResourceLocation desktopId) {
+    public DefragApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         this.formOf = lookOf(desktopId);
         this.state = new DefragState(this.formOf, List.of(), null, null, true);

@@ -53,6 +53,8 @@ public final class PortableItem extends Item {
                               final boolean selected) {
         if (entity instanceof ServerPlayer player) {
             Portables.carried(player, stack, model);
+        } else if (level.isClientSide()) {
+            Portables.checkHeldUp(stack);
         }
     }
 

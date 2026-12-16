@@ -37,6 +37,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,6 +56,11 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
     private final int hardwareSlots;
     /* The slots of the cooling face, the coolers' and the fans'. */
     private final Set<Slot> coolingSlots = new HashSet<>();
+    /* The board's seat and the supply's; null on a machine that has them built in. */
+    @Nullable
+    private final Slot boardSlot;
+    @Nullable
+    private final Slot psuSlot;
     /* The face the screen shows, which decides whose slots are there to click. */
     private AssemblyGeometry.Face face = AssemblyGeometry.Face.BOARD;
 
@@ -100,8 +106,16 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         final BooleanSupplier board = () -> face == AssemblyGeometry.Face.BOARD;
 
         final List<Slot> hardwareSlots = new ArrayList<>();
-        hardwareSlots.add(faced(hw, map.motherboardSlot(), layout.slotAt("mobo"), board));
-        hardwareSlots.add(faced(hw, map.psuSlot(), layout.slotAt("psu"), board));
+        // A machine whose board and supply are built in (a notebook's) has no seat for either.
+        this.boardSlot = layout.hasSlot("mobo") ? faced(hw, map.motherboardSlot(), layout.slotAt("mobo"), board)
+                : null;
+        this.psuSlot = layout.hasSlot("psu") ? faced(hw, map.psuSlot(), layout.slotAt("psu"), board) : null;
+        if (boardSlot != null) {
+            hardwareSlots.add(boardSlot);
+        }
+        if (psuSlot != null) {
+            hardwareSlots.add(psuSlot);
+        }
         /*
          * The processors and the memory the case seats: one processor and its modules, and a second row of each on a
          * tower that takes a two-socket workstation board, wherever the layout keeps each one's slot.
@@ -214,17 +228,19 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         return computer.displayEra();
     }
 
+    /** Whether its board is in: always, on a machine whose board is built in. */
     public boolean hasBoard() {
-        return slots.get(0).hasItem();
+        return boardSlot == null || boardSlot.hasItem();
     }
 
+    /** Whether its supply is in: always, on a machine whose supply is built in. */
     public boolean hasPsu() {
-        return slots.get(1).hasItem();
+        return psuSlot == null || psuSlot.hasItem();
     }
 
-    /** The supply in its slot, for the DRAW readout to name. */
+    /** The supply in its slot, for the DRAW readout to name; nothing on a machine whose supply is built in. */
     public ItemStack psu() {
-        return slots.get(1).getItem();
+        return psuSlot == null ? ItemStack.EMPTY : psuSlot.getItem();
     }
 
     /** What the machine's power draws, as the server last told the open screen. */
@@ -238,6 +254,17 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
 
     public boolean buildValid() {
         return assembly.assemblyBuildValid();
+    }
+
+    /** Whether its board slot holds a board its case does not take, so the machine will not start. */
+    public boolean seatsRefusedBoard() {
+        return computer.seatsRefusedBoard();
+    }
+
+    /** Whether {@code slot} holds the machine's board and its case does not take it. */
+    public boolean refusedBoardIn(final Slot slot) {
+        return slot instanceof SlotItemHandler part && part.getItemHandler() == computer.getHardware()
+                && HardwareRegistry.board(slot.getItem()) != null && computer.seatsRefusedBoard();
     }
 
     /** Whether the machine is switched on with its fans turning, a blank board's too. */

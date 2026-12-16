@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.InfoCenterLayout;
 import dev.jstech.computers.gui.layout.ThisPcLayout;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.EjectMediaPayload;
 import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.operation.payload.RenameVolumePayload;
@@ -50,7 +51,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -101,7 +101,7 @@ public final class ThisPcApp implements IDesktopApp {
 
     private OsSkin skin = OsSkin.fallback();
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The window's name, which differs by platform: "This PC" on Frames, "Disks" on Linux. */
     private final String title;
     /** Which About-style page this window draws instead of the drives explorer, or {@link AboutKind#NONE} for that. */
@@ -113,7 +113,7 @@ public final class ThisPcApp implements IDesktopApp {
     /** Where each of the Info Center's tabs starts as last drawn, and where the last one ends, content-local. */
     private final int[] infoCenterTabs = new int[3];
     private ThisPcPayload data =
-            new ThisPcPayload(BlockPos.ZERO, ThisPcPayload.WireMachine.EMPTY, List.of(), List.of(), List.of());
+            new ThisPcPayload(IHostAddress.NOWHERE, ThisPcPayload.WireMachine.EMPTY, List.of(), List.of(), List.of());
     private int lastX;
     private int lastY;
     private int lastMouseX;
@@ -400,16 +400,16 @@ public final class ThisPcApp implements IDesktopApp {
     }
 
     /** This PC on KDE Plasma, GNOME or Cinnamon: its About-style page, chosen from the desktop it opens on. */
-    public ThisPcApp(final BlockPos host, @Nullable final ResourceLocation desktopId) {
+    public ThisPcApp(final IHostAddress host, @Nullable final ResourceLocation desktopId) {
         this(host, GameText.resolve(ThisPcTexts.TITLE), AboutKind.of(desktopId));
     }
 
     /** This PC on Frames, or Linux's Disks under its own title: the drives explorer, always. */
-    public ThisPcApp(final BlockPos host, final String title) {
+    public ThisPcApp(final IHostAddress host, final String title) {
         this(host, title, AboutKind.NONE);
     }
 
-    private ThisPcApp(final BlockPos host, final String title, final AboutKind about) {
+    private ThisPcApp(final IHostAddress host, final String title, final AboutKind about) {
         this.host = host;
         this.title = title;
         this.about = about;

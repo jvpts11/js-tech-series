@@ -8,6 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -27,6 +29,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -118,6 +121,37 @@ public final class ComputerAccess {
         ClientPayloads.onMenu(registrar, type, codec, kind, acting(handler));
     }
 
+    /**
+     * Registers a payload that acts on the computer screen the player has open, on the machine the payload names: a
+     * block's or a notebook's, by its address. The handler is handed that menu, already checked.
+     */
+    public static <P extends CustomPacketPayload, M extends AbstractContainerMenu> void onHostMenu(
+            final PayloadRegistrar registrar,
+            final CustomPacketPayload.Type<P> type,
+            final StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
+            final Class<M> kind,
+            final Function<M, IHostAddress> at,
+            final Function<P, IHostAddress> host,
+            final IMenuPayloadHandler<P, M> handler) {
+        onHostMenu(registrar, type, codec, kind, at, host, handler, null);
+    }
+
+    /** The same, for a payload whose sender has to be told when it is refused. */
+    public static <P extends CustomPacketPayload, M extends AbstractContainerMenu> void onHostMenu(
+            final PayloadRegistrar registrar,
+            final CustomPacketPayload.Type<P> type,
+            final StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
+            final Class<M> kind,
+            final Function<M, IHostAddress> at,
+            final Function<P, IHostAddress> host,
+            final IMenuPayloadHandler<P, M> handler,
+            @Nullable final IPayloadRefusal<P> refusal) {
+        final IMenuPayloadHandler<P, M> acting = acting(handler);
+        accept(registrar, type, codec, hostMenu(kind, at, host),
+                (payload, player, level) -> acting.handle(payload, kind.cast(player.containerMenu), player, level),
+                refusal);
+    }
+
     /** The gate around a handler, for a payload registered some other way (one that travels both ways). */
     public static <P extends CustomPacketPayload> IPayloadHandler<P> guarded(final CustomPacketPayload.Type<P> type,
                                                                             final IPayloadGate<P> gate,
@@ -141,10 +175,24 @@ public final class ComputerAccess {
      * <p>Which of the three does not matter to the machine, since each is the same player at the same machine through
      * a menu the server opened, and a program can be opened in more than one of them.
      */
-    public static <P> IPayloadGate<P> machine(final Function<P, BlockPos> host) {
+    public static <P> IPayloadGate<P> machine(final Function<P, IHostAddress> host) {
         return (player, payload) -> {
-            final BlockPos shown = shownBy(player.containerMenu);
+            final IHostAddress shown = shownBy(player.containerMenu);
             return shown != null && shown.equals(host.apply(payload)) && player.containerMenu.stillValid(player);
+        };
+    }
+
+    /**
+     * Near enough to see the machine a payload names, {@code reach} blocks at most: its block, or a notebook wherever
+     * its machine runs now, in a hand or on a desk.
+     */
+    public static <P> IPayloadGate<P> inSightOfMachine(final Function<P, IHostAddress> host, final double reach) {
+        return (player, payload) -> {
+            final IHostAddress address = host.apply(payload);
+            final BlockPos place = address.blockPos() != null ? address.blockPos()
+                    : Hosts.at(player.level(), address) instanceof BlockEntity machine ? machine.getBlockPos() : null;
+            return place != null && player.distanceToSqr(MovingStructures.inWorld(player.level(),
+                    Vec3.atCenterOf(place))) <= reach * reach;
         };
     }
 
@@ -154,15 +202,16 @@ public final class ComputerAccess {
      * real monitor does, so its reading is no more private than the glass; anything that changes the machine stays
      * at its screen.
      */
-    public static <P> IPayloadGate<P> machineOrFace(final Function<P, BlockPos> host) {
-        return IPayloadGate.anyOf(machine(host), inSightOf(host, FACE_REACH));
+    public static <P> IPayloadGate<P> machineOrFace(final Function<P, IHostAddress> host) {
+        return IPayloadGate.anyOf(machine(host), inSightOfMachine(host, FACE_REACH));
     }
 
     /**
      * {@link #machineOrFace} for the payloads {@code reads} says only read, {@link #machine} for the rest: for a
      * payload that both asks what a window shows and changes the machine, told apart by what it carries.
      */
-    public static <P> IPayloadGate<P> machineOrFaceWhen(final Function<P, BlockPos> host, final Predicate<P> reads) {
+    public static <P> IPayloadGate<P> machineOrFaceWhen(final Function<P, IHostAddress> host,
+                                                        final Predicate<P> reads) {
         final IPayloadGate<P> reading = machineOrFace(host);
         final IPayloadGate<P> changing = machine(host);
         return (player, payload) -> (reads.test(payload) ? reading : changing).admits(player, payload);
@@ -173,29 +222,30 @@ public final class ComputerAccess {
      * for the power buttons beside the glass, which work the machine's own switch whatever the glass is showing. They
      * were drawn on every screen but refused on these, so a press there did nothing.
      */
-    public static <P> IPayloadGate<P> machineOrSession(final Function<P, BlockPos> host) {
+    public static <P> IPayloadGate<P> machineOrSession(final Function<P, IHostAddress> host) {
         final IPayloadGate<P> atMachine = machine(host);
         return (player, payload) -> atMachine.admits(player, payload)
                 || player.containerMenu instanceof MonitorSessionMenu session
-                && session.hostPos().equals(host.apply(payload)) && session.stillValid(player);
+                && session.hostAddress().equals(host.apply(payload)) && session.stillValid(player);
     }
 
     /**
-     * At a screen of that machine shown on that monitor, for a payload that names the monitor it acts on (one that
-     * reopens a screen there): the monitor a payload names is not trusted either.
+     * At a screen of that machine shown on that glass, for a payload that names the glass it acts on (one that
+     * reopens a screen there): the glass a payload names is not trusted either.
      */
-    public static <P> IPayloadGate<P> machineAt(final Function<P, BlockPos> host, final Function<P, BlockPos> monitor) {
+    public static <P> IPayloadGate<P> machineAt(final Function<P, IHostAddress> host,
+                                                final Function<P, IHostAddress> screen) {
         final IPayloadGate<P> atMachine = machine(host);
         return (player, payload) -> atMachine.admits(player, payload)
                 && player.containerMenu instanceof IMonitorMenu shown
-                && shown.monitorPos().equals(monitor.apply(payload));
+                && shown.screenAddress().equals(screen.apply(payload));
     }
 
     /**
      * At a screen of that machine, or closing its desktop a moment ago: a desktop tells the machine which windows it
      * leaves open as it closes, and that reaches the server after the menu it came from is gone.
      */
-    public static <P> IPayloadGate<P> machineOrClosingDesktop(final Function<P, BlockPos> host) {
+    public static <P> IPayloadGate<P> machineOrClosingDesktop(final Function<P, IHostAddress> host) {
         return IPayloadGate.anyOf(machine(host),
                 (player, payload) -> ScreenSessions.closedDesktopOf(player, host.apply(payload)));
     }
@@ -204,22 +254,33 @@ public final class ComputerAccess {
      * At one of the monitor's own sessions on that machine, and in one of the phases that sends this payload: the
      * self-test, the boot menu, the firmware, an installer, the copy's progress, the KVM.
      */
-    public static <P> IPayloadGate<P> screen(final Function<P, BlockPos> host, final MonitorSessionMenu.Phase first,
+    public static <P> IPayloadGate<P> screen(final Function<P, IHostAddress> host,
+                                             final MonitorSessionMenu.Phase first,
                                              final MonitorSessionMenu.Phase... more) {
         final Set<MonitorSessionMenu.Phase> phases = EnumSet.of(first, more);
         return (player, payload) -> player.containerMenu instanceof MonitorSessionMenu session
                 && phases.contains(session.phase())
-                && session.hostPos().equals(host.apply(payload))
+                && session.hostAddress().equals(host.apply(payload))
                 && session.stillValid(player);
     }
 
-    /** The same, for a payload that names the monitor it acts on, which has to be the session's own. */
-    public static <P> IPayloadGate<P> screenAt(final Function<P, BlockPos> host, final Function<P, BlockPos> monitor,
+    /** The same, for a payload that names the glass it acts on, which has to be the session's own. */
+    public static <P> IPayloadGate<P> screenAt(final Function<P, IHostAddress> host,
+                                               final Function<P, IHostAddress> screen,
                                                final MonitorSessionMenu.Phase first,
                                                final MonitorSessionMenu.Phase... more) {
         final IPayloadGate<P> inSession = screen(host, first, more);
         return (player, payload) -> inSession.admits(player, payload)
-                && ((MonitorSessionMenu) player.containerMenu).monitorPos().equals(monitor.apply(payload));
+                && ((MonitorSessionMenu) player.containerMenu).screenAddress().equals(screen.apply(payload));
+    }
+
+    /** In a computer screen's menu of that kind, open on the machine the payload names. */
+    public static <P, M extends AbstractContainerMenu> IPayloadGate<P> hostMenu(final Class<M> kind,
+                                                                               final Function<M, IHostAddress> at,
+                                                                               final Function<P, IHostAddress> host) {
+        return (player, payload) -> kind.isInstance(player.containerMenu)
+                && at.apply(kind.cast(player.containerMenu)).equals(host.apply(payload))
+                && player.containerMenu.stillValid(player);
     }
 
     /** In a menu of that kind, open on that block. */
@@ -251,11 +312,11 @@ public final class ComputerAccess {
 
     /** The machine a computer screen's menu is showing, or null for a menu that is not one. */
     @Nullable
-    private static BlockPos shownBy(final AbstractContainerMenu menu) {
+    private static IHostAddress shownBy(final AbstractContainerMenu menu) {
         return switch (menu) {
-            case DesktopMenu desktop -> desktop.hostPos();
-            case CommandPromptMenu prompt -> prompt.hostPos();
-            case ComputerTerminalMenu terminal -> terminal.hostPos();
+            case DesktopMenu desktop -> desktop.hostAddress();
+            case CommandPromptMenu prompt -> prompt.hostAddress();
+            case ComputerTerminalMenu terminal -> terminal.hostAddress();
             default -> null;
         };
     }

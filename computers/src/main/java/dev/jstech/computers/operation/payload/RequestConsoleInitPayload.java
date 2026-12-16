@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -16,14 +16,14 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: the Command Prompt for the host at {@code hostPos} opened and wants its persisted history and the command list.
  */
-public record RequestConsoleInitPayload(BlockPos hostPos) implements CustomPacketPayload {
+public record RequestConsoleInitPayload(IHostAddress hostPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestConsoleInitPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_console_init"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestConsoleInitPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestConsoleInitPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestConsoleInitPayload::hostPos,
                     RequestConsoleInitPayload::new);
 
     @Override

@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -42,6 +43,8 @@ public final class ComputerAccessGameTests {
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos AT_MONITOR = new BlockPos(8, 2, 2);
     private static final BlockPos FAR_AWAY = new BlockPos(6, 2, 20);
+    /* Past the reach a machine's face in the world is seen from. */
+    private static final BlockPos OUT_OF_SIGHT = new BlockPos(6, 2, 2 + (int) ComputerAccess.FACE_REACH + 10);
 
     /** Longer than a closed desktop's last word is still taken. */
     private static final int AFTER_CLOSING = 45;
@@ -49,18 +52,27 @@ public final class ComputerAccessGameTests {
     private ComputerAccessGameTests() {
     }
 
-    private record Desk(BlockPos computer, BlockPos monitor, ServerPlayer player) {
+    private record Desk(IHostAddress computer, IHostAddress monitor, ServerPlayer player) {
 
-        /** Another machine's position, as a modified client could put in any payload. */
-        BlockPos elsewhere() {
-            return computer.north(3);
+        /** Another machine's address, as a modified client could put in any payload. */
+        IHostAddress elsewhere() {
+            return IHostAddress.of(computer.blockPos().north(3));
         }
+
+        /** The monitor beside this one, which shows nothing of this machine. */
+        IHostAddress otherMonitor() {
+            return IHostAddress.of(monitor.blockPos().north());
+        }
+    }
+
+    /** A payload that names both the machine and the monitor it means. */
+    private record Shown(IHostAddress host, IHostAddress monitor) {
     }
 
     @GameTest(template = ARENA)
     public static void machine_admitsOnlyADesktopOfThatMachineWithinReach(final GameTestHelper helper) {
         final Desk desk = desk(helper);
-        final IPayloadGate<BlockPos> gate = ComputerAccess.machine(pos -> pos);
+        final IPayloadGate<IHostAddress> gate = ComputerAccess.machine(address -> address);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
                 .thenExecute(() -> {
@@ -84,8 +96,10 @@ public final class ComputerAccessGameTests {
     @GameTest(template = ARENA)
     public static void screen_admitsOnlyThePlayerHoldingThatMachinesSession(final GameTestHelper helper) {
         final Desk desk = desk(helper);
-        final IPayloadGate<BlockPos> gate = ComputerAccess.screen(pos -> pos, MonitorSessionMenu.Phase.FIRMWARE);
-        final IPayloadGate<BlockPos> selfTestOnly = ComputerAccess.screen(pos -> pos, MonitorSessionMenu.Phase.POST);
+        final IPayloadGate<IHostAddress> gate = ComputerAccess.screen(address -> address,
+                MonitorSessionMenu.Phase.FIRMWARE);
+        final IPayloadGate<IHostAddress> selfTestOnly = ComputerAccess.screen(address -> address,
+                MonitorSessionMenu.Phase.POST);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
                 .thenExecute(() -> {
@@ -132,8 +146,8 @@ public final class ComputerAccessGameTests {
     @GameTest(template = ARENA)
     public static void closingDesktop_admitsItsLastLayoutForAMomentOnly(final GameTestHelper helper) {
         final Desk desk = desk(helper);
-        final IPayloadGate<BlockPos> machine = ComputerAccess.machine(pos -> pos);
-        final IPayloadGate<BlockPos> gate = ComputerAccess.machineOrClosingDesktop(pos -> pos);
+        final IPayloadGate<IHostAddress> machine = ComputerAccess.machine(address -> address);
+        final IPayloadGate<IHostAddress> gate = ComputerAccess.machineOrClosingDesktop(address -> address);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
                 .thenExecute(() -> {
@@ -149,6 +163,94 @@ public final class ComputerAccessGameTests {
                 .thenSucceed();
     }
 
+    /** What only reads a machine is taken from a player in sight of it, as its face in the world is, or at its desk. */
+    @GameTest(template = ARENA)
+    public static void machineOrFace_admitsADesktopOrAPlayerInSightOfTheMachine(final GameTestHelper helper) {
+        final Desk desk = desk(helper);
+        final IPayloadGate<IHostAddress> gate = ComputerAccess.machineOrFace(address -> address);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
+                .thenExecute(() -> {
+                    final ServerPlayer player = desk.player();
+                    helper.assertTrue(gate.admits(player, desk.computer()), "in sight, with no screen: admitted");
+                    standAt(helper, player, OUT_OF_SIGHT);
+                    helper.assertFalse(gate.admits(player, desk.computer()), "out of sight: refused");
+                    standAt(helper, player, AT_MONITOR);
+                    player.containerMenu = desktopOf(desk);
+                    helper.assertTrue(gate.admits(player, desk.computer()), "at its desktop: admitted");
+                    player.containerMenu = player.inventoryMenu;
+                })
+                .thenSucceed();
+    }
+
+    /** A payload naming the monitor it acts on is taken only from that machine's screen shown on that monitor. */
+    @GameTest(template = ARENA)
+    public static void machineAt_admitsOnlyTheMachineShownOnTheMonitorItNames(final GameTestHelper helper) {
+        final Desk desk = desk(helper);
+        final IPayloadGate<Shown> gate = ComputerAccess.machineAt(Shown::host, Shown::monitor);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
+                .thenExecute(() -> {
+                    final ServerPlayer player = desk.player();
+                    final Shown there = new Shown(desk.computer(), desk.monitor());
+                    helper.assertFalse(gate.admits(player, there), "no screen open: refused");
+                    player.containerMenu = desktopOf(desk);
+                    helper.assertTrue(gate.admits(player, there), "its machine on its monitor: admitted");
+                    helper.assertFalse(gate.admits(player, new Shown(desk.computer(), desk.otherMonitor())),
+                            "naming another monitor: refused");
+                    helper.assertFalse(gate.admits(player, new Shown(desk.elsewhere(), desk.monitor())),
+                            "naming another machine: refused");
+                    player.containerMenu = player.inventoryMenu;
+                })
+                .thenSucceed();
+    }
+
+    /** The power buttons beside the glass are taken from any screen of that machine, whatever its phase. */
+    @GameTest(template = ARENA)
+    public static void machineOrSession_admitsAnyScreenOfThatMachineWhileAtIt(final GameTestHelper helper) {
+        final Desk desk = desk(helper);
+        final IPayloadGate<IHostAddress> gate = ComputerAccess.machineOrSession(address -> address);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
+                .thenExecute(() -> {
+                    final ServerPlayer player = desk.player();
+                    helper.assertFalse(gate.admits(player, desk.computer()), "no screen open: refused");
+                    player.containerMenu = new MonitorSessionMenu(1, player.getInventory(), desk.monitor(),
+                            desk.computer(), HardwareEra.STANDARD, MonitorSessionMenu.Phase.POST);
+                    helper.assertTrue(gate.admits(player, desk.computer()), "its self-test on the glass: admitted");
+                    helper.assertFalse(gate.admits(player, desk.elsewhere()), "naming another machine: refused");
+                    player.containerMenu = desktopOf(desk);
+                    helper.assertTrue(gate.admits(player, desk.computer()), "its desktop: admitted");
+                    player.containerMenu = sessionOf(desk, desk.computer());
+                    standAt(helper, player, FAR_AWAY);
+                    helper.assertFalse(gate.admits(player, desk.computer()), "walked away from the glass: refused");
+                    player.containerMenu = player.inventoryMenu;
+                })
+                .thenSucceed();
+    }
+
+    /** A payload that names the monitor of a plain screen is taken only from that screen on that very monitor. */
+    @GameTest(template = ARENA)
+    public static void screenAt_admitsTheSessionOnlyOnTheMonitorItNames(final GameTestHelper helper) {
+        final Desk desk = desk(helper);
+        final IPayloadGate<Shown> gate = ComputerAccess.screenAt(Shown::host, Shown::monitor,
+                MonitorSessionMenu.Phase.FIRMWARE);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(linked(helper, desk), "the monitor links to the computer"))
+                .thenExecute(() -> {
+                    final ServerPlayer player = desk.player();
+                    player.containerMenu = sessionOf(desk, desk.computer());
+                    helper.assertTrue(gate.admits(player, new Shown(desk.computer(), desk.monitor())),
+                            "its session on its monitor: admitted");
+                    helper.assertFalse(gate.admits(player, new Shown(desk.computer(), desk.otherMonitor())),
+                            "naming another monitor: refused");
+                    helper.assertFalse(gate.admits(player, new Shown(desk.elsewhere(), desk.monitor())),
+                            "naming another machine: refused");
+                    player.containerMenu = player.inventoryMenu;
+                })
+                .thenSucceed();
+    }
+
     /** A running desk computer, its monitor, and a player of its own standing at the monitor. */
     private static Desk desk(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -158,11 +260,12 @@ public final class ComputerAccessGameTests {
         final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
                 new GameProfile(UUID.randomUUID(), "access-gate"));
         standAt(helper, player, AT_MONITOR);
-        return new Desk(helper.absolutePos(COMPUTER), helper.absolutePos(MONITOR), player);
+        return new Desk(IHostAddress.of(helper.absolutePos(COMPUTER)), IHostAddress.of(helper.absolutePos(MONITOR)),
+                player);
     }
 
     /** One of the monitor's sessions, open on that machine, as the server would have opened it. */
-    private static MonitorSessionMenu sessionOf(final Desk desk, final BlockPos host) {
+    private static MonitorSessionMenu sessionOf(final Desk desk, final IHostAddress host) {
         return new MonitorSessionMenu(1, desk.player().getInventory(), desk.monitor(), host,
                 HardwareEra.STANDARD, MonitorSessionMenu.Phase.FIRMWARE);
     }
@@ -173,7 +276,7 @@ public final class ComputerAccessGameTests {
     }
 
     private static boolean linked(final GameTestHelper helper, final Desk desk) {
-        return helper.getLevel().getBlockEntity(desk.monitor()) instanceof MonitorBlockEntity monitor
+        return helper.getLevel().getBlockEntity(desk.monitor().blockPos()) instanceof MonitorBlockEntity monitor
                 && monitor.shows(desk.computer());
     }
 

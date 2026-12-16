@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,15 +17,15 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: the live desktop's Install Linux Mint, which starts the system's own installer over the live
  * session, from the medium the machine started from (computers/docs/design/operating-systems.md).
  */
-public record LiveInstallPayload(BlockPos monitorPos, BlockPos hostPos) implements CustomPacketPayload {
+public record LiveInstallPayload(IHostAddress monitorPos, IHostAddress hostPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<LiveInstallPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "live_install"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, LiveInstallPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, LiveInstallPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, LiveInstallPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, LiveInstallPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, LiveInstallPayload::hostPos,
                     LiveInstallPayload::new);
 
     @Override

@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.block;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.registry.ClientHook;
-import net.minecraft.core.BlockPos;
 
 /**
  * Opens the client-only boot manager menu. Mirrors {@link IPostScreenOpener}: the payload handler lives in common
@@ -22,12 +22,12 @@ public interface IBootMenuScreenOpener {
     /**
      * Shows the machine's boot manager on its monitor.
      *
-     * @param pos        the block position of the computer
-     * @param monitorPos the monitor the menu renders on
+     * @param pos        the computer
+     * @param monitorPos the screen the menu renders on
      * @param menu       the entries the machine found, and which of them it will boot by itself
      * @param remaining  the ticks left of the wait, or zero once a key has stopped it
      */
-    void open(BlockPos pos, BlockPos monitorPos, BootMenu menu, int remaining);
+    void open(IHostAddress pos, IHostAddress monitorPos, BootMenu menu, int remaining);
 
     final class Holder {
 
@@ -40,7 +40,7 @@ public interface IBootMenuScreenOpener {
             HOOK.set(opener);
         }
 
-        public static void open(final BlockPos pos, final BlockPos monitorPos, final BootMenu menu,
+        public static void open(final IHostAddress pos, final IHostAddress monitorPos, final BootMenu menu,
                                 final int remaining) {
             HOOK.ifPresent(target -> target.open(pos, monitorPos, menu, remaining));
         }

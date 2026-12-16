@@ -122,6 +122,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.layout.InstallerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
@@ -144,7 +145,6 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -188,8 +188,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** A gigabyte, which is what LEFT and RIGHT move Ubuntu's size beside another system by. */
     private static final long MB_PER_GB = 1_024L;
 
-    private final BlockPos computerPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress computerPos;
+    private final IHostAddress monitorPos;
 
     private InstallerFlow flow;
     /** What the machine is made of, which one of these installers checks before it will start. */
@@ -254,8 +254,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.imageHeight = InstallerLayout.HEIGHT;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.computerPos = session.hostPos();
-        this.monitorPos = session.monitorPos();
+        this.computerPos = session.hostAddress();
+        this.monitorPos = session.screenAddress();
         if (forFace != null) {
             // A face is handed the page and the parts the machine reads, since it asks the machine nothing itself.
             this.accept(forFace);
@@ -315,7 +315,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /** Whether this screen is showing that machine, so a page for it updates instead of opening a second screen. */
-    public boolean isFor(final BlockPos pos) {
+    public boolean isFor(final IHostAddress pos) {
         return this.computerPos.equals(pos);
     }
 
@@ -612,7 +612,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final int x = this.leftPos;
         final int y = this.topPos;
         MonitorFrame.renderBody(g, x, y, InstallerLayout.WIDTH, InstallerLayout.HEIGHT, screenEra(), font,
-                screenPos());
+                screenAddress());
         if (this.own != null) {
             this.own.paint(g, font, x, y, this.ticksDone, this.blink, mouseX, mouseY);
             return;

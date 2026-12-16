@@ -37,7 +37,7 @@ final class RackTerminals {
 
     RackTerminals(final AbstractServerHostBlockEntity rack) {
         this.rack = rack;
-        this.viewers = new Viewers(rack.getBlockPos());
+        this.viewers = new Viewers(rack::hostAddress);
     }
 
     /** One tick of the terminal of the server mounted at that row. */

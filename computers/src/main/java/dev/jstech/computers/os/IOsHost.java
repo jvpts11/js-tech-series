@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
@@ -542,6 +543,18 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     @Nullable
     default BlockEntity block() {
         return this instanceof BlockEntity self ? self : null;
+    }
+
+    /**
+     * Where this machine is found by its screens, its payloads and the server's records: its block, a server in a
+     * rack its rack's; a notebook's machine names its notebook instead, wherever the notebook is.
+     */
+    default IHostAddress hostAddress() {
+        final BlockEntity self = block();
+        if (self == null) {
+            throw new IllegalStateException("a machine that is no block names its own address");
+        }
+        return IHostAddress.of(self.getBlockPos());
     }
 
     /**

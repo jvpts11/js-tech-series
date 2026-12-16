@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DeviceManagerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.devices.DeviceMap;
@@ -27,7 +28,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -57,7 +57,7 @@ import static dev.jstech.computers.gui.layout.DeviceManagerLayout.TOGGLE;
 @PaletteHolder
 public final class DeviceManagerApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Form form;
     private final Consumer<DeviceMap> listener = this::accept;
     /** The branches the player folded, kept across the machine's answers; the memory modules start folded. */
@@ -98,7 +98,7 @@ public final class DeviceManagerApp implements IDesktopApp {
     /** The shape this window takes, decided by the desktop it opened on. */
     private enum Form { CLASSIC, CONSOLE, MODERN }
 
-    public DeviceManagerApp(final BlockPos host, @Nullable final ResourceLocation desktopId) {
+    public DeviceManagerApp(final IHostAddress host, @Nullable final ResourceLocation desktopId) {
         this.host = host;
         this.form = formOf(desktopId);
         this.menuBar.add(GameText.resolve(DeviceManagerTexts.MENU_FILE), this::fileMenu)

@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.disccopy;
 
 import dev.jstech.computers.operation.payload.PayloadCodecs;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,14 +23,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param target  the drive the blank is in, by its position
  * @param image   the image file, a path on the machine's system disk
  */
-public record BurnImagePayload(BlockPos hostPos, long target, String image) implements CustomPacketPayload {
+public record BurnImagePayload(IHostAddress hostPos, long target, String image) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<BurnImagePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "burn_image"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BurnImagePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, BurnImagePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, BurnImagePayload::hostPos,
                     ByteBufCodecs.VAR_LONG, BurnImagePayload::target,
                     PayloadCodecs.PATH, BurnImagePayload::image,
                     BurnImagePayload::new);

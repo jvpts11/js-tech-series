@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,7 @@ import java.util.List;
  * which is the whole point of archiving on a disk that is short of room. It is refused rather than done
  * halfway: nothing is deleted unless the archive was written.
  */
-public record ArchiveFilesPayload(BlockPos hostPos, String archivePath, List<String> paths,
+public record ArchiveFilesPayload(IHostAddress hostPos, String archivePath, List<String> paths,
                                   boolean removeOriginals) implements CustomPacketPayload {
 
     public ArchiveFilesPayload {
@@ -42,7 +42,7 @@ public record ArchiveFilesPayload(BlockPos hostPos, String archivePath, List<Str
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ArchiveFilesPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ArchiveFilesPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ArchiveFilesPayload::hostPos,
                     PayloadCodecs.PATH, ArchiveFilesPayload::archivePath,
                     PayloadCodecs.PATH.apply(ByteBufCodecs.list(MAX_PATHS)),
                     ArchiveFilesPayload::paths,

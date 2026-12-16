@@ -14,6 +14,7 @@ import dev.jstech.computers.gui.help.HelpTexts;
 import dev.jstech.computers.gui.help.HelpTree;
 import dev.jstech.computers.gui.help.HelpWindowTexts;
 import dev.jstech.computers.gui.layout.HelpViewerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.printer.PrintManualPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -32,7 +33,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -51,7 +51,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class HelpViewerApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final HelpForm form;
     private HelpSession session;
     private OsSkin skin = OsSkin.fallback();
@@ -95,7 +95,7 @@ public final class HelpViewerApp implements IDesktopApp {
     private static final int WHEEL = 30;
     private static final int ICON_W = 8;
 
-    public HelpViewerApp(final BlockPos host, final HelpForm form) {
+    public HelpViewerApp(final IHostAddress host, final HelpForm form) {
         this.host = host;
         this.form = form;
         this.session = HelpSession.open(host);

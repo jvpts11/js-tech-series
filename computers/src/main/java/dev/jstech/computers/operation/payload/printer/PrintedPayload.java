@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload.printer;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,13 +24,13 @@ import net.minecraft.resources.ResourceLocation;
  * @param ok      whether a printer took it
  * @param message what to say: the printer it went to, or why none did
  */
-public record PrintedPayload(BlockPos hostPos, boolean ok, Text message) implements CustomPacketPayload {
+public record PrintedPayload(IHostAddress hostPos, boolean ok, Text message) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PrintedPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "printed"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PrintedPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, PrintedPayload::hostPos,
+            IHostAddress.STREAM_CODEC, PrintedPayload::hostPos,
             ByteBufCodecs.BOOL, PrintedPayload::ok,
             TextCodecs.STREAM_CODEC, PrintedPayload::message,
             PrintedPayload::new);

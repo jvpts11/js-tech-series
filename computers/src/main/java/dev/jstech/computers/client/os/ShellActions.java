@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellRunPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
@@ -18,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class ShellActions implements ShellViews.IListener {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final int session = ShellViews.newSession();
     private final Deque<Pending> queue = new ArrayDeque<>();
     private final List<CliLine> said = new ArrayList<>();
@@ -41,7 +41,7 @@ final class ShellActions implements ShellViews.IListener {
     /** How wide the session's answers are laid out. */
     private static final int COLUMNS = 76;
 
-    ShellActions(final BlockPos host, final Consumer<Question> asker) {
+    ShellActions(final IHostAddress host, final Consumer<Question> asker) {
         this.host = host;
         this.asker = asker;
         ShellViews.register(this);
@@ -53,7 +53,7 @@ final class ShellActions implements ShellViews.IListener {
     }
 
     @Override
-    public BlockPos host() {
+    public IHostAddress host() {
         return this.host;
     }
 

@@ -34,6 +34,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * The parts installed in one computer: the slots they sit in, and what they add up to.
@@ -271,11 +274,17 @@ final class ComputerHardware {
     /** The board installed, or null when the board slot is empty or holds something else. */
     @Nullable
     private MotherboardSpec board() {
-        return HardwareRegistry.board(this.handler.getStackInSlot(this.layout.motherboardSlot()));
+        final BuiltInParts builtIn = this.machine.builtInParts();
+        return builtIn != null ? builtIn.board()
+                : HardwareRegistry.board(this.handler.getStackInSlot(this.layout.motherboardSlot()));
     }
 
     @Nullable
     private ComputerBuild compute() {
+        final BuiltInParts builtIn = this.machine.builtInParts();
+        if (builtIn != null) {
+            return compute(builtIn);
+        }
         final ItemStack boardStack = this.handler.getStackInSlot(this.layout.motherboardSlot());
         final MotherboardSpec motherboard = HardwareRegistry.board(boardStack);
         if (motherboard == null || !this.machine.isAcceptedBoard(boardStack)) {
@@ -293,19 +302,10 @@ final class ComputerHardware {
          * Every count is clamped to what the installed board exposes, so a part in a slot the board
          * does not offer is ignored.
          */
-        final List<CpuSpec> cpus = new ArrayList<>();
-        if (motherboard.soldered() != null) {
-            // A processor soldered on the board is the machine's, whatever its seat holds.
-            cpus.add(motherboard.soldered());
-        } else {
-            for (int i = 0; i < boardCpuSlots(); i++) {
-                add(cpus, HardwareRegistry.cpu(this.handler.getStackInSlot(this.layout.cpuSlot(i))));
-            }
-        }
-        final List<RamSpec> rams = new ArrayList<>();
-        for (int i = 0; i < boardRamSlots(); i++) {
-            add(rams, HardwareRegistry.ram(this.handler.getStackInSlot(this.layout.ramSlot(i))));
-        }
+        // A processor soldered on the board is the machine's, whatever its seat holds.
+        final List<CpuSpec> cpus = motherboard.soldered() != null ? List.of(motherboard.soldered())
+                : seated(boardCpuSlots(), this.layout::cpuSlot, HardwareRegistry::cpu);
+        final List<RamSpec> rams = seated(boardRamSlots(), this.layout::ramSlot, HardwareRegistry::ram);
         final List<IExpansionCardSpec> pcieCards = new ArrayList<>();
         // Each card keeps the seat it was put in, whose slot of the board it sits in.
         final List<Integer> cardSeats = new ArrayList<>();
@@ -317,10 +317,7 @@ final class ComputerHardware {
                 cardSeats.add(i);
             }
         }
-        final List<DiskSpec> disks = new ArrayList<>();
-        for (int i = 0; i < Math.min(this.layout.diskCount(), motherboard.diskSlots()); i++) {
-            add(disks, HardwareRegistry.disk(this.handler.getStackInSlot(this.layout.diskStart() + i)));
-        }
+        final List<DiskSpec> disks = seatedDisks(motherboard);
         // The disks in the case's hot-swap bays, which hold, draw and run as the board's do.
         final List<DiskSpec> frontDisks = new ArrayList<>();
         for (int bay = 0; bay < this.machine.frontDiskSlots(); bay++) {
@@ -330,6 +327,53 @@ final class ComputerHardware {
         final GpuBridgeSpec bridge = this.layout.bridgeSlot() < 0 ? null
                 : GpuBridgeItem.of(this.handler.getStackInSlot(this.layout.bridgeSlot()));
         return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, cardSeats, bridge);
+    }
+
+    /*
+     * A machine built with parts no seat holds, as a notebook is: those, and on top the memory and the disks its
+     * seats hold, as many as its board has seats for.
+     */
+    private ComputerBuild compute(final BuiltInParts builtIn) {
+        final MotherboardSpec motherboard = builtIn.board();
+        final List<RamSpec> rams = new ArrayList<>(builtIn.rams());
+        rams.addAll(seated(Math.min(this.layout.ramCount(), motherboard.ramSlots()), this.layout::ramSlot,
+                HardwareRegistry::ram));
+        final List<DiskSpec> disks = new ArrayList<>(builtIn.disks());
+        disks.addAll(seatedDisks(motherboard));
+        // The cards built in come first, each in the slot of its place among them; the cards seated follow in theirs.
+        final int soldered = builtIn.cards().size();
+        final List<IExpansionCardSpec> cards = new ArrayList<>(builtIn.cards());
+        final List<Integer> cardSeats = new ArrayList<>(IntStream.range(0, soldered).boxed().toList());
+        final int seats = Math.min(this.layout.pcieCount(), Math.max(0, motherboard.pcieSlots() - soldered));
+        for (int i = 0; i < seats; i++) {
+            final IExpansionCardSpec card = HardwareRegistry.card(this.handler.getStackInSlot(
+                    this.layout.pcieStart() + i));
+            if (card != null) {
+                cards.add(card);
+                cardSeats.add(soldered + i);
+            }
+        }
+        return new ComputerBuild(motherboard, builtIn.cpus(), cards, rams, builtIn.psu(), disks, List.of(),
+                cardSeats, null);
+    }
+
+    /* The disks in the disk seats, as many as both the case and {@code board} have. */
+    private List<DiskSpec> seatedDisks(final MotherboardSpec board) {
+        return seated(Math.min(this.layout.diskCount(), board.diskSlots()), i -> this.layout.diskStart() + i,
+                HardwareRegistry::disk);
+    }
+
+    /*
+     * What the parts in the first {@code count} seats are, seat {@code i} in slot {@code slotOf(i)}; an empty seat
+     * and a part of no kind it reads left out.
+     */
+    private <S> List<S> seated(final int count, final IntUnaryOperator slotOf,
+                               final Function<ItemStack, S> spec) {
+        final List<S> found = new ArrayList<>(Math.max(0, count));
+        for (int i = 0; i < count; i++) {
+            add(found, spec.apply(this.handler.getStackInSlot(slotOf.applyAsInt(i))));
+        }
+        return found;
     }
 
     /*

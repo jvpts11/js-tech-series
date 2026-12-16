@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
 import dev.jstech.core.moving.StructureBlocksMovingEvent;
 import dev.jstech.core.text.Text;
@@ -59,14 +60,14 @@ public final class FileCopyJobs {
      * Starts a copy on the machine at {@code host} for {@code player}, carried out by {@code carryOut} after
      * {@code ticks}, or at once when it takes none. Returns which copy it is, or 0 for one carried out at once.
      */
-    public static long start(final ServerLevel level, final BlockPos host, final ServerPlayer player,
+    public static long start(final ServerLevel level, final IHostAddress host, final ServerPlayer player,
                              final Copy copy, final int ticks, final Runnable carryOut) {
         if (ticks <= 0) {
             carryOut.run();
             return 0L;
         }
         // A machine copies one file after another, so a copy asked for during another starts when that one ends.
-        final Host at = new Host(level.dimension(), host.immutable());
+        final Host at = new Host(level.dimension(), host);
         long begins = clockOf(level, at);
         for (final Job job : JOBS.values()) {
             if (job.on(at)) {
@@ -88,8 +89,8 @@ public final class FileCopyJobs {
      * Calls off the copy {@code job} on the machine at {@code host}, which then never happens: the file stays where
      * it was and nothing arrives. The copies queued behind it move up. Whoever started it is told it ended.
      */
-    public static void cancel(final ServerLevel level, final BlockPos host, final long job) {
-        final Host at = new Host(level.dimension(), host.immutable());
+    public static void cancel(final ServerLevel level, final IHostAddress host, final long job) {
+        final Host at = new Host(level.dimension(), host);
         final Job called = JOBS.get(job);
         if (called == null || !called.on(at)) {
             return;
@@ -123,8 +124,8 @@ public final class FileCopyJobs {
      * when it is not. Paused, their time stands still and nothing is carried out; taken up again, each one starts and
      * ends as much later as they stood. Whoever started them is told either way.
      */
-    public static void pause(final ServerLevel level, final BlockPos host, final boolean pause) {
-        final Host at = new Host(level.dimension(), host.immutable());
+    public static void pause(final ServerLevel level, final IHostAddress host, final boolean pause) {
+        final Host at = new Host(level.dimension(), host);
         final long now = level.getGameTime();
         final Long since = PAUSED.get(at);
         if (pause == (since != null) || runningOn(level, host) == 0) {
@@ -151,7 +152,7 @@ public final class FileCopyJobs {
     }
 
     /** How many copies are under way on the machine at {@code host}, paused or not. */
-    public static int runningOn(final ServerLevel level, final BlockPos host) {
+    public static int runningOn(final ServerLevel level, final IHostAddress host) {
         final Host at = new Host(level.dimension(), host);
         int count = 0;
         for (final Job job : JOBS.values()) {
@@ -163,7 +164,7 @@ public final class FileCopyJobs {
     }
 
     /** Whether the copies on the machine at {@code host} are paused. */
-    public static boolean pausedOn(final ServerLevel level, final BlockPos host) {
+    public static boolean pausedOn(final ServerLevel level, final IHostAddress host) {
         return PAUSED.containsKey(new Host(level.dimension(), host));
     }
 
@@ -212,7 +213,8 @@ public final class FileCopyJobs {
         final Iterator<Job> each = JOBS.values().iterator();
         while (each.hasNext()) {
             final Job job = each.next();
-            if (job.dimension().equals(dimension) && event.places().contains(job.told().hostPos())) {
+            final BlockPos at = job.told().hostPos().blockPos();
+            if (job.dimension().equals(dimension) && at != null && event.places().contains(at)) {
                 moving.add(job);
                 each.remove();
             }
@@ -250,8 +252,8 @@ public final class FileCopyJobs {
     public record Copy(byte kind, String name, Text from, Text to, long sizeMb, double mbPerSecond) {
     }
 
-    /* A machine, by the dimension it stands in and where. */
-    private record Host(ResourceKey<Level> dimension, BlockPos pos) {
+    /* A machine, by the dimension it stands in and its address. */
+    private record Host(ResourceKey<Level> dimension, IHostAddress pos) {
     }
 
     /** A copy under way: where, for whom, what its player was told, and what carries it out. */

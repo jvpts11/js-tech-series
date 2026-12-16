@@ -42,12 +42,13 @@ import org.jetbrains.annotations.Nullable;
  * @param session   where its system is, when it is held up; null when it is only glanced at
  * @param items     how much of its room the items it keeps take, in thousandths of an item
  * @param pictures  how much of its room its gallery's pictures take, in thousandths of an item
+ * @param autoLock  the seconds unused it locks after, as its settings show it, or never
  */
 public record MobileFrame(PortableModel model, MobilePage page, @Nullable MobileApp app, Set<MobileApp> installed,
                           List<PortableAlert> alerts, boolean mirror, int battery, @Nullable PortableLink link,
                           String clock, long day, String owner, double mouseX, double mouseY,
                           @Nullable PortableAlert balloon, float slide, int tab, int scroll, long ticks,
-                          @Nullable MobileSession session, long items, long pictures) {
+                          @Nullable MobileSession session, long items, long pictures, int autoLock) {
 
     /* A game day, and an hour of it, in ticks. */
     private static final long TICKS_A_DAY = 24_000L;
@@ -67,7 +68,7 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
     /** The same moment on {@code to}, with {@code open} the app open: the home under an app opening, say. */
     public MobileFrame on(final MobilePage to, @Nullable final MobileApp open) {
         return new MobileFrame(model, to, open, installed, alerts, mirror, battery, link, clock, day, owner, mouseX,
-                mouseY, balloon, slide, tab, scroll, ticks, session, items, pictures);
+                mouseY, balloon, slide, tab, scroll, ticks, session, items, pictures, autoLock);
     }
 
     /** Whether the pointer is on the rectangle at {@code (x, y)}. */

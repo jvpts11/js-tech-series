@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.logging.LogUtils;
 import dev.jstech.computers.audio.VinylUploads;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.core.client.audio.media.MediaUploader;
@@ -39,9 +40,9 @@ import org.slf4j.Logger;
 public final class SoundfoundryVinyl {
 
     /* The state of each computer's drive, as the server last told it. */
-    private static final Map<BlockPos, VinylStatePayload> STATES = new HashMap<>();
+    private static final Map<IHostAddress, VinylStatePayload> STATES = new HashMap<>();
     /* When each computer's window last asked, so a window drawn every frame asks once a second. */
-    private static final Map<BlockPos, Long> ASKED = new HashMap<>();
+    private static final Map<IHostAddress, Long> ASKED = new HashMap<>();
     private static final long LOOK_EVERY = 1000L;
     private static final Logger LOGGER = LogUtils.getLogger();
     /* What the bringing of a disc's sound has got to, for the window to show; nothing while none is under way. */
@@ -61,7 +62,7 @@ public final class SoundfoundryVinyl {
 
     /** The drive on {@code host}'s cable as the server last told it, asking again once a second; or null. */
     @Nullable
-    public static VinylStatePayload state(final BlockPos host) {
+    public static VinylStatePayload state(final IHostAddress host) {
         final long now = System.currentTimeMillis();
         if (now - ASKED.getOrDefault(host, 0L) >= LOOK_EVERY) {
             ASKED.put(host, now);
@@ -71,7 +72,7 @@ public final class SoundfoundryVinyl {
     }
 
     /** Sends {@code action} to the drive on {@code host}'s cable. */
-    public static void ask(final BlockPos host, final int action, final String path) {
+    public static void ask(final IHostAddress host, final int action, final String path) {
         PacketDistributor.sendToServer(new VinylActionPayload(host, action, path));
     }
 

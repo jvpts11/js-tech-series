@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.OsDef;
@@ -324,7 +325,7 @@ public final class UnixGameTests {
                     final OsInstallJob job = computer.installing();
                     helper.assertTrue(job != null, "the copy started");
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        OsInstallRunner.tick(computer, helper.getLevel(), WHERE);
+                        OsInstallRunner.tick(computer, helper.getLevel(), IHostAddress.of(WHERE));
                     }
                     helper.assertTrue("DESK".equalsIgnoreCase(computer.console().computerName()),
                             "the machine took the name it was given; got " + computer.console().computerName());

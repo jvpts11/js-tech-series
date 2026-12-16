@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.block;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.registry.ClientHook;
-import net.minecraft.core.BlockPos;
 
 /**
  * Callback that opens the firmware setup screen on the client.
@@ -27,11 +27,12 @@ public interface IFirmwareScreenOpener {
     /**
      * Opens the firmware setup screen for the given computer.
      *
-     * @param pos         the block position of the computer
+     * @param pos         the computer
+     * @param monitorPos  the screen the setup renders on
      * @param kind        the firmware variant matching the computer's hardware era
      * @param machineName the localised display name of the machine
      */
-    void open(BlockPos pos, BlockPos monitorPos, FirmwareKind kind, String machineName);
+    void open(IHostAddress pos, IHostAddress monitorPos, FirmwareKind kind, String machineName);
 
     // ─── Static holder ────────────────────────────────────────────────────────
 
@@ -48,7 +49,7 @@ public interface IFirmwareScreenOpener {
         }
 
         /** Opens the firmware screen if the client-side opener is registered; no-op otherwise. */
-        public static void open(final BlockPos pos, final BlockPos monitorPos, final FirmwareKind kind,
+        public static void open(final IHostAddress pos, final IHostAddress monitorPos, final FirmwareKind kind,
                                 final String machineName) {
             HOOK.ifPresent(target -> target.open(pos, monitorPos, kind, machineName));
         }

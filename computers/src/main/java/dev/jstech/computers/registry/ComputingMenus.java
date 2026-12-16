@@ -34,6 +34,9 @@ import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NetTerminalMenu;
 import dev.jstech.computers.menu.NetworkGatewayMenu;
 import dev.jstech.computers.menu.ExtendedCdDriveMenu;
+import dev.jstech.computers.menu.NotebookChargerMenu;
+import dev.jstech.computers.menu.NotebookDockMenu;
+import dev.jstech.computers.menu.NotebookMenu;
 import dev.jstech.computers.menu.PatternEncoderMenu;
 import dev.jstech.computers.menu.PersonalComputerMenu;
 import dev.jstech.computers.menu.PrinterMenu;
@@ -129,6 +132,15 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<PersonalComputerMenu>> PERSONAL_COMPUTER_MENU =
             menu("personal_computer", PersonalComputerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<NotebookMenu>> NOTEBOOK_MENU =
+            menu("notebook", NotebookMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<NotebookDockMenu>> NOTEBOOK_DOCK_MENU =
+            menu("notebook_dock", NotebookDockMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<NotebookChargerMenu>> NOTEBOOK_CHARGER_MENU =
+            menu("notebook_charger", NotebookChargerMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<CraftingComputerMenu>> CRAFTING_COMPUTER_MENU =
             menu("crafting_computer", CraftingComputerMenu::fromNetwork);

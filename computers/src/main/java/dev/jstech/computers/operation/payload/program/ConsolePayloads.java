@@ -35,9 +35,10 @@ import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -65,13 +66,13 @@ public final class ConsolePayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
-        ComputerAccess.onMenu(registrar, RunCommandPayload.TYPE, RunCommandPayload.STREAM_CODEC,
-                CommandPromptMenu.class, CommandPromptMenu::hostPos, RunCommandPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, RunCommandPayload.TYPE, RunCommandPayload.STREAM_CODEC,
+                CommandPromptMenu.class, CommandPromptMenu::hostAddress, RunCommandPayload::hostPos,
                 ConsolePayloads::handleRunCommand, (player, payload) -> notListening(player));
         registrar.playToClient(CommandOutputPayload.TYPE, CommandOutputPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ConsolePayloads::handleCommandOutput));
-        ComputerAccess.onMenu(registrar, RequestConsoleInitPayload.TYPE, RequestConsoleInitPayload.STREAM_CODEC,
-                CommandPromptMenu.class, CommandPromptMenu::hostPos, RequestConsoleInitPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, RequestConsoleInitPayload.TYPE, RequestConsoleInitPayload.STREAM_CODEC,
+                CommandPromptMenu.class, CommandPromptMenu::hostAddress, RequestConsoleInitPayload::hostPos,
                 ConsolePayloads::handleRequestConsoleInit);
         registrar.playToClient(ConsoleInitPayload.TYPE, ConsoleInitPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ConsolePayloads::handleConsoleInit));
@@ -92,7 +93,7 @@ public final class ConsolePayloads {
 
     private static void handleRunCommand(final RunCommandPayload payload, final CommandPromptMenu menu,
                                          final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(menu.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, menu.hostAddress()) instanceof IComputerTerminalHost host)) {
             notListening(player);
             return;
         }
@@ -128,7 +129,7 @@ public final class ConsolePayloads {
                 host.console().pushHistory(payload.line().trim());
                 ((BlockEntity) host).setChanged();
             }
-            launchProgram(player, host, menu.monitorPos(), menu.hostPos(), parts[1].trim());
+            launchProgram(player, host, menu.screenAddress(), menu.hostAddress(), parts[1].trim());
             return;
         }
         /*
@@ -190,7 +191,7 @@ public final class ConsolePayloads {
             host.console().printed(false, List.of(new WireLine(typedAt + payload.line(), CliStyle.PROMPT.id())));
             host.console().printed(response.clearScreen(), wire);
         }
-        if (DesktopShellPayloads.handleReboot(player, level, menu.monitorPos(), menu.hostPos(), computer)) {
+        if (DesktopShellPayloads.handleReboot(player, level, menu.screenAddress(), menu.hostAddress(), computer)) {
             return;
         }
         // Persist the typed line on the computer so the history survives closing the prompt or Monitor.
@@ -202,7 +203,7 @@ public final class ConsolePayloads {
 
     static void launchProgram(final ServerPlayer player,
             final IComputerTerminalHost host,
-            final BlockPos monitorPos, final BlockPos hostPos, final String name) {
+            final IHostAddress monitorPos, final IHostAddress hostPos, final String name) {
         ProgramSpec program = null;
         for (final var candidate : Programs.all()) {
             if (candidate.commandName().equalsIgnoreCase(name)
@@ -228,7 +229,7 @@ public final class ConsolePayloads {
          * must meet its CPU/VRAM minimums. Null-safe: programs with no declared requirement always pass.
          */
         if (player.level() instanceof ServerLevel osLevel
-                && osLevel.getBlockEntity(hostPos) instanceof IOsHost osComputer
+                && Hosts.at(osLevel, hostPos) instanceof IOsHost osComputer
                 && !OsRegistry.canRunProgram(
                         osComputer.installedOsId(), program.id(),
                         osComputer.maxCpuMhz(), osComputer.totalVramMb(),
@@ -275,7 +276,7 @@ public final class ConsolePayloads {
     private static void handleRequestConsoleInit(final RequestConsoleInitPayload payload,
                                                  final CommandPromptMenu menu, final ServerPlayer player,
                                                  final ServerLevel level) {
-        if (level.getBlockEntity(menu.hostPos()) instanceof IComputerTerminalHost host) {
+        if (Hosts.at(level, menu.hostAddress()) instanceof IComputerTerminalHost host) {
             sendConsoleInit(player, host);
         }
     }
@@ -335,7 +336,7 @@ public final class ConsolePayloads {
          */
         final int drives = live || cli == null ? devices.size() : cli.mounts().size() + mirrorSeconds(host);
         PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
-                ((BlockEntity) host).getBlockPos(),
+                Hosts.addressOf((BlockEntity) host),
                 List.copyOf(history), commands, devices, drives));
         /*
          * A monitor opened while a tool is in front has to be told so, or it would show a prompt the machine

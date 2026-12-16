@@ -8,9 +8,9 @@
 package dev.jstech.computers.client.os;
 
 import java.util.LinkedHashMap;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
 
 /**
  * The console of each machine whose terminal was closed, kept on this client so opening the terminal again finds
@@ -23,9 +23,9 @@ public final class KeptConsoles {
     /** How many machines' consoles are kept at once. */
     private static final int MOST = 16;
 
-    private static final Map<BlockPos, ShellView> KEPT = new LinkedHashMap<>(MOST, 0.75f, true) {
+    private static final Map<IHostAddress, ShellView> KEPT = new LinkedHashMap<>(MOST, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(final Map.Entry<BlockPos, ShellView> eldest) {
+        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, ShellView> eldest) {
             if (size() <= MOST) {
                 return false;
             }
@@ -38,8 +38,8 @@ public final class KeptConsoles {
     }
 
     /** The console of the machine at {@code host}: the one kept for it, or {@code made} the first time. */
-    public static ShellView of(final BlockPos host, final Supplier<ShellView> made) {
-        return KEPT.computeIfAbsent(host.immutable(), at -> made.get());
+    public static ShellView of(final IHostAddress host, final Supplier<ShellView> made) {
+        return KEPT.computeIfAbsent(host, at -> made.get());
     }
 
     /** Lets go of every kept console, as the player leaves a world. */

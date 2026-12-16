@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.hardware.ExperienceIndex;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.install.InstallerFlow;
@@ -44,7 +45,7 @@ public final class SettingsPayloadGameTests {
         final String longName = "progs/MyVeryLongSolutionName/MyVeryLongSolutionName/build/MyVeryLongSolutionName.asm";
         final String longDisk = "A removable disk whose label runs well past the forty-eight characters";
         helper.assertTrue(longName.length() > SettingsSnapshotPayload.LABEL_MAX, "the name under test is over the cap");
-        final SettingsSnapshotPayload snapshot = new SettingsSnapshotPayload(new BlockPos(1, 2, 3),
+        final SettingsSnapshotPayload snapshot = new SettingsSnapshotPayload(IHostAddress.of(new BlockPos(1, 2, 3)),
                 "win11", "A computer name that is also far longer than the cap allows it to be", 0, false, 75, 100,
                 "C", true, "", true, false, 0, SettingsSnapshotPayload.ONE_CPU.with(1), 100,
                 Text.literal("x86-64, 64-bit"), 256, 0, "frames_11", "Frames",
@@ -89,7 +90,7 @@ public final class SettingsPayloadGameTests {
                 "the instruction set the screens show travels whole; got " + back.cpuArch());
         // And a name past even that length is cut to it rather than refused, which would drop the connection.
         final String pastTheLimit = "n".repeat(InstallerFlow.MOST_NAME_LETTERS + 40);
-        final SettingsSnapshotPayload named = new SettingsSnapshotPayload(new BlockPos(1, 2, 3),
+        final SettingsSnapshotPayload named = new SettingsSnapshotPayload(IHostAddress.of(new BlockPos(1, 2, 3)),
                 "win11", pastTheLimit, 0, false, 75, 100,
                 "C", true, "", true, false, 0, SettingsSnapshotPayload.ONE_CPU.with(1), 100,
                 Text.literal("x86-64, 64-bit"), 256, 0, "frames_11", "Frames",

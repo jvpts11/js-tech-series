@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
 import dev.jstech.computers.program.MessengerLog;
@@ -23,7 +24,6 @@ import dev.jstech.core.text.GameText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -66,8 +66,8 @@ public final class MessengerApp implements IDesktopApp {
     @Nullable
     private static MessengerApp open;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final Panel root = new Panel();
     /*
      * Held to what one message may hold. The payload's own cap throws when it is handed more than it
@@ -93,7 +93,7 @@ public final class MessengerApp implements IDesktopApp {
     private int rosterBottom;
     private int rosterRows;
 
-    public MessengerApp(final BlockPos host, final BlockPos monitorPos) {
+    public MessengerApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         send = root.add(new Button(GameText.resolve(SocialTexts.SEND), this::say));

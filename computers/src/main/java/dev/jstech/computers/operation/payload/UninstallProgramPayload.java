@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * Runs through the same removal path as the shells' package removal, so Mainframe services turn their
  * agent off and a removed desktop environment drops the computer back to the TTY on its next boot.
  */
-public record UninstallProgramPayload(BlockPos hostPos, String programId) implements CustomPacketPayload {
+public record UninstallProgramPayload(IHostAddress hostPos, String programId) implements CustomPacketPayload {
 
     /** The longest program id, the same as opening a program takes. */
     private static final int ID_MOST = 64;
@@ -30,7 +30,7 @@ public record UninstallProgramPayload(BlockPos hostPos, String programId) implem
 
     public static final StreamCodec<RegistryFriendlyByteBuf, UninstallProgramPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, UninstallProgramPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, UninstallProgramPayload::hostPos,
                     ByteBufCodecs.stringUtf8(ID_MOST), UninstallProgramPayload::programId,
                     UninstallProgramPayload::new);
 

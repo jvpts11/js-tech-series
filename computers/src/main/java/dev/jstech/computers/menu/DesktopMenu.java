@@ -10,13 +10,11 @@ package dev.jstech.computers.menu;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.blockentity.IWatchedConsole;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
-import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
-import dev.jstech.core.menu.MenuValidity;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,8 +52,8 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     }
 
     private final Inventory playerInventory;
-    private final BlockPos monitorPos;
-    private final BlockPos hostPos;
+    private final IHostAddress screen;
+    private final IHostAddress host;
     private final ResourceLocation osId;
     private final String name;
     /** The host computer's RAM in megabytes, and what its system, desktop and services already hold of it. */
@@ -79,29 +77,31 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     // The desktop environment the screen draws (the OS's bundled one, or the Linux package installed).
     private final ResourceLocation desktopId;
 
-    public DesktopMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                       final BlockPos hostPos, final ResourceLocation osId, final String name,
+    public DesktopMenu(final int containerId, final Inventory playerInventory, final IHostAddress screen,
+                       final IHostAddress host, final ResourceLocation osId, final String name,
                        final int ramTotalMb, final int ramReservedMb) {
-        this(containerId, playerInventory, monitorPos, hostPos, osId, osId, name, ramTotalMb, ramReservedMb);
+        this(containerId, playerInventory, screen, host, osId, osId, name, ramTotalMb, ramReservedMb);
     }
 
-    public DesktopMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                       final BlockPos hostPos, final ResourceLocation osId, final ResourceLocation desktopId,
+    public DesktopMenu(final int containerId, final Inventory playerInventory, final IHostAddress screen,
+                       final IHostAddress host, final ResourceLocation osId, final ResourceLocation desktopId,
                        final String name, final int ramTotalMb, final int ramReservedMb) {
-        this(containerId, playerInventory, monitorPos, hostPos, osId, desktopId, name, ramTotalMb, ramReservedMb,
-                null);
+        this(containerId, playerInventory, screen, host, osId, desktopId, name, ramTotalMb, ramReservedMb, null);
     }
 
-    /** The same, on a machine of {@code era}, whose programs hold what programs hold on a machine of that age. */
-    public DesktopMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                       final BlockPos hostPos, final ResourceLocation osId, final ResourceLocation desktopId,
+    /**
+     * The same, on a machine of {@code era}, whose programs hold what programs hold on a machine of that age: the
+     * desktop of the machine at {@code host}, on the glass at {@code screen}, a monitor's or a notebook's.
+     */
+    public DesktopMenu(final int containerId, final Inventory playerInventory, final IHostAddress screen,
+                       final IHostAddress host, final ResourceLocation osId, final ResourceLocation desktopId,
                        final String name, final int ramTotalMb, final int ramReservedMb,
                        @Nullable final Era era) {
         super(ComputingMenus.DESKTOP_MENU.get(), containerId, playerInventory,
-                validity(playerInventory.player.level(), monitorPos, hostPos));
+                validity(playerInventory.player.level(), screen, host));
         this.playerInventory = playerInventory;
-        this.monitorPos = monitorPos;
-        this.hostPos = hostPos;
+        this.screen = screen;
+        this.host = host;
         this.osId = osId;
         this.desktopId = desktopId == null ? osId : desktopId;
         this.name = name;
@@ -119,13 +119,13 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
                     this::slotsActive, true);
         }
         slots(inventorySlots);
-        IWatchedConsole.opened(playerInventory.player, hostPos);
+        IWatchedConsole.opened(playerInventory.player, host);
     }
 
     @Override
     public void removed(final Player player) {
         super.removed(player);
-        IWatchedConsole.closed(player, hostPos);
+        IWatchedConsole.closed(player, host);
     }
 
     /** Whether the inventory slots are currently live; the desktop screen sets this each tick. */
@@ -192,8 +192,8 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
 
     public static DesktopMenu fromNetwork(final int containerId, final Inventory playerInventory,
                                           final RegistryFriendlyByteBuf buf) {
-        final BlockPos monitor = buf.readBlockPos();
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress monitor = IHostAddress.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final ResourceLocation os = buf.readResourceLocation();
         final ResourceLocation desktop = buf.readResourceLocation();
         final String machineName = buf.readUtf();
@@ -219,13 +219,13 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
      * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, the
      * machine's era, which says what each window holds, and the windows it has open.
      */
-    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
-                                       final BlockPos hostPos, final ResourceLocation osId,
+    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final IHostAddress screen,
+                                       final IHostAddress host, final ResourceLocation osId,
                                        final ResourceLocation desktopId, final String name,
                                        final int ramTotalMb, final int ramReservedMb,
                                        @Nullable final Era era, final DesktopWindowsPayload windows) {
-        buf.writeBlockPos(monitorPos);
-        buf.writeBlockPos(hostPos);
+        IHostAddress.STREAM_CODEC.encode(buf, screen);
+        IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeResourceLocation(osId);
         buf.writeResourceLocation(desktopId == null ? osId : desktopId);
         buf.writeUtf(name);
@@ -257,12 +257,13 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     }
 
     @Override
-    public BlockPos monitorPos() {
-        return monitorPos;
+    public IHostAddress screenAddress() {
+        return screen;
     }
 
-    public BlockPos hostPos() {
-        return hostPos;
+    @Override
+    public IHostAddress hostAddress() {
+        return host;
     }
 
     public ResourceLocation osId() {
@@ -285,10 +286,9 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
      * player can still reach that screen, and the machine has not died under it: powering off or pulling the system
      * disk closes the desktop.
      */
-    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos) {
-        final Predicate<Player> monitorShowsHost = player -> level.getBlockEntity(monitorPos)
-                instanceof IScreen monitor && monitor.shows(hostPos);
-        return monitorShowsHost.and(MenuValidity.near(level, monitorPos, REACH))
-                .and(player -> CommandPromptMenu.sessionAlive(level, hostPos));
+    private static Predicate<Player> validity(final Level level, final IHostAddress screen,
+                                              final IHostAddress host) {
+        return IMonitorMenu.atScreen(level, screen, host, REACH)
+                .and(player -> CommandPromptMenu.sessionAlive(level, host));
     }
 }

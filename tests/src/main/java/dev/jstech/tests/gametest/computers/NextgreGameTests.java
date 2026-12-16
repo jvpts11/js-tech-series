@@ -22,6 +22,7 @@ import dev.jstech.computers.engine.nextgre.NextgrePlanView;
 import dev.jstech.computers.engine.nextgre.NextgrePlanner;
 import dev.jstech.computers.engine.nextgre.NextgreStatement;
 import dev.jstech.computers.engine.nextgre.NextgreTexts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.NextgreActionPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -413,7 +414,8 @@ public final class NextgreGameTests {
                 .thenWaitUntil(() -> ready(helper, net, 8L))
                 .thenExecute(() -> {
                     final NextgreStudioPayload answer = NextgrePayloads.act(helper.getLevel(), net.cc(), null,
-                            new NextgreActionPayload(net.cc().getBlockPos(), 5, NextgreActionPayload.EXPLAIN,
+                            new NextgreActionPayload(IHostAddress.of(net.cc().getBlockPos()), 5,
+                                    NextgreActionPayload.EXPLAIN,
                                     "EXPLAIN " + CRAFT_PLANKS));
                     helper.assertTrue(answer.ok() && answer.window() == 5, "answered for the window that asked; "
                             + GameText.resolve(answer.message()));
@@ -431,7 +433,8 @@ public final class NextgreGameTests {
                     helper.assertTrue(answer.history().size() == 1, "and the plan in its history");
                     net.mainframe().activateEngine(NetworkEngines.MIDSOFT_IQL_SERVER.program());
                     final NextgreStudioPayload refused = NextgrePayloads.act(helper.getLevel(), net.cc(), null,
-                            new NextgreActionPayload(net.cc().getBlockPos(), 5, NextgreActionPayload.REFRESH, ""));
+                            new NextgreActionPayload(IHostAddress.of(net.cc().getBlockPos()), 5,
+                                    NextgreActionPayload.REFRESH, ""));
                     helper.assertTrue(!refused.ok() && GameText.resolve(refused.message())
                                     .startsWith("No compatible NextgreIQL"),
                             "on another engine it finds no NextgreIQL; " + GameText.resolve(refused.message()));

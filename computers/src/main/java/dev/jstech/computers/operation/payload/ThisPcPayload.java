@@ -10,12 +10,12 @@ package dev.jstech.computers.operation.payload;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.storage.DiskHealth;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -37,7 +37,7 @@ import java.util.List;
  *             both Disks and an About-style page) can tell which window a reply belongs to
  */
 @TextHolder
-public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> disks, List<WireMedia> media,
+public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDisk> disks, List<WireMedia> media,
                             List<String> installedPrograms)
         implements CustomPacketPayload {
 
@@ -70,7 +70,7 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "this_pc"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ThisPcPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ThisPcPayload::host,
+            IHostAddress.STREAM_CODEC, ThisPcPayload::host,
             WireMachine.STREAM_CODEC, ThisPcPayload::machine,
             WireDisk.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), ThisPcPayload::disks,
             WireMedia.STREAM_CODEC.apply(ByteBufCodecs.list(MAX)), ThisPcPayload::media,

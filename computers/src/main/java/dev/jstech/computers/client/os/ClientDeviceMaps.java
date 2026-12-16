@@ -7,11 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeviceMapPayload;
 import dev.jstech.computers.operation.payload.RequestDeviceMapPayload;
 import dev.jstech.computers.operation.payload.SetDeviceDisabledPayload;
 import dev.jstech.computers.os.devices.DeviceMap;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +33,7 @@ public final class ClientDeviceMaps {
     }
 
     /** Starts {@code onMap} hearing every map {@code host} answers with, and asks for one now. */
-    public static void listen(final BlockPos host, final Consumer<DeviceMap> onMap) {
+    public static void listen(final IHostAddress host, final Consumer<DeviceMap> onMap) {
         LISTENING.add(new Listener(host, onMap));
         ask(host);
     }
@@ -49,12 +49,12 @@ public final class ClientDeviceMaps {
     }
 
     /** Asks {@code host} for its map as it stands. */
-    public static void ask(final BlockPos host) {
+    public static void ask(final IHostAddress host) {
         PacketDistributor.sendToServer(new RequestDeviceMapPayload(host));
     }
 
     /** Asks {@code host} to disable the device at {@code device}, or to enable it again. */
-    public static void setDisabled(final BlockPos host, final long device, final boolean disabled) {
+    public static void setDisabled(final IHostAddress host, final long device, final boolean disabled) {
         PacketDistributor.sendToServer(new SetDeviceDisabledPayload(host, device, disabled));
     }
 
@@ -73,6 +73,6 @@ public final class ClientDeviceMaps {
         return map == null ? null : map.device(pos);
     }
 
-    private record Listener(BlockPos host, Consumer<DeviceMap> onMap) {
+    private record Listener(IHostAddress host, Consumer<DeviceMap> onMap) {
     }
 }

@@ -9,8 +9,8 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import java.util.List;
  * @param windows   the open windows, front-most last
  * @param workspace which workspace is up on that desktop, counted from nought
  */
-public record DesktopWindowsPayload(BlockPos host, List<WireWindow> windows, int workspace)
+public record DesktopWindowsPayload(IHostAddress host, List<WireWindow> windows, int workspace)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<DesktopWindowsPayload> TYPE =
@@ -84,13 +84,13 @@ public record DesktopWindowsPayload(BlockPos host, List<WireWindow> windows, int
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DesktopWindowsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, DesktopWindowsPayload::host,
+                    IHostAddress.STREAM_CODEC, DesktopWindowsPayload::host,
                     WireWindow.STREAM_CODEC.apply(ByteBufCodecs.list(OpenWindow.MAX)),
                     DesktopWindowsPayload::windows,
                     ByteBufCodecs.VAR_INT, DesktopWindowsPayload::workspace,
                     DesktopWindowsPayload::new);
 
-    public static DesktopWindowsPayload of(final BlockPos host, final List<OpenWindow> windows,
+    public static DesktopWindowsPayload of(final IHostAddress host, final List<OpenWindow> windows,
                                            final int workspace) {
         final List<WireWindow> wire = new ArrayList<>(windows.size());
         for (final OpenWindow window : windows) {

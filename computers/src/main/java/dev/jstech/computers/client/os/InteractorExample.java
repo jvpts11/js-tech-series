@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.storage.StorageKey;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -31,7 +31,7 @@ final class InteractorExample {
     }
 
     /** The example network's storage, as its machine at {@code host} would send it. */
-    static NetworkInteractorPayload of(final BlockPos host) {
+    static NetworkInteractorPayload of(final IHostAddress host) {
         final List<NetworkItemEntry> items = new ArrayList<>();
         long used = 0L;
         for (final Stock stock : List.of(new Stock(Items.COBBLESTONE, 18_432), new Stock(Items.STONE, 6_400),

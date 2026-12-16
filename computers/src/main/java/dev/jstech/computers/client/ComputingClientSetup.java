@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
+import dev.jstech.computers.Notebooks;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.chain.machine.ChainMachine;
@@ -53,6 +54,7 @@ import dev.jstech.computers.client.printer.PrintedPaperFrames;
 import dev.jstech.computers.client.printer.PrintedPaperScreen;
 import dev.jstech.computers.client.printer.PrintedPictureTextures;
 import dev.jstech.computers.monitor.IMonitorPictureSink;
+import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.operation.payload.program.IDebugStateSink;
 import dev.jstech.computers.printer.IPrintedPaperReader;
 import dev.jstech.computers.client.bus.ExternalStorageBusScreen;
@@ -83,6 +85,7 @@ import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderItemInFrameEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -117,6 +120,8 @@ public final class ComputingClientSetup {
         modBus.addListener(RegisterMenuScreensEvent.class, ComputingClientSetup::registerScreens);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, ComputingClientSetup::registerRenderers);
         modBus.addListener(RegisterClientExtensionsEvent.class, ComputingClientSetup::registerItemRenderers);
+        // A notebook battery's second bar, its charge over its wear.
+        modBus.addListener(RegisterItemDecorationsEvent.class, NotebookBatteryBars::onRegister);
     }
 
     public static void onLoggingOut(final ClientPlayerNetworkEvent.LoggingOut event) {
@@ -132,6 +137,7 @@ public final class ComputingClientSetup {
         PortableViews.clear();
         PortableApps.clear();
         NetworkCraftables.clear();
+        NotebookMachines.clearClient();
     }
 
     /** A printed picture in an item frame shows on it, as a map does. */
@@ -185,6 +191,15 @@ public final class ComputingClientSetup {
                 game.setScreen(new PortableScreen(hand, item.model()));
             }
         });
+        // One its server keeps held up with no screen of it up here is told it was put down.
+        Portables.useHeldUpCheck(PortableScreen::putDownIfLeft);
+        // One standing in its dock is used where it stands, still charging.
+        Portables.useDockOpener(dock -> {
+            final PortableScreen docked = PortableScreen.docked(dock);
+            if (docked != null) {
+                Minecraft.getInstance().setScreen(docked);
+            }
+        });
         IInstallProgressScreenOpener.Holder.set(
                 (pos, monitorPos, kind, osName, targetLabel, ticksLeft, ticksTotal) -> {
                     OsInstallScreen.expectWorking(kind, osName, targetLabel, ticksLeft, ticksTotal);
@@ -218,6 +233,9 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.ASIC_MENU.get(), AsicScreen::new);
         event.register(ComputingMenus.PRINTER_3D_MENU.get(), Printer3DScreen::new);
         event.register(ComputingMenus.PERSONAL_COMPUTER_MENU.get(), PersonalComputerScreen::new);
+        event.register(ComputingMenus.NOTEBOOK_MENU.get(), NotebookScreen::new);
+        event.register(ComputingMenus.NOTEBOOK_DOCK_MENU.get(), NotebookDockScreen::new);
+        event.register(ComputingMenus.NOTEBOOK_CHARGER_MENU.get(), NotebookChargerScreen::new);
         event.register(ComputingMenus.CRAFTING_COMPUTER_MENU.get(), CraftingComputerScreen::new);
         event.register(ComputingMenus.CLUSTER_MANAGEMENT_COMPUTER_MENU.get(), ClusterManagementComputerScreen::new);
         event.register(ComputingMenus.PATTERN_ENCODER_MENU.get(), PatternEncoderScreen::new);
@@ -303,6 +321,10 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(ComputingModule.ACCESS_POINT_BE.get(), AccessPointRenderer::create);
         // The Mobile Device Charging Docks: each era's, with the portable standing in it.
         event.registerBlockEntityRenderer(PortableItems.CHARGING_DOCK_BE.get(), ChargingDockRenderer::create);
+        // The notebooks on a desk: lid open or asleep, the live picture on their glass.
+        event.registerBlockEntityRenderer(Notebooks.NOTEBOOK_BE.get(), NotebookRenderer::create);
+        event.registerBlockEntityRenderer(Notebooks.DOCK_BE.get(), NotebookDockRenderer::create);
+        event.registerBlockEntityRenderer(Notebooks.CHARGER_BE.get(), NotebookChargerRenderer::create);
         // The Electronics Workbenches: each era's, its socket and cord shown where its energy line comes in.
         event.registerBlockEntityRenderer(ChainBenches.BENCH_BE.get(), WorkbenchRenderer::create);
         for (final ChainMachine machine : ChainMachines.all()) {

@@ -11,6 +11,7 @@ import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.crafting.RecipeDifferences;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
@@ -62,7 +63,6 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -314,17 +314,17 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * The machines' last snapshots, by machine: a window drawn on a monitor's face in the world shows its machine's,
      * kept between two answers, rather than an empty grid until somebody opens the screen.
      */
-    private static final Map<BlockPos, NetworkInteractorPayload> SNAPSHOTS = new LinkedHashMap<>(16, 0.75F, true) {
+    private static final Map<IHostAddress, NetworkInteractorPayload> SNAPSHOTS = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(final Map.Entry<BlockPos, NetworkInteractorPayload> eldest) {
+        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, NetworkInteractorPayload> eldest) {
             return size() > KEPT_SNAPSHOTS;
         }
     };
     /* How many machines' snapshots are kept: more than a player ever has in sight. */
     private static final int KEPT_SNAPSHOTS = 64;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     private int tab = lastTab;
 
@@ -475,7 +475,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final CraftPopup craftPopup;
     private final UpdatePopup updatePopup;
 
-    public NetworkInteractorApp(final BlockPos host, final BlockPos monitorPos) {
+    public NetworkInteractorApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 

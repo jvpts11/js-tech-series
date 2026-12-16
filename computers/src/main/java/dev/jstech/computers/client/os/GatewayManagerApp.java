@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gateway.GatewayLog;
 import dev.jstech.computers.gateway.GatewayName;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.GatewayManagerActionPayload;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload.Detail;
@@ -43,7 +44,6 @@ import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -105,7 +105,7 @@ public final class GatewayManagerApp implements IDesktopApp {
 
     private static GatewayManagerApp active;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private GatewayManagerStatePayload state;
@@ -193,7 +193,7 @@ public final class GatewayManagerApp implements IDesktopApp {
         }
     }
 
-    public GatewayManagerApp(final BlockPos host) {
+    public GatewayManagerApp(final IHostAddress host) {
         this.host = host;
 
         railHeader = root.add(new Label(

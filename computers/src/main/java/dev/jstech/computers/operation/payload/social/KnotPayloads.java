@@ -23,6 +23,7 @@ import dev.jstech.computers.program.KnotHubs;
 import dev.jstech.computers.program.KnotRepository;
 import dev.jstech.computers.program.KnotWorkingCopy;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
@@ -94,7 +95,7 @@ public final class KnotPayloads {
 
     /* The machine the window is on, its system disk and the kind of its file system; or why there is none. */
     private static Machine machineOf(final KnotActionPayload payload, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return new Machine(null, ItemStack.EMPTY, FilesystemKind.NONE, KnotStatePayload.NO_COMPUTER.text());
         }
         final ItemStack disk = computer.systemDisk();

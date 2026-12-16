@@ -266,7 +266,7 @@ final class TerminalCraftPopup {
         final CraftCatalogPayload.Entry pattern = this.entry;
         if (pattern != null) {
             PacketDistributor.sendToServer(new CraftPlanRequestPayload(
-                    menu.monitorPos(), menu.hostPos(), pattern.result(), this.amount));
+                    menu.screenAddress(), menu.hostAddress(), pattern.result(), this.amount));
         }
     }
 
@@ -276,7 +276,7 @@ final class TerminalCraftPopup {
             return;
         }
         PacketDistributor.sendToServer(new CraftSubmitPayload(
-                menu.monitorPos(), menu.hostPos(), pattern.result(), this.amount, partial, true,
+                menu.screenAddress(), menu.hostAddress(), pattern.result(), this.amount, partial, true,
                 OperationPriority.DEFAULT));
         close();
     }

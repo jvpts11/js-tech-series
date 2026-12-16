@@ -54,6 +54,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -120,7 +121,7 @@ public final class FilePayloads {
         final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
         long diskMb = 0L;
         long freeMb = 0L;
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final DiskSpec system = HardwareRegistry.disk(computer.systemDisk());
             if (system != null) {
                 diskMb = system.capacityMb();
@@ -184,7 +185,7 @@ public final class FilePayloads {
         final List<DiskFilesPayload.WireFile> sent = wire.size() > DiskFilesPayload.MAX_FILES
                 ? wire.subList(0, DiskFilesPayload.MAX_FILES) : wire;
         PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes, diskMb, freeMb,
-                networkName(level, level.getBlockEntity(payload.hostPos()))));
+                networkName(level, Hosts.at(level, payload.hostPos()))));
     }
 
     /* The machine's network by the name it was given, or its short id while it has none; empty off any network. */
@@ -384,7 +385,7 @@ public final class FilePayloads {
                                                    final ServerLevel level) {
         final List<FolderContentPayload.WireFile> files = new ArrayList<>();
         long bytes = 0L;
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack disk = computer.systemDisk();
             final FilesystemKind kind = filesystemKindOf(computer);
             if (!disk.isEmpty() && kind != FilesystemKind.NONE) {
@@ -426,7 +427,7 @@ public final class FilePayloads {
                                                  final ServerLevel level) {
         String content = "";
         boolean exists = false;
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final Optional<String> interac = interacScreen(level, computer, player, payload.path());
             final Optional<String> msd = interac.isPresent() ? interac
                     : msdScreen(level, computer, player, payload.path());

@@ -8,10 +8,10 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.program.iql.IqlDefinition;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * {@code EVERY interval AS MOVE amount item FROM from TO to}. Fields not used by a type are ignored.
  */
 @TextHolder
-public record CreateAutomationJobPayload(BlockPos host, BlockPos monitorPos, int jobType, String name,
+public record CreateAutomationJobPayload(IHostAddress host, IHostAddress monitorPos, int jobType, String name,
                                          String item, long amount, String from, String to, String interval)
         implements CustomPacketPayload {
 
@@ -75,8 +75,8 @@ public record CreateAutomationJobPayload(BlockPos host, BlockPos monitorPos, int
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final CreateAutomationJobPayload p) {
-        BlockPos.STREAM_CODEC.encode(buf, p.host);
-        BlockPos.STREAM_CODEC.encode(buf, p.monitorPos);
+        IHostAddress.write(buf, p.host);
+        IHostAddress.write(buf, p.monitorPos);
         buf.writeVarInt(p.jobType);
         buf.writeUtf(p.name, NAME_MOST);
         buf.writeUtf(p.item, ITEM_MOST);
@@ -87,8 +87,8 @@ public record CreateAutomationJobPayload(BlockPos host, BlockPos monitorPos, int
     }
 
     private static CreateAutomationJobPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
-        final BlockPos monitorPos = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
+        final IHostAddress monitorPos = IHostAddress.read(buf);
         final int type = buf.readVarInt();
         final String name = buf.readUtf(NAME_MOST);
         final String item = buf.readUtf(ITEM_MOST);

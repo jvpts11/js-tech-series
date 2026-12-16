@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -67,7 +68,8 @@ public final class MachineViewersGameTests {
     }
 
     private static DesktopMenu desktop(final ServerPlayer player, final PersonalComputerBlockEntity host) {
-        return new DesktopMenu(1, player.getInventory(), host.getBlockPos(), host.getBlockPos(),
+        return new DesktopMenu(1, player.getInventory(), IHostAddress.of(host.getBlockPos()),
+                IHostAddress.of(host.getBlockPos()),
                 ResourceLocation.fromNamespaceAndPath("jsc", "frames_xp"), "Desk", 8192, 0);
     }
 }

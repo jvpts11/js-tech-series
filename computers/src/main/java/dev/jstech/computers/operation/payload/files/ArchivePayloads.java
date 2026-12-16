@@ -24,6 +24,7 @@ import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,7 +73,7 @@ public final class ArchivePayloads {
     private static void handleWallpaper(final RequestWallpaperImagePayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
         String content = "";
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack disk = computer.systemDisk();
             final String read = disk.isEmpty() ? null
                     : DiskFilesystem.read(disk, payload.path()).orElse(null);
@@ -94,7 +95,7 @@ public final class ArchivePayloads {
                                       final ServerLevel level) {
         Text message = FileSavedPayload.NO_COMPUTER.text();
         boolean ok = false;
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack disk = computer.systemDisk();
             final FilesystemKind kind = FileAccess.filesystemKindOf(computer);
             if (disk.isEmpty() || kind == FilesystemKind.NONE) {
@@ -231,7 +232,7 @@ public final class ArchivePayloads {
                                       final ServerLevel level) {
         Text message = FileSavedPayload.NO_COMPUTER.text();
         boolean ok = false;
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack disk = computer.systemDisk();
             final FilesystemKind kind = FileAccess.filesystemKindOf(computer);
             final String content = disk.isEmpty() ? null

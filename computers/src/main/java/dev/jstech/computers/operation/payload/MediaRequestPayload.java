@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param what    {@link #LIBRARY} or {@link #FRAME}
  * @param path    the folder whose sequence the library brings too, or empty; the picture a frame is
  */
-public record MediaRequestPayload(BlockPos hostPos, int what, String path) implements CustomPacketPayload {
+public record MediaRequestPayload(IHostAddress hostPos, int what, String path) implements CustomPacketPayload {
 
     /** The library, and the sequence of the folder named. */
     public static final int LIBRARY = 0;
@@ -34,7 +34,7 @@ public record MediaRequestPayload(BlockPos hostPos, int what, String path) imple
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MediaRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MediaRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MediaRequestPayload::hostPos,
                     ByteBufCodecs.VAR_INT, MediaRequestPayload::what,
                     ByteBufCodecs.stringUtf8(MediaLibraryPayload.MOST_TEXT), MediaRequestPayload::path,
                     MediaRequestPayload::new);

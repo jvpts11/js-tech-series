@@ -18,6 +18,7 @@ import dev.jstech.computers.client.os.SoundfoundryApp;
 import dev.jstech.computers.client.os.SoundfoundryShareApp;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryShareLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongDownload;
@@ -140,7 +141,8 @@ public final class SoundfoundryShareClientTests {
         try {
             final MediaStore store = MediaStore.current().orElseThrow();
             final MediaId song = store.put(TestMedia.tone(millis, name + " " + System.nanoTime()), "wav");
-            MusicImports.keep(level, computer.getBlockPos(), SoundfoundryShare.sharedFolderOf(computer), name, song,
+            MusicImports.keep(level, IHostAddress.of(computer.getBlockPos()),
+                    SoundfoundryShare.sharedFolderOf(computer), name, song,
                     store.info(song));
         } catch (final IOException unexpected) {
             throw new IllegalStateException(unexpected);
@@ -192,7 +194,7 @@ public final class SoundfoundryShareClientTests {
 
     @Nullable
     private static SoundfoundryShares.Known known(final ClientTestContext ctx) {
-        return SoundfoundryShares.of(ctx.abs(ASKER));
+        return SoundfoundryShares.of(IHostAddress.of(ctx.abs(ASKER)));
     }
 
 }

@@ -41,7 +41,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -575,7 +574,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         final int y = topPos;
 
         // The host computer's hardware-era monitor frame wraps the whole terminal window.
-        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font, screenPos());
+        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font, screenAddress());
 
         g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, OUTER);
         g.fill(x, y, x + imageWidth, y + imageHeight, SCREEN);
@@ -711,7 +710,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
 
     private void sendSliderValue(final int disk, final int permille) {
         PacketDistributor.sendToServer(new TerminalDiskPrivacyPayload(
-                menu.monitorPos(), menu.hostPos(), disk, permille));
+                menu.screenAddress(), menu.hostAddress(), disk, permille));
     }
 
     /*
@@ -782,7 +781,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         selectedEntry = entry;
         menu.setServerBreakdown(List.of());
         PacketDistributor.sendToServer(new RequestServerBreakdownPayload(
-                menu.hostPos(), menu.monitorPos(), entry.key()));
+                menu.hostAddress(), menu.screenAddress(), entry.key()));
     }
 
     /**
@@ -1212,7 +1211,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
 
     private void sendMaintenance(final int action) {
         PacketDistributor.sendToServer(
-                new TerminalMaintenancePayload(menu.monitorPos(), menu.hostPos(), action));
+                new TerminalMaintenancePayload(menu.screenAddress(), menu.hostAddress(), action));
     }
 
     private int taskSubTabAt(final int mx, final int my) {
@@ -1512,11 +1511,11 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
                 ? Optional.ofNullable(networkItemAt((int) mouseX, (int) mouseY)).map(NetworkItemEntry::key)
                 : Optional.empty();
         if (menu.activeTab() == ComputerTerminalMenu.TAB_STORAGE) {
-            PacketDistributor.sendToServer(new TerminalLocalDepositPayload(menu.monitorPos(), menu.hostPos(),
+            PacketDistributor.sendToServer(new TerminalLocalDepositPayload(menu.screenAddress(), menu.hostAddress(),
                     button == 1 ? TerminalLocalDepositPayload.CURSOR_ONE : TerminalLocalDepositPayload.CURSOR,
                     entry));
         } else {
-            PacketDistributor.sendToServer(new TerminalInsertPayload(menu.monitorPos(), menu.hostPos(),
+            PacketDistributor.sendToServer(new TerminalInsertPayload(menu.screenAddress(), menu.hostAddress(),
                     button == 1 ? TerminalInsertPayload.CURSOR_ONE : TerminalInsertPayload.CURSOR, entry));
         }
         return true;
@@ -1744,10 +1743,10 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         if (isGridTab() && type == ClickType.QUICK_MOVE && slot != null && slot.hasItem()) {
             if (menu.activeTab() == ComputerTerminalMenu.TAB_STORAGE) {
                 PacketDistributor.sendToServer(new TerminalLocalDepositPayload(
-                        menu.monitorPos(), menu.hostPos(), slot.index, Optional.empty()));
+                        menu.screenAddress(), menu.hostAddress(), slot.index, Optional.empty()));
             } else {
                 PacketDistributor.sendToServer(new TerminalInsertPayload(
-                        menu.monitorPos(), menu.hostPos(), slot.index, Optional.empty()));
+                        menu.screenAddress(), menu.hostAddress(), slot.index, Optional.empty()));
             }
             return;
         }
@@ -1945,9 +1944,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
          * already wears the right era skin. Relying only on the synced era slot lagged one tick and flashed
          * the default era when the GUI opened. Fall back to the synced value if the host isn't client-loaded.
          */
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(menu.hostPos())
-                instanceof AbstractComputerBlockEntity host) {
+        if (ClientHosts.at(menu.hostAddress()) instanceof AbstractComputerBlockEntity host) {
             return host.displayEra();
         }
         return menu.hardwareEra();

@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.machine.PlayerSystemBoot;
@@ -148,7 +149,7 @@ public final class PlayerSystemsGameTests {
                         "the computer is up on the network"))
                 .thenExecute(() -> {
                     final FirmwareStatePayload state = FirmwarePayloads.buildFirmwareState(helper.getLevel(),
-                            computer, computer.getBlockPos());
+                            computer, IHostAddress.of(computer.getBlockPos()));
                     helper.assertTrue(state.network() != null && state.network().label().english()
                             .contains("PXE"), "the Legacy firmware has Network (PXE)");
                     helper.assertTrue(NetworkBoot.listing(helper.getLevel(), computer) == null,

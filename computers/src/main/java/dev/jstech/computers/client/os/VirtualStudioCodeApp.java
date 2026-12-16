@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.edit.CodeRuns;
@@ -44,7 +45,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
@@ -87,12 +87,12 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private enum Side { EXPLORER, SEARCH, RUN, EXTENSIONS }
 
     /** Folders and files opened on each machine lately, kept for the Welcome page while the game runs. */
-    private static final Map<BlockPos, Deque<String>> RECENT = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<String>> RECENT = new LinkedHashMap<>();
     private static final int RECENT_MAX = 5;
     /* What follows a folder among the recent entries, telling it from a file. */
     private static final String FOLDER_MARK = "/";
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
     private boolean folderOpen;
@@ -180,7 +180,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private int lastSideRow = -1;
     private long lastSideClickAt;
 
-    public VirtualStudioCodeApp(final BlockPos host) {
+    public VirtualStudioCodeApp(final IHostAddress host) {
         this.host = host;
         this.workspace = new CodeWorkspace(host);
         this.dialog = new FileDialog(host, this);

@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.gui.layout.KvmChannelLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import java.util.List;
  * Server to client: the channel bar of a KVM Switch: every machine the rack's switch can put on
  * this monitor, so the player picks which one the screen shows before the session starts.
  */
-public record OpenKvmPayload(BlockPos rackPos, BlockPos monitorPos, int activeChannel,
+public record OpenKvmPayload(IHostAddress rackPos, IHostAddress monitorPos, int activeChannel,
                              List<Channel> channels) implements CustomPacketPayload {
 
     /**
@@ -48,8 +48,8 @@ public record OpenKvmPayload(BlockPos rackPos, BlockPos monitorPos, int activeCh
 
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenKvmPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, OpenKvmPayload::rackPos,
-                    BlockPos.STREAM_CODEC, OpenKvmPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, OpenKvmPayload::rackPos,
+                    IHostAddress.STREAM_CODEC, OpenKvmPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, OpenKvmPayload::activeChannel,
                     CHANNEL_CODEC.apply(ByteBufCodecs.list(MAX_CHANNELS)), OpenKvmPayload::channels,
                     OpenKvmPayload::new);

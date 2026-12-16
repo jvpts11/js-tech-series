@@ -12,6 +12,7 @@ import dev.jstech.computers.operation.payload.RequestSheetFactsPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.SheetFactsPayload;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.Spreadsheet;
 import dev.jstech.core.client.gui.component.Button;
@@ -24,10 +25,8 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -75,8 +74,8 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
     @Nullable
     private static ExceedApp open;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final FileDialog dialog;
     private final Panel root = new Panel();
     private final TextField formula = new TextField(160);
@@ -130,7 +129,7 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
-    public ExceedApp(final BlockPos host, final BlockPos monitorPos) {
+    public ExceedApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         this.dialog = new FileDialog(host, this);

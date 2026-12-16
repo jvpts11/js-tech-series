@@ -32,6 +32,11 @@ public final class FramesPocketLook implements IMobileLook {
     private final boolean legacy;
     private final IAppKit kit;
 
+    /* The Power page: its heading's top, its tick box, a row of its drop-down list and the list's width. */
+    private static final float POWER_TOP = 17;
+    private static final float BOX = 7;
+    private static final float LIST_ROW = 10;
+    private static final float LIST_W = 70;
     private static final int TITLE_H = 13;
     private static final int BAR_H = 13;
     private static final int ROW = 22;
@@ -64,6 +69,7 @@ public final class FramesPocketLook implements IMobileLook {
                 start(c, f);
             }
             case SETTINGS -> settings(c, f);
+            case AUTO_LOCK -> power(c, f);
             case STORE -> store(c, f);
             case PROGRAMS -> programs(c, f);
             case APP -> app(c, f);
@@ -266,7 +272,7 @@ public final class FramesPocketLook implements IMobileLook {
             new Entry("network", MobileTexts.say(MobileTexts.WIFI), MobileTap.open(MobileApp.WIFI)),
             new Entry("alerts", MobileParts.name(MobileApp.ALERTS), MobileTap.open(MobileApp.ALERTS)),
             new Entry("store", MobileTexts.say(MobileTexts.MARKETPLACE), MobileTap.STORE),
-            new Entry("settings", MobileTexts.say(MobileTexts.POWER), null),
+            new Entry("settings", MobileTexts.say(MobileTexts.POWER), MobileTap.AUTO_LOCK),
             new Entry("clock", MobileTexts.say(MobileTexts.CLOCK), null),
             new Entry("gallery", MobileTexts.say(MobileTexts.ABOUT), null)};
         grid(c, items, 34, k.black());
@@ -407,6 +413,65 @@ public final class FramesPocketLook implements IMobileLook {
         }
         c.rect(4, y + ROW - 2, c.width() - 8, 1, ink.line());
         return y + ROW;
+    }
+
+    /*
+     * Its Power settings, as a Pocket PC's: on battery power, locked and turned off after a time unused, the time in
+     * its drop-down list, open, its system's times in it and the one set chosen; Done goes back to the settings.
+     */
+    private void power(final MobileCanvas c, final MobileFrame f) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.rect(0, 0, w, c.height(), k.white());
+        title(c, f, MobileTexts.say(MobileTexts.SETTINGS), false);
+        c.text(MobileTexts.say(MobileTexts.POWER), 4, POWER_TOP, k.titleBottom(), MobileCanvas.NORMAL, Align.LEFT,
+                true);
+        c.rect(4, POWER_TOP + 11, w - 8, 1, k.legacyLine());
+        c.text(MobileTexts.say(MobileTexts.ON_BATTERY), 6, POWER_TOP + 17, k.black(), MobileCanvas.SMALL);
+        // The box is ticked: it locks and turns off after the time below, which Never leaves it never doing.
+        final float boxY = POWER_TOP + 28;
+        c.rect(6, boxY, BOX, BOX, k.white());
+        frame(c, 6, boxY, BOX, BOX, k.darkLine());
+        if (f.autoLock() != MobileSystem.NEVER) {
+            c.glyph(MobileArt.BOX_TICK, 7, boxY + 1.5F, k.black(), 1);
+        }
+        float line = boxY;
+        for (final String words : c.wrap(MobileTexts.say(MobileTexts.LOCK_AFTER), w - 20, MobileCanvas.SMALL)) {
+            c.text(words, 16, line, k.black(), MobileCanvas.SMALL);
+            line += LIST_ROW - 0.5F;
+        }
+        final float listX = 16;
+        final float listW = Math.min(LIST_W, w - 20);
+        final float listY = line + 2;
+        c.rect(listX, listY, listW, LIST_ROW + 1, k.white());
+        frame(c, listX, listY, listW, LIST_ROW + 1, k.darkLine());
+        c.text(MobileTexts.lockTime(f.autoLock(), false), listX + 3, listY + 2, k.black(), MobileCanvas.SMALL);
+        c.rect(listX + listW - LIST_ROW, listY + 1, LIST_ROW - 1, LIST_ROW - 1, k.ground());
+        c.glyph(MobileArt.DROP, listX + listW - LIST_ROW + 2, listY + 4, k.black(), 1);
+        final List<Integer> times = f.model().system().lockTimes();
+        final float rowsY = listY + LIST_ROW + 1;
+        c.rect(listX, rowsY, listW, times.size() * LIST_ROW + 2, k.white());
+        frame(c, listX, rowsY, listW, times.size() * LIST_ROW + 2, k.darkLine());
+        for (int n = 0; n < times.size(); n++) {
+            final float y = rowsY + 1 + n * LIST_ROW;
+            final boolean chosen = times.get(n) == f.autoLock();
+            if (chosen) {
+                c.rect(listX + 1, y, listW - 2, LIST_ROW, k.titleBottom());
+            }
+            c.text(MobileTexts.lockTime(times.get(n), false), listX + 3, y + 1, chosen ? k.white() : k.black(),
+                    MobileCanvas.SMALL);
+            c.press(listX, y, listW, LIST_ROW, MobileTap.autoLock(times.get(n)));
+        }
+        bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
+    }
+
+    /* A one-pixel outline round the rectangle at {@code (x, y)}. */
+    private static void frame(final MobileCanvas c, final float x, final float y, final float w, final float h,
+                              final int argb) {
+        c.rect(x, y, w, 1, argb);
+        c.rect(x, y + h - 1, w, 1, argb);
+        c.rect(x, y, 1, h, argb);
+        c.rect(x + w - 1, y, 1, h, argb);
     }
 
     /* The soft keys' bar of this look's year. */

@@ -7,16 +7,17 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * The players looking at one machine through its desktop or its prompt.
@@ -27,11 +28,12 @@ import java.util.List;
  */
 final class Viewers {
 
-    private final BlockPos host;
+    /* Asked each time rather than kept, since a notebook's machine is found by its identity wherever it is carried. */
+    private final Supplier<IHostAddress> host;
     private final List<ServerPlayer> watching = new ArrayList<>();
     private boolean known;
 
-    Viewers(final BlockPos host) {
+    Viewers(final Supplier<IHostAddress> host) {
         this.host = host;
     }
 
@@ -72,9 +74,10 @@ final class Viewers {
 
     /** Whether that player's open menu is this machine's prompt, its desktop, or a monitor's terminal of it. */
     private boolean shows(final ServerPlayer player) {
-        return (player.containerMenu instanceof CommandPromptMenu prompt && this.host.equals(prompt.hostPos()))
-                || (player.containerMenu instanceof DesktopMenu desk && this.host.equals(desk.hostPos()))
+        final IHostAddress machine = this.host.get();
+        return (player.containerMenu instanceof CommandPromptMenu prompt && machine.equals(prompt.hostAddress()))
+                || (player.containerMenu instanceof DesktopMenu desk && machine.equals(desk.hostAddress()))
                 || (player.containerMenu instanceof ComputerTerminalMenu terminal
-                        && this.host.equals(terminal.hostPos()));
+                        && machine.equals(terminal.hostAddress()));
     }
 }

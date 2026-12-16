@@ -9,10 +9,12 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.os.ExplorerMarks.FolderMark;
 import dev.jstech.computers.gui.layout.FilesLayout;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.gui.layout.SeekerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.operation.payload.ArchiveFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
@@ -72,11 +74,9 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -232,14 +232,14 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private long diskMb;
     private long freeMb;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /*
      * The monitor the desktop is shown on, needed to authenticate the sanctioned .dat-to-medium item
      * transfer (the server validates the player is within reach of this monitor). May be null when the
      * explorer is opened outside a desktop context.
      */
     @Nullable
-    private final BlockPos monitorPos;
+    private final IHostAddress monitorPos;
     private String dir = "";
     private List<Row> allRows = new ArrayList<>();
     private List<Row> rows = new ArrayList<>();
@@ -464,17 +464,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
-    public FilesApp(final BlockPos host) {
+    public FilesApp(final IHostAddress host) {
         this(host, "frames_95", "", null);
     }
 
     /** Opens the explorer skinned for {@code os} (frames_95 / frames_xp / frames_11). */
-    public FilesApp(final BlockPos host, final String os) {
+    public FilesApp(final IHostAddress host, final String os) {
         this(host, os, "", null);
     }
 
     /** Opens the explorer skinned for {@code os}, already navigated to {@code initialDir}. */
-    public FilesApp(final BlockPos host, final String os, final String initialDir) {
+    public FilesApp(final IHostAddress host, final String os, final String initialDir) {
         this(host, os, initialDir, null);
     }
 
@@ -482,7 +482,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
      * Opens the explorer skinned for {@code os} at {@code initialDir}, aware of the {@code monitorPos} the
      * desktop is shown on so it can authenticate the sanctioned {@code .dat}-to-medium item transfer.
      */
-    public FilesApp(final BlockPos host, final String os, final String initialDir, @Nullable final BlockPos monitorPos) {
+    public FilesApp(final IHostAddress host, final String os, final String initialDir,
+            @Nullable final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         this.skin = OsSkin.forDesktop(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, os));
@@ -1652,9 +1653,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /* The Unix tree of the system installed on the machine, which says where its home and its folders are. */
     private UnixTree unixTree() {
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine
-                && machine.installedOs() != null) {
+        if (ClientHosts.at(host) instanceof IOsHost machine && machine.installedOs() != null) {
             return UnixTree.of(machine.installedOs().platform(), machine.installedOs().familyRank());
         }
         return UnixTree.HOME_AND_MEDIA;
@@ -4277,9 +4276,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     /* The Frames tree of the machine at {@code host}: its edition's, or the modern one when it cannot be read. */
-    private static FramesTree framesTreeAt(final BlockPos host) {
-        final Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine
+    private static FramesTree framesTreeAt(final IHostAddress host) {
+        return ClientHosts.at(host) instanceof IOsHost machine
                 ? FramesTree.of(machine.installedOs()) : FramesTree.MODERN;
     }
 
@@ -5056,12 +5054,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
      * UNIX. A machine that cannot be reached answers with the common Unix home, or with Frames' own folder on
      * a Frames desktop.
      */
-    static String desktopDirAt(final BlockPos host, final boolean frames) {
+    static String desktopDirAt(final IHostAddress host, final boolean frames) {
         if (frames) {
             return framesTreeAt(host).desktop();
         }
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine) {
+        if (ClientHosts.at(host) instanceof IOsHost machine) {
             final OsDef system = machine.installedOs();
             if (system != null) {
                 return SystemLayout.desktopDirFor(system, OsRegistry.kernelOf(system));

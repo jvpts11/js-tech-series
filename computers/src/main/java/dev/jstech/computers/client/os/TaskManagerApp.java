@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.EndProcessPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
@@ -31,7 +32,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -85,7 +85,7 @@ public final class TaskManagerApp implements IDesktopApp {
     /* The temperature a machine trips at, the top of its temperature's graphs. */
     private static final double TRIP_C = ThermalModel.TRIP_AT;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Form form;
     private OsSkin skin = OsSkin.fallback();
     /* When the window last asked from a monitor's face in the world. */
@@ -125,7 +125,7 @@ public final class TaskManagerApp implements IDesktopApp {
     /* The Task Managers open, each told what its machine holds: two on one machine both stay up to date. */
     private static final List<TaskManagerApp> OPEN = new ArrayList<>();
 
-    public TaskManagerApp(final BlockPos host, final ResourceLocation desktopId) {
+    public TaskManagerApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         this.form = formOf(desktopId);
         this.readings = new MachineReadingsView(host);

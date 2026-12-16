@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param answer  what the last action came to, or nothing
  * @param done    whether that answer says what was done, a disc burned, rather than why it was refused
  */
-public record DiscCopyStatePayload(BlockPos hostPos, List<Place> places, Copy copy, Text answer, boolean done)
+public record DiscCopyStatePayload(IHostAddress hostPos, List<Place> places, Copy copy, Text answer, boolean done)
         implements CustomPacketPayload {
 
     /** The most drives listed. */
@@ -37,7 +37,7 @@ public record DiscCopyStatePayload(BlockPos hostPos, List<Place> places, Copy co
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DiscCopyStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, DiscCopyStatePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, DiscCopyStatePayload::hostPos,
                     Place.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PLACES)), DiscCopyStatePayload::places,
                     Copy.STREAM_CODEC, DiscCopyStatePayload::copy,
                     TextCodecs.STREAM_CODEC, DiscCopyStatePayload::answer,

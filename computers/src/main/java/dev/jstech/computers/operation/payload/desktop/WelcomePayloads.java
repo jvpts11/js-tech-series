@@ -19,6 +19,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.boot.WelcomeFacts;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public final class WelcomePayloads {
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, RequestWelcomePayload.TYPE, RequestWelcomePayload.STREAM_CODEC,
                 ComputerAccess.anyOf(ComputerAccess.machine(RequestWelcomePayload::hostPos),
-                        ComputerAccess.inSightOf(RequestWelcomePayload::hostPos, ComputerAccess.FACE_REACH)),
+                        ComputerAccess.inSightOfMachine(RequestWelcomePayload::hostPos, ComputerAccess.FACE_REACH)),
                 WelcomePayloads::handleRequest);
         registrar.playToClient(WelcomePayload.TYPE, WelcomePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
@@ -57,7 +58,7 @@ public final class WelcomePayloads {
 
     private static void handleRequest(final RequestWelcomePayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         PacketDistributor.sendToPlayer(player, facts(computer, level, payload));
@@ -65,7 +66,7 @@ public final class WelcomePayloads {
 
     private static void handleStartup(final WelcomeStartupPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             computer.setSystemWelcome(computer.systemWelcome().showingAtStartup(payload.show()));
         }
     }

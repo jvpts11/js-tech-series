@@ -9,6 +9,7 @@ package dev.jstech.computers.client.audio;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryCoverPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryCoverRequestPayload;
 import java.io.ByteArrayInputStream;
@@ -19,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -34,7 +34,7 @@ public final class SoundfoundryCoverArt {
 
     private static final Map<String, Cover> KNOWN = new HashMap<>();
     /** The covers to ask for, and the machine whose window wants each, which the server checks the player is at. */
-    private static final Map<String, BlockPos> WAITING = new LinkedHashMap<>();
+    private static final Map<String, IHostAddress> WAITING = new LinkedHashMap<>();
     /** The covers asked for and when each was asked, so a request the server never answers frees its slot. */
     private static final Map<String, Long> ASKED = new HashMap<>();
     /** How long an unanswered request holds its slot, in milliseconds. */
@@ -60,7 +60,7 @@ public final class SoundfoundryCoverArt {
      * has come, or when there is none.
      */
     @Nullable
-    public static Cover of(final BlockPos host, final String key) {
+    public static Cover of(final IHostAddress host, final String key) {
         if (key.isEmpty()) {
             return null;
         }
@@ -102,9 +102,9 @@ public final class SoundfoundryCoverArt {
 
     private static void ask() {
         expire();
-        final Iterator<Map.Entry<String, BlockPos>> waiting = WAITING.entrySet().iterator();
+        final Iterator<Map.Entry<String, IHostAddress>> waiting = WAITING.entrySet().iterator();
         while (ASKED.size() < AT_ONCE && waiting.hasNext()) {
-            final Map.Entry<String, BlockPos> next = waiting.next();
+            final Map.Entry<String, IHostAddress> next = waiting.next();
             waiting.remove();
             ASKED.put(next.getKey(), System.currentTimeMillis());
             PacketDistributor.sendToServer(new SoundfoundryCoverRequestPayload(next.getValue(), next.getKey()));

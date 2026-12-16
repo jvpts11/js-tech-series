@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,14 +18,14 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: the player pressed a copy window's pause button, pausing the copies under way on the machine at
  * {@code hostPos} when {@code pause} is set and taking them up again when it is not.
  */
-public record PauseCopyPayload(BlockPos hostPos, boolean pause) implements CustomPacketPayload {
+public record PauseCopyPayload(IHostAddress hostPos, boolean pause) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PauseCopyPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "pause_copy"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PauseCopyPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, PauseCopyPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, PauseCopyPayload::hostPos,
                     ByteBufCodecs.BOOL, PauseCopyPayload::pause,
                     PauseCopyPayload::new);
 

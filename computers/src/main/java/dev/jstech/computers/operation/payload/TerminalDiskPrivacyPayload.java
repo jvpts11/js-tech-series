@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: the player dragged the Storage tab's privacy slider for {@code diskIndex} to {@code permille} (0..1000), setting how much of that disk's storage is public to the network.
  */
-public record TerminalDiskPrivacyPayload(BlockPos monitorPos, BlockPos hostPos, int diskIndex, int permille)
+public record TerminalDiskPrivacyPayload(IHostAddress monitorPos, IHostAddress hostPos, int diskIndex, int permille)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<TerminalDiskPrivacyPayload> TYPE =
@@ -25,8 +25,8 @@ public record TerminalDiskPrivacyPayload(BlockPos monitorPos, BlockPos hostPos, 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalDiskPrivacyPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalDiskPrivacyPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalDiskPrivacyPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalDiskPrivacyPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalDiskPrivacyPayload::hostPos,
                     ByteBufCodecs.VAR_INT, TerminalDiskPrivacyPayload::diskIndex,
                     ByteBufCodecs.VAR_INT, TerminalDiskPrivacyPayload::permille,
                     TerminalDiskPrivacyPayload::new);

@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload.wan;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param key        what to take or craft
  * @param amount     how many
  */
-public record FederationRequestPayload(BlockPos hostPos, BlockPos monitorPos, String network, byte action,
+public record FederationRequestPayload(IHostAddress hostPos, IHostAddress monitorPos, String network, byte action,
                                        Optional<StorageKey> key, long amount) implements CustomPacketPayload {
 
     /** Only asks. */
@@ -45,8 +45,8 @@ public record FederationRequestPayload(BlockPos hostPos, BlockPos monitorPos, St
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FederationRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, FederationRequestPayload::hostPos,
-                    BlockPos.STREAM_CODEC, FederationRequestPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, FederationRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, FederationRequestPayload::monitorPos,
                     ByteBufCodecs.stringUtf8(ID), FederationRequestPayload::network,
                     ByteBufCodecs.BYTE, FederationRequestPayload::action,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), FederationRequestPayload::key,
@@ -54,7 +54,7 @@ public record FederationRequestPayload(BlockPos hostPos, BlockPos monitorPos, St
                     FederationRequestPayload::new);
 
     /** Asks what {@code network} holds, and does nothing. */
-    public static FederationRequestPayload ask(final BlockPos hostPos, final BlockPos monitorPos,
+    public static FederationRequestPayload ask(final IHostAddress hostPos, final IHostAddress monitorPos,
                                                final String network) {
         return new FederationRequestPayload(hostPos, monitorPos, network, ASK, Optional.empty(), 0L);
     }

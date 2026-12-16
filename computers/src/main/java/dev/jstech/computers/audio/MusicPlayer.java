@@ -10,6 +10,7 @@ package dev.jstech.computers.audio;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.program.SoundfoundryState;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.audio.media.MediaInfo;
@@ -62,12 +63,17 @@ public final class MusicPlayer {
 
     /** What this computer's music plays under, among every recording playing in its world. */
     public String key() {
-        return keyOf(computer.getBlockPos());
+        return keyOf(computer.hostAddress());
     }
 
     /** What the music of the computer at {@code host} plays under, which is how a screen finds it to show it. */
+    public static String keyOf(final IHostAddress host) {
+        return KEY + host.asText();
+    }
+
+    /** The same, for the computer standing in the block at {@code host}. */
     public static String keyOf(final BlockPos host) {
-        return KEY + host.asLong();
+        return keyOf(IHostAddress.of(host));
     }
 
     /** Why the last song could not play, or empty when it could. */

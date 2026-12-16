@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.FloorServerPartBlock;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.MainframePartBlock;
 import dev.jstech.computers.block.OpticalPort;
@@ -112,6 +113,30 @@ public final class CableLineGameTests {
                 "and takes its own era's");
         helper.assertFalse(block.accepts(part, Direction.NORTH, DataLines.of(new DataLink(DataLine.BACKBONE,
                 HardwareEra.STANDARD))), "and refuses a newer era's backbone");
+        helper.succeed();
+    }
+
+    /**
+     * An Exa machine's parts take the Exa's cables, as its origin does. The Exa wears the Advanced's looks, and its
+     * parts used to keep the Advanced's era in their state with them, so an Exa Floor Server's or Mainframe's parts
+     * refused the very cables its origin took.
+     */
+    @GameTest(template = ARENA)
+    public static void exaParts_takeTheCablesOfTheExa(final GameTestHelper helper) {
+        final List<BlockState> parts = List.of(
+                ComputingModule.FLOOR_SERVER_PART.get().defaultBlockState()
+                        .setValue(FloorServerPartBlock.ERA, PartEras.valueFor(HardwareEra.EXA)),
+                ComputingModule.MAINFRAME_PART.get().defaultBlockState()
+                        .setValue(MainframePartBlock.ERA, PartEras.valueFor(HardwareEra.EXA)));
+        for (final BlockState part : parts) {
+            final IFaceConnector block = (IFaceConnector) part.getBlock();
+            helper.assertTrue(block.accepts(part, Direction.NORTH, PeripheralLine.of(HardwareEra.EXA)),
+                    part.getBlock() + ": an Exa machine's part takes the Exa's peripheral cable");
+            helper.assertTrue(block.accepts(part, Direction.NORTH, PeripheralLine.of(HardwareEra.ADVANCED)),
+                    part.getBlock() + ": and an earlier era's");
+        }
+        helper.assertTrue(PartEras.eraOf(PartEras.valueFor(HardwareEra.EXA)) == HardwareEra.EXA,
+                "the part keeps the Exa itself, not the era it is drawn as");
         helper.succeed();
     }
 

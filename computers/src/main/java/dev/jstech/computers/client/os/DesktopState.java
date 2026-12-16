@@ -12,10 +12,12 @@ import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.CdeStyle;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
@@ -63,11 +65,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -83,8 +83,8 @@ import org.jetbrains.annotations.Nullable;
 final class DesktopState {
 
     private final DesktopSurface surface;
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final ResourceLocation osId;
     /** The desktop environment drawn: the OS's bundled one (Frames) or the Linux package installed. */
     private final ResourceLocation desktopId;
@@ -238,7 +238,7 @@ final class DesktopState {
     /** Linux Mint's Update Manager, by the path it is installed under, whose shield the panel carries. */
     private static final String UPDATE_MANAGER = "update_manager";
 
-    DesktopState(final DesktopSurface surface, final BlockPos host, final BlockPos monitorPos,
+    DesktopState(final DesktopSurface surface, final IHostAddress host, final IHostAddress monitorPos,
                  final ResourceLocation osId, final ResourceLocation desktopId, final int ramTotalMb,
                  final int ramReservedMb, @Nullable final Era era) {
         this.surface = surface;
@@ -770,7 +770,7 @@ final class DesktopState {
     }
 
     /** The machine this desktop runs on. */
-    BlockPos host() {
+    IHostAddress host() {
         return host;
     }
 
@@ -877,7 +877,7 @@ final class DesktopState {
     }
 
     /** The monitor this desktop is shown on. */
-    BlockPos monitorPos() {
+    IHostAddress monitorPos() {
         return monitorPos;
     }
 
@@ -918,7 +918,7 @@ final class DesktopState {
     }
 
     /** The computer this desktop belongs to, and the folder its icons come from. */
-    BlockPos hostPos() {
+    IHostAddress hostPos() {
         return host;
     }
 
@@ -1427,24 +1427,17 @@ final class DesktopState {
     /* The host's block entity on the client, or null when it is not a computer or not loaded. */
     @Nullable
     private AbstractComputerBlockEntity hostComputer() {
-        final Level level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(host) instanceof AbstractComputerBlockEntity computer
-                ? computer : null;
+        return ClientHosts.at(host) instanceof AbstractComputerBlockEntity computer ? computer : null;
     }
 
     /** Whether the computer at {@code pos} is on a data network, as its block entity tells the client. */
-    static boolean hostNetworked(final BlockPos pos) {
-        final Level level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(pos) instanceof IOsHost computer && computer.networkAttached();
+    static boolean hostNetworked(final IHostAddress pos) {
+        return ClientHosts.at(pos) instanceof IOsHost computer && computer.networkAttached();
     }
 
     /** How the machine's UPS stands, as its block tells the client, which the tray shows: none without one. */
     UpsReading ups() {
-        final Level level = Minecraft.getInstance().level;
-        if (level == null) {
-            return UpsReading.NONE;
-        }
-        final BlockEntity at = level.getBlockEntity(host);
+        final BlockEntity at = ClientHosts.at(host);
         if (at instanceof IOsHost computer) {
             return computer.upsReading();
         }
@@ -1453,9 +1446,7 @@ final class DesktopState {
 
     /** Whether this machine's Furnace Card is smelting, which the tray shows while it works. */
     boolean furnaceSmelting() {
-        final Level level = Minecraft.getInstance().level;
-        return level != null && level.getBlockEntity(host) instanceof PersonalComputerBlockEntity computer
-                && computer.furnaceSmelting();
+        return ClientHosts.at(host) instanceof PersonalComputerBlockEntity computer && computer.furnaceSmelting();
     }
 
     /** The set of icons the desktop's look draws its pictures from. */

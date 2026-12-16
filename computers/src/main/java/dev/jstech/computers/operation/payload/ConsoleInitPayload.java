@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import java.util.List;
  * Server to client when the Command Prompt opens: this computer's persisted command history (so the prompt remembers across closes and reloads) and the names + usages of every registered command (so the client can offer Tab completion and usage hints without knowing the server's command set).
  * Also how many drives the shell sees, of every family, for the line that says which machine this is.
  */
-public record ConsoleInitPayload(BlockPos hostPos, List<String> history,
+public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
                                  List<WireCommand> commands,
                                  List<String> devices, int drives) implements CustomPacketPayload {
 
@@ -37,7 +37,7 @@ public record ConsoleInitPayload(BlockPos hostPos, List<String> history,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ConsoleInitPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ConsoleInitPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ConsoleInitPayload::hostPos,
                     ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(MAX_HISTORY)),
                     ConsoleInitPayload::history,
                     WireCommand.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_COMMANDS)),

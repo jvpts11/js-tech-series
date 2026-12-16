@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -18,14 +18,14 @@ import net.minecraft.resources.ResourceLocation;
  * computer at {@code hostPos} (e.g. to open it in the Editor). The server replies with a
  * {@link FileContentPayload}.
  */
-public record RequestFileContentPayload(BlockPos hostPos, String path) implements CustomPacketPayload {
+public record RequestFileContentPayload(IHostAddress hostPos, String path) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestFileContentPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_file_content"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestFileContentPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestFileContentPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestFileContentPayload::hostPos,
                     PayloadCodecs.PATH, RequestFileContentPayload::path,
                     RequestFileContentPayload::new);
 

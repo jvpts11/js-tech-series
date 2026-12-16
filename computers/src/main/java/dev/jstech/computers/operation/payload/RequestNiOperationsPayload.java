@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -20,15 +20,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param host       the computer the desktop is bound to
  * @param monitorPos the monitor used, validated against the player's reach
  */
-public record RequestNiOperationsPayload(BlockPos host, BlockPos monitorPos) implements CustomPacketPayload {
+public record RequestNiOperationsPayload(IHostAddress host, IHostAddress monitorPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestNiOperationsPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_ni_operations"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestNiOperationsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestNiOperationsPayload::host,
-                    BlockPos.STREAM_CODEC, RequestNiOperationsPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestNiOperationsPayload::host,
+                    IHostAddress.STREAM_CODEC, RequestNiOperationsPayload::monitorPos,
                     RequestNiOperationsPayload::new);
 
     @Override

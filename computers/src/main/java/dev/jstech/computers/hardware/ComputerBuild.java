@@ -435,7 +435,8 @@ public record ComputerBuild(MotherboardSpec motherboard,
             problems.add(TOO_MANY_RAM.with(rams.size(), motherboard.ramSlots()));
         }
         for (final RamSpec ram : rams) {
-            if (ram.form() != RamForm.DIMM || !motherboard.acceptedRam().contains(ram.generation())) {
+            if (ram.form() != motherboard.formFactor().memory()
+                    || !motherboard.acceptedRam().contains(ram.generation())) {
                 problems.add(WRONG_RAM.with(ram.generation().label()));
             }
         }

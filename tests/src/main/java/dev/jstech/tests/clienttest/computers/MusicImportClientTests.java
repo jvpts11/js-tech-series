@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.audio.MusicImporter;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -64,7 +65,8 @@ public final class MusicImportClientTests {
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
-                .then(SETTLE, () -> MusicImporter.bring(List.of(song, notes), ctx.abs(COMPUTER), "", false,
+                .then(SETTLE, () -> MusicImporter.bring(List.of(song, notes), IHostAddress.of(ctx.abs(COMPUTER)), "",
+                        false,
                         outcome))
                 .thenWaitUntil(() -> outcome.done, WAIT, "both files to be dealt with")
                 .thenAssert(0, () -> outcome.results.equals(List.of(true, false)),
@@ -81,7 +83,8 @@ public final class MusicImportClientTests {
         final CraftingComputerBlockEntity[] machine = new CraftingComputerBlockEntity[1];
         final Outcome outcome = new Outcome();
         ctx.thenBuild(0, world -> machine[0] = world.placeRunningCraftingComputer(COMPUTER))
-                .then(SETTLE, () -> MusicImporter.bring(List.of(song), ctx.abs(COMPUTER), "", false, outcome))
+                .then(SETTLE, () -> MusicImporter.bring(List.of(song), IHostAddress.of(ctx.abs(COMPUTER)), "", false,
+                        outcome))
                 .thenWaitUntil(() -> outcome.done, WAIT, "the song to be answered")
                 .thenAssert(0, () -> outcome.results.equals(List.of(false))
                                 && GameText.resolve(outcome.messages.getFirst()).contains("screen"),

@@ -52,6 +52,7 @@ One tag per kind of thing, holding it in every era:
 | --- | --- |
 | `#jsc:personal_computers` | The Personal Computers, in every case of their era, and Quince's computers. |
 | `#jsc:workstation_computers` | The Workstation Computers, one case each era. |
+| `#jsc:notebooks` | The notebooks, their docks and chargers, their batteries, the Formwork's expansion cards and the notebook keyboard. |
 | `#jsc:crafting_computers` | The Crafting Computers. |
 | `#jsc:cluster_management_computers` | The Cluster Management Computers. |
 | `#jsc:mainframes` | The Mainframes, Quince's too, which run a network. |

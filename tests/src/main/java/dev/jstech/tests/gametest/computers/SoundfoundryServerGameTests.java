@@ -19,6 +19,7 @@ import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryPagePayload;
 import dev.jstech.computers.operation.payload.music.SoundfoundryPagePayloads;
@@ -416,7 +417,8 @@ public final class SoundfoundryServerGameTests {
 
     private static void act(final GameTestHelper helper, final PersonalComputerBlockEntity pc, final int action,
                             final int index, final long value, final String... paths) {
-        SoundfoundryPagePayloads.act(helper.getLevel(), pc, new SoundfoundryActionPayload(pc.getBlockPos(),
+        SoundfoundryPagePayloads.act(helper.getLevel(), pc,
+                new SoundfoundryActionPayload(IHostAddress.of(pc.getBlockPos()),
                 action, index, value, List.of(paths), List.of()));
     }
 

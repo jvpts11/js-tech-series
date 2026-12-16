@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
@@ -18,9 +20,7 @@ import dev.jstech.core.client.gui.component.Grounds;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,7 +41,7 @@ public final class OffscreenDesktop implements DesktopSurface {
     /** Set while any desktop is being drawn on a monitor's face, which happens on the render thread alone. */
     private static boolean drawingFace;
 
-    public OffscreenDesktop(final BlockPos host, final BlockPos monitorPos, final ResourceLocation osId,
+    public OffscreenDesktop(final IHostAddress host, final IHostAddress monitorPos, final ResourceLocation osId,
                             final ResourceLocation desktopId, final int ramTotalMb, final int ramReservedMb) {
         this(host, monitorPos, osId, desktopId, ramTotalMb, ramReservedMb, eraOf(host));
     }
@@ -50,7 +50,7 @@ public final class OffscreenDesktop implements DesktopSurface {
      * A desktop of a machine of {@code era}, which it is drawn in when the world has no machine at {@code host} to
      * ask, as for a manual's picture; null for the machine's own.
      */
-    public OffscreenDesktop(final BlockPos host, final BlockPos monitorPos, final ResourceLocation osId,
+    public OffscreenDesktop(final IHostAddress host, final IHostAddress monitorPos, final ResourceLocation osId,
                             final ResourceLocation desktopId, final int ramTotalMb, final int ramReservedMb,
                             @Nullable final Era era) {
         this.state = new DesktopState(this, host, monitorPos, osId, desktopId, ramTotalMb, ramReservedMb, era);
@@ -202,9 +202,7 @@ public final class OffscreenDesktop implements DesktopSurface {
 
     /* The era of the machine at {@code host}, as this game has it, which says what each window it shows holds. */
     @Nullable
-    private static Era eraOf(final BlockPos host) {
-        final Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level != null && minecraft.level.getBlockEntity(host) instanceof IOsHost machine
-                ? machine.displayEra() : null;
+    private static Era eraOf(final IHostAddress host) {
+        return ClientHosts.at(host) instanceof IOsHost machine ? machine.displayEra() : null;
     }
 }

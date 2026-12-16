@@ -1,0 +1,27 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:pvc_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 2,
+      "item": "jsc:peripheral_port"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:port_replicator"
+    }
+  ]
+}

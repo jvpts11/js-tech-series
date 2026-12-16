@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.UiLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.vm.program.UiWidgets;
@@ -19,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -36,7 +36,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class SigmaTextWindows {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The windows open, the one in front last, by program and window. */
     private final Map<String, UiWindowPayload> open = new LinkedHashMap<>();
     private final SigmaUiState ui = new SigmaUiState();
@@ -71,16 +71,16 @@ public final class SigmaTextWindows {
 
     /** The machine whose terminal is on the screen, which the windows arriving are for. */
     @Nullable
-    private static BlockPos showing;
+    private static IHostAddress showing;
     @Nullable
     private static SigmaTextWindows current;
 
-    private SigmaTextWindows(final BlockPos host) {
+    private SigmaTextWindows(final IHostAddress host) {
         this.host = host;
     }
 
     /** Says which machine's terminal is on the screen, or null when none is; its windows start afresh. */
-    public static void showing(@Nullable final BlockPos host) {
+    public static void showing(@Nullable final IHostAddress host) {
         // The same terminal laid out again, as a resize does, keeps the windows it has.
         if (host != null && host.equals(showing) && current != null) {
             return;
@@ -100,7 +100,7 @@ public final class SigmaTextWindows {
 
     /** The windows of the terminal on the screen, or null when no program there has one open. */
     @Nullable
-    public static SigmaTextWindows active(final BlockPos host) {
+    public static SigmaTextWindows active(final IHostAddress host) {
         return current != null && current.host.equals(host) && !current.open.isEmpty() ? current : null;
     }
 

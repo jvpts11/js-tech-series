@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.media.MediaVolume;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,25 +26,25 @@ import net.minecraft.resources.ResourceLocation;
  * @param readerPos the drive's packed position, or the computer's own for a drive on its front
  * @param bay       which of its volumes, as {@link MediaVolume#bay()} counts them
  */
-public record EjectMediaPayload(BlockPos hostPos, long readerPos, int bay) implements CustomPacketPayload {
+public record EjectMediaPayload(IHostAddress hostPos, long readerPos, int bay) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<EjectMediaPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "eject_media"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EjectMediaPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, EjectMediaPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, EjectMediaPayload::hostPos,
                     ByteBufCodecs.VAR_LONG, EjectMediaPayload::readerPos,
                     ByteBufCodecs.INT, EjectMediaPayload::bay,
                     EjectMediaPayload::new);
 
     /** Ejects the drive's own medium. */
-    public EjectMediaPayload(final BlockPos hostPos, final long readerPos) {
+    public EjectMediaPayload(final IHostAddress hostPos, final long readerPos) {
         this(hostPos, readerPos, MediaVolume.MEDIUM);
     }
 
     /** Ejects what a volume's key names: a drive's medium, a docked disk, or a slot on the computer's front. */
-    public static EjectMediaPayload of(final BlockPos hostPos, final MediaVolume volume) {
+    public static EjectMediaPayload of(final IHostAddress hostPos, final MediaVolume volume) {
         return new EjectMediaPayload(hostPos, volume.readerPos(), volume.bay());
     }
 

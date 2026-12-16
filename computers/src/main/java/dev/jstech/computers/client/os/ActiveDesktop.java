@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
@@ -20,7 +21,6 @@ import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.GameText;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 
 /**
  * The desktop in front of the player, as the rest of the client reaches it: what programs, other screens and the
@@ -275,12 +275,12 @@ public final class ActiveDesktop {
     }
 
     /** Raises that balloon on whichever desktop is looking at that machine, if one is. */
-    public static void raise(final BlockPos host, final String title, final String body, final String opens) {
+    public static void raise(final IHostAddress host, final String title, final String body, final String opens) {
         raise(host, title, body, opens, DesktopBalloonPayload.NO_BATTERY, 0L);
     }
 
     /** The same, with the UPS's battery under its words when {@code batteryPercent} is not negative. */
-    public static void raise(final BlockPos host, final String title, final String body, final String opens,
+    public static void raise(final IHostAddress host, final String title, final String body, final String opens,
                              final int batteryPercent, final long batteryMinutes) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
@@ -342,7 +342,7 @@ public final class ActiveDesktop {
      * The machine's kernel ended those windows for their memory: the desktop looking at it closes them and says why,
      * naming the programs in the order they went.
      */
-    public static void memoryKilled(final BlockPos host, final List<String> windows) {
+    public static void memoryKilled(final IHostAddress host, final List<String> windows) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
             desktop.memoryKilled(windows);
@@ -353,7 +353,7 @@ public final class ActiveDesktop {
      * The machine ran out of memory and asks what to force quit, as Quince's later systems ask; an empty list takes the
      * question down.
      */
-    public static void memoryAsked(final BlockPos host, final List<MemoryAskPayload.Asked> programs) {
+    public static void memoryAsked(final IHostAddress host, final List<MemoryAskPayload.Asked> programs) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
             desktop.memoryAsked(programs);

@@ -14,6 +14,7 @@ import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.engine.prophet.ProphetStates;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.CreateAutomationJobPayload;
@@ -114,7 +115,8 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void program_uiEventRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, UiEventPayload.STREAM_CODEC, new UiEventPayload(HOST, 7, 3L, 42L, "text", "hello", 5, 9));
+        roundTrip(helper, UiEventPayload.STREAM_CODEC, new UiEventPayload(IHostAddress.of(HOST), 7, 3L, 42L, "text",
+                "hello", 5, 9));
         helper.succeed();
     }
 
@@ -135,7 +137,7 @@ public final class PayloadRoundTripGameTests {
                 "OS", "FRAMES", true, "Frames 11", 2021, "jsc:frames_11",
                 List.of(Text.literal("Standard era or later"), Text.literal("64 it of memory")), 0L, 2);
         roundTrip(helper, ThisPcPayload.STREAM_CODEC,
-                new ThisPcPayload(HOST, machine, List.of(disk), List.of(media), List.of("jsc:isms")));
+                new ThisPcPayload(IHostAddress.of(HOST), machine, List.of(disk), List.of(media), List.of("jsc:isms")));
         helper.succeed();
     }
 
@@ -199,7 +201,7 @@ public final class PayloadRoundTripGameTests {
                 longest, "16", "Nextgre", "MF-1a2b3c", NetworkServicesPayload.ENGINE_REPLACING, "IQL", 96,
                 List.of("procedures_and_views", "subscriptions"), 1_204, 3, 3_744_000L, 318, 3, (byte) 1,
                 "MF-c7c123", longest);
-        roundTrip(helper, NetworkServicesPayload.STREAM_CODEC, new NetworkServicesPayload(HOST, engine,
+        roundTrip(helper, NetworkServicesPayload.STREAM_CODEC, new NetworkServicesPayload(IHostAddress.of(HOST), engine,
                 List.of(new NetworkServicesPayload.EngineRow("jsc:iqlengine", "Midsoft IQL Server", "Midsoft", "2022",
                         NetworkServicesPayload.ROW_INSTALLED)),
                 List.of(new NetworkServicesPayload.SubframeRow("MF-52ddaa", "", "",
@@ -210,9 +212,9 @@ public final class PayloadRoundTripGameTests {
                         "4.0", NetworkServicesPayload.SERVICE_RUNNING)),
                 new NetworkServicesPayload.Replacement("Midsoft IQL Server", "NextgreIQL 16", 120, 341, 3, 1_204)));
         roundTrip(helper, EngineActionPayload.STREAM_CODEC,
-                new EngineActionPayload(HOST, EngineActionPayload.REPLACE, "jstests:plain_engine"));
+                new EngineActionPayload(IHostAddress.of(HOST), EngineActionPayload.REPLACE, "jstests:plain_engine"));
         roundTrip(helper, EngineActionPayload.STREAM_CODEC,
-                new EngineActionPayload(HOST, EngineActionPayload.ROLE, "subframe"));
+                new EngineActionPayload(IHostAddress.of(HOST), EngineActionPayload.ROLE, "subframe"));
         helper.succeed();
     }
 
@@ -228,7 +230,8 @@ public final class PayloadRoundTripGameTests {
                         NetworkNodeInfo.SHARE_UNKNOWN, "", NodeLink.bends(fibre, true, MONITOR.asLong())),
                 new NetworkNodeInfo(NetworkNodeInfo.KIND_PC, "3f9a", "Old Lab", "", true, 0, 0, 0L, 0L, 200,
                         "Frames XP", NodeLink.tooLong(thinCoax, false, 33)));
-        roundTrip(helper, NetworkManagerPayload.STREAM_CODEC, new NetworkManagerPayload(HOST, "1a2b-77e0",
+        roundTrip(helper, NetworkManagerPayload.STREAM_CODEC, new NetworkManagerPayload(IHostAddress.of(HOST),
+                "1a2b-77e0",
                 "A network name of thirty-two chr", nodes,
                 new NetworkManagerPayload.Hardware(96L, 3, 4_096L, 1_284_330L, 1, 1, fibre.serializedName(),
                         thinCoax.serializedName(), "Old Lab"), NetworkManagerPayload.Statistics.EMPTY));
@@ -249,10 +252,13 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void isms_requestsRoundTrip(final GameTestHelper helper) {
-        roundTrip(helper, RunIqlPayload.STREAM_CODEC, new RunIqlPayload(HOST, HOST.above(), 4, 7, 2,
+        roundTrip(helper, RunIqlPayload.STREAM_CODEC, new RunIqlPayload(IHostAddress.of(HOST),
+                IHostAddress.of(HOST.above()), 4, 7, 2,
                 "QUERY items WHERE qty < 64"));
-        roundTrip(helper, RequestIsmsSchemaPayload.STREAM_CODEC, new RequestIsmsSchemaPayload(HOST, 4));
-        roundTrip(helper, IsmsActionPayload.STREAM_CODEC, new IsmsActionPayload(HOST, HOST.above(), 4,
+        roundTrip(helper, RequestIsmsSchemaPayload.STREAM_CODEC, new RequestIsmsSchemaPayload(IHostAddress.of(HOST),
+                4));
+        roundTrip(helper, IsmsActionPayload.STREAM_CODEC, new IsmsActionPayload(IHostAddress.of(HOST),
+                IHostAddress.of(HOST.above()), 4,
                 IsmsActionPayload.PLAN, "iron_ingot", 64));
         helper.succeed();
     }
@@ -288,7 +294,7 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void nextgre_studioRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, NextgreActionPayload.STREAM_CODEC, new NextgreActionPayload(HOST, 6,
+        roundTrip(helper, NextgreActionPayload.STREAM_CODEC, new NextgreActionPayload(IHostAddress.of(HOST), 6,
                 NextgreActionPayload.EXPLAIN_ANALYZE, "CRAFT 64 piston PREFER SOURCE 'Vault B' MAX PARALLEL 2"));
         final NextgrePlanView plan = new NextgrePlanView(3, "EXPLAIN ANALYZE CRAFT 64 piston", true, 9000L,
                 List.of(new NextgrePlanView.Alternative(1, Text.literal("bench recipes first"), 812L, Text.EMPTY,
@@ -315,7 +321,7 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void prophet_consoleRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, ProphetActionPayload.STREAM_CODEC, new ProphetActionPayload(HOST, 4,
+        roundTrip(helper, ProphetActionPayload.STREAM_CODEC, new ProphetActionPayload(IHostAddress.of(HOST), 4,
                 ProphetActionPayload.APPLY, "KEEP uranium_fuel BETWEEN 500 AND 1000"));
         final ProphetEngine.StateRow state = new ProphetEngine.StateRow("minecraft:iron_ingot",
                 Text.literal("Iron Ingot"), "KEEP iron_ingot >= 256", Text.literal("Working"),
@@ -334,7 +340,8 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void terminal_selectRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, TerminalSelectPayload.STREAM_CODEC, new TerminalSelectPayload(MONITOR, HOST, logs(), 64L,
+        roundTrip(helper, TerminalSelectPayload.STREAM_CODEC, new TerminalSelectPayload(IHostAddress.of(MONITOR),
+                IHostAddress.of(HOST), logs(), 64L,
                 List.of("server-a", "server-b"), TerminalSelectPayload.DEST_AUTO, ""));
         helper.succeed();
     }
@@ -342,7 +349,8 @@ public final class PayloadRoundTripGameTests {
     @GameTest(template = ARENA)
     public static void interactor_gridClickRoundTripsAtEveryPriority(final GameTestHelper helper) {
         for (final OperationPriority priority : OperationPriority.values()) {
-            roundTrip(helper, NiGridClickPayload.STREAM_CODEC, new NiGridClickPayload(HOST, MONITOR, logs(), 64L,
+            roundTrip(helper, NiGridClickPayload.STREAM_CODEC, new NiGridClickPayload(IHostAddress.of(HOST),
+                    IHostAddress.of(MONITOR), logs(), 64L,
                     NiGridClickPayload.MODE_NET_TO_LOCAL, priority));
         }
         helper.succeed();
@@ -384,7 +392,7 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void firmware_stateRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(HOST, 2,
+        roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(IHostAddress.of(HOST), 2,
                 new FirmwareStatePayload.Machine(Text.literal("RENDER-01"), Text.literal("Integra Centro c7 4790K"),
                         4, 4000, "x86-64", 64, Text.literal("MF ATX Standard Motherboard"), 16384, 2, 4,
                         Text.literal("Stratix Layer DDR3-8192"), Text.literal("Envya Vertex GTX 780 Ti"), 1, 2,
@@ -397,7 +405,7 @@ public final class PayloadRoundTripGameTests {
                                 Text.literal("Ubuntu installer"), Text.literal("CD drive"), "", Text.EMPTY, true, 1)),
                 new FirmwareStatePayload.RaidInfo(true, 1, 2, 2, List.of(512L, 512L))));
         // With a redundant supply, one unit failed: its name, what it is, and each unit's wear.
-        roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(HOST, 4,
+        roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(IHostAddress.of(HOST), 4,
                 FirmwareStatePayload.Machine.NONE, 0, -1, List.of(), FirmwareStatePayload.RaidInfo.ABSENT,
                 new FirmwareStatePayload.Psu(Text.literal("MF ServerPSU 3000P (Redundant)"),
                         new PsuSpec(3000, 94, false, 250, 2), new PsuCondition(1.1f, List.of(1f, 0.41f)))));
@@ -406,7 +414,8 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void automation_createJobRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, CreateAutomationJobPayload.STREAM_CODEC, new CreateAutomationJobPayload(HOST, MONITOR,
+        roundTrip(helper, CreateAutomationJobPayload.STREAM_CODEC, new CreateAutomationJobPayload(IHostAddress.of(HOST),
+                IHostAddress.of(MONITOR),
                 CreateAutomationJobPayload.TYPE_RESTOCK_BELOW, "Logs", "minecraft:oak_log", 640L, "", "", "20s"));
         helper.succeed();
     }

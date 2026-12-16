@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * one at a time is twenty round trips for a question that is really one. The server answers with a
  * {@link FolderContentPayload}.
  */
-public record RequestFolderContentPayload(BlockPos hostPos, String dir, String extension)
+public record RequestFolderContentPayload(IHostAddress hostPos, String dir, String extension)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestFolderContentPayload> TYPE =
@@ -31,7 +31,7 @@ public record RequestFolderContentPayload(BlockPos hostPos, String dir, String e
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestFolderContentPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestFolderContentPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestFolderContentPayload::hostPos,
                     PayloadCodecs.PATH, RequestFolderContentPayload::dir,
                     ByteBufCodecs.stringUtf8(16), RequestFolderContentPayload::extension,
                     RequestFolderContentPayload::new);

@@ -41,6 +41,15 @@ public final class MobileArt {
     public static final String[] SLIDER_ARROW = {"X...", "XX..", "XXX.", "XX..", "X..."};
     /** The disclosure arrow at the end of a qOS settings row. */
     public static final String[] CHEVRON = {"X..", ".X.", "..X", ".X.", "X.."};
+    /** qOS's back arrow, at the left of a page's title. */
+    public static final String[] BACK = {"..X", ".X.", "X..", ".X.", "..X"};
+    /** qOS's tick by the time chosen in a list. */
+    public static final String[] TICK = {".....X", "....X.", "X..X..", ".XX...", "..X..."};
+    /** Frames Pocket's tick in a box, and the arrow of its drop-down list. */
+    public static final String[] BOX_TICK = {"....X", "...X.", "X.X..", ".X..."};
+    public static final String[] DROP = {"XXXXX", ".XXX.", "..X.."};
+    /** The bolt over a battery charging. */
+    public static final String[] BOLT = {"..XX", ".XX.", "XXXX", ".XX.", "XX.."};
     /** The dots of Droidix's app drawer. */
     public static final String[] DRAWER = {"X.X.X", ".....", "X.X.X", ".....", "X.X.X"};
     /** Droidix 2009's padlock on its unlock tab. */

@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.persistence.NetworkNames;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import java.util.List;
  * list, Hardware the totals, Stats the statistics; Processes and Log arrive by their own payloads. Sent in
  * reply to {@link RequestNetworkManagerPayload}.
  */
-public record NetworkManagerPayload(BlockPos hostPos, String networkId, String networkName,
+public record NetworkManagerPayload(IHostAddress hostPos, String networkId, String networkName,
                                     List<NetworkNodeInfo> nodes, Hardware hardware, Statistics statistics)
         implements CustomPacketPayload {
 
@@ -122,7 +122,7 @@ public record NetworkManagerPayload(BlockPos hostPos, String networkId, String n
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkManagerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NetworkManagerPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, NetworkManagerPayload::hostPos,
                     ByteBufCodecs.stringUtf8(48), NetworkManagerPayload::networkId,
                     ByteBufCodecs.stringUtf8(NetworkNames.MOST), NetworkManagerPayload::networkName,
                     NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)), NetworkManagerPayload::nodes,

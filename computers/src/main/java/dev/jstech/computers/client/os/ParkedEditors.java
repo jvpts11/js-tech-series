@@ -8,8 +8,8 @@
 package dev.jstech.computers.client.os;
 
 import java.util.HashMap;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ParkedEditors {
 
-    private static final Map<BlockPos, Kept> KEPT = new HashMap<>();
+    private static final Map<IHostAddress, Kept> KEPT = new HashMap<>();
 
     private ParkedEditors() {
     }
@@ -42,8 +42,8 @@ public final class ParkedEditors {
     }
 
     /** Keeps the editor that was open at that machine's terminal. */
-    public static void park(final BlockPos machine, final long session, final TtyEditor editor) {
-        final Kept before = KEPT.put(machine.immutable(), new Kept(session, editor));
+    public static void park(final IHostAddress machine, final long session, final TtyEditor editor) {
+        final Kept before = KEPT.put(machine, new Kept(session, editor));
         if (before != null && before.editor() != editor) {
             before.editor().discard();
         }
@@ -55,7 +55,7 @@ public final class ParkedEditors {
      * @return null when none was left, or when the machine has been restarted since it was
      */
     @Nullable
-    public static TtyEditor take(final BlockPos machine, final long session) {
+    public static TtyEditor take(final IHostAddress machine, final long session) {
         final Kept kept = KEPT.remove(machine);
         if (kept == null) {
             return null;

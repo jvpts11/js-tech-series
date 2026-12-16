@@ -9,7 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import java.util.Optional;
  * makes, it requests a plan for {@code quantity} of it in its own units (replied with a {@link CraftPlannerPayload}).
  * Proximity + monitor-link gated like the Network Interactor.
  */
-public record RequestCraftPlannerPayload(BlockPos host, BlockPos monitorPos, Optional<StorageKey> target,
+public record RequestCraftPlannerPayload(IHostAddress host, IHostAddress monitorPos, Optional<StorageKey> target,
                                          long quantity) implements CustomPacketPayload {
 
     public RequestCraftPlannerPayload {
@@ -32,7 +32,7 @@ public record RequestCraftPlannerPayload(BlockPos host, BlockPos monitorPos, Opt
     }
 
     /** Asks for the catalogue alone. */
-    public static RequestCraftPlannerPayload catalogue(final BlockPos host, final BlockPos monitorPos) {
+    public static RequestCraftPlannerPayload catalogue(final IHostAddress host, final IHostAddress monitorPos) {
         return new RequestCraftPlannerPayload(host, monitorPos, Optional.empty(), 0L);
     }
 
@@ -41,8 +41,8 @@ public record RequestCraftPlannerPayload(BlockPos host, BlockPos monitorPos, Opt
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestCraftPlannerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestCraftPlannerPayload::host,
-                    BlockPos.STREAM_CODEC, RequestCraftPlannerPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestCraftPlannerPayload::host,
+                    IHostAddress.STREAM_CODEC, RequestCraftPlannerPayload::monitorPos,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), RequestCraftPlannerPayload::target,
                     ByteBufCodecs.VAR_LONG, RequestCraftPlannerPayload::quantity,
                     RequestCraftPlannerPayload::new);

@@ -89,7 +89,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
 
     public DesktopScreen(final DesktopMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
-        this.state = new DesktopState(this, menu.hostPos(), menu.monitorPos(), menu.osId(), menu.desktopId(),
+        this.state = new DesktopState(this, menu.hostAddress(), menu.screenAddress(), menu.osId(), menu.desktopId(),
                 menu.ramTotalMb(), menu.ramReservedMb(), menu.era());
         this.input = new DesktopInput(this, state);
     }
@@ -277,7 +277,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         showOsPointer(!(ownPointer() && onGlass));
         // The desktop reaches the player through the monitor's tube, over the whole glass once it is drawn.
         TubeFilter.filterScreen(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
-                MonitorTubes.tubeAt(menu.monitorPos()));
+                MonitorTubes.tubeAt(menu.screenAddress().blockPos()));
         /*
          * The container pass posts its foreground event with the pose at the gui origin and the depth test off, so a
          * listener draws over the finished screen without fighting the desktop's layered depth.

@@ -11,7 +11,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
+import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
+import dev.jstech.computers.portable.Portables;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
@@ -29,6 +31,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -49,7 +52,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A Mobile Device Charging Dock (computers/docs/design/wireless.md): it holds one portable of its era, standing in it
  * by its own model, and charges its battery from the energy that comes in behind it. It has no window: a right click
- * with a portable puts it in, and one with an empty hand takes it out.
+ * with a portable puts it in, one with an empty hand uses the portable where it stands, still charging, and one
+ * sneaking takes it out.
  */
 @TextHolder
 public final class ChargingDockBlock extends DeviceBlock {
@@ -116,12 +120,22 @@ public final class ChargingDockBlock extends DeviceBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
-    /** An empty hand takes out the portable it holds. */
+    /**
+     * An empty hand uses the portable it holds where it stands, still charging; sneaking, it takes the portable out.
+     */
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos,
                                                final Player player, final BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof ChargingDockBlockEntity dock) || dock.held().isEmpty()) {
             return InteractionResult.PASS;
+        }
+        if (!player.isShiftKeyDown()) {
+            if (level.isClientSide()) {
+                Portables.openDocked(pos);
+            } else if (player instanceof ServerPlayer server) {
+                PortableDocking.use(server, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide());
         }
         if (!level.isClientSide()) {
             final ItemStack taken = dock.take();

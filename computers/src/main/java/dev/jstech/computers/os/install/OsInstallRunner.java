@@ -9,6 +9,7 @@ package dev.jstech.computers.os.install;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
@@ -30,7 +31,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -64,7 +64,7 @@ public final class OsInstallRunner {
     }
 
     /** One tick of whatever copy this machine is doing, if it is doing one. */
-    public static void tick(final IOsHost machine, final ServerLevel level, final BlockPos pos) {
+    public static void tick(final IOsHost machine, final ServerLevel level, final IHostAddress at) {
         final OsInstallJob job = machine.installing();
         if (job == null) {
             return;
@@ -72,24 +72,24 @@ public final class OsInstallRunner {
         final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(job.osId()));
         final InstallerFlow flow = machine.installer();
         if (flow != null && flow.page() == InstallerPage.INSERT) {
-            waitForDisk(machine, level, pos, job, flow);
+            waitForDisk(machine, level, at, job, flow);
             return;
         }
         if (mediumGone(machine, level, job, flow)) {
             machine.setInstalling(null);
             machine.setInstaller(null);
-            tell(level, machine, pos, job, system, MEDIUM_TAKEN_OUT.text());
+            tell(level, machine, at, job, system, MEDIUM_TAKEN_OUT.text());
             return;
         }
         noteFound(machine, level, job);
-        if (flow != null && !carry(machine, level, pos, job, flow)) {
+        if (flow != null && !carry(machine, level, at, job, flow)) {
             return;
         }
         if (flow == null && !job.tick()) {
             machine.markUnsaved();
             return;
         }
-        finish(machine, level, pos, job, flow, system);
+        finish(machine, level, at, job, flow, system);
     }
 
     /**
@@ -109,7 +109,7 @@ public final class OsInstallRunner {
      * are already spent, until an answer moves the installer on.
      */
     private static boolean carry(final IOsHost machine, final ServerLevel level,
-                                 final BlockPos pos, final OsInstallJob job, final InstallerFlow flow) {
+                                 final IHostAddress at, final OsInstallJob job, final InstallerFlow flow) {
         final int done = job.ticksTotal() - job.ticksLeft();
         if (done < flow.ticksUnlocked()) {
             // The table is written as the copy starts: a disk taken whole is erased then, and not a moment sooner.
@@ -122,7 +122,7 @@ public final class OsInstallRunner {
         final boolean moved = flow.advance(job.ticksTotal() - job.ticksLeft());
         final boolean over = job.finished() && !flow.stage().asks();
         if (moved && !over) {
-            show(level, machine, pos, flow);
+            show(level, machine, at, flow);
         }
         return over;
     }
@@ -144,14 +144,14 @@ public final class OsInstallRunner {
 
     /** Writes the system, gives the machine the name it was asked for, and leaves the installer on its last page. */
     private static void finish(final IOsHost machine, final ServerLevel level,
-                               final BlockPos pos, final OsInstallJob job, @Nullable final InstallerFlow flow,
+                               final IHostAddress at, final OsInstallJob job, @Nullable final InstallerFlow flow,
                                @Nullable final OsDef system) {
         machine.setInstalling(null);
         final ResourceLocation id = ResourceLocation.tryParse(job.osId());
         final int slot = flow != null ? flow.targetSlot() : job.targetSlot();
         if (id == null || !machine.installOs(id, slot)) {
             machine.setInstaller(null);
-            tell(level, machine, pos, job, system, DISK_REFUSED.text());
+            tell(level, machine, at, job, system, DISK_REFUSED.text());
             return;
         }
         if (job.found()) {
@@ -163,7 +163,7 @@ public final class OsInstallRunner {
          */
         machine.setPendingInstallSlot(slot);
         if (flow == null) {
-            tell(level, machine, pos, job, system, Text.EMPTY);
+            tell(level, machine, at, job, system, Text.EMPTY);
             return;
         }
         name(machine, flow);
@@ -172,7 +172,7 @@ public final class OsInstallRunner {
         openBsdAnswers(machine, flow, slot);
         flow.goTo(InstallerPage.DONE);
         machine.markChanged();
-        show(level, machine, pos, flow);
+        show(level, machine, at, flow);
     }
 
     /**
@@ -269,13 +269,13 @@ public final class OsInstallRunner {
      * A page asking for the next disk: the one already read is put out of the slot to whoever is at the machine, and
      * the copy goes on once the disk asked for is in. With nobody there the disk waits in the drive for a hand.
      */
-    private static void waitForDisk(final IOsHost machine, final ServerLevel level, final BlockPos pos,
+    private static void waitForDisk(final IOsHost machine, final ServerLevel level, final IHostAddress at,
                                      final OsInstallJob job, final InstallerFlow flow) {
         // A system the network brings has every disk at once: there is nothing to swap, so the copy goes on.
         if (!job.hasReader()) {
             flow.diskInserted();
             machine.markUnsaved();
-            show(level, machine, pos, flow);
+            show(level, machine, at, flow);
             return;
         }
         final IMediaDrive drive = MachineMedia.of(machine, level).find(job.volume());
@@ -287,14 +287,14 @@ public final class OsInstallRunner {
         if (part == flow.disk()) {
             flow.diskInserted();
             machine.markUnsaved();
-            show(level, machine, pos, flow);
+            show(level, machine, at, flow);
         } else if (part < flow.disk()) {
-            ScreenSessions.firstWatcher(level, pos).ifPresent(player -> drive.eject(level, player));
+            ScreenSessions.firstWatcher(level, at).ifPresent(player -> drive.eject(level, player));
         }
     }
 
     /** Puts every player watching this machine on the installer's page, wherever it has got to. */
-    public static void show(final ServerLevel level, final IOsHost machine, final BlockPos pos,
+    public static void show(final ServerLevel level, final IOsHost machine, final IHostAddress at,
                             final InstallerFlow flow) {
         if (!machine.onScreen()) {
             /*
@@ -306,10 +306,10 @@ public final class OsInstallRunner {
         }
         final OsInstallJob job = machine.installing();
         final int done = job == null ? flow.ticksTotal() : job.ticksTotal() - job.ticksLeft();
-        ScreenSessions.eachWatcher(level, pos, (player, monitor) -> {
+        ScreenSessions.eachWatcher(level, at, (player, monitor) -> {
             PacketDistributor.sendToPlayer(player,
-                    OpenInstallerPayload.of(pos, monitor, flow, done));
-            MonitorBlock.openSession(player, level, monitor, pos, machine,
+                    OpenInstallerPayload.of(at, monitor, flow, done));
+            MonitorBlock.openSession(player, level, monitor, at, machine,
                     MonitorSessionMenu.Phase.INSTALLER);
         });
     }
@@ -323,7 +323,7 @@ public final class OsInstallRunner {
     }
 
     /** Puts every player watching this machine on the installer's last beat, finished or refused. */
-    private static void tell(final ServerLevel level, final IOsHost machine, final BlockPos pos,
+    private static void tell(final ServerLevel level, final IOsHost machine, final IHostAddress at,
                              final OsInstallJob job, @Nullable final OsDef system, final Text failure) {
         if (!machine.onScreen()) {
             return;
@@ -332,10 +332,10 @@ public final class OsInstallRunner {
         final int kind = FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id();
         final String name = system != null ? system.displayName() : job.osId();
         final Text target = targetLabel(job.targetSlot());
-        ScreenSessions.eachWatcher(level, pos, (player, monitor) -> {
-            PacketDistributor.sendToPlayer(player, new OpenInstallDonePayload(pos, monitor, kind, name, target,
+        ScreenSessions.eachWatcher(level, at, (player, monitor) -> {
+            PacketDistributor.sendToPlayer(player, new OpenInstallDonePayload(at, monitor, kind, name, target,
                     failure.isEmpty() ? job.targetSlot() : -1, failure));
-            MonitorBlock.openSession(player, level, monitor, pos, machine,
+            MonitorBlock.openSession(player, level, monitor, at, machine,
                     MonitorSessionMenu.Phase.INSTALL_PROGRESS);
         });
     }

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * grid column in its high 16 bits and the row in the low 16 bits, so an icon stays put across monitor sizes
  * (snap-to-grid). Persisted on the computer so the layout survives a reload.
  */
-public record SetIconPositionPayload(BlockPos hostPos, String iconKey, int cell)
+public record SetIconPositionPayload(IHostAddress hostPos, String iconKey, int cell)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SetIconPositionPayload> TYPE =
@@ -28,7 +28,7 @@ public record SetIconPositionPayload(BlockPos hostPos, String iconKey, int cell)
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetIconPositionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetIconPositionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SetIconPositionPayload::hostPos,
                     ByteBufCodecs.stringUtf8(80), SetIconPositionPayload::iconKey,
                     ByteBufCodecs.INT, SetIconPositionPayload::cell,
                     SetIconPositionPayload::new);

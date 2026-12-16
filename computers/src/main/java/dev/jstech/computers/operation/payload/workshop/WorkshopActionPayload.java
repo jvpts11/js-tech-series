@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.workshop;
 
 import dev.jstech.computers.workshop.Workshop;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * at {@code monitorPos}. The server answers every one, {@link #REFRESH} included, with a fresh
  * {@link WorkshopStatePayload}. What {@code index}, {@code button} and {@code text} mean is listed on each action.
  */
-public record WorkshopActionPayload(BlockPos host, BlockPos monitorPos, int action, int index, int button,
+public record WorkshopActionPayload(IHostAddress host, IHostAddress monitorPos, int action, int index, int button,
                                     String text) implements CustomPacketPayload {
 
     /** The longest text an action carries: the anvil's name. */
@@ -52,8 +52,8 @@ public record WorkshopActionPayload(BlockPos host, BlockPos monitorPos, int acti
 
     public static final StreamCodec<RegistryFriendlyByteBuf, WorkshopActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, WorkshopActionPayload::host,
-                    BlockPos.STREAM_CODEC, WorkshopActionPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, WorkshopActionPayload::host,
+                    IHostAddress.STREAM_CODEC, WorkshopActionPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, WorkshopActionPayload::action,
                     ByteBufCodecs.VAR_INT, WorkshopActionPayload::index,
                     ByteBufCodecs.VAR_INT, WorkshopActionPayload::button,
@@ -65,7 +65,7 @@ public record WorkshopActionPayload(BlockPos host, BlockPos monitorPos, int acti
     }
 
     /** An action that names nothing but itself and perhaps one number. */
-    public static WorkshopActionPayload of(final BlockPos host, final BlockPos monitorPos, final int action,
+    public static WorkshopActionPayload of(final IHostAddress host, final IHostAddress monitorPos, final int action,
                                            final int index) {
         return new WorkshopActionPayload(host, monitorPos, action, index, 0, "");
     }

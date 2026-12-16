@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,14 +18,14 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: the IQL Server Management Studio window {@code window} on the computer at {@code hostPos} wants
  * the network as its Object Explorer shows it. The server answers with an {@link IsmsSchemaPayload}.
  */
-public record RequestIsmsSchemaPayload(BlockPos hostPos, int window) implements CustomPacketPayload {
+public record RequestIsmsSchemaPayload(IHostAddress hostPos, int window) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestIsmsSchemaPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_isms_schema"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestIsmsSchemaPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestIsmsSchemaPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestIsmsSchemaPayload::hostPos,
                     ByteBufCodecs.VAR_INT, RequestIsmsSchemaPayload::window,
                     RequestIsmsSchemaPayload::new);
 

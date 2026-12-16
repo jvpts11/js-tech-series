@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.gui.layout.BorderLinkLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.wan.BorderLinkRequestPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.program.Programs;
@@ -42,7 +43,6 @@ import java.util.function.UnaryOperator;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -59,7 +59,7 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 public final class BorderLinkApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final boolean statusBar;
     private final Panel root = new Panel();
     /* The rights' switches, in the order the window lays them out: two to a row. */
@@ -92,16 +92,16 @@ public final class BorderLinkApp implements IDesktopApp {
      * The gateways' last answers, by gateway: the window at the screen and the same window on a monitor's face read
      * them alike, so a face shows the ports as soon as any answer has come, and keeps them between two.
      */
-    private static final Map<BlockPos, BorderLinkStatePayload> ANSWERS = new LinkedHashMap<>(16, 0.75F, true) {
+    private static final Map<IHostAddress, BorderLinkStatePayload> ANSWERS = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(final Map.Entry<BlockPos, BorderLinkStatePayload> eldest) {
+        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, BorderLinkStatePayload> eldest) {
             return size() > KEPT_ANSWERS;
         }
     };
     /* How many gateways' answers are kept: more than a player ever has in sight. */
     private static final int KEPT_ANSWERS = 64;
 
-    public BorderLinkApp(final BlockPos host, final ResourceLocation desktopId) {
+    public BorderLinkApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         this.statusBar = desktopId != null && "frames_7".equals(desktopId.getPath());
         Arrays.fill(this.pending, -1);

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.datacenter.LoadBalanceMode;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClusterManagerActionPayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.Detail;
@@ -45,7 +46,6 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -95,7 +95,7 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     private static ClusterManagerApp active;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private ClusterManagerStatePayload state;
@@ -198,7 +198,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         }
     }
 
-    public ClusterManagerApp(final BlockPos host) {
+    public ClusterManagerApp(final IHostAddress host) {
         this.host = host;
 
         tabs = root.add(new TabStrip(words(ClusterManagerTexts.SUPERCOMPUTERS_TAB, ClusterManagerTexts.DATACENTERS_TAB,

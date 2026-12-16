@@ -8,6 +8,7 @@
 package dev.jstech.industrial.integration.computers;
 
 import dev.jstech.computers.api.client.DesktopProgram;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
@@ -53,7 +54,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class MachineMonitorProgram extends DesktopProgram {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final boolean classic;
     private final Panel body = new Panel();
     private final MenuBar menus = new MenuBar(MachineMonitorLayout.MENU_W, MachineMonitorLayout.MENU_H);
@@ -80,7 +81,7 @@ final class MachineMonitorProgram extends DesktopProgram {
     private static final List<AlertKind> KINDS = List.of(AlertKind.values());
 
     MachineMonitorProgram(final BlockPos host, @Nullable final ResourceLocation desktop) {
-        this.host = host;
+        this.host = IHostAddress.of(host);
         this.classic = classicOn(desktop);
         this.acknowledge = this.body.add(new Button(word(MachineMonitorTexts.ACKNOWLEDGE), this::acknowledgeChosen));
         this.acknowledgeAll = this.body.add(new Button(word(MachineMonitorTexts.ACKNOWLEDGE_ALL),

@@ -19,6 +19,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.Printer3DBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
@@ -122,6 +123,32 @@ public final class TeracoinGameTests {
                                     && MiningPools.name(pool).equals(pool.hostname()) && !pool.hostname().isEmpty(),
                             "the pool and its server go by the server's network name; got "
                                     + MiningPools.name(pool) + " on " + MiningPools.server(pool));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A pool's settings change from the panel on its own server and from no other machine: the check once set the
+     * server's block against the panel's address and never matched, so no panel could change a pool.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1600)
+    public static void miningPool_isChangedFromItsOwnServerAlone(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork().rack();
+        final IOsHost server = rack.unitHost(0);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(server.installOs(
+                        ResourceLocation.fromNamespaceAndPath("jsc", "debian")), "Debian installs on the server"))
+                .thenWaitUntil(() -> helper.assertTrue(server.isRunning() && !server.booting() && !server.needsPost(),
+                        "the server comes up"))
+                .thenExecute(() -> rack.consoleOf(0).install(Programs.MINING_POOL.toString()))
+                .thenWaitUntil(() -> helper.assertTrue(!MiningPools.on(helper.getLevel(), rack.networkUuid())
+                        .isEmpty(), "the network finds the pool on its server"))
+                .thenExecute(() -> {
+                    final ServerServices.Host pool = MiningPools.on(helper.getLevel(), rack.networkUuid()).getFirst();
+                    helper.assertTrue(MiningPools.ownedFrom(pool, rack.hostAddress()),
+                            "the panel on the pool's own server changes it");
+                    helper.assertFalse(MiningPools.ownedFrom(pool, IHostAddress.of(rack.getBlockPos().east(8))),
+                            "and a panel on any other machine does not");
                 })
                 .thenSucceed();
     }

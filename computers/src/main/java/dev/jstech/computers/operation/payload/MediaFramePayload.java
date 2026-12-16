@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param path    the picture
  * @param png     its pixels
  */
-public record MediaFramePayload(BlockPos hostPos, String path, byte[] png) implements CustomPacketPayload {
+public record MediaFramePayload(IHostAddress hostPos, String path, byte[] png) implements CustomPacketPayload {
 
     /** The most bytes a picture travels in: a PNG of the travelling size, with room to spare. */
     public static final int MOST_BYTES = 256 * 1024;
@@ -32,7 +32,7 @@ public record MediaFramePayload(BlockPos hostPos, String path, byte[] png) imple
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MediaFramePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MediaFramePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MediaFramePayload::hostPos,
                     ByteBufCodecs.stringUtf8(MediaLibraryPayload.MOST_TEXT), MediaFramePayload::path,
                     ByteBufCodecs.byteArray(MOST_BYTES), MediaFramePayload::png,
                     MediaFramePayload::new);

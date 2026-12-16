@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -39,7 +40,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -105,7 +105,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     private record PendingSave(Doc doc, String text, boolean closeAfter) {
     }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final List<DiskFilesPayload.WireFile> files = new ArrayList<>();
     private final List<Doc> docs = new ArrayList<>();
     private int current = -1;
@@ -140,7 +140,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /** The folder whose listing was asked for and has not come back, or null when none is outstanding. */
     private String inFlight;
 
-    public CodeWorkspace(final BlockPos host) {
+    public CodeWorkspace(final IHostAddress host) {
         this.host = host;
     }
 

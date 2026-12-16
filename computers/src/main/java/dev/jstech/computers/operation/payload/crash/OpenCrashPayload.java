@@ -11,10 +11,10 @@ import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.PlayerPanic;
 import dev.jstech.computers.os.crash.CrashStyle;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>Sent as the system goes down, again to a monitor opened while the page stands, and again to whoever is on it when
  * a key stops or lets go of the reboot. Every word was worked out on the server from the machine itself.
  */
-public record OpenCrashPayload(BlockPos hostPos, BlockPos monitorPos, CrashPage page, int remainingTicks,
+public record OpenCrashPayload(IHostAddress hostPos, IHostAddress monitorPos, CrashPage page, int remainingTicks,
                                boolean held, boolean endsDark) implements CustomPacketPayload {
 
     /** The longest a stop code, its technical line or a part's name may be. */
@@ -49,8 +49,8 @@ public record OpenCrashPayload(BlockPos hostPos, BlockPos monitorPos, CrashPage 
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final OpenCrashPayload p) {
-        buf.writeBlockPos(p.hostPos());
-        buf.writeBlockPos(p.monitorPos());
+        IHostAddress.write(buf, p.hostPos());
+        IHostAddress.write(buf, p.monitorPos());
         final CrashPage page = p.page();
         buf.writeVarInt(page.style().id());
         buf.writeVarInt(page.cause().id());
@@ -102,8 +102,8 @@ public record OpenCrashPayload(BlockPos hostPos, BlockPos monitorPos, CrashPage 
     }
 
     private static OpenCrashPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
-        final BlockPos monitor = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
+        final IHostAddress monitor = IHostAddress.read(buf);
         final CrashStyle style = CrashStyle.byId(buf.readVarInt());
         final CrashCause cause = CrashCause.byId(buf.readVarInt());
         final String stopCode = buf.readUtf(MAX_FIELD);

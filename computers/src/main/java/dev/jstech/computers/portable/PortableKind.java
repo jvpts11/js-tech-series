@@ -18,16 +18,32 @@ import dev.jstech.core.text.TextKey;
  */
 public enum PortableKind implements IStableName {
 
-    PDA("pda", 1_800),
-    SMARTPHONE("smartphone", 2_400),
-    TABLET("tablet", 2_400);
+    PDA("pda", 1_800, PortableTexts.LOCK_PDA, false),
+    SMARTPHONE("smartphone", 2_400, PortableTexts.LOCK_SMARTPHONE, false),
+    TABLET("tablet", 2_400, PortableTexts.LOCK_TABLET, true);
 
     private final String serializedName;
     private final int batterySeconds;
+    /* What its Lock button says, and whether it is held up in both hands, as a tablet is. */
+    private final TextKey lockWord;
+    private final boolean twoHanded;
 
-    PortableKind(final String serializedName, final int batterySeconds) {
+    PortableKind(final String serializedName, final int batterySeconds, final TextKey lockWord,
+                 final boolean twoHanded) {
         this.serializedName = serializedName;
         this.batterySeconds = batterySeconds;
+        this.lockWord = lockWord;
+        this.twoHanded = twoHanded;
+    }
+
+    /** What the Lock button beside its held-up screen says: "Lock phone". */
+    public TextKey lockWord() {
+        return lockWord;
+    }
+
+    /** Whether it is held up in both hands, as a tablet is; one hand lifts a phone or a PDA. */
+    public boolean twoHanded() {
+        return twoHanded;
     }
 
     /**

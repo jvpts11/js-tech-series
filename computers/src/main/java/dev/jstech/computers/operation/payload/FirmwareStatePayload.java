@@ -12,13 +12,13 @@ import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -39,7 +39,7 @@ import java.util.List;
  * so the self-test never lists it among the drives nor starts it on its own.
  */
 public record FirmwareStatePayload(
-        BlockPos hostPos,
+        IHostAddress hostPos,
         int eraPlace,
         Machine machine,
         int bootSlot,
@@ -220,20 +220,23 @@ public record FirmwareStatePayload(
     }
 
     /** The state of a machine whose power supply is not read: the guide's pictures, a host with none. */
-    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+    public FirmwareStatePayload(final IHostAddress hostPos, final int eraPlace, final Machine machine,
+            final int bootSlot,
                                 final int installTargetSlot, final List<Entry> entries, final RaidInfo raid) {
         this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, null, null, null);
     }
 
     /** The state of a machine whose temperature is not read: one with none of its own. */
-    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+    public FirmwareStatePayload(final IHostAddress hostPos, final int eraPlace, final Machine machine,
+            final int bootSlot,
                                 final int installTargetSlot, final List<Entry> entries, final RaidInfo raid,
                                 @Nullable final Psu psu) {
         this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, null, null);
     }
 
     /** The state of a machine that cannot boot from the network: the Vintage's, or a Quince machine. */
-    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+    public FirmwareStatePayload(final IHostAddress hostPos, final int eraPlace, final Machine machine,
+            final int bootSlot,
                                 final int installTargetSlot, final List<Entry> entries, final RaidInfo raid,
                                 @Nullable final Psu psu, @Nullable final Thermal thermal) {
         this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, thermal, null);
@@ -252,7 +255,7 @@ public record FirmwareStatePayload(
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final FirmwareStatePayload p) {
-        buf.writeBlockPos(p.hostPos);
+        IHostAddress.write(buf, p.hostPos);
         buf.writeVarInt(p.eraPlace);
         writeMachine(buf, p.machine);
         buf.writeVarInt(p.bootSlot);
@@ -298,7 +301,7 @@ public record FirmwareStatePayload(
     }
 
     private static FirmwareStatePayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos pos = buf.readBlockPos();
+        final IHostAddress pos = IHostAddress.read(buf);
         final int era = buf.readVarInt();
         final Machine machine = readMachine(buf);
         final int bootSlot = buf.readVarInt();

@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.block;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.registry.ClientHook;
-import net.minecraft.core.BlockPos;
 
 /**
  * Reopens the client-only system installer at its "installation complete, reboot" beat. Mirrors
@@ -23,15 +23,15 @@ public interface IInstallDoneScreenOpener {
     /**
      * Shows the finished installer's reboot prompt for the given computer on the given monitor.
      *
-     * @param pos         the block position of the computer
-     * @param monitorPos  the monitor the screen renders on
+     * @param pos         the computer
+     * @param monitorPos  the screen it renders on
      * @param kind        the firmware variant matching the computer's hardware era
      * @param osName      the system that was installed
      * @param targetLabel the disk it was installed onto
      * @param targetSlot  the disk slot to boot on restart ({@code -1} = the default disk)
      * @param failure     empty when the system was installed; otherwise why the write was refused
      */
-    void open(BlockPos pos, BlockPos monitorPos, FirmwareKind kind, String osName, String targetLabel,
+    void open(IHostAddress pos, IHostAddress monitorPos, FirmwareKind kind, String osName, String targetLabel,
               int targetSlot, String failure);
 
     final class Holder {
@@ -45,7 +45,7 @@ public interface IInstallDoneScreenOpener {
             HOOK.set(opener);
         }
 
-        public static void open(final BlockPos pos, final BlockPos monitorPos, final FirmwareKind kind,
+        public static void open(final IHostAddress pos, final IHostAddress monitorPos, final FirmwareKind kind,
                                 final String osName, final String targetLabel, final int targetSlot,
                                 final String failure) {
             HOOK.ifPresent(target -> target.open(pos, monitorPos, kind, osName, targetLabel, targetSlot, failure));

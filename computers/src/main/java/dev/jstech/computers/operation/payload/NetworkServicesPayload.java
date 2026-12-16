@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param services    the other services a Mainframe runs
  * @param replacement the replacement under way, or {@link Replacement#NONE}
  */
-public record NetworkServicesPayload(BlockPos hostPos, Engine engine, List<EngineRow> installed,
+public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<EngineRow> installed,
                                      List<SubframeRow> subframes, List<ServiceRow> services,
                                      Replacement replacement) implements CustomPacketPayload {
 
@@ -78,7 +78,7 @@ public record NetworkServicesPayload(BlockPos hostPos, Engine engine, List<Engin
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkServicesPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NetworkServicesPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, NetworkServicesPayload::hostPos,
                     Engine.STREAM_CODEC, NetworkServicesPayload::engine,
                     EngineRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENGINES)), NetworkServicesPayload::installed,
                     SubframeRow.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SUBFRAMES)),

@@ -15,6 +15,7 @@ import dev.jstech.computers.audio.SoundfoundryTexts;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.sigma.SigmaCompiler;
@@ -283,7 +284,7 @@ public final class ProgramSoundGameTests {
         pc.console().install(Programs.SOUNDFOUNDRY.toString());
         final BlockPos host = helper.absolutePos(COMPUTER);
         final MediaId song = put(TestMedia.wav(9000, "program song at " + host.asLong()));
-        MusicImports.keep(helper.getLevel(), host, "", true, "song.wav", song, info(song));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(host), "", true, "song.wav", song, info(song));
         return pc;
     }
 

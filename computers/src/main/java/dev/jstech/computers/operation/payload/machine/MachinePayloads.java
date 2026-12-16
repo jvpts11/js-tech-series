@@ -52,11 +52,14 @@ import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.Audio;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -138,7 +141,7 @@ public final class MachinePayloads {
     private static void handleMachineSound(final MachineSoundPayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
         final IMachineCue cue = payload.cue();
-        if (cue == null || !(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (cue == null || !(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         switch (cue) {
@@ -151,14 +154,14 @@ public final class MachinePayloads {
     /* A game on the machine asks for its music or for it to stop. */
     private static void handleGameMusic(final GameMusicPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity machine) {
+        if (Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity machine) {
             machine.gameMusic(level, payload.on(), payload.playedMs());
         }
     }
 
     private static void handleTestSound(final TestSoundPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost host) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
             host.systemSound(level, SystemSound.STARTUP);
         }
     }
@@ -175,7 +178,7 @@ public final class MachinePayloads {
 
     private static void handleRemoteControl(final RemoteControlPayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos())
+        if (!(Hosts.at(level, payload.hostPos())
                 instanceof IComputerTerminalHost host)) {
             return;
         }
@@ -201,25 +204,26 @@ public final class MachinePayloads {
          * it would. Reachability is re-checked here so a stale window cannot reach off-network.
          */
         final BlockPos target = BlockPos.of(payload.targetPos());
-        final boolean reachable = cli.remoteMachines().values().stream()
-                .anyMatch(machine -> machine.getBlockPos().equals(target));
-        if (!reachable) {
+        final BlockEntity reached = cli.remoteMachines().values().stream()
+                .filter(machine -> machine.getBlockPos().equals(target)).findFirst().orElse(null);
+        if (reached == null) {
             return;
         }
+        final IHostAddress remote = Hosts.addressOf(reached);
         /*
          * Mark the screen as showing the remote machine BEFORE opening it: every menu validates
          * through the monitor, and without this the new session is torn down on its first tick
          * for showing a computer the cable does not link.
          */
-        if (level.getBlockEntity(payload.monitorPos())
-                instanceof IScreen monitor) {
-            monitor.setRemoteSession(target);
+        final BlockPos glass = payload.monitorPos().blockPos();
+        if (glass != null && level.getBlockEntity(glass) instanceof IScreen monitor) {
+            monitor.setRemoteSession(remote);
         }
         player.closeContainer();
-        MachineOperators.note(level, target, player);
+        MachineOperators.note(reached, player);
         JscEvents.award(player, JscEvents.REMOTE_CONTROL);
         MonitorBlock.bootOrPost(
-                player, level, payload.monitorPos(), target);
+                player, level, payload.monitorPos(), remote);
     }
 
     private static void handleRemoteHosts(final RemoteHostsPayload payload, final Player player) {
@@ -232,7 +236,7 @@ public final class MachinePayloads {
 
     private static void handleKvmSelect(final KvmSelectPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.rackPos())
+        if (!(Hosts.at(level, payload.rackPos())
                 instanceof ServerRackBlockEntity rack)) {
             return;
         }
@@ -248,7 +252,7 @@ public final class MachinePayloads {
 
     private static void handleMachinePower(final MachinePowerPayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         /*

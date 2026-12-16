@@ -8,6 +8,8 @@
 package dev.jstech.computers.monitor;
 
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
@@ -27,10 +29,8 @@ import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -53,11 +53,11 @@ public final class MonitorPictures {
 
     /** What the face of {@code monitor}, a monitor or a computer's own glass, shows right now. */
     public static IMonitorPicture describe(final ServerLevel level, final IScreen monitor) {
-        final BlockPos owner = monitor.shownMachine();
+        final IHostAddress owner = monitor.shownMachine();
         if (!monitor.lit() || owner == null) {
             return IMonitorPicture.DARK;
         }
-        final BlockEntity be = Loaded.blockEntity(level, owner);
+        final BlockEntity be = Hosts.loaded(level, owner);
         /*
          * A system that crashed off its own parts has no power left, and its page still stands its time; a machine of
          * Quince's whose parts make no computer has none either, and its Sad Quince stands while it is switched on.
@@ -66,7 +66,7 @@ public final class MonitorPictures {
                 || !host.isRunning() && host.crashPage() == null && !MonitorBlock.standsAtFault(host)) {
             return IMonitorPicture.DARK;
         }
-        final BlockPos at = monitor.getBlockPos();
+        final IHostAddress at = IHostAddress.of(monitor.getBlockPos());
         final long now = level.getGameTime();
         final Era era = host.displayEra();
         return switch (MonitorBlock.entryFor(host, false)) {
@@ -119,8 +119,8 @@ public final class MonitorPictures {
     }
 
     /* An install: an installer's page, as it is and with the parts it reads, or a copy with its clock stopped. */
-    private static IMonitorPicture installing(final ServerLevel level, final IOsHost host, final BlockPos owner,
-                                              final BlockPos at, final long now) {
+    private static IMonitorPicture installing(final ServerLevel level, final IOsHost host, final IHostAddress owner,
+                                              final IHostAddress at, final long now) {
         final Era era = host.displayEra();
         final CustomPacketPayload opening = SessionOpenings.installProgress(at, owner, host);
         if (opening instanceof OsInstallProgressPayload copy) {
@@ -134,11 +134,11 @@ public final class MonitorPictures {
     }
 
     /* What the machine's firmware reads of its parts, which the self-test, the setup and the installer list. */
-    private static FirmwareStatePayload state(final ServerLevel level, final IOsHost host, final BlockPos owner) {
+    private static FirmwareStatePayload state(final ServerLevel level, final IOsHost host, final IHostAddress owner) {
         return FirmwarePayloads.buildFirmwareState(level, host, owner);
     }
 
-    private static IMonitorPicture desktop(final BlockPos owner, final IOsHost host) {
+    private static IMonitorPicture desktop(final IHostAddress owner, final IOsHost host) {
         final ResourceLocation system = host.installedOsId();
         if (system == null) {
             return IMonitorPicture.DARK;

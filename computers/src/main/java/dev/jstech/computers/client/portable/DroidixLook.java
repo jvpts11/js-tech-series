@@ -38,6 +38,12 @@ public final class DroidixLook implements IMobileLook {
     private final IAppKit kit;
 
     private static final int ROW_PITCH = 34;
+    /* The Screen timeout's dialog: its margin to the screen's sides, its corners, its title's room, a time's row. */
+    private static final float DIALOG_MARGIN = 10;
+    private static final float DIALOG_ROUND = 10;
+    private static final float DIALOG_HEAD = 26;
+    private static final float DIALOG_ROW = 16;
+    private static final float DIALOG_FOOT = 20;
     /**
      * Its colours, as the K0.11 pages drew them: the inks of the light look, the shade's, the store's blue, the droid's
      * green, the 2009 lock's slider and foot, the cards, the search bars, the drawer and the dock.
@@ -62,6 +68,7 @@ public final class DroidixLook implements IMobileLook {
             case LOCK -> lock(c, f);
             case ALERTS -> shade(c, f);
             case SETTINGS -> settings(c, f);
+            case AUTO_LOCK -> screenTimeout(c, f);
             case STORE -> store(c, f);
             case APP -> app(c, f);
             case PROGRAMS -> drawer(c, f);
@@ -294,6 +301,9 @@ public final class DroidixLook implements IMobileLook {
         y = card(c, y, new SettingRow[] {
             new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD),
                     MobileParts.say(MobileTexts.BATTERY_LEFT.with(f.battery(), MobileParts.timeLeft(f))), null),
+            // How long its screen stays on, unused, before it goes off and locks.
+            new SettingRow("clock", MobileTexts.say(MobileTexts.SCREEN_TIMEOUT),
+                    MobileTexts.lockTime(f.autoLock(), false), MobileTap.AUTO_LOCK),
             new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), null)});
         card(c, y, new SettingRow[] {
             new SettingRow("store", MobileParts.say(MobileFamily.DROIDIX.store().text()),
@@ -392,6 +402,40 @@ public final class DroidixLook implements IMobileLook {
             tiles.add(new Tile("settings", MobileTexts.say(MobileTexts.SETTINGS), MobileTap.SETTINGS, false));
         }
         return tiles;
+    }
+
+    /*
+     * Its Screen timeout, as a Droidix phone's: the times its system offers in a dialog over the dimmed settings, a
+     * round button by each and the one set filled, Cancel under them going back to the settings.
+     */
+    private void screenTimeout(final MobileCanvas c, final MobileFrame f) {
+        settings(c, f);
+        c.forgetPresses();
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.rect(0, 0, w, c.height(), k.dimGround());
+        final List<Integer> times = f.model().system().lockTimes();
+        final float tall = DIALOG_HEAD + times.size() * DIALOG_ROW + DIALOG_FOOT;
+        final float top = Math.max(DIALOG_MARGIN, (c.height() - tall) / 2);
+        final float wide = w - 2 * DIALOG_MARGIN;
+        c.rounded(DIALOG_MARGIN, top, wide, tall, DIALOG_ROUND, k.white(), null);
+        c.text(MobileTexts.say(MobileTexts.SCREEN_TIMEOUT), DIALOG_MARGIN + 8, top + 9, k.darkInk(),
+                MobileCanvas.NORMAL, Align.LEFT, true);
+        for (int n = 0; n < times.size(); n++) {
+            final float y = top + DIALOG_HEAD + n * DIALOG_ROW;
+            final boolean chosen = times.get(n) == f.autoLock();
+            c.ring(DIALOG_MARGIN + 14, y + 5, 4, 1, chosen ? k.storeBlue() : k.softInk());
+            if (chosen) {
+                c.disc(DIALOG_MARGIN + 14, y + 5, 2, k.storeBlue());
+            }
+            c.text(MobileTexts.lockTime(times.get(n), false), DIALOG_MARGIN + 24, y + 1, k.darkInk(),
+                    MobileCanvas.SMALL);
+            c.press(DIALOG_MARGIN, y - 2, wide, DIALOG_ROW, MobileTap.autoLock(times.get(n)));
+        }
+        final float footY = top + DIALOG_HEAD + times.size() * DIALOG_ROW + 4;
+        c.text(MobileTexts.say(MobileTexts.CANCEL), DIALOG_MARGIN + wide - 12, footY, k.storeBlue(),
+                MobileCanvas.SMALL, Align.RIGHT, true);
+        c.press(DIALOG_MARGIN + wide - 50, footY - 3, 46, 14, MobileTap.BACK);
     }
 
     /* A card of settings' rows; returns where the next card starts. */

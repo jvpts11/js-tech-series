@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.vm.program.Values;
@@ -381,7 +382,7 @@ public final class ProgramBenchmarkGameTests {
     private static void collectWindows(final MachinePrograms sigma, final int program, final BlockPos host,
                                        final Map<Long, UiWindowPayload> into) {
         for (final Values.Obj window : sigma.windowsOf(program)) {
-            final UiWindowPayload payload = UiWindowPayload.of(host, program, window);
+            final UiWindowPayload payload = UiWindowPayload.of(IHostAddress.of(host), program, window);
             if (payload != null) {
                 into.put(((long) payload.program() << 32) | (payload.window() & 0xFFFFFFFFL), payload);
             }

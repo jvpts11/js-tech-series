@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.InfoCenterLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceRows;
 import dev.jstech.computers.os.devices.InfoCenterRows;
@@ -18,7 +19,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  */
 final class InfoCenterDevicesPage {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Consumer<DeviceMap> listener = this::accept;
     private final ScrollBar bar = new ScrollBar(this::mostScroll, () -> this.scroll, v -> this.scroll = v);
     @Nullable
@@ -51,7 +51,7 @@ final class InfoCenterDevicesPage {
 
     private static final int SCROLL_W = 5;
 
-    InfoCenterDevicesPage(final BlockPos host) {
+    InfoCenterDevicesPage(final IHostAddress host) {
         this.host = host;
     }
 

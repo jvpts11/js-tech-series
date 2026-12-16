@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param period  how far back it shows, one of the {@code PERIOD_} numbers
  * @param known   the log's revision the window already shows, or {@link #NOTHING_KNOWN}
  */
-public record RequestNetworkEventsPayload(BlockPos hostPos, byte level, String machine, byte period, long known)
+public record RequestNetworkEventsPayload(IHostAddress hostPos, byte level, String machine, byte period, long known)
         implements CustomPacketPayload {
 
     /** Every level. */
@@ -50,7 +50,7 @@ public record RequestNetworkEventsPayload(BlockPos hostPos, byte level, String m
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestNetworkEventsPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestNetworkEventsPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestNetworkEventsPayload::hostPos,
                     ByteBufCodecs.BYTE, RequestNetworkEventsPayload::level,
                     ByteBufCodecs.stringUtf8(MAX_MACHINE), RequestNetworkEventsPayload::machine,
                     ByteBufCodecs.BYTE, RequestNetworkEventsPayload::period,

@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param result     the product to craft: an item, or a liquid or gas a machine makes
  * @param amount     how much to craft, in the product's own units
  */
-public record NiCraftPayload(BlockPos host, BlockPos monitorPos, StorageKey result,
+public record NiCraftPayload(IHostAddress host, IHostAddress monitorPos, StorageKey result,
                              long amount) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<NiCraftPayload> TYPE =
@@ -32,8 +32,8 @@ public record NiCraftPayload(BlockPos host, BlockPos monitorPos, StorageKey resu
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NiCraftPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NiCraftPayload::host,
-                    BlockPos.STREAM_CODEC, NiCraftPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, NiCraftPayload::host,
+                    IHostAddress.STREAM_CODEC, NiCraftPayload::monitorPos,
                     StorageKey.STREAM_CODEC, NiCraftPayload::result,
                     ByteBufCodecs.VAR_LONG, NiCraftPayload::amount,
                     NiCraftPayload::new);

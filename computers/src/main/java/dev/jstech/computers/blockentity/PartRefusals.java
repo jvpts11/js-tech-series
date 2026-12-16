@@ -35,6 +35,9 @@ public final class PartRefusals {
             "The board has no socket here: a board with more slots opens it");
     public static final TextKey BOARD = TextKey.of("jsc.part_refusal.board",
             "This case takes only a board of its own size and era");
+    /* Said of a board already in its seat that its case does not take, as a world from an earlier version keeps. */
+    public static final TextKey BOARD_NOT_TAKEN = TextKey.of("jsc.part_refusal.board_not_taken",
+            "This case does not take this board, so the machine will not start: take the board out");
     public static final TextKey CPU = TextKey.of("jsc.part_refusal.cpu",
             "This processor needs a board of its socket and its era");
     public static final TextKey RAM = TextKey.of("jsc.part_refusal.ram",

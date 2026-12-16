@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.SoftwareManagerLayout;
 import dev.jstech.computers.gui.layout.SoftwareManagerLayout.Rect;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.StorePayloads;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramShelf;
@@ -30,7 +31,6 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -48,7 +48,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class SoftwareManagerApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin;
     /** What the Mirror last said it serves, or null before it answered. */
     @Nullable
@@ -126,7 +126,7 @@ public final class SoftwareManagerApp implements IDesktopApp {
     @Nullable
     private static SoftwareManagerApp active;
 
-    SoftwareManagerApp(final BlockPos host) {
+    SoftwareManagerApp(final IHostAddress host) {
         this.host = host;
         active = this;
         PacketDistributor.sendToServer(new StorePayloads.Ask(host));

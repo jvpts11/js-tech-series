@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.NetworkWirelessLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.core.client.gui.component.Button;
@@ -30,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 final class NetworkWirelessView {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final ScrollPanel body = new ScrollPanel();
     private final Sheet sheet = new Sheet();
     private final TextField nameField;
@@ -69,7 +69,7 @@ final class NetworkWirelessView {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/network_wireless",
             new Colours(0xFF1AA39A, 0xFF2EA043));
 
-    NetworkWirelessView(final BlockPos host) {
+    NetworkWirelessView(final IHostAddress host) {
         this.host = host;
         body.add(sheet);
         nameField = body.add(new TextField(NetworkWifi.MOST_NAME).setOnEdit(() -> changed = true));

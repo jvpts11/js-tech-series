@@ -9,13 +9,13 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.help.HelpForm;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.LiveInstallPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.text.GameText;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -35,10 +35,10 @@ import java.util.Map;
  */
 public final class ProgramClient {
 
-    /** Builds a program's window from the desktop context (the host computer, its monitor, and the OS id). */
+    /** Builds a program's window from the desktop context (the host computer, its screen, and the OS id). */
     @FunctionalInterface
     public interface IDesktopAppFactory {
-        IDesktopApp create(BlockPos host, BlockPos monitorPos, ResourceLocation osId);
+        IDesktopApp create(IHostAddress host, IHostAddress monitorPos, ResourceLocation osId);
     }
 
     private static final Map<ResourceLocation, IDesktopAppFactory> FACTORIES = new LinkedHashMap<>();

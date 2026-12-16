@@ -13,10 +13,11 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliPackages;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -65,20 +66,20 @@ public final class UpdatePayloads {
     }
 
     private static void handleAsk(final Ask payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IComputerTerminalHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IComputerTerminalHost machine) {
             PacketDistributor.sendToPlayer(player, listingOf(payload.host(), machine, level));
         }
     }
 
     private static void handleApply(final Apply payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IComputerTerminalHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IComputerTerminalHost machine) {
             apply(machine, level, payload.programs());
             PacketDistributor.sendToPlayer(player, listingOf(payload.host(), machine, level));
         }
     }
 
     /** What the Mirror has newer for that machine, each against the version it has installed. */
-    private static Listing listingOf(final BlockPos host, final IComputerTerminalHost machine,
+    private static Listing listingOf(final IHostAddress host, final IComputerTerminalHost machine,
                                      final ServerLevel level) {
         final ServerCliComputer computer = new ServerCliComputer(machine, level);
         final List<Update> rows = new ArrayList<>();
@@ -104,12 +105,12 @@ public final class UpdatePayloads {
     }
 
     /** Client to server: which updates does the Mirror have for this machine? */
-    public record Ask(BlockPos host) implements CustomPacketPayload {
+    public record Ask(IHostAddress host) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Ask> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "updates_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ask> STREAM_CODEC =
-                StreamCodec.composite(BlockPos.STREAM_CODEC, Ask::host, Ask::new);
+                StreamCodec.composite(IHostAddress.STREAM_CODEC, Ask::host, Ask::new);
 
         @Override
         public CustomPacketPayload.Type<Ask> type() {
@@ -118,12 +119,12 @@ public final class UpdatePayloads {
     }
 
     /** Client to server: install these updates, by the ids of their packages. */
-    public record Apply(BlockPos host, List<String> programs) implements CustomPacketPayload {
+    public record Apply(IHostAddress host, List<String> programs) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Apply> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "updates_apply"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Apply> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Apply::host,
+                IHostAddress.STREAM_CODEC, Apply::host,
                 ByteBufCodecs.stringUtf8(MOST_TEXT).apply(ByteBufCodecs.list(MOST)), Apply::programs,
                 Apply::new);
 
@@ -142,12 +143,12 @@ public final class UpdatePayloads {
      *
      * @param reachable whether the machine reaches a Mirror at all
      */
-    public record Listing(BlockPos host, boolean reachable, List<Update> rows) implements CustomPacketPayload {
+    public record Listing(IHostAddress host, boolean reachable, List<Update> rows) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Listing> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "updates_listing"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Listing> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Listing::host, ByteBufCodecs.BOOL, Listing::reachable,
+                IHostAddress.STREAM_CODEC, Listing::host, ByteBufCodecs.BOOL, Listing::reachable,
                 Update.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)), Listing::rows, Listing::new);
 
         public Listing {

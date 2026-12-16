@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param action what is asked, one of the constants here
  * @param arg    what it is asked of: the statement, the rule's id, the plan's number; empty where nothing is
  */
-public record NextgreActionPayload(BlockPos hostPos, int window, int action, String arg)
+public record NextgreActionPayload(IHostAddress hostPos, int window, int action, String arg)
         implements CustomPacketPayload {
 
     /** Where things stand; {@code arg} is the number of the plan the window shows, to bring it up to date. */
@@ -47,7 +47,7 @@ public record NextgreActionPayload(BlockPos hostPos, int window, int action, Str
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NextgreActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NextgreActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, NextgreActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, NextgreActionPayload::window,
                     ByteBufCodecs.VAR_INT, NextgreActionPayload::action,
                     ByteBufCodecs.stringUtf8(MAX_ARG), NextgreActionPayload::arg,

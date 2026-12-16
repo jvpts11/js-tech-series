@@ -106,6 +106,7 @@ import dev.jstech.computers.gui.layout.FirmwareLayout;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
@@ -128,7 +129,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -205,8 +205,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     @Nullable
     private static FirmwareStatePayload forFaceState;
 
-    private final BlockPos computerPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress computerPos;
+    private final IHostAddress monitorPos;
     private final FirmwareKind kind;
     private final String machineName;
 
@@ -237,8 +237,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         this.imageHeight = H;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.computerPos = session.hostPos();
-        this.monitorPos = session.monitorPos();
+        this.computerPos = session.hostAddress();
+        this.monitorPos = session.screenAddress();
         final Setup setup = forFace != null ? forFace : pending != null ? pending
                 : new Setup(FirmwareKind.forEra(
                         session.hardwareEra() == null ? HardwareEra.STANDARD : session.hardwareEra()), "");
@@ -620,7 +620,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         exitHit = null;
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, W, H, era(), font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, era(), font, screenAddress());
         // The card's PXE agent takes the whole screen while its menu is up; the UEFI's list stays in its panel.
         if (network != null && kind == FirmwareKind.BLUE_BIOS) {
             network.renderAgent(g, font, x, y);

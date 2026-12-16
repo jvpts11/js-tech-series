@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.audio.VinylDiscs;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.core.client.gui.component.Texts;
@@ -18,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class SoundfoundryVinylPage {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private int chosen = -1;
 
     private static final int PAD = 12;
@@ -56,7 +56,7 @@ final class SoundfoundryVinylPage {
     private static final int SECONDS_A_MINUTE = 60;
     private static final String ARTIST_SPLIT = " - ";
 
-    SoundfoundryVinylPage(final BlockPos host) {
+    SoundfoundryVinylPage(final IHostAddress host) {
         this.host = host;
     }
 

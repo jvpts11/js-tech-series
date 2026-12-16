@@ -8,9 +8,9 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.api.client.IOperatingSpace;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.core.jstechseries.tier.Era;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -28,13 +28,13 @@ record TerminalSpaceOpening(ComputerTerminalMenu terminal) implements IOperating
     }
 
     @Override
-    public BlockPos hostPos() {
-        return this.terminal.hostPos();
+    public IHostAddress hostAddress() {
+        return this.terminal.hostAddress();
     }
 
     @Override
-    public BlockPos monitorPos() {
-        return this.terminal.monitorPos();
+    public IHostAddress screenAddress() {
+        return this.terminal.screenAddress();
     }
 
     @Override

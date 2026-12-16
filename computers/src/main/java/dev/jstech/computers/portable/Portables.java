@@ -28,9 +28,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -54,7 +56,13 @@ public final class Portables {
 
     /* What each player's game was last told of each device it carries: its state's version and the Mirror's reach. */
     private static final Map<ServerPlayer, Map<UUID, Told>> TOLD = new WeakHashMap<>();
+    /* The longest name of a page its screen says it shows. */
+    private static final int MOST_PAGE = 16;
     private static volatile Consumer<InteractionHand> opener = hand -> {
+    };
+    private static volatile Consumer<BlockPos> dockOpener = pos -> {
+    };
+    private static volatile Consumer<ItemStack> heldUpCheck = stack -> {
     };
 
     private Portables() {
@@ -68,6 +76,58 @@ public final class Portables {
     /** Says what holds a device up: the player's game does, once, as it starts. */
     public static void useOpener(final Consumer<InteractionHand> what) {
         opener = Objects.requireNonNull(what, "what");
+    }
+
+    /** Uses the device standing in the dock at {@code dock} where it stands, on the player's game. */
+    public static void openDocked(final BlockPos dock) {
+        dockOpener.accept(dock);
+    }
+
+    /** Says what uses a device in its dock: the player's game does, once, as it starts. */
+    public static void useDockOpener(final Consumer<BlockPos> what) {
+        dockOpener = Objects.requireNonNull(what, "what");
+    }
+
+    /**
+     * Checks, on its player's game, that a device carried whose server keeps it held up still has its screen up there,
+     * telling the server it was put down when it has not, as after the player left the world with it up.
+     */
+    public static void checkHeldUp(final ItemStack stack) {
+        heldUpCheck.accept(stack);
+    }
+
+    /** Says what checks a carried device's screen is still up: the player's game does, once, as it starts. */
+    public static void useHeldUpCheck(final Consumer<ItemStack> what) {
+        heldUpCheck = Objects.requireNonNull(what, "what");
+    }
+
+    /** What the device's screen shows: as it was left, or locked for one never held up. */
+    public static PortableShown shown(final ItemStack stack) {
+        return stack.getOrDefault(ComputingComponents.PORTABLE_SHOWN.get(), PortableShown.NEW);
+    }
+
+    /**
+     * Locks the device of {@code model} in {@code stack} when its screen has been closed for its auto-lock time at the
+     * game time {@code now}; answers whether it locked now.
+     */
+    public static boolean autoLock(final ItemStack stack, final PortableModel model, final long now) {
+        final PortableShown shown = stack.get(ComputingComponents.PORTABLE_SHOWN.get());
+        if (shown == null || !shown.locksAt(model, now)) {
+            return false;
+        }
+        stack.set(ComputingComponents.PORTABLE_SHOWN.get(), shown.lock());
+        return true;
+    }
+
+    /**
+     * Closes the screen of the device in {@code stack} at the game time {@code now} when it is still held up: it left
+     * its user's hands, so its auto-lock time starts.
+     */
+    public static void putDown(final ItemStack stack, final long now) {
+        final PortableShown shown = stack.get(ComputingComponents.PORTABLE_SHOWN.get());
+        if (shown != null && shown.closedAt() == PortableShown.HELD_UP) {
+            stack.set(ComputingComponents.PORTABLE_SHOWN.get(), shown.putDown(now));
+        }
     }
 
     /** The id of the device in {@code stack}, or null for one never carried. */
@@ -100,10 +160,11 @@ public final class Portables {
         }
     }
 
-    /** Switches the device off: it leaves its network and its link goes. */
+    /** Switches the device off: it leaves its network, its link goes and it locks. */
     public static void switchOff(final ServerLevel level, final ItemStack stack) {
         stack.remove(ComputingComponents.PORTABLE_ON_SINCE.get());
         stack.remove(ComputingComponents.PORTABLE_LINK.get());
+        stack.set(ComputingComponents.PORTABLE_SHOWN.get(), shown(stack).lock());
         final UUID id = id(stack);
         if (id != null) {
             PortableLinks.left(level, id);
@@ -130,6 +191,8 @@ public final class Portables {
             stack.set(ComputingComponents.PORTABLE_ID.get(), id);
             setBattery(stack, model, battery(stack, model));
         }
+        putDownOutOfHand(player, stack, now);
+        autoLock(stack, model, now);
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final PortableState state = devices.of(id, model);
         // In an inventory, on or flat, it is not lost.
@@ -248,6 +311,11 @@ public final class Portables {
             case PROSPECT -> PortableMaps.prospect(player, level, device);
             case WALLET, WALLET_CREATE, WALLET_SEND -> PortableWallet.act(player, level, devices, state, joined != null,
                     payload);
+            case SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> {
+                held.set(ComputingComponents.PORTABLE_SHOWN.get(), screen(shown(held), item.model(), payload,
+                        level.getGameTime()));
+                PortableDocking.changed(player, level, device);
+            }
         }
         tell(player, device, state, mirror);
     }
@@ -271,7 +339,8 @@ public final class Portables {
                 return stack;
             }
         }
-        return ItemStack.EMPTY;
+        // Used where it stands in its dock, it is the dock's.
+        return PortableDocking.used(player, device);
     }
 
     /*
@@ -308,6 +377,16 @@ public final class Portables {
         return network;
     }
 
+    /*
+     * A device held up but in neither of {@code player}'s hands now (another hotbar slot, the inventory, a logout with
+     * it raised) has its screen closed, so it locks after its time and is no longer drawn held up.
+     */
+    private static void putDownOutOfHand(final ServerPlayer player, final ItemStack stack, final long now) {
+        if (stack != player.getMainHandItem() && stack != player.getOffhandItem()) {
+            putDown(stack, now);
+        }
+    }
+
     /* A place on a list as the player's game sent it, or -1, which names none, for one past an int's range. */
     private static int place(final long sent) {
         return sent < 0L || sent > Integer.MAX_VALUE ? -1 : (int) sent;
@@ -325,9 +404,40 @@ public final class Portables {
             case MAP -> MobileApp.MAPS;
             case PROSPECT -> MobileApp.PROSPECTING;
             case WALLET, WALLET_CREATE, WALLET_SEND -> MobileApp.CRYPTO_WALLET;
-            // The system's own Wi-Fi page, which every device has.
-            case WIFI, WIFI_JOIN -> null;
+            // The system's own Wi-Fi page, which every device has, and its screen and its lock.
+            case WIFI, WIFI_JOIN, SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> null;
         };
+    }
+
+    /*
+     * What its screen shows after what {@code payload} says its user did, at the game time {@code now}: the page and
+     * the app it shows, its lock, held up or closed, or its auto-lock time, one its system offers.
+     */
+    private static PortableShown screen(final PortableShown was, final PortableModel model,
+                                        final PortableActionPayload payload, final long now) {
+        return switch (payload.action()) {
+            case SHOWN -> shownAs(was, payload.named());
+            case LOCK -> was.lock();
+            case RAISED -> was.heldUp();
+            case PUT_DOWN -> was.putDown(now);
+            case AUTO_LOCK -> model.system().lockTimes().contains((int) payload.amount())
+                    ? was.autoLockAfter((int) payload.amount()) : was;
+            default -> was;
+        };
+    }
+
+    /* Shown at the page named "PAGE" or "PAGE:app"; its lock page locks it, and a name too long is not a page. */
+    private static PortableShown shownAs(final PortableShown was, final String named) {
+        final int colon = named.indexOf(':');
+        final String page = colon < 0 ? named : named.substring(0, colon);
+        if (page.isEmpty() || page.length() > MOST_PAGE) {
+            return was;
+        }
+        if ("LOCK".equals(page)) {
+            return was.lock();
+        }
+        final MobileApp app = colon < 0 ? null : MobileApp.byName(named.substring(colon + 1));
+        return was.on(page, Optional.ofNullable(app));
     }
 
     /* Tells {@code player}'s game what the device keeps, when that is not what it was last told. */

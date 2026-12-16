@@ -12,10 +12,10 @@ import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootSequence;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.DiskCheck;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -35,7 +35,7 @@ import java.util.List;
  * <p>The same sequence carries a machine on its way down, where nothing follows it: {@code endsDark} says that
  * what comes after this is a dark monitor rather than a system, so the screen sees itself out.
  */
-public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int remainingTicks, int totalTicks,
+public record OpenSystemBootPayload(IHostAddress hostPos, IHostAddress monitorPos, int remainingTicks, int totalTicks,
                                     BootSequence sequence, boolean endsDark, BootSplash splash,
                                     BootIdentity who, DiskCheck check) implements CustomPacketPayload {
 
@@ -58,7 +58,7 @@ public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int r
     }
 
     /** The same, for a coming-up or a going-down that starts with no check of its disks. */
-    public OpenSystemBootPayload(final BlockPos hostPos, final BlockPos monitorPos, final int remainingTicks,
+    public OpenSystemBootPayload(final IHostAddress hostPos, final IHostAddress monitorPos, final int remainingTicks,
                                  final int totalTicks, final BootSequence sequence, final boolean endsDark,
                                  final BootSplash splash, final BootIdentity who) {
         this(hostPos, monitorPos, remainingTicks, totalTicks, sequence, endsDark, splash, who, DiskCheck.NONE);
@@ -70,8 +70,8 @@ public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int r
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final OpenSystemBootPayload p) {
-        buf.writeBlockPos(p.hostPos());
-        buf.writeBlockPos(p.monitorPos());
+        IHostAddress.write(buf, p.hostPos());
+        IHostAddress.write(buf, p.monitorPos());
         buf.writeVarInt(p.remainingTicks());
         buf.writeVarInt(p.totalTicks());
         buf.writeUtf(p.splash().serializedName(), MAX_TEXT);
@@ -99,8 +99,8 @@ public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int r
     }
 
     private static OpenSystemBootPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
-        final BlockPos monitor = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
+        final IHostAddress monitor = IHostAddress.read(buf);
         final int remaining = buf.readVarInt();
         final int total = buf.readVarInt();
         final BootSplash splash = BootSplash.byName(buf.readUtf(MAX_TEXT));

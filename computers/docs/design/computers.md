@@ -54,6 +54,35 @@ hardware: each takes only its own board, which goes in no other case, and the SP
 processor soldered on. Quince's Pro machines (the Russet Power G4 and the two Russet Pros) are Workstation Computers
 too, each in its own case on its own logic board ([Quince](quince.md)).
 
+### Notebook
+
+The portable computer, each one a model after a real one, 87 of them, from the Kompakt Portable of 1983 to the Formwork
+and the Exa's ([New parts](new-parts.md)), by real date: the first portables and laptops in the Vintage (the Kompakt
+Portable, the first ThinkPack and PowerQ Book), the Centrino years in the Legacy, the netbooks (the Eeh PC) and the
+first ultrathin (the Russet Air) in the Transition, the ultrabooks and the touch 2-in-1s in the Standard, the gaming
+notebooks and the ones with a neural processor in the Advanced, the extrapolated ones in the Exa.
+
+- **An item and a block at once.** Used in the hand, pointing at no block, it opens its lid and is held up as the
+  tablet is, its desktop at a monitor's size and the top rows of its keys at the window's foot; sneaking, the lid
+  closes and it sleeps, its windows kept. Used on a block, sneaking or not, it is set down there with its lid open, its
+  screen live in the world as a PC's monitor, and using it opens the same picture. Picked up, it is the same machine
+  and runs on in the hand, everything open kept. Asleep it leaves its network, so the network never counts on a
+  notebook carried out of its reach, and joins it again when it wakes.
+- **Its parts.** Its mobile processor and graphics are soldered to its own board; the old ones swap their memory
+  (SO-DIMMs, which only a notebook's board takes) and their disk, the modern ones solder the memory too and only their
+  M.2 disk swaps, and a soldered disk is a disk the system sees like any other. Its window, sneaking with the lid
+  closed, shows the underside with the cover off: the soldered parts drawn on the board with no seat (their tooltip
+  says they came with the notebook), a seat for each part that swaps (and a Wi-Fi card's on the ones that took one),
+  its battery's seat, the BATTERY readout, the LID OPEN switch and the BATT lamp. Formwork's is the modular notebook,
+  every part swappable in an era where the rest is soldered, and its four expansion bays take its cards, each a port
+  on its side.
+- **Its power and its heat.** A battery is a seat on every notebook and wears by cycles; its life rises by era, from an
+  hour or two in the Vintage to fifteen and more in the Advanced, and it charges from its charger or a dock
+  ([Power](power.md)). Its cooling is built in and small, a few times its usual draw, so a gaming notebook heats and
+  slows down fast ([Temperature](temperature.md)).
+- **Its network.** It joins the network over the wireless, carried or not, or through the network port at its back on
+  a desk, as a PC does; a dock joins power, the network and external monitors at once ([Peripherals](peripherals.md)).
+
 ### Mainframe
 
 The central orchestrator of the network. There is **exactly one** per network. It keeps the network's index in its
@@ -230,29 +259,8 @@ Each of these is designed with its own system, and like everything in J's Comput
 | AI Server | A server built for AI, with a GPU baseboard that pools its cards' video memory, in the AI Rack. | [Artificial intelligence](ai.md) |
 | Security Control Computer | Not a block: the role of the server that runs the network's directory service. | [Security](security.md) |
 | Simulation Node | A node of the cosmological simulator's cluster, with the Singularity's hardware. | [The cosmological simulator](simulator.md) |
-| Notebook | A portable computer, an item in the hand and a block on a desk. | below |
 | Quantum computer | The QPU, a multiblock the Mainframe dispatches to. | [Quantum computing](quantum.md) |
 
-- **The notebooks**, the portable computers, each a model after a real one ([New parts](new-parts.md)):
-  - an item and a block at once: in the hand it opens its lid and is held up as the tablet is (its desktop at a
-    monitor's size, the top rows of its keys at the window's foot); placed on a desk it is a block with its lid open
-    and its screen mirrored in the world, as a PC's monitor, and using it there opens the same picture; sneak and use
-    closes the lid and it sleeps, its windows kept; picking it up keeps everything open;
-  - its mobile processor and graphics are soldered; the old ones swap their memory (SO-DIMMs) and disk, the modern
-    ones solder the memory too and only their M.2 disk swaps; Formwork's is the modular notebook, every part swappable
-    in an era where the rest is soldered; its assembly screen shows the underside with the cover off, the soldered
-    parts drawn on the board with no seat (their tooltip says they came with the notebook), a seat for each part that
-    swaps; the front panel adds BATTERY (its charge and time left), the service panel LID OPEN and a BATT lamp;
-  - its battery is a seat on every notebook and wears by cycles, as power supplies wear; its life rises by era, from
-    an hour or two in the Vintage to fifteen and more in the Advanced, with the neural processor's efficiency; it
-    charges from its charger or a dock ([Power](power.md));
-  - it joins the network over the wireless or the network port on a desk, as a PC; a dock joins power, the network
-    and external monitors at once ([Peripherals](peripherals.md)); its thermal budget is small, so a gaming notebook
-    heats and slows down fast ([Temperature](temperature.md));
-  - the milestones by real date: the first portables and laptops in the Vintage (the Kompakt Portable of 1983, the
-    first ThinkPack and PowerQ Book), the Centrino years in the Legacy, the netbooks (the Eeh PC) and the first
-    ultrathin (the Russet Air) in the Transition, the ultrabooks and the touch 2-in-1s in the Standard, the gaming
-    notebooks and the ones with a neural processor in the Advanced, the extrapolated ones in the Exa.
 - **The Mainframes grow from five to nine**: the five eras' and Sun's **Starflare** (after the Starfire, in the
   Vintage), Pakard's **Hyperdome** (after the Superdome, Legacy) and **Hyperdome 2** (Transition), and IMB's **Exa
   Mainframe**. Each takes a board of four sockets ([Hardware](hardware.md)).

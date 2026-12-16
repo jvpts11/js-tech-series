@@ -12,6 +12,8 @@ import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.client.monitor.MonitorPictureCache;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -79,7 +81,7 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
      * its cable is linked to. Transient by nature, a session does not outlive the window it was opened in.
      */
     @Nullable
-    private BlockPos remoteSession;
+    private IHostAddress remoteSession;
     /* The big screen this monitor is part of, and the count of placed monitors it was worked out at. */
     @Nullable
     private MonitorPanel panel;
@@ -157,8 +159,15 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
 
     @Override
     @Nullable
-    public BlockPos shownMachine() {
-        return remoteSession != null ? remoteSession : ownerPos();
+    public IHostAddress shownMachine() {
+        return remoteSession != null ? remoteSession : ownerAddress();
+    }
+
+    /* The machine its cable links it to, by the address its screens name it with; null when linked to none. */
+    @Nullable
+    private IHostAddress ownerAddress() {
+        final BlockPos owner = ownerPos();
+        return owner == null || level == null ? null : Hosts.addressAt(level, owner);
     }
 
     /** Whether its own switch is on. */
@@ -220,13 +229,13 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
     }
 
     @Override
-    public void setRemoteSession(@Nullable final BlockPos machine) {
+    public void setRemoteSession(@Nullable final IHostAddress machine) {
         this.remoteSession = machine;
     }
 
     /** The machine a remote session is showing here, or null when the screen is showing its own. */
     @Nullable
-    public BlockPos remoteSession() {
+    public IHostAddress remoteSession() {
         return remoteSession;
     }
 
@@ -236,9 +245,9 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
      * showing a computer that is not its own, and every screen open on a monitor closes when it is switched off.
      */
     @Override
-    public boolean shows(final BlockPos machine) {
+    public boolean shows(final IHostAddress machine) {
         return machine != null && switchedOn.get()
-                && (machine.equals(ownerPos()) || machine.equals(remoteSession));
+                && (machine.equals(ownerAddress()) || machine.equals(remoteSession));
     }
 
     public int lastTab() {

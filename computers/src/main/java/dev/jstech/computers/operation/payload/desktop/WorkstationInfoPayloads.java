@@ -22,6 +22,7 @@ import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.WorkstationFacts;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -66,7 +67,7 @@ public final class WorkstationInfoPayloads {
 
     private static void handle(final RequestWorkstationInfoPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             PacketDistributor.sendToPlayer(player, new WorkstationInfoPayload(payload.hostPos(), factsOf(computer)));
         }
     }

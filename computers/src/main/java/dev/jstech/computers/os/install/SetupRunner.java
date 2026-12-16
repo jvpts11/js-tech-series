@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.IMainframeService;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -38,7 +39,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -130,7 +130,7 @@ public final class SetupRunner {
      * Starts installing (or removing) {@code spec} on {@code host}, asked for the plain way: a disc's
      * setup program, or the Frames package manager when there is no disc.
      */
-    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final BlockPos pos,
+    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
                                        final ProgramSpec spec, @Nullable final MediaFormat medium,
                                        final boolean removing) {
         return begin(host, level, pos, spec, medium, removing,
@@ -145,7 +145,7 @@ public final class SetupRunner {
      *                program or the install verb
      * @return the refusal, which was also shown at the machine's windows, or empty when the job began
      */
-    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final BlockPos pos,
+    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
                                        final ProgramSpec spec, @Nullable final MediaFormat medium,
                                        final boolean removing, final PackageManagerKind manager) {
         final ComputerConsoleState console = host.console();
@@ -176,7 +176,7 @@ public final class SetupRunner {
     }
 
     /** Stops the job, leaving the machine as it was. */
-    public static void cancel(final IOsHost host, final ServerLevel level, final BlockPos pos) {
+    public static void cancel(final IOsHost host, final ServerLevel level, final IHostAddress pos) {
         final ComputerConsoleState console = host.console();
         final SetupJob job = console == null ? null : console.setup();
         if (job == null) {
@@ -190,7 +190,7 @@ public final class SetupRunner {
     }
 
     /** One tick of whatever the machine is setting up, if anything. */
-    public static void tick(final IOsHost host, final ServerLevel level, final BlockPos pos) {
+    public static void tick(final IOsHost host, final ServerLevel level, final IHostAddress pos) {
         final ComputerConsoleState console = host.console();
         final SetupJob job = console == null ? null : console.setup();
         if (job == null) {
@@ -384,14 +384,14 @@ public final class SetupRunner {
 
     /* Who gets told */
 
-    private static SetupProgressPayload progress(final BlockPos pos, final SetupJob job, final int state,
+    private static SetupProgressPayload progress(final IHostAddress pos, final SetupJob job, final int state,
                                                  final Text message) {
         return new SetupProgressPayload(pos, job.programId(), job.name(), job.house(), job.sizeMb(), job.source(),
                 job.permille(), job.phase(), state, message, job.removing());
     }
 
-    private static SetupProgressPayload refused(final BlockPos pos, final ProgramSpec spec, final boolean removing,
-                                                final Text message) {
+    private static SetupProgressPayload refused(final IHostAddress pos, final ProgramSpec spec,
+                                                final boolean removing, final Text message) {
         return new SetupProgressPayload(pos, spec.id().toString(), spec.displayName(),
                 spec.houseOr(SoftwareHouse.MIDSOFT).name(), spec.minDiskMb(), Text.EMPTY, 0, Text.EMPTY,
                 SetupProgressPayload.STATE_REFUSED, message, removing);
@@ -403,14 +403,14 @@ public final class SetupRunner {
      * <p>Only Frames: a Linux desktop installs from its terminal and never put up a Setup window for a
      * package manager, so on Linux the terminal is the whole of it.
      */
-    private static void pushWindow(final IOsHost host, final ServerLevel level, final BlockPos pos,
+    private static void pushWindow(final IOsHost host, final ServerLevel level, final IHostAddress pos,
                                    final SetupProgressPayload payload) {
         final OsDef os = host.installedOs();
         if (os == null || os.platform() != Platform.FRAMES) {
             return;
         }
         for (final ServerPlayer player : level.players()) {
-            if (player.containerMenu instanceof DesktopMenu desk && pos.equals(desk.hostPos())) {
+            if (player.containerMenu instanceof DesktopMenu desk && pos.equals(desk.hostAddress())) {
                 PacketDistributor.sendToPlayer(player, payload);
             }
         }
@@ -420,8 +420,9 @@ public final class SetupRunner {
      * Every prompt and every terminal window on that machine gets the lines, the Console of a Mainframe's terminal
      * among them, over the last line printed when {@code replaceLast} says so, which is how a bar grows in place.
      */
-    private static void promptLines(final ServerLevel level, final BlockPos pos, final ComputerConsoleState console,
-                                    final List<WireLine> lines, final boolean replaceLast) {
+    private static void promptLines(final ServerLevel level, final IHostAddress pos,
+                                    final ComputerConsoleState console, final List<WireLine> lines,
+                                    final boolean replaceLast) {
         // The glass is what a monitor in the world shows: the bar grows there too, whether or not anybody watches.
         if (!lines.isEmpty()) {
             final List<WireLine> glass = new ArrayList<>(lines);
@@ -431,11 +432,11 @@ public final class SetupRunner {
             console.printed(false, glass);
         }
         for (final ServerPlayer player : level.players()) {
-            if (player.containerMenu instanceof CommandPromptMenu prompt && pos.equals(prompt.hostPos())) {
+            if (player.containerMenu instanceof CommandPromptMenu prompt && pos.equals(prompt.hostAddress())) {
                 PacketDistributor.sendToPlayer(player, new CommandOutputPayload(false, "", lines, "", "", replaceLast));
-            } else if ((player.containerMenu instanceof DesktopMenu desk && pos.equals(desk.hostPos()))
+            } else if ((player.containerMenu instanceof DesktopMenu desk && pos.equals(desk.hostAddress()))
                     || (player.containerMenu instanceof ComputerTerminalMenu terminal
-                    && pos.equals(terminal.hostPos()))) {
+                    && pos.equals(terminal.hostAddress()))) {
                 PacketDistributor.sendToPlayer(player, DesktopShellOutputPayload.informational(lines, replaceLast));
             }
         }

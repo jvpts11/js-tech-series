@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * id ({@code FederationStatePayload.ALL} for the first in the order of the ports that makes it; empty for this one).
  * Answered with an {@link ItemRecipesPayload}.
  */
-public record RequestItemRecipesPayload(BlockPos hostPos, BlockPos monitorPos, StorageKey key, String network)
+public record RequestItemRecipesPayload(IHostAddress hostPos, IHostAddress monitorPos, StorageKey key, String network)
         implements CustomPacketPayload {
 
     /** The longest network a request names: a network's id, or the mark for all of them. */
@@ -32,8 +32,8 @@ public record RequestItemRecipesPayload(BlockPos hostPos, BlockPos monitorPos, S
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestItemRecipesPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestItemRecipesPayload::hostPos,
-                    BlockPos.STREAM_CODEC, RequestItemRecipesPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestItemRecipesPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestItemRecipesPayload::monitorPos,
                     StorageKey.STREAM_CODEC, RequestItemRecipesPayload::key,
                     ByteBufCodecs.stringUtf8(MOST_NETWORK_CHARS), RequestItemRecipesPayload::network,
                     RequestItemRecipesPayload::new);

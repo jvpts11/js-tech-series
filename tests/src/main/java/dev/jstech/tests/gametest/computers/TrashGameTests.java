@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.TrashActionPayload;
 import dev.jstech.computers.operation.payload.TrashListingPayload;
@@ -239,7 +240,7 @@ public final class TrashGameTests {
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
         final String longPlace = "a/".repeat(100) + "notes.txt";
-        final TrashListingPayload listing = new TrashListingPayload(at, List.of(
+        final TrashListingPayload listing = new TrashListingPayload(IHostAddress.of(at), List.of(
                 new TrashListingPayload.WireEntry("Dc1.txt", FRAMES_DESK + "/notes.txt", false, 3L),
                 new TrashListingPayload.WireEntry("Dc2", longPlace, true, 12L)));
         TrashListingPayload.STREAM_CODEC.encode(buf, listing);
@@ -248,7 +249,7 @@ public final class TrashGameTests {
         helper.assertTrue(read.entries().get(1).original().length() == TrashListingPayload.MAX_ORIGINAL,
                 "an old place too long for the wire is cut, not refused");
 
-        final TrashActionPayload act = new TrashActionPayload(at, TrashActionPayload.Action.SHRED,
+        final TrashActionPayload act = new TrashActionPayload(IHostAddress.of(at), TrashActionPayload.Action.SHRED,
                 List.of("Dc1.txt", "Dc2"));
         TrashActionPayload.STREAM_CODEC.encode(buf, act);
         helper.assertTrue(TrashActionPayload.STREAM_CODEC.decode(buf).equals(act), "and so does an action");

@@ -10,6 +10,7 @@ package dev.jstech.computers.hardware;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -25,8 +26,10 @@ import org.jetbrains.annotations.Nullable;
  *                      management controller, or an all-in-one's board with its graphics on it
  * @param carriesWifi   whether a board of it carries its Wi-Fi on it, as an all-in-one's does: its machine joins a
  *                      Wi-Fi with no card, from the first era that had Wi-Fi on
+ * @param memory        the memory modules a board of it seats: a desktop's DIMMs, a notebook's smaller SO-DIMMs
  */
-public record FormFactor(String id, String label, boolean drivesAScreen, boolean carriesWifi) {
+@ApiStatus.Experimental
+public record FormFactor(String id, String label, boolean drivesAScreen, boolean carriesWifi, RamForm memory) {
 
     private static final DeclaredKinds<FormFactor> KINDS = new DeclaredKinds<>("form factor", FormFactor::id);
 
@@ -51,6 +54,12 @@ public record FormFactor(String id, String label, boolean drivesAScreen, boolean
     public FormFactor {
         HardwareIds.requireNamespaced(id, "a form factor");
         Objects.requireNonNull(label, "label");
+        Objects.requireNonNull(memory, "memory");
+    }
+
+    /** A form factor whose boards seat a desktop's DIMMs. */
+    public FormFactor(final String id, final String label, final boolean drivesAScreen, final boolean carriesWifi) {
+        this(id, label, drivesAScreen, carriesWifi, RamForm.DIMM);
     }
 
     /** A form factor whose boards show a picture only through a graphics card or a processor with graphics. */

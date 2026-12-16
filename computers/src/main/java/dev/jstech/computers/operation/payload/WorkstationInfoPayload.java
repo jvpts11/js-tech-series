@@ -8,16 +8,16 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.WorkstationFacts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Server to client: what a workstation is, for CDE's Workstation Info, read off the machine as it stands. */
-public record WorkstationInfoPayload(BlockPos hostPos, WorkstationFacts facts) implements CustomPacketPayload {
+public record WorkstationInfoPayload(IHostAddress hostPos, WorkstationFacts facts) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<WorkstationInfoPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "workstation_info"));
@@ -39,7 +39,7 @@ public record WorkstationInfoPayload(BlockPos hostPos, WorkstationFacts facts) i
 
     private static void encode(final RegistryFriendlyByteBuf buf, final WorkstationInfoPayload p) {
         final WorkstationFacts f = p.facts();
-        buf.writeBlockPos(p.hostPos());
+        IHostAddress.write(buf, p.hostPos());
         for (final String text : new String[] {f.userName(), f.hostName(), f.network(), f.system(),
             f.architecture(), f.windowSystem()}) {
             buf.writeUtf(TextBounds.clip(text, MAX_TEXT), MAX_TEXT);
@@ -54,7 +54,7 @@ public record WorkstationInfoPayload(BlockPos hostPos, WorkstationFacts facts) i
     }
 
     private static WorkstationInfoPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
         return new WorkstationInfoPayload(host, new WorkstationFacts(buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT),
                 buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT),
                 TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),

@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
@@ -298,7 +299,7 @@ public final class InstallerPartitionGameTests {
             if (now != null && now.stage().asks()) {
                 now.next();
             }
-            OsInstallRunner.tick(machine, helper.getLevel(), helper.absolutePos(AT));
+            OsInstallRunner.tick(machine, helper.getLevel(), IHostAddress.of(helper.absolutePos(AT)));
         }
         helper.assertTrue(machine.installing() == null, "and the copy ended");
     }

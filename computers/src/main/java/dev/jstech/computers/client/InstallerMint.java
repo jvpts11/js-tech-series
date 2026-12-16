@@ -12,6 +12,7 @@ import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.client.os.WallpaperStyle;
 import dev.jstech.computers.gui.layout.InstallerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.disk.PartitionEntry;
@@ -34,7 +35,6 @@ import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -50,8 +50,8 @@ import org.lwjgl.glfw.GLFW;
 final class InstallerMint implements IOwnInstallerPage {
 
     private final Consumer<InstallerActionPayload> send;
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     private final IntSupplier memoryMb;
     /* Where each clickable thing was drawn last, {x, y, w, h}, with what clicking it does. */
     private final List<Hit> hits = new ArrayList<>();
@@ -148,7 +148,7 @@ final class InstallerMint implements IOwnInstallerPage {
             "Continue Testing");
     private static final TextKey RESTART_NOW = TextKey.of("jsc.installer.mint.restart_now", "Restart Now");
 
-    InstallerMint(final InstallerFlow flow, final BlockPos host, final BlockPos monitor,
+    InstallerMint(final InstallerFlow flow, final IHostAddress host, final IHostAddress monitor,
                   final Consumer<InstallerActionPayload> send, final IntSupplier memoryMb) {
         this.send = send;
         this.host = host;

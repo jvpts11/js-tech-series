@@ -53,6 +53,7 @@ import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.WirelessLink;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
@@ -238,7 +239,7 @@ public final class NetworkPayloads {
 
     private static void handleRequestNetworkManager(final RequestNetworkManagerPayload payload,
                                                     final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mf) {
+        if (Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mf) {
             PacketDistributor.sendToPlayer(player, collectNetworkManager(level, mf));
         }
     }
@@ -249,7 +250,7 @@ public final class NetworkPayloads {
      */
     private static void handleRenameNetwork(final RenameNetworkPayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mf && mf.networkUuid() != null) {
+        if (Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mf && mf.networkUuid() != null) {
             NetworkNames.set(level.getServer(), mf.networkUuid(), payload.name());
             PacketDistributor.sendToPlayer(player, collectNetworkManager(level, mf));
         }
@@ -261,7 +262,7 @@ public final class NetworkPayloads {
         final String netId = net != null ? ShortId.of(net.asString()) : "";
         final String name = net != null ? NetworkNames.of(level.getServer(), net).orElse("") : "";
         final List<NetworkNodeInfo> nodes = collectNodes(level, mf);
-        return new NetworkManagerPayload(mf.getBlockPos(), netId, name, nodes, collectHardware(level, mf, nodes),
+        return new NetworkManagerPayload(mf.hostAddress(), netId, name, nodes, collectHardware(level, mf, nodes),
                 collectStatistics(level, mf));
     }
 

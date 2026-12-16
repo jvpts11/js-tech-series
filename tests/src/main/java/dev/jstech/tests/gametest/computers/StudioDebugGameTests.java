@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.DebugPayloads;
 import dev.jstech.computers.operation.payload.program.DebugRequestPayload;
 import dev.jstech.computers.operation.payload.program.DebugStatePayload;
@@ -81,9 +82,10 @@ public final class StudioDebugGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     build(helper, computer);
-                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.START, "/Plant.asm",
+                    DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.START,
+                            "/Plant.asm",
                             List.of("/Plant.sgs:10")), player, helper.getLevel());
-                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.WATCHES, "",
+                    DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.WATCHES, "",
                             List.of("logs", "nothing")), player, helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE, () -> {
@@ -101,7 +103,8 @@ public final class StudioDebugGameTests {
                             + stopped.watches());
                     helper.assertTrue(stopped.spent() > 0 && stopped.spent() >= stopped.steps(),
                             "and what it has spent; got " + stopped.spent());
-                    DebugPayloads.handle(DebugRequestPayload.of(host, DebugRequestPayload.STEP_OVER), player,
+                    DebugPayloads.handle(DebugRequestPayload.of(IHostAddress.of(host), DebugRequestPayload.STEP_OVER),
+                            player,
                             helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE, () -> {
@@ -109,7 +112,8 @@ public final class StudioDebugGameTests {
                     helper.assertTrue(stepped.status() == DebugStatePayload.PAUSED
                             && stepped.stack().getFirst().line() == 11, "a step goes to the next line; got "
                             + stepped.stack());
-                    DebugPayloads.handle(DebugRequestPayload.of(host, DebugRequestPayload.CONTINUE), player,
+                    DebugPayloads.handle(DebugRequestPayload.of(IHostAddress.of(host), DebugRequestPayload.CONTINUE),
+                            player,
                             helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE, () -> {
@@ -130,13 +134,15 @@ public final class StudioDebugGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     build(helper, computer);
-                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.START, "/Plant.asm",
+                    DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.START,
+                            "/Plant.asm",
                             List.of("/Plant.sgs:4")), player, helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(DebugPayloads.stateOf(player, helper.getLevel()).status()
                             == DebugStatePayload.PAUSED, "stopped inside Twice");
-                    DebugPayloads.handle(DebugRequestPayload.of(host, DebugRequestPayload.STOP), player,
+                    DebugPayloads.handle(DebugRequestPayload.of(IHostAddress.of(host), DebugRequestPayload.STOP),
+                            player,
                             helper.getLevel());
                     helper.assertTrue(DebugPayloads.stateOf(player, helper.getLevel()).status()
                             == DebugStatePayload.NONE, "Stop Debugging ends the session");
@@ -159,7 +165,8 @@ public final class StudioDebugGameTests {
                     cli.writeFile("/Asks.sgs", ASKS);
                     CliCommands.shellFor(cli, 80).run("sgsc --debug /Asks.sgs -o /Asks.asm", cli);
                     helper.assertTrue(cli.readFile("/Asks.asm").ok(), "the listing is built");
-                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.START, "/Asks.asm",
+                    DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.START,
+                            "/Asks.asm",
                             List.of()), player, helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE * 2, () -> {
@@ -167,7 +174,7 @@ public final class StudioDebugGameTests {
                     helper.assertTrue(asking.status() == DebugStatePayload.RUNNING && asking.waiting(),
                             "it waits for the line it reads, still running; got " + asking.status() + " waiting "
                                     + asking.waiting());
-                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.INPUT, "",
+                    DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.INPUT, "",
                             List.of("oak")), player, helper.getLevel());
                 })
                 .thenExecuteAfter(SETTLE, () -> helper.assertTrue(computer.programs().view().stream()

@@ -18,6 +18,9 @@ import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
 import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
+import dev.jstech.computers.blockentity.NotebookBlockEntity;
+import dev.jstech.computers.blockentity.NotebookChargerBlockEntity;
+import dev.jstech.computers.blockentity.NotebookDockBlockEntity;
 import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
 import dev.jstech.computers.blockentity.Printer3DBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
@@ -60,6 +63,15 @@ public final class ComputingLooks {
     public static final GeoLook<WanGatewayBlockEntity> WAN_GATEWAY = GeoLook.of(JsComputers.MODID, "mainframe",
             "wan_gateway", gateway -> gateway.getBlockState().getBlock() instanceof WanGatewayBlock block
                     ? block.cabinetModel() : wanGateway(gateway.cabinetEra()));
+    /** The notebooks, one model each, named as its notebook; they share the lid's opening and closing. */
+    public static final GeoLook<NotebookBlockEntity> NOTEBOOK = GeoLook.of(JsComputers.MODID, "notebook",
+            "notebook", notebook -> notebook.model().id());
+    /** The notebook docks, one model each, named as its dock; a notebook on one draws the same model under it. */
+    public static final GeoLook<NotebookDockBlockEntity> NOTEBOOK_DOCK = GeoLook.of(JsComputers.MODID,
+            "notebook_dock", "notebook_dock", dock -> dock.dock().path());
+    /** The notebook chargers, one model each, named as its block. */
+    public static final GeoLook<NotebookChargerBlockEntity> NOTEBOOK_CHARGER = GeoLook.of(JsComputers.MODID,
+            "notebook_charger", "notebook_charger", charger -> charger.era().path() + "_notebook_charger");
     /** The Floor Servers, one model each, named as its block; they share the fans' turning. */
     public static final GeoLook<FloorServerBlockEntity> FLOOR_SERVER = GeoLook.of(JsComputers.MODID,
             "floor_server", "floor_server", floor -> floor.model().model());

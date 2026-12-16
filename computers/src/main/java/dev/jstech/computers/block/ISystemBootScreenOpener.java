@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.block;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootSequence;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.DiskCheck;
 import dev.jstech.computers.registry.ClientHook;
-import net.minecraft.core.BlockPos;
 
 /**
  * Opens the client-only screen of a system coming up. Mirrors {@link IPostScreenOpener}: the payload handler lives
@@ -25,8 +25,8 @@ public interface ISystemBootScreenOpener {
     /**
      * Shows the system coming up on that machine's monitor.
      *
-     * @param pos        the block position of the computer
-     * @param monitorPos the monitor the sequence renders on
+     * @param pos        the computer
+     * @param monitorPos the screen the sequence renders on
      * @param sequence   what the system has to say while it comes up, worked out from the machine
      * @param remaining  what the machine says is left of it
      * @param total      how long the whole thing takes, so the steps and the bar know how far along they are
@@ -35,7 +35,7 @@ public interface ISystemBootScreenOpener {
      *                   host name, which a desktop's own loading screen may put on the glass
      * @param check      the check of disks a sudden shutdown left unclean that the coming-up starts with
      */
-    void open(BlockPos pos, BlockPos monitorPos, BootSequence sequence, int remaining, int total,
+    void open(IHostAddress pos, IHostAddress monitorPos, BootSequence sequence, int remaining, int total,
               boolean endsDark, BootSplash splash, BootIdentity who, DiskCheck check);
 
     final class Holder {
@@ -49,7 +49,7 @@ public interface ISystemBootScreenOpener {
             HOOK.set(opener);
         }
 
-        public static void open(final BlockPos pos, final BlockPos monitorPos, final BootSequence sequence,
+        public static void open(final IHostAddress pos, final IHostAddress monitorPos, final BootSequence sequence,
                                 final int remaining, final int total, final boolean endsDark,
                                 final BootSplash splash, final BootIdentity who, final DiskCheck check) {
             HOOK.ifPresent(target -> target.open(pos, monitorPos, sequence, remaining, total, endsDark, splash, who,

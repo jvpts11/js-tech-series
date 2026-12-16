@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MediaFramePayload;
 import dev.jstech.computers.operation.payload.MediaRequestPayload;
 import java.io.IOException;
@@ -18,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class MediaFrames {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Map<String, Frame> known = new HashMap<>();
     private final Set<String> asked = new HashSet<>();
 
@@ -38,7 +38,7 @@ final class MediaFrames {
     static final int MOST_ASKED = 4;
     private static int nextTexture;
 
-    MediaFrames(final BlockPos host) {
+    MediaFrames(final IHostAddress host) {
         this.host = host;
     }
 

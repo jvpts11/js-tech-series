@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.operation.payload.wan.FederationPayloads;
@@ -470,7 +471,7 @@ public final class WanFederationGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(COBBLE) == 64, "stocked"))
                 .thenExecute(() -> {
                     final FederationStatePayload state = FederationPayloads.state(helper.getLevel(), near,
-                            near.getBlockPos(), "");
+                            IHostAddress.of(near.getBlockPos()), "");
                     helper.assertTrue(state.peers().size() == 1, "one network federated with this one");
                     final FederationStatePayload.Peer peer = state.shownPeer();
                     helper.assertTrue(peer != null && peer.name().equals(farGateway.displayName()),
@@ -483,7 +484,8 @@ public final class WanFederationGameTests {
                             false));
                 })
                 .thenExecuteAfter(2, () -> helper.assertTrue(FederationPayloads.state(helper.getLevel(), near,
-                        near.getBlockPos(), "").items().isEmpty(), "and nothing once it does not let it see"))
+                        IHostAddress.of(near.getBlockPos()), "").items().isEmpty(),
+                        "and nothing once it does not let it see"))
                 .thenSucceed();
     }
 

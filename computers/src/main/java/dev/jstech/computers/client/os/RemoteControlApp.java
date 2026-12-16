@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RemoteControlPayload;
 import dev.jstech.computers.operation.payload.RemoteHostsPayload;
 import dev.jstech.core.client.gui.component.Button;
@@ -22,7 +23,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,8 +44,8 @@ public final class RemoteControlApp implements IDesktopApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/remote_control",
             new Colours(0xFF3FA34D, 0xFFC04A3E));
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     private List<RemoteHostsPayload.Entry> hosts = List.of();
     private int selected = -1;
@@ -61,7 +61,7 @@ public final class RemoteControlApp implements IDesktopApp {
     private final Label emptyLabel;
     private final Button connect;
 
-    public RemoteControlApp(final BlockPos host, final BlockPos monitorPos) {
+    public RemoteControlApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         header = root.add(new Label(GameText.resolve(RemoteControlTexts.MACHINES), Label.Tone.DIM));

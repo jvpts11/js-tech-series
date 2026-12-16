@@ -10,8 +10,8 @@ package dev.jstech.computers.operation.payload;
 import dev.jstech.computers.audio.IMachineCue;
 import dev.jstech.computers.audio.ProgramCue;
 import dev.jstech.computers.audio.SystemSound;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.id.IStableName;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +33,7 @@ import java.util.Map;
  * @param hostPos the machine whose desktop raised it
  * @param sound   the sound's stable name
  */
-public record MachineSoundPayload(BlockPos hostPos, String sound) implements CustomPacketPayload {
+public record MachineSoundPayload(IHostAddress hostPos, String sound) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MachineSoundPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "machine_sound"));
@@ -42,7 +42,7 @@ public record MachineSoundPayload(BlockPos hostPos, String sound) implements Cus
     public static final int MAX_NAME = 32;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MachineSoundPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, MachineSoundPayload::hostPos,
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, MachineSoundPayload::hostPos,
                     ByteBufCodecs.stringUtf8(MAX_NAME), MachineSoundPayload::sound,
                     MachineSoundPayload::new);
 
@@ -50,12 +50,12 @@ public record MachineSoundPayload(BlockPos hostPos, String sound) implements Cus
     private static final Map<String, IMachineCue> RAISED_BY_SCREENS = raisedByScreens();
 
     /** The sound a desktop raises on that machine. */
-    public MachineSoundPayload(final BlockPos hostPos, final SystemSound sound) {
+    public MachineSoundPayload(final IHostAddress hostPos, final SystemSound sound) {
         this(hostPos, sound.serializedName());
     }
 
     /** The sound a program of the series raises on that machine. */
-    public MachineSoundPayload(final BlockPos hostPos, final ProgramCue sound) {
+    public MachineSoundPayload(final IHostAddress hostPos, final ProgramCue sound) {
         this(hostPos, sound.serializedName());
     }
 

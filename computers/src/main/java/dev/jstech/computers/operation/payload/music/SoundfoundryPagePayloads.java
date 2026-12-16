@@ -35,6 +35,7 @@ import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongDownload;
 import dev.jstech.computers.program.SongRefs;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
@@ -95,7 +96,7 @@ public final class SoundfoundryPagePayloads {
                 }
             }
         }
-        return new SoundfoundryPagePayload(computer.getBlockPos(), page, arg, look.sidebar(), albums,
+        return new SoundfoundryPagePayload(Hosts.addressOf(computer), page, arg, look.sidebar(), albums,
                 rowsOf(look, page, arg));
     }
 
@@ -133,7 +134,7 @@ public final class SoundfoundryPagePayloads {
 
     private static void handleBrowse(final SoundfoundryBrowsePayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
                 || !computer.console().isInstalled(Programs.SOUNDFOUNDRY.toString())) {
             return;
         }

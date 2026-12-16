@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * its answer out in columns and has no glass of its own to measure: told nothing, it writes to the width a
  * monitor has, and a narrower window then folds every wide line in half.
  */
-public record DesktopShellRunPayload(BlockPos hostPos, String line, int session, int columns)
+public record DesktopShellRunPayload(IHostAddress hostPos, String line, int session, int columns)
         implements CustomPacketPayload {
 
     public static final int MAX_LEN = 512;
@@ -46,12 +46,12 @@ public record DesktopShellRunPayload(BlockPos hostPos, String line, int session,
     }
 
     /** A line from a window that has not said how wide it is. */
-    public DesktopShellRunPayload(final BlockPos hostPos, final String line, final int session) {
+    public DesktopShellRunPayload(final IHostAddress hostPos, final String line, final int session) {
         this(hostPos, line, session, DEFAULT_COLUMNS);
     }
 
     /** A line from something that is not a terminal window, such as the Network Interactor's box. */
-    public DesktopShellRunPayload(final BlockPos hostPos, final String line) {
+    public DesktopShellRunPayload(final IHostAddress hostPos, final String line) {
         this(hostPos, line, 0, DEFAULT_COLUMNS);
     }
 
@@ -60,7 +60,7 @@ public record DesktopShellRunPayload(BlockPos hostPos, String line, int session,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DesktopShellRunPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, DesktopShellRunPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, DesktopShellRunPayload::hostPos,
                     ByteBufCodecs.stringUtf8(MAX_LEN), DesktopShellRunPayload::line,
                     ByteBufCodecs.VAR_INT, DesktopShellRunPayload::session,
                     ByteBufCodecs.VAR_INT, DesktopShellRunPayload::columns,

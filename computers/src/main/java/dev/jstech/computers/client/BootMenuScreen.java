@@ -10,6 +10,7 @@ package dev.jstech.computers.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.os.boot.BootManager;
@@ -22,7 +23,6 @@ import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -62,8 +62,8 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     @Nullable
     private static Standing forFace;
 
-    private final BlockPos computerPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress computerPos;
+    private final IHostAddress monitorPos;
     private final BootMenu menu;
 
     private int remaining;
@@ -81,8 +81,8 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
         this.imageHeight = H;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.computerPos = session.hostPos();
-        this.monitorPos = session.monitorPos();
+        this.computerPos = session.hostAddress();
+        this.monitorPos = session.screenAddress();
         final Standing standing = forFace != null ? forFace : pending != null ? pending
                 : new Standing(BootMenu.NONE, 0);
         forFace = null;
@@ -171,7 +171,7 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font, screenAddress());
         if (this.menu.manager() == BootManager.BOOT_PROMPT) {
             prompt(g, x, y);
             return;

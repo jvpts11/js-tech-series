@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.program;
 
 import java.util.List;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param lines   the breakpoints, each {@code file:line}, for {@link #START} and {@link #BREAKPOINTS}; the names to
  *                watch for {@link #WATCHES}; the typed line for {@link #INPUT}
  */
-public record DebugRequestPayload(BlockPos hostPos, int action, String listing, List<String> lines)
+public record DebugRequestPayload(IHostAddress hostPos, int action, String listing, List<String> lines)
         implements CustomPacketPayload {
 
     public static final int START = 0;
@@ -48,7 +48,7 @@ public record DebugRequestPayload(BlockPos hostPos, int action, String listing, 
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "debug_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DebugRequestPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, DebugRequestPayload::hostPos,
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, DebugRequestPayload::hostPos,
                     ByteBufCodecs.VAR_INT, DebugRequestPayload::action,
                     ByteBufCodecs.stringUtf8(MOST_PATH), DebugRequestPayload::listing,
                     ByteBufCodecs.stringUtf8(MOST_LINE).apply(ByteBufCodecs.list(MOST_LINES)),
@@ -59,7 +59,7 @@ public record DebugRequestPayload(BlockPos hostPos, int action, String listing, 
     }
 
     /** One of the requests that carries nothing but what it is. */
-    public static DebugRequestPayload of(final BlockPos hostPos, final int action) {
+    public static DebugRequestPayload of(final IHostAddress hostPos, final int action) {
         return new DebugRequestPayload(hostPos, action, "", List.of());
     }
 

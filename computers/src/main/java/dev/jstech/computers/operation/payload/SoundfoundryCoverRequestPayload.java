@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param hostPos the machine whose window asks, which the player has to be at
  * @param key     the cover, as a page named it
  */
-public record SoundfoundryCoverRequestPayload(BlockPos hostPos, String key) implements CustomPacketPayload {
+public record SoundfoundryCoverRequestPayload(IHostAddress hostPos, String key) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SoundfoundryCoverRequestPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
@@ -31,7 +31,7 @@ public record SoundfoundryCoverRequestPayload(BlockPos hostPos, String key) impl
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SoundfoundryCoverRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SoundfoundryCoverRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, SoundfoundryCoverRequestPayload::hostPos,
                     ByteBufCodecs.stringUtf8(SoundfoundryCoverPayload.MAX_KEY), SoundfoundryCoverRequestPayload::key,
                     SoundfoundryCoverRequestPayload::new);
 

@@ -15,6 +15,7 @@ import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CommandPromptLayout;
 import dev.jstech.computers.gui.term.TermBuffer;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
@@ -176,6 +177,13 @@ public final class MonitorPainter {
         return shown == null ? null : shown.desktop;
     }
 
+    /** The same, for a screen by its address: a notebook's own glass in the hand has no face in the world. */
+    @Nullable
+    public static OffscreenDesktop desktopOf(final IHostAddress screen) {
+        final BlockPos monitor = screen.blockPos();
+        return monitor == null ? null : desktopOf(monitor);
+    }
+
     /** Hands the face of the monitor at {@code monitor} what its desktop holds, if it still draws a desktop. */
     public static void takeListing(final BlockPos monitor, final DesktopFilesPayload listing) {
         final Shown shown = DESKTOPS.get(monitor);
@@ -241,7 +249,7 @@ public final class MonitorPainter {
                                 final float partialTick) {
         Shown shown = DESKTOPS.get(monitor);
         if (shown == null || !shown.matches(picture)) {
-            shown = new Shown(picture, new OffscreenDesktop(picture.host(), monitor, picture.osId(),
+            shown = new Shown(picture, new OffscreenDesktop(picture.host(), IHostAddress.of(monitor), picture.osId(),
                     picture.desktopId(), picture.ramTotalMb(), picture.ramReservedMb()));
             DESKTOPS.put(monitor.immutable(), shown);
         }

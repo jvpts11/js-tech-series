@@ -7,8 +7,10 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.help.HelpTarget;
 import dev.jstech.computers.gui.help.HelpTree;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
 import dev.jstech.core.guide.ManualReader;
@@ -19,8 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 
 /**
  * What a machine's help windows are showing: the page, the way back and forward, the books open in the tree, what was
@@ -31,7 +31,7 @@ import net.minecraft.core.BlockPos;
  */
 final class HelpSession {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final HelpSource source;
     private final List<HelpTarget> back = new ArrayList<>();
     private final List<HelpTarget> forward = new ArrayList<>();
@@ -46,9 +46,9 @@ final class HelpSession {
     private int windows;
 
     /** Every machine's session, while it has a window. */
-    private static final Map<BlockPos, HelpSession> SESSIONS = new HashMap<>();
+    private static final Map<IHostAddress, HelpSession> SESSIONS = new HashMap<>();
 
-    private HelpSession(final BlockPos host) {
+    private HelpSession(final IHostAddress host) {
         this.host = host;
         this.source = new HelpSource(host, () -> this.answers++);
         // A help window opens on the book written for the machine's system.
@@ -63,14 +63,14 @@ final class HelpSession {
     }
 
     /** The session of a machine, started when its first help window opens. */
-    static HelpSession open(final BlockPos host) {
+    static HelpSession open(final IHostAddress host) {
         final HelpSession session = SESSIONS.computeIfAbsent(host, HelpSession::new);
         session.windows++;
         return session;
     }
 
     /** A window of the session closed; the session ends with its last one. */
-    static void closed(final BlockPos host) {
+    static void closed(final IHostAddress host) {
         final HelpSession session = SESSIONS.get(host);
         if (session != null && --session.windows <= 0) {
             session.source.close();
@@ -209,9 +209,7 @@ final class HelpSession {
         if (target.kind() != HelpTarget.Kind.COMMAND || target.id().isEmpty()) {
             return target;
         }
-        final Minecraft game = Minecraft.getInstance();
-        if (game.level == null || !(game.level.getBlockEntity(this.host) instanceof IOsHost machine)
-                || machine.installedOs() == null) {
+        if (!(ClientHosts.at(this.host) instanceof IOsHost machine) || machine.installedOs() == null) {
             return target;
         }
         for (final String page : CommandGuidePages.pagesOf(machine.installedOs().platform(), target.id())) {

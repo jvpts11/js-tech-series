@@ -10,6 +10,7 @@ package dev.jstech.computers.hardware;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -41,5 +42,10 @@ public final class FloorServers {
             PAKARD_INTEGRUM_RX4640, PAKARD_INTEGRUM_RX3600);
 
     private FloorServers() {
+    }
+
+    /** The Floor Server whose model is called {@code name}, if one is. */
+    public static Optional<FloorServer> named(final String name) {
+        return ALL.stream().filter(floor -> floor.model().equals(name)).findFirst();
     }
 }

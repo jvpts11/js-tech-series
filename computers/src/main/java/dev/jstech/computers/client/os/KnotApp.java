@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.KnotActionPayload;
 import dev.jstech.computers.operation.payload.KnotStatePayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
@@ -36,7 +37,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,8 +59,8 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
     @Nullable
     private static KnotApp open;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final Panel root = new Panel();
     private final FileDialog dialog;
     private final Button pullButton;
@@ -120,9 +120,9 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
             new Colours(0xFFDCF5DE, 0xFF16621F, 0xFFFBDDDB, 0xFF8A1F18, 0xFFB4231F, 0xFF2E7D32, 0xFFB8860B,
                     0xFFB4231F, 0xFFFFFFFF));
     /** The working copies opened on each machine, as its file last said. */
-    private static final Map<BlockPos, List<String>> FOLDERS = new LinkedHashMap<>();
+    private static final Map<IHostAddress, List<String>> FOLDERS = new LinkedHashMap<>();
 
-    public KnotApp(final BlockPos host, final BlockPos monitorPos) {
+    public KnotApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         this.dialog = new FileDialog(host, this);

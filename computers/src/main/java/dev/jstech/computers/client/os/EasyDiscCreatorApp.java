@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.machine.SystemImage;
 import dev.jstech.computers.operation.payload.DiscCopyActionPayload;
@@ -38,7 +39,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -59,7 +59,7 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 public final class EasyDiscCreatorApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Panel root = new Panel();
     private final TabStrip tabs;
     private final Dropdown copiesList;
@@ -158,7 +158,7 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
     @Nullable
     private static EasyDiscCreatorApp active;
 
-    public EasyDiscCreatorApp(final BlockPos host) {
+    public EasyDiscCreatorApp(final IHostAddress host) {
         this.host = host;
         this.tabs = root.add(new TabStrip(List.of(GameText.resolve(EasyDiscCreatorTexts.TAB))).fitToLabels(TAB_PAD));
         final List<Supplier<String>> amounts = new ArrayList<>();

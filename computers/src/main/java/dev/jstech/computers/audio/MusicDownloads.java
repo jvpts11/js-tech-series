@@ -91,7 +91,7 @@ public final class MusicDownloads {
         if (state.downloading(media)) {
             return SoundfoundryTexts.ALREADY.with(name);
         }
-        final Text why = MusicImports.whyNot(level, computer.getBlockPos(), name, media);
+        final Text why = MusicImports.whyNot(level, computer.hostAddress(), name, media);
         if (why != null) {
             return why;
         }
@@ -115,7 +115,7 @@ public final class MusicDownloads {
             return SoundfoundryTexts.NOT_IN_LIBRARY.with(SongFiles.nameOf(path));
         }
         final String name = SongFiles.nameOf(path);
-        final Text why = MusicImports.whyNot(level, computer.getBlockPos(), name, song.media());
+        final Text why = MusicImports.whyNot(level, computer.hostAddress(), name, song.media());
         if (why != null) {
             return why;
         }
@@ -302,7 +302,7 @@ public final class MusicDownloads {
                 host.changed();
             }
         } else {
-            told = MusicImports.keep(level, computer.getBlockPos(), "", download.playlist(), download.name(),
+            told = MusicImports.keep(level, computer.hostAddress(), "", download.playlist(), download.name(),
                     download.media(), info);
         }
         if (told.accepted()) {

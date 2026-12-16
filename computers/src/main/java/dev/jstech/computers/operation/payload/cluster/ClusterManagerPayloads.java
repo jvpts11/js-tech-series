@@ -27,6 +27,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.util.Loaded;
@@ -75,7 +76,7 @@ public final class ClusterManagerPayloads {
 
     private static void handleRequestClusterManager(final RequestClusterManagerPayload payload,
                                                     final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos())
+        if (!(Hosts.at(level, payload.hostPos())
                 instanceof ClusterManagementComputerBlockEntity cmc)) {
             return;
         }
@@ -89,7 +90,7 @@ public final class ClusterManagerPayloads {
 
     private static void handleClusterManagerAction(final ClusterManagerActionPayload payload, final ServerPlayer player,
                                                    final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos())
+        if (!(Hosts.at(level, payload.hostPos())
                 instanceof ClusterManagementComputerBlockEntity cmc)) {
             return;
         }
@@ -150,7 +151,7 @@ public final class ClusterManagerPayloads {
 
     private static void handleClusterRename(final ClusterRenamePayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos())
+        if (!(Hosts.at(level, payload.hostPos())
                 instanceof ClusterManagementComputerBlockEntity cmc)) {
             return;
         }
@@ -178,7 +179,7 @@ public final class ClusterManagerPayloads {
     private static void handleClusterMoveOut(final ClusterMoveOutPayload payload, final ServerPlayer player,
                                              final ServerLevel level) {
         if (payload.quantity() <= 0L
-                || !(level.getBlockEntity(payload.hostPos())
+                || !(Hosts.at(level, payload.hostPos())
                         instanceof ClusterManagementComputerBlockEntity cmc)) {
             return;
         }

@@ -8,6 +8,7 @@
 package dev.jstech.computers.teracoin;
 
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
@@ -65,5 +66,13 @@ public final class MiningPools {
      */
     public static String server(final ServerServices.Host host) {
         return host.name().isEmpty() ? host.hostname() : host.name();
+    }
+
+    /**
+     * Whether the panel on the machine at {@code panel} may change the pool's settings: only its own server's may,
+     * which is how a pool is owned, and only while that server is the one its cabinet shows.
+     */
+    public static boolean ownedFrom(final ServerServices.Host pool, final IHostAddress panel) {
+        return IHostAddress.of(pool.holder().getBlockPos()).equals(panel) && pool.holder().shownRow() == pool.slot();
     }
 }

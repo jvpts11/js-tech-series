@@ -8,6 +8,8 @@
 package dev.jstech.industrial.integration.computers;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.core.id.StableNames;
@@ -70,7 +72,7 @@ public final class MachineMonitorPayloads {
     }
 
     /** The latest answer for the computer at {@code host}, or null before any. */
-    public static @Nullable Answer latest(final BlockPos host) {
+    public static @Nullable Answer latest(final IHostAddress host) {
         final Answer last = latest;
         return last != null && last.host().equals(host) ? last : null;
     }
@@ -79,7 +81,7 @@ public final class MachineMonitorPayloads {
      * What the Machine Monitor of the computer at {@code host} shows: the alerts of every switched-on controller on
      * its network, newest first, with how many controllers there are and how many machines they read.
      */
-    public static Answer collect(final ServerLevel level, final BlockPos host) {
+    public static Answer collect(final ServerLevel level, final IHostAddress host) {
         final List<Row> rows = new ArrayList<>();
         int controllers = 0;
         int machines = 0;
@@ -97,8 +99,9 @@ public final class MachineMonitorPayloads {
     }
 
     /* The controllers on the network of the computer at {@code host}. */
-    private static List<IndustrialControllerBlockEntity> controllersOf(final ServerLevel level, final BlockPos host) {
-        final NetworkUuid network = level.getBlockEntity(host) instanceof AbstractComputerBlockEntity computer
+    private static List<IndustrialControllerBlockEntity> controllersOf(final ServerLevel level,
+                                                                       final IHostAddress host) {
+        final NetworkUuid network = Hosts.at(level, host) instanceof AbstractComputerBlockEntity computer
                 ? computer.networkUuid() : null;
         final List<IndustrialControllerBlockEntity> found = new ArrayList<>();
         if (network == null) {
@@ -141,11 +144,11 @@ public final class MachineMonitorPayloads {
     }
 
     /** The window of the computer at {@code host} asking for its network's alerts. */
-    public record Request(BlockPos host) implements CustomPacketPayload {
+    public record Request(IHostAddress host) implements CustomPacketPayload {
 
         public static final Type<Request> TYPE = new Type<>(payloadId("machine_monitor_request"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Request::host, Request::new);
+                IHostAddress.STREAM_CODEC, Request::host, Request::new);
 
         @Override
         public Type<Request> type() {
@@ -157,11 +160,11 @@ public final class MachineMonitorPayloads {
      * An operator at the computer at {@code host} acknowledging the alert numbered {@code id} of the controller at
      * {@code controller}, or, for {@link #EVERY_ALERT}, every alert of the network.
      */
-    public record Acknowledge(BlockPos host, long controller, long id) implements CustomPacketPayload {
+    public record Acknowledge(IHostAddress host, long controller, long id) implements CustomPacketPayload {
 
         public static final Type<Acknowledge> TYPE = new Type<>(payloadId("machine_monitor_acknowledge"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Acknowledge> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Acknowledge::host, ByteBufCodecs.VAR_LONG, Acknowledge::controller,
+                IHostAddress.STREAM_CODEC, Acknowledge::host, ByteBufCodecs.VAR_LONG, Acknowledge::controller,
                 ByteBufCodecs.VAR_LONG, Acknowledge::id, Acknowledge::new);
 
         @Override
@@ -174,12 +177,12 @@ public final class MachineMonitorPayloads {
      * What the Machine Monitor of the computer at {@code host} shows: the alerts, how many controllers are on, how many
      * machines they read, and the world's clock as it was read.
      */
-    public record Answer(BlockPos host, List<Row> rows, int controllers, int machines, long dayTime)
+    public record Answer(IHostAddress host, List<Row> rows, int controllers, int machines, long dayTime)
             implements CustomPacketPayload {
 
         public static final Type<Answer> TYPE = new Type<>(payloadId("machine_monitor_answer"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Answer> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Answer::host, Row.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)),
+                IHostAddress.STREAM_CODEC, Answer::host, Row.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS)),
                 Answer::rows, ByteBufCodecs.VAR_INT, Answer::controllers, ByteBufCodecs.VAR_INT, Answer::machines,
                 ByteBufCodecs.VAR_LONG, Answer::dayTime, Answer::new);
 

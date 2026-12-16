@@ -22,6 +22,7 @@ import dev.jstech.computers.client.os.SoundfoundryVinyl;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.gui.layout.SoundfoundryStandardLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
@@ -154,7 +155,7 @@ public final class SoundfoundryVinylClientTests {
 
     @Nullable
     private static VinylStatePayload vinyl(final ClientTestContext ctx) {
-        return SoundfoundryVinyl.state(ctx.abs(COMPUTER));
+        return SoundfoundryVinyl.state(IHostAddress.of(ctx.abs(COMPUTER)));
     }
 
     @Nullable

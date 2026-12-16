@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.CdePalette;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout.Rect;
 import dev.jstech.computers.gui.layout.WorkstationDevicesLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceRows;
 import dev.jstech.computers.os.devices.WorkstationDeviceRows;
@@ -27,7 +28,6 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -40,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class WorkstationDevicesApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Consumer<DeviceMap> listener = this::accept;
     private List<WorkstationDeviceRows.Row> rows = List.of();
     @Nullable
@@ -60,7 +60,7 @@ public final class WorkstationDevicesApp implements IDesktopApp {
             new Colours(0xFF3A3D4A));
     private static final String ELLIPSIS = "...";
 
-    public WorkstationDevicesApp(final BlockPos host) {
+    public WorkstationDevicesApp(final IHostAddress host) {
         this.host = host;
         ClientDeviceMaps.listen(host, this.listener);
     }

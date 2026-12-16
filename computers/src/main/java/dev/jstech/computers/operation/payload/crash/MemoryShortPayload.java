@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.crash;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param host    the machine
  * @param program the name of the program whose window asked, as the desktop shows it
  */
-public record MemoryShortPayload(BlockPos host, String program) implements CustomPacketPayload {
+public record MemoryShortPayload(IHostAddress host, String program) implements CustomPacketPayload {
 
     /** The longest a program's name may be. */
     public static final int MAX_NAME = 64;
@@ -31,10 +31,10 @@ public record MemoryShortPayload(BlockPos host, String program) implements Custo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MemoryShortPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeBlockPos(p.host());
+                IHostAddress.write(buf, p.host());
                 buf.writeUtf(TextBounds.clip(p.program(), MAX_NAME), MAX_NAME);
             },
-            buf -> new MemoryShortPayload(buf.readBlockPos(), buf.readUtf(MAX_NAME)));
+            buf -> new MemoryShortPayload(IHostAddress.read(buf), buf.readUtf(MAX_NAME)));
 
     @Override
     public CustomPacketPayload.Type<MemoryShortPayload> type() {

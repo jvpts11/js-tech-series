@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.block.DataLinkNames;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.wan.FederationRequestPayload;
 import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
@@ -26,7 +27,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,8 +40,8 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class InteractorFederation {
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     @Nullable
     private FederationStatePayload state;
     /* The network shown, by its id; empty for the nearest. */
@@ -113,7 +113,7 @@ public final class InteractorFederation {
     @Nullable
     private static InteractorFederation active;
 
-    InteractorFederation(final BlockPos host, final BlockPos monitorPos) {
+    InteractorFederation(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
     }

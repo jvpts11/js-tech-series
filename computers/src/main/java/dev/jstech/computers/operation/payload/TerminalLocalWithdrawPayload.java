@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: the player clicked a row in the Storage tab to WITHDRAW up to {@code quantity} of {@code key}'s exact type (item with components) from the computer's local storage into their inventory.
  */
-public record TerminalLocalWithdrawPayload(BlockPos monitorPos, BlockPos hostPos, StorageKey key, long quantity)
+public record TerminalLocalWithdrawPayload(IHostAddress monitorPos, IHostAddress hostPos, StorageKey key, long quantity)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<TerminalLocalWithdrawPayload> TYPE =
@@ -26,8 +26,8 @@ public record TerminalLocalWithdrawPayload(BlockPos monitorPos, BlockPos hostPos
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalLocalWithdrawPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalLocalWithdrawPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalLocalWithdrawPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalLocalWithdrawPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalLocalWithdrawPayload::hostPos,
                     StorageKey.STREAM_CODEC, TerminalLocalWithdrawPayload::key,
                     ByteBufCodecs.VAR_LONG, TerminalLocalWithdrawPayload::quantity,
                     TerminalLocalWithdrawPayload::new);

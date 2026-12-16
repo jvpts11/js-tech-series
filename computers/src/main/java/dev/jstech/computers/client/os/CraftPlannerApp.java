@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlannerPayload;
@@ -32,7 +33,6 @@ import dev.jstech.core.time.GameCalendar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,8 +102,8 @@ public final class CraftPlannerApp implements IDesktopApp {
     private static final int TREE_ROW_H = 11;
     private static final int SEARCH_MAX = 32;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     private List<CraftCatalogPayload.Entry> catalog = List.of();
     @Nullable
@@ -147,7 +147,7 @@ public final class CraftPlannerApp implements IDesktopApp {
     /* Where this frame drew each thing's icon, for a recipe viewer asked over one. */
     private final List<DrawnKey> drawnKeys = new ArrayList<>();
 
-    public CraftPlannerApp(final BlockPos host, final BlockPos monitorPos) {
+    public CraftPlannerApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 

@@ -8,10 +8,10 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -37,7 +37,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param problem    what stopped it last, or nothing
  * @param recordings the recordings in the system's Music/Vinyl folder
  */
-public record VinylStatePayload(BlockPos hostPos, long drive, int platter, String disc, int work, int elapsed,
+public record VinylStatePayload(IHostAddress hostPos, long drive, int platter, String disc, int work, int elapsed,
                                 int length, String song, String songId, boolean upload, String saving, Text problem,
                                 List<Recording> recordings) implements CustomPacketPayload {
 
@@ -56,7 +56,7 @@ public record VinylStatePayload(BlockPos hostPos, long drive, int platter, Strin
 
     public static final StreamCodec<RegistryFriendlyByteBuf, VinylStatePayload> STREAM_CODEC = StreamCodec.of(
             (buf, state) -> {
-                BlockPos.STREAM_CODEC.encode(buf, state.hostPos());
+                IHostAddress.write(buf, state.hostPos());
                 ByteBufCodecs.VAR_LONG.encode(buf, state.drive());
                 ByteBufCodecs.VAR_INT.encode(buf, state.platter());
                 TEXT.encode(buf, state.disc());
@@ -70,7 +70,7 @@ public record VinylStatePayload(BlockPos hostPos, long drive, int platter, Strin
                 TextCodecs.STREAM_CODEC.encode(buf, state.problem());
                 Recording.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_RECORDINGS)).encode(buf, state.recordings());
             },
-            buf -> new VinylStatePayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+            buf -> new VinylStatePayload(IHostAddress.read(buf), ByteBufCodecs.VAR_LONG.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), TEXT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), TEXT.decode(buf),
                     TEXT.decode(buf), ByteBufCodecs.BOOL.decode(buf), TEXT.decode(buf),

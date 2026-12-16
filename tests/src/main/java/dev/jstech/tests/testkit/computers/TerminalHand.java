@@ -8,6 +8,7 @@
 package dev.jstech.tests.testkit.computers;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.tty.ITtySink;
@@ -72,7 +73,7 @@ public final class TerminalHand {
          * moved along the same way: its ticks run one after another until the setup is done.
          */
         for (int i = 0; i < MOST_SECONDS * SECOND && this.machine.console().setup() != null; i++) {
-            SetupRunner.tick(this.machine, this.level, this.machine.getBlockPos());
+            SetupRunner.tick(this.machine, this.level, IHostAddress.of(this.machine.getBlockPos()));
         }
         this.transcript.append("> ").append(line).append('\n').append(said);
         return said.toString();

@@ -7,10 +7,10 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.core.jstechseries.tier.Era;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -22,10 +22,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class DosTerminalMenu extends CommandPromptMenu {
 
-    public DosTerminalMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                           final BlockPos hostPos, @Nullable final Era era,
+    public DosTerminalMenu(final int containerId, final Inventory playerInventory, final IHostAddress screen,
+                           final IHostAddress host, @Nullable final Era era,
                            final ConsoleIdentity console, final long session, final int scalePercent) {
-        super(ComputingMenus.DOS_TERMINAL_MENU.get(), containerId, playerInventory, monitorPos, hostPos,
+        super(ComputingMenus.DOS_TERMINAL_MENU.get(), containerId, playerInventory, screen, host,
                 era, console, session, scalePercent);
     }
 

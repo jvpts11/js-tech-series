@@ -10,7 +10,10 @@ package dev.jstech.computers.menu;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.IWatchedConsole;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.notebook.NotebookCarry;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellKind;
@@ -20,7 +23,6 @@ import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuValidity;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -38,8 +40,8 @@ import java.util.function.Predicate;
  */
 public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
 
-    private final BlockPos monitorPos;
-    private final BlockPos hostPos;
+    private final IHostAddress screen;
+    private final IHostAddress host;
     @Nullable
     private final Era era;
     /*
@@ -65,10 +67,10 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
     private static final double REACH = 8.0;
 
     public CommandPromptMenu(final int containerId, final Inventory playerInventory,
-                             final BlockPos monitorPos, final BlockPos hostPos,
+                             final IHostAddress screen, final IHostAddress host,
                              @Nullable final Era era, final ConsoleIdentity console, final long session,
                              final int scalePercent) {
-        this(ComputingMenus.COMMAND_PROMPT_MENU.get(), containerId, playerInventory, monitorPos, hostPos,
+        this(ComputingMenus.COMMAND_PROMPT_MENU.get(), containerId, playerInventory, screen, host,
                 era, console, session, scalePercent);
     }
 
@@ -77,23 +79,23 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
      * same data but open their own screens, so each gets its own menu type over this shared plumbing).
      */
     protected CommandPromptMenu(final MenuType<?> type, final int containerId,
-                                final Inventory playerInventory, final BlockPos monitorPos, final BlockPos hostPos,
-                                @Nullable final Era era, final ConsoleIdentity console,
+                                final Inventory playerInventory, final IHostAddress screen,
+                                final IHostAddress host, @Nullable final Era era, final ConsoleIdentity console,
                                 final long session, final int scalePercent) {
-        super(type, containerId, playerInventory, validity(playerInventory.player.level(), monitorPos, hostPos));
-        this.monitorPos = monitorPos;
-        this.hostPos = hostPos;
+        super(type, containerId, playerInventory, validity(playerInventory.player.level(), screen, host));
+        this.screen = screen;
+        this.host = host;
         this.era = era;
         this.console = console == null ? ConsoleIdentity.NONE : console;
         this.session = session;
         this.scalePercent = scalePercent;
-        IWatchedConsole.opened(playerInventory.player, hostPos);
+        IWatchedConsole.opened(playerInventory.player, host);
     }
 
     @Override
     public void removed(final Player player) {
         super.removed(player);
-        IWatchedConsole.closed(player, hostPos);
+        IWatchedConsole.closed(player, host);
     }
 
     public static CommandPromptMenu fromNetwork(final int containerId, final Inventory playerInventory,
@@ -104,13 +106,13 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
     }
 
     /** The shared open-buffer contents, so each terminal menu's {@code fromNetwork} reads them the same way. */
-    protected record OpenData(BlockPos monitor, BlockPos host, @Nullable Era era, ConsoleIdentity console,
+    protected record OpenData(IHostAddress monitor, IHostAddress host, @Nullable Era era, ConsoleIdentity console,
                               long session, int scalePercent) {
     }
 
     protected static OpenData readOpenBuffer(final RegistryFriendlyByteBuf buf) {
-        final BlockPos monitor = buf.readBlockPos();
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress monitor = IHostAddress.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final Era era = EraCodecs.orNone(buf.readVarInt());
         final String shell = buf.readUtf(SHORT_NAME);
         final boolean live = buf.readBoolean();
@@ -129,11 +131,11 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
      * Writes the open buffer the client reconstructs from: the two positions, the host era's id (-1 if none), who
      * the console says it is (nothing at all for a DOS-family OS), its run, and the display scale its text is drawn at.
      */
-    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
-                                       final BlockPos hostPos, @Nullable final Era era,
+    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final IHostAddress screen,
+                                       final IHostAddress host, @Nullable final Era era,
                                        final ConsoleIdentity console, final long session, final int scalePercent) {
-        buf.writeBlockPos(monitorPos);
-        buf.writeBlockPos(hostPos);
+        IHostAddress.STREAM_CODEC.encode(buf, screen);
+        IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeVarInt(EraCodecs.placeOf(era));
         // Cut to what the wire takes rather than refused by it: a machine may be named at any length.
         buf.writeUtf(console.shellName(), SHORT_NAME);
@@ -191,12 +193,13 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
     }
 
     @Override
-    public BlockPos monitorPos() {
-        return monitorPos;
+    public IHostAddress screenAddress() {
+        return screen;
     }
 
-    public BlockPos hostPos() {
-        return hostPos;
+    @Override
+    public IHostAddress hostAddress() {
+        return host;
     }
 
     /** The host computer's board-derived hardware era, captured when the prompt was opened; {@code null} for none. */
@@ -217,15 +220,16 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
      * over a screen keeps working however far the machine itself is), or, for a prompt opened with no monitor
      * block behind it (the firmware's own), at the machine itself.
      */
-    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos) {
-        final Predicate<Player> hostAlive = player -> level.getBlockEntity(hostPos) instanceof IComputerTerminalHost
-                && sessionAlive(level, hostPos);
-        final Predicate<Player> nearMonitor = MenuValidity.near(level, monitorPos, REACH);
-        final Predicate<Player> nearHost = MenuValidity.near(level, hostPos, REACH);
-        final Predicate<Player> reachable = player -> level.getBlockEntity(monitorPos)
-                instanceof IScreen monitor
-                ? monitor.shows(hostPos) && nearMonitor.test(player)
-                : nearHost.test(player);
+    private static Predicate<Player> validity(final Level level, final IHostAddress screen,
+                                              final IHostAddress host) {
+        final Predicate<Player> hostAlive = player -> Hosts.at(level, host) instanceof IComputerTerminalHost
+                && sessionAlive(level, host);
+        final Predicate<Player> reachable = switch (screen) {
+            case IHostAddress.Block block -> player -> level.getBlockEntity(block.pos()) instanceof IScreen glass
+                    ? glass.shows(host) && MenuValidity.near(level, block.pos(), REACH).test(player)
+                    : host.blockPos() != null && MenuValidity.near(level, host.blockPos(), REACH).test(player);
+            case IHostAddress.Notebook notebook -> player -> NotebookCarry.holds(player, notebook.id());
+        };
         return hostAlive.and(reachable);
     }
 
@@ -234,9 +238,8 @@ public class CommandPromptMenu extends CoreMenu implements IMonitorMenu {
      * live installer's medium closes the terminal on the next tick (the monitor then shows the firmware,
      * or nothing, on its next use).
      */
-    static boolean sessionAlive(final Level level, final BlockPos pos) {
-        if (level.getBlockEntity(pos)
-                instanceof AbstractComputerBlockEntity computer) {
+    static boolean sessionAlive(final Level level, final IHostAddress host) {
+        if (Hosts.at(level, host) instanceof AbstractComputerBlockEntity computer) {
             return computer.isRunning() && computer.validateOsSession();
         }
         return true;

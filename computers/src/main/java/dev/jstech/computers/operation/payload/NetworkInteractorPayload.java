@@ -9,7 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -38,7 +38,7 @@ import java.util.List;
  * @param capacityMb      the same whole in megabytes; counted by the drives, since what an item costs
  *                        is decided by the era of the drive holding it and by nothing on this side
  */
-public record NetworkInteractorPayload(BlockPos host, List<NetworkItemEntry> networkItems,
+public record NetworkInteractorPayload(IHostAddress host, List<NetworkItemEntry> networkItems,
                                        List<NetworkItemEntry> localItems,
                                        boolean mainframeOnline, long usedItems, int serverCount,
                                        List<CraftCatalogPayload.Entry> crafts, List<String> favourites,
@@ -59,7 +59,7 @@ public record NetworkInteractorPayload(BlockPos host, List<NetworkItemEntry> net
             StreamCodec.of(NetworkInteractorPayload::encode, NetworkInteractorPayload::decode);
 
     private static void encode(final RegistryFriendlyByteBuf buf, final NetworkInteractorPayload p) {
-        buf.writeBlockPos(p.host);
+        IHostAddress.write(buf, p.host);
         NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.networkItems);
         NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).encode(buf, p.localItems);
         buf.writeBoolean(p.mainframeOnline);
@@ -73,7 +73,7 @@ public record NetworkInteractorPayload(BlockPos host, List<NetworkItemEntry> net
     }
 
     private static NetworkInteractorPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
         final List<NetworkItemEntry> network = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
         final List<NetworkItemEntry> local = NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).decode(buf);
         final boolean online = buf.readBoolean();

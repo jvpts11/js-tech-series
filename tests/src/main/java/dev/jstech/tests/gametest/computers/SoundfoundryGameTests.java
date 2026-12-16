@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.SoundfoundryTexts;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.computers.operation.payload.music.SoundfoundryPayloads;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -137,7 +138,8 @@ public final class SoundfoundryGameTests {
         world.placeMonitor(MONITOR, Direction.EAST);
         legacy.console().install(Programs.SOUNDFOUNDRY.toString());
         final MediaId song = put(TestMedia.wav(300, "beeps " + helper.absolutePos(COMPUTER).asLong()));
-        MusicImports.keep(helper.getLevel(), helper.absolutePos(COMPUTER), "", true, "song.wav", song, info(song));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(helper.absolutePos(COMPUTER)), "", true, "song.wav", song,
+                info(song));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(legacy.monitorsPlay(), "the monitor links itself"))
                 .thenExecute(() -> {
@@ -180,7 +182,8 @@ public final class SoundfoundryGameTests {
         final BlockPos host = helper.absolutePos(COMPUTER);
         for (int i = 0; i < millis.length; i++) {
             final MediaId song = put(TestMedia.wav(millis[i], "song " + i + " at " + host.asLong()));
-            MusicImports.keep(helper.getLevel(), host, "", true, "song " + i + ".wav", song, info(song));
+            MusicImports.keep(helper.getLevel(), IHostAddress.of(host), "", true, "song " + i + ".wav", song,
+                    info(song));
         }
         helper.assertTrue(state(pc).size() == millis.length && state(pc).song(0)
                         .startsWith(SystemLayout.MUSIC_DIR + "/"),

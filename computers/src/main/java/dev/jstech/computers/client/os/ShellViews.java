@@ -7,10 +7,10 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
@@ -67,7 +67,7 @@ public final class ShellViews {
          * for every window on the machine the player has open. Windows of other machines stay kept on this client
          * after their desktops are left, still listening, and must not take that machine's lines into theirs.
          */
-        final BlockPos watched = watchedHost();
+        final IHostAddress watched = watchedHost();
         for (final IListener view : List.copyOf(OPEN)) {
             if (payload.session() == 0 ? view.host().equals(watched) : payload.session() == view.session()) {
                 view.accept(payload);
@@ -87,9 +87,9 @@ public final class ShellViews {
 
     /* The machine whose screen the player has open: the only one that sends this client its console's lines. */
     @Nullable
-    private static BlockPos watchedHost() {
+    private static IHostAddress watchedHost() {
         final Player player = Minecraft.getInstance().player;
-        return player != null && player.containerMenu instanceof IMonitorMenu menu ? menu.hostPos() : null;
+        return player != null && player.containerMenu instanceof IMonitorMenu menu ? menu.hostAddress() : null;
     }
 
     /** Something with a shell session of its own on the machine, told what the console says to it. */
@@ -99,7 +99,7 @@ public final class ShellViews {
         int session();
 
         /** The machine whose console it is. */
-        BlockPos host();
+        IHostAddress host();
 
         /** Takes what the machine's console said to it, or said on its own. */
         void accept(DesktopShellOutputPayload payload);

@@ -282,18 +282,18 @@ final class PatternsTerminalTab extends AbstractTerminalTab {
      * screen that is open on that machine, so nothing new had to be built to ask them from here.
      */
     private void ask() {
-        PacketDistributor.sendToServer(new RequestPatternStudioPayload(menu.hostPos(), menu.monitorPos()));
-        PacketDistributor.sendToServer(RequestCraftManagerPayload.first(menu.hostPos()));
+        PacketDistributor.sendToServer(new RequestPatternStudioPayload(menu.hostAddress(), menu.screenAddress()));
+        PacketDistributor.sendToServer(RequestCraftManagerPayload.first(menu.hostAddress()));
     }
 
     private void edit(final int action, final int index) {
         PacketDistributor.sendToServer(
-                PatternStudioEditPayload.at(menu.hostPos(), menu.monitorPos(), action, index));
+                PatternStudioEditPayload.at(menu.hostAddress(), menu.screenAddress(), action, index));
         refreshIn = 1;
     }
 
     private void bar(final int action) {
-        PacketDistributor.sendToServer(PatternStudioEditPayload.at(menu.hostPos(), menu.monitorPos(),
+        PacketDistributor.sendToServer(PatternStudioEditPayload.at(menu.hostAddress(), menu.screenAddress(),
                 action, 0));
         refreshIn = 1;
     }
@@ -302,20 +302,20 @@ final class PatternsTerminalTab extends AbstractTerminalTab {
         final String volume = manager == null ? "" : manager.mediaVolumeKey();
         final String folder = manager == null ? "" : manager.folder();
         if (inRect(mouseX, mouseY, x + GRID_X, y + ACTION_Y, ACTION_W, ACTION_H) && !volume.isEmpty()) {
-            PacketDistributor.sendToServer(new LoadFromMediaPayload(menu.hostPos(), volume, folder, List.of(), true,
+            PacketDistributor.sendToServer(new LoadFromMediaPayload(menu.hostAddress(), volume, folder, List.of(), true,
                     -1));
             refreshIn = 1;
             return true;
         }
         if (inRect(mouseX, mouseY, x + GRID_X + ACTION_W + 6, y + ACTION_Y, ACTION_W, ACTION_H)
                 && pickedFile >= 0 && pickedFile < mediaFiles().size() && !volume.isEmpty()) {
-            PacketDistributor.sendToServer(new LoadFromMediaPayload(menu.hostPos(), volume, folder,
+            PacketDistributor.sendToServer(new LoadFromMediaPayload(menu.hostAddress(), volume, folder,
                     List.of(mediaFiles().get(pickedFile)), false, -1));
             refreshIn = 1;
             return true;
         }
         if (inRect(mouseX, mouseY, x + PANE_X, y + ACTION_Y, ACTION_W - 8, ACTION_H) && pickedRomEntry() != null) {
-            PacketDistributor.sendToServer(new RemoveRomCraftPayload(menu.hostPos(),
+            PacketDistributor.sendToServer(new RemoveRomCraftPayload(menu.hostAddress(),
                     List.of(pickedRomEntry().ref())));
             pickedRom = -1;
             refreshIn = 1;
@@ -323,7 +323,7 @@ final class PatternsTerminalTab extends AbstractTerminalTab {
         }
         if (inRect(mouseX, mouseY, x + PANE_X + ACTION_W + 2, y + ACTION_Y, ACTION_W - 8, ACTION_H)
                 && pickedRomEntry() != null && !volume.isEmpty()) {
-            PacketDistributor.sendToServer(new DownloadToMediaPayload(menu.hostPos(), volume, folder,
+            PacketDistributor.sendToServer(new DownloadToMediaPayload(menu.hostAddress(), volume, folder,
                     List.of(pickedRomEntry().ref())));
             refreshIn = 1;
             return true;

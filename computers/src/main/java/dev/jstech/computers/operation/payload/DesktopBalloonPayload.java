@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param batteryPercent how full the UPS's battery is, or {@link #NO_BATTERY} for a notice about anything else
  * @param batteryMinutes how long the battery lasts at the load, in whole minutes
  */
-public record DesktopBalloonPayload(BlockPos hostPos, Text title, Text body, String opens, int batteryPercent,
+public record DesktopBalloonPayload(IHostAddress hostPos, Text title, Text body, String opens, int batteryPercent,
                                     long batteryMinutes) implements CustomPacketPayload {
 
     /** The longest any part of a notice may be; past that it is a document and not a notice. */
@@ -52,7 +52,7 @@ public record DesktopBalloonPayload(BlockPos hostPos, Text title, Text body, Str
     }
 
     /** A notice with no battery to show. */
-    public DesktopBalloonPayload(final BlockPos hostPos, final Text title, final Text body, final String opens) {
+    public DesktopBalloonPayload(final IHostAddress hostPos, final Text title, final Text body, final String opens) {
         this(hostPos, title, body, opens, NO_BATTERY, 0L);
     }
 
@@ -62,7 +62,7 @@ public record DesktopBalloonPayload(BlockPos hostPos, Text title, Text body, Str
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final DesktopBalloonPayload p) {
-        buf.writeBlockPos(p.hostPos());
+        IHostAddress.write(buf, p.hostPos());
         TextCodecs.STREAM_CODEC.encode(buf, p.title());
         TextCodecs.STREAM_CODEC.encode(buf, p.body());
         buf.writeUtf(clip(p.opens()), MAX_TEXT);
@@ -71,7 +71,7 @@ public record DesktopBalloonPayload(BlockPos hostPos, Text title, Text body, Str
     }
 
     private static DesktopBalloonPayload decode(final RegistryFriendlyByteBuf buf) {
-        return new DesktopBalloonPayload(buf.readBlockPos(), TextCodecs.STREAM_CODEC.decode(buf),
+        return new DesktopBalloonPayload(IHostAddress.read(buf), TextCodecs.STREAM_CODEC.decode(buf),
                 TextCodecs.STREAM_CODEC.decode(buf), buf.readUtf(MAX_TEXT), buf.readVarInt(), buf.readVarLong());
     }
 

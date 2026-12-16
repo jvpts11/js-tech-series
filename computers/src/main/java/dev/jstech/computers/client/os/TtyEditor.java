@@ -13,6 +13,7 @@ import dev.jstech.computers.client.term.TermPainter;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.client.term.TextScreenPainter;
 import dev.jstech.computers.gui.term.TermGrid;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.TtyLook;
@@ -28,7 +29,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -149,7 +149,7 @@ public final class TtyEditor {
 
         /** Where the machine is, for a program that talks to it on its own; null when the terminal does not say. */
         @Nullable
-        default BlockPos machine() {
+        default IHostAddress machine() {
             return null;
         }
     }
@@ -391,7 +391,7 @@ public final class TtyEditor {
 
     /** Where the machine this editor runs on is, as its terminal says, or null when it does not. */
     @Nullable
-    public BlockPos machine() {
+    public IHostAddress machine() {
         return this.host.machine();
     }
 

@@ -21,6 +21,7 @@ import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanLink;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -71,7 +72,7 @@ public final class WanPayloads {
         final NetworkUuid home = gateway.networkUuid();
         final String homeName = home == null ? "" : NetworkNames.of(level.getServer(), home)
                 .orElse(ShortId.of(home.asString()));
-        return new BorderLinkStatePayload(gateway.getBlockPos(), gateway.displayName(), homeName,
+        return new BorderLinkStatePayload(Hosts.addressOf(gateway), gateway.displayName(), homeName,
                 BorderLink.version(gateway.cabinetEra()), ports, log(gateway, level));
     }
 
@@ -94,7 +95,7 @@ public final class WanPayloads {
     /* Sets a port's switches when asked to, on a gateway that runs BorderLink, and answers with the state. */
     private static void handleRequest(final BorderLinkRequestPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof WanGatewayBlockEntity gateway)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof WanGatewayBlockEntity gateway)) {
             return;
         }
         if (payload.port() >= 1 && payload.port() <= WanGatewayStructure.PORTS && BorderLink.installed(gateway)) {
@@ -106,7 +107,8 @@ public final class WanPayloads {
     /* Hands the state to BorderLink's window on a desktop, and to its operating space when that is what is open. */
     private static void handleState(final BorderLinkStatePayload payload, final Player player) {
         BorderLinkApp.accept(payload);
-        if (player.containerMenu instanceof ComputerTerminalMenu menu && menu.hostPos().equals(payload.hostPos())) {
+        if (player.containerMenu instanceof ComputerTerminalMenu menu
+                && menu.hostAddress().equals(payload.hostPos())) {
             menu.setBorderLink(payload);
         }
     }

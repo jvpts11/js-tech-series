@@ -18,6 +18,8 @@ credits = "Font of the manual's tables: Misc Fixed 6x10, from Markus Kuhn's ucs-
 # The mark the mods list shows at the head of this mod's page: its own logo over the series logo.
 logoFile = "${mod_id}_logo.png"
 logoBlur = true
+# The values the mod adds to the game's own lists of them: the poses of a player holding up a portable.
+enumExtensions = "META-INF/enumextensions.json"
 
 # The square icon, for mod-list screens that show one.
 [modproperties.${mod_id}]

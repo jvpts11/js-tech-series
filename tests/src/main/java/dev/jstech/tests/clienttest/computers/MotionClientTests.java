@@ -15,6 +15,7 @@ import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SceneHandoff;
 import dev.jstech.computers.client.os.SettingsApp;
 import dev.jstech.computers.gui.layout.EffectsPageLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.core.client.motion.MotionClock;
@@ -143,7 +144,7 @@ public final class MotionClientTests {
                 .then(SETTLE, () -> {
                     MotionClock.setReduced(false);
                     // What a boot screen leaves as it hands the glass over: its picture's colour.
-                    SceneHandoff.leave(ctx.abs(MONITOR), 0xFF10121C);
+                    SceneHandoff.leave(IHostAddress.of(ctx.abs(MONITOR)), 0xFF10121C);
                     ctx.rightClick(MONITOR);
                 })
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)

@@ -14,6 +14,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.vm.program.UiWidgets;
@@ -187,7 +188,8 @@ public final class SystemUiGameTests {
                     final List<Values.Obj> windows = computer.programs().windowsOf(started.id());
                     helper.assertTrue(windows.size() == 1, "the program has a window; got " + windows.size());
                     final UiWindowPayload payload =
-                            UiWindowPayload.of(computer.getBlockPos(), started.id(), windows.getFirst());
+                            UiWindowPayload.of(IHostAddress.of(computer.getBlockPos()), started.id(),
+                                    windows.getFirst());
                     helper.assertTrue(payload != null && "Reactor".equals(payload.title()),
                             "the window goes over with its name");
                     helper.assertTrue(payload.widgets().size() == 5,
@@ -433,7 +435,8 @@ public final class SystemUiGameTests {
                     final var one = computer.programs().byId(started.id());
                     helper.assertTrue(one.process().state() != ILanguageProcess.State.HALTED,
                             "it runs; " + one.process().message().english());
-                    final UiWindowPayload payload = UiWindowPayload.of(computer.getBlockPos(), started.id(),
+                    final UiWindowPayload payload = UiWindowPayload.of(IHostAddress.of(computer.getBlockPos()),
+                            started.id(),
                             computer.programs().windowsOf(started.id()).getFirst());
                     final UiWindowPayload.Widget area = kind(payload, "TextArea");
                     helper.assertTrue(area.rows().size() == 2 && area.joined().length() == 300,
@@ -472,7 +475,8 @@ public final class SystemUiGameTests {
                     final MachinePrograms.Started started = computer.programs().start("big.sgs", BIG, 1, computer);
                     helper.assertTrue(started.ok(), started.message());
                     computer.programs().tick(10_000_000);
-                    final UiWindowPayload payload = UiWindowPayload.of(computer.getBlockPos(), started.id(),
+                    final UiWindowPayload payload = UiWindowPayload.of(IHostAddress.of(computer.getBlockPos()),
+                            started.id(),
                             computer.programs().windowsOf(started.id()).getFirst());
                     helper.assertTrue(payload.weight() <= UiWindowPayload.MOST_BYTES + 1024,
                             "the window stays within its bytes; it weighs " + payload.weight());

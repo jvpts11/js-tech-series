@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: the player clicked {@code key} in a Monitor terminal's Network tab and the request popup wants the per-Server breakdown for that exact data type (item or fluid, with components).
  */
-public record RequestServerBreakdownPayload(BlockPos hostPos, BlockPos monitorPos, StorageKey key)
+public record RequestServerBreakdownPayload(IHostAddress hostPos, IHostAddress monitorPos, StorageKey key)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestServerBreakdownPayload> TYPE =
@@ -26,8 +26,8 @@ public record RequestServerBreakdownPayload(BlockPos hostPos, BlockPos monitorPo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestServerBreakdownPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestServerBreakdownPayload::hostPos,
-                    BlockPos.STREAM_CODEC, RequestServerBreakdownPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RequestServerBreakdownPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestServerBreakdownPayload::monitorPos,
                     StorageKey.STREAM_CODEC, RequestServerBreakdownPayload::key,
                     RequestServerBreakdownPayload::new);
 

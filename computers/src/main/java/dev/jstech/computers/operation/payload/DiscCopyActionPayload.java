@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param target  the drive to write on, by its place
  * @param copies  how many copies
  */
-public record DiscCopyActionPayload(BlockPos hostPos, int action, long source, long target, int copies)
+public record DiscCopyActionPayload(IHostAddress hostPos, int action, long source, long target, int copies)
         implements CustomPacketPayload {
 
     public static final int LOOK = 0;
@@ -37,7 +37,7 @@ public record DiscCopyActionPayload(BlockPos hostPos, int action, long source, l
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DiscCopyActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, DiscCopyActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, DiscCopyActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, DiscCopyActionPayload::action,
                     ByteBufCodecs.VAR_LONG, DiscCopyActionPayload::source,
                     ByteBufCodecs.VAR_LONG, DiscCopyActionPayload::target,

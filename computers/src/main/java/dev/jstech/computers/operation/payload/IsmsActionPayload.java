@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param target what it is asked of: a job's name, an item's id, an Operation's short id; empty where nothing is
  * @param arg    a number it takes: how many to plan, which events to trace; zero where it takes none
  */
-public record IsmsActionPayload(BlockPos monitorPos, BlockPos hostPos, int window, int action, String target,
+public record IsmsActionPayload(IHostAddress monitorPos, IHostAddress hostPos, int window, int action, String target,
                                 int arg) implements CustomPacketPayload {
 
     public static final int REFRESH = 0;
@@ -51,8 +51,8 @@ public record IsmsActionPayload(BlockPos monitorPos, BlockPos hostPos, int windo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, IsmsActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, IsmsActionPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, IsmsActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, IsmsActionPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, IsmsActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, IsmsActionPayload::window,
                     ByteBufCodecs.VAR_INT, IsmsActionPayload::action,
                     ByteBufCodecs.stringUtf8(MAX_TARGET), IsmsActionPayload::target,

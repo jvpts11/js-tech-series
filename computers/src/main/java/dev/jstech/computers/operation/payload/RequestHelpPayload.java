@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param name the command whose page is wanted, or empty for the list alone and the page it opens on
  */
-public record RequestHelpPayload(BlockPos hostPos, String name) implements CustomPacketPayload {
+public record RequestHelpPayload(IHostAddress hostPos, String name) implements CustomPacketPayload {
 
     /** The longest name help is asked for by, the same as a program id. */
     private static final int NAME_MOST = 64;
@@ -33,7 +33,7 @@ public record RequestHelpPayload(BlockPos hostPos, String name) implements Custo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestHelpPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestHelpPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestHelpPayload::hostPos,
                     ByteBufCodecs.stringUtf8(NAME_MOST), RequestHelpPayload::name,
                     RequestHelpPayload::new);
 

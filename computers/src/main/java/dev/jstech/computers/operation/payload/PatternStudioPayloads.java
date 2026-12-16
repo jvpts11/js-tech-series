@@ -59,6 +59,7 @@ import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.crafting.RecipeBook;
 import dev.jstech.computers.operation.payload.crafting.CraftFilesOnDisk;
@@ -142,8 +143,8 @@ public final class PatternStudioPayloads {
 
     /** The host at {@code hostPos} as an OS host with a workbench, if the player is at one of its monitors. */
     @Nullable
-    public static IOsHost studioHost(final ServerPlayer player, final ServerLevel level, final BlockPos hostPos,
-                                    final BlockPos monitorPos) {
+    public static IOsHost studioHost(final ServerPlayer player, final ServerLevel level, final IHostAddress hostPos,
+                                    final IHostAddress monitorPos) {
         final var terminal = TerminalHosts.niHost(player, level, hostPos, monitorPos);
         return terminal instanceof IOsHost host && host.studio() != null ? host : null;
     }

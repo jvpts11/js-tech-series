@@ -8,6 +8,8 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.client.PlayerTextScreen;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -17,7 +19,6 @@ import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.os.player.SystemScreen;
 import dev.jstech.computers.vm.program.InputSent;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -52,13 +53,13 @@ public final class PlayerScreenPayloads {
     }
 
     /** What is on the system's screen on that machine now. */
-    public static Screen screenOf(final BlockPos host, final SystemRun run) {
+    public static Screen screenOf(final IHostAddress host, final SystemRun run) {
         final SystemScreen screen = run.screen();
         return new Screen(host, screen.rows(), screen.foregrounds(), screen.backgrounds(), screen.cursorAt());
     }
 
     private static void handleInput(final Input payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.host()) instanceof IOsHost machine) || machine.systemRun() == null
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine) || machine.systemRun() == null
                 || machine.programs() == null) {
             return;
         }
@@ -89,14 +90,14 @@ public final class PlayerScreenPayloads {
      * @param back   the colour behind each character, row after row
      * @param cursor the cursor's column and row
      */
-    public record Screen(BlockPos host, List<String> rows, int[] fore, int[] back, int[] cursor)
+    public record Screen(IHostAddress host, List<String> rows, int[] fore, int[] back, int[] cursor)
             implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Screen> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "player_screen"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Screen> STREAM_CODEC = StreamCodec.of(
                 (buf, screen) -> {
-                    buf.writeBlockPos(screen.host());
+                    IHostAddress.write(buf, screen.host());
                     buf.writeVarInt(Math.min(screen.rows().size(), SystemScreen.ROWS));
                     for (int i = 0; i < screen.rows().size() && i < SystemScreen.ROWS; i++) {
                         buf.writeUtf(TextBounds.clip(screen.rows().get(i), SystemScreen.COLUMNS),
@@ -107,7 +108,7 @@ public final class PlayerScreenPayloads {
                     buf.writeVarIntArray(screen.cursor());
                 },
                 buf -> {
-                    final BlockPos host = buf.readBlockPos();
+                    final IHostAddress host = IHostAddress.read(buf);
                     final int count = Math.min(buf.readVarInt(), SystemScreen.ROWS);
                     final List<String> rows = new ArrayList<>(count);
                     for (int i = 0; i < count; i++) {
@@ -132,14 +133,14 @@ public final class PlayerScreenPayloads {
     }
 
     /** Client to server: what was typed or clicked at the system's screen. */
-    public record Input(BlockPos host, BlockPos monitor, InputSent sent) implements CustomPacketPayload {
+    public record Input(IHostAddress host, IHostAddress monitor, InputSent sent) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Input> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "player_input"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Input> STREAM_CODEC = StreamCodec.of(
                 (buf, input) -> {
-                    buf.writeBlockPos(input.host());
-                    buf.writeBlockPos(input.monitor());
+                    IHostAddress.write(buf, input.host());
+                    IHostAddress.write(buf, input.monitor());
                     buf.writeUtf(input.sent().kind(), MOST_TEXT);
                     buf.writeVarInt(input.sent().key());
                     buf.writeUtf(TextBounds.clip(input.sent().character(), 2), 8);
@@ -147,8 +148,9 @@ public final class PlayerScreenPayloads {
                     buf.writeVarInt(input.sent().y());
                     buf.writeVarInt(input.sent().button());
                 },
-                buf -> new Input(buf.readBlockPos(), buf.readBlockPos(), new InputSent(buf.readUtf(MOST_TEXT),
-                        buf.readVarInt(), buf.readUtf(8), buf.readVarInt(), buf.readVarInt(), buf.readVarInt())));
+                buf -> new Input(IHostAddress.read(buf), IHostAddress.read(buf),
+                        new InputSent(buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readUtf(8), buf.readVarInt(),
+                                buf.readVarInt(), buf.readVarInt())));
 
         @Override
         public CustomPacketPayload.Type<Input> type() {

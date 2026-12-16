@@ -1,0 +1,39 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:processor_chip_transition_bonnell"
+    },
+    {
+      "count": 6,
+      "item": "jsc:memory_chip_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:mf_eeh_pc_901"
+    }
+  ]
+}

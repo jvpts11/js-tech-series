@@ -9,7 +9,7 @@ package dev.jstech.computers.integration.jei.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.crafting.CraftingPattern;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import java.util.List;
  * Pattern Studio's bench on the computer at {@code host} (seen from the monitor at {@code monitorPos}), and the
  * recipe's id so the server can mark the cells whose ingredient is a tag.
  */
-public record SetPatternPayload(BlockPos host, BlockPos monitorPos, List<ItemStack> grid, String recipeId)
+public record SetPatternPayload(IHostAddress host, IHostAddress monitorPos, List<ItemStack> grid, String recipeId)
         implements CustomPacketPayload {
 
     public static final Type<SetPatternPayload> TYPE =
@@ -34,8 +34,8 @@ public record SetPatternPayload(BlockPos host, BlockPos monitorPos, List<ItemSta
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetPatternPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetPatternPayload::host,
-                    BlockPos.STREAM_CODEC, SetPatternPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, SetPatternPayload::host,
+                    IHostAddress.STREAM_CODEC, SetPatternPayload::monitorPos,
                     ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(CraftingPattern.GRID_SIZE)),
                     SetPatternPayload::grid,
                     ByteBufCodecs.stringUtf8(MAX_ID), SetPatternPayload::recipeId,

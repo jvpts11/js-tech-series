@@ -115,8 +115,14 @@ The tablets wear the look of their family's phone of the same era.
   energy; a charge lasts about two game days of use on a smartphone or a tablet and a day and a half on a PDA, and the
   docks charge at 5, 5, 10 and 15 W by era (estimates). The dock holds a device of its era by
   the device's own model (a cradle in the Legacy, a white base in the Transition, an aluminium stand in the Standard,
-  a wireless stand in the Advanced), the screen showing the battery filling, the dock's lamp lit. It has no window:
-  a right click puts a device in and takes it out. Its energy comes from behind.
+  a wireless stand in the Advanced), the dock's lamp lit. It has no window: a right click puts a device in, a device
+  in it stays on and is used where it stands with an empty hand, still charging, and sneaking takes it out; on and
+  idle, its lock screen shows how full it is, with a bolt while it charges. Its energy comes from behind.
+- **Its screen in the world:** closing a device's screen does not lock it; it keeps the app last open and opens on it
+  again, and its glass shows the same in either hand, in first and third person, in its dock and to the players near,
+  until it is locked by the Lock button on a strip beside the held-up screen, by switching off, or by its auto-lock
+  time running out with its screen closed: each system's own setting, qOS's Auto-Lock, Droidix's Screen timeout and
+  Frames Pocket's Power. Held up, a device is lifted before the chest, a tablet in both hands.
 - **A device's state** lives on the server, kept by the id the item carries. **Whoever loses the device loses what was
   on it:** when the item is destroyed (lava, fire, the void, despawning), the server erases its state and frees the
   room; and the state of a device that hasn't been in any inventory for 72 hours of the server running is erased too
@@ -160,8 +166,7 @@ player's inventory. Until security comes, a network lets anyone's portable take 
     pages drag with inertia and bounce, the control centre pulls down, the app switcher's cards, the icons jiggling in
     edit mode (and rearranged), the charging ring; on Droidix a ripple on every touch, the drawer sliding up, the
     recents carousel, the quick settings shade with its tiles, the maker's boot animation, the charging wave of 2019;
-    Frames Pocket stays near static (the busy wheel, the stylus's tap circle). The phone in the hand mirrors the live
-    screen, not only the lock screen;
+    Frames Pocket stays near static (the busy wheel, the stylus's tap circle);
   - **video recording**: at 60 frames a second when the game runs at 60 or more, at 30 from 30 to 59, then lower steps
     (24, 15, 10) as the player's frame rate falls; the era caps it (no video on the qPhone of 2007, 480p at 30 from
     2009, 1080p at 30 in 2013 and 2014, 4K at 60 from 2017); encoded off the game's thread on the player's computer
@@ -180,12 +185,11 @@ player's inventory. Until security comes, a network lets anyone's portable take 
     number); qOS only from its store or from Virtual Studio. Phones run Σ# within their processor, memory and
     battery; apps run while open, their background tasks limited; permissions (camera, location, notifications) are
     asked the first time ([Σ and Σ#](sigma.md));
-  - **real settings per family**: display and brightness (brightness spends battery; dark mode from 2019; auto-lock;
-    text size), wallpaper (a gallery photo may be one), a passcode of 4 or 6 digits or Droidix's pattern,
+  - **real settings per family**: display and brightness (brightness spends battery; dark mode from 2019; text
+    size), wallpaper (a gallery photo may be one), a passcode of 4 or 6 digits or Droidix's pattern,
     notifications per app, sounds, battery use per app and low power mode, storage per app, privacy (the apps'
     permissions), date and time, about, erase all, Developer options;
   - **four factory apps**: Clock (alarm, timer, stopwatch), Calculator, Notes, and the Seeker browser for the
     network's sites, of its era.
 - **The portables become ARM**, as the real ones are ([Hardware](hardware.md)).
-- **The notebooks join over the wireless** too, or through the network port on a desk ([Computers](computers.md));
-  the augmented reality glasses link over it or through a Smartphone ([Peripherals](peripherals.md)).
+- **The augmented reality glasses** link over the wireless or through a Smartphone ([Peripherals](peripherals.md)).

@@ -13,8 +13,10 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.client.os.ShellApp;
+import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -87,6 +89,29 @@ public final class DesktopMenuClientTests {
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .thenWaitUntil(() -> !ctx.screen(DesktopScreen.class).launcherLabels().isEmpty(),
                         SCREEN_WAIT, "the desktop to list its programs");
+    }
+
+    /**
+     * The windows left open when the desktop closes stay with the machine: the server keeps them, and the desktop
+     * opened again on the same monitor brings them back.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void desktop_windowsLeftOpenComeBackWhenItOpensAgain(final ClientTestContext ctx) {
+        atTheDesktop(ctx, FRAMES_XP, 0)
+                .then(SETTLE, () -> DesktopScreen.requestOpenFiles(""))
+                .thenWaitUntil(() -> explorers(ctx).size() == 1, SCREEN_WAIT, "the Explorer to open")
+                .then(SETTLE, () -> ctx.mc().setScreen(null))
+                .thenServer(SETTLE * 2, level -> {
+                    final CraftingComputerBlockEntity computer = TestWorldBuilder.at(level, ctx.origin())
+                            .blockEntity(COMPUTER, CraftingComputerBlockEntity.class);
+                    if (computer.openWindows().isEmpty()) {
+                        throw new ClientTestFailure("the machine keeps the window its desktop left open");
+                    }
+                })
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> explorers(ctx).size() == 1, SCREEN_WAIT,
+                        "the Explorer left open to come back with the desktop");
     }
 
     /** The right button on the wallpaper opens the menu; New opens beside it; Folder makes one. */

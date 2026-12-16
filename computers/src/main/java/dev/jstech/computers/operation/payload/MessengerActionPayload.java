@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * conversation, saying something, nudging and closing is a word and a line of text, and four types that
  * carry the same two fields is four places for them to drift apart.
  */
-public record MessengerActionPayload(BlockPos hostPos, BlockPos monitorPos, int action,
+public record MessengerActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action,
                                      String room, String text) implements CustomPacketPayload {
 
     /** Say nothing, only ask for the state of a room, and say this window is open. */
@@ -50,8 +50,8 @@ public record MessengerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MessengerActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MessengerActionPayload::hostPos,
-                    BlockPos.STREAM_CODEC, MessengerActionPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, MessengerActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MessengerActionPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, MessengerActionPayload::action,
                     ByteBufCodecs.stringUtf8(48), MessengerActionPayload::room,
                     ByteBufCodecs.stringUtf8(256), MessengerActionPayload::text,

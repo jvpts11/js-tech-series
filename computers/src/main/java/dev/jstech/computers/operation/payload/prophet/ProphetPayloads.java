@@ -27,6 +27,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
@@ -152,7 +153,7 @@ public final class ProphetPayloads {
 
     private static void handleAction(final ProphetActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host) {
             PacketDistributor.sendToPlayer(player, act(level, host, player, payload));
         }
     }

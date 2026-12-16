@@ -15,6 +15,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.StorageCards;
@@ -420,7 +421,7 @@ public final class RackUnitGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final FirmwareStatePayload.Machine machine = FirmwarePayloads.buildFirmwareState(
-                            helper.getLevel(), rack, rack.getBlockPos()).machine();
+                            helper.getLevel(), rack, IHostAddress.of(rack.getBlockPos())).machine();
                     helper.assertTrue(machine.cores() > 0 && machine.ramMb() > 0 && !machine.cpuName().isEmpty(),
                             "the firmware shows the server's processor and memory; got " + machine.cores()
                                     + " cores and " + machine.ramMb() + " MB");

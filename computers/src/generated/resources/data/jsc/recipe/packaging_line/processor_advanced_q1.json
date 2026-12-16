@@ -25,6 +25,26 @@
     {
       "count": 4,
       "id": "jsc:processor_chip_advanced_q1"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 4,
+      "id": "jsc:processor_chip_advanced_q1"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 4,
+      "id": "jsc:processor_chip_advanced_q1"
     }
   ]
 }

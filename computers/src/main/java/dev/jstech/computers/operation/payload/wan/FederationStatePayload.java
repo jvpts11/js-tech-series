@@ -12,12 +12,12 @@ import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanRight;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.persistence.NetworkNames;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * @param items     what the shown network holds, when it lets this one see it
  * @param craftable what the shown network can craft, when it lets this one craft there
  */
-public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String shown, List<NetworkItemEntry> items,
+public record FederationStatePayload(IHostAddress hostPos, List<Peer> peers, String shown, List<NetworkItemEntry> items,
                                      List<StorageKey> craftable) implements CustomPacketPayload {
 
     /** What {@code shown} says when the tab shows every federated network together. */
@@ -51,7 +51,7 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FederationStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, FederationStatePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, FederationStatePayload::hostPos,
                     Peer.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PEERS)), FederationStatePayload::peers,
                     ByteBufCodecs.stringUtf8(ID), FederationStatePayload::shown,
                     NetworkItemEntry.STREAM_CODEC.apply(ByteBufCodecs.list(NetworkInteractorPayload.MAX_ENTRIES)),
@@ -67,7 +67,7 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
     }
 
     /** No federation to show. */
-    public static FederationStatePayload none(final BlockPos hostPos) {
+    public static FederationStatePayload none(final IHostAddress hostPos) {
         return new FederationStatePayload(hostPos, List.of(), "", List.of(), List.of());
     }
 

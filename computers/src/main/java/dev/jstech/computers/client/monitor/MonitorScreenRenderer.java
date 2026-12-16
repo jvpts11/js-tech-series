@@ -198,7 +198,7 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     }
 
     /** The picture on the glass from (x0, y0) to (x1, y1), keeping its shape, centred where the glass is off it. */
-    static float[] fitted(final float x0, final float y0, final float x1, final float y1) {
+    public static float[] fitted(final float x0, final float y0, final float x1, final float y1) {
         final float gw = x1 - x0;
         final float gh = y1 - y0;
         final float aspect = (float) MonitorGlass.WIDTH / MonitorGlass.HEIGHT;

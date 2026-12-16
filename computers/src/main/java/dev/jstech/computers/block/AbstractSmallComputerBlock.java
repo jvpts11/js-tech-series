@@ -247,7 +247,7 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
                 final double[] at = DeviceFront.point(state.getValue(FACING), pos, hit, player.getEyePosition(),
                         glass.depth());
                 if (at != null && glass.area().contains(at[0], at[1])) {
-                    MonitorBlock.sitDown(serverPlayer, level, screen, pos);
+                    MonitorBlock.sitDown(serverPlayer, level, screen, computer.hostAddress());
                     return InteractionResult.sidedSuccess(false);
                 }
             }

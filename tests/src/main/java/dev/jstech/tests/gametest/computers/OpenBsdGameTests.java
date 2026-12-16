@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.InstallerPayloads;
 import dev.jstech.computers.os.OsDef;
@@ -286,7 +287,7 @@ public final class OpenBsdGameTests {
                     final OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the copy started");
                     for (int i = 0; i <= 2 * job.ticksTotal() && mainframe.installedOsId() == null; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), WHERE);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(WHERE));
                         if (asks(flow.page())) {
                             flow.next();
                         }

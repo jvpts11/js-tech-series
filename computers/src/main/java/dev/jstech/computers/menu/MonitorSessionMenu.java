@@ -7,8 +7,10 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.notebook.NotebookCarry;
 import dev.jstech.computers.registry.ComputingMenus;
-import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
@@ -16,7 +18,6 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuValidity;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -43,8 +44,8 @@ import java.util.function.Predicate;
  */
 public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
 
-    private final BlockPos monitorPos;
-    private final BlockPos hostPos;
+    private final IHostAddress screen;
+    private final IHostAddress host;
     @Nullable
     private final Era era;
     private final Phase phase;
@@ -52,42 +53,43 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
     /** How far from the glass a session survives, the vanilla reach a container is closed past. */
     private static final double REACH = 8.0;
 
-    public MonitorSessionMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                              final BlockPos hostPos, @Nullable final Era era, final Phase phase) {
+    public MonitorSessionMenu(final int containerId, final Inventory playerInventory, final IHostAddress screen,
+                              final IHostAddress host, @Nullable final Era era, final Phase phase) {
         super(ComputingMenus.MONITOR_SESSION_MENU.get(), containerId, playerInventory,
-                validity(playerInventory.player.level(), monitorPos, hostPos, phase));
-        this.monitorPos = monitorPos;
-        this.hostPos = hostPos;
+                validity(playerInventory.player.level(), screen, host, phase));
+        this.screen = screen;
+        this.host = host;
         this.era = era;
         this.phase = phase;
     }
 
     public static MonitorSessionMenu fromNetwork(final int containerId, final Inventory playerInventory,
                                                  final RegistryFriendlyByteBuf buf) {
-        final BlockPos monitor = buf.readBlockPos();
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress screen = IHostAddress.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.STREAM_CODEC.decode(buf);
         final Era era = EraCodecs.orNone(buf.readVarInt());
         final Phase phase = Phase.byId(buf.readVarInt());
-        return new MonitorSessionMenu(containerId, playerInventory, monitor, host, era, phase);
+        return new MonitorSessionMenu(containerId, playerInventory, screen, host, era, phase);
     }
 
-    /** Writes what the client rebuilds this from: the two positions, the machine's era, and which session. */
-    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
-                                       final BlockPos hostPos, @Nullable final Era era,
+    /** Writes what the client rebuilds this from: the glass and the machine, the machine's era, and which session. */
+    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final IHostAddress screen,
+                                       final IHostAddress host, @Nullable final Era era,
                                        final Phase phase) {
-        buf.writeBlockPos(monitorPos);
-        buf.writeBlockPos(hostPos);
+        IHostAddress.STREAM_CODEC.encode(buf, screen);
+        IHostAddress.STREAM_CODEC.encode(buf, host);
         buf.writeVarInt(EraCodecs.placeOf(era));
         buf.writeVarInt(phase.id());
     }
 
     @Override
-    public BlockPos monitorPos() {
-        return this.monitorPos;
+    public IHostAddress screenAddress() {
+        return this.screen;
     }
 
-    public BlockPos hostPos() {
-        return this.hostPos;
+    @Override
+    public IHostAddress hostAddress() {
+        return this.host;
     }
 
     /** The machine's generation, which is the monitor its screen wears and the skin its setup is drawn in. */
@@ -107,9 +109,9 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
      * builds it again out of whatever the machine last sent, so doing it to somebody already in the session
      * throws away the page that has just arrived and puts back the one before it.
      */
-    public static boolean isShowing(final Player player, final BlockPos host, final Phase phase) {
+    public static boolean isShowing(final Player player, final IHostAddress host, final Phase phase) {
         return player.containerMenu instanceof MonitorSessionMenu open
-                && open.hostPos().equals(host) && open.phase() == phase;
+                && open.hostAddress().equals(host) && open.phase() == phase;
     }
 
     // No slots: what is on the glass keeps arriving by its own packet, so there is nothing here to shift-click.
@@ -129,20 +131,22 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
      * switch was pressed) ends with it, rather than standing frozen on the glass. A crash page stands past its
      * power, as it goes dark by itself, and a rack's switch shows a rack whatever its machines do.
      */
-    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos,
+    private static Predicate<Player> validity(final Level level, final IHostAddress screen, final IHostAddress host,
                                               final Phase phase) {
         final boolean standsDark = phase == Phase.SYSTEM_CRASH || phase == Phase.KVM;
-        final Predicate<Player> hostIsMachine = player -> level.getBlockEntity(hostPos) instanceof IOsHost machine
+        final Predicate<Player> hostIsMachine = player -> Hosts.at(level, host) instanceof IOsHost machine
                 && (standsDark || machine.isRunning());
-        final BlockPos standingAt = monitorPos.equals(hostPos) ? hostPos : monitorPos;
         /*
          * A monitor switched to another machine of the same rack is no longer showing this one, and what is
          * drawn here belongs to a machine the player is not looking at any more; a monitor broken or replaced
-         * shows nothing at all.
+         * shows nothing at all. A machine opened at itself is its own place: its block, or its notebook in hand.
          */
-        final Predicate<Player> monitorStillShows = player -> monitorPos.equals(hostPos)
-                || level.getBlockEntity(monitorPos) instanceof IScreen monitor && monitor.shows(hostPos);
-        return hostIsMachine.and(MenuValidity.near(level, standingAt, REACH)).and(monitorStillShows);
+        final Predicate<Player> atGlass = !screen.equals(host) ? IMonitorMenu.atScreen(level, screen, host, REACH)
+                : switch (host) {
+                    case IHostAddress.Block block -> MenuValidity.near(level, block.pos(), REACH);
+                    case IHostAddress.Notebook notebook -> player -> NotebookCarry.holds(player, notebook.id());
+                };
+        return hostIsMachine.and(atGlass);
     }
 
     /**

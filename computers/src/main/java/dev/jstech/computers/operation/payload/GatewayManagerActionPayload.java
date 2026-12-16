@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param value      the number an action carries (a switch position, a knob index), else 0
  * @param text       the text an action carries (a new name), else empty
  */
-public record GatewayManagerActionPayload(BlockPos hostPos, long gatewayPos, int action, int value, String text)
+public record GatewayManagerActionPayload(IHostAddress hostPos, long gatewayPos, int action, int value, String text)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<GatewayManagerActionPayload> TYPE =
@@ -48,18 +48,19 @@ public record GatewayManagerActionPayload(BlockPos hostPos, long gatewayPos, int
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GatewayManagerActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, GatewayManagerActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, GatewayManagerActionPayload::hostPos,
                     ByteBufCodecs.VAR_LONG, GatewayManagerActionPayload::gatewayPos,
                     ByteBufCodecs.VAR_INT, GatewayManagerActionPayload::action,
                     ByteBufCodecs.VAR_INT, GatewayManagerActionPayload::value,
                     ByteBufCodecs.stringUtf8(MAX_TEXT), GatewayManagerActionPayload::text,
                     GatewayManagerActionPayload::new);
 
-    public static GatewayManagerActionPayload of(final BlockPos hostPos, final long gatewayPos, final int action) {
+    public static GatewayManagerActionPayload of(final IHostAddress hostPos, final long gatewayPos, final int action) {
         return new GatewayManagerActionPayload(hostPos, gatewayPos, action, 0, "");
     }
 
-    public static GatewayManagerActionPayload valued(final BlockPos hostPos, final long gatewayPos, final int action,
+    public static GatewayManagerActionPayload valued(final IHostAddress hostPos, final long gatewayPos,
+            final int action,
                                                      final int value) {
         return new GatewayManagerActionPayload(hostPos, gatewayPos, action, value, "");
     }

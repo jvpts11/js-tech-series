@@ -14,10 +14,11 @@ import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -68,13 +69,13 @@ public final class NetBootPayloads {
     }
 
     private static void handleAsk(final Ask payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
             PacketDistributor.sendToPlayer(player, menuOf(payload.host(), level, machine, Text.EMPTY));
         }
     }
 
     private static void handleBoot(final Boot payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.host()) instanceof IOsHost machine)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine)) {
             return;
         }
         final Text failure = NetworkBoot.boot(level, machine, payload.system());
@@ -88,7 +89,7 @@ public final class NetBootPayloads {
     }
 
     /* The Mirror's menu for that machine, or the word that none answered, with why a choice was refused. */
-    private static Menu menuOf(final BlockPos host, final ServerLevel level, final IOsHost machine,
+    private static Menu menuOf(final IHostAddress host, final ServerLevel level, final IOsHost machine,
                                final Text refusal) {
         final NetworkBoot.Listing listing = NetworkBoot.listing(level, machine);
         return listing == null
@@ -97,12 +98,12 @@ public final class NetBootPayloads {
     }
 
     /** Client to server: what does the Mirror serve this machine? */
-    public record Ask(BlockPos host, BlockPos monitor) implements CustomPacketPayload {
+    public record Ask(IHostAddress host, IHostAddress monitor) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Ask> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "net_boot_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ask> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Ask::host, BlockPos.STREAM_CODEC, Ask::monitor, Ask::new);
+                IHostAddress.STREAM_CODEC, Ask::host, IHostAddress.STREAM_CODEC, Ask::monitor, Ask::new);
 
         @Override
         public CustomPacketPayload.Type<Ask> type() {
@@ -111,12 +112,12 @@ public final class NetBootPayloads {
     }
 
     /** Client to server: boot the installer of that system from the Mirror. */
-    public record Boot(BlockPos host, BlockPos monitor, String system) implements CustomPacketPayload {
+    public record Boot(IHostAddress host, IHostAddress monitor, String system) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Boot> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "net_boot"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Boot> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Boot::host, BlockPos.STREAM_CODEC, Boot::monitor,
+                IHostAddress.STREAM_CODEC, Boot::host, IHostAddress.STREAM_CODEC, Boot::monitor,
                 ByteBufCodecs.stringUtf8(MOST_TEXT), Boot::system, Boot::new);
 
         @Override
@@ -135,14 +136,14 @@ public final class NetBootPayloads {
      * @param offers   the systems it serves this machine
      * @param refusal  why the last choice was not booted, or nothing
      */
-    public record Menu(BlockPos host, boolean answered, String mirror, String card, String address,
+    public record Menu(IHostAddress host, boolean answered, String mirror, String card, String address,
                        List<NetworkBoot.Offer> offers, Text refusal) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Menu> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "net_boot_menu"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Menu> STREAM_CODEC = StreamCodec.of(
                 (buf, menu) -> {
-                    buf.writeBlockPos(menu.host());
+                    IHostAddress.write(buf, menu.host());
                     buf.writeBoolean(menu.answered());
                     buf.writeUtf(TextBounds.clip(menu.mirror(), MOST_TEXT), MOST_TEXT);
                     buf.writeUtf(menu.card(), MOST_TEXT);
@@ -150,7 +151,8 @@ public final class NetBootPayloads {
                     OFFER.apply(ByteBufCodecs.list(MOST)).encode(buf, menu.offers());
                     TextCodecs.STREAM_CODEC.encode(buf, menu.refusal());
                 },
-                buf -> new Menu(buf.readBlockPos(), buf.readBoolean(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
+                buf -> new Menu(IHostAddress.read(buf), buf.readBoolean(), buf.readUtf(MOST_TEXT),
+                        buf.readUtf(MOST_TEXT),
                         buf.readUtf(MOST_TEXT), OFFER.apply(ByteBufCodecs.list(MOST)).decode(buf),
                         TextCodecs.STREAM_CODEC.decode(buf)));
 

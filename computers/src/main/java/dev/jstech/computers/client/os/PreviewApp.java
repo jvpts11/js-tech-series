@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.core.client.gui.component.Draw;
@@ -15,7 +16,6 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 final class PreviewApp implements IDesktopApp, CodeFileReplies.IReader {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The picture shown, or null before one is opened. */
     @Nullable
     private PixImage image;
@@ -40,7 +40,7 @@ final class PreviewApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final TextKey NOT_A_PICTURE = TextKey.of("jsc.quince.preview.not_a_picture",
             "This file is not a picture Preview can show.");
 
-    PreviewApp(final BlockPos host) {
+    PreviewApp(final IHostAddress host) {
         this.host = host;
     }
 

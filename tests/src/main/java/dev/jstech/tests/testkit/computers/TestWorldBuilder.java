@@ -20,6 +20,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.install.SetupRunner;
@@ -98,7 +99,7 @@ public final class TestWorldBuilder extends ScenarioBuilder {
                                    final BlockPos pos) {
         final int most = SetupTiming.MAX_SECONDS * SetupTiming.TICKS_PER_SECOND + 1;
         for (int i = 0; i < most && host.console() != null && host.console().setup() != null; i++) {
-            SetupRunner.tick(host, level, pos);
+            SetupRunner.tick(host, level, IHostAddress.of(pos));
         }
     }
 

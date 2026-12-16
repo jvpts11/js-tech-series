@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>An empty {@code entry} takes everything out; a name takes that one file. The server does it because
  * unpacking costs disk space again and only the server knows whether there is any.
  */
-public record ExtractArchivePayload(BlockPos hostPos, String archivePath, String entry,
+public record ExtractArchivePayload(IHostAddress hostPos, String archivePath, String entry,
                                     String intoDir) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ExtractArchivePayload> TYPE =
@@ -28,7 +28,7 @@ public record ExtractArchivePayload(BlockPos hostPos, String archivePath, String
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ExtractArchivePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ExtractArchivePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ExtractArchivePayload::hostPos,
                     PayloadCodecs.PATH, ExtractArchivePayload::archivePath,
                     PayloadCodecs.PATH, ExtractArchivePayload::entry,
                     PayloadCodecs.PATH, ExtractArchivePayload::intoDir,

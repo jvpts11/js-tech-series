@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param program the engine to start or to replace with, or for {@link #ROLE} the role's word; ignored by
  *                {@link #STOP}
  */
-public record EngineActionPayload(BlockPos hostPos, byte action, String program) implements CustomPacketPayload {
+public record EngineActionPayload(IHostAddress hostPos, byte action, String program) implements CustomPacketPayload {
 
     /** Stops the chosen engine, leaving the network with none. */
     public static final byte STOP = 0;
@@ -44,7 +44,7 @@ public record EngineActionPayload(BlockPos hostPos, byte action, String program)
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EngineActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, EngineActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, EngineActionPayload::hostPos,
                     ByteBufCodecs.BYTE, EngineActionPayload::action,
                     ByteBufCodecs.stringUtf8(NetworkServicesPayload.MAX_NAME * 2), EngineActionPayload::program,
                     EngineActionPayload::new);

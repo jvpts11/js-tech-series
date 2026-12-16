@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.media.MediaVolume;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,14 +24,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param readerPos the drive's packed position, or the computer's own for a drive on its front
  * @param bay       which of its volumes, as {@link MediaVolume#bay()} counts them
  */
-public record InstallFromMediaPayload(BlockPos hostPos, long readerPos, int bay) implements CustomPacketPayload {
+public record InstallFromMediaPayload(IHostAddress hostPos, long readerPos, int bay) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<InstallFromMediaPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "install_from_media"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, InstallFromMediaPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, InstallFromMediaPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, InstallFromMediaPayload::hostPos,
                     ByteBufCodecs.VAR_LONG, InstallFromMediaPayload::readerPos,
                     ByteBufCodecs.VAR_INT, InstallFromMediaPayload::bay,
                     InstallFromMediaPayload::new);

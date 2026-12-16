@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.JsComputers;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param target  the printer a print goes to
  * @param count   the copies printed
  */
-public record WalletRequestPayload(BlockPos hostPos, int action, String wallet, String text, String other,
+public record WalletRequestPayload(IHostAddress hostPos, int action, String wallet, String text, String other,
                                    long amount, long target, int count) implements CustomPacketPayload {
 
     /** Ask for the state of the wallet named. */
@@ -57,7 +57,7 @@ public record WalletRequestPayload(BlockPos hostPos, int action, String wallet, 
     }
 
     /** A look at the wallet at {@code wallet}. */
-    public static WalletRequestPayload look(final BlockPos hostPos, final String wallet) {
+    public static WalletRequestPayload look(final IHostAddress hostPos, final String wallet) {
         return new WalletRequestPayload(hostPos, LOOK, wallet, "", "", 0L, 0L, 0);
     }
 
@@ -71,7 +71,7 @@ public record WalletRequestPayload(BlockPos hostPos, int action, String wallet, 
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final WalletRequestPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         buf.writeVarInt(payload.action);
         buf.writeUtf(payload.wallet, MOST_PATH);
         buf.writeUtf(payload.text, MOST_TEXT);
@@ -82,7 +82,7 @@ public record WalletRequestPayload(BlockPos hostPos, int action, String wallet, 
     }
 
     private static WalletRequestPayload read(final RegistryFriendlyByteBuf buf) {
-        return new WalletRequestPayload(BlockPos.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readUtf(MOST_PATH),
+        return new WalletRequestPayload(IHostAddress.read(buf), buf.readVarInt(), buf.readUtf(MOST_PATH),
                 buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH), buf.readVarLong(), buf.readLong(), buf.readVarInt());
     }
 }

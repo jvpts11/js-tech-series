@@ -1,0 +1,27 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 4,
+      "item": "jscore:lithium_ion_cell"
+    },
+    {
+      "count": 1,
+      "item": "jscore:nickel_foil"
+    },
+    {
+      "count": 1,
+      "item": "jscore:pvc_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:vintage_notebook_battery"
+    }
+  ]
+}

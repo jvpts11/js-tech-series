@@ -40,9 +40,10 @@ import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.ProgramPriority;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import java.util.function.Function;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -73,8 +74,8 @@ public final class ProgramPayloads {
                 ComputerAccess.machine(UiEventPayload::hostPos), ProgramPayloads::handleUiEvent);
         registrar.playToClient(ProcessListPayload.TYPE, ProcessListPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ProgramPayloads::handleProcessList));
-        ComputerAccess.onMenu(registrar, ProcessActionPayload.TYPE, ProcessActionPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, ProcessActionPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, ProcessActionPayload.TYPE, ProcessActionPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, ProcessActionPayload::hostPos,
                 ProgramPayloads::handleProcessAction);
         ComputerAccess.accept(registrar, UninstallProgramPayload.TYPE, UninstallProgramPayload.STREAM_CODEC,
                 ComputerAccess.machine(UninstallProgramPayload::hostPos), ProgramPayloads::handleUninstallProgram);
@@ -86,10 +87,10 @@ public final class ProgramPayloads {
      * The processes running on the host at {@code hostPos}: on a Mainframe, the network's engine and the jobs the
      * Automation Engine fires, else an empty list (a computer with no service).
      */
-    public static void dispatchProcesses(final ServerPlayer player, final BlockPos hostPos,
+    public static void dispatchProcesses(final ServerPlayer player, final IHostAddress hostPos,
                                          final ServerLevel level) {
         final List<ProcessListPayload.ProcessLine> lines = new ArrayList<>();
-        if (level.getBlockEntity(hostPos) instanceof MainframeBlockEntity mainframe) {
+        if (Hosts.at(level, hostPos) instanceof MainframeBlockEntity mainframe) {
             if (mainframe.activeEngine() != null) {
                 final boolean running = mainframe.engineRunning();
                 final ProgramSpec engine = Programs.get(mainframe.activeEngine());
@@ -130,7 +131,7 @@ public final class ProgramPayloads {
 
     private static void handleProcessAction(final ProcessActionPayload payload, final ComputerTerminalMenu menu,
                                             final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(menu.hostPos()) instanceof MainframeBlockEntity mainframe)) {
+        if (!(Hosts.at(level, menu.hostAddress()) instanceof MainframeBlockEntity mainframe)) {
             return;
         }
         if (payload.kind() == ProcessListPayload.KIND_SERVICE) {
@@ -150,7 +151,7 @@ public final class ProgramPayloads {
                 default -> { /* a job has only End/Restart */ }
             }
         }
-        dispatchProcesses(player, menu.hostPos(), level);
+        dispatchProcesses(player, menu.hostAddress(), level);
     }
 
     private static void handleOpenComputerUi(final OpenComputerUiPayload payload, final Player player) {
@@ -176,7 +177,7 @@ public final class ProgramPayloads {
     private static void handleUiEvent(final UiEventPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
         if (!UiEventPayload.KINDS.contains(payload.kind())
-                || !(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
+                || !(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
         computer.programs().deliverUiEvent(payload.program(), payload.window(), payload.widget(),
@@ -185,7 +186,7 @@ public final class ProgramPayloads {
 
     private static void handleRunProgram(final RunProgramPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos())
+        if (!(Hosts.at(level, payload.hostPos())
                 instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
@@ -228,7 +229,7 @@ public final class ProgramPayloads {
 
     private static void handleUninstallProgram(final UninstallProgramPayload payload, final ServerPlayer player,
                                                final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos())
+        if (Hosts.at(level, payload.hostPos())
                 instanceof IComputerTerminalHost host) {
             final String id = payload.programId();
             final String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;

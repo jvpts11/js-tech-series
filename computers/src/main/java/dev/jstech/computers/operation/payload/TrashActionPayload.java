@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import java.util.List;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,8 @@ import net.minecraft.resources.ResourceLocation;
  * Client to server: a trash window is putting things back, destroying them for good, or emptying the whole trash of
  * the computer at {@code hostPos}. The things are named by what they are kept under in the trash; emptying names none.
  */
-public record TrashActionPayload(BlockPos hostPos, Action action, List<String> stored) implements CustomPacketPayload {
+public record TrashActionPayload(IHostAddress hostPos, Action action,
+        List<String> stored) implements CustomPacketPayload {
 
     /** The most things one action names, which is as many as a trash window lists. */
     public static final int MAX_STORED = TrashListingPayload.MAX_ENTRIES;
@@ -29,7 +30,7 @@ public record TrashActionPayload(BlockPos hostPos, Action action, List<String> s
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TrashActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TrashActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TrashActionPayload::hostPos,
                     ByteBufCodecs.stringUtf8(Action.MOST_LETTERS).map(Action::byId, Action::id),
                     TrashActionPayload::action,
                     ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_STORED)), TrashActionPayload::stored,

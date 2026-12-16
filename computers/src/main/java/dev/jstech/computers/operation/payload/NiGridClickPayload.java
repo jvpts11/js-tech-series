@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param mode       {@link #MODE_NET_TO_LOCAL}, {@link #MODE_LOCAL_TO_INV} or {@link #MODE_LOCAL_TO_NET}
  * @param priority   the level the resulting network Operation is scheduled at (ignored by an instant move)
  */
-public record NiGridClickPayload(BlockPos host, BlockPos monitorPos, StorageKey key, long amount,
+public record NiGridClickPayload(IHostAddress host, IHostAddress monitorPos, StorageKey key, long amount,
                                  int mode, OperationPriority priority) implements CustomPacketPayload {
 
     public static final int MODE_NET_TO_LOCAL = 0;
@@ -43,8 +43,8 @@ public record NiGridClickPayload(BlockPos host, BlockPos monitorPos, StorageKey 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NiGridClickPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NiGridClickPayload::host,
-                    BlockPos.STREAM_CODEC, NiGridClickPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, NiGridClickPayload::host,
+                    IHostAddress.STREAM_CODEC, NiGridClickPayload::monitorPos,
                     StorageKey.STREAM_CODEC, NiGridClickPayload::key,
                     ByteBufCodecs.VAR_LONG, NiGridClickPayload::amount,
                     ByteBufCodecs.VAR_INT, NiGridClickPayload::mode,

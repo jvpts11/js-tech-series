@@ -14,6 +14,7 @@ import dev.jstech.computers.client.os.PlayerPages;
 import dev.jstech.computers.client.os.QuincePages;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CrashLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.crash.CrashKeyPayload;
 import dev.jstech.computers.operation.payload.crash.OpenCrashPayload;
@@ -36,7 +37,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -54,7 +54,7 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CrashPage page;
     private final int totalTicks;
     private final boolean endsDark;
@@ -132,7 +132,7 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
         if (onFace()) {
             forFace = null;
         }
-        this.host = menu.hostPos();
+        this.host = menu.hostAddress();
         if (shown == null) {
             this.page = new CrashPage(CrashStyle.CONSOLE, CrashCause.MEMORY, "", "", "", List.of(), FALLBACK_TICKS,
                     false);
@@ -269,7 +269,7 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
             quince(g, x, y, era, partialTick);
             return;
         }
-        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, era, font, screenAddress());
         // A player's system comes down on its own page, in its own colours.
         if (this.page.player() != null) {
             g.pose().pushPose();
@@ -301,11 +301,11 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
      * bomb or the grey sheet, as the real ones stood over whatever was open.
      */
     private void quince(final GuiGraphics g, final int x, final int y, final Era era, final float partialTick) {
-        final OffscreenDesktop desktop = MonitorPainter.desktopOf(this.getMenu().monitorPos());
+        final OffscreenDesktop desktop = MonitorPainter.desktopOf(this.getMenu().screenAddress());
         if (desktop != null && !onFace()) {
             desktop.paint(g, this.width, this.height, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, partialTick);
         } else {
-            MonitorFrame.renderBody(g, x, y, W, H, era, font, screenPos());
+            MonitorFrame.renderBody(g, x, y, W, H, era, font, screenAddress());
             g.fill(x, y, x + W, y + H, QuincePages.ground(this.page.style()));
         }
         g.pose().pushPose();

@@ -12,6 +12,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -117,7 +118,7 @@ public final class SetupGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
                     final Optional<Text> refusal = SetupRunner.begin(mainframe, helper.getLevel(),
-                            helper.absolutePos(pos), spec(MINESWEEPER), MediaFormat.FLOPPY, false);
+                            IHostAddress.of(helper.absolutePos(pos)), spec(MINESWEEPER), MediaFormat.FLOPPY, false);
                     helper.assertTrue(refusal.isEmpty(),
                             "the machine takes the program: " + refusal.map(Text::english).orElse(""));
                     final SetupJob job = mainframe.console().setup();
@@ -151,10 +152,10 @@ public final class SetupGameTests {
                 SetupTiming.eraFactor(mainframe.displayEra()));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> SetupRunner.begin(mainframe, helper.getLevel(),
-                        helper.absolutePos(pos), spec(MINESWEEPER), MediaFormat.FLOPPY, false))
+                        IHostAddress.of(helper.absolutePos(pos)), spec(MINESWEEPER), MediaFormat.FLOPPY, false))
                 .thenExecuteAfter(20, () -> {
                     helper.assertTrue(mainframe.console().setup() != null, "the job is running");
-                    SetupRunner.cancel(mainframe, helper.getLevel(), helper.absolutePos(pos));
+                    SetupRunner.cancel(mainframe, helper.getLevel(), IHostAddress.of(helper.absolutePos(pos)));
                     helper.assertTrue(mainframe.console().setup() == null, "cancel ends the job");
                 })
                 .thenExecuteAfter(ticks + 10, () -> helper.assertFalse(
@@ -172,7 +173,8 @@ public final class SetupGameTests {
                 .thenExecuteAfter(SETTLE + 4, () -> {
                     // Virtual Studio wants Frames XP or newer; this machine runs Frames 95.
                     final Optional<Text> refusal = SetupRunner.begin(mainframe, helper.getLevel(),
-                            helper.absolutePos(pos), spec(jsc("virtual_studio")), MediaFormat.DVD, false);
+                            IHostAddress.of(helper.absolutePos(pos)), spec(jsc("virtual_studio")), MediaFormat.DVD,
+                            false);
                     helper.assertTrue(refusal.isPresent(), "a program the system is too old for is refused");
                     final String why = refusal.get().english();
                     helper.assertTrue(why.contains("or newer") || why.contains("needs"),
@@ -180,7 +182,7 @@ public final class SetupGameTests {
                     helper.assertTrue(mainframe.console().setup() == null, "no job starts for a refused program");
                     // Removing what is not there is refused too.
                     final Optional<Text> notThere = SetupRunner.begin(mainframe, helper.getLevel(),
-                            helper.absolutePos(pos), spec(MINESWEEPER), null, true);
+                            IHostAddress.of(helper.absolutePos(pos)), spec(MINESWEEPER), null, true);
                     helper.assertTrue(notThere.isPresent() && notThere.get().english().contains("not installed"),
                             "removing a program that is not there says so: "
                                     + notThere.map(Text::english).orElse(""));
@@ -195,7 +197,7 @@ public final class SetupGameTests {
         final MainframeBlockEntity mainframe = machineWithFloppy(helper, pos, MINESWEEPER);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> SetupRunner.begin(mainframe, helper.getLevel(),
-                        helper.absolutePos(pos), spec(MINESWEEPER), MediaFormat.FLOPPY, false))
+                        IHostAddress.of(helper.absolutePos(pos)), spec(MINESWEEPER), MediaFormat.FLOPPY, false))
                 .thenExecuteAfter(10, () -> {
                     final SetupJob before = mainframe.console().setup();
                     helper.assertTrue(before != null, "the job is running");
@@ -226,7 +228,7 @@ public final class SetupGameTests {
                 .thenExecuteAfter(SETTLE + 4, () -> {
                     mainframe.console().install(MINESWEEPER.toString());
                     final Optional<Text> refusal = SetupRunner.begin(mainframe, helper.getLevel(),
-                            helper.absolutePos(pos), spec(MINESWEEPER), null, true);
+                            IHostAddress.of(helper.absolutePos(pos)), spec(MINESWEEPER), null, true);
                     helper.assertTrue(refusal.isEmpty(),
                             "removing an installed program is allowed: " + refusal.map(Text::english).orElse(""));
                     final SetupJob job = mainframe.console().setup();
@@ -308,7 +310,8 @@ public final class SetupGameTests {
         final String id = "x".repeat(64);
         final String name = "n".repeat(64);
         final String text = "m".repeat(160);
-        final SetupProgressPayload payload = new SetupProgressPayload(new BlockPos(1, 2, 3), id, name, name, 512,
+        final SetupProgressPayload payload = new SetupProgressPayload(IHostAddress.of(new BlockPos(1, 2, 3)), id, name,
+                name, 512,
                 Text.literal(name), 999, Text.literal(name), SetupProgressPayload.STATE_REFUSED, Text.literal(text),
                 true);
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
@@ -322,7 +325,8 @@ public final class SetupGameTests {
         final SetupProgressPayload back = SetupProgressPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(back.equals(payload), "the payload survives the wire whole");
         // Longer than the wire allows is clipped, never fatal.
-        final SetupProgressPayload longer = new SetupProgressPayload(new BlockPos(1, 2, 3), id, name, name, 1,
+        final SetupProgressPayload longer = new SetupProgressPayload(IHostAddress.of(new BlockPos(1, 2, 3)), id, name,
+                name, 1,
                 Text.literal(name), 0, Text.literal(name), SetupProgressPayload.STATE_REFUSED,
                 Text.literal("m".repeat(400)), false);
         final RegistryFriendlyByteBuf buf2 = new RegistryFriendlyByteBuf(Unpooled.buffer(),

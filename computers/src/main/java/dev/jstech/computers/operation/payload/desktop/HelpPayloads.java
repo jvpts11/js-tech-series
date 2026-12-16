@@ -21,6 +21,7 @@ import dev.jstech.computers.program.cli.CommandGroup;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.man.ManPage;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -57,7 +58,7 @@ public final class HelpPayloads {
      */
     private static void handle(final RequestHelpPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
             return;
         }
         final ServerCliComputer computer = new ServerCliComputer(host, level, player);

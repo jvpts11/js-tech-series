@@ -10,7 +10,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 25. The entries below say what versions 24 and 25 brought.
+- Versions: J's Computers' API is at version 26. The entries below say what versions 24 to 26 brought.
 - Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
   one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
   their lanes with and whether they take a card on a riser; `MotherboardSpec.grouped(...)` declares a board by them and
@@ -36,6 +36,16 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   set by `withSoldered(CpuSpec)`; such a board's socket is `CpuSocketId.SOLDERED`, it has one processor seat, and that
   seat takes no processor. The eleven-argument constructor stays; a mod that takes a `MotherboardSpec` apart by its
   components needs the twelfth.
+- Machines (version 26): `IHostAddress` says where a machine is found, `IHostAddress.Block` at a block or
+  `IHostAddress.Notebook` by its `NotebookId`, since a notebook's machine stands in no block while it is carried.
+  `IOperatingSpace` gains `hostAddress()` and `screenAddress()`; `hostPos()` and `monitorPos()` are deprecated and
+  give null for a machine or a glass that is no block. `IDesktopProgramFactory` gains a
+  `create(IHostAddress, IHostAddress, ResourceLocation)` form, which calls the block form for a machine at a block
+  and opens no window elsewhere until a factory overrides it.
+- Memory forms (version 26): a `FormFactor` says the memory modules its boards seat, `memory()`, a
+  desktop's `RamForm.DIMM` or a notebook's `RamForm.SO_DIMM`, and a build takes only modules of that form. The
+  record's canonical constructor gains the field; the four-argument constructor stays and seats DIMMs. `FormFactor`
+  is experimental again for the change.
 
 ### Added
 - Manuals: a picture of a desktop can fill Settings and the Task Manager with what the example machine
@@ -108,6 +118,35 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   its server's assembly, the server switched off. The generic ones take the rack servers' boards, Sun's and Pakard's
   their maker's own: the Gigaplane, the zx1 and the zx2. Broken, it is given back whole, its server and its drives
   inside, and placed again it is the same server. Each one's own server, which no rack seats, is shown beside it.
+- Notebooks: 87 portable computers, each after a real one, from the Kompakt Portable of 1983 to the
+  Formwork and the Exa's, an item and a block at once. Used in the hand, the lid opens and it is held up, its desktop
+  at a monitor's size; sneaking, the lid closes and it sleeps, every window kept, off its network until it wakes. Set
+  on a desk, sneaking or not, it stands with its lid open, its screen live in the world as a monitor's, and runs on in
+  the hand when picked up. Its processor and graphics are soldered to its own board; its window, sneaking with the
+  lid closed, shows its underside with the cover off: what is soldered on the board, which says so when pointed at, a
+  seat for each part that swaps (SO-DIMMs, a disk in its caddy or an M.2 stick, a Wi-Fi card on the ones that took
+  one), its battery's seat, the BATTERY readout, the LID OPEN switch and the BATT lamp.
+- Notebook batteries, one an era, fitting every notebook of their era: each holds its notebook's
+  watt-hours less its wear, a little with every full charge down to half of new; its icon shows two bars, its wear
+  as a power supply's and its charge over it.
+- Notebook chargers, one an era (45 to 140 W): a brick on the desk, a power line into its back, its cord
+  taken in hand and plugged into one notebook within three blocks. It runs an awake notebook and charges its battery
+  from what is left, and fills a sleeping one's battery; its window shows what it is plugged into, its line and the
+  charge going in.
+- Notebook docks, one an era: the Expansion Base, the Port Replicator, the USB Dock, the USB-C Dock and
+  the Exa Dock. A notebook of the dock's era set on it stands on it as one block, charged by the dock's power line and
+  joined through it to the network and its monitors; with its lid closed it runs on, its picture on the dock's
+  monitors, while the dock's LID CLOSED: DISPLAYS switch is on. Its window, from the dock's plate, shows the notebook,
+  its power, its network and its two monitors.
+- The Formwork's four expansion cards, USB-C, USB-A, HDMI and Ethernet: its ports are the cards in its
+  bays, and a line behind it takes only what a card gives it a port for.
+- The notebooks' bench recipes and their keyboard, and the processor dies their own processors are made
+  of: the Integra 8088 and 286, the PowerQ 603, the Pentix M's Banias and Dothan, the Centro Duo's Yonah, the Atomos'
+  Bonnell and Airmont, the Velocion Bobcat, Broadwell, Skylake, Ice Lake, Tiger Lake, Meteor Lake, Panther Lake,
+  Quince's Q4 and Q5, the Snapdrake Oryon and the Snapdrake SQ's A76.
+- Portables: a Lock button on a strip beside the held-up screen, and an auto-lock time in each system's
+  settings, as a real one's: qOS's Auto-Lock, Droidix's Screen timeout and Frames Pocket's Power. A player holding a
+  portable up lifts it before the chest, a tablet in both hands.
 
 ### Changed
 - Quince's Pro machines, the Russet Power G4 and the two Russet Pros, are Workstation Computers, each in
@@ -140,7 +179,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
   block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
 - Boards: a Personal Computer takes the ATX boards alone; the two-socket EATX boards go in the
-  Workstation Computer, where a Personal Computer of an older world built on one has to move it.
+  Workstation Computer, where a Personal Computer of an older world built on one has to move it. Such a computer
+  keeps the board and its parts, which all come out, but does not start, and its window says why over the board and
+  over its power button.
 - Sun's and Pakard's workstation boards are each their machine's own and go in no other case; Sun's
   MBus, UPA and Fireplane modules are drawn at the size their machines hold them.
 - Chip classes: with the SBus cards in the Vintage's VGA and Rendition families, the Wonder VGA takes the
@@ -149,6 +190,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Sun's Gigaplane board and Pakard's zx2 are their machines' own, as their workstations' boards are: the
   Gigaplane goes only in the Enterprise 450, the zx2 only in the Integrum rx3600, and Pakard's zx1 in the zx6000 and
   the Integrum rx4640, as HP's zx1 served both.
+- Portables: closing the screen no longer locks it; it keeps the app last open and opens on it again, and
+  its glass shows the same in either hand, in its dock and to the players near, until it is locked by its Lock button,
+  by switching off or by its auto-lock time running out with its screen closed.
+- Mobile Device Charging Docks: a portable stays on in its dock and is used where it stands with an empty
+  hand, still charging; sneaking takes it out. On and idle, its lock shows how full it is, with a bolt while it
+  charges.
 
 ### Fixed
 - Kubiki: its tune never played while the game was open on a monitor rather than at the computer's own

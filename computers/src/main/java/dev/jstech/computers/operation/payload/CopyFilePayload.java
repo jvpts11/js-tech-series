@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,14 +19,14 @@ import net.minecraft.resources.ResourceLocation;
  * A copy that would land on an existing name gets a numbered name instead of overwriting it. A
  * projected file (a {@code .dat} or an installer's files) has no bytes to copy and is refused.
  */
-public record CopyFilePayload(BlockPos hostPos, String src, String destDir) implements CustomPacketPayload {
+public record CopyFilePayload(IHostAddress hostPos, String src, String destDir) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<CopyFilePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "copy_file"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CopyFilePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, CopyFilePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, CopyFilePayload::hostPos,
                     PayloadCodecs.PATH, CopyFilePayload::src,
                     PayloadCodecs.PATH, CopyFilePayload::destDir,
                     CopyFilePayload::new);

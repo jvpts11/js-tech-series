@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.audio.MediaLibrary;
 import dev.jstech.computers.client.audio.SoundfoundryStates;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MediaFramePayload;
 import dev.jstech.computers.operation.payload.MediaLibraryPayload;
 import dev.jstech.computers.operation.payload.MediaRequestPayload;
@@ -29,7 +30,6 @@ import java.util.Locale;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -45,8 +45,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MediaPlayerApp implements IDesktopApp {
 
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     private final MediaPlayerLook look;
     private final MediaFrames frames;
     private final FileDialog dialog;
@@ -97,7 +97,8 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     private static final List<MediaPlayerApp> OPEN = new ArrayList<>();
 
-    public MediaPlayerApp(final BlockPos host, final BlockPos monitor, @Nullable final ResourceLocation desktop) {
+    public MediaPlayerApp(final IHostAddress host, final IHostAddress monitor,
+                          @Nullable final ResourceLocation desktop) {
         this.host = host;
         this.monitor = monitor;
         this.look = MediaPlayerLook.of(desktop);

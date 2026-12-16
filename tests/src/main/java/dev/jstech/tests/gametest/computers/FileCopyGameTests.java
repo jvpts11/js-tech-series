@@ -11,6 +11,7 @@ import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
 import dev.jstech.computers.operation.payload.files.FileTransferPayloads;
@@ -69,17 +70,20 @@ public final class FileCopyGameTests {
                         "the floppy drive links to the computer"))
                 .thenExecute(() -> {
                     helper.assertTrue(ticks > SLACK, "the copy takes a while; it takes " + ticks + " ticks");
-                    FileTransferPayloads.copy(helper.getLevel(), player(helper), helper.absolutePos(PC), SOURCE,
+                    FileTransferPayloads.copy(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), SOURCE,
                             floppy(helper));
                     helper.assertTrue(!onFloppy(helper, SOURCE), "nothing arrives the moment the copy starts");
-                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 1,
+                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(),
+                            IHostAddress.of(helper.absolutePos(PC))) == 1,
                             "the copy is under way");
                 })
                 .thenExecuteAfter(ticks - 2, () -> helper.assertTrue(!onFloppy(helper, SOURCE),
                         "just before its time it has not arrived"))
                 .thenExecuteAfter(SLACK + 2, () -> {
                     helper.assertTrue(onFloppy(helper, SOURCE), "it has arrived once its time is up");
-                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0,
+                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(),
+                            IHostAddress.of(helper.absolutePos(PC))) == 0,
                             "and nothing is under way any more");
                 })
                 .thenSucceed();
@@ -99,9 +103,10 @@ public final class FileCopyGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.enabledEndpoints().contains(drive(helper)),
                         "the floppy drive links to the computer"))
                 .thenExecute(() -> FileTransferPayloads.copy(helper.getLevel(), player(helper),
-                        helper.absolutePos(PC), "Recipes", floppy(helper)))
+                        IHostAddress.of(helper.absolutePos(PC)), "Recipes", floppy(helper)))
                 .thenWaitUntil(() -> helper.assertTrue(
-                        FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0, "the copy settles"))
+                        FileCopyJobs.runningOn(helper.getLevel(),
+                                IHostAddress.of(helper.absolutePos(PC))) == 0, "the copy settles"))
                 .thenExecute(() -> {
                     final ItemStack floppy = ((MediaReaderBlockEntity) helper.getBlockEntity(DRIVE)).mediaSlot()
                             .getStackInSlot(0);
@@ -130,11 +135,13 @@ public final class FileCopyGameTests {
                             .getStackInSlot(0);
                     DiskFilesystem.write(floppy, "note.txt", FileType.TXT, "from the floppy", Long.MAX_VALUE,
                             FilesystemKind.HIERARCHICAL);
-                    FileTransferPayloads.move(helper.getLevel(), player(helper), helper.absolutePos(PC), "note.txt",
+                    FileTransferPayloads.move(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), "note.txt",
                             floppy(helper));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
-                        FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0, "the move settles"))
+                        FileCopyJobs.runningOn(helper.getLevel(),
+                                IHostAddress.of(helper.absolutePos(PC))) == 0, "the move settles"))
                 .thenExecute(() -> {
                     final ItemStack floppy = ((MediaReaderBlockEntity) helper.getBlockEntity(DRIVE)).mediaSlot()
                             .getStackInSlot(0);
@@ -160,11 +167,13 @@ public final class FileCopyGameTests {
                             .getStackInSlot(0);
                     DiskFilesystem.write(floppy, "note.txt", FileType.TXT, "from the floppy", Long.MAX_VALUE,
                             FilesystemKind.HIERARCHICAL);
-                    FileTransferPayloads.move(helper.getLevel(), player(helper), helper.absolutePos(PC), "note.txt",
+                    FileTransferPayloads.move(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), "note.txt",
                             floppy(helper), true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
-                        FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0, "the move settles"))
+                        FileCopyJobs.runningOn(helper.getLevel(),
+                                IHostAddress.of(helper.absolutePos(PC))) == 0, "the move settles"))
                 .thenExecute(() -> {
                     final ItemStack floppy = ((MediaReaderBlockEntity) helper.getBlockEntity(DRIVE)).mediaSlot()
                             .getStackInSlot(0);
@@ -186,12 +195,14 @@ public final class FileCopyGameTests {
                 FilesystemKind.HIERARCHICAL);
         DiskFilesystem.write(disk, "note.txt", FileType.TXT, "the new one", Long.MAX_VALUE,
                 FilesystemKind.HIERARCHICAL);
-        FileTransferPayloads.move(helper.getLevel(), player(helper), helper.absolutePos(PC), "note.txt", "notes",
+        FileTransferPayloads.move(helper.getLevel(), player(helper), IHostAddress.of(helper.absolutePos(PC)),
+                "note.txt", "notes",
                 false);
         helper.assertTrue(DiskFilesystem.read(computer.systemDisk(), "notes/note.txt").orElse("").equals("the old one")
                         && DiskFilesystem.read(computer.systemDisk(), "note.txt").isPresent(),
                 "without replace the name taken leaves both files alone");
-        FileTransferPayloads.move(helper.getLevel(), player(helper), helper.absolutePos(PC), "note.txt", "notes",
+        FileTransferPayloads.move(helper.getLevel(), player(helper), IHostAddress.of(helper.absolutePos(PC)),
+                "note.txt", "notes",
                 true);
         helper.assertTrue(DiskFilesystem.read(computer.systemDisk(), "notes/note.txt").orElse("").equals("the new one"),
                 "with replace the moved file is the one in the folder: "
@@ -221,11 +232,13 @@ public final class FileCopyGameTests {
                         DiskFilesystem.write(floppy, "note - Copy (" + n + ").txt", FileType.TXT, "kept",
                                 Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
                     }
-                    FileTransferPayloads.copy(helper.getLevel(), player(helper), helper.absolutePos(PC), "note.txt",
+                    FileTransferPayloads.copy(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), "note.txt",
                             floppy(helper));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
-                        FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0, "the copy settles"))
+                        FileCopyJobs.runningOn(helper.getLevel(),
+                                IHostAddress.of(helper.absolutePos(PC))) == 0, "the copy settles"))
                 .thenExecute(() -> {
                     final ItemStack floppy = ((MediaReaderBlockEntity) helper.getBlockEntity(DRIVE)).mediaSlot()
                             .getStackInSlot(0);
@@ -249,11 +262,14 @@ public final class FileCopyGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.enabledEndpoints().contains(drive(helper)),
                         "the floppy drive links to the computer"))
                 .thenExecute(() -> {
-                    FileTransferPayloads.copy(helper.getLevel(), player(helper), helper.absolutePos(PC), SOURCE,
+                    FileTransferPayloads.copy(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), SOURCE,
                             floppy(helper));
-                    FileTransferPayloads.copy(helper.getLevel(), player(helper), helper.absolutePos(PC), SOURCE,
+                    FileTransferPayloads.copy(helper.getLevel(), player(helper),
+                            IHostAddress.of(helper.absolutePos(PC)), SOURCE,
                             floppy(helper));
-                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 2,
+                    helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(),
+                            IHostAddress.of(helper.absolutePos(PC))) == 2,
                             "both copies are under way");
                 })
                 .thenExecuteAfter(ticks + SLACK, () -> {
@@ -269,12 +285,12 @@ public final class FileCopyGameTests {
     public static void copy_calledOffNeverArrives(final GameTestHelper helper) {
         TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
         final AtomicInteger carried = new AtomicInteger();
-        final long job = FileCopyJobs.start(helper.getLevel(), helper.absolutePos(PC), player(helper),
+        final long job = FileCopyJobs.start(helper.getLevel(), IHostAddress.of(helper.absolutePos(PC)), player(helper),
                 new FileCopyJobs.Copy(CopyProgressPayload.COPY, "a.txt", Text.EMPTY, Text.EMPTY, 40L, 1.0), 40,
                 carried::incrementAndGet);
         helper.assertTrue(job > 0L, "a copy that takes time is under way");
-        FileCopyJobs.cancel(helper.getLevel(), helper.absolutePos(PC), job);
-        helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(), helper.absolutePos(PC)) == 0,
+        FileCopyJobs.cancel(helper.getLevel(), IHostAddress.of(helper.absolutePos(PC)), job);
+        helper.assertTrue(FileCopyJobs.runningOn(helper.getLevel(), IHostAddress.of(helper.absolutePos(PC))) == 0,
                 "a cancelled copy is no longer under way");
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(carried.get() == 0, "and never carried out");
@@ -287,20 +303,22 @@ public final class FileCopyGameTests {
         TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
         final AtomicInteger carried = new AtomicInteger();
         final BlockPos host = helper.absolutePos(PC);
-        FileCopyJobs.start(helper.getLevel(), host, player(helper),
+        FileCopyJobs.start(helper.getLevel(), IHostAddress.of(host), player(helper),
                 new FileCopyJobs.Copy(CopyProgressPayload.COPY, "a.txt", Text.EMPTY, Text.EMPTY, 40L, 1.0), 40,
                 carried::incrementAndGet);
-        FileCopyJobs.pause(helper.getLevel(), host, true);
-        helper.assertTrue(FileCopyJobs.pausedOn(helper.getLevel(), host), "the machine's copies are paused");
+        FileCopyJobs.pause(helper.getLevel(), IHostAddress.of(host), true);
+        helper.assertTrue(FileCopyJobs.pausedOn(helper.getLevel(), IHostAddress.of(host)),
+                "the machine's copies are paused");
         // A copy asked for while the others stand waits with them, behind them.
-        FileCopyJobs.start(helper.getLevel(), host, player(helper),
+        FileCopyJobs.start(helper.getLevel(), IHostAddress.of(host), player(helper),
                 new FileCopyJobs.Copy(CopyProgressPayload.COPY, "b.txt", Text.EMPTY, Text.EMPTY, 20L, 1.0), 20,
                 carried::incrementAndGet);
         helper.startSequence()
                 .thenExecuteAfter(60, () -> {
                     helper.assertTrue(carried.get() == 0, "nothing is carried out while they stand, past their time");
-                    FileCopyJobs.pause(helper.getLevel(), host, false);
-                    helper.assertTrue(!FileCopyJobs.pausedOn(helper.getLevel(), host), "taken up again");
+                    FileCopyJobs.pause(helper.getLevel(), IHostAddress.of(host), false);
+                    helper.assertTrue(!FileCopyJobs.pausedOn(helper.getLevel(), IHostAddress.of(host)),
+                            "taken up again");
                 })
                 .thenExecuteAfter(35, () -> helper.assertTrue(carried.get() == 0,
                         "the first still has the whole of its time to go, having stood from its start"))
@@ -313,7 +331,7 @@ public final class FileCopyGameTests {
     public static void copy_thatTakesNoTimeIsCarriedOutAtOnce(final GameTestHelper helper) {
         TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
         final AtomicInteger carried = new AtomicInteger();
-        final long job = FileCopyJobs.start(helper.getLevel(), helper.absolutePos(PC), player(helper),
+        final long job = FileCopyJobs.start(helper.getLevel(), IHostAddress.of(helper.absolutePos(PC)), player(helper),
                 new FileCopyJobs.Copy(CopyProgressPayload.COPY, "tiny.txt", Text.EMPTY, Text.EMPTY, 0L, 80.0), 0,
                 carried::incrementAndGet);
         helper.assertTrue(job == 0L && carried.get() == 1, "a copy of nothing is done before anyone sees it");

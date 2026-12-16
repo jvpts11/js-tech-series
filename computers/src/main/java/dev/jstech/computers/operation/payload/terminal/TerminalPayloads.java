@@ -96,22 +96,23 @@ public final class TerminalPayloads {
     public static void register(final PayloadRegistrar registrar) {
         registrar.playToClient(NetworkSnapshotPayload.TYPE, NetworkSnapshotPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(TerminalPayloads::handleSnapshot));
-        ComputerAccess.onMenu(registrar, TerminalSelectPayload.TYPE, TerminalSelectPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalSelectPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalSelectPayload.TYPE, TerminalSelectPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalSelectPayload::hostPos,
                 TerminalPayloads::handleTerminalSelect);
-        ComputerAccess.onMenu(registrar, TerminalInsertPayload.TYPE, TerminalInsertPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalInsertPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalInsertPayload.TYPE, TerminalInsertPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalInsertPayload::hostPos,
                 TerminalPayloads::handleTerminalInsert);
-        ComputerAccess.onMenu(registrar, RequestServerBreakdownPayload.TYPE, RequestServerBreakdownPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, RequestServerBreakdownPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, RequestServerBreakdownPayload.TYPE,
+                RequestServerBreakdownPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, RequestServerBreakdownPayload::hostPos,
                 TerminalPayloads::handleRequestBreakdown);
         registrar.playToClient(ServerBreakdownPayload.TYPE, ServerBreakdownPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(TerminalPayloads::handleServerBreakdown));
-        ComputerAccess.onMenu(registrar, TerminalMaintenancePayload.TYPE, TerminalMaintenancePayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalMaintenancePayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalMaintenancePayload.TYPE, TerminalMaintenancePayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalMaintenancePayload::hostPos,
                 TerminalPayloads::handleTerminalMaintenance);
-        ComputerAccess.onMenu(registrar, TerminalDropPayload.TYPE, TerminalDropPayload.STREAM_CODEC,
-                ComputerTerminalMenu.class, ComputerTerminalMenu::hostPos, TerminalDropPayload::hostPos,
+        ComputerAccess.onHostMenu(registrar, TerminalDropPayload.TYPE, TerminalDropPayload.STREAM_CODEC,
+                ComputerTerminalMenu.class, ComputerTerminalMenu::hostAddress, TerminalDropPayload::hostPos,
                 TerminalPayloads::handleTerminalDrop);
     }
 

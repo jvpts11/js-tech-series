@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload.crash;
 
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param host    the machine
  * @param windows the keys of the windows ended
  */
-public record MemoryKilledPayload(BlockPos host, List<String> windows) implements CustomPacketPayload {
+public record MemoryKilledPayload(IHostAddress host, List<String> windows) implements CustomPacketPayload {
 
     /** The longest a window's key may be. */
     public static final int MAX_KEY = 128;
@@ -35,7 +35,7 @@ public record MemoryKilledPayload(BlockPos host, List<String> windows) implement
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MemoryKilledPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeBlockPos(p.host());
+                IHostAddress.write(buf, p.host());
                 final List<String> sent = p.windows().subList(0, Math.min(MAX_WINDOWS, p.windows().size()));
                 buf.writeVarInt(sent.size());
                 for (final String key : sent) {
@@ -43,7 +43,7 @@ public record MemoryKilledPayload(BlockPos host, List<String> windows) implement
                 }
             },
             buf -> {
-                final BlockPos host = buf.readBlockPos();
+                final IHostAddress host = IHostAddress.read(buf);
                 final int count = Math.min(MAX_WINDOWS, Math.max(0, buf.readVarInt()));
                 final List<String> windows = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {

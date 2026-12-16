@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.RequestCraftPlannerPayload;
 import dev.jstech.computers.storage.StorageKey;
@@ -18,8 +19,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the network of the computer on screen can craft, as its craft catalogue last said: what a recipe viewer marks
@@ -34,7 +35,8 @@ public final class NetworkCraftables {
             new Colours(0x8040D040));
     private static final long ASK_MS = 1_000L;
     private static Set<StorageKey> craftable = Set.of();
-    private static BlockPos askedOf = BlockPos.ZERO;
+    @Nullable
+    private static IHostAddress askedOf;
     private static long askedAt = Long.MIN_VALUE / 2;
 
     private NetworkCraftables() {
@@ -57,7 +59,7 @@ public final class NetworkCraftables {
     /** Forgets what was said and who was asked, for a world being left: another may have a computer at that place. */
     public static void clear() {
         craftable = Set.of();
-        askedOf = BlockPos.ZERO;
+        askedOf = null;
         askedAt = Long.MIN_VALUE / 2;
     }
 
@@ -66,11 +68,11 @@ public final class NetworkCraftables {
      * less than a second ago; a computer other than the last one asked about is asked at once, and what the last one
      * said is let go of.
      */
-    public static void askFor(final BlockPos host, final BlockPos monitor) {
+    public static void askFor(final IHostAddress host, final IHostAddress monitor) {
         final long now = Util.getMillis();
         if (!host.equals(askedOf)) {
             craftable = Set.of();
-            askedOf = host.immutable();
+            askedOf = host;
         } else if (now - askedAt < ASK_MS) {
             return;
         }

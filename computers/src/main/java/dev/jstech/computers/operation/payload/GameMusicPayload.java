@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,13 +21,13 @@ import net.minecraft.resources.ResourceLocation;
  * <p>{@code playedMs} is how long the game has been played, the time it was paused or out of sight left out: the tune
  * is where the game is, so music that comes back after it stopped goes on from there rather than from the top.
  */
-public record GameMusicPayload(BlockPos hostPos, boolean on, long playedMs) implements CustomPacketPayload {
+public record GameMusicPayload(IHostAddress hostPos, boolean on, long playedMs) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<GameMusicPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "game_music"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GameMusicPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, GameMusicPayload::hostPos,
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, GameMusicPayload::hostPos,
                     ByteBufCodecs.BOOL, GameMusicPayload::on,
                     ByteBufCodecs.VAR_LONG, GameMusicPayload::playedMs,
                     GameMusicPayload::new);

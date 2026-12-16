@@ -17,6 +17,8 @@ import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WirelessLink;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.util.Loaded;
@@ -69,7 +71,7 @@ public final class NetworkWirelessPayloads {
                     point.getBlockPos(), EraCodecs.placeOf(point.standard().era()), point.standard().reachBlocks(),
                     devices.getOrDefault(point.getBlockPos(), 0), point.isOn()));
         }
-        return new NetworkWirelessPayload(mainframe.getBlockPos(), wifi.name(), wifi.password(), wifi.asks(), points);
+        return new NetworkWirelessPayload(mainframe.hostAddress(), wifi.name(), wifi.password(), wifi.asks(), points);
     }
 
     private static void handleRequest(final NetworkWirelessPayload.Request payload, final ServerPlayer player,
@@ -79,7 +81,7 @@ public final class NetworkWirelessPayloads {
 
     private static void handleSet(final NetworkWirelessPayload.Set payload, final ServerPlayer player,
                                   final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mainframe
+        if (Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mainframe
                 && mainframe.networkUuid() != null) {
             NetworkWifi.set(level.getServer(), mainframe.networkUuid(), payload.name(), payload.password(),
                     payload.asks());
@@ -87,8 +89,8 @@ public final class NetworkWirelessPayloads {
         tell(player, level, payload.hostPos());
     }
 
-    private static void tell(final ServerPlayer player, final ServerLevel level, final BlockPos host) {
-        if (level.getBlockEntity(host) instanceof MainframeBlockEntity mainframe) {
+    private static void tell(final ServerPlayer player, final ServerLevel level, final IHostAddress host) {
+        if (Hosts.at(level, host) instanceof MainframeBlockEntity mainframe) {
             final NetworkWirelessPayload payload = collect(level, mainframe);
             if (payload != null) {
                 PacketDistributor.sendToPlayer(player, payload);

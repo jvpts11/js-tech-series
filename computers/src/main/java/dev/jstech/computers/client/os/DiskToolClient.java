@@ -7,11 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class DiskToolClient implements CodeFileReplies.IReader {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private DiskReport report = DiskReport.NONE;
     @Nullable
     private DiskReport.Refusal refusal;
@@ -32,7 +32,7 @@ final class DiskToolClient implements CodeFileReplies.IReader {
     /* How often the window asks again, in milliseconds. */
     private static final long ASK_EVERY_MS = 2_000L;
 
-    DiskToolClient(final BlockPos host) {
+    DiskToolClient(final IHostAddress host) {
         this.host = host;
         this.ask(DiskCommand.look());
     }

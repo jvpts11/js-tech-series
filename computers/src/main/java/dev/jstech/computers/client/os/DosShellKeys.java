@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.gui.layout.DosShellLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
@@ -23,7 +24,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -120,7 +120,7 @@ public final class DosShellKeys implements TtyEditor.IKeys {
     @Override
     public void opened(final TtyEditor editor, final boolean existed) {
         this.editor = editor;
-        final BlockPos host = editor.machine();
+        final IHostAddress host = editor.machine();
         if (host != null) {
             this.actions = new ShellActions(host, this::ask);
         }
@@ -1055,7 +1055,7 @@ public final class DosShellKeys implements TtyEditor.IKeys {
     }
 
     private void startTask(final Text name, @Nullable final String line) {
-        final BlockPos host = editor == null ? null : editor.machine();
+        final IHostAddress host = editor == null ? null : editor.machine();
         if (host == null) {
             return;
         }

@@ -14,6 +14,7 @@ import dev.jstech.computers.client.audio.SoundfoundryPages;
 import dev.jstech.computers.client.audio.SoundfoundryStates;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.gui.layout.SoundfoundryStandardLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryBrowsePayload;
 import dev.jstech.computers.operation.payload.SoundfoundryPagePayload;
@@ -38,7 +39,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -55,7 +55,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class SoundfoundryStandardApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final ContextMenu menu = new ContextMenu(MENU_W, MENU_ROW_H);
     private final TextEditState query = new TextEditState(SongSearch.MAX_QUERY);
     private OsSkin skin = OsSkin.fallback();
@@ -101,7 +101,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
     private static final int VINYL_PAGE = 100;
     private static final String STATE = "S";
 
-    public SoundfoundryStandardApp(final BlockPos host) {
+    public SoundfoundryStandardApp(final IHostAddress host) {
         this.host = host;
         this.vinyl = new SoundfoundryVinylPage(host);
         look();

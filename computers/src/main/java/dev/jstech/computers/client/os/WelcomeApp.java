@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomeStartupPayload;
@@ -17,7 +18,6 @@ import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -62,7 +62,7 @@ public final class WelcomeApp implements IDesktopApp {
     /** The windows waiting on an answer, so a machine's reply reaches the window that asked it. */
     private static final List<WelcomeApp> OPEN = new ArrayList<>();
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final List<Door> doors = new ArrayList<>();
 
     private OsSkin skin = OsSkin.fallback();
@@ -72,7 +72,7 @@ public final class WelcomeApp implements IDesktopApp {
     private int[] nextTipButton;
     private int[] startupBox;
 
-    public WelcomeApp(final BlockPos host) {
+    public WelcomeApp(final IHostAddress host) {
         this.host = host;
         OPEN.add(this);
         PacketDistributor.sendToServer(new RequestWelcomePayload(host));

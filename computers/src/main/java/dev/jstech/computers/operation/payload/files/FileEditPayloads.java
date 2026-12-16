@@ -30,6 +30,7 @@ import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -79,7 +80,7 @@ public final class FileEditPayloads {
      */
     private static void handleSaveBuilt(final SaveBuiltPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
             return;
         }
         final ServerCliComputer shell = new ServerCliComputer(host, level);
@@ -107,7 +108,7 @@ public final class FileEditPayloads {
                                        final ServerLevel level) {
         boolean ok = false;
         Text msg = FileSavedPayload.NO_COMPUTER.text();
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final String path = payload.path();
             if (LiveSessionFiles.names(path)) {
                 // A file of a by-hand install: what is written is what the steps after it read.
@@ -172,7 +173,7 @@ public final class FileEditPayloads {
 
     private static void handleDeleteFile(final DeleteFilePayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         final String path = payload.path();
@@ -208,7 +209,7 @@ public final class FileEditPayloads {
     }
 
     private static void handleMkdir(final MkdirPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         final String path = payload.path();
@@ -237,7 +238,7 @@ public final class FileEditPayloads {
 
     private static void handleRenameFile(final RenameFilePayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         final String oldPath = payload.oldPath();

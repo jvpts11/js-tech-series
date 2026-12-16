@@ -14,6 +14,7 @@ import dev.jstech.computers.client.audio.SoundfoundryShares;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.gui.layout.SoundfoundryShareLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryShareActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.program.Programs;
@@ -32,7 +33,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -49,7 +49,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class SoundfoundryShareApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final TextEditState query = new TextEditState(SongSearch.MAX_QUERY);
     private final List<Rect> tabs = new ArrayList<>();
     private boolean typing;
@@ -87,7 +87,7 @@ public final class SoundfoundryShareApp implements IDesktopApp {
     private static final long NOTICE_FOR = 4000L;
     private static final double MEGABYTE = 1024.0 * 1024.0;
 
-    public SoundfoundryShareApp(final BlockPos host) {
+    public SoundfoundryShareApp(final IHostAddress host) {
         this.host = host;
         look();
     }

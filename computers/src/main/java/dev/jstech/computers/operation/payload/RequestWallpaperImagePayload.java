@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>Asked once, when the chosen wallpaper changes, and never per frame: the answer is held on the client
  * for as long as that picture stays chosen.
  */
-public record RequestWallpaperImagePayload(BlockPos hostPos, String path) implements CustomPacketPayload {
+public record RequestWallpaperImagePayload(IHostAddress hostPos, String path) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestWallpaperImagePayload> TYPE =
             new CustomPacketPayload.Type<>(
@@ -27,7 +27,7 @@ public record RequestWallpaperImagePayload(BlockPos hostPos, String path) implem
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestWallpaperImagePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestWallpaperImagePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestWallpaperImagePayload::hostPos,
                     PayloadCodecs.PATH, RequestWallpaperImagePayload::path,
                     RequestWallpaperImagePayload::new);
 

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.WorkshopLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
 import dev.jstech.computers.operation.payload.workshop.WorkshopStatePayload;
 import dev.jstech.computers.workshop.Workshop;
@@ -37,7 +38,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -119,8 +119,8 @@ public final class WorkshopApp implements IInventoryBandApp {
 
     private static WorkshopApp active;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private WorkshopStatePayload state;
@@ -173,7 +173,7 @@ public final class WorkshopApp implements IInventoryBandApp {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/workshop",
             new Colours(0xFF2E8B3E, 0xFFB03A2E));
 
-    public WorkshopApp(final BlockPos host, final BlockPos monitorPos) {
+    public WorkshopApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
         tabs = root.add(new TabStrip(List.of(GameText.resolve(TAB_CRAFTING), GameText.resolve(TAB_FURNACE),
@@ -258,11 +258,11 @@ public final class WorkshopApp implements IInventoryBandApp {
         return new int[] {at[0] - lastX, at[1] - lastY};
     }
 
-    public BlockPos host() {
+    public IHostAddress host() {
         return host;
     }
 
-    public BlockPos monitorPos() {
+    public IHostAddress monitorPos() {
         return monitorPos;
     }
 

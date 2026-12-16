@@ -8,10 +8,10 @@
 package dev.jstech.computers.operation.payload.printer;
 
 import dev.jstech.computers.printer.PrintedDocument;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param machine  the computer's host name, which the dialog says the printers are on
  * @param printers its printers, in the order the server finds them, the first being the default
  */
-public record PrintersPayload(BlockPos hostPos, String machine, List<Row> printers) implements CustomPacketPayload {
+public record PrintersPayload(IHostAddress hostPos, String machine, List<Row> printers) implements CustomPacketPayload {
 
     /** The most printers one computer lists. */
     public static final int MAX_PRINTERS = 16;
@@ -34,7 +34,7 @@ public record PrintersPayload(BlockPos hostPos, String machine, List<Row> printe
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "printers"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PrintersPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, PrintersPayload::hostPos,
+            IHostAddress.STREAM_CODEC, PrintersPayload::hostPos,
             ByteBufCodecs.stringUtf8(PrintedDocument.MAX_NAME), PrintersPayload::machine,
             Row.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PRINTERS)), PrintersPayload::printers,
             PrintersPayload::new);

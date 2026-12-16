@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>The desktop games run on the screen that shows them, so the win is the screen's word. It earns an advancement
  * and nothing else, which is why the word is enough.
  */
-public record GameWonPayload(BlockPos hostPos, String game, String board) implements CustomPacketPayload {
+public record GameWonPayload(IHostAddress hostPos, String game, String board) implements CustomPacketPayload {
 
     public static final int NAME_LENGTH = 32;
 
@@ -30,7 +30,7 @@ public record GameWonPayload(BlockPos hostPos, String game, String board) implem
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GameWonPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, GameWonPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, GameWonPayload::hostPos,
                     ByteBufCodecs.stringUtf8(NAME_LENGTH), GameWonPayload::game,
                     ByteBufCodecs.stringUtf8(NAME_LENGTH), GameWonPayload::board,
                     GameWonPayload::new);

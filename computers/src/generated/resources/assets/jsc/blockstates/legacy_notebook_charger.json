@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/legacy_notebook_charger_body"
+    }
+  }
+}

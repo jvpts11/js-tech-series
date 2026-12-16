@@ -18,6 +18,7 @@ import dev.jstech.computers.eventlog.NetworkEventLog;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
@@ -115,7 +116,7 @@ public final class PsuWearGameTests {
                                     .anyMatch(row -> row.state() == DeviceRows.State.ATTENTION),
                             "under Power supplies, as a device that needs attention");
                     final FirmwareStatePayload.Psu posted = FirmwarePayloads.buildFirmwareState(helper.getLevel(), cc,
-                            cc.getBlockPos()).psu();
+                            IHostAddress.of(cc.getBlockPos())).psu();
                     helper.assertTrue(posted != null && posted.condition().degraded(posted.spec()),
                             "the self-test is told of it; got " + posted);
                 })

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.monitor;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
@@ -24,7 +25,6 @@ import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -98,7 +98,7 @@ public sealed interface IMonitorPicture
      * A machine at its desktop: what the desktop is drawn from (the machine, its system and its desktop, its memory),
      * and the windows it has open, front-most last.
      */
-    record Desktop(BlockPos host, ResourceLocation osId, ResourceLocation desktopId, int ramTotalMb,
+    record Desktop(IHostAddress host, ResourceLocation osId, ResourceLocation desktopId, int ramTotalMb,
                    int ramReservedMb, List<DesktopWindowsPayload.WireWindow> windows, int workspace)
             implements IMonitorPicture {
 
@@ -144,7 +144,7 @@ public sealed interface IMonitorPicture
             }
             case Desktop desktop -> {
                 buf.writeByte(PICTURE_DESKTOP);
-                BlockPos.STREAM_CODEC.encode(buf, desktop.host());
+                IHostAddress.write(buf, desktop.host());
                 buf.writeResourceLocation(desktop.osId());
                 buf.writeResourceLocation(desktop.desktopId());
                 buf.writeVarInt(desktop.ramTotalMb());
@@ -226,7 +226,7 @@ public sealed interface IMonitorPicture
             case PICTURE_CONSOLE -> new Console(EraCodecs.STREAM_CODEC.decode(buf),
                     WireLine.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LINES)).decode(buf), buf.readUtf(PROMPT_MAX),
                     Platform.byName(buf.readUtf()), buf.readVarInt());
-            case PICTURE_DESKTOP -> new Desktop(BlockPos.STREAM_CODEC.decode(buf), buf.readResourceLocation(),
+            case PICTURE_DESKTOP -> new Desktop(IHostAddress.read(buf), buf.readResourceLocation(),
                     buf.readResourceLocation(), buf.readVarInt(), buf.readVarInt(),
                     new ArrayList<>(DesktopWindowsPayload.WireWindow.STREAM_CODEC
                             .apply(ByteBufCodecs.list(WINDOWS_MAX)).decode(buf)), buf.readVarInt());

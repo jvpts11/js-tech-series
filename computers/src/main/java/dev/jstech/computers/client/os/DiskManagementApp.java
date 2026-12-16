@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DiskToolLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.disk.DiskCommand;
@@ -38,7 +39,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,7 +78,7 @@ public final class DiskManagementApp implements IDesktopApp {
     /* The one edition whose Disk Management has its own look and no Shrink nor Extend. */
     private static final String XP_DESKTOP = "frames_xp";
 
-    public DiskManagementApp(final BlockPos host, final ResourceLocation desktopId) {
+    public DiskManagementApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.disks = new DiskToolClient(host);
         this.xp = XP_DESKTOP.equals(desktopId.getPath());
         this.menu = this.root.add(new ContextMenu(MENU_W, MENU_ROW));

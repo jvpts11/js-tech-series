@@ -15,9 +15,9 @@ import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.computers.os.install.Placement;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -37,7 +37,7 @@ import java.util.List;
  * <p>It is sent when the installer opens, when a monitor is opened on a machine already in one, and whenever the
  * page changes. Not every tick: the screen walks the same clock and stops where the machine stops.
  */
-public record OpenInstallerPayload(BlockPos hostPos, BlockPos monitorPos, InstallerStyle style, String systemId,
+public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos, InstallerStyle style, String systemId,
                                    String systemName, int footprintMb, int copyTicks, List<InstallerFlow.Disk> disks,
                                    List<InstallerFlow.Desktop> desktops, String mirrorHost, int stageIndex,
                                    int targetSlot, String computerName, String desktopId, int eraseSlot,
@@ -67,7 +67,7 @@ public record OpenInstallerPayload(BlockPos hostPos, BlockPos monitorPos, Instal
             StreamCodec.of(OpenInstallerPayload::encode, OpenInstallerPayload::decode);
 
     /** The installer as it stands on that machine, with the work it has done. */
-    public static OpenInstallerPayload of(final BlockPos hostPos, final BlockPos monitorPos,
+    public static OpenInstallerPayload of(final IHostAddress hostPos, final IHostAddress monitorPos,
                                           final InstallerFlow flow, final int ticksDone) {
         return new OpenInstallerPayload(hostPos, monitorPos, flow.style(), flow.systemId(), flow.systemName(),
                 flow.footprintMb(), flow.copyTicks(), flow.disks(), flow.desktops(), flow.mirrorHost(),
@@ -99,8 +99,8 @@ public record OpenInstallerPayload(BlockPos hostPos, BlockPos monitorPos, Instal
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final OpenInstallerPayload p) {
-        buf.writeBlockPos(p.hostPos());
-        buf.writeBlockPos(p.monitorPos());
+        IHostAddress.write(buf, p.hostPos());
+        IHostAddress.write(buf, p.monitorPos());
         buf.writeUtf(p.style().serializedName(), MAX_LABEL);
         buf.writeUtf(TextBounds.clip(p.systemId(), MAX_ID), MAX_ID);
         buf.writeUtf(TextBounds.clip(p.systemName(), MAX_LABEL), MAX_LABEL);
@@ -176,8 +176,8 @@ public record OpenInstallerPayload(BlockPos hostPos, BlockPos monitorPos, Instal
     }
 
     private static OpenInstallerPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
-        final BlockPos monitor = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
+        final IHostAddress monitor = IHostAddress.read(buf);
         final InstallerStyle style = StableNames.of(InstallerStyle.class).find(buf.readUtf(MAX_LABEL));
         final String systemId = buf.readUtf(MAX_ID);
         final String systemName = buf.readUtf(MAX_LABEL);

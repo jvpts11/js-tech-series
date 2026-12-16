@@ -156,11 +156,12 @@ public final class TouchScreens {
         if (opening instanceof TouchTypingScreen) {
             return;
         }
-        if (opening instanceof AbstractContainerScreen<?> container && container.getMenu() instanceof IMonitorMenu at
-                && (at.monitorPos().equals(expected) || holds(at.monitorPos()))
-                && opening instanceof ITouchGlass glass) {
+        // A monitor touched in the world is a block; a notebook's own glass is never held on a face.
+        final BlockPos touched = opening instanceof AbstractContainerScreen<?> container
+                && container.getMenu() instanceof IMonitorMenu at ? at.screenAddress().blockPos() : null;
+        if (touched != null && (touched.equals(expected) || holds(touched)) && opening instanceof ITouchGlass glass) {
             event.setCanceled(true);
-            hold(at.monitorPos().immutable(), opening, glass);
+            hold(touched.immutable(), opening, glass);
             return;
         }
         // A screen of the player's own inventory, or another container, would take the place of the machine's menu.

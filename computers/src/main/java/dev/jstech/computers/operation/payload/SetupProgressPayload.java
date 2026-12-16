@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -35,7 +35,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param message   why it was refused, or empty, read the same way
  * @param removing  taking the program off rather than putting it on
  */
-public record SetupProgressPayload(BlockPos hostPos, String programId, String name, String house,
+public record SetupProgressPayload(IHostAddress hostPos, String programId, String name, String house,
                                    int sizeMb, Text source, int permille, Text phase, int state,
                                    Text message, boolean removing) implements CustomPacketPayload {
 
@@ -59,7 +59,7 @@ public record SetupProgressPayload(BlockPos hostPos, String programId, String na
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, SetupProgressPayload> STREAM_CODEC =
             StreamCodec.of((buf, p) -> {
-                buf.writeBlockPos(p.hostPos());
+                IHostAddress.write(buf, p.hostPos());
                 buf.writeUtf(clip(p.programId(), MAX_ID), MAX_ID);
                 buf.writeUtf(clip(p.name(), MAX_NAME), MAX_NAME);
                 buf.writeUtf(clip(p.house(), MAX_NAME), MAX_NAME);
@@ -71,7 +71,7 @@ public record SetupProgressPayload(BlockPos hostPos, String programId, String na
                 TextCodecs.STREAM_CODEC.encode(buf, clip(p.message(), MAX_TEXT));
                 buf.writeBoolean(p.removing());
             }, buf -> new SetupProgressPayload(
-                    buf.readBlockPos(), buf.readUtf(MAX_ID), buf.readUtf(MAX_NAME), buf.readUtf(MAX_NAME),
+                    IHostAddress.read(buf), buf.readUtf(MAX_ID), buf.readUtf(MAX_NAME), buf.readUtf(MAX_NAME),
                     buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(),
                     TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf),
                     buf.readBoolean()));

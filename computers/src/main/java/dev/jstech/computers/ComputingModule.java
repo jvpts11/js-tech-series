@@ -1620,6 +1620,7 @@ public final class ComputingModule {
         SoDimms.init();
         QuinceItems.init();
         PortableItems.init();
+        Notebooks.init();
         CoolingItems.init();
         MediaDevices.init();
         ComputingSounds.init();

@@ -20,6 +20,7 @@ import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SoundfoundryStandardApp;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.gui.layout.SoundfoundryStandardLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryPagePayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.computers.os.IOsHost;
@@ -206,17 +207,17 @@ public final class SoundfoundryStandardClientTests {
     @Nullable
     private static SoundfoundryPagePayload page(final ClientTestContext ctx) {
         final SoundfoundryStandardApp app = app(ctx);
-        final SoundfoundryPages.Known known = SoundfoundryPages.of(ctx.abs(COMPUTER));
+        final SoundfoundryPages.Known known = SoundfoundryPages.of(IHostAddress.of(ctx.abs(COMPUTER)));
         return app == null || known == null || !known.is(app.page(), app.pageArg()) ? null : known.page();
     }
 
     private static int status(final ClientTestContext ctx) {
-        final SoundfoundryStates.Known known = SoundfoundryStates.of(ctx.abs(COMPUTER));
+        final SoundfoundryStates.Known known = SoundfoundryStates.of(IHostAddress.of(ctx.abs(COMPUTER)));
         return known == null ? -1 : known.state().status();
     }
 
     private static boolean streaming(final ClientTestContext ctx) {
-        final SoundfoundryStates.Known known = SoundfoundryStates.of(ctx.abs(COMPUTER));
+        final SoundfoundryStates.Known known = SoundfoundryStates.of(IHostAddress.of(ctx.abs(COMPUTER)));
         return known != null && known.state().stream();
     }
 }

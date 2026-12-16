@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExperienceIndex;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
@@ -45,7 +46,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -105,7 +105,7 @@ public final class SettingsApp implements IDesktopApp {
     /** The system's effects page, which the list does not show: it is reached from its own page. */
     public static final int PAGE_EFFECTS = 8;
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     /* When the window last asked from a monitor's face in the world. */
     private long faceAskedAt;
@@ -129,7 +129,7 @@ public final class SettingsApp implements IDesktopApp {
 
     /** The monitor this desktop runs on (the firmware restart reopens setup there); null when unknown. */
     @Nullable
-    private BlockPos monitorPos;
+    private IHostAddress monitorPos;
 
     // components
     private final Panel root = new Panel();
@@ -343,12 +343,12 @@ public final class SettingsApp implements IDesktopApp {
     }
 
     /** The desktop form: knows its monitor, so "Restart to firmware" can reopen the setup on it. */
-    public SettingsApp(final BlockPos host, @Nullable final BlockPos monitorPos) {
+    public SettingsApp(final IHostAddress host, @Nullable final IHostAddress monitorPos) {
         this(host);
         this.monitorPos = monitorPos;
     }
 
-    public SettingsApp(final BlockPos host) {
+    public SettingsApp(final IHostAddress host) {
         this.host = host;
         nav = root.add(new ListView<TextKey>(() -> NAV, NAV_ROW_H, this::renderNavRow).setOnClick(this::navClicked));
         homeButton = root.add(new Button(GameText.resolve(SettingsTexts.HOME), () -> page = PAGE_HOME));
@@ -803,7 +803,7 @@ public final class SettingsApp implements IDesktopApp {
             y = experience(x, y, w, d.experience());
         }
         // Restart into the firmware setup (the boot manager): the way to reach it once an OS is installed.
-        final BlockPos monitor = monitorPos;
+        final IHostAddress monitor = monitorPos;
         if (monitor != null) {
             y += 4;
             final String label = GameText.resolve(SettingsTexts.RESTART_TO_FIRMWARE);

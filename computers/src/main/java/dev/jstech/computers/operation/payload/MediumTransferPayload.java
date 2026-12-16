@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +33,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param datPath        the full {@code .dat} path within the system disk's filesystem
  * @param mediaVolumeKey the destination medium volume key ({@code media:<readerPos>})
  */
-public record MediumTransferPayload(BlockPos hostPos, BlockPos monitorPos, String datPath,
+public record MediumTransferPayload(IHostAddress hostPos, IHostAddress monitorPos, String datPath,
                                     String mediaVolumeKey) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MediumTransferPayload> TYPE =
@@ -41,8 +41,8 @@ public record MediumTransferPayload(BlockPos hostPos, BlockPos monitorPos, Strin
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MediumTransferPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MediumTransferPayload::hostPos,
-                    BlockPos.STREAM_CODEC, MediumTransferPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, MediumTransferPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MediumTransferPayload::monitorPos,
                     PayloadCodecs.PATH, MediumTransferPayload::datPath,
                     ByteBufCodecs.stringUtf8(64), MediumTransferPayload::mediaVolumeKey,
                     MediumTransferPayload::new);

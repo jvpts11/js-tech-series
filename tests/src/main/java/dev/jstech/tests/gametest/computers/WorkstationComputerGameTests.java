@@ -107,6 +107,36 @@ public final class WorkstationComputerGameTests {
         helper.succeed();
     }
 
+    /**
+     * A Personal Computer an earlier version let take a workstation's EATX board, kept in a world with that board in
+     * its seat, says why it will not start, and gives the board back: it stayed dark with no word of why.
+     */
+    @GameTest(template = ARENA)
+    public static void personalComputer_keptWithAWorkstationBoard_saysWhyItWillNotStart(
+            final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = place(helper, ComputingModule.PERSONAL_COMPUTER.get());
+        final ItemStack board = new ItemStack(HardwareItems.MOTHERBOARD_EATX_STANDARD_DUAL_2011.get());
+        final int seat = pc.hardwareLayout().motherboardSlot();
+        // As a world saved by an earlier version holds it: in its seat, past the slot's own rule.
+        pc.getHardware().setStackInSlot(seat, board.copy());
+        helper.assertTrue(pc.seatsRefusedBoard(), "the computer knows its case does not take the board seated");
+        helper.assertTrue(pc.currentBuild() == null, "and builds nothing on it, so it does not start");
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(),
+                "old-board-test"));
+        player.setPos(Vec3.atCenterOf(helper.absolutePos(WHERE.north())));
+        final PersonalComputerMenu menu = new PersonalComputerMenu(0, player.getInventory(), pc);
+        helper.assertTrue(menu.seatsRefusedBoard() && menu.slots.stream().anyMatch(menu::refusedBoardIn),
+                "its window says so over the board and over the power button");
+        final ItemStack out = pc.getHardware().extractItem(seat, 1, false);
+        helper.assertTrue(ItemStack.isSameItem(out, board), "the board comes out: " + out);
+        helper.assertFalse(pc.seatsRefusedBoard(), "and nothing refused is left in the seat");
+        final PersonalComputerBlockEntity workstation = place(helper, ComputingModule.WORKSTATION_COMPUTER.get(),
+                WHERE.east(2));
+        workstation.getHardware().setStackInSlot(workstation.hardwareLayout().motherboardSlot(), board.copy());
+        helper.assertFalse(workstation.seatsRefusedBoard(), "a Workstation Computer takes the same board");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void vintageWorkstation_hasTheTwoBaysOfItsCase(final GameTestHelper helper) {
         final PersonalComputerBlockEntity workstation = place(helper,

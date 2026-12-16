@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CraftPlanRequestPayload;
 import dev.jstech.computers.program.DesktopLayout;
 import dev.jstech.computers.storage.StorageKey;
@@ -45,7 +46,8 @@ public final class ClientTrustGameTests {
 
     @GameTest(template = ARENA)
     public static void craftPreview_holdsAHugeQuantityToTheMostACraftAsks(final GameTestHelper helper) {
-        final CraftPlanRequestPayload payload = new CraftPlanRequestPayload(BlockPos.ZERO, BlockPos.ZERO,
+        final CraftPlanRequestPayload payload = new CraftPlanRequestPayload(IHostAddress.of(BlockPos.ZERO),
+                IHostAddress.of(BlockPos.ZERO),
                 StorageKey.of(Items.OAK_PLANKS), Long.MAX_VALUE);
         helper.assertTrue(payload.quantity() == CraftRequest.MOST_DEMAND, "the preview asks no more than a craft");
         helper.succeed();

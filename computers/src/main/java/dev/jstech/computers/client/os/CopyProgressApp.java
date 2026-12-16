@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CancelCopyPayload;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
 import dev.jstech.computers.operation.payload.PauseCopyPayload;
@@ -22,7 +23,6 @@ import dev.jstech.core.text.Text;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class CopyProgressApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final Style style;
     private OsSkin skin = OsSkin.fallback();
     /* Where Cancel, the pause button and KIO's box were drawn last, so a click lands on what was drawn. */
@@ -63,7 +63,7 @@ final class CopyProgressApp implements IDesktopApp {
     /** How strong the light running along Frames 7's bar is, as an alpha over white. */
     private static final int SWEEP = 0x50;
 
-    CopyProgressApp(final BlockPos host, final Style style) {
+    CopyProgressApp(final IHostAddress host, final Style style) {
         this.host = host;
         this.style = style;
     }
@@ -158,7 +158,7 @@ final class CopyProgressApp implements IDesktopApp {
     }
 
     /** Calls off whatever of the machine's run of copies is left. */
-    static void cancel(final BlockPos host) {
+    static void cancel(final IHostAddress host) {
         for (final CopyProgressPayload copy : DesktopCopies.run(host)) {
             if (!copy.done()) {
                 PacketDistributor.sendToServer(new CancelCopyPayload(host, copy.job()));
@@ -167,7 +167,7 @@ final class CopyProgressApp implements IDesktopApp {
     }
 
     /** Pauses the machine's run of copies, or takes it up again. */
-    static void pause(final BlockPos host, final boolean pause) {
+    static void pause(final IHostAddress host, final boolean pause) {
         PacketDistributor.sendToServer(new PauseCopyPayload(host, pause));
     }
 

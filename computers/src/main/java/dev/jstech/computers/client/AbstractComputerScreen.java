@@ -11,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.gui.theme.EraTheme;
@@ -255,7 +256,17 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
      */
     @Nullable
     protected BlockPos screenPos() {
-        return this.menu instanceof IMonitorMenu monitor ? monitor.monitorPos() : null;
+        final IHostAddress screen = screenAddress();
+        return screen == null ? null : screen.blockPos();
+    }
+
+    /**
+     * The glass this screen is shown on, so the frame round it is that glass's: a monitor's, the face of one of
+     * Quince's all-in-ones, or a notebook's lid, held up or on a desk. Null for a screen shown on none.
+     */
+    @Nullable
+    protected IHostAddress screenAddress() {
+        return this.menu instanceof IMonitorMenu monitor ? monitor.screenAddress() : null;
     }
 
     /**
@@ -275,7 +286,7 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
      * bezel rather than over it.
      */
     public MonitorFrameStyle.Geometry frameBounds() {
-        return MonitorFrame.boundsOf(leftPos, topPos, imageWidth, imageHeight, screenEra(), screenPos());
+        return MonitorFrame.boundsOf(leftPos, topPos, imageWidth, imageHeight, screenEra(), screenAddress());
     }
 
     /** The monitor body: the recipe viewers' lists sit beside it rather than over its bezel. */
@@ -343,7 +354,7 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
          */
         if (menu instanceof IMonitorMenu at) {
             TubeFilter.filterScreen(graphics, leftPos, topPos, imageWidth, imageHeight,
-                    MonitorTubes.tubeAt(at.monitorPos()));
+                    MonitorTubes.tubeAt(at.screenAddress().blockPos()));
         }
         renderOver(graphics, mouseX, mouseY, partialTick);
     }

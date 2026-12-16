@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.UpdatePopup;
 import dev.jstech.computers.engine.EngineVerb;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.NetworkUpdateOperation;
@@ -34,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -229,7 +229,8 @@ public final class UpdatePayloads {
     /* The Personal Computer at {@code hostPos}, if the player is at one of its monitors; null for anything else. */
     @Nullable
     private static PersonalComputerBlockEntity computer(final ServerPlayer player, final ServerLevel level,
-                                                        final BlockPos hostPos, final BlockPos monitorPos) {
+                                                        final IHostAddress hostPos,
+                                                        final IHostAddress monitorPos) {
         return TerminalHosts.niHost(player, level, hostPos, monitorPos) instanceof PersonalComputerBlockEntity pc
                 ? pc : null;
     }

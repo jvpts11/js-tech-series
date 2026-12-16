@@ -7,21 +7,21 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Client to server: the open firmware screen asks for the computer's boot entries and hardware summary. */
-public record RequestFirmwareStatePayload(BlockPos hostPos) implements CustomPacketPayload {
+public record RequestFirmwareStatePayload(IHostAddress hostPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestFirmwareStatePayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "request_firmware_state"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestFirmwareStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestFirmwareStatePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestFirmwareStatePayload::hostPos,
                     RequestFirmwareStatePayload::new);
 
     @Override

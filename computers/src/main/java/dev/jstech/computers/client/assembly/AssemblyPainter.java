@@ -138,6 +138,11 @@ public final class AssemblyPainter {
     /** The case, from its picture: bare, with the tray's standoffs showing, or with the board over its tray. */
     public static void drawCase(final GuiGraphics g, final int left, final int top, final AssemblyGeometry geometry,
                                 final Era era, final boolean boardIn) {
+        // A notebook's underside is drawn as its own: its shell's colour, its soldered parts, its bays.
+        if (geometry.kind() == AssemblyGeometry.Kind.NOTEBOOK) {
+            NotebookUnderside.draw(g, left, top, geometry);
+            return;
+        }
         final Box box = geometry.caseBox();
         // The Workstation Computer's wide tower and each of Sun's workstations have pictures of their own; the other
         // towers share theirs.
@@ -667,9 +672,10 @@ public final class AssemblyPainter {
             case BOARD -> 0;
             case CPU -> 1;
             case RAM -> 2;
-            // A riser is a small card of its own, drawn in a card's shape.
-            case CARD, RISER -> 3;
-            case PSU -> 4;
+            // A riser and a Formwork's expansion card are small cards of their own, drawn in a card's shape; a
+            // notebook's battery in a supply's.
+            case CARD, RISER, EXPANSION -> 3;
+            case PSU, BATTERY -> 4;
             case DISK -> 5;
             case BAY -> 6;
             // The cooling seats' and the bridge's shapes are drawn rather than read off the sheet: the sheet's blank

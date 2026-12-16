@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.IsmsLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.IsmsActionPayload;
 import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.IsmsTracePayload;
@@ -33,7 +34,6 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -48,8 +48,8 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IReader {
 
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     private final int window;
     private final IsmsSkin skin = new IsmsSkin();
     private final MenuBar menuBar = new MenuBar(92, MenuBar.HEIGHT);
@@ -103,7 +103,7 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
     /** Every Profiler window open on this client, which the network's events are routed among. */
     private static final List<IsmsProfilerApp> OPEN = new ArrayList<>();
 
-    public IsmsProfilerApp(final BlockPos host, final BlockPos monitor) {
+    public IsmsProfilerApp(final IHostAddress host, final IHostAddress monitor) {
         this.host = host;
         this.monitor = monitor;
         this.window = IsmsApp.nextWindowNumber();

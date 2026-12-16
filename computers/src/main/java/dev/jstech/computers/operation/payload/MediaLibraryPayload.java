@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.audio.MediaLibrary;
+import dev.jstech.computers.host.IHostAddress;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param asked     the pictures of the folder the player asked about, or none
  * @param sound     whether it plays recordings, which takes a sound card
  */
-public record MediaLibraryPayload(BlockPos hostPos, List<MediaLibrary.Song> songs,
+public record MediaLibraryPayload(IHostAddress hostPos, List<MediaLibrary.Song> songs,
                                   List<MediaLibrary.Sequence> sequences, MediaLibrary.Sequence asked,
                                   boolean sound) implements CustomPacketPayload {
 
@@ -60,7 +60,7 @@ public record MediaLibraryPayload(BlockPos hostPos, List<MediaLibrary.Song> song
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MediaLibraryPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, MediaLibraryPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, MediaLibraryPayload::hostPos,
                     SONGS, MediaLibraryPayload::songs,
                     SEQUENCES, MediaLibraryPayload::sequences,
                     SEQUENCE, MediaLibraryPayload::asked,

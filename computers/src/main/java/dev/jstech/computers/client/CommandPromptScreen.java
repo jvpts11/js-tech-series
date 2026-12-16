@@ -15,6 +15,7 @@ import dev.jstech.computers.client.os.SigmaTextWindows;
 import dev.jstech.computers.client.os.TtyEditor;
 import dev.jstech.computers.client.os.TtyEditorWire;
 import dev.jstech.computers.client.os.TtyEditors;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
 import dev.jstech.computers.operation.payload.ConsoleInitPayload;
@@ -60,7 +61,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -115,9 +115,9 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
      * are kept here by machine, so opening the prompt again picks up where it was. The machines last opened are
      * kept, as many as {@link #MOST_KEPT}, so a game that visits many machines does not keep every one's lines.
      */
-    private static final Map<BlockPos, Kept> KEPT = new LinkedHashMap<>(16, 0.75f, true) {
+    private static final Map<IHostAddress, Kept> KEPT = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(final Map.Entry<BlockPos, Kept> eldest) {
+        protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Kept> eldest) {
             return size() > MOST_KEPT;
         }
     };
@@ -190,11 +190,11 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         this.imageHeight = 178;
         this.titleLabelX = -10000;
         this.inventoryLabelY = -10000;
-        final Kept had = KEPT.get(menu.hostPos());
+        final Kept had = KEPT.get(menu.hostAddress());
         final Kept kept = had != null && had.session() == menu.session()
                 ? had : new Kept(menu.session(),
                         new TermBuffer(MAX_SCROLLBACK, TermBuffer.MONITOR_COLUMNS, GameText.LOADED));
-        KEPT.put(menu.hostPos(), kept);
+        KEPT.put(menu.hostAddress(), kept);
         this.scrollback = kept.glass();
         // A screen that still has its lines has already said whose it is.
         this.identityShown = !this.scrollback.isEmpty();
@@ -241,7 +241,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         this.textScale = fitted.scale();
         this.painter.use(fitted.face());
         // A machine with only its terminal draws its programs' windows here, in letters.
-        SigmaTextWindows.showing(menu.hostPos());
+        SigmaTextWindows.showing(menu.hostAddress());
         super.init();
         /*
          * The box holds what is being typed and takes the keys that edit it, and that is all it does. It is
@@ -307,7 +307,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * keep out from under it.
          */
         if (this.editor == null) {
-            final TtyEditor left = ParkedEditors.take(menu.hostPos(), menu.session());
+            final TtyEditor left = ParkedEditors.take(menu.hostAddress(), menu.session());
             if (left != null) {
                 left.handTo(this.terminalHost);
                 this.editor = left;
@@ -315,7 +315,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         }
         giveTheGlassTo(this.editor);
         // Ask the server for this computer's saved history and the command list (for completion).
-        PacketDistributor.sendToServer(new RequestConsoleInitPayload(menu.hostPos()));
+        PacketDistributor.sendToServer(new RequestConsoleInitPayload(menu.hostAddress()));
     }
 
     // output
@@ -344,7 +344,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * Only this computer's console seeds this screen: a reply raced from another machine's prompt must
          * never leak its history (Up-arrow on computer B recalling computer A's commands).
          */
-        if (!menu.hostPos().equals(payload.hostPos())) {
+        if (!menu.hostAddress().equals(payload.hostPos())) {
             return;
         }
         history.replaceWith(payload.history());
@@ -476,7 +476,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
              */
             if (keyboard.asking()) {
                 scrollOffset = 0;
-                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
+                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
                         line.isEmpty() ? TerminalTools.ENTER : line));
             } else if (!line.isEmpty() && typedAhead.size() < MOST_TYPED_AHEAD) {
                 // Typed while the command runs, as a real terminal keeps it: the shell reads it once it is back.
@@ -495,7 +495,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         }
         history.add(line);
         scrollOffset = 0;
-        PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(), line));
+        PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(), line));
     }
 
     // rendering
@@ -505,7 +505,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         final int x = leftPos;
         final int y = topPos;
         // The monitor frame wraps the whole software window in the host computer's hardware-era bezel.
-        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font, screenPos());
+        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font, screenAddress());
         if (bareTerminal()) {
             // A raw console: the whole glass is the terminal, no program window around it.
             g.fill(x, y, x + imageWidth, y + imageHeight, bareGlass());
@@ -571,7 +571,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             drawEditor(g);
             return;
         }
-        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostPos());
+        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostAddress());
         if (windows != null) {
             // A program with a window open has the glass while it is open, as the full-screen programs did.
             drawWindows(g, windows);
@@ -718,12 +718,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          */
         if (this.editor != null) {
             if (!this.editor.keyPressed(key, mods) && key == 256) {
-                ParkedEditors.park(menu.hostPos(), menu.session(), this.editor);
+                ParkedEditors.park(menu.hostAddress(), menu.session(), this.editor);
                 onClose();
             }
             return true;
         }
-        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostPos());
+        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostAddress());
         if (windows != null && windows.keyPressed(key, mods)) {
             return true;
         }
@@ -755,7 +755,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
                 if (input != null && !keyboard.asking()) {
                     input.setValue("");
                 }
-                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
+                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
                         DesktopShellPayloads.INTERRUPT));
                 return true;
             }
@@ -802,14 +802,14 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         if (this.editor != null) {
             return this.editor.charTyped(c);
         }
-        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostPos());
+        final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostAddress());
         if (windows != null) {
             return windows.charTyped(c);
         }
         // A tool that is working and has asked nothing is not reading the keyboard: what is typed waits for the shell.
         // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
         if (keyboard.asksForAKey()) {
-            PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
+            PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
                     String.valueOf(c)));
             return true;
         }
@@ -901,7 +901,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             return this.editor.clicked(TermPainter.rowAt(my - topPos - scrollbackTop(), rowPitch(), textScale),
                     columnUnder(mx));
         }
-        final SigmaTextWindows windows = this.editor == null ? SigmaTextWindows.active(menu.hostPos()) : null;
+        final SigmaTextWindows windows = this.editor == null ? SigmaTextWindows.active(menu.hostAddress()) : null;
         if (windows != null && button == 0) {
             // A program's windows are drawn over the whole glass, from where an editor's glass starts.
             final int row = TermPainter.rowAt(my - topPos - CommandPromptLayout.EDITOR_MARGIN, rowPitch(), textScale);
@@ -1020,7 +1020,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
     /** The screen of cells the programs' windows were last drawn as, or null when none has been; for tests. */
     @Nullable
     public TextScreen windowsScreen() {
-        return SigmaTextWindows.active(menu.hostPos()) == null ? null : this.lastWindows;
+        return SigmaTextWindows.active(menu.hostAddress()) == null ? null : this.lastWindows;
     }
 
     /** The programs' windows last drawn on this terminal. */
@@ -1070,7 +1070,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     /** What an editor running here can ask this terminal to do for it. */
     private final TtyEditor.IHost terminalHost =
-            new TtyEditorWire(() -> this.menu.hostPos(), () -> giveTheGlassTo(null));
+            new TtyEditorWire(() -> this.menu.hostAddress(), () -> giveTheGlassTo(null));
 
     /**
      * Gives the glass to an editor, or back to the prompt when there is none.
@@ -1129,7 +1129,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         this.flavour = keys;
         CodeFileReplies.expectContent(this.opening, path);
         PacketDistributor.sendToServer(
-                new RequestFileContentPayload(menu.hostPos(), path));
+                new RequestFileContentPayload(menu.hostAddress(), path));
     }
 
 
@@ -1193,9 +1193,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * the right era skin; the synced era slot lagged a tick and flashed the default era on open. Fall back
          * to the synced value when the host isn't client-loaded.
          */
-        final Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(menu.hostPos())
-                instanceof AbstractComputerBlockEntity host) {
+        if (ClientHosts.at(menu.hostAddress()) instanceof AbstractComputerBlockEntity host) {
             return host.displayEra();
         }
         return menu.hardwareEra();

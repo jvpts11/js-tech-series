@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import java.util.UUID;
  * @param monitorPos  the monitor used, validated against the player's reach
  * @param operationId the live Operation, as reported by {@link OperationRecord#id()}
  */
-public record CancelOperationPayload(BlockPos host, BlockPos monitorPos, UUID operationId)
+public record CancelOperationPayload(IHostAddress host, IHostAddress monitorPos, UUID operationId)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<CancelOperationPayload> TYPE =
@@ -32,8 +32,8 @@ public record CancelOperationPayload(BlockPos host, BlockPos monitorPos, UUID op
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CancelOperationPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, CancelOperationPayload::host,
-                    BlockPos.STREAM_CODEC, CancelOperationPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, CancelOperationPayload::host,
+                    IHostAddress.STREAM_CODEC, CancelOperationPayload::monitorPos,
                     UUIDUtil.STREAM_CODEC, CancelOperationPayload::operationId,
                     CancelOperationPayload::new);
 

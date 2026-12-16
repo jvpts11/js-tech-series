@@ -15,6 +15,7 @@ import dev.jstech.computers.sigma.sem.NamedType;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.ProblemReport;
@@ -44,7 +45,6 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -108,7 +108,7 @@ public final class ExposureApp implements IDesktopApp {
     private record Outline(int depth, String label, int line) {
     }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
 
@@ -157,7 +157,7 @@ public final class ExposureApp implements IDesktopApp {
     /** The size the code is drawn at, shared by every open file. */
     private float editorScale = 1.0f;
 
-    public ExposureApp(final BlockPos host) {
+    public ExposureApp(final IHostAddress host) {
         this.host = host;
         this.workspace = new CodeWorkspace(host);
         this.dialog = new FileDialog(host, this);

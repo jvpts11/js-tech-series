@@ -9,7 +9,7 @@ package dev.jstech.computers.integration.jei.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.crafting.PatternWorkbench;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import java.util.List;
  * place in {@code chances} (a byproduct's; one with none there comes every run), and which of its inputs are tools
  * the machine never uses up (a mask, a mould), kept in the machine and lent to each job.
  */
-public record SetProcessingPatternPayload(BlockPos host, BlockPos monitorPos,
+public record SetProcessingPatternPayload(IHostAddress host, IHostAddress monitorPos,
                                           List<PatternWorkbench.DataCell> inputs,
                                           List<PatternWorkbench.DataCell> outputs, List<Integer> chances,
                                           List<Integer> tools)
@@ -38,8 +38,8 @@ public record SetProcessingPatternPayload(BlockPos host, BlockPos monitorPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SetProcessingPatternPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, SetProcessingPatternPayload::host,
-                    BlockPos.STREAM_CODEC, SetProcessingPatternPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, SetProcessingPatternPayload::host,
+                    IHostAddress.STREAM_CODEC, SetProcessingPatternPayload::monitorPos,
                     PatternWorkbench.DataCell.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CELLS)),
                     SetProcessingPatternPayload::inputs,
                     PatternWorkbench.DataCell.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_CELLS)),
@@ -59,7 +59,7 @@ public record SetProcessingPatternPayload(BlockPos host, BlockPos monitorPos,
     }
 
     /** A transfer whose outputs all come every run, with no tools among its inputs. */
-    public SetProcessingPatternPayload(final BlockPos host, final BlockPos monitorPos,
+    public SetProcessingPatternPayload(final IHostAddress host, final IHostAddress monitorPos,
                                        final List<PatternWorkbench.DataCell> inputs,
                                        final List<PatternWorkbench.DataCell> outputs) {
         this(host, monitorPos, inputs, outputs, List.of(), List.of());

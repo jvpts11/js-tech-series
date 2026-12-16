@@ -16,6 +16,7 @@ import dev.jstech.computers.client.monitor.MonitorPictureCache;
 import dev.jstech.computers.hardware.CaseGlass;
 import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
@@ -155,7 +156,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      * Remote Control session does not outlive the window it was opened in.
      */
     @Nullable
-    private BlockPos remoteSession;
+    private IHostAddress remoteSession;
 
     public PersonalComputerBlockEntity(final BlockPos pos, final BlockState state) {
         this(ComputingModule.PERSONAL_COMPUTER_BE.get(), pos, state);
@@ -329,20 +330,20 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
 
     @Override
     @Nullable
-    public BlockPos shownMachine() {
+    public IHostAddress shownMachine() {
         if (glass() == null) {
             return null;
         }
-        return remoteSession != null ? remoteSession : worldPosition;
+        return remoteSession != null ? remoteSession : hostAddress();
     }
 
     @Override
-    public boolean shows(final BlockPos machine) {
-        return glass() != null && (worldPosition.equals(machine) || machine.equals(remoteSession));
+    public boolean shows(final IHostAddress machine) {
+        return glass() != null && (hostAddress().equals(machine) || machine.equals(remoteSession));
     }
 
     @Override
-    public void setRemoteSession(@Nullable final BlockPos machine) {
+    public void setRemoteSession(@Nullable final IHostAddress machine) {
         this.remoteSession = machine;
     }
 
@@ -350,17 +351,25 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     public void setRemoved() {
         super.setRemoved();
         if (level != null && level.isClientSide) {
-            MonitorPictureCache.forget(worldPosition);
+            MonitorPictureCache.forget(getBlockPos());
         }
+    }
+
+    /**
+     * Whether its glass is told to the players near by its block, as an all-in-one's is; a notebook carried in a hand
+     * stands in no block.
+     */
+    protected boolean faceInWorld() {
+        return true;
     }
 
     /* An all-in-one tells whoever is near what its glass shows, as a monitor does. */
     private void tickFace(final ServerLevel level) {
-        if (glass() != null
-                && level.getGameTime() % FACE_INTERVAL == Math.floorMod(worldPosition.asLong(), FACE_INTERVAL)) {
-            face.tick(level, worldPosition, () -> MonitorPictures.describe(level, this),
+        if (glass() != null && faceInWorld()
+                && level.getGameTime() % FACE_INTERVAL == Math.floorMod(getBlockPos().asLong(), FACE_INTERVAL)) {
+            face.tick(level, getBlockPos(), () -> MonitorPictures.describe(level, this),
                     (player, picture) -> PacketDistributor.sendToPlayer(player,
-                            new MonitorPicturePayload(worldPosition, picture)));
+                            new MonitorPicturePayload(getBlockPos(), picture)));
         }
     }
 
@@ -371,7 +380,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      */
     private void tickWorkshop(final ServerLevel level) {
         for (final ItemStack lost : updateDrawer.recover(workshop)) {
-            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), lost);
+            Containers.dropItemStack(level, getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ(), lost);
         }
         updateDrawer.tickOut(workshop);
         final boolean furnace = WorkshopCard.FURNACE.in(workshopCards());
@@ -386,7 +395,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         }
         if (finished) {
             final ItemStack made = workshop.slot(Workshop.FURNACE_OUT);
-            final DesktopBalloonPayload balloon = new DesktopBalloonPayload(worldPosition, WorkshopTexts.TITLE.text(),
+            final DesktopBalloonPayload balloon = new DesktopBalloonPayload(hostAddress(), WorkshopTexts.TITLE.text(),
                     WorkshopTexts.FURNACE_DONE.with(made.getCount(), GameText.of(made.getHoverName())),
                     Programs.WORKSHOP.toString());
             for (final ServerPlayer viewer : consoleViewers(level)) {
@@ -398,7 +407,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     @Override
     protected void registerNode(final NetworkSystem system, final NetworkUuid network) {
         system.registerPersonalComputer(new NetworkSystem.PersonalComputerNode(
-                nodeUuid(), network, capacity(), worldPosition.asLong()));
+                nodeUuid(), network, capacity(), getBlockPos().asLong()));
     }
 
     @Override

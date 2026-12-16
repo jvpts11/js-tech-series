@@ -23,6 +23,8 @@ import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.ICraftPlanning;
 import dev.jstech.computers.engine.NetworkOperationsService;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
@@ -55,7 +57,6 @@ import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -527,9 +528,9 @@ public final class CraftingPayloads {
         refresh.run();
     }
 
-    private static void soundEnd(final ServerLevel level, final BlockPos hostPos, final INetworkOperation op) {
+    private static void soundEnd(final ServerLevel level, final IHostAddress hostPos, final INetworkOperation op) {
         // A machine switched off since it asked has no system left to say anything.
-        if (!(level.getBlockEntity(hostPos) instanceof IOsHost machine) || !machine.isRunning()) {
+        if (!(Hosts.at(level, hostPos) instanceof IOsHost machine) || !machine.isRunning()) {
             return;
         }
         final boolean made = OperationStatus.of(op.toRecord().status())

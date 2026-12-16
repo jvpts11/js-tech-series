@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.gui.help.HelpCommand;
 import dev.jstech.computers.gui.help.HelpTexts;
 import dev.jstech.computers.gui.help.IHelpSource;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.client.guide.GuideRecipes;
 import dev.jstech.core.guide.ManualReader;
 import dev.jstech.core.text.GameText;
@@ -20,7 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 final class HelpSource implements IHelpSource, HelpAnswers.IListener {
 
     @Nullable
-    private final BlockPos machine;
+    private final IHostAddress machine;
     /** Told when the machine has answered, so whoever shows the help lays it out again. */
     private final Runnable onAnswer;
     private final Map<String, List<String>> pages = new HashMap<>();
@@ -40,7 +40,7 @@ final class HelpSource implements IHelpSource, HelpAnswers.IListener {
     private List<HelpCommand> commands = List.of();
 
     /** Starts listening, and asks the machine for its commands. */
-    HelpSource(@Nullable final BlockPos machine, final Runnable onAnswer) {
+    HelpSource(@Nullable final IHostAddress machine, final Runnable onAnswer) {
         this.machine = machine;
         this.onAnswer = onAnswer;
         HelpAnswers.listen(this);
@@ -126,7 +126,7 @@ final class HelpSource implements IHelpSource, HelpAnswers.IListener {
     }
 
     @Override
-    public void answered(final BlockPos host, final List<HelpCommand> answeredCommands, final String page,
+    public void answered(final IHostAddress host, final List<HelpCommand> answeredCommands, final String page,
                          final List<String> lines) {
         if (this.machine == null || !this.machine.equals(host)) {
             return;

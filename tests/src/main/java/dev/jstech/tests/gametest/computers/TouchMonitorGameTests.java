@@ -13,6 +13,7 @@ import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
@@ -104,7 +105,7 @@ public final class TouchMonitorGameTests {
                                 "a touch reaches nothing on a monitor with no touch layer");
                         MonitorBlock.touched(player, helper.getLevel(), helper.absolutePos(touchAt));
                         helper.assertTrue(player.containerMenu instanceof IMonitorMenu open
-                                        && open.monitorPos().equals(helper.absolutePos(touchAt)),
+                                        && open.screenAddress().equals(IHostAddress.of(helper.absolutePos(touchAt))),
                                 "a touch on the glass opens the computer's screen on that monitor: "
                                         + player.containerMenu);
                     } finally {

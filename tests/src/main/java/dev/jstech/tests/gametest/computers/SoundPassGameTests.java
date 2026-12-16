@@ -16,6 +16,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.os.install.SetupJob;
 import dev.jstech.computers.os.media.MediaItem;
@@ -137,7 +138,7 @@ public final class SoundPassGameTests {
 
     @GameTest(template = ARENA)
     public static void machineSoundPayload_carriesOnlyWhatAScreenMayRaise(final GameTestHelper helper) {
-        final BlockPos host = new BlockPos(1, 2, 3);
+        final IHostAddress host = IHostAddress.of(new BlockPos(1, 2, 3));
         helper.assertTrue(new MachineSoundPayload(host, SystemSound.NOTIFY).cue() == SystemSound.NOTIFY,
                 "a desktop raises its notice");
         helper.assertTrue(new MachineSoundPayload(host, SystemSound.BEEP).cue() == SystemSound.BEEP,

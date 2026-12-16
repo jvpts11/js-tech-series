@@ -40,6 +40,7 @@ import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.trace.IsmsTraces;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.NetworkTables;
 import dev.jstech.core.jstechseries.network.ServerNode;
@@ -280,7 +281,7 @@ public final class IqlPayloads {
     }
 
     private static void handleRunIql(final RunIqlPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
             return;
         }
         final IqlResultPayload answer = runStatement(level, host, player.getGameProfile().getName(), payload);
@@ -319,7 +320,7 @@ public final class IqlPayloads {
 
     private static void handleRequestSchema(final RequestIsmsSchemaPayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host) {
             PacketDistributor.sendToPlayer(player, ismsSchema(level, host, payload.window()));
         }
     }
@@ -331,7 +332,7 @@ public final class IqlPayloads {
 
     private static void handleAction(final IsmsActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
             return;
         }
         final NetworkUuid net = host.networkUuid();

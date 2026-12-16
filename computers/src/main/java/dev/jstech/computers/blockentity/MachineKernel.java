@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.operation.payload.ScreenSessions;
@@ -26,7 +27,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -175,9 +175,9 @@ final class MachineKernel {
         }
         // Whatever each of them had up, a desktop, a prompt or a session of the monitor's own, the page takes it over.
         if (machine.onScreen()) {
-            final BlockPos pos = machine.getBlockPos();
-            ScreenSessions.eachAtMachine(level, pos,
-                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, pos, machine));
+            final IHostAddress at = machine.hostAddress();
+            ScreenSessions.eachAtMachine(level, at,
+                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, at, machine));
         }
         machine.setChanged();
         return true;
@@ -204,9 +204,9 @@ final class MachineKernel {
             phases.holdDown();
         }
         if (machine.onScreen()) {
-            final BlockPos pos = machine.getBlockPos();
-            ScreenSessions.eachAtMachine(level, pos,
-                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, pos, machine));
+            final IHostAddress at = machine.hostAddress();
+            ScreenSessions.eachAtMachine(level, at,
+                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, at, machine));
         }
         machine.setChanged();
         return true;
@@ -340,9 +340,9 @@ final class MachineKernel {
             phases.releaseDown(now);
         }
         if (machine.onScreen()) {
-            final BlockPos pos = machine.getBlockPos();
-            ScreenSessions.eachWatcher(level, pos,
-                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, pos, machine));
+            final IHostAddress at = machine.hostAddress();
+            ScreenSessions.eachWatcher(level, at,
+                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, at, machine));
         }
     }
 

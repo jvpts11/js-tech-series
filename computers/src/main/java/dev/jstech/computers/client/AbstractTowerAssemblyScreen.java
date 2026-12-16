@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.blockentity.ChunkAnchor;
+import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
@@ -156,6 +157,11 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
     }
 
     @Override
+    protected boolean refusedBoard(final Slot slot) {
+        return menu.refusedBoardIn(slot);
+    }
+
+    @Override
     protected List<Component> powerTooltip() {
         final List<Component> failure = psuFailure(menu.psu());
         if (!failure.isEmpty()) {
@@ -164,6 +170,10 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
         final List<Component> hot = tooHot(menu.thermal());
         if (!hot.isEmpty() && !menu.isRunning()) {
             return hot;
+        }
+        if (!menu.buildValid() && menu.seatsRefusedBoard()) {
+            return List.of(GameText.component(AssemblyTexts.NOT_A_COMPUTER),
+                    GameText.component(PartRefusals.BOARD_NOT_TAKEN).withStyle(ChatFormatting.GOLD));
         }
         if (!menu.buildValid()) {
             return List.of(GameText.component(AssemblyTexts.NOT_A_COMPUTER),

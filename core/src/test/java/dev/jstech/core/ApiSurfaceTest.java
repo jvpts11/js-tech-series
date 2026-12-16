@@ -54,7 +54,9 @@ class ApiSurfaceTest {
             "MediaFormat", "CoolerSpec", "CaseFanSpec", "ExpansionSlotGroup", "SlotWidth", "GpuLink", "QpuSpec",
             "RamForm",
             // the computers: what one is, the machine it is, how its case cools, and the chassis of a server
-            "ComputerDef", "CaseParts", "CaseCooling", "HostScope", "RackChassis");
+            "ComputerDef", "CaseParts", "CaseCooling", "HostScope", "RackChassis",
+            // where a machine is found: the block it stands in, or the notebook it is, wherever that is carried
+            "IHostAddress", "NotebookId");
 
     /**
      * What the promise reached before it was followed to its end, each line a promised type and a type of the series

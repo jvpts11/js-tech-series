@@ -84,8 +84,9 @@ public final class WalletPrinting {
             }
             return WalletStatePayload.NOTE_AUTO_SET;
         }
+        // The printer is cabled to the machine where it stands, which is what it keeps to bill the wallet back to.
         final Printer3DBlockEntity.Job job = printer.submit(item, Math.max(1, payload.count()),
-                payload.hostPos(), wallet.get().path());
+                host.block().getBlockPos(), wallet.get().path());
         return job == null ? WalletStatePayload.NOTE_QUEUE_FULL : WalletStatePayload.NOTE_PRINTING;
     }
 

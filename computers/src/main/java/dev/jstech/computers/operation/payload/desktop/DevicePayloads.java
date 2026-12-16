@@ -15,8 +15,8 @@ import dev.jstech.computers.operation.payload.RequestDeviceMapPayload;
 import dev.jstech.computers.operation.payload.SetDeviceDisabledPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.devices.DeviceMaps;
-import dev.jstech.core.util.Loaded;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,15 +49,15 @@ public final class DevicePayloads {
     /* Only a device on one of the machine's own ports can be disabled from its Device Manager. */
     private static void handleSetDisabled(final SetDeviceDisabledPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (Loaded.blockEntity(level, payload.hostPos()) instanceof IOsHost computer
+        if (Hosts.loaded(level, payload.hostPos()) instanceof IOsHost computer
                 && computer.linkedEndpoints().contains(payload.device())) {
             computer.setDisabled(payload.device(), payload.disabled());
         }
         answer(player, level, payload.hostPos());
     }
 
-    private static void answer(final ServerPlayer player, final ServerLevel level, final BlockPos host) {
-        if (Loaded.blockEntity(level, host) instanceof IOsHost computer) {
+    private static void answer(final ServerPlayer player, final ServerLevel level, final IHostAddress host) {
+        if (Hosts.loaded(level, host) instanceof IOsHost computer) {
             PacketDistributor.sendToPlayer(player, new DeviceMapPayload(host, DeviceMaps.of(level, computer)));
         }
     }

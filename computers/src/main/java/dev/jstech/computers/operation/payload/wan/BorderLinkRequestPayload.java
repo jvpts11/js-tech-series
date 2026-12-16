@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.wan;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,20 +22,20 @@ import net.minecraft.resources.ResourceLocation;
  * @param port    the port to set, 1 to 4, or 0 to set nothing
  * @param bits    its switches
  */
-public record BorderLinkRequestPayload(BlockPos hostPos, int port, int bits) implements CustomPacketPayload {
+public record BorderLinkRequestPayload(IHostAddress hostPos, int port, int bits) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<BorderLinkRequestPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "borderlink_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BorderLinkRequestPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, BorderLinkRequestPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, BorderLinkRequestPayload::hostPos,
                     ByteBufCodecs.VAR_INT, BorderLinkRequestPayload::port,
                     ByteBufCodecs.VAR_INT, BorderLinkRequestPayload::bits,
                     BorderLinkRequestPayload::new);
 
     /** Asks for the state and sets nothing. */
-    public static BorderLinkRequestPayload ask(final BlockPos hostPos) {
+    public static BorderLinkRequestPayload ask(final IHostAddress hostPos) {
         return new BorderLinkRequestPayload(hostPos, 0, 0);
     }
 

@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.MediaFramePayload;
 import dev.jstech.computers.operation.payload.MediaLibraryPayload;
 import dev.jstech.computers.operation.payload.MediaRequestPayload;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.host.Hosts;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -61,7 +62,7 @@ public final class MediaPayloads {
     }
 
     private static void handle(final MediaRequestPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)
                 || !MediaLibrary.playerOn(computer)) {
             return;
         }

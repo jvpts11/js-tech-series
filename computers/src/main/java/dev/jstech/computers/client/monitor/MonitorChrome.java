@@ -55,7 +55,7 @@ public final class MonitorChrome {
         }
         final MonitorFrameStyle.Geometry frame = frameOf(event.getScreen());
         if (frame != null && PowerStrip.click(event.getMouseX(), event.getMouseY(), frame.x(), frame.y(),
-                at.hostPos(), at.monitorPos())) {
+                at.hostAddress(), at.screenAddress())) {
             event.setCanceled(true);
         }
     }

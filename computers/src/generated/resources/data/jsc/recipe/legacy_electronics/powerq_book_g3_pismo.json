@@ -1,0 +1,39 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:processor_chip_legacy_g3"
+    },
+    {
+      "count": 1,
+      "item": "jsc:graphics_chip_vintage_rage"
+    },
+    {
+      "count": 4,
+      "item": "jsc:memory_chip_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:powerq_book_g3_pismo"
+    }
+  ]
+}

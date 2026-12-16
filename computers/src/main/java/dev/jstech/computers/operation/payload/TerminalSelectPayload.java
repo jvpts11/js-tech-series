@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * Client to server: a Monitor terminal asked to SELECT {@code quantity} of {@code key}'s data type (item OR fluid, with components) from the chosen source Servers to a chosen destination: the computer's local storage, or another computer on the network (a MOVE).
  */
-public record TerminalSelectPayload(BlockPos monitorPos, BlockPos hostPos, StorageKey key, long quantity,
+public record TerminalSelectPayload(IHostAddress monitorPos, IHostAddress hostPos, StorageKey key, long quantity,
                                     List<String> serverKeys, int destKind, String destServer)
         implements CustomPacketPayload {
 
@@ -42,8 +42,8 @@ public record TerminalSelectPayload(BlockPos monitorPos, BlockPos hostPos, Stora
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalSelectPayload> STREAM_CODEC =
             StreamCodec.of(
                     (buf, p) -> {
-                        BlockPos.STREAM_CODEC.encode(buf, p.monitorPos());
-                        BlockPos.STREAM_CODEC.encode(buf, p.hostPos());
+                        IHostAddress.write(buf, p.monitorPos());
+                        IHostAddress.write(buf, p.hostPos());
                         StorageKey.STREAM_CODEC.encode(buf, p.key());
                         buf.writeVarLong(p.quantity());
                         ByteBufCodecs.stringUtf8(KEY_LENGTH).apply(ByteBufCodecs.list(MAX_SERVERS))
@@ -52,8 +52,8 @@ public record TerminalSelectPayload(BlockPos monitorPos, BlockPos hostPos, Stora
                         ByteBufCodecs.stringUtf8(KEY_LENGTH).encode(buf, p.destServer());
                     },
                     buf -> new TerminalSelectPayload(
-                            BlockPos.STREAM_CODEC.decode(buf),
-                            BlockPos.STREAM_CODEC.decode(buf),
+                            IHostAddress.read(buf),
+                            IHostAddress.read(buf),
                             StorageKey.STREAM_CODEC.decode(buf),
                             buf.readVarLong(),
                             ByteBufCodecs.stringUtf8(KEY_LENGTH).apply(ByteBufCodecs.list(MAX_SERVERS)).decode(buf),

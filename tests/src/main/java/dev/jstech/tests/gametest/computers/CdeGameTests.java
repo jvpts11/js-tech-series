@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.gui.CdeBackdrop;
 import dev.jstech.computers.gui.CdeStyle;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.WorkstationInfoPayload;
@@ -205,7 +206,8 @@ public final class CdeGameTests {
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
         DesktopWindowsPayload.STREAM_CODEC.encode(buf,
-                DesktopWindowsPayload.of(machine.getBlockPos(), machine.openWindows(), machine.desktopWorkspace()));
+                DesktopWindowsPayload.of(IHostAddress.of(machine.getBlockPos()), machine.openWindows(),
+                        machine.desktopWorkspace()));
         final DesktopWindowsPayload arrived = DesktopWindowsPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(arrived.workspace() == 2 && arrived.toOpenWindows().equals(left),
                 "and the same crosses the wire whole, the windows on several workspaces included");
@@ -278,7 +280,8 @@ public final class CdeGameTests {
 
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
-        WorkstationInfoPayload.STREAM_CODEC.encode(buf, new WorkstationInfoPayload(machine.getBlockPos(), facts));
+        WorkstationInfoPayload.STREAM_CODEC.encode(buf,
+                new WorkstationInfoPayload(IHostAddress.of(machine.getBlockPos()), facts));
         final WorkstationFacts back = WorkstationInfoPayload.STREAM_CODEC.decode(buf).facts();
         // The processor's name crosses as the key it is read from, which the other side reads in its own language.
         final WorkstationFacts sameProcessor = new WorkstationFacts(back.userName(), back.hostName(), back.network(),
@@ -305,8 +308,8 @@ public final class CdeGameTests {
 
         final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
-        OpenSystemBootPayload.STREAM_CODEC.encode(buf, new OpenSystemBootPayload(machine.getBlockPos(),
-                machine.getBlockPos(), 40, 100, BootSequence.NONE, false, BootSplash.PLAIN, who));
+        OpenSystemBootPayload.STREAM_CODEC.encode(buf, new OpenSystemBootPayload(IHostAddress.of(machine.getBlockPos()),
+                IHostAddress.of(machine.getBlockPos()), 40, 100, BootSequence.NONE, false, BootSplash.PLAIN, who));
         final OpenSystemBootPayload arrived = OpenSystemBootPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(arrived.who().equals(who), "who is coming up crosses the wire whole; got " + arrived.who());
         helper.assertTrue(arrived.remainingTicks() == 40 && arrived.totalTicks() == 100 && !arrived.endsDark(),

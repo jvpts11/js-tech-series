@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -26,7 +26,7 @@ import java.util.UUID;
  * @param operationId the live Operation, as reported by {@link OperationRecord#id()}
  * @param pause       true to pause it, false to let it go on
  */
-public record PauseOperationPayload(BlockPos host, BlockPos monitorPos, UUID operationId, boolean pause)
+public record PauseOperationPayload(IHostAddress host, IHostAddress monitorPos, UUID operationId, boolean pause)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PauseOperationPayload> TYPE =
@@ -34,8 +34,8 @@ public record PauseOperationPayload(BlockPos host, BlockPos monitorPos, UUID ope
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PauseOperationPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, PauseOperationPayload::host,
-                    BlockPos.STREAM_CODEC, PauseOperationPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, PauseOperationPayload::host,
+                    IHostAddress.STREAM_CODEC, PauseOperationPayload::monitorPos,
                     UUIDUtil.STREAM_CODEC, PauseOperationPayload::operationId,
                     ByteBufCodecs.BOOL, PauseOperationPayload::pause,
                     PauseOperationPayload::new);

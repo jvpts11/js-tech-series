@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.operation.payload.crash.MemoryShortPayload;
 import dev.jstech.computers.os.GraphicsPrograms;
 import dev.jstech.computers.os.KernelDef;
@@ -30,7 +31,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -129,9 +129,8 @@ final class DesktopMemory {
      * has said, what this view holds itself.
      */
     int shownUsedMb() {
-        final Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null && desktop.host() != null
-                && minecraft.level.getBlockEntity(desktop.host()) instanceof AbstractComputerBlockEntity machine
+        if (desktop.host() != null
+                && ClientHosts.at(desktop.host()) instanceof AbstractComputerBlockEntity machine
                 && machine.ramUsedMb() > 0) {
             return machine.ramUsedMb();
         }
@@ -193,9 +192,7 @@ final class DesktopMemory {
         if (!GraphicsPrograms.isGraphical(key)) {
             return true;
         }
-        final Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null
-                || !(minecraft.level.getBlockEntity(desktop.host()) instanceof AbstractComputerBlockEntity machine)) {
+        if (!(ClientHosts.at(desktop.host()) instanceof AbstractComputerBlockEntity machine)) {
             return true;
         }
         final Era era = machine.displayEra() == null ? HardwareEra.STANDARD : machine.displayEra();

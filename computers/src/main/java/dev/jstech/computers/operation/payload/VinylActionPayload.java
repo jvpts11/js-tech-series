@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param action  one of the actions below
  * @param path    the recording to cut, for {@link #CUT}
  */
-public record VinylActionPayload(BlockPos hostPos, int action, String path) implements CustomPacketPayload {
+public record VinylActionPayload(IHostAddress hostPos, int action, String path) implements CustomPacketPayload {
 
     public static final int LOOK = 0;
     public static final int RECORD = 1;
@@ -35,7 +35,7 @@ public record VinylActionPayload(BlockPos hostPos, int action, String path) impl
 
     public static final StreamCodec<RegistryFriendlyByteBuf, VinylActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, VinylActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, VinylActionPayload::hostPos,
                     ByteBufCodecs.VAR_INT, VinylActionPayload::action,
                     ByteBufCodecs.stringUtf8(VinylStatePayload.MOST_TEXT), VinylActionPayload::path,
                     VinylActionPayload::new);

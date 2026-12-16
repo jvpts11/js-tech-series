@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.workshop;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.WorkshopApp;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
@@ -22,7 +23,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -158,7 +158,8 @@ public final class WorkshopPayloads {
     /* The Personal Computer at {@code hostPos}, if the player is at one of its monitors. */
     @Nullable
     private static PersonalComputerBlockEntity computer(final ServerPlayer player, final ServerLevel level,
-                                                        final BlockPos hostPos, final BlockPos monitorPos) {
+                                                        final IHostAddress hostPos,
+                                                        final IHostAddress monitorPos) {
         return TerminalHosts.niHost(player, level, hostPos, monitorPos) instanceof PersonalComputerBlockEntity pc
                 ? pc : null;
     }

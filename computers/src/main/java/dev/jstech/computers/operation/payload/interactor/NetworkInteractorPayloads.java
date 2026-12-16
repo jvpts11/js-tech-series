@@ -33,6 +33,8 @@ import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.wan.FederatedSupply;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -150,7 +152,7 @@ public final class NetworkInteractorPayloads {
 
     private static void handleRequestNetworkInteractor(final RequestNetworkInteractorPayload payload,
                                                        final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.host()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost computer)) {
             return;
         }
         /*
@@ -166,7 +168,7 @@ public final class NetworkInteractorPayloads {
     }
 
     /** What a monitor's face showing the Network Interactor is sent: the network's most held items and its status. */
-    private static NetworkInteractorPayload faceSnapshot(final ServerLevel level, final BlockPos host,
+    private static NetworkInteractorPayload faceSnapshot(final ServerLevel level, final IHostAddress host,
                                                          final IOsHost computer) {
         final NetworkUuid network = computer.networkUuid();
         final NetworkStorage room = network == null ? null : NetworkStorage.of(level, network);
@@ -230,7 +232,8 @@ public final class NetworkInteractorPayloads {
         final List<CraftCatalogPayload.Entry> crafts = buildCraftCatalog(level, network);
         final List<String> favourites = computer.console() == null ? List.of()
                 : computer.console().settings().favourites();
-        final BlockPos at = computer instanceof BlockEntity machine ? machine.getBlockPos() : BlockPos.ZERO;
+        final IHostAddress at = computer instanceof BlockEntity machine ? Hosts.addressOf(machine)
+                : IHostAddress.NOWHERE;
         PacketDistributor.sendToPlayer(player, new NetworkInteractorPayload(at,
                 networkItems, localItems, online, usedItems, serverCount, crafts, favourites,
                 room == null ? 0L : room.capacity(),

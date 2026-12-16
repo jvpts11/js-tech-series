@@ -37,6 +37,9 @@ public final class QosLook implements IMobileLook {
     private final IconStyle style;
     private final IAppKit kit;
 
+    /* The back arrow's scale on a page's title, and the pitch of a note's lines under a list. */
+    private static final float BACK_SCALE = 1.5F;
+    private static final int NOTE_PITCH = 9;
     private static final int ICON = 22;
     private static final int ROW_PITCH = 34;
     private static final int DOCK_H = 30;
@@ -76,6 +79,7 @@ public final class QosLook implements IMobileLook {
                 centre(c, f);
             }
             case SETTINGS -> settings(c, f);
+            case AUTO_LOCK -> autoLock(c, f);
             case STORE -> store(c, f);
             case APP -> app(c, f);
             case HOME, START, PROGRAMS -> home(c, f);
@@ -360,6 +364,9 @@ public final class QosLook implements IMobileLook {
                 f.installed().contains(MobileApp.NETWORK) ? MobileTap.open(MobileApp.NETWORK) : null);
         y = setting(c, y, MobileTexts.say(MobileTexts.BATTERY_WORD),
                 MobileParts.say(MobileTexts.PERCENT.with(f.battery())), k.grey(), null);
+        // How long it waits, unused with its screen closed, before it locks.
+        y = setting(c, y, MobileTexts.say(MobileTexts.AUTO_LOCK), MobileTexts.lockTime(f.autoLock(), true), k.grey(),
+                MobileTap.AUTO_LOCK);
         y = setting(c, y, MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), k.grey(), null);
         // Under the storage's line, the bar of how much of it is taken and what takes it.
         c.rect(6, y + 1, w - 12, 2, k.rowLine());
@@ -370,6 +377,36 @@ public final class QosLook implements IMobileLook {
                 f.installed().contains(MobileApp.MESSENGER) ? MobileTap.open(MobileApp.MESSENGER) : null);
         y = setting(c, y, MobileTexts.say(MobileTexts.ABOUT), MobileParts.deviceName(f.model()), k.grey(), null);
         c.rect(0, y, w, 1, k.rowLine());
+    }
+
+    /*
+     * Its Auto-Lock times, as a qPhone's: a row a time its system offers, the one set ticked, a note under them; the
+     * back arrow goes back to the settings.
+     */
+    private void autoLock(final MobileCanvas c, final MobileFrame f) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.rect(0, 0, w, c.height(), k.white());
+        status(c, f, false);
+        c.glyph(MobileArt.BACK, 5, 15, k.storeBlue(), BACK_SCALE);
+        c.press(0, 10, 20, 14, MobileTap.BACK);
+        c.text(MobileTexts.say(MobileTexts.AUTO_LOCK), w / 2, 13, k.black(), MobileCanvas.NORMAL, Align.CENTRE, true);
+        float y = 25;
+        for (final int seconds : f.model().system().lockTimes()) {
+            c.rect(0, y, w, 1, k.rowLine());
+            c.text(MobileTexts.lockTime(seconds, true), 6, y + 4, k.black(), MobileCanvas.SMALL);
+            if (seconds == f.autoLock()) {
+                c.glyph(MobileArt.TICK, w - 12, y + 5, k.storeBlue(), 1);
+            }
+            c.press(0, y, w, 15, MobileTap.autoLock(seconds));
+            y += 15;
+        }
+        c.rect(0, y, w, 1, k.rowLine());
+        float line = y + 6;
+        for (final String words : c.wrap(MobileTexts.say(MobileTexts.AUTO_LOCK_NOTE), w - 12, MobileCanvas.SMALL)) {
+            c.text(words, 6, line, k.grey(), MobileCanvas.SMALL);
+            line += NOTE_PITCH;
+        }
     }
 
     /* One row of the settings: a line over it, its label, its value right before its chevron; returns its bottom. */

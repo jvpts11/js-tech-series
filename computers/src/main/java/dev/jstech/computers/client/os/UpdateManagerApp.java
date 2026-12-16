@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.SoftwareManagerLayout.Rect;
 import dev.jstech.computers.gui.layout.UpdateManagerLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
@@ -23,7 +24,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class UpdateManagerApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin;
     /** What the Mirror last said it has newer, or null before it answered. */
     @Nullable
@@ -80,7 +80,7 @@ public final class UpdateManagerApp implements IDesktopApp {
     @Nullable
     private static UpdateManagerApp active;
 
-    UpdateManagerApp(final BlockPos host) {
+    UpdateManagerApp(final IHostAddress host) {
         this.host = host;
         active = this;
         PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));

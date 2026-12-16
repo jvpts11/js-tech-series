@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.engine.prophet.ProphetStates;
 import dev.jstech.computers.gui.layout.ProphetConsoleLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ProphetActionPayload;
 import dev.jstech.computers.operation.payload.ProphetConsolePayload;
 import dev.jstech.core.client.gui.component.Button;
@@ -26,7 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ProphetConsoleApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final int window;
     private final Panel root = new Panel();
     private final TabStrip tabs;
@@ -79,7 +79,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
     private static final List<ProphetConsoleApp> OPEN = new ArrayList<>();
     private static int windows;
 
-    public ProphetConsoleApp(final BlockPos host, final BlockPos monitor) {
+    public ProphetConsoleApp(final IHostAddress host, final IHostAddress monitor) {
         this.host = host;
         this.window = ++windows;
         tabs = root.add(new TabStrip(List.of(GameText.resolve(ProphetConsoleTexts.STATES_TAB),

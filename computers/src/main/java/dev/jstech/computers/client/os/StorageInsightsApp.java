@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ItemDetailPayload;
 import dev.jstech.computers.operation.payload.ItemDetailPayload.BusRef;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
@@ -33,7 +34,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -94,8 +94,8 @@ public final class StorageInsightsApp implements IDesktopApp {
     private static final int PIN_W = 8;
     private static final int SEARCH_MAX = 32;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
     /* Where what corruption did to a server is written, under the list of servers, as last laid out. */
     private int corruptionX;
@@ -151,7 +151,7 @@ public final class StorageInsightsApp implements IDesktopApp {
     private final ListView<BusRef> busList;
     private final Label busesEmpty;
 
-    public StorageInsightsApp(final BlockPos host, final BlockPos monitorPos) {
+    public StorageInsightsApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 

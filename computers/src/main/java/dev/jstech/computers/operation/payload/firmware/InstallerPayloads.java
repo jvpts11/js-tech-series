@@ -26,6 +26,7 @@ import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,7 +96,7 @@ public final class InstallerPayloads {
      */
     private static void handleLiveInstall(final LiveInstallPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost machine) || !machine.liveSession()) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) || !machine.liveSession()) {
             return;
         }
         if (machine.installer() == null) {
@@ -116,7 +117,7 @@ public final class InstallerPayloads {
 
     private static void handleAction(final InstallerActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost machine)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine)) {
             return;
         }
         final InstallerFlow flow = machine.installer();

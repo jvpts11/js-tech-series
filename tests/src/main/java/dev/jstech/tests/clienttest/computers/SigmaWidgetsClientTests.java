@@ -19,6 +19,7 @@ import dev.jstech.computers.client.os.SigmaWindowApp;
 import dev.jstech.computers.gui.CdeScheme;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.core.gui.TextScreen;
@@ -586,7 +587,7 @@ public final class SigmaWidgetsClientTests {
         final var windows = computer.programs().windowsOf(started.id());
         ctx.assertTrue(!windows.isEmpty(), "the program has its window; it says "
                 + computer.programs().byId(started.id()).process().message().english());
-        return UiWindowPayload.of(computer.getBlockPos(), started.id(), windows.getFirst());
+        return UiWindowPayload.of(IHostAddress.of(computer.getBlockPos()), started.id(), windows.getFirst());
     }
 
     /* The widgets the gallery shows that did not land inside the window's room, with where they landed. */

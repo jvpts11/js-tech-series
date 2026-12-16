@@ -13,13 +13,14 @@ import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.machine.PlayerBuilds;
 import dev.jstech.computers.machine.SystemImage;
 import dev.jstech.computers.os.fs.DiskFilesystem;
-import net.minecraft.core.BlockPos;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.DiscCopyActionPayload;
 import dev.jstech.computers.operation.payload.DiscCopyStatePayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.media.MediaItem;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextHolder;
@@ -64,7 +65,7 @@ public final class DiscCopyPayloads {
     /* Burn an image: the system image file read off the machine's disk, burned onto the blank picked. */
     private static void handleBurn(final BurnImagePayload payload, final ServerPlayer player,
                                    final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         final ItemStack disk = host.systemDisk();
@@ -77,7 +78,7 @@ public final class DiscCopyPayloads {
 
     private static void handle(final DiscCopyActionPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         final Text answer = switch (payload.action()) {
@@ -98,7 +99,7 @@ public final class DiscCopyPayloads {
      * was done rather than why it was refused.
      */
     private static void sendState(final ServerPlayer player, final ServerLevel level, final IOsHost host,
-                                  final BlockPos hostPos, final Text answer, final boolean done) {
+                                  final IHostAddress hostPos, final Text answer, final boolean done) {
         final List<DiscCopyStatePayload.Place> places = new ArrayList<>();
         for (final DiscCopies.Place place : DiscCopies.places(level, host)) {
             if (places.size() < DiscCopyStatePayload.MOST_PLACES) {

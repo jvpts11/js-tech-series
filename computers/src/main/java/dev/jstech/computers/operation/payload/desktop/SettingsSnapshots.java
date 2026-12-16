@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
@@ -55,7 +56,7 @@ public final class SettingsSnapshots {
      * The whole snapshot of that machine: the server's answer to a window, and a manual picture's for the example
      * machine it draws, whose windows are filled as a machine's would be.
      */
-    public static SettingsSnapshotPayload of(final IOsHost computer, final BlockPos pos) {
+    public static SettingsSnapshotPayload of(final IOsHost computer, final IHostAddress pos) {
         final ComputerConsoleState console = computer.console();
         final ComputerSettings st = console.settings();
         final ItemStack sysDisk = computer.systemDisk();

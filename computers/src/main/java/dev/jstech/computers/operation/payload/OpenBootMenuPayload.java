@@ -9,10 +9,10 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.boot.BootManager;
 import dev.jstech.computers.os.boot.BootMenu;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,7 +29,7 @@ import java.util.List;
  * opened on a machine still standing there. The entries were worked out on the server from the disks that really
  * carry a system, so the menu is an account of the machine rather than a list written in advance.
  */
-public record OpenBootMenuPayload(BlockPos hostPos, BlockPos monitorPos, BootMenu menu,
+public record OpenBootMenuPayload(IHostAddress hostPos, IHostAddress monitorPos, BootMenu menu,
                                   int remainingTicks) implements CustomPacketPayload {
 
     /** The longest an entry's name may be, which is wider than any disk's system and its device together. */
@@ -47,8 +47,8 @@ public record OpenBootMenuPayload(BlockPos hostPos, BlockPos monitorPos, BootMen
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final OpenBootMenuPayload p) {
-        buf.writeBlockPos(p.hostPos());
-        buf.writeBlockPos(p.monitorPos());
+        IHostAddress.write(buf, p.hostPos());
+        IHostAddress.write(buf, p.monitorPos());
         buf.writeVarInt(p.remainingTicks());
         buf.writeVarInt(p.menu().defaultIndex());
         buf.writeVarInt(p.menu().countdownTicks());
@@ -66,8 +66,8 @@ public record OpenBootMenuPayload(BlockPos hostPos, BlockPos monitorPos, BootMen
     }
 
     private static OpenBootMenuPayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
-        final BlockPos monitor = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
+        final IHostAddress monitor = IHostAddress.read(buf);
         final int remaining = buf.readVarInt();
         final int chosen = buf.readVarInt();
         final int countdown = buf.readVarInt();

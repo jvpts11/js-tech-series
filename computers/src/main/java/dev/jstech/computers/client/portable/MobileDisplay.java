@@ -15,6 +15,8 @@ import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableBoot;
 import dev.jstech.computers.portable.PortableClock;
 import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.computers.portable.PortableShown;
+import dev.jstech.computers.portable.PortableTexts;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.client.motion.MotionClock;
@@ -43,6 +45,9 @@ public final class MobileDisplay {
         "...X...", "...X..."};
     /* How much of a flat battery shows red: a sliver, as a phone's own shows. */
     private static final float SLIVER = 0.07F;
+    /* A docked device's charge over its lock: how far down its screen, and the room its bolt takes before the words. */
+    private static final float CHARGED_AT = 0.8F;
+    private static final float BOLT_ROOM = 6.0F;
     /* An app opening: how far a tap's ripple spreads, how far back the home sinks, how dark it goes at most, how
      * solid the app is as it starts to grow, and the square it grows out of when no icon was pressed for it. */
     private static final float RIPPLE = 15.0F;
@@ -86,6 +91,46 @@ public final class MobileDisplay {
             }
         }
         return canvas.presses();
+    }
+
+    /**
+     * Paints a device standing in its dock: off, its battery filling, as {@link #charging} paints it; on, what it was
+     * left showing, and over its lock how full it is with a bolt while it charges, as a phone on its charger shows.
+     */
+    public static void docked(final GuiGraphics graphics, final ItemStack stack, final PortableModel model,
+                              final int percent, final boolean filling) {
+        if (!Portables.isOn(stack)) {
+            charging(graphics, model, percent, filling);
+            return;
+        }
+        paint(graphics, stack, model, null, -1.0, -1.0);
+        if (shownPage(Portables.shown(stack)) != MobilePage.LOCK) {
+            return;
+        }
+        final MobileParts.Colours k = MobileParts.colours();
+        final MobileCanvas c = new MobileCanvas(graphics, Minecraft.getInstance().font, model.screenWidth(),
+                model.screenHeight());
+        final String words = MobileTexts.say(PortableTexts.CHARGED.with(percent));
+        final float wide = BOLT_ROOM + c.width(words, MobileCanvas.SMALL);
+        final float x = (c.width() - wide) / 2;
+        final float y = c.height() * CHARGED_AT;
+        if (filling) {
+            c.glyph(MobileArt.BOLT, x, y, k.batteryGreen(), 1);
+        }
+        c.text(words, x + BOLT_ROOM, y, k.white(), MobileCanvas.SMALL);
+    }
+
+    /** The page a device shows as its server keeps it: its lock while it is locked, else its page last shown. */
+    public static MobilePage shownPage(final PortableShown shown) {
+        if (shown.locked()) {
+            return MobilePage.LOCK;
+        }
+        for (final MobilePage page : MobilePage.values()) {
+            if (page.name().equals(shown.page())) {
+                return page;
+            }
+        }
+        return MobilePage.HOME;
     }
 
     /*
@@ -211,15 +256,17 @@ public final class MobileDisplay {
         final long dayTime = minecraft.level == null ? 0L : minecraft.level.getDayTime();
         final int percent = PortableBattery.percent(Portables.battery(stack, model), PortableBattery.capacity(model));
         final String owner = minecraft.player == null ? "" : minecraft.player.getName().getString();
-        return new MobileFrame(model, session == null ? MobilePage.LOCK : session.page(),
-                session == null ? null : session.app(),
+        // Only glanced at, in a hand or its dock, it shows what its server keeps: the page and the app last open.
+        final PortableShown shown = Portables.shown(stack);
+        return new MobileFrame(model, session == null ? shownPage(shown) : session.page(),
+                session == null ? shown.app().orElse(null) : session.app(),
                 view == null ? MobileApp.factory(model) : view.installed(),
                 view == null ? List.of() : view.alerts(), view != null && view.mirror(), percent,
                 stack.get(ComputingComponents.PORTABLE_LINK.get()), PortableClock.time(dayTime),
                 PortableClock.day(dayTime), owner, mouseX, mouseY, session == null ? null : session.balloon(),
                 session == null ? 0.0F : session.slide(), session == null ? MobileSession.ALL_TAB : session.tab(),
                 session == null ? 0 : session.scroll(), now, session, view == null ? 0L : view.items(),
-                view == null ? 0L : view.pictures());
+                view == null ? 0L : view.pictures(), shown.lockAfter(model));
     }
 
     /* Where a battery was painted, in the screen's pixels: its corner, its size and its outline's thickness. */

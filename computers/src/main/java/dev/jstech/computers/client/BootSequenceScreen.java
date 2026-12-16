@@ -33,6 +33,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.BootSequenceLayout;
 import dev.jstech.computers.gui.layout.QuinceStartLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
@@ -51,7 +52,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
@@ -111,8 +111,8 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     @Nullable
     private static FirmwareStatePayload forFaceState;
 
-    private final BlockPos computerPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress computerPos;
+    private final IHostAddress monitorPos;
     private final FirmwareKind kind;
     private final String machineName;
 
@@ -153,8 +153,8 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         this.imageHeight = H;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        this.computerPos = session.hostPos();
-        this.monitorPos = session.monitorPos();
+        this.computerPos = session.hostAddress();
+        this.monitorPos = session.screenAddress();
         final Testing testing = forFace != null ? forFace : pending != null ? pending
                 : new Testing(FirmwareKind.forEra(HardwareEra.STANDARD), "", FALLBACK_TICKS, false, "",
                         QuincePost.NONE);
@@ -340,7 +340,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font, screenPos());
+        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font, screenAddress());
         if (quince.quince()) {
             renderQuince(g, x, y);
             return;

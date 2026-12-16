@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -95,8 +96,45 @@ public final class MobileTexts {
     public static final TextKey DAYS_HOURS = TextKey.of("jsc.mobile.days_hours", "%s d %s h");
     public static final TextKey HOURS = TextKey.of("jsc.mobile.hours", "%s h");
     public static final TextKey ABOUT_DEVICE = TextKey.of("jsc.mobile.droidix.about_device", "About device");
+    /* The auto-lock settings: qOS's Auto-Lock, Droidix's Screen timeout, Frames Pocket's Power. */
+    public static final TextKey AUTO_LOCK = TextKey.of("jsc.mobile.qos.auto_lock", "Auto-Lock");
+    public static final TextKey AUTO_LOCK_NOTE = TextKey.of("jsc.mobile.qos.auto_lock_note",
+            "Locks it when it is not used for this long.");
+    public static final TextKey SCREEN_TIMEOUT = TextKey.of("jsc.mobile.droidix.screen_timeout", "Screen timeout");
+    public static final TextKey CANCEL = TextKey.of("jsc.mobile.droidix.cancel", "Cancel");
+    public static final TextKey ON_BATTERY = TextKey.of("jsc.mobile.frames_pocket.on_battery", "On battery power:");
+    public static final TextKey LOCK_AFTER = TextKey.of("jsc.mobile.frames_pocket.lock_after",
+            "Lock and turn off if not used for:");
+    /* Its times: qOS writes them with capitals, the others without. */
+    public static final TextKey NEVER = TextKey.of("jsc.mobile.never", "Never");
+    public static final TextKey SECONDS_TITLE = TextKey.of("jsc.mobile.seconds_title", "%s Seconds");
+    public static final TextKey MINUTE_TITLE = TextKey.of("jsc.mobile.minute_title", "1 Minute");
+    public static final TextKey MINUTES_TITLE = TextKey.of("jsc.mobile.minutes_title", "%s Minutes");
+    public static final TextKey SECONDS = TextKey.of("jsc.mobile.seconds", "%s seconds");
+    public static final TextKey MINUTE = TextKey.of("jsc.mobile.minute", "1 minute");
+    public static final TextKey MINUTES = TextKey.of("jsc.mobile.minutes", "%s minutes");
+
+    /* A minute's seconds. */
+    private static final int MINUTE_SECONDS = 60;
 
     private MobileTexts() {
+    }
+
+    /**
+     * An auto-lock time of {@code seconds} as its settings write it: "30 seconds", "1 minute", "5 minutes", or
+     * "Never"; with capitals where {@code title}, as qOS writes them.
+     */
+    public static String lockTime(final int seconds, final boolean title) {
+        if (seconds == MobileSystem.NEVER) {
+            return say(NEVER);
+        }
+        if (seconds < MINUTE_SECONDS) {
+            return say((title ? SECONDS_TITLE : SECONDS).with(seconds));
+        }
+        if (seconds == MINUTE_SECONDS) {
+            return say(title ? MINUTE_TITLE : MINUTE);
+        }
+        return say((title ? MINUTES_TITLE : MINUTES).with(seconds / MINUTE_SECONDS));
     }
 
     /** What {@code text} says in the player's language. */

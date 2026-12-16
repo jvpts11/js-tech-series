@@ -13,7 +13,8 @@ import dev.jstech.computers.blockentity.IWatchedConsole;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.gui.layout.ComputerTerminalLayout;
-import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
@@ -39,11 +40,9 @@ import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
-import dev.jstech.core.menu.MenuValidity;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -64,8 +63,8 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
     private final IComputerTerminalHost host;
     @Nullable
     private final ServerPlayer serverPlayer;
-    private final BlockPos hostPos;
-    private final BlockPos monitorPos;
+    private final IHostAddress hostAddress;
+    private final IHostAddress screen;
     /* Which operating space the client is to draw over these slots; null when nothing registered draws. */
     @Nullable
     private final ResourceLocation spaceId;
@@ -153,16 +152,16 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
 
     public ComputerTerminalMenu(final int containerId, final Inventory playerInventory,
                                 @Nullable final IComputerTerminalHost host,
-                                final BlockPos hostPos, final BlockPos monitorPos, final int initialTab,
+                                final IHostAddress hostAddress, final IHostAddress screen, final int initialTab,
                                 @Nullable final ResourceLocation spaceId, final String systemName,
                                 final String machineId) {
         super(ComputingMenus.COMPUTER_TERMINAL_MENU.get(), containerId, playerInventory,
-                validity(playerInventory.player.level(), hostPos.immutable(), monitorPos.immutable()));
+                validity(playerInventory.player.level(), hostAddress, screen));
         this.level = playerInventory.player.level();
         this.serverPlayer = playerInventory.player instanceof ServerPlayer sp ? sp : null;
         this.host = host;
-        this.hostPos = hostPos.immutable();
-        this.monitorPos = monitorPos.immutable();
+        this.hostAddress = hostAddress;
+        this.screen = screen;
         this.spaceId = spaceId;
         this.systemName = systemName == null ? "" : systemName;
         this.machineId = machineId == null ? "" : machineId;
@@ -192,13 +191,13 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
 
         this.readings = new ComputerReadings(host, level, this::value, this::flag);
         // Its Console heading is the machine's prompt: whoever has it open hears what a running tool says next.
-        IWatchedConsole.opened(playerInventory.player, this.hostPos);
+        IWatchedConsole.opened(playerInventory.player, this.hostAddress);
     }
 
     @Override
     public void removed(final Player player) {
         super.removed(player);
-        IWatchedConsole.closed(player, this.hostPos);
+        IWatchedConsole.closed(player, this.hostAddress);
     }
 
     /**
@@ -249,25 +248,25 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
      */
     public static ComputerTerminalMenu fromNetwork(final int containerId, final Inventory playerInventory,
                                                    final RegistryFriendlyByteBuf buf) {
-        final BlockPos monitorPos = buf.readBlockPos();
-        final BlockPos hostPos = buf.readBlockPos();
+        final IHostAddress screen = IHostAddress.STREAM_CODEC.decode(buf);
+        final IHostAddress hostAddress = IHostAddress.STREAM_CODEC.decode(buf);
         final int initialTab = buf.readVarInt();
         final ResourceLocation spaceId = buf.readBoolean() ? buf.readResourceLocation() : null;
         final String systemName = buf.readUtf(MAX_SYSTEM_NAME);
         final String machineId = buf.readUtf(MAX_SYSTEM_NAME);
-        final var be = playerInventory.player.level().getBlockEntity(hostPos);
+        final var be = Hosts.at(playerInventory.player.level(), hostAddress);
         return new ComputerTerminalMenu(containerId, playerInventory,
-                be instanceof IComputerTerminalHost terminalHost ? terminalHost : null, hostPos, monitorPos,
+                be instanceof IComputerTerminalHost terminalHost ? terminalHost : null, hostAddress, screen,
                 initialTab, spaceId, systemName, machineId);
     }
 
     /** Writes what the client needs before the menu exists: where it is, which heading, what it runs and its id. */
-    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
-                                       final BlockPos hostPos, final int initialTab,
+    public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final IHostAddress screen,
+                                       final IHostAddress hostAddress, final int initialTab,
                                        @Nullable final ResourceLocation spaceId, final String systemName,
                                        final String machineId) {
-        buf.writeBlockPos(monitorPos);
-        buf.writeBlockPos(hostPos);
+        IHostAddress.STREAM_CODEC.encode(buf, screen);
+        IHostAddress.STREAM_CODEC.encode(buf, hostAddress);
         buf.writeVarInt(initialTab);
         buf.writeBoolean(spaceId != null);
         if (spaceId != null) {
@@ -522,12 +521,13 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
     }
 
     @Override
-    public BlockPos monitorPos() {
-        return monitorPos;
+    public IHostAddress screenAddress() {
+        return screen;
     }
 
-    public BlockPos hostPos() {
-        return hostPos;
+    @Override
+    public IHostAddress hostAddress() {
+        return hostAddress;
     }
 
     // Screen accessors (read from the synced values on the client)
@@ -685,19 +685,19 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
     }
 
     /** Valid while the monitor shows this host, the player is within reach of it and the session lives. */
-    private static Predicate<Player> validity(final Level level, final BlockPos hostPos, final BlockPos monitorPos) {
-        return MenuValidity.near(level, monitorPos, MONITOR_REACH)
-                // Covers both a cable link and a Remote Control session onto the same host.
-                .and(player -> level.getBlockEntity(monitorPos) instanceof IScreen monitor
-                        && monitor.shows(hostPos))
+    private static Predicate<Player> validity(final Level level, final IHostAddress hostAddress,
+                                              final IHostAddress screen) {
+        // Covers both a cable link and a Remote Control session onto the same host, and a notebook held up.
+        return IMonitorMenu.atScreen(level, screen, hostAddress, MONITOR_REACH)
                 // Closes the GUI the moment the machine powers off or its system disk is pulled.
-                .and(player -> CommandPromptMenu.sessionAlive(level, hostPos));
+                .and(player -> CommandPromptMenu.sessionAlive(level, hostAddress));
     }
 
     private void selectTab(final int tab, final Player player) {
         this.activeTab = tab;
         // Remember the tab on the Monitor so reopening this terminal lands here again.
-        if (level.getBlockEntity(monitorPos) instanceof MonitorBlockEntity monitor) {
+        if (screen.blockPos() != null
+                && level.getBlockEntity(screen.blockPos()) instanceof MonitorBlockEntity monitor) {
             monitor.setLastTab(tab);
         }
         if (player instanceof ServerPlayer sp && level instanceof ServerLevel serverLevel) {
@@ -717,7 +717,7 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
         }
         if (id == TAB_FEDERATED) {
             // The nearest network first; the heading asks for another itself, as it changes which it shows.
-            PacketDistributor.sendToPlayer(serverPlayer, FederationPayloads.state(serverLevel, host, hostPos, ""));
+            PacketDistributor.sendToPlayer(serverPlayer, FederationPayloads.state(serverLevel, host, hostAddress, ""));
             return;
         }
         if (id == TAB_STORAGE) {
@@ -745,7 +745,7 @@ public class ComputerTerminalMenu extends CoreMenu implements IMonitorMenu {
                 OperationsPayloads.dispatchActiveOperations(serverPlayer, host.networkUuid(), serverLevel);
             } else if (id == TAB_PROCESSES) {
                 // Per-host: the processes shown are the ones running on THIS computer (the host).
-                ProgramPayloads.dispatchProcesses(serverPlayer, hostPos(), serverLevel);
+                ProgramPayloads.dispatchProcesses(serverPlayer, hostAddress, serverLevel);
             }
         }
     }

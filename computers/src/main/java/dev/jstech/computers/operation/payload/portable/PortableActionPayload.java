@@ -140,7 +140,17 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         /** Asks for the Wi-Fi networks in reach, as the device's Wi-Fi page lists them. */
         WIFI("wifi"),
         /** Joins the Wi-Fi of the network named, by its id, with the password in {@code text}. */
-        WIFI_JOIN("wifi_join");
+        WIFI_JOIN("wifi_join"),
+        /** Says the page and the app its screen shows, named "PAGE" or "PAGE:app": its glass shows them elsewhere. */
+        SHOWN("shown"),
+        /** Locks it, by the Lock button beside its screen. */
+        LOCK("lock"),
+        /** Says its screen is held up. */
+        RAISED("raised"),
+        /** Says its screen was closed, which its auto-lock counts from. */
+        PUT_DOWN("put_down"),
+        /** Sets its auto-lock time to {@code amount} seconds, or never. */
+        AUTO_LOCK("auto_lock");
 
         private final String serializedName;
 

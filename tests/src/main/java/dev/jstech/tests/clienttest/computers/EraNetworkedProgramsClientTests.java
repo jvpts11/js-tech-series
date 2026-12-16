@@ -26,6 +26,7 @@ import dev.jstech.computers.client.os.StorageInsightsApp;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.gui.layout.SoundfoundryLayout;
 import dev.jstech.computers.gui.layout.SoundfoundryStandardLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.SoundfoundryPagePayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
@@ -174,9 +175,9 @@ public final class EraNetworkedProgramsClientTests {
     /* The song kept on the computer played with the player's Play button, heard out of the machine. */
     private static void soundfoundryAlone(final ClientTestContext ctx, final EraKit kit) {
         open(ctx, kit, SOUNDFOUNDRY)
-                .thenWaitUntil(() -> SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER)) != null
-                        && !SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER)).songs().isEmpty(), WAIT,
-                        "Soundfoundry to list the song on the computer")
+                .thenWaitUntil(() -> SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER))) != null
+                        && !SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER))).songs().isEmpty(),
+                        WAIT, "Soundfoundry to list the song on the computer")
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, SOUNDFOUNDRY, SoundfoundryApp.class)
                         .playerPoint(SoundfoundryLayout.PLAY)))
                 .thenWaitUntil(() -> status(ctx) == SoundfoundryStatePayload.PLAYING && heard(ctx), WAIT,
@@ -348,7 +349,7 @@ public final class EraNetworkedProgramsClientTests {
         if (window == null || !(window.app() instanceof SoundfoundryStandardApp app)) {
             return null;
         }
-        final SoundfoundryPages.Known known = SoundfoundryPages.of(ctx.abs(EraNetwork.COMPUTER));
+        final SoundfoundryPages.Known known = SoundfoundryPages.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
         return known == null || !known.is(app.page(), app.pageArg()) ? null : known.page();
     }
 
@@ -359,12 +360,12 @@ public final class EraNetworkedProgramsClientTests {
     }
 
     private static int status(final ClientTestContext ctx) {
-        final SoundfoundryStates.Known known = SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER));
+        final SoundfoundryStates.Known known = SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
         return known == null ? -1 : known.state().status();
     }
 
     private static boolean streaming(final ClientTestContext ctx) {
-        final SoundfoundryStates.Known known = SoundfoundryStates.of(ctx.abs(EraNetwork.COMPUTER));
+        final SoundfoundryStates.Known known = SoundfoundryStates.of(IHostAddress.of(ctx.abs(EraNetwork.COMPUTER)));
         return known != null && known.state().stream();
     }
 
@@ -377,7 +378,7 @@ public final class EraNetworkedProgramsClientTests {
         try {
             final MediaStore store = MediaStore.current().orElseThrow();
             final MediaId song = store.put(TestMedia.tone(60_000, name + " " + System.nanoTime()), "wav");
-            MusicImports.keep(level, machine, "", true, name, song, store.info(song));
+            MusicImports.keep(level, IHostAddress.of(machine), "", true, name, song, store.info(song));
         } catch (final IOException unexpected) {
             throw new IllegalStateException(unexpected);
         }

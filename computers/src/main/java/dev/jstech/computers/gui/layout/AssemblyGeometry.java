@@ -18,6 +18,7 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,12 +60,21 @@ public final class AssemblyGeometry {
          * standing on those the player seated in the world, and under them the mining board with the supply and the
          * disk at its ends.
          */
-        RIG
+        RIG,
+
+        /**
+         * A notebook's underside with its bottom cover off (computers/docs/design/computers.md): what is soldered drawn
+         * on its board with no seat, a seat for every part that swaps, its battery's seat in its bay along the front.
+         */
+        NOTEBOOK
     }
 
-    /** What a seat takes. The bridge's is a dotted outline across the cards it links, not a seat of its own. */
+    /**
+     * What a seat takes. The bridge's is a dotted outline across the cards it links, not a seat of its own. A
+     * notebook's battery and a Formwork's expansion cards have seats of their own.
+     */
     public enum SeatKind {
-        BOARD, CPU, RAM, CARD, PSU, BAY, DISK, COOLER, FAN, RISER, BRIDGE
+        BOARD, CPU, RAM, CARD, PSU, BAY, DISK, COOLER, FAN, RISER, BRIDGE, BATTERY, EXPANSION
     }
 
     /**
@@ -93,6 +103,20 @@ public final class AssemblyGeometry {
 
     /** A box on the screen, window-relative. */
     public record Box(int x, int y, int w, int h) {
+
+        /** Whether ({@code px}, {@code py}), window-relative, is inside it. */
+        public boolean contains(final int px, final int py) {
+            return px >= x && px < x + w && py >= y && py < y + h;
+        }
+    }
+
+    /** What a part soldered to a notebook's board is. */
+    public enum ChipKind {
+        PROCESSOR, GRAPHICS, MEMORY, STORAGE
+    }
+
+    /** A part soldered to a notebook's board, drawn where it sits, with no seat: hovered, it says it came soldered. */
+    public record Chip(ChipKind kind, Box box) {
     }
 
     /**
@@ -144,6 +168,9 @@ public final class AssemblyGeometry {
     /* The pictures its case and board are drawn with, case_<picture>_<age>; null for its kind's own. */
     @Nullable
     private final String picture;
+    /* A notebook's underside; null on any other case. */
+    @Nullable
+    private final NotebookSeats notebook;
 
     /** Between two seats, a slot and the gap after it. */
     public static final int PITCH = 20;
@@ -256,6 +283,35 @@ public final class AssemblyGeometry {
     private static final int RIG_HINT_LINES = 4;
     private static final int RIG_HINT_PITCH = 8;
     private static final int RIG_HINT_CHARS = 16;
+    /*
+     * A notebook's underside: where its case ends; the top row of its board, the SO-DIMMs, the M.2 sticks that fit
+     * and the Wi-Fi card from where the processor (and a graphics chip of its own) leave room, each group a little
+     * apart; the low row of the sticks that do not fit and the caddies, which stand from the right; a Formwork's bays
+     * down its two sides; the battery in its bay along the front; where the board ends; the caption's length.
+     */
+    private static final int NOTEBOOK_CASE_BOTTOM = 150;
+    private static final int NOTEBOOK_TOP_ROW = 44;
+    private static final int NOTEBOOK_LOW_ROW = 84;
+    private static final int NOTEBOOK_ROW_START = 84;
+    private static final int NOTEBOOK_ROW_START_GRAPHICS = 100;
+    private static final int NOTEBOOK_GROUP_GAP = 4;
+    private static final int NOTEBOOK_CADDY_X = 146;
+    private static final int NOTEBOOK_CADDY_PITCH = 26;
+    private static final int[] NOTEBOOK_BAY_X = {16, 16, 158, 158};
+    private static final int[] NOTEBOOK_BAY_Y = {84, 102, 84, 102};
+    private static final int NOTEBOOK_BATTERY_X = 87;
+    private static final int NOTEBOOK_BATTERY_Y = 126;
+    private static final int NOTEBOOK_BOARD_RIGHT = 174;
+    private static final int NOTEBOOK_CAPTION_CHARS = 36;
+    private static final int SEAT = 16;
+    /*
+     * Where a notebook's soldered parts lie: the processor under its heat pipe, a graphics chip of its own beside it,
+     * the memory's four chips in a row under them, the storage's two beneath those.
+     */
+    private static final Box NOTEBOOK_PROCESSOR = new Box(54, 44, 16, 16);
+    private static final Box NOTEBOOK_GRAPHICS = new Box(78, 46, 12, 12);
+    private static final Box NOTEBOOK_MEMORY = new Box(44, 70, 38, 5);
+    private static final Box NOTEBOOK_STORAGE = new Box(44, 82, 22, 7);
 
     /**
      * @param kind        which case
@@ -280,24 +336,29 @@ public final class AssemblyGeometry {
                              final CaseCooling cooling, final int readouts, final boolean operations,
                              final int risers, final int bridgeDx, final boolean wide) {
         this(kind, bays, supplyAtTop, secondRow, cooling, readouts, operations, risers, bridgeDx, wide,
-                wide ? TowerSeats.WORKSTATION : TowerSeats.tower(secondRow), wide ? WORKSTATION_PICTURE : null);
+                wide ? TowerSeats.WORKSTATION : TowerSeats.tower(secondRow), wide ? WORKSTATION_PICTURE : null, null);
     }
 
-    /* As the one above, a tower seating {@code towerSeats}, its case and board drawn with {@code picture}'s. */
+    /*
+     * As the one above, a tower seating {@code towerSeats}, its case and board drawn with {@code picture}'s, or a
+     * notebook's underside showing {@code notebook}.
+     */
     private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
                              final CaseCooling cooling, final int readouts, final boolean operations,
                              final int risers, final int bridgeDx, final boolean wide, final TowerSeats towerSeats,
-                             @Nullable final String picture) {
+                             @Nullable final String picture, @Nullable final NotebookSeats notebook) {
         this.kind = kind;
         this.towerSeats = towerSeats;
         this.picture = picture;
+        this.notebook = kind == Kind.NOTEBOOK ? Objects.requireNonNull(notebook, "a notebook's seats") : null;
         this.bridgeDx = bridgeDx;
         this.wide = kind == Kind.TOWER && wide;
         this.bays = kind == Kind.TOWER ? bays : 0;
         this.supplyAtTop = kind == Kind.TOWER && supplyAtTop;
         this.secondRow = kind == Kind.TOWER && secondRow;
-        // A server is cooled by its rack and a rig stands open in the air: neither has a cooling face.
-        this.cooling = kind == Kind.SERVER || kind == Kind.RIG ? CaseCooling.NONE : cooling;
+        // A server is cooled by its rack and a rig stands open in the air: neither has a cooling face; nor has a
+        // notebook, whose fan is built in.
+        this.cooling = kind == Kind.SERVER || kind == Kind.RIG || kind == Kind.NOTEBOOK ? CaseCooling.NONE : cooling;
         this.readouts = readouts;
         this.operations = kind == Kind.MAINFRAME && operations;
         this.risers = kind == Kind.RIG ? risers : 0;
@@ -305,7 +366,7 @@ public final class AssemblyGeometry {
         this.switches = kind == Kind.SERVER ? 0 : 2;
         final boolean tower = kind == Kind.TOWER;
         // A wide tower takes the Mainframe's widths, keeping a tower's seats down its back and its front.
-        final boolean narrow = (tower || kind == Kind.RIG) && !this.wide;
+        final boolean narrow = (tower || kind == Kind.RIG || kind == Kind.NOTEBOOK) && !this.wide;
         this.width = narrow ? TOWER_W : BIG_W;
         this.trayRight = kind == Kind.RIG ? RIG_TRAY_RIGHT : narrow ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
         this.dimmX = kind == Kind.RIG ? RIG_DIMM_X : narrow ? TOWER_DIMM_X : BIG_DIMM_X;
@@ -320,7 +381,8 @@ public final class AssemblyGeometry {
         if (kind == Kind.SERVER) {
             bottom = Math.max(bottom, TOP + (SERVER_FANS - 1) * PITCH + 18);
         }
-        this.caseBottom = kind == Kind.RIG ? RIG_CASE_BOTTOM : bottom + 8;
+        this.caseBottom = kind == Kind.RIG ? RIG_CASE_BOTTOM : kind == Kind.NOTEBOOK ? NOTEBOOK_CASE_BOTTOM
+                : bottom + 8;
         board.addAll(coolingSeats(board));
         this.seats = Collections.unmodifiableList(board);
         final int rightBottom = POWER_Y + POWER_H + 4 + readouts * READOUT_PITCH;
@@ -353,7 +415,44 @@ public final class AssemblyGeometry {
         final TowerSeats seats = new TowerSeats(machine.processors(), machine.perRow(), machine.memory(),
                 machine.cards(), machine.cards(), machine.disks(), false, false);
         return new AssemblyGeometry(Kind.TOWER, machine.bays().size(), true, machine.processorRows() > 1, cooling,
-                readouts, false, 0, WIDE_BRIDGE_DX, true, seats, machine.model());
+                readouts, false, 0, WIDE_BRIDGE_DX, true, seats, machine.model(), null);
+    }
+
+    /**
+     * A notebook's underside, in a tower's width: its seats as {@code seats} has them, no cooling face, since its fan
+     * is built in, and two switches, auto start and its lid.
+     */
+    public static AssemblyGeometry notebook(final NotebookSeats seats, final int readouts) {
+        return new AssemblyGeometry(Kind.NOTEBOOK, 0, false, false, CaseCooling.NONE, readouts, false, 0, BRIDGE_DX,
+                false, TowerSeats.tower(false), null, seats);
+    }
+
+    /** A notebook's underside, or null on any other case. */
+    @Nullable
+    public NotebookSeats notebook() {
+        return notebook;
+    }
+
+    /**
+     * What is soldered to a notebook's board, where it lies: its processor always, a graphics chip of its own, its
+     * memory and its storage when they are soldered; none on any other case.
+     */
+    public List<Chip> notebookChips() {
+        if (notebook == null) {
+            return List.of();
+        }
+        final List<Chip> out = new ArrayList<>();
+        out.add(new Chip(ChipKind.PROCESSOR, NOTEBOOK_PROCESSOR));
+        if (notebook.discreteGraphics()) {
+            out.add(new Chip(ChipKind.GRAPHICS, NOTEBOOK_GRAPHICS));
+        }
+        if (notebook.solderedMemory()) {
+            out.add(new Chip(ChipKind.MEMORY, NOTEBOOK_MEMORY));
+        }
+        if (notebook.solderedStorage()) {
+            out.add(new Chip(ChipKind.STORAGE, NOTEBOOK_STORAGE));
+        }
+        return out;
     }
 
     /**
@@ -556,7 +655,7 @@ public final class AssemblyGeometry {
 
     /** Whether the case has a front with drives: every machine but the rack server and the open rig. */
     public boolean hasFront() {
-        return kind != Kind.SERVER && kind != Kind.RIG;
+        return kind != Kind.SERVER && kind != Kind.RIG && kind != Kind.NOTEBOOK;
     }
 
     /** Where the board's bus is printed: between the first two slots of a tower, over the cages otherwise. */
@@ -655,6 +754,8 @@ public final class AssemblyGeometry {
                 case DISK -> "disk_" + seat.index();
                 case RISER -> "riser_" + seat.index();
                 case BRIDGE -> "bridge";
+                case BATTERY -> "battery";
+                case EXPANSION -> "expansion_" + seat.index();
                 case COOLER, FAN -> throw new IllegalStateException("a cooling seat on the board's face");
             };
             l.slot(key, seat.x(), seat.y());
@@ -662,6 +763,14 @@ public final class AssemblyGeometry {
         panels(l);
         if (kind == Kind.RIG) {
             rigCaptions(l);
+            return l;
+        }
+        if (kind == Kind.NOTEBOOK) {
+            // What is soldered lies on the board where no seat may stand.
+            for (final Chip chip : notebookChips()) {
+                l.box("chip_" + chip.kind().name(), chip.box().x(), chip.box().y(), chip.box().w(), chip.box().h());
+            }
+            l.text("undersideCaption", CASE_LEFT, RAIL_Y, NOTEBOOK_CAPTION_CHARS, 0.75f);
             return l;
         }
         l.text("rearCaption", REAR_X, RAIL_Y, 4, 0.75f);
@@ -801,9 +910,66 @@ public final class AssemblyGeometry {
         return out;
     }
 
+    /*
+     * A notebook's seats (computers/docs/design/computers.md): along the top of its board the SO-DIMMs, then the M.2
+     * sticks when they and the Wi-Fi card fit, then the Wi-Fi card, each group a little apart and the row starting past
+     * the processor and a graphics chip of its own; under them the sticks that did not fit, and the caddies from the
+     * right; a Formwork's bays down its two sides; the battery in its bay along the front.
+     */
+    private List<Seat> notebookSeats() {
+        final NotebookSeats s = Objects.requireNonNull(notebook, "a notebook's seats");
+        final List<Seat> out = new ArrayList<>();
+        final int start = s.discreteGraphics() ? NOTEBOOK_ROW_START_GRAPHICS : NOTEBOOK_ROW_START;
+        final boolean sticksOnTop = rowEnd(start, s.memory(), s.sticks(), s.wifi()) <= NOTEBOOK_BOARD_RIGHT;
+        int x = start;
+        for (int i = 0; i < s.memory(); i++) {
+            out.add(new Seat(SeatKind.RAM, i, x, NOTEBOOK_TOP_ROW));
+            x += PITCH;
+        }
+        int stickX = sticksOnTop ? x + (s.memory() > 0 ? NOTEBOOK_GROUP_GAP : 0) : NOTEBOOK_ROW_START_GRAPHICS;
+        int caddyX = NOTEBOOK_CADDY_X;
+        for (int d = 0; d < s.drives().size(); d++) {
+            if (s.drives().get(d) == NotebookSeats.Drive.M2) {
+                out.add(new Seat(SeatKind.DISK, d, stickX, sticksOnTop ? NOTEBOOK_TOP_ROW : NOTEBOOK_LOW_ROW));
+                stickX += PITCH;
+            } else {
+                out.add(new Seat(SeatKind.DISK, d, caddyX, NOTEBOOK_LOW_ROW));
+                caddyX -= NOTEBOOK_CADDY_PITCH;
+            }
+        }
+        if (sticksOnTop && s.sticks() > 0) {
+            x = stickX;
+        }
+        if (s.wifi()) {
+            out.add(new Seat(SeatKind.CARD, 0, x + (x > start ? NOTEBOOK_GROUP_GAP : 0), NOTEBOOK_TOP_ROW));
+        }
+        for (int i = 0; i < s.bays(); i++) {
+            out.add(new Seat(SeatKind.EXPANSION, i, NOTEBOOK_BAY_X[i], NOTEBOOK_BAY_Y[i]));
+        }
+        if (s.battery()) {
+            out.add(new Seat(SeatKind.BATTERY, 0, NOTEBOOK_BATTERY_X, NOTEBOOK_BATTERY_Y));
+        }
+        return out;
+    }
+
+    /* Where the top row of a notebook's board ends with its SO-DIMMs, its sticks and its Wi-Fi card all on it. */
+    private static int rowEnd(final int start, final int memory, final int sticks, final boolean wifi) {
+        int x = start + memory * PITCH;
+        if (sticks > 0) {
+            x += (memory > 0 ? NOTEBOOK_GROUP_GAP : 0) + sticks * PITCH;
+        }
+        if (wifi) {
+            x += (x > start ? NOTEBOOK_GROUP_GAP : 0) + PITCH;
+        }
+        return x - PITCH + SEAT;
+    }
+
     private List<Seat> seatMap() {
         if (kind == Kind.RIG) {
             return rigSeats();
+        }
+        if (kind == Kind.NOTEBOOK) {
+            return notebookSeats();
         }
         final List<Seat> out = new ArrayList<>();
         out.add(new Seat(SeatKind.BOARD, 0, BOARD_X, TOP));

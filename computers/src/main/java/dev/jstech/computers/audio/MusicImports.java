@@ -9,6 +9,8 @@ package dev.jstech.computers.audio;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
@@ -31,7 +33,6 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -84,8 +85,8 @@ public final class MusicImports implements IMediaUploadHandler {
      * @param folder   the folder to put it in, or {@code ""} for the system's music folder
      * @param playlist whether to put it at the end of Soundfoundry's playlist too
      */
-    public static String context(final BlockPos host, final String folder, final boolean playlist) {
-        return Long.toString(host.asLong()) + SEPARATOR + (playlist ? PLAYLIST : "") + SEPARATOR + folder;
+    public static String context(final IHostAddress host, final String folder, final boolean playlist) {
+        return host.asText() + SEPARATOR + (playlist ? PLAYLIST : "") + SEPARATOR + folder;
     }
 
     /**
@@ -94,8 +95,9 @@ public final class MusicImports implements IMediaUploadHandler {
      * @param name what the song's file was called, which the player is told
      */
     @Nullable
-    public static Text whyNot(final ServerLevel level, final BlockPos host, final String name, final MediaId media) {
-        return level.getBlockEntity(host) instanceof IOsHost computer ? whyNot(computer, name, media)
+    public static Text whyNot(final ServerLevel level, final IHostAddress host, final String name,
+                              final MediaId media) {
+        return Hosts.at(level, host) instanceof IOsHost computer ? whyNot(computer, name, media)
                 : NO_COMPUTER.text();
     }
 
@@ -112,16 +114,16 @@ public final class MusicImports implements IMediaUploadHandler {
      *
      * @return whether the song is on the disk, and what the player is told
      */
-    public static MediaReceipt keep(final ServerLevel level, final BlockPos host, final String folder,
+    public static MediaReceipt keep(final ServerLevel level, final IHostAddress host, final String folder,
                                     final String name, final MediaId media, final MediaInfo info) {
         return keep(level, host, folder, false, name, media, info);
     }
 
     /** The same, putting the song at the end of Soundfoundry's playlist too when {@code playlist}. */
-    public static MediaReceipt keep(final ServerLevel level, final BlockPos host, final String folder,
+    public static MediaReceipt keep(final ServerLevel level, final IHostAddress host, final String folder,
                                     final boolean playlist, final String name, final MediaId media,
                                     final MediaInfo info) {
-        return level.getBlockEntity(host) instanceof IOsHost computer
+        return Hosts.at(level, host) instanceof IOsHost computer
                 ? keep(level, computer, folder, playlist, name, media, info)
                 : MediaReceipt.refused(NO_COMPUTER.text());
     }
@@ -238,7 +240,7 @@ public final class MusicImports implements IMediaUploadHandler {
     }
 
     /** The computer a song is for, whether the playlist takes it, and the folder it goes in, as a program wrote them. */
-    private record Target(BlockPos host, boolean playlist, String folder) {
+    private record Target(IHostAddress host, boolean playlist, String folder) {
 
         static Optional<Target> parse(final String context) {
             final int first = context.indexOf(SEPARATOR);
@@ -246,12 +248,8 @@ public final class MusicImports implements IMediaUploadHandler {
             if (second < 0) {
                 return Optional.empty();
             }
-            try {
-                return Optional.of(new Target(BlockPos.of(Long.parseLong(context.substring(0, first))),
-                        PLAYLIST.equals(context.substring(first + 1, second)), context.substring(second + 1)));
-            } catch (final NumberFormatException malformed) {
-                return Optional.empty();
-            }
+            return IHostAddress.parse(context.substring(0, first)).map(host -> new Target(host,
+                    PLAYLIST.equals(context.substring(first + 1, second)), context.substring(second + 1)));
         }
     }
 }

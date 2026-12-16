@@ -12,8 +12,9 @@ import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.wireless.WifiJoin;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.uuid.NetworkUuid;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -44,7 +45,7 @@ public final class ComputerWifiPayloads {
     private static void handleJoin(final ComputerWifiPayload.Join payload, final ServerPlayer player,
                                    final ServerLevel level) {
         final NetworkUuid network = NetworkUuid.parse(payload.network()).orElse(null);
-        if (network == null || !(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity c)) {
+        if (network == null || !(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity c)) {
             return;
         }
         final WifiJoin joined = c.joinWifi(level, network, payload.password(), payload.remember());
@@ -53,16 +54,16 @@ public final class ComputerWifiPayloads {
 
     private static void handleRadio(final ComputerWifiPayload.Radio payload, final ServerPlayer player,
                                     final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer) {
             computer.setWifiRadio(payload.on());
         }
         tell(player, level, payload.hostPos(), "");
     }
 
     /* Tells the player what the computer at {@code host} has in reach, and the network {@code refused} turned down. */
-    private static void tell(final ServerPlayer player, final ServerLevel level, final BlockPos host,
+    private static void tell(final ServerPlayer player, final ServerLevel level, final IHostAddress host,
                              final String refused) {
-        if (level.getBlockEntity(host) instanceof AbstractComputerBlockEntity computer) {
+        if (Hosts.at(level, host) instanceof AbstractComputerBlockEntity computer) {
             PacketDistributor.sendToPlayer(player, new ComputerWifiPayload(host, computer.wifiInReach(level),
                     refused));
         }

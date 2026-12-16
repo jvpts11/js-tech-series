@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.FilesLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -20,7 +21,6 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class SplitPane {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final List<DiskFilesPayload.WireFile> files = new ArrayList<>();
     private final List<int[]> crumbSpans = new ArrayList<>();
     private final List<String> crumbTargets = new ArrayList<>();
@@ -54,7 +54,7 @@ final class SplitPane {
     private static final int CRUMB_H = 12;
     private static final long DOUBLE_CLICK_MS = 300L;
 
-    SplitPane(final BlockPos host, final String dir) {
+    SplitPane(final IHostAddress host, final String dir) {
         this(host, dir, null);
     }
 
@@ -62,7 +62,7 @@ final class SplitPane {
      * A column of Quince OS X's column view: no trail over it, and a folder clicked in it opens in the window by
      * {@code opener} rather than in the column.
      */
-    SplitPane(final BlockPos host, final String dir, @Nullable final Consumer<String> opener) {
+    SplitPane(final IHostAddress host, final String dir, @Nullable final Consumer<String> opener) {
         this.host = host;
         this.dir = dir;
         this.opener = opener;

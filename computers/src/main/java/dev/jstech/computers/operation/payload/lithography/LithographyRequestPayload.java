@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.lithography;
 
 import dev.jstech.computers.JsComputers;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param station which of the computer's stations, from nought
  * @param mask    the mask to write, by its item's id; any for a look
  */
-public record LithographyRequestPayload(BlockPos hostPos, int action, int station, ResourceLocation mask)
+public record LithographyRequestPayload(IHostAddress hostPos, int action, int station, ResourceLocation mask)
         implements CustomPacketPayload {
 
     public static final int LOOK = 0;
@@ -33,7 +33,7 @@ public record LithographyRequestPayload(BlockPos hostPos, int action, int statio
     public static final CustomPacketPayload.Type<LithographyRequestPayload> TYPE = new CustomPacketPayload.Type<>(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lithography_request"));
     public static final StreamCodec<RegistryFriendlyByteBuf, LithographyRequestPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, LithographyRequestPayload::hostPos, ByteBufCodecs.VAR_INT,
+            StreamCodec.composite(IHostAddress.STREAM_CODEC, LithographyRequestPayload::hostPos, ByteBufCodecs.VAR_INT,
                     LithographyRequestPayload::action, ByteBufCodecs.VAR_INT, LithographyRequestPayload::station,
                     ResourceLocation.STREAM_CODEC, LithographyRequestPayload::mask, LithographyRequestPayload::new);
 

@@ -8,10 +8,10 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.boot.WelcomeFacts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -37,7 +37,7 @@ import java.util.List;
  * @param showAtStartup whether the welcome is still wanted on later starts
  * @param tips          the tips, read in the player's own language
  */
-public record WelcomePayload(BlockPos hostPos, String machineName, Text cpuName, int memoryMb, String systemName,
+public record WelcomePayload(IHostAddress hostPos, String machineName, Text cpuName, int memoryMb, String systemName,
                              int systemSlot, Text systemDisk, List<WelcomeFacts.Other> others, String networkHost,
                              String mirrorHost, boolean showAtStartup,
                              List<Text> tips) implements CustomPacketPayload {
@@ -76,7 +76,7 @@ public record WelcomePayload(BlockPos hostPos, String machineName, Text cpuName,
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final WelcomePayload p) {
-        buf.writeBlockPos(p.hostPos());
+        IHostAddress.write(buf, p.hostPos());
         buf.writeUtf(TextBounds.clip(p.machineName(), MAX_NAME), MAX_NAME);
         TextCodecs.STREAM_CODEC.encode(buf, p.cpuName());
         buf.writeVarInt(p.memoryMb());
@@ -100,7 +100,7 @@ public record WelcomePayload(BlockPos hostPos, String machineName, Text cpuName,
     }
 
     private static WelcomePayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = buf.readBlockPos();
+        final IHostAddress host = IHostAddress.read(buf);
         final String machineName = buf.readUtf(MAX_NAME);
         final Text cpuName = TextCodecs.STREAM_CODEC.decode(buf);
         final int memoryMb = buf.readVarInt();

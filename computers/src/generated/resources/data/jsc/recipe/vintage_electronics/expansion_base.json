@@ -1,0 +1,31 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 3,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 2,
+      "item": "jscore:pvc_sheet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 1,
+      "item": "jsc:peripheral_port"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:expansion_base"
+    }
+  ]
+}

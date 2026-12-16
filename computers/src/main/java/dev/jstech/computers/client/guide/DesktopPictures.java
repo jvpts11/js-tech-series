@@ -10,6 +10,7 @@ package dev.jstech.computers.client.guide;
 import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.desktop.SettingsSnapshots;
 import dev.jstech.computers.os.OpenWindow;
@@ -125,7 +126,7 @@ public final class DesktopPictures implements IGuideBlockRenderer {
         final Era givenEra = data.contains("era") ? HardwareEra.seriesNamed(data.getString("era")) : null;
         final Era era = givenEra != null ? givenEra : system.minEra();
         this.built++;
-        final BlockPos host = new BlockPos(0, BELOW_THE_WORLD - this.built, 0);
+        final IHostAddress host = IHostAddress.of(new BlockPos(0, BELOW_THE_WORLD - this.built, 0));
         // Drawn in the era the entry names; with none, in the Standard's looks, as a desktop no machine names one is.
         final OffscreenDesktop desktop = new OffscreenDesktop(host, host, system.id(), desktopId,
                 PictureMachine.ramMbOf(era), system.ramMb(), givenEra);

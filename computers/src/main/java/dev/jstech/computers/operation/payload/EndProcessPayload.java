@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,14 +20,14 @@ import net.minecraft.resources.ResourceLocation;
  * <p>A script is something the player started, so a task manager may end it, the same way one may
  * anywhere else. What the machine itself is made of is not on this route at all.
  */
-public record EndProcessPayload(BlockPos hostPos, int id) implements CustomPacketPayload {
+public record EndProcessPayload(IHostAddress hostPos, int id) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<EndProcessPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "end_process"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EndProcessPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, EndProcessPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, EndProcessPayload::hostPos,
                     ByteBufCodecs.VAR_INT, EndProcessPayload::id,
                     EndProcessPayload::new);
 

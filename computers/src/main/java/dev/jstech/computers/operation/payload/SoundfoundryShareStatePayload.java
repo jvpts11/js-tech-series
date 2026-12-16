@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.SoundfoundryShare;
 import dev.jstech.computers.program.SongDownload;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.media.MediaTags;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.network.DataLink;
@@ -20,7 +21,6 @@ import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * @param ownLink      the cable it is plugged into, as {@link #linkOf} names it
  * @param trouble      what the player is told about the last thing they did, or empty
  */
-public record SoundfoundryShareStatePayload(BlockPos hostPos, Optional<List<Found>> found, List<Fetch> downloads,
+public record SoundfoundryShareStatePayload(IHostAddress hostPos, Optional<List<Found>> found, List<Fetch> downloads,
                                             Optional<List<String>> shared, String sharedFolder, int sharing,
                                             int computers, boolean store, String ownLink, Text trouble)
         implements CustomPacketPayload {
@@ -121,7 +121,7 @@ public record SoundfoundryShareStatePayload(BlockPos hostPos, Optional<List<Foun
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final SoundfoundryShareStatePayload p) {
-        BlockPos.STREAM_CODEC.encode(buf, p.hostPos);
+        IHostAddress.write(buf, p.hostPos);
         buf.writeBoolean(p.found.isPresent());
         if (p.found.isPresent()) {
             final List<Found> found = p.found.get();
@@ -169,7 +169,7 @@ public record SoundfoundryShareStatePayload(BlockPos hostPos, Optional<List<Foun
     }
 
     private static SoundfoundryShareStatePayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
         Optional<List<Found>> found = Optional.empty();
         if (buf.readBoolean()) {
             final int count = Math.min(buf.readVarInt(), SoundfoundryShare.MAX_FOUND);

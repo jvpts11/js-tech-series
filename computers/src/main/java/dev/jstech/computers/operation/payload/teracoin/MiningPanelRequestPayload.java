@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.JsComputers;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param text    the miner accepted or refused, the address the fee goes to, or the pool's new name
  * @param value   the fee, in thousandths, or 1 to take only the miners accepted
  */
-public record MiningPanelRequestPayload(BlockPos hostPos, int action, int pool, String text, long value)
+public record MiningPanelRequestPayload(IHostAddress hostPos, int action, int pool, String text, long value)
         implements CustomPacketPayload {
 
     public static final int LOOK = 0;
@@ -52,7 +52,7 @@ public record MiningPanelRequestPayload(BlockPos hostPos, int action, int pool, 
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final MiningPanelRequestPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         buf.writeVarInt(payload.action);
         buf.writeVarInt(payload.pool);
         buf.writeUtf(payload.text, MOST_TEXT);
@@ -60,7 +60,7 @@ public record MiningPanelRequestPayload(BlockPos hostPos, int action, int pool, 
     }
 
     private static MiningPanelRequestPayload read(final RegistryFriendlyByteBuf buf) {
-        return new MiningPanelRequestPayload(BlockPos.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(),
+        return new MiningPanelRequestPayload(IHostAddress.read(buf), buf.readVarInt(), buf.readVarInt(),
                 buf.readUtf(MOST_TEXT), buf.readVarLong());
     }
 }

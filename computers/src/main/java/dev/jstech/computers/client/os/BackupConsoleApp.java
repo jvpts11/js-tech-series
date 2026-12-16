@@ -14,6 +14,7 @@ import dev.jstech.computers.backup.LossCause;
 import dev.jstech.computers.backup.TapeContents;
 import dev.jstech.computers.backup.TapeDrive;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.BackupActionPayload;
 import dev.jstech.computers.operation.payload.BackupStatePayload;
 import dev.jstech.core.client.gui.component.Button;
@@ -50,7 +51,6 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -72,8 +72,8 @@ import static dev.jstech.computers.client.os.TabbedWindowLook.TAB_H;
  */
 public final class BackupConsoleApp implements IDesktopApp {
 
-    private final BlockPos host;
-    private final BlockPos monitor;
+    private final IHostAddress host;
+    private final IHostAddress monitor;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private BackupStatePayload state;
@@ -203,7 +203,7 @@ public final class BackupConsoleApp implements IDesktopApp {
 
     private static BackupConsoleApp active;
 
-    public BackupConsoleApp(final BlockPos host, final BlockPos monitor) {
+    public BackupConsoleApp(final IHostAddress host, final IHostAddress monitor) {
         this.host = host;
         this.monitor = monitor;
         final List<String> tabLabels = new ArrayList<>();

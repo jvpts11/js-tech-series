@@ -25,6 +25,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.hardware.CraftingCardSpec;
 import dev.jstech.computers.hardware.QuinceMachines;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.monitor.MonitorPictures;
 import dev.jstech.computers.monitor.SessionOpenings;
@@ -130,9 +131,9 @@ public final class QuinceGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(white.isRunning(), "the white qRusset runs on the Transition's parts");
                     helper.assertTrue(tower.isRunning(), "and so does the Russet Pro of the Transition");
-                    helper.assertTrue(white.shows(white.getBlockPos()) && white.lit(),
+                    helper.assertTrue(white.shows(IHostAddress.of(white.getBlockPos())) && white.lit(),
                             "an all-in-one shows itself on its own glass, lit while it runs");
-                    helper.assertFalse(tower.shows(tower.getBlockPos()) || tower.lit(),
+                    helper.assertFalse(tower.shows(IHostAddress.of(tower.getBlockPos())) || tower.lit(),
                             "a tower has no glass of its own");
                     final IMonitorPicture glass = MonitorPictures.describe(helper.getLevel(), white);
                     helper.assertFalse(glass instanceof IMonitorPicture.Dark, "and the glass has a picture");
@@ -156,8 +157,9 @@ public final class QuinceGameTests {
                             "a Quince machine with no processor stands at its fault");
                     helper.assertTrue(MonitorBlock.entryFor(white, false) == MonitorBlock.Entry.POST,
                             "which its self-test shows");
-                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(), white.getBlockPos(),
-                            white.getBlockPos(), white);
+                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(),
+                            IHostAddress.of(white.getBlockPos()),
+                            IHostAddress.of(white.getBlockPos()), white);
                     helper.assertTrue(post.quince().fault() && post.halted(), "as the Sad Quince, standing");
                     helper.assertTrue(white.lit(), "on its own glass");
                     helper.assertFalse(MonitorBlock.standsAtFault(pc), "any other machine so built only beeps");
@@ -180,8 +182,9 @@ public final class QuinceGameTests {
                 .thenExecuteAfter(PAST_ITS_END, () -> {
                     helper.assertTrue(white.needsPost() && white.atStartupChoices(),
                             "and it waits at the choices past the self-test's end");
-                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(), white.getBlockPos(),
-                            white.getBlockPos(), white);
+                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(),
+                            IHostAddress.of(white.getBlockPos()),
+                            IHostAddress.of(white.getBlockPos()), white);
                     helper.assertTrue(post.quince().choices(), "which its glass shows");
                     white.leaveStartupChoices();
                 })

@@ -8,6 +8,8 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
@@ -24,8 +26,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,8 +38,8 @@ import org.jetbrains.annotations.Nullable;
 final class DesktopLaunchers {
 
     private final DesktopState desktop;
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private final ResourceLocation desktopId;
     private final ResourceLocation osId;
     /** The desktop environment's descriptor (bundled programs, native names); null if nobody registered it. */
@@ -69,7 +69,7 @@ final class DesktopLaunchers {
     /* The system disk's root as the explorer asks for it: no path, where "/" would ask for a folder of that name. */
     private static final String DISK_ROOT = "";
 
-    DesktopLaunchers(final DesktopState desktop, final BlockPos host, final BlockPos monitorPos,
+    DesktopLaunchers(final DesktopState desktop, final IHostAddress host, final IHostAddress monitorPos,
                      final ResourceLocation desktopId, final ResourceLocation osId,
                      @Nullable final DesktopEnvironmentDef chrome) {
         this.desktop = desktop;
@@ -268,9 +268,8 @@ final class DesktopLaunchers {
      * desktop of the server mounted in it, so a rack host is a server session.
      */
     private boolean hostScopeAllows(final HostScope scope) {
-        return scope == HostScope.ANY || Minecraft.getInstance().level != null
-                && Minecraft.getInstance().level.getBlockEntity(host) instanceof IOsHost machine
-                && scope.admits(machine.machine());
+        return scope == HostScope.ANY
+                || ClientHosts.at(host) instanceof IOsHost machine && scope.admits(machine.machine());
     }
 
     /** A player's own program on this desktop: what to call it, what to draw, and what to run. */

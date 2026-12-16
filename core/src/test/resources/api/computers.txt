@@ -112,12 +112,15 @@ stable 23
 5 dev.jstech.computers.api.client.IComponentRenderer  default int width()
 5 dev.jstech.computers.api.client.IDesktopProgramFactory  type interface
 5 dev.jstech.computers.api.client.IDesktopProgramFactory  abstract DesktopProgram create(BlockPos, BlockPos, ResourceLocation)
+26 dev.jstech.computers.api.client.IDesktopProgramFactory  default DesktopProgram create(IHostAddress, IHostAddress, ResourceLocation)
 5 dev.jstech.computers.api.client.IOperatingSpace  type interface
 5 dev.jstech.computers.api.client.IOperatingSpace  abstract AbstractContainerMenu menu()
-5 dev.jstech.computers.api.client.IOperatingSpace  abstract BlockPos hostPos()
-5 dev.jstech.computers.api.client.IOperatingSpace  abstract BlockPos monitorPos()
 8 dev.jstech.computers.api.client.IOperatingSpace  abstract Era era()
+26 dev.jstech.computers.api.client.IOperatingSpace  abstract IHostAddress hostAddress()
+26 dev.jstech.computers.api.client.IOperatingSpace  abstract IHostAddress screenAddress()
 5 dev.jstech.computers.api.client.IOperatingSpace  abstract ResourceLocation spaceId()
+26 dev.jstech.computers.api.client.IOperatingSpace  deprecated default BlockPos hostPos()
+26 dev.jstech.computers.api.client.IOperatingSpace  deprecated default BlockPos monitorPos()
 1 dev.jstech.computers.api.client.IOperatingSpaceScreen  type interface
 5 dev.jstech.computers.api.client.IOperatingSpaceScreen  abstract AbstractContainerScreen<?> open(IOperatingSpace, Inventory, Component)
 1 dev.jstech.computers.api.client.OperatingSpaceScreens  type final class
@@ -422,9 +425,10 @@ stable 23
 24 dev.jstech.computers.hardware.ExpansionSlotGroup  boolean takes(IExpansionCardSpec)
 24 dev.jstech.computers.hardware.ExpansionSlotGroup  static ExpansionSlotGroup legacy(int, PcieGeneration)
 24 dev.jstech.computers.hardware.ExpansionSlotGroup  static ExpansionSlotGroup of(int, PcieGeneration, SlotWidth)
-23 dev.jstech.computers.hardware.FormFactor  type record(String id, String label, boolean drivesAScreen, boolean carriesWifi)
+26 dev.jstech.computers.hardware.FormFactor  type record(String id, String label, boolean drivesAScreen, boolean carriesWifi, RamForm memory)
 14 dev.jstech.computers.hardware.FormFactor  new(String, String)
 23 dev.jstech.computers.hardware.FormFactor  new(String, String, boolean)
+26 dev.jstech.computers.hardware.FormFactor  new(String, String, boolean, boolean)
 8 dev.jstech.computers.hardware.FormFactor  static FormFactor byId(String)
 8 dev.jstech.computers.hardware.FormFactor  static FormFactor declare(FormFactor)
 8 dev.jstech.computers.hardware.FormFactor  static List<FormFactor> all()
@@ -568,6 +572,25 @@ stable 23
 8 dev.jstech.computers.hardware.StorageTier  int speedMultiplier()
 8 dev.jstech.computers.hardware.StorageTier  int tdpWatts()
 24 dev.jstech.computers.hardware.StorageTier  static final int MB_PER_ITEM
+26 dev.jstech.computers.host.IHostAddress  type sealed interface permits IHostAddress.Block, IHostAddress.Notebook
+26 dev.jstech.computers.host.IHostAddress  abstract BlockPos blockPos()
+26 dev.jstech.computers.host.IHostAddress  abstract String asText()
+26 dev.jstech.computers.host.IHostAddress  static IHostAddress of(BlockPos)
+26 dev.jstech.computers.host.IHostAddress  static IHostAddress of(NotebookId)
+26 dev.jstech.computers.host.IHostAddress  static IHostAddress read(ByteBuf)
+26 dev.jstech.computers.host.IHostAddress  static Optional<IHostAddress> parse(String)
+26 dev.jstech.computers.host.IHostAddress  static final IHostAddress NOWHERE
+26 dev.jstech.computers.host.IHostAddress  static final StreamCodec<ByteBuf, IHostAddress> STREAM_CODEC
+26 dev.jstech.computers.host.IHostAddress  static final String NOTEBOOK_MARK
+26 dev.jstech.computers.host.IHostAddress  static void write(ByteBuf, IHostAddress)
+26 dev.jstech.computers.host.IHostAddress.Block  type record(BlockPos pos) implements IHostAddress
+26 dev.jstech.computers.host.IHostAddress.Block  BlockPos blockPos()
+26 dev.jstech.computers.host.IHostAddress.Block  String asText()
+26 dev.jstech.computers.host.IHostAddress.Notebook  type record(NotebookId id) implements IHostAddress
+26 dev.jstech.computers.host.IHostAddress.Notebook  BlockPos blockPos()
+26 dev.jstech.computers.host.IHostAddress.Notebook  String asText()
+26 dev.jstech.computers.host.NotebookId  type record(UUID value)
+26 dev.jstech.computers.host.NotebookId  static NotebookId random()
 11 dev.jstech.computers.os.DesktopEnvironmentDef  type record(ResourceLocation id, String displayName, PanelStyle panelStyle, List<ResourceLocation> bundledPrograms, Map<ResourceLocation, TextKey> nativeNames, SoftwareHouse house, Set<ResourceLocation> menuOnly)
 1 dev.jstech.computers.os.DesktopEnvironmentDef  SoftwareHouse houseOf(ProgramSpec)
 2 dev.jstech.computers.os.DesktopEnvironmentDef  TextKey launcherLabel(ProgramSpec)

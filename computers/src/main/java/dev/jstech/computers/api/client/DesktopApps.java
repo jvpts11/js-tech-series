@@ -40,7 +40,10 @@ public final class DesktopApps {
         if (surface) {
             GraphicsPrograms.register(program);
         }
-        ProgramClient.register(program, (host, monitor, desktop) ->
-                new AddonDesktopApp(program, factory.create(host, monitor, desktop)));
+        // A program that opens no window on that computer (an older one, on a notebook) opens nothing there.
+        ProgramClient.register(program, (host, monitor, desktop) -> {
+            final DesktopProgram app = factory.create(host, monitor, desktop);
+            return app == null ? null : new AddonDesktopApp(program, app);
+        });
     }
 }

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * replies with a {@link DesktopFilesPayload}. This is a separate channel from the Files app's
  * {@link RequestDiskFilesPayload} so the two listings do not collide.
  */
-public record RequestDesktopFilesPayload(BlockPos hostPos) implements CustomPacketPayload {
+public record RequestDesktopFilesPayload(IHostAddress hostPos) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestDesktopFilesPayload> TYPE =
             new CustomPacketPayload.Type<>(
@@ -27,7 +27,7 @@ public record RequestDesktopFilesPayload(BlockPos hostPos) implements CustomPack
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestDesktopFilesPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestDesktopFilesPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestDesktopFilesPayload::hostPos,
                     RequestDesktopFilesPayload::new);
 
     @Override

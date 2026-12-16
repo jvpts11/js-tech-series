@@ -18,6 +18,7 @@ import dev.jstech.computers.printer.LargeScalePrinterBlockEntity;
 import dev.jstech.computers.printer.LargeScalePrinters;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.Printers;
+import dev.jstech.computers.host.Hosts;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -53,7 +54,7 @@ public final class PrintPayloads {
     /* A system's book from its help, on the machine's first Large Scale Printer; what became of it, either way. */
     private static void handlePrintManual(final PrintManualPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         final LargeScalePrinters.Answer answer = ComputersBooks.ofManual(payload.manual())
@@ -68,7 +69,7 @@ public final class PrintPayloads {
                                               final ServerLevel level) {
         final List<PrintersPayload.Row> rows = new ArrayList<>();
         String machine = "";
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost host) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
             machine = Printers.machineName(host);
             for (final PrinterBlockEntity printer : Printers.of(level, host)) {
                 if (rows.size() >= PrintersPayload.MAX_PRINTERS) {
@@ -92,7 +93,7 @@ public final class PrintPayloads {
     }
 
     private static void handlePrint(final PrintPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
             return;
         }
         // A book goes to a Large Scale Printer as the book its file holds, never as pages.

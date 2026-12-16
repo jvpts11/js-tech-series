@@ -9,6 +9,7 @@ package dev.jstech.computers.client.monitor;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.PowerStripLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -16,7 +17,6 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +36,19 @@ public final class PowerStrip {
 
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "monitor/power_strip",
             new Colours(0xFF1F2226, 0xFF0C0D0F, 0xFF626262, 0xFF7A7A7A, 0xFFA0A0A0, 0xFF282828, 0xFFE65046,
-                    0xFFF0C850));
+                    0xFFF0C850, 0xFFE8EAEE));
+    /* The padlock of a held-up portable's Lock button. */
+    private static final String[] LOCK_SIGN = {
+        "..#####..",
+        ".#.....#.",
+        ".#.....#.",
+        "#########",
+        "#########",
+        "####.####",
+        "####.####",
+        "#########",
+        "#########"
+    };
     /* The two signs, nine by nine, a pixel a cell: the power sign, and the arrow going round. */
     private static final String[] POWER_SIGN = {
         "....#....",
@@ -88,7 +100,7 @@ public final class PowerStrip {
      * {@code monitor}; true when one was pressed.
      */
     public static boolean click(final double mouseX, final double mouseY, final int frameX, final int frameY,
-                                final BlockPos host, final BlockPos monitor) {
+                                final IHostAddress host, final IHostAddress monitor) {
         final int x = PowerStripLayout.stripX(frameX);
         final int y = PowerStripLayout.stripY(frameY);
         if (over(mouseX, mouseY, x, y + PowerStripLayout.POWER_Y)) {
@@ -100,6 +112,28 @@ public final class PowerStrip {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Draws the strip of a held-up portable beside its face, whose top left is {@code (frameX, frameY)}: its one Lock
+     * button, lit under the pointer. Answers whether the pointer is on it.
+     */
+    public static boolean renderLock(final GuiGraphics g, final int frameX, final int frameY, final int mouseX,
+                                     final int mouseY) {
+        final Colours c = COLOURS.get();
+        final int x = PowerStripLayout.stripX(frameX);
+        final int y = PowerStripLayout.stripY(frameY);
+        g.fill(x, y, x + PowerStripLayout.W, y + PowerStripLayout.LOCK_H, c.outline());
+        g.fill(x + 1, y + 1, x + PowerStripLayout.W - 1, y + PowerStripLayout.LOCK_H - 1, c.ground());
+        final boolean over = overLock(mouseX, mouseY, frameX, frameY);
+        button(g, x, y + PowerStripLayout.POWER_Y, over, LOCK_SIGN, c.lock(), c);
+        return over;
+    }
+
+    /** Whether the pointer is on the Lock button of the strip beside a face whose top left is the frame's. */
+    public static boolean overLock(final double mouseX, final double mouseY, final int frameX, final int frameY) {
+        return over(mouseX, mouseY, PowerStripLayout.stripX(frameX), PowerStripLayout.stripY(frameY)
+                + PowerStripLayout.POWER_Y);
     }
 
     private static boolean over(final double mouseX, final double mouseY, final int stripX, final int buttonY) {
@@ -130,6 +164,6 @@ public final class PowerStrip {
     }
 
     private record Colours(int ground, int outline, int face, int faceLit, int highlight, int shadow, int power,
-                           int restart) {
+                           int restart, int lock) {
     }
 }

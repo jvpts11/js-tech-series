@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.TrashItem;
 import dev.jstech.computers.gui.layout.TrashLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestTrashPayload;
 import dev.jstech.computers.operation.payload.TrashActionPayload;
 import dev.jstech.computers.operation.payload.TrashListingPayload;
@@ -30,7 +31,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -45,7 +45,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class TrashApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final PanelStyle style;
     private final ITrashLook look;
 
@@ -71,7 +71,7 @@ public final class TrashApp implements IDesktopApp {
     /** Every trash window that is up, so what the machine says reaches the ones showing it. */
     private static final List<TrashApp> OPEN = new ArrayList<>();
 
-    public TrashApp(final BlockPos host, final PanelStyle style) {
+    public TrashApp(final IHostAddress host, final PanelStyle style) {
         this.host = host;
         this.style = style;
         this.look = switch (kindOf(style)) {

@@ -12,6 +12,7 @@ import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -58,7 +59,8 @@ public final class MusicFileGameTests {
         final MediaId song = put(TestMedia.wav(1200, "kept " + helper.absolutePos(COMPUTER).asLong()));
         final ItemStack disk = pc.systemDisk();
         final long before = DiskFilesystem.filesWeight(disk);
-        final MediaReceipt said = MusicImports.keep(helper.getLevel(), helper.absolutePos(COMPUTER), "",
+        final MediaReceipt said = MusicImports.keep(helper.getLevel(), IHostAddress.of(helper.absolutePos(COMPUTER)),
+                "",
                 "My Song.wav", song, info(song));
         final String path = MUSIC + "/My Song.wav";
         final StoredFile file = fileAt(disk, path);
@@ -79,9 +81,9 @@ public final class MusicFileGameTests {
         final MediaId first = put(TestMedia.wav(300, "first " + at));
         final MediaId second = put(TestMedia.wav(300, "second " + at));
         final BlockPos host = helper.absolutePos(COMPUTER);
-        MusicImports.keep(helper.getLevel(), host, "", "track.wav", first, info(first));
-        MusicImports.keep(helper.getLevel(), host, "", "track.wav", first, info(first));
-        MusicImports.keep(helper.getLevel(), host, "", "track.wav", second, info(second));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(host), "", "track.wav", first, info(first));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(host), "", "track.wav", first, info(first));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(host), "", "track.wav", second, info(second));
         final ItemStack disk = pc.systemDisk();
         helper.assertTrue(fileAt(disk, MUSIC + "/track.wav") != null && fileAt(disk, MUSIC + "/track_2.wav") != null
                         && fileAt(disk, MUSIC + "/track_3.wav") == null,
@@ -95,13 +97,15 @@ public final class MusicFileGameTests {
         final BlockPos host = helper.absolutePos(COMPUTER);
         final String hash = "ab".repeat(32);
         helper.assertTrue(MusicImports.NOT_MUSIC.text().equals(
-                        MusicImports.whyNot(helper.getLevel(), host, "song.mp3", new MediaId(hash, "mp3", 10L))),
+                        MusicImports.whyNot(helper.getLevel(), IHostAddress.of(host), "song.mp3", new MediaId(hash,
+                                "mp3", 10L))),
                 "an mp3 is not kept");
-        final Text tooBig = MusicImports.whyNot(helper.getLevel(), host, "huge.ogg",
+        final Text tooBig = MusicImports.whyNot(helper.getLevel(), IHostAddress.of(host), "huge.ogg",
                 new MediaId(hash, "ogg", 1L << 50));
         helper.assertTrue(tooBig != null && tooBig.english().contains("huge.ogg"),
                 "a song bigger than the disk is refused before a byte of it is sent");
-        final Text fine = MusicImports.whyNot(helper.getLevel(), host, "fine.ogg", new MediaId(hash, "ogg", 10L));
+        final Text fine = MusicImports.whyNot(helper.getLevel(), IHostAddress.of(host), "fine.ogg", new MediaId(hash,
+                "ogg", 10L));
         helper.assertTrue(fine == null, "and a small one is not");
         helper.succeed();
     }

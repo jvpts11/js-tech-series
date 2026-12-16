@@ -148,19 +148,20 @@ are on top, and its front shows the battery, with its screen, its button and its
 - **A computer protects itself as a real power supply does:** it connects in J's Core's low voltage class, and
   on a higher class it does not start; nothing of it burns.
 
-## To build
-
-- **The bypass beep and a power supply's coil whine**, with the sound pass.
-
-### The notebooks' power
+## The notebooks' power
 
 - **A notebook's battery** is a seat on every notebook, one battery item an era that fits every notebook of its era: its
-  capacity is the notebook's, its wear its own, by cycles, as a power supply's, shown with the power supply's bar. Its
-  draw comes from the notebook's parts; its life rises by era, from an hour or two in the Vintage to fifteen and more
-  in the Advanced, with the neural processor's efficiency ([Computers](computers.md)).
-- **The charger** is a brick on the desk, a power line's cable into its back and its cord to one notebook's side, on a
-  desk or a dock: nothing charges by being near, so a notebook is set down to charge. One an era: 45, 72, 90, 65, 100
+  capacity is the notebook's, its wear its own, by cycles, as a power supply's. The item shows two bars, its wear and
+  its charge. Its draw comes from the notebook's parts; its life rises by era, from an hour or two in the Vintage to
+  fifteen and more in the Advanced, with the neural processor's efficiency ([Computers](computers.md)).
+- **The charger** is a brick on the desk, a power line's cable into its back and its cord, taken in hand, plugged into
+  one notebook within three blocks, on a desk or a dock: nothing charges by being near. It runs an awake notebook and
+  charges its battery, awake or asleep, and lets go of a notebook picked up or gone. One an era: 45, 72, 90, 65, 100
   and 140 W from the Vintage to the Exa.
 - **A dock** charges the notebook and joins it to power, the network and external monitors at once
   ([Peripherals](peripherals.md)).
+
+## To build
+
+- **The bypass beep and a power supply's coil whine**, with the sound pass.
 

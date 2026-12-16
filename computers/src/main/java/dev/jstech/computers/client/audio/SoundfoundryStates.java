@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.client.audio;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SoundfoundryStates {
 
-    private static final Map<BlockPos, Known> KNOWN = new HashMap<>();
+    private static final Map<IHostAddress, Known> KNOWN = new HashMap<>();
 
     private SoundfoundryStates() {
     }
@@ -53,12 +53,12 @@ public final class SoundfoundryStates {
 
     /** What that machine last said, or null. */
     @Nullable
-    public static Known of(final BlockPos host) {
+    public static Known of(final IHostAddress host) {
         return KNOWN.get(host);
     }
 
     /** The revision of the playlist this client holds for that machine, or -1 for none. */
-    public static int revisionOf(final BlockPos host) {
+    public static int revisionOf(final IHostAddress host) {
         final Known known = KNOWN.get(host);
         return known == null ? -1 : known.state().revision();
     }

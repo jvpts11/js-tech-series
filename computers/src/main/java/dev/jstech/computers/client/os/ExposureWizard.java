@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
@@ -28,7 +29,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class ExposureWizard {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     /** The workspace's folder, where a project's folder goes. */
     private final Supplier<String> workspace;
     /** Told the path of the first source once the project is made, to open it. */
@@ -70,7 +70,7 @@ final class ExposureWizard {
     private static final int BUTTON_H = 11;
     private static final int SCROLL_W = 4;
 
-    ExposureWizard(final BlockPos host, final Supplier<String> workspace, final Consumer<String> made,
+    ExposureWizard(final IHostAddress host, final Supplier<String> workspace, final Consumer<String> made,
                    final Supplier<String> iconSet) {
         this.host = host;
         this.workspace = workspace;

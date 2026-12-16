@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.fs.FsPaths;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param view    the asker's count of the places it has gone to, carried back so a reply about one it has left is
  *                not shown
  */
-public record RequestCraftManagerPayload(BlockPos hostPos, String source, String folder, int view)
+public record RequestCraftManagerPayload(IHostAddress hostPos, String source, String folder, int view)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RequestCraftManagerPayload> TYPE =
@@ -36,14 +36,14 @@ public record RequestCraftManagerPayload(BlockPos hostPos, String source, String
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RequestCraftManagerPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RequestCraftManagerPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RequestCraftManagerPayload::hostPos,
                     ByteBufCodecs.stringUtf8(64), RequestCraftManagerPayload::source,
                     ByteBufCodecs.stringUtf8(FsPaths.MAX_PATH_LENGTH), RequestCraftManagerPayload::folder,
                     ByteBufCodecs.VAR_INT, RequestCraftManagerPayload::view,
                     RequestCraftManagerPayload::new);
 
     /** Asks for what the computer shows first, as a view that does not walk its disks does. */
-    public static RequestCraftManagerPayload first(final BlockPos hostPos) {
+    public static RequestCraftManagerPayload first(final IHostAddress hostPos) {
         return new RequestCraftManagerPayload(hostPos, "", "", 0);
     }
 

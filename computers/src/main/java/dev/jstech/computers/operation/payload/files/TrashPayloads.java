@@ -31,11 +31,12 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.TrashFolder;
 import dev.jstech.computers.os.fs.TrashKind;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,7 +91,7 @@ public final class TrashPayloads {
 
     private static void handleTrashFile(final TrashFilePayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         final String path = payload.path();
@@ -112,9 +113,9 @@ public final class TrashPayloads {
     }
 
     /* The file put in the trash, or out of it for good when it is in the trash already. */
-    private static void trashNow(final ServerLevel level, final BlockPos host, final String path,
+    private static void trashNow(final ServerLevel level, final IHostAddress host, final String path,
                                  final ServerPlayer player) {
-        if (!(level.getBlockEntity(host) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost computer)) {
             return;
         }
         final TrashFolder trash = trashOf(computer);
@@ -144,14 +145,14 @@ public final class TrashPayloads {
 
     private static void handleRequestTrash(final RequestTrashPayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             sendListing(player, payload.hostPos(), computer);
         }
     }
 
     private static void handleTrashAction(final TrashActionPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
         final TrashFolder trash = trashOf(computer);
@@ -181,7 +182,7 @@ public final class TrashPayloads {
     }
 
     /** Tells a player what is in the trash of a machine, which every trash window of that machine then shows. */
-    private static void sendListing(final ServerPlayer player, final BlockPos hostPos, final IOsHost computer) {
+    private static void sendListing(final ServerPlayer player, final IHostAddress hostPos, final IOsHost computer) {
         final TrashFolder trash = trashOf(computer);
         final ItemStack disk = computer.systemDisk();
         final List<TrashListingPayload.WireEntry> wire = new ArrayList<>();

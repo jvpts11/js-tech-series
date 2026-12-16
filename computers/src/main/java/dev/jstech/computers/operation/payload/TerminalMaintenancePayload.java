@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: a non-destructive index-maintenance action from the terminal's Maintenance tab (ANALYZE / REINDEX / VACUUM).
  */
-public record TerminalMaintenancePayload(BlockPos monitorPos, BlockPos hostPos, int action)
+public record TerminalMaintenancePayload(IHostAddress monitorPos, IHostAddress hostPos, int action)
         implements CustomPacketPayload {
 
     public static final int ACTION_ANALYZE = 0;
@@ -29,8 +29,8 @@ public record TerminalMaintenancePayload(BlockPos monitorPos, BlockPos hostPos, 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalMaintenancePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalMaintenancePayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalMaintenancePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalMaintenancePayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalMaintenancePayload::hostPos,
                     ByteBufCodecs.VAR_INT, TerminalMaintenancePayload::action,
                     TerminalMaintenancePayload::new);
 

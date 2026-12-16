@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import java.util.List;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param revision the commit the history shows, 0 to show the changes of the working copy instead
  * @param files    the files a commit takes, inside the working copy
  */
-public record KnotActionPayload(BlockPos hostPos, BlockPos monitorPos, int action, Where where, String file,
+public record KnotActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action, Where where, String file,
                                 String message, int revision, List<String> files) implements CustomPacketPayload {
 
     /** Ask for the state: the hub's repositories, the working copy's changes, the history, and one comparison. */
@@ -75,8 +75,8 @@ public record KnotActionPayload(BlockPos hostPos, BlockPos monitorPos, int actio
 
     public static final StreamCodec<RegistryFriendlyByteBuf, KnotActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, KnotActionPayload::hostPos,
-                    BlockPos.STREAM_CODEC, KnotActionPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, KnotActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, KnotActionPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, KnotActionPayload::action,
                     Where.STREAM_CODEC, KnotActionPayload::where,
                     StreamCodec.composite(
@@ -95,7 +95,7 @@ public record KnotActionPayload(BlockPos hostPos, BlockPos monitorPos, int actio
         return new Asked(this.file, this.message, this.revision, this.files);
     }
 
-    private static KnotActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    private static KnotActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
                                         final Where where, final Asked asked) {
         return new KnotActionPayload(hostPos, monitorPos, action, where, asked.file(), asked.message(),
                 asked.revision(), asked.files());

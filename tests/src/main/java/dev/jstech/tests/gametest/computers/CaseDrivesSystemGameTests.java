@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
@@ -175,7 +176,8 @@ public final class CaseDrivesSystemGameTests {
         front.insert(0, installer(new ItemStack(ComputingModule.CD_ROM.get()), MediaKind.OS_INSTALL, FRAMES_XP));
         front.tray(0).press(level, pc.getBlockPos());
         final MediaVolume volume = front.volume(0);
-        final FirmwareStatePayload state = FirmwarePayloads.buildFirmwareState(level, pc, pc.getBlockPos());
+        final FirmwareStatePayload state = FirmwarePayloads.buildFirmwareState(level, pc,
+                IHostAddress.of(pc.getBlockPos()));
         helper.assertTrue(state.entries().stream().anyMatch(entry -> entry.kind() == FirmwareStatePayload.KIND_MEDIA
                         && entry.ref() == volume.readerPos() && entry.bay() == volume.bay()
                         && FRAMES_XP.toString().equals(entry.osId())),
@@ -263,7 +265,8 @@ public final class CaseDrivesSystemGameTests {
         helper.assertTrue(pc.installOs(FRAMES_XP, slot), "a system goes on it");
         helper.assertValueEqual(OsDisks.systemOn(front.held(0)), FRAMES_XP, "the system written on the bay's disk");
         helper.assertTrue(pc.systemDisk() == front.held(0), "which the machine boots");
-        helper.assertTrue(FirmwarePayloads.buildFirmwareState(level, pc, pc.getBlockPos()).entries().stream()
+        helper.assertTrue(FirmwarePayloads.buildFirmwareState(level, pc,
+                IHostAddress.of(pc.getBlockPos())).entries().stream()
                         .anyMatch(entry -> entry.kind() == FirmwareStatePayload.KIND_DISK && entry.ref() == slot
                                 && FRAMES_XP.toString().equals(entry.osId())),
                 "and the firmware lists among its disks");

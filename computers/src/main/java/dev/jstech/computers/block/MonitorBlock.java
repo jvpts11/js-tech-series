@@ -18,6 +18,8 @@ import dev.jstech.computers.audio.SoundHardwareTexts;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
@@ -268,14 +270,13 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * has no signal); a freshly powered-on or rebooting one plays the power-on self-test first (DEL during
      * it enters the firmware setup); otherwise the boot target opens directly.
      */
-    public static void bootOrPost(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                  final BlockPos owner) {
+    public static void bootOrPost(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                  final IHostAddress owner) {
         /*
          * A rack holding several machines has to be told which one the monitor means: that is what
          * the KVM Switch is for. Without one the screen cannot address a bay at all.
          */
-        if (level.getBlockEntity(owner)
-                instanceof ServerRackBlockEntity rack) {
+        if (Hosts.at(level, owner) instanceof ServerRackBlockEntity rack) {
             final List<Integer> computers = rack.computerSlots();
             if (computers.isEmpty()) {
                 player.displayClientMessage(GameText.component(MonitorTexts.RACK_EMPTY), true);
@@ -298,7 +299,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * picks a channel, so it skips the channel bar it just came from.
      */
     public static void openSelectedChannel(final ServerPlayer player, final Level level,
-                                           final BlockPos monitorPos, final BlockPos rackPos) {
+                                           final IHostAddress monitorPos, final IHostAddress rackPos) {
         openSession(player, level, monitorPos, rackPos);
     }
 
@@ -421,9 +422,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return Entry.BOOT;
     }
 
-    public static void openSession(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                    final BlockPos owner) {
-        if (level.getBlockEntity(owner) instanceof IOsHost computer) {
+    public static void openSession(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                    final IHostAddress owner) {
+        if (Hosts.at(level, owner) instanceof IOsHost computer) {
             switch (entryFor(computer)) {
                 case NO_POWER -> {
                     player.displayClientMessage(GameText.component(stoppedLine(computer)), true);
@@ -465,8 +466,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** Sends the client the boot manager this machine is standing at, with what is left of its wait. */
-    public static void openBootMenu(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                    final BlockPos owner, final IOsHost computer) {
+    public static void openBootMenu(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                    final IHostAddress owner, final IOsHost computer) {
         PacketDistributor.sendToPlayer(player, SessionOpenings.bootMenu(monitorPos, owner, computer));
         openSession(player, level, monitorPos, owner, computer, MonitorSessionMenu.Phase.BOOT_MENU);
     }
@@ -477,8 +478,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * <p>What is on the glass goes first and the session that shows it second, in that order, so the screen
      * is built with the machine's own lines already in hand rather than blank for a tick.
      */
-    public static void openSystemBoot(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                      final BlockPos owner, final IOsHost computer) {
+    public static void openSystemBoot(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                      final IHostAddress owner, final IOsHost computer) {
         // A player's system comes up on a page of its own, which the monitor is handed as it stands now.
         PacketDistributor.sendToPlayer(player, PlayerSystemBoot.isPlayers(computer) && computer.installedOs() != null
                 ? PlayerSystemBoot.pictureOf(owner, computer.installedOs(), computer.systemRun())
@@ -495,8 +496,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * starting it over or missing it. After a restart the self-test follows it; after a shut-down the screen ends
      * dark.
      */
-    public static void openSystemDown(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                      final BlockPos owner, final IOsHost computer) {
+    public static void openSystemDown(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                      final IHostAddress owner, final IOsHost computer) {
         PacketDistributor.sendToPlayer(player, SessionOpenings.systemDown(monitorPos, owner, computer));
         openSession(player, level, monitorPos, owner, computer, MonitorSessionMenu.Phase.SYSTEM_BOOT);
     }
@@ -507,8 +508,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * <p>The machine keeps the time here too, so a monitor opened half way through joins the page where it stands;
      * a player already on it is sent the page again, which is how a key that stopped the reboot shows on the glass.
      */
-    public static void openCrash(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                 final BlockPos owner, final IOsHost computer) {
+    public static void openCrash(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                 final IHostAddress owner, final IOsHost computer) {
         final CustomPacketPayload page = SessionOpenings.crash(monitorPos, owner, computer);
         if (page == null) {
             return;
@@ -529,23 +530,24 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * screen down and builds it again, so doing it for every page of an installer threw away the page that had
      * just arrived and put the one before it back: what a player saw was a Next that did nothing.
      */
-    public static void openSession(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                    final BlockPos owner, final IOsHost computer,
+    public static void openSession(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                    final IHostAddress owner, final IOsHost computer,
                                     final MonitorSessionMenu.Phase phase) {
         if (MonitorSessionMenu.isShowing(player, owner, phase)) {
             return;
         }
         final Era era = computer.displayEra();
         // The machine's own name: these screens write their own headings, so nothing draws this one.
-        final Component title = level.getBlockState(owner).getBlock().getName();
+        final Component title = Hosts.nameOf(level, owner);
         player.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new MonitorSessionMenu(id, inv, monitorPos, owner, era, phase), title),
                 buf -> MonitorSessionMenu.writeOpenBuffer(buf, monitorPos, owner, era, phase));
     }
 
     /** Sends the client the copy this machine is in the middle of, at the point the machine has reached. */
-    private static void openInstallProgress(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                            final BlockPos owner, final IOsHost computer) {
+    private static void openInstallProgress(final ServerPlayer player, final Level level,
+                                            final IHostAddress monitorPos, final IHostAddress owner,
+                                            final IOsHost computer) {
         /*
          * The installer is the machine's, so a monitor opened halfway through is put on the page the machine has
          * reached, with the work it has already done behind it.
@@ -560,8 +562,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** Sends the client the finished installer's reboot prompt for the system it just put on the disk. */
-    private static void openInstallerPrompt(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                            final BlockPos owner, final IOsHost computer) {
+    private static void openInstallerPrompt(final ServerPlayer player, final Level level,
+                                            final IHostAddress monitorPos, final IHostAddress owner,
+                                            final IOsHost computer) {
         PacketDistributor.sendToPlayer(player, SessionOpenings.installDone(monitorPos, owner, computer));
         openSession(player, level, monitorPos, owner, computer, MonitorSessionMenu.Phase.INSTALL_PROGRESS);
     }
@@ -570,7 +573,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     private static void openKvmChannels(
             final ServerPlayer player,
             final ServerRackBlockEntity rack,
-            final BlockPos monitorPos) {
+            final IHostAddress monitorPos) {
         final List<OpenKvmPayload.Channel> channels = new ArrayList<>();
         for (final int slot : rack.computerSlots()) {
             final ItemStack stack = rack.getServers().getStackInSlot(slot);
@@ -583,15 +586,15 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         }
         PacketDistributor.sendToPlayer(player,
                 new OpenKvmPayload(
-                        rack.getBlockPos(), monitorPos, rack.activeChannel(), channels));
-        openSession(player, rack.getLevel(), monitorPos, rack.getBlockPos(), rack,
+                        rack.hostAddress(), monitorPos, rack.activeChannel(), channels));
+        openSession(player, rack.getLevel(), monitorPos, rack.hostAddress(), rack,
                 MonitorSessionMenu.Phase.KVM);
     }
 
     /** Sends the client the era-styled power-on self-test for the host computer on this monitor. */
-    public static void openPost(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                final BlockPos owner) {
-        final BlockEntity ownerBe = level.getBlockEntity(owner);
+    public static void openPost(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                final IHostAddress owner) {
+        final BlockEntity ownerBe = Hosts.at(level, owner);
         PacketDistributor.sendToPlayer(player, SessionOpenings.post(level, monitorPos, owner,
                 ownerBe instanceof IOsHost host ? host : null));
         if (ownerBe instanceof IOsHost machine) {
@@ -604,9 +607,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * calls for (firmware when there is no system, else the installed OS's desktop / terminal / network GUI).
      * Also used by the firmware boot manager after the player picks a boot entry.
      */
-    public static void openBootTarget(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                      final BlockPos owner) {
-        final BlockEntity ownerBe = level.getBlockEntity(owner);
+    public static void openBootTarget(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                      final IHostAddress owner) {
+        final BlockEntity ownerBe = Hosts.at(level, owner);
         /*
          * A powered-off computer opens nothing, whichever path asked for the boot (monitor use, a firmware
          * action, a reboot): the screen simply has no signal until the machine is switched on.
@@ -663,16 +666,16 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** Opens the firmware setup on the monitor regardless of an installed OS (a restart into setup). */
-    public static void openFirmware(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                    final BlockPos owner) {
+    public static void openFirmware(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                    final IHostAddress owner) {
         JscEvents.award(player, JscEvents.FIRMWARE_SETUP);
-        openFirmwareUi(player, level, monitorPos, owner, level.getBlockEntity(owner));
+        openFirmwareUi(player, level, monitorPos, owner, Hosts.at(level, owner));
     }
 
 
     /** Sends the client the era-correct firmware setup screen for the host computer. */
-    private static void openFirmwareUi(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                       final BlockPos owner, final BlockEntity ownerBe) {
+    private static void openFirmwareUi(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                       final IHostAddress owner, final BlockEntity ownerBe) {
         PacketDistributor.sendToPlayer(player, SessionOpenings.firmware(level, monitorPos, owner,
                 ownerBe instanceof IOsHost host ? host : null));
         if (ownerBe instanceof IOsHost machine) {
@@ -681,12 +684,12 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** Opens the desktop shell (a real container menu) for the host's installed FULL_DESKTOP OS. */
-    private static void openDesktopUi(final ServerPlayer player, final Level level, final BlockPos monitorPos,
-                                      final BlockPos owner, final BlockEntity ownerBe) {
+    private static void openDesktopUi(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
+                                      final IHostAddress owner, final BlockEntity ownerBe) {
         if (ownerBe instanceof IOsHost c && c.installedOsId() != null) {
-            final String name = level.getBlockState(owner).getBlock().getName().getString();
+            final String name = Hosts.nameOf(level, owner).getString();
             final ResourceLocation osId = c.installedOsId();
-            final Component title = level.getBlockState(owner).getBlock().getName();
+            final Component title = Hosts.nameOf(level, owner);
             /*
              * What the machine may promise, its RAM and the swap behind it (computers/docs/design/hardware.md), and
              * what its system, desktop and services already hold: the desktop weighs the windows it opens against
@@ -715,10 +718,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
 
     /** Opens the Command Prompt (the sole shell of a terminal-only OS) on this monitor for its host. */
     private static void openCommandPrompt(final ServerPlayer player, final Level level,
-                                          final BlockPos monitorPos, final BlockPos owner) {
-        if (level.getBlockEntity(owner) instanceof IOsHost host) {
+                                          final IHostAddress monitorPos, final IHostAddress owner) {
+        if (Hosts.at(level, owner) instanceof IOsHost host) {
             final Era era = host.displayEra();
-            final Component title = level.getBlockState(owner).getBlock().getName();
+            final Component title = Hosts.nameOf(level, owner);
             /*
              * A system met at a Unix prompt gets a login banner and a prompt in its shell's shape: tell the
              * client which shell, host name and system it is, and what that system runs on, so it can draw
@@ -776,15 +779,16 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     private static void openTerminal(final ServerPlayer player, final Level level,
-                                     final BlockPos monitorPos, final BlockPos owner) {
-        final BlockEntity ownerBe = level.getBlockEntity(owner);
+                                     final IHostAddress monitorPos, final IHostAddress owner) {
+        final BlockEntity ownerBe = Hosts.at(level, owner);
         if (ownerBe instanceof IComputerTerminalHost host) {
-            final Component title = level.getBlockState(owner).getBlock().getName();
+            final Component title = Hosts.nameOf(level, owner);
             /*
              * Reopen on the tab the player last used here (persisted on the Monitor), unless it is not there any
              * more. Settled here, once, so the menu the server keeps and the one the client is told to build agree.
              */
-            final int lastTab = level.getBlockEntity(monitorPos) instanceof MonitorBlockEntity monitor
+            final int lastTab = monitorPos.blockPos() != null
+                    && level.getBlockEntity(monitorPos.blockPos()) instanceof MonitorBlockEntity monitor
                     ? monitor.lastTab() : ComputerTerminalMenu.TAB_NETWORK;
             final int initialTab = level instanceof ServerLevel server
                     ? ComputerTerminalMenu.openingTab(host, server, lastTab) : lastTab;
@@ -821,8 +825,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             }
             return InteractionResult.SUCCESS;
         }
-        final BlockPos owner = monitor.ownerPos();
-        if (owner == null) {
+        final BlockPos ownerAt = monitor.ownerPos();
+        if (ownerAt == null) {
             /*
              * Explain WHY the screen is dark instead of a generic "not linked", so a missing GPU
              * (the most common cause) or a full host is obvious rather than silent.
@@ -845,7 +849,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         }
         if (player instanceof ServerPlayer serverPlayer) {
             // A monitor its computer disabled is dark to it, and opens none of its screens.
-            if (Loaded.blockEntity(level, owner) instanceof IPeripheralOwner linkedTo
+            if (Loaded.blockEntity(level, ownerAt) instanceof IPeripheralOwner linkedTo
                     && linkedTo.isDisabled(pos.asLong())) {
                 serverPlayer.displayClientMessage(GameText.component(MonitorTexts.DISABLED), true);
                 return InteractionResult.SUCCESS;
@@ -856,7 +860,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                         VramLedger.label(monitor.starvedNeedKb()), VramLedger.label(monitor.starvedFreeKb()))), true);
                 return InteractionResult.SUCCESS;
             }
-            sitDown(serverPlayer, level, monitor, owner);
+            sitDown(serverPlayer, level, monitor, Hosts.addressAt(level, ownerAt));
         }
         return InteractionResult.SUCCESS;
     }
@@ -866,8 +870,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * machine: what a click on the screen does once it has something to show.
      */
     public static void sitDown(final ServerPlayer player, final Level level, final IScreen screen,
-                               final BlockPos owner) {
-        final BlockPos at = screen.getBlockPos();
+                               final IHostAddress owner) {
+        final IHostAddress at = screen.screenAddress();
         /*
          * One screen, one keyboard: whoever is at it keeps it. Asked before anything else, because what follows ends
          * the remote session the screen holds and opens a session over the one being read.
@@ -880,7 +884,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         }
         // Using the screen directly always means "show me MY machine": any remote session it was holding ends here.
         screen.setRemoteSession(null);
-        MachineOperators.note(level, owner, player);
+        MachineOperators.note(Hosts.at(level, owner), player);
         bootOrPost(player, level, at, owner);
     }
 

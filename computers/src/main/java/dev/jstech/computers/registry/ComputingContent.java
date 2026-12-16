@@ -77,6 +77,8 @@ public final class ComputingContent {
         PERSONAL_COMPUTERS("personal_computers"),
         /** Workstation Computers, one case each era, the makers' own beside them. */
         WORKSTATION_COMPUTERS("workstation_computers"),
+        /** The notebooks of the era, and the batteries, chargers and docks they take. */
+        NOTEBOOKS("notebooks"),
         /** Crafting Computers. */
         CRAFTING_COMPUTERS("crafting_computers"),
         /** Cluster Management Computers. */

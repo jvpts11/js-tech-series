@@ -95,13 +95,13 @@ describes it.
   Kroll process, the Hyperscale Datacenter, the Networked Village and the new finds. [Survival](survival.md)
 - The recipes of every new thing. [Recipes](recipes.md)
 - Disks' real speeds, the Exa's disks and the computational drives. [Storage devices](storage-devices.md)
-- The notebooks' batteries, chargers and docks. [Power](power.md)
+- The bypass beep and a power supply's coil whine. [Power](power.md)
 - Immersion cooling and the Mainframe's Cooling Module. [Temperature](temperature.md)
-- The Workstation Computer, the Floor Server, the notebooks, the nine Mainframes and their modules, and the network
-  that disappears with its Mainframe. [Computers](computers.md)
+- The nine Mainframes and their modules, the Subframes splitting the index, and the network that disappears with its
+  Mainframe. [Computers](computers.md)
 - The AI Rack's units by era, the Exa's racks, CXL, the immersion tank, the Server Router, the supercomputer's uses,
   Slurry, the Seismic Survey Station and the Cluster Manager. [Servers and racks](servers-and-racks.md)
-- The modems, the Exa's monitors, the holographic monitor, the augmented reality glasses, the docks and the
+- The cards still to build, the modems, the holographic monitor's 3D views, the augmented reality glasses and the
   Structure Projector's drawings. [Peripherals](peripherals.md)
 - The phones raised a great deal. [Wireless](wireless.md)
 - The Exa's data cables, no chunk quota by default, names, the call right and the new gateways. [The network](network.md)
@@ -113,7 +113,7 @@ describes it.
   new programs. [Programs](programs.md)
 - Ports, Http, Blazar, Iql.Connect and phone apps. [Σ and Σ#](sigma.md)
 - The new systems, Frames' two shells and missing pieces, Linux's. [Operating systems](operating-systems.md)
-- The Quince's Workstation Computers, quinceOS 30 and its notebooks. [Quince](quince.md)
+- quinceOS 30. [Quince](quince.md)
 - The AI's balance, its formula, its software's names, the Exa's AI, AI Slop and J's Agents.
   [Artificial intelligence](ai.md)
 - The Crypto Shop Terminal, OpenSouk, Ethera, the fees, the difficulty, the cold wallet. [Teracoin](teracoin.md)

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.os.fs.FileOpeners;
@@ -21,7 +22,6 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -76,7 +76,7 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     private record Saving(Tab tab, String text) {
     }
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final FileDialog dialog;
     private final Panel root = new Panel();
     private final TextArea body = new TextArea();
@@ -110,7 +110,7 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     private int tabStripX;
     private final List<Integer> tabEnds = new ArrayList<>();
 
-    public EditorApp(final BlockPos host) {
+    public EditorApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
         this.find = new EditorFindBar(body::document, this::edited);

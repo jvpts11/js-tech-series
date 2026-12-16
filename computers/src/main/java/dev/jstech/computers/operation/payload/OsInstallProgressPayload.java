@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param targetLabel the disk it is going onto, read in the player's language
  */
-public record OsInstallProgressPayload(BlockPos hostPos, BlockPos monitorPos, int firmwareKind, String osName,
+public record OsInstallProgressPayload(IHostAddress hostPos, IHostAddress monitorPos, int firmwareKind, String osName,
                                        Text targetLabel, int ticksLeft,
                                        int ticksTotal) implements CustomPacketPayload {
 
@@ -34,14 +34,14 @@ public record OsInstallProgressPayload(BlockPos hostPos, BlockPos monitorPos, in
     // Written by hand: composite() tops out at six pairs and this carries seven.
     public static final StreamCodec<RegistryFriendlyByteBuf, OsInstallProgressPayload> STREAM_CODEC =
             StreamCodec.of((buf, p) -> {
-                buf.writeBlockPos(p.hostPos());
-                buf.writeBlockPos(p.monitorPos());
+                IHostAddress.write(buf, p.hostPos());
+                IHostAddress.write(buf, p.monitorPos());
                 buf.writeVarInt(p.firmwareKind());
                 buf.writeUtf(p.osName(), 64);
                 TextCodecs.STREAM_CODEC.encode(buf, p.targetLabel());
                 buf.writeVarInt(p.ticksLeft());
                 buf.writeVarInt(p.ticksTotal());
-            }, buf -> new OsInstallProgressPayload(buf.readBlockPos(), buf.readBlockPos(), buf.readVarInt(),
+            }, buf -> new OsInstallProgressPayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(),
                     buf.readUtf(64), TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt()));
 
     @Override

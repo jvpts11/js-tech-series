@@ -13,6 +13,7 @@ import dev.jstech.computers.api.client.ComponentRenderers;
 import dev.jstech.computers.api.client.IComponentRenderer;
 import dev.jstech.computers.config.ComputersClientConfig;
 import dev.jstech.computers.gui.layout.UiLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.ComponentKinds;
@@ -32,7 +33,6 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +48,7 @@ import net.minecraft.world.item.ItemStack;
 final class SigmaPainter {
 
     private final SigmaUiState ui;
-    private final BlockPos host;
+    private final IHostAddress host;
     /** What each generic component's value reads as, kept until it changes, so it is read once and not every frame. */
     private final Map<Long, Decoded> decoded = new HashMap<>();
     /** The generic components whose renderer failed, which show the placeholder from then on. */
@@ -72,7 +72,7 @@ final class SigmaPainter {
     /** A clock time at the start of a log line, compiled once because every visible line is tested each frame. */
     private static final Pattern TIME = Pattern.compile("\\d{1,2}:\\d\\d(:\\d\\d)?");
 
-    SigmaPainter(final SigmaUiState ui, final BlockPos host) {
+    SigmaPainter(final SigmaUiState ui, final IHostAddress host) {
         this.ui = ui;
         this.host = host;
     }

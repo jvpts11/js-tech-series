@@ -12,6 +12,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
@@ -81,13 +82,13 @@ public final class BootRunner {
     /** One tick of wherever this machine is on its way up. */
     public static void tick(final IOsHost machine, final BootPhases phases, final ServerLevel level,
                             final BlockPos pos) {
-        mediumTakenOut(machine, level, pos);
-        down(machine, phases, level, pos);
+        mediumTakenOut(machine, level);
+        down(machine, phases, level);
         post(machine, phases, level, pos);
         halted(machine, phases, level, pos);
         menu(machine, phases, level);
-        boot(machine, phases, level, pos);
-        PlayerSystemBoot.tick(machine, level, pos);
+        boot(machine, phases, level);
+        PlayerSystemBoot.tick(machine, level, machine.hostAddress());
     }
 
     /**
@@ -98,12 +99,12 @@ public final class BootRunner {
      * watches that happen, instead of being left at a terminal that has quietly stopped answering, which is
      * what this used to do and what made a machine look broken rather than unplugged.
      */
-    private static void mediumTakenOut(final IOsHost machine, final ServerLevel level, final BlockPos pos) {
+    private static void mediumTakenOut(final IOsHost machine, final ServerLevel level) {
         if (!machine.settleLiveInstall()) {
             return;
         }
         machine.restart();
-        ScreenSessions.bootWatchers(level, pos);
+        ScreenSessions.bootWatchers(level, machine.hostAddress());
     }
 
     /**
@@ -111,14 +112,13 @@ public final class BootRunner {
      * menu, as GRUB's Frames Boot Manager does to the Midsoft Boot Manager when the disk carries more than one Frames
      * (computers/docs/design/storage-devices.md), which is then what the machine stands at.
      */
-    public static void chosen(final IOsHost machine, final BootPhases phases, final ServerLevel level,
-                              final BlockPos pos) {
+    public static void chosen(final IOsHost machine, final BootPhases phases, final ServerLevel level) {
         final BootManager was = phases.menuOf();
         phases.endMenu();
         final BootMenu next = BootLines.menuFor(machine, MENU_TICKS);
         if (was == BootManager.GRUB && next.manager() == BootManager.KICKMGR && !next.isEmpty()) {
             phases.beginMenu(level.getGameTime(), MENU_TICKS, next.manager());
-            showMenu(machine, level, pos);
+            showMenu(machine, level);
             return;
         }
         // A system chosen at the menu is looked at as one started on its own: one missing what it needs stops there.
@@ -167,8 +167,7 @@ public final class BootRunner {
      * <p>A restart used to jump straight to the self-test, and a shut-down straight to the dark, which meant the
      * one screen a system of any age put up on its way down was the one screen a player could never see.
      */
-    private static void down(final IOsHost machine, final BootPhases phases, final ServerLevel level,
-                             final BlockPos pos) {
+    private static void down(final IOsHost machine, final BootPhases phases, final ServerLevel level) {
         if (!phases.goingDown()) {
             return;
         }
@@ -194,8 +193,9 @@ public final class BootRunner {
          */
         timePost(machine, phases, level.getGameTime());
         if (machine.onScreen()) {
-            ScreenSessions.eachWatcher(level, pos,
-                    (player, monitor) -> MonitorBlock.openPost(player, level, monitor, pos));
+            final IHostAddress at = machine.hostAddress();
+            ScreenSessions.eachWatcher(level, at,
+                    (player, monitor) -> MonitorBlock.openPost(player, level, monitor, at));
         }
     }
 
@@ -276,7 +276,7 @@ public final class BootRunner {
          */
         if (machine.installationWaiting()) {
             if (machine.onScreen()) {
-                ScreenSessions.bootWatchers(level, pos);
+                ScreenSessions.bootWatchers(level, machine.hostAddress());
             }
             return;
         }
@@ -289,11 +289,11 @@ public final class BootRunner {
              * The systems that bring a boot manager stop at it first, which is also how a player finds out that
              * the other disk has something on it.
              */
-            enterMenuOrBoot(machine, phases, level, pos, now);
+            enterMenuOrBoot(machine, phases, level, now);
             return;
         }
         if (machine.onScreen()) {
-            ScreenSessions.bootWatchers(level, pos);
+            ScreenSessions.bootWatchers(level, machine.hostAddress());
         }
     }
 
@@ -337,11 +337,11 @@ public final class BootRunner {
         phases.resume();
         // The medium it was given is what it goes on to when its own system is gone, as a self-test decides.
         if (systemToBoot(machine, health)) {
-            enterMenuOrBoot(machine, phases, level, pos, level.getGameTime());
+            enterMenuOrBoot(machine, phases, level, level.getGameTime());
             return;
         }
         if (machine.onScreen()) {
-            ScreenSessions.bootWatchers(level, pos);
+            ScreenSessions.bootWatchers(level, machine.hostAddress());
         }
     }
 
@@ -356,11 +356,11 @@ public final class BootRunner {
 
     /** Stops at the boot manager when it has something to ask and the player wants it, and boots otherwise. */
     private static void enterMenuOrBoot(final IOsHost machine, final BootPhases phases, final ServerLevel level,
-                                        final BlockPos pos, final long now) {
+                                        final long now) {
         final BootMenu list = BootLines.menuFor(machine, MENU_TICKS);
         if (!list.isEmpty() && ComputersServerConfig.showBootMenu()) {
             phases.beginMenu(now, MENU_TICKS, list.manager());
-            showMenu(machine, level, pos);
+            showMenu(machine, level);
         } else {
             phases.beginBoot();
         }
@@ -387,8 +387,7 @@ public final class BootRunner {
      * <p>Built the same way as the self-test and for the same reason: how long a system takes is read off the
      * machine it is on, the screen only watches, and a machine nobody is looking at comes up all the same.
      */
-    private static void boot(final IOsHost machine, final BootPhases phases, final ServerLevel level,
-                             final BlockPos pos) {
+    private static void boot(final IOsHost machine, final BootPhases phases, final ServerLevel level) {
         if (!phases.booting()) {
             return;
         }
@@ -418,9 +417,9 @@ public final class BootRunner {
              * moment the machine knows how long that takes.
              */
             if (machine.onScreen()) {
-                ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
-                        MonitorBlock.openSystemBoot(player, level, monitor, pos,
-                                machine));
+                final IHostAddress at = machine.hostAddress();
+                ScreenSessions.eachWatcher(level, at, (player, monitor) ->
+                        MonitorBlock.openSystemBoot(player, level, monitor, at, machine));
             }
             return;
         }
@@ -443,13 +442,13 @@ public final class BootRunner {
         machine.systemSound(level, SystemSound.STARTUP);
         final boolean balloon = greet(machine);
         if (machine.onScreen()) {
-            ScreenSessions.bootWatchers(level, pos);
+            ScreenSessions.bootWatchers(level, machine.hostAddress());
             /*
              * After the desktop is in front of them, never before: a notice raised at a screen that does not
              * exist yet is a notice nobody ever sees.
              */
             if (balloon) {
-                sayHello(machine, level, pos);
+                sayHello(machine, level);
             }
         }
     }
@@ -461,22 +460,24 @@ public final class BootRunner {
      * start, it said the machine was ready and left the way to Welcome one click away for as long as the
      * notice was up.
      */
-    private static void sayHello(final IOsHost machine, final ServerLevel level, final BlockPos pos) {
+    private static void sayHello(final IOsHost machine, final ServerLevel level) {
         final OsDef system = machine.installedOs();
         final Text name = machine.customName().isEmpty() ? THIS_COMPUTER.text() : Text.literal(machine.customName());
-        ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
-                PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(pos,
+        final IHostAddress at = machine.hostAddress();
+        ScreenSessions.eachWatcher(level, at, (player, monitor) ->
+                PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(at,
                         WELCOME_TO.with(system == null ? A_COMPUTER.text() : Text.literal(system.displayName())),
                         IS_READY.with(name), WelcomeFacts.WINDOW_KEY)));
     }
 
     /** Puts the boot menu in front of whoever is watching. */
-    private static void showMenu(final IOsHost machine, final ServerLevel level, final BlockPos pos) {
+    private static void showMenu(final IOsHost machine, final ServerLevel level) {
         if (!machine.onScreen()) {
             return;
         }
-        ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
-                MonitorBlock.openBootMenu(player, level, monitor, pos, machine));
+        final IHostAddress at = machine.hostAddress();
+        ScreenSessions.eachWatcher(level, at, (player, monitor) ->
+                MonitorBlock.openBootMenu(player, level, monitor, at, machine));
     }
 
     /**

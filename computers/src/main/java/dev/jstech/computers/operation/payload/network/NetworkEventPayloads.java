@@ -16,11 +16,12 @@ import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +49,7 @@ public final class NetworkEventPayloads {
      * What the event log of the network {@code network} shows through {@code request}'s filters at the world's game
      * time {@code now}: every event they keep, newest first, and the machines the log names.
      */
-    public static NetworkEventsPayload collect(final NetworkEventLog log, final BlockPos hostPos,
+    public static NetworkEventsPayload collect(final NetworkEventLog log, final IHostAddress hostPos,
                                                final NetworkUuid network, final RequestNetworkEventsPayload request,
                                                final long now) {
         final long revision = log.revision(network, now);
@@ -73,7 +74,7 @@ public final class NetworkEventPayloads {
 
     private static void handleRequest(final RequestNetworkEventsPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mainframe)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mainframe)) {
             return;
         }
         final NetworkUuid network = mainframe.networkUuid();

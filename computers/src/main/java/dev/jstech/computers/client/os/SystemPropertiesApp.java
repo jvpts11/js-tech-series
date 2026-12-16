@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
@@ -28,7 +29,6 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,9 +40,9 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class SystemPropertiesApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     @Nullable
-    private final BlockPos monitorPos;
+    private final IHostAddress monitorPos;
     private final boolean xp;
     private final Panel root = new Panel();
     private final Panel page = new Panel();
@@ -108,7 +108,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
     /**
      * @param xp whether the window is Frames XP's, with its seven tabs in two rows, rather than Frames 95's four
      */
-    public SystemPropertiesApp(final BlockPos host, @Nullable final BlockPos monitorPos, final boolean xp) {
+    public SystemPropertiesApp(final IHostAddress host, @Nullable final IHostAddress monitorPos, final boolean xp) {
         this.host = host;
         this.monitorPos = monitorPos;
         this.xp = xp;
@@ -284,7 +284,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
             case ADVANCED, PERFORMANCE -> {
                 button(font, OPEN_DISPLAY, x, y + LINE * 2,
                         () -> ActiveDesktop.openSettingsPage(SettingsApp.PAGE_DISPLAY));
-                final BlockPos monitor = monitorPos;
+                final IHostAddress monitor = monitorPos;
                 if (monitor != null && tab == Tab.ADVANCED) {
                     button(font, RESTART, x, y + LINE * 6,
                             () -> PacketDistributor.sendToServer(new RequestFirmwarePayload(host, monitor)));

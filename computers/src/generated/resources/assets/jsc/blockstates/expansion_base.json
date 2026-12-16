@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/expansion_base_body"
+    }
+  }
+}

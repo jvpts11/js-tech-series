@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.menushell.MenuShellListing;
 import dev.jstech.core.gui.TextScreen;
@@ -18,7 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -482,7 +482,7 @@ public final class PaceKeys implements TtyEditor.IKeys {
     }
 
     private void startTask(final Text name, @Nullable final String line) {
-        final BlockPos host = editor == null ? null : editor.machine();
+        final IHostAddress host = editor == null ? null : editor.machine();
         if (host == null) {
             return;
         }

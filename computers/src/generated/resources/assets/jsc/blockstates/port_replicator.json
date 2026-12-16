@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/port_replicator_body"
+    }
+  }
+}

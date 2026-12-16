@@ -1,0 +1,39 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:processor_chip_transition_yonah"
+    },
+    {
+      "count": 1,
+      "item": "jsc:graphics_chip_transition_r500"
+    },
+    {
+      "count": 2,
+      "item": "jsc:memory_chip_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:russet_book_pro_15"
+    }
+  ]
+}

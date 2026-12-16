@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.Text;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -35,7 +35,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param pausedTick  the game time its machine's copies were paused at, or {@link #RUNNING} while they run
  * @param done        whether this says it has ended
  */
-public record CopyProgressPayload(BlockPos hostPos, long job, byte kind, String name, Text from, Text to,
+public record CopyProgressPayload(IHostAddress hostPos, long job, byte kind, String name, Text from, Text to,
                                   long sizeMb, float mbPerSecond, long startTick, long endTick, long pausedTick,
                                   boolean done)
         implements CustomPacketPayload {
@@ -87,7 +87,7 @@ public record CopyProgressPayload(BlockPos hostPos, long job, byte kind, String 
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final CopyProgressPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos());
+        IHostAddress.write(buf, payload.hostPos());
         buf.writeVarLong(payload.job());
         buf.writeByte(payload.kind());
         buf.writeUtf(clip(payload.name()), NAME_MAX);
@@ -105,7 +105,7 @@ public record CopyProgressPayload(BlockPos hostPos, long job, byte kind, String 
     }
 
     private static CopyProgressPayload read(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
         final long job = buf.readVarLong();
         final byte kind = buf.readByte();
         final String name = buf.readUtf(NAME_MAX);

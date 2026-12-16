@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DiskToolLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
@@ -32,7 +33,6 @@ import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -67,7 +67,7 @@ public final class GnomeDisksApp implements IDesktopApp {
     private static final double MB_PER_TB = 1_048_576.0;
     private static final double MB_PER_GB = 1_024.0;
 
-    public GnomeDisksApp(final BlockPos host) {
+    public GnomeDisksApp(final IHostAddress host) {
         this.disks = new DiskToolClient(host);
         this.menu = this.root.add(new ContextMenu(MENU_W, MENU_ROW));
     }

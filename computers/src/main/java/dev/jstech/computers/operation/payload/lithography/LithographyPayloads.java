@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.LithographyApp;
 import dev.jstech.computers.lithography.LithographyDesk;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.Optional;
@@ -43,7 +44,7 @@ public final class LithographyPayloads {
 
     private static void handle(final LithographyRequestPayload payload, final ServerPlayer player,
                                final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
         final Optional<TextKey> refused = payload.action() == LithographyRequestPayload.WRITE

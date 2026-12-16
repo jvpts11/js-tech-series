@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param firmwareKind the id of the {@code FirmwareKind} to render
  * @param name         the host's display name
  */
-public record OpenComputerUiPayload(BlockPos host, BlockPos monitorPos, int firmwareKind,
+public record OpenComputerUiPayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind,
                                     String name) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<OpenComputerUiPayload> TYPE =
@@ -33,8 +33,8 @@ public record OpenComputerUiPayload(BlockPos host, BlockPos monitorPos, int firm
 
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenComputerUiPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, OpenComputerUiPayload::host,
-                    BlockPos.STREAM_CODEC, OpenComputerUiPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, OpenComputerUiPayload::host,
+                    IHostAddress.STREAM_CODEC, OpenComputerUiPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, OpenComputerUiPayload::firmwareKind,
                     ByteBufCodecs.STRING_UTF8, OpenComputerUiPayload::name,
                     OpenComputerUiPayload::new);

@@ -14,10 +14,11 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -55,13 +56,13 @@ public final class StorePayloads {
     }
 
     private static void handleAsk(final Ask payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IComputerTerminalHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IComputerTerminalHost machine) {
             PacketDistributor.sendToPlayer(player, listingOf(payload.host(), new ServerCliComputer(machine, level)));
         }
     }
 
     private static void handleGet(final Get payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IComputerTerminalHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IComputerTerminalHost machine) {
             final ServerCliComputer computer = new ServerCliComputer(machine, level);
             computer.packageInstall(payload.program(), false);
             PacketDistributor.sendToPlayer(player, listingOf(payload.host(), computer));
@@ -69,7 +70,7 @@ public final class StorePayloads {
     }
 
     /** What the Mirror serves for that machine: the mod's own programs, each saying whether the machine has it. */
-    private static Listing listingOf(final BlockPos host, final ServerCliComputer computer) {
+    private static Listing listingOf(final IHostAddress host, final ServerCliComputer computer) {
         final List<Row> rows = new ArrayList<>();
         for (final ICliComputer.PackageInfo info : computer.packagesAvailable()) {
             if (!info.community()) {
@@ -98,12 +99,12 @@ public final class StorePayloads {
     }
 
     /** Client to server: what does the Mirror serve for this machine? */
-    public record Ask(BlockPos host) implements CustomPacketPayload {
+    public record Ask(IHostAddress host) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Ask> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "store_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ask> STREAM_CODEC =
-                StreamCodec.composite(BlockPos.STREAM_CODEC, Ask::host, Ask::new);
+                StreamCodec.composite(IHostAddress.STREAM_CODEC, Ask::host, Ask::new);
 
         @Override
         public CustomPacketPayload.Type<Ask> type() {
@@ -112,12 +113,12 @@ public final class StorePayloads {
     }
 
     /** Client to server: get that program from the Mirror. */
-    public record Get(BlockPos host, String program) implements CustomPacketPayload {
+    public record Get(IHostAddress host, String program) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Get> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "store_get"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Get> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Get::host, ByteBufCodecs.stringUtf8(MOST_TEXT), Get::program, Get::new);
+                IHostAddress.STREAM_CODEC, Get::host, ByteBufCodecs.stringUtf8(MOST_TEXT), Get::program, Get::new);
 
         @Override
         public CustomPacketPayload.Type<Get> type() {
@@ -132,12 +133,12 @@ public final class StorePayloads {
      * @param reachable whether the machine reaches a Mirror at all
      * @param rows      the programs, in the Mirror's order
      */
-    public record Listing(BlockPos host, boolean reachable, List<Row> rows) implements CustomPacketPayload {
+    public record Listing(IHostAddress host, boolean reachable, List<Row> rows) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Listing> TYPE =
                 new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "store_listing"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Listing> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Listing::host, ByteBufCodecs.BOOL, Listing::reachable,
+                IHostAddress.STREAM_CODEC, Listing::host, ByteBufCodecs.BOOL, Listing::reachable,
                 Row.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)), Listing::rows, Listing::new);
 
         public Listing {

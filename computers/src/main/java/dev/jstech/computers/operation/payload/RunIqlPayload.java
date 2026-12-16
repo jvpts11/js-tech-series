@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,7 +25,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param tab    the query tab that asked
  * @param seq    which statement of the run this is, from zero
  */
-public record RunIqlPayload(BlockPos hostPos, BlockPos monitorPos, int window, int tab, int seq, String statement)
+public record RunIqlPayload(IHostAddress hostPos, IHostAddress monitorPos, int window, int tab, int seq,
+        String statement)
         implements CustomPacketPayload {
 
     public static final int MAX_LEN = 512;
@@ -35,8 +36,8 @@ public record RunIqlPayload(BlockPos hostPos, BlockPos monitorPos, int window, i
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RunIqlPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, RunIqlPayload::hostPos,
-                    BlockPos.STREAM_CODEC, RunIqlPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, RunIqlPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, RunIqlPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, RunIqlPayload::window,
                     ByteBufCodecs.VAR_INT, RunIqlPayload::tab,
                     ByteBufCodecs.VAR_INT, RunIqlPayload::seq,

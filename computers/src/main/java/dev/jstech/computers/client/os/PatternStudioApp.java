@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.gui.layout.PatternStudioLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.PatternStudioEditPayload;
 import dev.jstech.computers.operation.payload.PatternStudioStatePayload;
 import dev.jstech.computers.operation.payload.RequestPatternStudioPayload;
@@ -38,7 +39,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -185,8 +185,8 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     private static PatternStudioApp active;
 
-    private final BlockPos host;
-    private final BlockPos monitorPos;
+    private final IHostAddress host;
+    private final IHostAddress monitorPos;
     private OsSkin skin = OsSkin.fallback();
 
     @Nullable
@@ -279,7 +279,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private boolean amountForOutput;
     private int amountCell = -1;
 
-    public PatternStudioApp(final BlockPos host, final BlockPos monitorPos) {
+    public PatternStudioApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 
@@ -442,11 +442,11 @@ public final class PatternStudioApp implements IInventoryBandApp {
         return active;
     }
 
-    public BlockPos host() {
+    public IHostAddress host() {
         return host;
     }
 
-    public BlockPos monitorPos() {
+    public IHostAddress monitorPos() {
         return monitorPos;
     }
 

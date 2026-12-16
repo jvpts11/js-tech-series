@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -34,7 +34,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param joulesToday    the energy it took from the line in the game day, in joules
  * @param loadNow        how hard it works now, in whole percent of what it can
  */
-public record MachineReadingsPayload(BlockPos hostPos, int hours, int[] draw, int[] line, int[] temperature,
+public record MachineReadingsPayload(IHostAddress hostPos, int hours, int[] draw, int[] line, int[] temperature,
                                      int drawNow, int rating, int lineNow, int celsius, int ambient,
                                      boolean hasTemperature, long joulesToday, int loadNow)
         implements CustomPacketPayload {
@@ -62,7 +62,7 @@ public record MachineReadingsPayload(BlockPos hostPos, int hours, int[] draw, in
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final MachineReadingsPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos);
+        IHostAddress.write(buf, payload.hostPos);
         buf.writeVarInt(payload.hours);
         buf.writeVarIntArray(payload.draw);
         buf.writeVarIntArray(payload.line);
@@ -78,7 +78,7 @@ public record MachineReadingsPayload(BlockPos hostPos, int hours, int[] draw, in
     }
 
     private static MachineReadingsPayload decode(final RegistryFriendlyByteBuf buf) {
-        return new MachineReadingsPayload(BlockPos.STREAM_CODEC.decode(buf), buf.readVarInt(),
+        return new MachineReadingsPayload(IHostAddress.read(buf), buf.readVarInt(),
                 buf.readVarIntArray(MOST_SAMPLES), buf.readVarIntArray(MOST_SAMPLES),
                 buf.readVarIntArray(MOST_SAMPLES), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                 buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(), buf.readVarInt());

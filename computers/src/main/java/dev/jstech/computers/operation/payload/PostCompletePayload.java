@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * pressed DEL during the POST and wants the firmware setup; otherwise the computer boots whatever its
  * boot target is (the installed OS, or the setup itself when no system is present).
  */
-public record PostCompletePayload(BlockPos hostPos, BlockPos monitorPos,
+public record PostCompletePayload(IHostAddress hostPos, IHostAddress monitorPos,
                                   boolean enterSetup) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PostCompletePayload> TYPE =
@@ -27,8 +27,8 @@ public record PostCompletePayload(BlockPos hostPos, BlockPos monitorPos,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PostCompletePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, PostCompletePayload::hostPos,
-                    BlockPos.STREAM_CODEC, PostCompletePayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, PostCompletePayload::hostPos,
+                    IHostAddress.STREAM_CODEC, PostCompletePayload::monitorPos,
                     ByteBufCodecs.BOOL, PostCompletePayload::enterSetup,
                     PostCompletePayload::new);
 

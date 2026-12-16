@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.network;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.wireless.NetworkWifi;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param asks     whether it asks for the password
  * @param points   the access points of the network that are loaded
  */
-public record NetworkWirelessPayload(BlockPos hostPos, String name, String password, boolean asks,
+public record NetworkWirelessPayload(IHostAddress hostPos, String name, String password, boolean asks,
                                      List<Point> points) implements CustomPacketPayload {
 
     /** The most access points a tab lists. */
@@ -60,7 +61,7 @@ public record NetworkWirelessPayload(BlockPos hostPos, String name, String passw
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkWirelessPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, NetworkWirelessPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, NetworkWirelessPayload::hostPos,
                     ByteBufCodecs.stringUtf8(NetworkWifi.MOST_NAME), NetworkWirelessPayload::name,
                     ByteBufCodecs.stringUtf8(NetworkWifi.MOST_PASSWORD), NetworkWirelessPayload::password,
                     ByteBufCodecs.BOOL, NetworkWirelessPayload::asks,
@@ -81,13 +82,13 @@ public record NetworkWirelessPayload(BlockPos hostPos, String name, String passw
      *
      * @param hostPos the Mainframe
      */
-    public record Request(BlockPos hostPos) implements CustomPacketPayload {
+    public record Request(IHostAddress hostPos) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Request> TYPE = new CustomPacketPayload.Type<>(
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "request_network_wireless"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Request::hostPos, Request::new);
+                IHostAddress.STREAM_CODEC, Request::hostPos, Request::new);
 
         @Override
         public CustomPacketPayload.Type<Request> type() {
@@ -104,13 +105,13 @@ public record NetworkWirelessPayload(BlockPos hostPos, String name, String passw
      * @param password its password
      * @param asks     whether it asks for the password
      */
-    public record Set(BlockPos hostPos, String name, String password, boolean asks) implements CustomPacketPayload {
+    public record Set(IHostAddress hostPos, String name, String password, boolean asks) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Set> TYPE = new CustomPacketPayload.Type<>(
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "set_network_wifi"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Set> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Set::hostPos,
+                IHostAddress.STREAM_CODEC, Set::hostPos,
                 ByteBufCodecs.stringUtf8(NetworkWifi.MOST_NAME), Set::name,
                 ByteBufCodecs.stringUtf8(NetworkWifi.MOST_PASSWORD), Set::password,
                 ByteBufCodecs.BOOL, Set::asks,

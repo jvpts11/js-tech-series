@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param quantity how much
  * @param destPos  the destination computer (a position from the state's destination list)
  */
-public record ClusterMoveOutPayload(BlockPos hostPos, int index, StorageKey key, long quantity, long destPos)
+public record ClusterMoveOutPayload(IHostAddress hostPos, int index, StorageKey key, long quantity, long destPos)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ClusterMoveOutPayload> TYPE =
@@ -34,7 +34,7 @@ public record ClusterMoveOutPayload(BlockPos hostPos, int index, StorageKey key,
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClusterMoveOutPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, ClusterMoveOutPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, ClusterMoveOutPayload::hostPos,
                     ByteBufCodecs.VAR_INT, ClusterMoveOutPayload::index,
                     StorageKey.STREAM_CODEC, ClusterMoveOutPayload::key,
                     ByteBufCodecs.VAR_LONG, ClusterMoveOutPayload::quantity,

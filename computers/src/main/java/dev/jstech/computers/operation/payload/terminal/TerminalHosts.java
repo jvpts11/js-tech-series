@@ -7,7 +7,10 @@
  */
 package dev.jstech.computers.operation.payload.terminal;
 
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
+import dev.jstech.computers.notebook.NotebookCarry;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -29,12 +32,12 @@ public final class TerminalHosts {
     private TerminalHosts() {
     }
 
-    static IComputerTerminalHost openTerminal(final ServerPlayer player, final BlockPos monitorPos,
-                                              final BlockPos hostPos) {
+    static IComputerTerminalHost openTerminal(final ServerPlayer player, final IHostAddress monitorPos,
+                                              final IHostAddress hostPos) {
         if (player.containerMenu instanceof ComputerTerminalMenu menu
-                && menu.monitorPos().equals(monitorPos)
-                && menu.hostPos().equals(hostPos)
-                && player.level().getBlockEntity(hostPos) instanceof IComputerTerminalHost host) {
+                && menu.screenAddress().equals(monitorPos)
+                && menu.hostAddress().equals(hostPos)
+                && Hosts.at(player.level(), hostPos) instanceof IComputerTerminalHost host) {
             return host;
         }
         return null;
@@ -47,12 +50,12 @@ public final class TerminalHosts {
      * monitor while riding a real terminal's gate is refused rather than acted on.
      */
     @Nullable
-    static IComputerTerminalHost hostOf(final ComputerTerminalMenu menu, final BlockPos monitorPos,
+    static IComputerTerminalHost hostOf(final ComputerTerminalMenu menu, final IHostAddress monitorPos,
                                         final ServerLevel level) {
-        if (!menu.monitorPos().equals(monitorPos)) {
+        if (!menu.screenAddress().equals(monitorPos)) {
             return null;
         }
-        return level.getBlockEntity(menu.hostPos()) instanceof IComputerTerminalHost host ? host : null;
+        return Hosts.at(level, menu.hostAddress()) instanceof IComputerTerminalHost host ? host : null;
     }
 
     /**
@@ -78,7 +81,7 @@ public final class TerminalHosts {
      * terminal first, then the NI host, so the shared craft flow works from both.
      */
     public static IComputerTerminalHost craftHost(final ServerPlayer player, final ServerLevel level,
-                                                  final BlockPos monitorPos, final BlockPos hostPos) {
+                                                  final IHostAddress monitorPos, final IHostAddress hostPos) {
         final IComputerTerminalHost terminal = openTerminal(player, monitorPos, hostPos);
         if (terminal != null) {
             return terminal;
@@ -89,15 +92,22 @@ public final class TerminalHosts {
     /**
      * Resolves the host computer for a desktop Network Interactor action, validating the player is within
      * reach of the monitor (the desktop is a client-only Screen with no server menu to authenticate against).
+     * A notebook's own glass in the hand has no block to stand near: only the player holding that notebook
+     * drives it.
      */
-    public static IComputerTerminalHost niHost(
-            final ServerPlayer player, final ServerLevel level, final BlockPos hostPos, final BlockPos monitorPos) {
+    public static IComputerTerminalHost niHost(final ServerPlayer player, final ServerLevel level,
+                                               final IHostAddress hostPos, final IHostAddress monitorPos) {
+        final BlockPos glass = monitorPos.blockPos();
+        if (glass == null) {
+            return monitorPos instanceof IHostAddress.Notebook notebook && monitorPos.equals(hostPos)
+                    && NotebookCarry.holds(player, notebook.id())
+                    && Hosts.at(level, hostPos) instanceof IComputerTerminalHost host ? host : null;
+        }
         // A monitor aboard a moving structure is where the structure has it in the world now.
-        if (player.distanceToSqr(MovingStructures.inWorld(level, Vec3.atCenterOf(monitorPos))) > 64.0) {
+        if (player.distanceToSqr(MovingStructures.inWorld(level, Vec3.atCenterOf(glass))) > 64.0) {
             return null;
         }
-        if (!(level.getBlockEntity(hostPos)
-                instanceof IComputerTerminalHost host)) {
+        if (!(Hosts.at(level, hostPos) instanceof IComputerTerminalHost host)) {
             return null;
         }
         /*
@@ -106,7 +116,7 @@ public final class TerminalHosts {
          * disabled shows it nothing.
          */
         if (!(host instanceof IPeripheralOwner owner)
-                || !owner.enabledEndpoints().contains(monitorPos.asLong())) {
+                || !owner.enabledEndpoints().contains(glass.asLong())) {
             return null;
         }
         return host;

@@ -11,6 +11,8 @@ import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.client.theme.AioFace;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.hardware.QuinceCase;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.notebook.NotebookModel;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -76,13 +78,18 @@ public final class MonitorFrame {
     }
 
     /**
-     * The same, for a screen shown on the block at {@code screen}: when that block is one of Quince's all-in-ones, the
-     * glass is its own and the frame is its face, its colours and its name (computers/docs/design/quince.md); any
-     * other block, or none, wears its era's monitor.
+     * The same, for a screen shown on the glass at {@code screen}: a notebook's, held up or on a desk, is framed in
+     * its lid and deck; one of Quince's all-in-ones' is its face, its colours and its name
+     * (computers/docs/design/quince.md); any other, or none, wears its era's monitor.
      */
     public static void renderBody(final GuiGraphics g, final int sx, final int sy, final int sw, final int sh,
-                                  final Era era, final Font font, @Nullable final BlockPos screen) {
-        final AioFace face = faceAt(screen);
+                                  final Era era, final Font font, @Nullable final IHostAddress screen) {
+        final NotebookModel notebook = NotebookFrame.at(screen);
+        if (notebook != null) {
+            NotebookFrame.renderBody(g, sx, sy, sw, sh, notebook, font);
+            return;
+        }
+        final AioFace face = faceAt(screen == null ? null : screen.blockPos());
         if (face == null) {
             renderBody(g, sx, sy, sw, sh, era, font);
             return;
@@ -120,14 +127,18 @@ public final class MonitorFrame {
     }
 
     /**
-     * The bounds of the frame {@link #renderBody} draws round the glass {@code (sx, sy, sw, sh)} on the block at
-     * {@code screen}: an all-in-one's face is a slim monitor's, whatever its era's monitor is. What keeps the recipe
+     * The bounds of the frame {@link #renderBody} draws round the glass {@code (sx, sy, sw, sh)} at {@code screen}: a
+     * notebook's lid, or an all-in-one's face, a slim monitor's whatever its era's monitor is. What keeps the recipe
      * viewers' buttons off the frame has to be this, or they land on an all-in-one's name.
      */
     public static MonitorFrameStyle.Geometry boundsOf(final int sx, final int sy, final int sw, final int sh,
-                                                      @Nullable final Era era, @Nullable final BlockPos screen) {
-        final MonitorFrameStyle style = faceAt(screen) != null ? MonitorFrameStyle.LCD
-                : MonitorFrameStyle.forEra(era == null ? HardwareEra.STANDARD : era);
+                                                      @Nullable final Era era, @Nullable final IHostAddress screen) {
+        final NotebookModel notebook = NotebookFrame.at(screen);
+        if (notebook != null) {
+            return NotebookFrame.bounds(sx, sy, sw, sh, notebook);
+        }
+        final MonitorFrameStyle style = faceAt(screen == null ? null : screen.blockPos()) != null
+                ? MonitorFrameStyle.LCD : MonitorFrameStyle.forEra(era == null ? HardwareEra.STANDARD : era);
         return style.geometry(sx, sy, sw, sh);
     }
 

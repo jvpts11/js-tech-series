@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DiskToolLayout;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
@@ -36,7 +37,6 @@ import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -83,7 +83,7 @@ public final class PartitionManagerApp implements IDesktopApp {
     private static final int MENU_ROW = 10;
     private static final double MB_PER_GIB = 1_024.0;
 
-    public PartitionManagerApp(final BlockPos host) {
+    public PartitionManagerApp(final IHostAddress host) {
         this.disks = new DiskToolClient(host);
         this.menu = this.root.add(new ContextMenu(MENU_W, MENU_ROW));
     }

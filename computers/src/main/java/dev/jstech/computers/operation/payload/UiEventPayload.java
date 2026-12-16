@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.vm.program.UiWidgets;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param said   what the change was, for what carries words: a line typed
  * @param number what the change was, for what carries numbers: the row picked, or where on a canvas
  */
-public record UiEventPayload(BlockPos hostPos, int program, long window, long widget, String kind, String said,
+public record UiEventPayload(IHostAddress hostPos, int program, long window, long widget, String kind, String said,
                              int number, int second) implements CustomPacketPayload {
 
     /**
@@ -55,7 +55,7 @@ public record UiEventPayload(BlockPos hostPos, int program, long window, long wi
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final UiEventPayload payload) {
-        BlockPos.STREAM_CODEC.encode(buf, payload.hostPos());
+        IHostAddress.write(buf, payload.hostPos());
         ByteBufCodecs.VAR_INT.encode(buf, payload.program());
         ByteBufCodecs.VAR_LONG.encode(buf, payload.window());
         ByteBufCodecs.VAR_LONG.encode(buf, payload.widget());
@@ -66,7 +66,7 @@ public record UiEventPayload(BlockPos hostPos, int program, long window, long wi
     }
 
     private static UiEventPayload read(final RegistryFriendlyByteBuf buf) {
-        return new UiEventPayload(BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+        return new UiEventPayload(IHostAddress.read(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
                 ByteBufCodecs.stringUtf8(16).decode(buf), ByteBufCodecs.stringUtf8(MAX_TEXT).decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));

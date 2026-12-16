@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.GatewayManagerActionPayload;
 import dev.jstech.computers.operation.payload.GatewayManagerStatePayload;
 import dev.jstech.computers.operation.payload.RequestGatewayManagerPayload;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,7 +45,7 @@ public final class GatewayManagerPayloads {
     /** Sends the Gateway Manager the state of the Gateways its computer hosts. */
     private static void handleRequestGatewayManager(final RequestGatewayManagerPayload payload,
                                                     final ServerPlayer player, final ServerLevel level) {
-        final var host = level.getBlockEntity(payload.hostPos());
+        final var host = Hosts.at(level, payload.hostPos());
         if (host == null) {
             return;
         }
@@ -54,7 +55,7 @@ public final class GatewayManagerPayloads {
 
     private static void handleGatewayManagerAction(final GatewayManagerActionPayload payload,
                                                    final ServerPlayer player, final ServerLevel level) {
-        final var host = level.getBlockEntity(payload.hostPos());
+        final var host = Hosts.at(level, payload.hostPos());
         if (host == null) {
             return;
         }

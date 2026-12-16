@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.program.StorePayloads;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
@@ -23,7 +24,6 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class QuinceStoreApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final QuinceLook look;
     /** What the Mirror last said it serves, or null before it answered. */
     @Nullable
@@ -75,7 +75,7 @@ public final class QuinceStoreApp implements IDesktopApp {
     @Nullable
     private static QuinceStoreApp active;
 
-    QuinceStoreApp(final BlockPos host, final ResourceLocation desktopId) {
+    QuinceStoreApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
         final QuinceLook face = QuinceLook.of(desktopId, null);
         this.look = face == null ? QuinceLook.FLAT : face;

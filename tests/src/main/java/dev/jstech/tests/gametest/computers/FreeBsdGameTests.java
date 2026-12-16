@@ -16,6 +16,7 @@ import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.desktop.ThisPcPayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
@@ -360,7 +361,7 @@ public final class FreeBsdGameTests {
                     final OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the machine took the copy on");
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(flow.page() == InstallerPage.SERVICES,
                             "the extraction stops on the page that still asks something, off any Mirror");
@@ -368,7 +369,7 @@ public final class FreeBsdGameTests {
                             "and the system is not written while that page is unanswered");
                     flow.next();
                     for (int i = 0; i <= 10; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(FREEBSD.equals(mainframe.installedOsId()), "FreeBSD is on the disk");
                     helper.assertFalse(mainframe.console().settings().remoteAllowed(),
@@ -415,13 +416,13 @@ public final class FreeBsdGameTests {
                     final OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the copy started");
                     for (int i = 0; i <= job.ticksTotal(); i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(flow.page() == InstallerPage.SERVICES,
                             "the extraction stops on the page that still asks something");
                     flow.next();
                     for (int i = 0; i <= 10; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(mainframe.console().settings().remoteAllowed(), "sshd was ticked on");
                     helper.assertFalse(mainframe.console().settings().cronEnabled(), "cron was unticked");
@@ -455,7 +456,7 @@ public final class FreeBsdGameTests {
                     final OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the copy started");
                     for (int i = 0; i <= job.ticksTotal() && flow.page() != InstallerPage.SERVICES; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(flow.page() == InstallerPage.SERVICES,
                             "the extraction stops on Services rather than finishing behind it: " + flow.page());
@@ -485,7 +486,7 @@ public final class FreeBsdGameTests {
                     helper.assertTrue(mainframe.installedOsId() == null,
                             "and the system is still not written before that fetch ticks out");
                     for (int i = 0; i <= resized.ticksTotal() && mainframe.installedOsId() == null; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                     }
                     helper.assertTrue(FREEBSD.equals(mainframe.installedOsId()),
                             "the system is written once the fetch and both pages are answered");
@@ -523,7 +524,7 @@ public final class FreeBsdGameTests {
                     final OsInstallJob job = mainframe.installing();
                     helper.assertTrue(job != null, "the copy started");
                     for (int i = 0; i <= job.ticksTotal() && mainframe.installedOsId() == null; i++) {
-                        OsInstallRunner.tick(mainframe, helper.getLevel(), pos);
+                        OsInstallRunner.tick(mainframe, helper.getLevel(), IHostAddress.of(pos));
                         if (flow.page() == InstallerPage.SERVICES || flow.page() == InstallerPage.DESKTOP) {
                             flow.next();
                         }

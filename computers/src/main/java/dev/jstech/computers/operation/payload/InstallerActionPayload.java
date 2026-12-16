@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.TextBounds;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param text   the name typed, the file system chosen or the size typed, where the action is about one
  * @param amount the partition, the place on the disk or the size the action is about, where it is about one
  */
-public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int action, int value,
+public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action, int value,
                                      String text, long amount) implements CustomPacketPayload {
 
     /** On to the next page, once the one it is on has what it needs. */
@@ -117,8 +117,8 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, InstallerActionPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, InstallerActionPayload::hostPos,
-                    BlockPos.STREAM_CODEC, InstallerActionPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, InstallerActionPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, InstallerActionPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, InstallerActionPayload::action,
                     ByteBufCodecs.VAR_INT, InstallerActionPayload::value,
                     ByteBufCodecs.stringUtf8(InstallerFlow.MOST_NAME_LETTERS), InstallerActionPayload::text,
@@ -126,24 +126,26 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
                     InstallerActionPayload::new);
 
     /** An action about nothing in particular: a page turned, or the installer left. */
-    public static InstallerActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action) {
+    public static InstallerActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos,
+            final int action) {
         return new InstallerActionPayload(hostPos, monitorPos, action, 0, "", 0L);
     }
 
     /** An action about a disk, a desktop or a page. */
-    public static InstallerActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    public static InstallerActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
                                             final int value) {
         return new InstallerActionPayload(hostPos, monitorPos, action, value, "", 0L);
     }
 
     /** An action about a partition, a place or a size on a disk. */
-    public static InstallerActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
+    public static InstallerActionPayload of(final IHostAddress hostPos, final IHostAddress monitorPos, final int action,
                                             final int value, final long amount) {
         return new InstallerActionPayload(hostPos, monitorPos, action, value, "", amount);
     }
 
     /** A new partition of {@code sizeMb} in the free space starting at {@code startMb} on the disk in that slot. */
-    public static InstallerActionPayload newPartition(final BlockPos hostPos, final BlockPos monitorPos, final int slot,
+    public static InstallerActionPayload newPartition(final IHostAddress hostPos, final IHostAddress monitorPos,
+            final int slot,
                                                       final long startMb, final long sizeMb) {
         return new InstallerActionPayload(hostPos, monitorPos, ACTION_NEW_PARTITION, slot, Long.toString(sizeMb),
                 startMb);
@@ -159,14 +161,14 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
     }
 
     /** The file system the system's partition is formatted with, or {@code keep}. */
-    public static InstallerActionPayload formattedAs(final BlockPos hostPos, final BlockPos monitorPos,
+    public static InstallerActionPayload formattedAs(final IHostAddress hostPos, final IHostAddress monitorPos,
                                                      final String fileSystem) {
         return new InstallerActionPayload(hostPos, monitorPos, ACTION_FORMAT_AS, 0,
                 TextBounds.clip(fileSystem, InstallerFlow.MOST_NAME_LETTERS), 0L);
     }
 
     /** The name typed for the computer, trimmed to what a name may be before it is ever sent. */
-    public static InstallerActionPayload named(final BlockPos hostPos, final BlockPos monitorPos,
+    public static InstallerActionPayload named(final IHostAddress hostPos, final IHostAddress monitorPos,
                                                final String name) {
         final String trimmed = name == null ? "" : name.strip();
         return new InstallerActionPayload(hostPos, monitorPos, ACTION_NAME, 0,

@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.teracoin.MiningPanelRequestPayload;
 import dev.jstech.computers.operation.payload.teracoin.MiningPanelStatePayload;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -42,7 +43,6 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,7 +62,7 @@ import static dev.jstech.computers.client.os.TabbedWindowLook.TAB_H;
 @PaletteHolder
 public final class MiningPanelApp implements IDesktopApp {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private MiningPanelStatePayload state;
@@ -123,7 +123,7 @@ public final class MiningPanelApp implements IDesktopApp {
     private static MiningPanelApp active;
 
     /** The panel of the computer at {@code host}. */
-    public MiningPanelApp(final BlockPos host) {
+    public MiningPanelApp(final IHostAddress host) {
         this.host = host;
         tabs = root.add(new TabStrip(this::tabLabels).fitToLabels(16).setOnSelect(index -> tab = index));
         poolChoice = root.add(new Dropdown(poolNames(), () -> chosenPool, index -> {

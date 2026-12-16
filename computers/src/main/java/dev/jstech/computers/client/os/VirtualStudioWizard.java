@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
@@ -40,7 +41,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -52,7 +52,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 final class VirtualStudioWizard {
 
-    private final BlockPos host;
+    private final IHostAddress host;
     private final CodeWorkspace workspace;
     private final VirtualStudioLoader loader;
     /** The system's file window, for choosing where the solution goes. */
@@ -96,9 +96,9 @@ final class VirtualStudioWizard {
             new ProjectTemplate.Offer(ProjectTemplate.CONSOLE_APP, LanguageLevel.SIGMA_SHARP);
 
     /** The templates used lately on each machine, newest first, for the wizard's left pane. */
-    private static final Map<BlockPos, Deque<ProjectTemplate.Offer>> RECENT_TEMPLATES = new LinkedHashMap<>();
+    private static final Map<IHostAddress, Deque<ProjectTemplate.Offer>> RECENT_TEMPLATES = new LinkedHashMap<>();
 
-    VirtualStudioWizard(final BlockPos host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
+    VirtualStudioWizard(final IHostAddress host, final CodeWorkspace workspace, final VirtualStudioLoader loader,
                         final FileDialog dialog, final Supplier<OsSkin> skin) {
         this.host = host;
         this.workspace = workspace;

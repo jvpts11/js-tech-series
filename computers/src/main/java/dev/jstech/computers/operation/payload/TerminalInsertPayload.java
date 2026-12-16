@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.storage.StorageKey;
-import net.minecraft.core.BlockPos;
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,7 +24,8 @@ import java.util.Optional;
  * {@code CURSOR_ONE}, {@code entry} names the fluid or chemical entry under the cursor so a held empty
  * container fills from it instead.
  */
-public record TerminalInsertPayload(BlockPos monitorPos, BlockPos hostPos, int slotIndex, Optional<StorageKey> entry)
+public record TerminalInsertPayload(IHostAddress monitorPos, IHostAddress hostPos, int slotIndex,
+        Optional<StorageKey> entry)
         implements CustomPacketPayload {
 
     public static final int CURSOR = -1;
@@ -36,8 +37,8 @@ public record TerminalInsertPayload(BlockPos monitorPos, BlockPos hostPos, int s
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalInsertPayload> STREAM_CODEC =
             StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, TerminalInsertPayload::monitorPos,
-                    BlockPos.STREAM_CODEC, TerminalInsertPayload::hostPos,
+                    IHostAddress.STREAM_CODEC, TerminalInsertPayload::monitorPos,
+                    IHostAddress.STREAM_CODEC, TerminalInsertPayload::hostPos,
                     ByteBufCodecs.VAR_INT, TerminalInsertPayload::slotIndex,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), TerminalInsertPayload::entry,
                     TerminalInsertPayload::new);

@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.media.MediaTags;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -16,7 +17,6 @@ import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -43,7 +43,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param trouble  why the last song could not play, or empty
  * @param stream   whether the song playing streams from a Soundfoundry Server rather than playing from the disk
  */
-public record SoundfoundryStatePayload(BlockPos hostPos, int revision, Optional<List<Song>> songs, int current,
+public record SoundfoundryStatePayload(IHostAddress hostPos, int revision, Optional<List<Song>> songs, int current,
                                        int status, long position, Playing playing, boolean shuffle, boolean repeat,
                                        int volume, int balance, boolean device, int output, Text trouble,
                                        boolean stream)
@@ -107,7 +107,7 @@ public record SoundfoundryStatePayload(BlockPos hostPos, int revision, Optional<
     }
 
     private static void encode(final RegistryFriendlyByteBuf buf, final SoundfoundryStatePayload p) {
-        BlockPos.STREAM_CODEC.encode(buf, p.hostPos);
+        IHostAddress.write(buf, p.hostPos);
         buf.writeVarInt(p.revision);
         buf.writeBoolean(p.songs.isPresent());
         if (p.songs.isPresent()) {
@@ -144,7 +144,7 @@ public record SoundfoundryStatePayload(BlockPos hostPos, int revision, Optional<
     }
 
     private static SoundfoundryStatePayload decode(final RegistryFriendlyByteBuf buf) {
-        final BlockPos host = BlockPos.STREAM_CODEC.decode(buf);
+        final IHostAddress host = IHostAddress.read(buf);
         final int revision = buf.readVarInt();
         Optional<List<Song>> songs = Optional.empty();
         if (buf.readBoolean()) {

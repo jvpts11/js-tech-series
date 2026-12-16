@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WorkspaceSet;
@@ -16,7 +17,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 final class WindowLayouts {
 
     private final DesktopState desktop;
-    private final BlockPos host;
+    private final IHostAddress host;
     /** Whether the machine's layout has been applied to this desktop. */
     private boolean restored;
     /** The layout the machine was last told about, so only a real change is pushed to it. */
@@ -54,10 +54,11 @@ final class WindowLayouts {
      * instead of a fresh window. Access-ordered and bounded, so a long session that visits many machines does not
      * grow it without limit. A program let go is closed, so it waits on no answer and listens for nothing.
      */
-    private static final Map<BlockPos, Map<String, List<IDesktopApp>>> SAVED_APPS =
+    private static final Map<IHostAddress, Map<String, List<IDesktopApp>>> SAVED_APPS =
             new LinkedHashMap<>(16, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(final Map.Entry<BlockPos, Map<String, List<IDesktopApp>>> eldest) {
+                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String,
+                        List<IDesktopApp>>> eldest) {
                     if (size() <= MAX_SAVED_DESKTOPS) {
                         return false;
                     }
@@ -69,17 +70,17 @@ final class WindowLayouts {
      * The welcome a machine's face in the world is drawn with while this client has no program of its own for it: one
      * per machine, so a face shown again as its layout changes keeps the facts the machine already sent.
      */
-    private static final Map<BlockPos, WelcomeApp> FACE_WELCOMES = new HashMap<>();
+    private static final Map<IHostAddress, WelcomeApp> FACE_WELCOMES = new HashMap<>();
     /*
      * The programs a machine's face in the world is drawn with while this client has none of the machine's own, by
      * window key: made as the machine's desktop makes them when it is opened, each handed what the machine remembers
      * of it, and kept per machine so a face shown again as its layout changes keeps them. Access-ordered and bounded
      * as the kept programs are; a program let go is closed, so it waits on no answer.
      */
-    private static final Map<BlockPos, Map<String, IDesktopApp>> FACE_PROGRAMS =
+    private static final Map<IHostAddress, Map<String, IDesktopApp>> FACE_PROGRAMS =
             new LinkedHashMap<>(16, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(final Map.Entry<BlockPos, Map<String, IDesktopApp>> eldest) {
+                protected boolean removeEldestEntry(final Map.Entry<IHostAddress, Map<String, IDesktopApp>> eldest) {
                     if (size() <= MAX_SAVED_DESKTOPS) {
                         return false;
                     }
@@ -90,7 +91,7 @@ final class WindowLayouts {
     /** Moves on each time the programs this client has for any machine change hands. */
     private static int generation;
 
-    WindowLayouts(final DesktopState desktop, final BlockPos host) {
+    WindowLayouts(final DesktopState desktop, final IHostAddress host) {
         this.desktop = desktop;
         this.host = host;
     }
@@ -121,7 +122,7 @@ final class WindowLayouts {
      * player's screen when it is that machine's, otherwise those kept since its desktop was left; none at all for a
      * machine this client never sat at.
      */
-    static Map<String, IDesktopApp> programsOf(final BlockPos host) {
+    static Map<String, IDesktopApp> programsOf(final IHostAddress host) {
         final DesktopState open = DesktopScreen.current();
         if (open != null && open.hostPos().equals(host)) {
             final Map<String, IDesktopApp> apps = new LinkedHashMap<>();

@@ -8,9 +8,9 @@
 package dev.jstech.computers.operation.payload.crash;
 
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param host     the machine
  * @param programs what the player may force quit, each with what it holds
  */
-public record MemoryAskPayload(BlockPos host, List<Asked> programs) implements CustomPacketPayload {
+public record MemoryAskPayload(IHostAddress host, List<Asked> programs) implements CustomPacketPayload {
 
     /** The most entries one question lists, far more than a desktop runs at once. */
     public static final int MAX_PROGRAMS = 64;
@@ -36,7 +36,7 @@ public record MemoryAskPayload(BlockPos host, List<Asked> programs) implements C
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MemoryAskPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
-                buf.writeBlockPos(p.host());
+                IHostAddress.write(buf, p.host());
                 final List<Asked> sent = p.programs().subList(0, Math.min(MAX_PROGRAMS, p.programs().size()));
                 buf.writeVarInt(sent.size());
                 for (final Asked one : sent) {
@@ -46,7 +46,7 @@ public record MemoryAskPayload(BlockPos host, List<Asked> programs) implements C
                 }
             },
             buf -> {
-                final BlockPos host = buf.readBlockPos();
+                final IHostAddress host = IHostAddress.read(buf);
                 final int count = Math.min(MAX_PROGRAMS, Math.max(0, buf.readVarInt()));
                 final List<Asked> programs = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {

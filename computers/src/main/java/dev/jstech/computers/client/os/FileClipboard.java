@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CopyFilePayload;
 import dev.jstech.computers.operation.payload.MoveFilePayload;
 import dev.jstech.core.text.GameText;
@@ -14,7 +15,6 @@ import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -63,7 +63,7 @@ final class FileClipboard {
      * empties afterwards, because what was cut is now somewhere else; a copy stays, so it can be put in
      * several places.
      */
-    void pasteInto(final BlockPos host, final String dir, final Collection<String> here) {
+    void pasteInto(final IHostAddress host, final String dir, final Collection<String> here) {
         if (paths.isEmpty()) {
             return;
         }

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class DesktopCopies {
 
     /** The copies of each machine's current run, in the order they run, the ended ones kept until the run ends. */
-    private static final Map<BlockPos, Map<Long, Entry>> RUNS = new HashMap<>();
+    private static final Map<IHostAddress, Map<Long, Entry>> RUNS = new HashMap<>();
 
     private DesktopCopies() {
     }
@@ -38,7 +38,7 @@ public final class DesktopCopies {
 
     /** Takes what a machine said of a copy: that it starts, or that it ended. */
     public static void accept(final CopyProgressPayload payload) {
-        final Map<Long, Entry> run = RUNS.computeIfAbsent(payload.hostPos().immutable(),
+        final Map<Long, Entry> run = RUNS.computeIfAbsent(payload.hostPos(),
                 host -> new LinkedHashMap<>());
         run.put(payload.job(), new Entry(payload, payload.done()));
         if (payload.done()) {
@@ -51,7 +51,7 @@ public final class DesktopCopies {
     }
 
     /** The copies of the run under way on the machine at {@code host}, in order; empty when none is. */
-    public static List<CopyProgressPayload> run(final BlockPos host) {
+    public static List<CopyProgressPayload> run(final IHostAddress host) {
         final Map<Long, Entry> run = RUNS.get(host);
         if (run == null) {
             return List.of();
@@ -67,7 +67,7 @@ public final class DesktopCopies {
      * Whether a copy is under way on the machine at {@code host}: one paused is not, so the pointer and CDE's busy
      * light stop saying the machine is working while it stands.
      */
-    public static boolean copying(final BlockPos host) {
+    public static boolean copying(final IHostAddress host) {
         final Map<Long, Entry> run = RUNS.get(host);
         return run != null && run.values().stream().anyMatch(entry -> !entry.ended() && !entry.copy().paused());
     }

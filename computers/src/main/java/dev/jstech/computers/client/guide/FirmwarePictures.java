@@ -15,6 +15,7 @@ import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.os.FirmwareKind;
@@ -31,7 +32,6 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -67,7 +67,7 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
     /** The firmware's description of the example machine of an era, which the pictures of its other screens read. */
     static FirmwareStatePayload stateFor(final Era era) {
         final FirmwareKind look = FirmwareKind.forEra(era);
-        return new FirmwareStatePayload(BlockPos.ZERO, EraCodecs.placeOf(era), machine(look, era), 0, -1,
+        return new FirmwareStatePayload(IHostAddress.NOWHERE, EraCodecs.placeOf(era), machine(look, era), 0, -1,
                 entries(look), FirmwareStatePayload.RaidInfo.ABSENT);
     }
 
@@ -88,11 +88,11 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
             case BLUE_BIOS -> HardwareEra.LEGACY;
             case UEFI -> HardwareEra.STANDARD;
         };
-        final FirmwareStatePayload state = new FirmwareStatePayload(BlockPos.ZERO, EraCodecs.placeOf(era),
+        final FirmwareStatePayload state = new FirmwareStatePayload(IHostAddress.NOWHERE, EraCodecs.placeOf(era),
                 machine(look, era), 0, -1, entries(look), FirmwareStatePayload.RaidInfo.ABSENT);
         FirmwareScreen.faceWith(look, nameOf(computerOf(era)), state);
-        final MonitorSessionMenu menu = new MonitorSessionMenu(0, minecraft.player.getInventory(), BlockPos.ZERO,
-                BlockPos.ZERO, era, MonitorSessionMenu.Phase.FIRMWARE);
+        final MonitorSessionMenu menu = new MonitorSessionMenu(0, minecraft.player.getInventory(),
+                IHostAddress.NOWHERE, IHostAddress.NOWHERE, era, MonitorSessionMenu.Phase.FIRMWARE);
         return AbstractComputerScreen.face(() -> new FirmwareScreen(menu, minecraft.player.getInventory(),
                 Component.empty()), MonitorGlass.BESIDE, MonitorGlass.ABOVE_AND_BELOW);
     }

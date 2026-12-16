@@ -28,8 +28,9 @@ import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -97,9 +98,9 @@ public final class FileTransferPayloads {
      * Starts copying the file at {@code src} into {@code destDir} on the machine at {@code host} for {@code player},
      * which is what pasting a copy in the explorer does: the file arrives when the copy's time is up.
      */
-    public static void copy(final ServerLevel level, final ServerPlayer player, final BlockPos host,
+    public static void copy(final ServerLevel level, final ServerPlayer player, final IHostAddress host,
                             final String src, final String destDir) {
-        if (!(level.getBlockEntity(host) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost computer)) {
             return;
         }
         final FileCopyJobs.Copy copy = CopyPlans.plan(level, computer, CopyProgressPayload.COPY, src, destDir);
@@ -111,9 +112,9 @@ public final class FileTransferPayloads {
      * The copy carried out: a projected file has no bytes and is refused by the read; a name already taken gets a
      * numbered copy rather than overwriting.
      */
-    private static void copyNow(final ServerLevel level, final BlockPos host, final String src,
+    private static void copyNow(final ServerLevel level, final IHostAddress host, final String src,
                                 final String destDir) {
-        if (!(level.getBlockEntity(host) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost computer)) {
             return;
         }
         if (src.startsWith(NET_ROOT) || destDir.startsWith(NET_ROOT)) {
@@ -144,7 +145,7 @@ public final class FileTransferPayloads {
     }
 
     /** Moves a file on the computer at {@code host}, for {@code player}, as a cut and paste in its window does. */
-    public static void move(final ServerLevel level, final ServerPlayer player, final BlockPos host,
+    public static void move(final ServerLevel level, final ServerPlayer player, final IHostAddress host,
                             final String src, final String destDir) {
         move(level, player, host, src, destDir, false);
     }
@@ -154,9 +155,9 @@ public final class FileTransferPayloads {
      * the one moved: the player was asked and chose to replace it. Without it a name taken there leaves the file
      * where it was.
      */
-    public static void move(final ServerLevel level, final ServerPlayer player, final BlockPos host,
+    public static void move(final ServerLevel level, final ServerPlayer player, final IHostAddress host,
                             final String src, final String destDir, final boolean replace) {
-        if (!(level.getBlockEntity(host) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost computer)) {
             return;
         }
         if (volumeKey(src).equals(volumeKey(destDir)) || src.startsWith(NET_ROOT) || destDir.startsWith(NET_ROOT)) {
@@ -168,9 +169,9 @@ public final class FileTransferPayloads {
                 () -> moveNow(level, host, src, destDir, replace));
     }
 
-    private static void moveNow(final ServerLevel level, final BlockPos host, final String src,
+    private static void moveNow(final ServerLevel level, final IHostAddress host, final String src,
                                 final String destDir, final boolean replace) {
-        if (!(level.getBlockEntity(host) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost computer)) {
             return;
         }
         if (src.startsWith(NET_ROOT) || destDir.startsWith(NET_ROOT)) {
@@ -423,7 +424,7 @@ public final class FileTransferPayloads {
 
     private static void handleRenameVolume(final RenameVolumePayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        if (!(level.getBlockEntity(payload.host()) instanceof IOsHost computer)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost computer)) {
             return;
         }
         final String key = payload.volumeKey();

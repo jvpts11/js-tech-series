@@ -17,6 +17,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.QuincePartitions;
+import dev.jstech.computers.host.Hosts;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,21 +59,21 @@ public final class CrashPayloads {
     }
 
     private static void handleKey(final CrashKeyPayload payload, final ServerPlayer player, final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
             machine.crashKey();
         }
     }
 
     private static void handleMemoryShort(final MemoryShortPayload payload, final ServerPlayer player,
                                           final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
             machine.memoryShort(payload.program(), 0);
         }
     }
 
     private static void handleForceQuit(final ForceQuitPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost machine) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine) {
             machine.forceQuit(payload.tokens());
         }
     }
@@ -80,7 +81,7 @@ public final class CrashPayloads {
     /** Remembers the block on the machine; a program that is not a classic Quince one's is left alone. */
     private static void handlePartition(final PartitionPayload payload, final ServerPlayer player,
                                         final ServerLevel level) {
-        if (level.getBlockEntity(payload.host()) instanceof IOsHost machine && machine.console() != null
+        if (Hosts.at(level, payload.host()) instanceof IOsHost machine && machine.console() != null
                 && MachineMemory.classic(machine.installedOs()) && OsRegistry.getProgram(
                         ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, payload.program())) != null) {
             machine.console().settings().setPartition(payload.program(),

@@ -15,6 +15,7 @@ import dev.jstech.computers.audio.SoundfoundryTexts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.operation.payload.music.SoundfoundrySharePayloads;
 import dev.jstech.computers.os.FilesystemKind;
@@ -263,7 +264,7 @@ public final class SoundfoundryShareGameTests {
     private static String keep(final GameTestHelper helper, final PersonalComputerBlockEntity computer,
                                final String folder, final String name, final int millis) {
         final MediaId song = put(TestMedia.wav(millis, name + " " + computer.getBlockPos().asLong()));
-        MusicImports.keep(helper.getLevel(), computer.getBlockPos(), folder, name, song, info(song));
+        MusicImports.keep(helper.getLevel(), IHostAddress.of(computer.getBlockPos()), folder, name, song, info(song));
         final String path = FsPaths.join(folder, name);
         helper.assertTrue(SongFiles.read(helper.getLevel(), computer, path) != null, "the song is kept at " + path);
         return path;
