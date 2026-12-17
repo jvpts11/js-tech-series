@@ -67,7 +67,27 @@ public enum PanelStyle {
      * A desktop a player wrote: one panel along the top or the foot, its name opening the menu of its programs, and
      * the clock, in the colours it declares (computers/docs/design/player-systems.md).
      */
-    PLAYER(true);
+    PLAYER(true),
+
+    /**
+     * Droidix on the PC, Doodle's (computers/docs/design/operating-systems.md): a shelf along the foot with the
+     * launcher's ring at its left, the pinned apps in its middle and the status at its right, and the launcher, its
+     * search over the grid of apps, rising from the ring.
+     */
+    DROIDIX(true),
+
+    /**
+     * OpenWindows on Solarix 2, OPEN LOOK's desktop (computers/docs/design/operating-systems.md): no panel at all, the
+     * Workspace menu under the right button anywhere on the backdrop, and a window put away lying as its icon along
+     * the foot at the left.
+     */
+    OPEN_LOOK(true),
+
+    /**
+     * CTWM, the window manager NetBSD's X starts (computers/docs/design/operating-systems.md): its workspace manager's
+     * four boxes at the top left, its Icon Manager listing the windows at the top right, and its menu on the root.
+     */
+    CTWM(true);
 
     /**
      * Whether the desktop stands on a system of a Unix family. Every style says so for itself, so that a

@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/universal",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:nixos"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.works_on_every_machine.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:snowball"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.works_on_every_machine.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

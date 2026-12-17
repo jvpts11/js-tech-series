@@ -72,8 +72,27 @@ public record SettingsSnapshotPayload(
         ExperienceIndex experience,
         Swap swap,
         Text ramKind,
-        int ramUseTotal
+        int ramUseTotal,
+        boolean altivec
 ) implements CustomPacketPayload {
+
+    /** A snapshot of a machine whose processor has no AltiVec, as every one but Quince's later PowerPCs. */
+    public SettingsSnapshotPayload(final IHostAddress hostPos, final String wallpaper, final String computerName,
+                                   final int accent, final boolean clock12h, final int guiScale, final int brightness,
+                                   final String saveDrive, final boolean removableAutoOpen, final String themePreset,
+                                   final boolean taskbarCentered, final boolean darkMode, final int netshare,
+                                   final Text cpuLabel, final int cpuMhz, final Text cpuArch, final int ramMb,
+                                   final int vramMb, final String osLabel, final String platform,
+                                   final List<String> installed, final List<DiskUse> disks, final int ramUsedMb,
+                                   final List<RamUse> ramUses, final List<ShareRow> shares,
+                                   final boolean remoteAllowed, final Sound sound, final Gpu gpu,
+                                   final DesktopEffects effects, final ExperienceIndex experience, final Swap swap,
+                                   final Text ramKind, final int ramUseTotal) {
+        this(hostPos, wallpaper, computerName, accent, clock12h, guiScale, brightness, saveDrive, removableAutoOpen,
+                themePreset, taskbarCentered, darkMode, netshare, cpuLabel, cpuMhz, cpuArch, ramMb, vramMb, osLabel,
+                platform, installed, disks, ramUsedMb, ramUses, shares, remoteAllowed, sound, gpu, effects, experience,
+                swap, ramKind, ramUseTotal, false);
+    }
 
     /** A snapshot of a machine with no swap behind its memory, its memory's kind untold. */
     public SettingsSnapshotPayload(final IHostAddress hostPos, final String wallpaper, final String computerName,
@@ -89,7 +108,7 @@ public record SettingsSnapshotPayload(
         this(hostPos, wallpaper, computerName, accent, clock12h, guiScale, brightness, saveDrive, removableAutoOpen,
                 themePreset, taskbarCentered, darkMode, netshare, cpuLabel, cpuMhz, cpuArch, ramMb, vramMb, osLabel,
                 platform, installed, disks, ramUsedMb, ramUses, shares, remoteAllowed, sound, gpu, effects, experience,
-                Swap.NONE, Text.EMPTY, ramUses.size());
+                Swap.NONE, Text.EMPTY, ramUses.size(), false);
     }
 
     /**
@@ -113,13 +132,20 @@ public record SettingsSnapshotPayload(
      * system's own lent to it, how busy the card is, and each monitor and graphics window holding memory.
      */
     public record Gpu(Text card, int cores, int mhz, String slot, long totalKb, long monitorsKb, long windowsKb,
-                      boolean shared, int load, List<VramRow> usedBy) {
+                      boolean shared, int load, List<VramRow> usedBy, int drawingLoad, int computeLoad) {
 
         /** A machine with no graphics to speak of. */
         public static final Gpu NONE = new Gpu(Text.EMPTY, 0, 0, "", 0L, 0L, 0L, false, 0, List.of());
 
         public Gpu {
             usedBy = List.copyOf(usedBy);
+        }
+
+        /** Graphics busy only drawing: its 3D engine carries the whole load, its Compute engine idle. */
+        public Gpu(final Text card, final int cores, final int mhz, final String slot, final long totalKb,
+                   final long monitorsKb, final long windowsKb, final boolean shared, final int load,
+                   final List<VramRow> usedBy) {
+            this(card, cores, mhz, slot, totalKb, monitorsKb, windowsKb, shared, load, usedBy, load, 0);
         }
 
         /** Whether the machine has graphics at all. */
@@ -309,6 +335,7 @@ public record SettingsSnapshotPayload(
         buf.writeVarInt(p.swap.speedPercent());
         TextCodecs.STREAM_CODEC.encode(buf, p.ramKind);
         buf.writeVarInt(p.ramUseTotal);
+        buf.writeBoolean(p.altivec);
     }
 
     private static SettingsSnapshotPayload decode(final RegistryFriendlyByteBuf buf) {
@@ -373,7 +400,7 @@ public record SettingsSnapshotPayload(
                 DesktopEffects.STREAM_CODEC.decode(buf), new ExperienceIndex(buf.readVarInt(), buf.readVarInt(),
                         buf.readVarInt(), buf.readVarInt(), buf.readVarInt()),
                 new Swap(buf.readVarInt(), buf.readVarInt(), buf.readUtf(LABEL_MAX), buf.readVarInt()),
-                TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt());
+                TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readBoolean());
     }
 
     private static void writeGpu(final RegistryFriendlyByteBuf buf, final Gpu gpu) {
@@ -386,6 +413,8 @@ public record SettingsSnapshotPayload(
         buf.writeVarLong(gpu.windowsKb());
         buf.writeBoolean(gpu.shared());
         buf.writeVarInt(gpu.load());
+        buf.writeVarInt(gpu.drawingLoad());
+        buf.writeVarInt(gpu.computeLoad());
         buf.writeVarInt(Math.min(gpu.usedBy().size(), MAX));
         for (int i = 0; i < gpu.usedBy().size() && i < MAX; i++) {
             final VramRow row = gpu.usedBy().get(i);
@@ -405,11 +434,13 @@ public record SettingsSnapshotPayload(
         final long windowsKb = buf.readVarLong();
         final boolean shared = buf.readBoolean();
         final int load = buf.readVarInt();
+        final int drawing = buf.readVarInt();
+        final int compute = buf.readVarInt();
         final int rows = Math.min(buf.readVarInt(), MAX);
         final List<VramRow> usedBy = new ArrayList<>(rows);
         for (int i = 0; i < rows; i++) {
             usedBy.add(new VramRow(TextCodecs.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readBoolean()));
         }
-        return new Gpu(card, cores, mhz, slot, totalKb, monitorsKb, windowsKb, shared, load, usedBy);
+        return new Gpu(card, cores, mhz, slot, totalKb, monitorsKb, windowsKb, shared, load, usedBy, drawing, compute);
     }
 }

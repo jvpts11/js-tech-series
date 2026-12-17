@@ -1,0 +1,15 @@
+{
+  "accent": "#FF69B03B",
+  "chosen": "#FFE0EFD4",
+  "dim": "#FF6E6E6E",
+  "edge": "#FFC8C8C8",
+  "field": "#FFFFFFFF",
+  "free": "#FFD8D8D8",
+  "header": "#FFE8E8E8",
+  "ink": "#FF2B2B2B",
+  "linux": "#FF69B03B",
+  "other": "#FF3A7BD5",
+  "swap": "#FFC87A2A",
+  "warn": "#FFB03A3A",
+  "window": "#FFF7F7F7"
+}

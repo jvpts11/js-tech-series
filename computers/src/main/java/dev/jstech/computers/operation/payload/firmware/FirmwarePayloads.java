@@ -50,6 +50,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
@@ -60,6 +61,7 @@ import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.InstallMode;
+import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
@@ -270,7 +272,7 @@ public final class FirmwarePayloads {
                         GameText.of(media.getHoverName()), drive, "", Text.EMPTY, false, -1, bay));
                 continue;
             }
-            final boolean eraOk = OsGating.canInstall(os.minEra(), era);
+            final boolean eraOk = OsGating.canInstall(os.platform(), os.minEra(), era);
             final boolean processorOk = computer.runsSystem(os);
             final Text refused = !eraOk ? ERA_OR_NEWER.with(os.minEra().text())
                     : !processorOk ? FOR_PROCESSORS.with(processorsOf(os)) : Text.EMPTY;
@@ -368,9 +370,11 @@ public final class FirmwarePayloads {
         // What the player called it is theirs; what kind of machine it is, the game names.
         final Text name = computer.customName().isEmpty()
                 ? GameText.of(Hosts.nameOf(level, pos)) : Text.literal(computer.customName());
+        final X86Level x86 = cpu == null ? null : X86Level.of(cpu);
         return new FirmwareStatePayload.Machine(name, cpuName, cpu == null ? 0 : cpu.cores(),
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
+                x86 == null ? "" : x86.shown(),
                 boardName, (int) Math.min(Integer.MAX_VALUE, computer.ramTotalMb()),
                 build == null ? 0 : build.rams().size(), ramSlots, ramName, gpuName, monitors,
                 computer.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
@@ -484,7 +488,13 @@ public final class FirmwarePayloads {
                     }
                     // The target is the partition the system is on, which the disk opens for this boot.
                     machine.setBootOnce((int) payload.ref(), Math.max(0, payload.target()),
-                            ResourceLocation.tryParse(payload.osId()));
+                            ResourceLocation.tryParse(NixGenerations.systemOf(payload.osId())));
+                    // A NixOS generation chosen at systemd-boot puts the machine back to that generation's packages.
+                    final int generation = NixGenerations.generationOf(payload.osId());
+                    if (generation > 0 && NixGenerations.boot(machine.diskInSlot((int) payload.ref()),
+                            machine.console(), generation)) {
+                        machine.setChanged();
+                    }
                     // The self-test held for this choice from its one-time menu goes on now that it is made.
                     machine.releasePost();
                     /*
@@ -568,7 +578,8 @@ public final class FirmwarePayloads {
                      * a disk in its memory; its installer is a window there. A host that keeps no live session
                      * installs it the guided way instead.
                      */
-                    if (os != null && os.installerStyle().bootsLive() && OsGating.canInstall(os.minEra(), hostEra)
+                    if (os != null && os.installerStyle().bootsLive()
+                            && OsGating.canInstall(os.platform(), os.minEra(), hostEra)
                             && computer.runsSystem(os) && computer.startLiveSession(os.id())) {
                         computer.setNeedsPost(true);
                         computer.setChanged();
@@ -576,7 +587,7 @@ public final class FirmwarePayloads {
                         return;
                     }
                     if (os != null && distro != null && os.installMode() != InstallMode.GUIDED
-                            && OsGating.canInstall(os.minEra(), hostEra) && computer.runsSystem(os)) {
+                            && OsGating.canInstall(os.platform(), os.minEra(), hostEra) && computer.runsSystem(os)) {
                         /*
                          * A live medium: the machine starts from it, which means it restarts. The self-test
                          * runs again and the medium's shell is what comes up after it, exactly as starting
@@ -691,7 +702,7 @@ public final class FirmwarePayloads {
      */
     @Nullable
     public static Text refusal(final IOsHost computer, final OsDef def, final Era hostEra) {
-        if (!OsGating.canInstall(def.minEra(), hostEra)) {
+        if (!OsGating.canInstall(def.platform(), def.minEra(), hostEra)) {
             return NEEDS_ERA.with(def.displayName(), def.minEra().text(), hostEra.text());
         }
         final ComputerBuild build = computer.currentBuild();

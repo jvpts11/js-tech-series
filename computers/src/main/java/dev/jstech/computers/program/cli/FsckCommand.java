@@ -45,7 +45,8 @@ public final class FsckCommand implements ICliCommand {
 
     @Override
     public CommandScope scope() {
-        return CommandScope.on(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX);
+        return CommandScope.on(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD, Platform.UNIX,
+                Platform.SOLARIX, Platform.PK_UX);
     }
 
     @Override

@@ -14,8 +14,10 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The memory and its swap at the prompt (computers/docs/design/hardware.md): {@code free}, {@code swapon} and
@@ -169,6 +171,8 @@ public final class SwapCommands {
         private static final TextKey ROOT_ROW = TextKey.of("jsc.cli.tool.top.root_row", "%s root      %s");
         private static final TextKey IN_SWAP = TextKey.of("jsc.cli.tool.top.in_swap",
                 "A program runs its part in swap at %s of its share here: %s, %s%% of it in swap, runs at %s%%.");
+        /* How much of the memory nobody uses Linux fills with its buffers and page cache. */
+        private static final long CACHE_SHARE_PERCENT = 40L;
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
@@ -194,8 +198,10 @@ public final class SwapCommands {
             final ICliComputer.MemoryUse memory = ctx.computer().memory();
             final ICliComputer.SwapUse swap = ctx.computer().swap();
             final long used = Math.min(memory.totalMb(), memory.usedMb());
-            final long free = memory.totalMb() - used;
-            ctx.out().line(MEM_LINE.with(mib(memory.totalMb()), mib(free), mib(used), mib(0)));
+            // Linux keeps what it read in the memory nobody uses, as its buffers and page cache, and gives it back.
+            final long cache = (memory.totalMb() - used) * CACHE_SHARE_PERCENT / 100L;
+            final long free = memory.totalMb() - used - cache;
+            ctx.out().line(MEM_LINE.with(mib(memory.totalMb()), mib(free), mib(used), mib(cache)));
             ctx.out().line(SWAP_LINE.with(mib(swap.sizeMb()), mib(swap.sizeMb() - swap.usedMb()), mib(swap.usedMb()),
                     mib(free)));
             ctx.out().line("");
@@ -310,9 +316,12 @@ public final class SwapCommands {
                 + " kernel variable: hw.physmem, the memory in bytes, or vm.swap_total, the swap in bytes.");
         private static final TextKey UNKNOWN = TextKey.of("jsc.cli.tool.sysctl.unknown", "sysctl: unknown oid '%s'");
         private static final TextKey USAGE = TextKey.of("jsc.cli.tool.sysctl.usage", "usage: sysctl name");
+        /* How each BSD sets the value beside the name: FreeBSD apart, OpenBSD with an equals sign, NetBSD spaced. */
+        private static final Map<Platform, String> SEPARATORS = new EnumMap<>(Map.of(Platform.FREEBSD, ": ",
+                Platform.OPENBSD, "=", Platform.NETBSD, " = "));
 
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD);
         }
 
         @Override public String name() {
@@ -346,8 +355,7 @@ public final class SwapCommands {
                 ctx.out().error(UNKNOWN.with(name));
                 return;
             }
-            // FreeBSD writes the name and the value apart, OpenBSD joins them with an equals sign.
-            ctx.out().line(name + (ctx.computer().platform() == Platform.OPENBSD ? "=" : ": ") + value);
+            ctx.out().line(name + SEPARATORS.getOrDefault(ctx.computer().platform(), ": ") + value);
         }
     }
 
@@ -369,8 +377,9 @@ public final class SwapCommands {
         private static final TextKey TOTAL = TextKey.of("jsc.cli.tool.swapctl.total",
                 "total: %s %s allocated = %s used, %s available");
 
+        // NetBSD keeps the same tool, from the same 4.4BSD.
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.OPENBSD);
+            return CommandScope.on(Platform.OPENBSD, Platform.NETBSD);
         }
 
         @Override public String name() {

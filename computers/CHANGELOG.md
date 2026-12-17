@@ -54,6 +54,61 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `EXA_COMPUTE_SERVER` and `EXA_SUPERCOMPUTER_NODE`, experimental.
 
 ### Added
+- New systems: Solarix (Sun's Unix, from Solarix 2 with OpenWindows to Prophet Solarix 11.4), PK-UX
+  (Pakard's Unix on the Itanic, 11i v1.5 to v3, with CDE in Pakard's colours), NetBSD (on every machine its ports
+  reach, with CTWM), NixOS (the whole machine in one file, each change a generation kept at boot), CachyOS (packages
+  built for the processor's x86-64 level), Frames 12 with Autopilot (on a neural processor of enough TOPS), Frames XP
+  64-Bit Edition and Frames Server 2003 and 2008 on the Itanic, quinceOS 30, and Droidix on a computer. Each has its
+  installer, its boot, its console greeting, its package tools (pkgadd and pkg, swinstall, pkgsrc, nix-env), its fsck
+  and its panics; Solarix, NetBSD, NixOS, CachyOS, Frames 12, quinceOS 30, PK-UX and Droidix each bring an
+  advancement.
+- Frames: the Win+X menu of Frames 10 and 11, Megashell (the second shell, with its cmdlets and scripts),
+  the Format dialog, Frames 95's Shut Down dialog and its MC-DOS mode, the Printers folder, and the "Please insert a
+  disk" message of an empty drive.
+- Linux: Linux Mint's "Something else" partitioner, the greeters of LightDM, GDM and SDDM with their
+  sessions, Starred files in GNOME Files, Nemo's compact view, and a live stick pulled out stopping the system it runs.
+- Processes: every system lists its own processes, the system's, the background's and the player's
+  windows, each with its share of the processors, its memory, disk and network. The Task Manager of Frames 10 and 11
+  groups them with their power use, ends a task or a tree, and sets a priority; its GPU page shows the 3D, Copy,
+  Video Decode and Compute engines, its Storage page the disk's active and response time, its Memory page what is
+  cached. htop, pstree, renice, killall, top -S on FreeBSD and rc-status on Gentoo work at the prompt.
+- Workloads: each program asks its own share of the processors, the graphics chip, the disk and the
+  network; a machine with too little slows every window down, a professional program asks two cores before it
+  installs, and a Crafting Computer working a craft keeps its process busy.
+- Virtual machines: Integrity VM on PK-UX, Logical Domains on a SPARC T server and KVM on Linux split a
+  server into guests, each given its processors and memory while it runs (hpvmstatus and the rest, ldm, virsh and
+  virt-install), with the Integrity VM Manager and the Virtual Machine Console in windows. Solarix 10 zones (zonecfg,
+  zoneadm and the Solaris Container Manager).
+- Sun: DTrace (dtrace at the prompt, Chime in a window), StellarOffice Writer, ZFS Administration on the
+  Sun Java Web Console, NFS shares with the Solaris Management Console, JumpStart installing Solarix over the network
+  on the machines it names, and the SPARC T's many threads serving more transfers at once at half the pace each.
+- Sun Ray: the Sun Ray 1 desktop unit and the Payflex smart card. Cabled to the network of a Solarix
+  server running Sun Ray Server Software, a unit shows the session of the card put into it, which waits on the server
+  while the card is out and follows the card to any unit; utwho and Sun Ray Administration list the units and
+  sessions.
+- Pakard: memory pulled from a running Itanic machine is taken out of service instead of crashing it,
+  Ignis-UX installs PK-UX over the network, Glimpse and GlancePlus show the machine's performance, SAM administers it
+  area by area, Serviceward keeps a cluster's packages running on the first node that answers (OverView Network Node
+  Manager maps the nodes), and a crashed Hyperdome's standby partition takes over.
+- ARM: a rack server on ARM says what it does with less power than the x86 one beside it; Your phone
+  shows the Droidix phone a player carries on a computer running Droidix.
+- Old Quince: HyperDeck, stacks of cards whose Item Catalog reads the network's stock and whose Order
+  more button runs a script that asks the network to craft what is short; QuartzPress, page layout on master pages
+  printed as bound books on a Large Scale Printer; AltiVec on PowerPC G4 machines, which runs the media programs four
+  times as fast, shown in the Quince System Profiler and in qTunes' import.
+- Linux servers: Harborer runs programs from images in containers that share the system, held to their
+  memory limit (harborer at the prompt, Harborer Desktop in a window); Helmsman keeps deployments running over a
+  cluster of the network's machines, moving the pods of a node that stops answering (helmsman, and the Helmsman
+  Dashboard); Framer runs Frames programs on Linux, each drawn as the Frames it is told it runs on; mdadm makes RAID 1
+  arrays that GNOME Disks shows degraded and rebuilding; Courier runs playbooks over an inventory's machines,
+  installing programs and writing files (courier-play, and Courier Tower); Beacon draws the network on a dashboard,
+  with its alerts.
+- Design: a page on virtual machines, zones, containers and clusters
+  ([computers/docs/design/virtual-machines.md](computers/docs/design/virtual-machines.md)).
+- Manuals: the Daemon Handbook's chapters on Solarix, PK-UX and NetBSD; pages in the Guide to Operations
+  on virtual machines, containers and Helmsman, Courier and Beacon, HyperDeck and QuartzPress, Framer, Sun's and
+  Pakard's tools, processes, the Sun Ray and md RAID; the new editions in the Frames Resource Kit; and every new
+  command in its system's help book. CTWM's xman and Droidix's Tips open the manuals on those desktops too.
 - Sun's Starflare (Vintage), Pakard's Hyperdome (Legacy) and Hyperdome 2 (Transition) and IMB's Exa
   Mainframe: Mainframes in every way but their cabinets, each in its own dress, with its own window and its own
   bezel. The Starflare and the Hyperdomes are closed hardware: each takes the boards of its own line alone (the
@@ -204,6 +259,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   portable up lifts it before the chest, a tablet in both hands.
 
 ### Changed
+- Transfers: a server serves as many transfers at once as it has cores, each beyond them sharing its pace;
+  a server running FreeBSD serves twice as many at the full pace.
+- Linux on a 64-bit ARM processor names it aarch64, as uname -m does.
+- CDE's Style Manager is a row taller, for the ninth colour scheme, Pakard's.
 - A server's drives go with it: pulled out of a rack, a server takes the drives of its own bays inside
   its item (its tooltip says how many), and they go back into its bays wherever it is mounted again, in a rack or an
   immersion tank; a rack broken drops its servers with their drives inside. A server's assembly screen, opened with it

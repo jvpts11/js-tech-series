@@ -87,6 +87,12 @@ public final class JourneyCommands {
         lines.put("vi", "vi journey/note.txt");
         lines.put("ee", "ee journey/note.txt");
         lines.put("iql", "iql SELECT 1 Cobblestone");
+        // A folder is shared before it is taken off the network, and a JumpStart server made before it names clients.
+        lines.put("share", "share journey");
+        lines.put("unshare", "unshare journey");
+        lines.put("setup_install_server", "setup_install_server");
+        lines.put("add_install_client", "add_install_client journey-client");
+        lines.put("rm_install_client", "rm_install_client journey-client");
         lines.put("ssh", "");
         lines.put("exit", "");
         return lines;

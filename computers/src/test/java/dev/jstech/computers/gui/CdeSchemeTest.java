@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 class CdeSchemeTest {
 
     @Test
-    void all_offersEightUnderNamesOfTheirOwnWithTheDefaultFirst() {
-        assertEquals(8, CdeScheme.ALL.size());
+    void all_offersNineUnderNamesOfTheirOwnWithTheDefaultFirst() {
+        assertEquals(9, CdeScheme.ALL.size());
         assertSame(CdeScheme.DEFAULT, CdeScheme.ALL.get(0));
         final Set<String> names = new HashSet<>();
         for (final CdeScheme scheme : CdeScheme.ALL) {

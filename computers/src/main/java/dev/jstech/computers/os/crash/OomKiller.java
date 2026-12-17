@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.crash;
 
+import dev.jstech.computers.os.MemoryShortfall;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.RamLedger;
 import java.util.ArrayList;
@@ -68,11 +69,8 @@ public final class OomKiller {
      * and MC-DOS and MC-NET, which run one thing at a time, refuse what does not fit.
      */
     public static boolean runsOn(final Platform platform) {
-        return switch (platform) {
-            case LINUX, FREEBSD, OPENBSD, UNIX -> true;
-            // Quince's systems end nothing without the player: the classic ones refuse, the later ones ask.
-            case FRAMES, MC_DOS, MC_NET, QUINCE -> false;
-        };
+        // Quince's systems end nothing without the player: the classic ones refuse, the later ones ask.
+        return platform.shortfall() == MemoryShortfall.END_HEAVIEST;
     }
 
     /** Whether the killer may end an entry of that kind: only what was started on top of the system. */

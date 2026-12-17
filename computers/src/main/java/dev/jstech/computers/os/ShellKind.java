@@ -38,7 +38,10 @@ public enum ShellKind implements IStableName {
      * OpenBSD's ksh. Its prompt is the machine's name and no path, and a user's dollar: the player signs in as
      * themselves, and only root's ends in a hash.
      */
-    KSH("ksh", "", "$");
+    KSH("ksh", "", "$"),
+
+    /** fish, which CachyOS ships: a space before the path and an arrow after it. */
+    FISH("fish", " ", ">");
 
     private final String serializedName;
     /** What stands between the machine's name and the path. */

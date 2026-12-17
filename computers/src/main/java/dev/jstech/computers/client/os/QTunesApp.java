@@ -9,13 +9,18 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.client.audio.SoundfoundryStates;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,6 +47,11 @@ final class QTunesApp implements IDesktopApp {
     private int listY;
     private int listX;
     private int sourcesW;
+    /* The Import button's place, and the song being imported with when it started; -1 for none. */
+    private int importX;
+    private int importing = -1;
+    private long importStartedAt;
+    private boolean importAltivec;
 
     private static final TextKey LIBRARY = TextKey.of("jsc.quince.qtunes.library", "Library");
     private static final TextKey PARTY_SHUFFLE = TextKey.of("jsc.quince.qtunes.party_shuffle", "Party Shuffle");
@@ -57,9 +67,23 @@ final class QTunesApp implements IDesktopApp {
     private static final int ROW = 11;
     private static final int TOP_H = 30;
     private static final int BUTTON = 13;
+    private static final TextKey IMPORT = TextKey.of("jsc.quince.qtunes.import", "Import");
+    private static final TextKey IMPORTING = TextKey.of("jsc.quince.qtunes.importing", "Importing \"%s\"");
+    private static final TextKey IMPORT_SPEED = TextKey.of("jsc.quince.qtunes.import_speed", "%sx, %s left");
+    /*
+     * How many times as fast as it plays a song is imported, in hundredths: a PowerPC with AltiVec encodes four
+     * samples at a time, so four times as fast.
+     */
+    private static final int IMPORT_HUNDREDTHS = 365;
+    private static final int ALTIVEC_TIMES = 4;
+    private static final int IMPORT_W = 40;
+    /** The songs each machine has imported while this client runs, by title, which the library marks. */
+    private static final Map<IHostAddress, Set<String>> IMPORTED = new HashMap<>();
 
     QTunesApp(final IHostAddress host) {
         this.host = host;
+        // The machine says whether its processor has AltiVec, which sets how fast a song imports.
+        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
     }
 
     @Override
@@ -101,7 +125,11 @@ final class QTunesApp implements IDesktopApp {
         QuinceArt.roundRect(g, lcdX, y + 3, lcdX + lcdW, y + TOP_H - 4, 4, c.frame());
         QuinceArt.roundRect(g, lcdX + 1, y + 4, lcdX + lcdW - 1, y + TOP_H - 5, 3, c.defaultTop());
         final SoundfoundryStatePayload.Song now = current(songs, state);
-        if (now != null) {
+        this.importX = x + width - IMPORT_W - 6;
+        renderImport(g, font, c, songs, y);
+        if (this.importing >= 0) {
+            renderImportProgress(g, font, c, songs, lcdX, lcdW, y);
+        } else if (now != null) {
             Draw.textCentered(g, font, clip(font, now.title(), lcdW - 8), lcdX + lcdW / 2, y + 6,
                     c.ink());
             Draw.textCentered(g, font, clip(font, now.artist(), lcdW - 8), lcdX + lcdW / 2, y + 15,
@@ -144,7 +172,10 @@ final class QTunesApp implements IDesktopApp {
             final boolean lit = index == this.picked;
             g.fill(this.listX, ry, this.listX + lw, ry + ROW, lit ? c.select() : i % 2 == 0 ? c.light() : c.track());
             final int ink = lit ? c.selectInk() : song.present() ? c.ink() : c.dim();
-            Draw.text(g, font, clip(font, song.title(), timeX - this.listX - 6), this.listX + 3,
+            if (IMPORTED.getOrDefault(this.host, Set.of()).contains(song.title())) {
+                Draw.text(g, font, "v", this.listX + 2, ry + 2, lit ? c.selectInk() : c.select());
+            }
+            Draw.text(g, font, clip(font, song.title(), timeX - this.listX - 14), this.listX + 10,
                     ry + 2, ink);
             Draw.text(g, font, minutes(song.millis()), timeX, ry + 2, ink);
             Draw.text(g, font, clip(font, song.artist(), albumX - artistX - 4), artistX, ry + 2,
@@ -156,6 +187,10 @@ final class QTunesApp implements IDesktopApp {
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (mouseX >= this.importX && mouseX < this.importX + IMPORT_W && mouseY < this.controlsY + TOP_H - 8) {
+            startImport();
+            return;
+        }
         if (mouseY >= this.controlsY && mouseY < this.controlsY + BUTTON) {
             // On a button only: the room left of the first and the gaps between them press nothing.
             final double off = mouseX - this.controlsX;
@@ -193,6 +228,70 @@ final class QTunesApp implements IDesktopApp {
     public boolean mouseScrolled(final double delta) {
         this.scroll = Math.max(0, this.scroll - (int) Math.signum(delta));
         return true;
+    }
+
+    /* The Import button: a diamond with a cross in it over its name. */
+    private void renderImport(final GuiGraphics g, final Font font, final QuinceLook.Colours c,
+                              final List<SoundfoundryStatePayload.Song> songs, final int y) {
+        final int cx = this.importX + IMPORT_W / 2;
+        QuinceArt.disc(g, cx, y + 9, 7, c.frame(), 0);
+        QuinceArt.disc(g, cx, y + 9, 6, c.button(), 0);
+        g.fill(cx - 3, y + 8, cx + 4, y + 10, c.ink());
+        g.fill(cx - 1, y + 6, cx + 2, y + 13, c.ink());
+        Draw.textCentered(g, font, GameText.resolve(IMPORT), cx, y + 18, songs.isEmpty() ? c.dim() : c.ink());
+    }
+
+    /*
+     * The song importing in the lit box: its name, how many times as fast as it plays it goes and the time left, and
+     * the bar under them. Once it is in, it is marked in the library and the box shows the player again.
+     */
+    private void renderImportProgress(final GuiGraphics g, final Font font, final QuinceLook.Colours c,
+                                      final List<SoundfoundryStatePayload.Song> songs, final int lcdX,
+                                      final int lcdW, final int y) {
+        if (this.importing >= songs.size()) {
+            this.importing = -1;
+            return;
+        }
+        final SoundfoundryStatePayload.Song song = songs.get(this.importing);
+        final int hundredths = IMPORT_HUNDREDTHS * (this.importAltivec ? ALTIVEC_TIMES : 1);
+        final long encoded = (Util.getMillis() - this.importStartedAt) * hundredths / 100L;
+        final long length = Math.max(1L, song.millis());
+        if (encoded >= length) {
+            IMPORTED.computeIfAbsent(this.host, key -> new HashSet<>()).add(song.title());
+            this.importing = -1;
+            return;
+        }
+        final long leftMillis = (length - encoded) * 100L / hundredths;
+        Draw.textCentered(g, font, clip(font, GameText.resolve(IMPORTING.with(song.title())), lcdW - 8),
+                lcdX + lcdW / 2, y + 5, c.ink());
+        final String speed = hundredths / 100 + "." + hundredths % 100 / 10;
+        Draw.textCentered(g, font, GameText.resolve(IMPORT_SPEED.with(speed, minutes(leftMillis))), lcdX + lcdW / 2,
+                y + 13, c.ink());
+        final int barW = lcdW - 20;
+        g.fill(lcdX + 10, y + TOP_H - 9, lcdX + 10 + barW, y + TOP_H - 7, c.shade());
+        g.fill(lcdX + 10, y + TOP_H - 9, lcdX + 10 + (int) (barW * encoded / length), y + TOP_H - 7, c.select());
+    }
+
+    /* Starts importing the song picked, or the first not yet in, at the speed the machine's processor sets. */
+    private void startImport() {
+        final SoundfoundryStates.Known known = SoundfoundryStates.of(this.host);
+        final List<SoundfoundryStatePayload.Song> songs = known == null ? List.of() : known.songs();
+        if (songs.isEmpty() || this.importing >= 0) {
+            return;
+        }
+        int index = this.picked >= 0 && this.picked < songs.size() ? this.picked : -1;
+        final Set<String> done = IMPORTED.getOrDefault(this.host, Set.of());
+        for (int i = 0; index < 0 && i < songs.size(); i++) {
+            if (!done.contains(songs.get(i).title())) {
+                index = i;
+            }
+        }
+        if (index < 0) {
+            return;
+        }
+        this.importing = index;
+        this.importStartedAt = Util.getMillis();
+        this.importAltivec = QuinceSystemProfilerApp.altivec(this.host);
     }
 
     /** Asks the machine how its player stands, once a second while the window is up. */

@@ -18,7 +18,6 @@ import dev.jstech.core.text.TextKey;
 @TextHolder
 final class DesktopNames {
 
-    static final TextKey MEGASHELL = TextKey.of("jsc.desktop.frames_11.command_prompt", "Megashell");
     static final TextKey FRAMES_95_SYSTEM = TextKey.of("jsc.desktop.frames_95.device_manager", "System");
     static final TextKey FRAMES_7_COMPUTER = TextKey.of("jsc.desktop.frames_7.this_pc", "Computer");
     static final TextKey MY_COMPUTER = TextKey.of("jsc.desktop.frames_classic.this_pc", "My Computer");
@@ -63,6 +62,24 @@ final class DesktopNames {
     static final TextKey CDE_CALCULATOR = TextKey.of("jsc.desktop.cde.calculator", "Calculator");
     static final TextKey CDE_MONITOR = TextKey.of("jsc.desktop.cde.system_monitor", "Performance Meter");
     static final TextKey CDE_SETTINGS = TextKey.of("jsc.desktop.cde.settings", "Style Manager");
+
+    // OpenWindows' DeskSet, Solarix 2's: its File Manager, its cmdtool, its Text Editor, its Calculator, Properties.
+    static final TextKey OW_FILES = TextKey.of("jsc.desktop.openwindows.files", "File Manager");
+    static final TextKey OW_TERMINAL = TextKey.of("jsc.desktop.openwindows.command_prompt", "Command Tool");
+    static final TextKey OW_EDITOR = TextKey.of("jsc.desktop.openwindows.editor", "Text Editor");
+    static final TextKey OW_CALCULATOR = TextKey.of("jsc.desktop.openwindows.calculator", "Calculator");
+    static final TextKey OW_SETTINGS = TextKey.of("jsc.desktop.openwindows.settings", "Properties");
+    static final TextKey OW_HELP = TextKey.of("jsc.desktop.openwindows.help_viewer", "Help Viewer");
+
+    // CTWM's on NetBSD: X's own clients, named as they are typed; xman is X's reader of manual pages.
+    static final TextKey CTWM_TERMINAL = TextKey.of("jsc.desktop.ctwm.command_prompt", "xterm");
+    static final TextKey CTWM_MONITOR = TextKey.of("jsc.desktop.ctwm.system_monitor", "top");
+    static final TextKey CTWM_EDITOR = TextKey.of("jsc.desktop.ctwm.editor", "xedit");
+    static final TextKey CTWM_CALCULATOR = TextKey.of("jsc.desktop.ctwm.calculator", "xcalc");
+    static final TextKey CTWM_HELP = TextKey.of("jsc.desktop.ctwm.help_viewer", "xman");
+
+    // Droidix on the PC: Doodle's own app of help, named as its phones name it.
+    static final TextKey DROIDIX_HELP = TextKey.of("jsc.desktop.droidix.help_viewer", "Tips");
 
     /*
      * Quince's names, the same on each of its systems where the program is there at all: the Seeker and TextPad on

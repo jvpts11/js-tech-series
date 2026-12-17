@@ -137,6 +137,13 @@ final class DesktopPainter {
             desktop.touchKeyboard().paint(g, lmx, lmy);
         }
         renderVeil(g, sw, sh);
+        // A Linux greeter covers the desktop until it is logged in through.
+        if (desktop.greeter().active()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.POPUP + DesktopZ.DECORATION_LIFT + DesktopZ.ITEM_DEPTH);
+            desktop.greeter().render(g, sw, sh, lmx, lmy);
+            g.pose().popPose();
+        }
         // The player's pointer in the system's own cursors, over everything on the glass and kept to it.
         if (desktop.surface().ownPointer() && lmx >= 0 && lmy >= 0 && lmx < sw && lmy < sh) {
             g.enableScissor(ox, oy, ox + view.glassWidth(), oy + view.glassHeight());
@@ -194,7 +201,7 @@ final class DesktopPainter {
         if (!PixWallpaper.paint(g, desktop.hostPos(), prefs.wallpaper(), sw, sh)) {
             WallpaperPainter.paint(g, sw, sh, desktop.desktopId(), desktop.platform(), prefs.wallpaper(),
                     prefs.darkMode() && (desktop.panelStyle() == PanelStyle.FRAMES_11
-                            || desktop.panelStyle() == PanelStyle.FRAMES_10), prefs.era());
+                            || desktop.panelStyle() == PanelStyle.FRAMES_10), prefs.era(), desktop.osId());
         }
     }
 
@@ -335,6 +342,13 @@ final class DesktopPainter {
             desktop.quinceShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.PLAYER) {
             desktop.playerShell().render(g, sw, sh, lmx, lmy);
+        } else if (style == PanelStyle.DROIDIX) {
+            desktop.droidixShell().render(g, sw, sh, lmx, lmy);
+        } else if (style == PanelStyle.OPEN_LOOK) {
+            // OpenWindows has no panel: only the icons of the windows put away, along the foot.
+            desktop.openLookShell().render(g, sw, sh, lmx, lmy);
+        } else if (style == PanelStyle.CTWM) {
+            desktop.ctwmShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.FRAMES_11) {
             desktop.framesPanels().renderModern(g, tbY, sw, lmx, lmy);
         } else if (style == PanelStyle.FRAMES_7) {
@@ -415,6 +429,27 @@ final class DesktopPainter {
             desktop.playerShell().renderMenu(g, view.height(), lmx, lmy);
             g.pose().popPose();
         }
+        // CTWM's root menu stands over every window too.
+        if (desktop.ctwmShell().menuOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.ctwmShell().renderMenu(g, view.width(), view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
+        // OpenWindows' Workspace menu stands over every window, as the right button left it.
+        if (desktop.openLookShell().menuOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.openLookShell().renderMenu(g, view.width(), view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
+        // Droidix's launcher rises from its shelf over every window.
+        if (desktop.droidixShell().launcherOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.droidixShell().renderLauncher(g, view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
         final VolumePopup volume = desktop.volume();
         if (volume.isOpen()) {
             g.pose().pushPose();
@@ -441,7 +476,8 @@ final class DesktopPainter {
         }
         final DeskMenu deskMenu = desktop.deskMenu();
         final CdeLaunchers subpanels = desktop.cdeLaunchers();
-        if (!desktop.start().isOpen() && !deskMenu.isOpen() && !desktop.panelMenu().isOpen() && !subpanels.isOpen()) {
+        if (!desktop.start().isOpen() && !deskMenu.isOpen() && !desktop.panelMenu().isOpen() && !subpanels.isOpen()
+                && !desktop.winX().isOpen()) {
             return;
         }
         g.pose().pushPose();
@@ -450,6 +486,7 @@ final class DesktopPainter {
         // A subpanel of CDE's Front Panel is no launcher that comes and goes: it stays up until its arrow says so.
         subpanels.render(g, view.width(), view.height(), prefs.cdePalette());
         desktop.panelMenu().render(g, lmx, lmy);
+        desktop.winX().render(g, lmx, lmy);
         if (deskMenu.isOpen()) {
             deskMenu.render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick));
         }
@@ -517,6 +554,12 @@ final class DesktopPainter {
                     front.width() - 8, front.height() - DesktopWindow.TITLE_H - 8, lmx, lmy);
             g.pose().popPose();
         }
+        // Frames 12's Autopilot pane, docked at the right above the taskbar, over the windows.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, DesktopZ.POPUP - 3);
+        FramesAutopilot.render(g, font, desktop, sw, sh - DesktopScreen.TASKBAR_H,
+                (int) (System.currentTimeMillis() / 50L));
+        g.pose().popPose();
         desktop.notices().renderPopup(g, prefs.skin(), lmx, lmy, sw, sh);
         // The power dialog rides at the same height: it is the one choice that ends the session.
         final PowerDialog power = desktop.power();

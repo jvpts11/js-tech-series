@@ -101,6 +101,8 @@ public record FirmwareStatePayload(
      * @param cpuArch    the instruction set by name, "x86-64"; the self-test reads it out on its own and the
      *                   hardware page puts the word size beside it
      * @param cpuBits    the instruction set's word size
+     * @param cpuLevel   the level of the x86-64 line the processor runs, "x86-64-v4", which CachyOS's installer
+     *                   builds its packages for; empty for a processor off that line
      * @param boardName  the motherboard by model
      * @param ramMb      the memory counted over the modules seated
      * @param ramModules how many modules are in
@@ -113,11 +115,11 @@ public record FirmwareStatePayload(
      */
     @TextHolder
     public record Machine(Text name, Text cpuName, int cores, int cpuMhz, String cpuArch, int cpuBits,
-                          Text boardName, int ramMb, int ramModules, int ramSlots, Text ramName,
+                          String cpuLevel, Text boardName, int ramMb, int ramModules, int ramSlots, Text ramName,
                           Text gpuName, int monitors, int ports, Text eraLabel) {
 
         /** A machine nothing could be read from: no parts, or a host that is not a computer. */
-        public static final Machine NONE = new Machine(Text.EMPTY, Text.EMPTY, 0, 0, "", 0, Text.EMPTY, 0, 0, 0,
+        public static final Machine NONE = new Machine(Text.EMPTY, Text.EMPTY, 0, 0, "", 0, "", Text.EMPTY, 0, 0, 0,
                 Text.EMPTY, Text.EMPTY, 0, 0, Text.EMPTY);
 
         /** How many modules of which kind: "2x DDR4 Module". */
@@ -366,6 +368,7 @@ public record FirmwareStatePayload(
         buf.writeVarInt(m.cpuMhz());
         buf.writeUtf(m.cpuArch(), 32);
         buf.writeVarInt(m.cpuBits());
+        buf.writeUtf(m.cpuLevel(), 16);
         TextCodecs.STREAM_CODEC.encode(buf, m.boardName());
         buf.writeVarInt(m.ramMb());
         buf.writeVarInt(m.ramModules());
@@ -384,6 +387,7 @@ public record FirmwareStatePayload(
         final int mhz = buf.readVarInt();
         final String arch = buf.readUtf(32);
         final int bits = buf.readVarInt();
+        final String level = buf.readUtf(16);
         final Text board = TextCodecs.STREAM_CODEC.decode(buf);
         final int ramMb = buf.readVarInt();
         final int modules = buf.readVarInt();
@@ -392,7 +396,7 @@ public record FirmwareStatePayload(
         final Text gpuName = TextCodecs.STREAM_CODEC.decode(buf);
         final int monitors = buf.readVarInt();
         final int ports = buf.readVarInt();
-        return new Machine(name, cpuName, cores, mhz, arch, bits, board, ramMb, modules, slots, ramName, gpuName,
-                monitors, ports, TextCodecs.STREAM_CODEC.decode(buf));
+        return new Machine(name, cpuName, cores, mhz, arch, bits, level, board, ramMb, modules, slots, ramName,
+                gpuName, monitors, ports, TextCodecs.STREAM_CODEC.decode(buf));
     }
 }

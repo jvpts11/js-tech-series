@@ -7,12 +7,15 @@
  */
 package dev.jstech.computers.os.boot;
 
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * The boot manager a family of systems brings with it.
@@ -51,9 +54,22 @@ public enum BootManager implements IStableName {
      * and Enter or {@code boot} starts the system (computers/docs/design/operating-systems.md). Like the loader it
      * boots only its own system, and it lists nothing at all.
      */
-    BOOT_PROMPT("boot_prompt");
+    BOOT_PROMPT("boot_prompt"),
+
+    /**
+     * systemd-boot, as NixOS brings it (computers/docs/design/operating-systems.md): its own system's generations in a
+     * plain list on black, the newest first and booted when the count runs out, an older one a restart away.
+     */
+    SYSTEMD_BOOT("systemd_boot");
 
     private static final StableNames<BootManager> NAMES = StableNames.of(BootManager.class);
+    /* The manager each family brings; a family missing from it brings none. */
+    private static final Map<Platform, BootManager> BY_FAMILY = new EnumMap<>(Map.of(Platform.LINUX, GRUB,
+            Platform.FRAMES, KICKMGR, Platform.FREEBSD, LOADER, Platform.OPENBSD, BOOT_PROMPT));
+    /* The systems that bring a manager other than their family's. */
+    private static final Map<String, BootManager> BY_SYSTEM = Map.of("jsc:nixos", SYSTEMD_BOOT);
+    private static final TextKey SYSTEMD_FIRMWARE =
+            TextKey.of("jsc.boot.boot_manager.systemd_firmware", "Reboot Into Firmware Interface");
 
     private static final TextKey GRUB_FIRMWARE =
             TextKey.of("jsc.boot.boot_manager.grub_firmware", "Firmware Settings");
@@ -77,13 +93,13 @@ public enum BootManager implements IStableName {
 
     /** The manager a system of that family brings, or {@link #NONE} for a family that brings none. */
     public static BootManager of(final Platform platform) {
-        return switch (platform) {
-            case LINUX -> GRUB;
-            case FRAMES -> KICKMGR;
-            case FREEBSD -> LOADER;
-            case OPENBSD -> BOOT_PROMPT;
-            default -> NONE;
-        };
+        return BY_FAMILY.getOrDefault(platform, NONE);
+    }
+
+    /** The manager that system brings: its own where it has one (NixOS's systemd-boot), its family's otherwise. */
+    public static BootManager of(final OsDef system) {
+        final BootManager own = BY_SYSTEM.get(system.id().toString());
+        return own != null ? own : of(system.platform());
     }
 
     /** The manager written under that name, or {@link #NONE} for a name nobody has. */
@@ -112,7 +128,7 @@ public enum BootManager implements IStableName {
             case KICKMGR -> Text.literal("Midsoft Boot Manager");
             case LOADER -> LOADER_WELCOME.with("FreeBSD");
             // OpenBSD's boot heads its page with what it probed of the machine, which only the machine can say.
-            case BOOT_PROMPT, NONE -> Text.EMPTY;
+            case BOOT_PROMPT, NONE, SYSTEMD_BOOT -> Text.EMPTY;
         };
     }
 
@@ -134,6 +150,7 @@ public enum BootManager implements IStableName {
             case GRUB -> GRUB_FIRMWARE.text();
             case KICKMGR -> KICKMGR_FIRMWARE.text();
             case LOADER -> LOADER_FIRMWARE.text();
+            case SYSTEMD_BOOT -> SYSTEMD_FIRMWARE.text();
             case BOOT_PROMPT, NONE -> Text.EMPTY;
         };
     }

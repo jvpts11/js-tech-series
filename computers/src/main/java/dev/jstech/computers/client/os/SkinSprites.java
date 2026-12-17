@@ -35,6 +35,14 @@ public final class SkinSprites {
     private static final String NS = JsComputers.MODID;
 
     /*
+     * The looks that draw only some pictures in a set of their own and borrow the rest from the look they grew out
+     * of, rather than from the oldest Frames edition's: Frames 12 from Frames 11, quinceOS 30 from the Quince OS X
+     * set, Solarix's Blueprint from GNOME, OpenWindows and CTWM from CDE, the X desktops nearest them.
+     */
+    private static final Map<String, String> PARENTS = Map.of("frames_12", "frames_11", "quinceos_30", "quince_os_x",
+            "solarix_blueprint", "gnome", "openwindows", "cde", "ctwm", "cde");
+
+    /*
      * Whether a file is there, asked once per path: the fallback walks several paths a frame, and the answer
      * never changes while the game runs.
      */
@@ -83,7 +91,10 @@ public final class SkinSprites {
                 t -> Minecraft.getInstance().getResourceManager().getResource(t).isPresent());
     }
 
-    /** The first of the look's own picture, its modern look's for a period one, and the base look's. */
+    /**
+     * The first of the look's own picture, its modern look's for a period one, its parent look's for one that grew
+     * out of another, and the base look's.
+     */
     private static ResourceLocation firstOf(final String set, final String name, final String look) {
         ResourceLocation tex = texture(set, name, look);
         if (exists(tex)) {
@@ -91,6 +102,13 @@ public final class SkinSprites {
         }
         if (look.endsWith(PERIOD_SUFFIX)) {
             tex = texture(set, name, look.substring(0, look.length() - PERIOD_SUFFIX.length()));
+            if (exists(tex)) {
+                return tex;
+            }
+        }
+        final String parent = PARENTS.get(look);
+        if (parent != null) {
+            tex = texture(set, name, parent);
             if (exists(tex)) {
                 return tex;
             }

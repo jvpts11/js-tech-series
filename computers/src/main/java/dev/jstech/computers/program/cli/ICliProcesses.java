@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.machine.DebugSession;
+import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -62,6 +63,19 @@ public interface ICliProcesses {
     }
 
     /**
+     * Every process the machine runs now with its figures and its parent, as htop, pstree and FreeBSD's top show
+     * them: the system's crowd, its desktop's shell, the windows' programs and the miner. Nothing where none is kept.
+     */
+    default List<LiveProcess> liveProcesses() {
+        return List.of();
+    }
+
+    /** Gives the process numbered {@code pid} the nice value {@code nice}, as renice does. */
+    default ICliComputer.OpResult renice(final int pid, final int nice) {
+        return ICliComputer.OpResult.fail(ProcessWords.NO_SUCH_PROCESS.with(pid));
+    }
+
+    /**
      * Sends {@code signal} to the process numbered {@code pid}, as {@code typed} asked: a program stops, a service
      * stops until the machine starts over, and the first process, ended, takes the whole system down with it.
      */
@@ -74,6 +88,9 @@ public interface ICliProcesses {
     final class ProcessWords {
 
         static final TextKey NOT_INSTALLED = TextKey.of("jsc.cli.processes.not_installed", "not installed");
+        /** renice's own words for a number no process runs under. */
+        public static final TextKey NO_SUCH_PROCESS = TextKey.of("jsc.cli.processes.no_such_process",
+                "renice: failed to set priority for %s (process ID): No such process");
 
         private ProcessWords() {
         }

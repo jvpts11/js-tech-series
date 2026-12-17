@@ -15,6 +15,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,12 +48,23 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
 
     private static final Map<ResourceLocation, DesktopLook> BY_DESKTOP = new HashMap<>();
 
+    /*
+     * The families that hang their own picture on every desktop that hangs one: OpenBSD its one sea, Solarix Sun's
+     * blue up to the Transition and Prophet's red after.
+     */
+    private static final Map<Platform, Function<Era, WallpaperStyle>> FAMILY_PICTURES = Map.of(
+            Platform.OPENBSD, era -> WallpaperStyle.OPENBSD_SEA,
+            Platform.SOLARIX, era -> era == null || era.isAtMost(HardwareEra.TRANSITION) ? WallpaperStyle.SOLARIX_SUN
+                    : WallpaperStyle.SOLARIX_PROPHET);
+
     static {
         register("frames_95", FALLBACK);
         register("frames_xp", new DesktopLook(OsSkin.FRAMES_XP, null, DesktopTheme.XP, WallpaperStyle.BLISS));
         register("frames_7", new DesktopLook(OsSkin.FRAMES_7, null, DesktopTheme.SEVEN, WallpaperStyle.HARMONY));
         register("frames_10", new DesktopLook(OsSkin.FRAMES_10, null, DesktopTheme.TEN, WallpaperStyle.HERO));
         register("frames_11", new DesktopLook(OsSkin.FRAMES_11, null, DesktopTheme.WIN11, WallpaperStyle.BLOOM));
+        // Frames 12 keeps the shell of 11, under the Exa's own picture; Autopilot is what it adds.
+        register("frames_12", new DesktopLook(OsSkin.FRAMES_11, null, DesktopTheme.WIN11, WallpaperStyle.EXA));
         /*
          * Of the Unix desktops only KDE and GNOME wore other faces on older hardware, because only those two
          * install there at all: Cinnamon is a later desktop that needs a Standard machine. On the Legacy they are
@@ -67,6 +79,10 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
         register("cinnamon", new DesktopLook(OsSkin.CINNAMON, null, null, DesktopTheme.CINNAMON,
                 WallpaperStyle.MINT_Y, WallpaperStyle.FREEBSD_CINNAMON, null));
         register("cde", new DesktopLook(OsSkin.CDE, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.MOTIF));
+        register("droidix", new DesktopLook(OsSkin.DROIDIX, null, DesktopTheme.GNOME, WallpaperStyle.DROIDIX));
+        register("openwindows", new DesktopLook(OsSkin.OPEN_LOOK, null, DesktopTheme.CDE_DEFAULT,
+                WallpaperStyle.OPEN_LOOK));
+        register("ctwm", new DesktopLook(OsSkin.CTWM, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.CTWM));
         /*
          * Quince's: each of its classic systems has the one face, and Quince OS X and its Server wear Pulp on the
          * Legacy and the Transition and the flat face from the Standard on, each with the picture it came with.
@@ -81,6 +97,8 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
         register("quince_os_x_server", osX);
         register("quinceos", new DesktopLook(OsSkin.QUINCE_OS, null, DesktopTheme.QUINCE_X,
                 WallpaperStyle.QUINCE_HILLS));
+        register("quinceos_30", new DesktopLook(OsSkin.QUINCE_GLASS, null, DesktopTheme.QUINCE_X,
+                WallpaperStyle.QUINCE_GLASS));
     }
 
     /** The same look, with no FreeBSD wallpaper of its own and no Transition face (a Frames edition, or CDE). */
@@ -125,22 +143,23 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
      * usual one everywhere else. The wallpaper comes with the system, not with the desktop alone.
      */
     public WallpaperStyle wallpaperOn(final Platform platform) {
-        /*
-         * OpenBSD hangs its one sea on every desktop that hangs a picture at all
-         * (computers/docs/design/operating-systems.md).
-         */
-        if (platform == Platform.OPENBSD && this.wallpaper != WallpaperStyle.MOTIF) {
-            return WallpaperStyle.OPENBSD_SEA;
-        }
-        return platform == Platform.FREEBSD && this.freeBsdWallpaper != null ? this.freeBsdWallpaper : this.wallpaper;
+        return wallpaperOn(platform, null);
     }
 
-    /** The same, on hardware of {@code era}: the earlier picture there when this desktop shipped one up to it. */
+    /**
+     * The same, on hardware of {@code era}: the system's own picture where its family hangs one on every desktop
+     * that hangs a picture at all (computers/docs/design/operating-systems.md), the earlier picture where this desktop
+     * shipped one up to that era, else its FreeBSD one there and its usual one everywhere else.
+     */
     public WallpaperStyle wallpaperOn(final Platform platform, @Nullable final Era era) {
+        final Function<Era, WallpaperStyle> family = FAMILY_PICTURES.get(platform);
+        if (family != null && this.wallpaper != WallpaperStyle.MOTIF && this.wallpaper != WallpaperStyle.OPEN_LOOK) {
+            return family.apply(era);
+        }
         if (this.earlyWallpaper != null && era != null && era.isAtMost(HardwareEra.TRANSITION)) {
             return this.earlyWallpaper;
         }
-        return wallpaperOn(platform);
+        return platform == Platform.FREEBSD && this.freeBsdWallpaper != null ? this.freeBsdWallpaper : this.wallpaper;
     }
 
     private static void register(final String path, final DesktopLook look) {

@@ -1,0 +1,18 @@
+{
+  "accent": "#FF3A6AE0",
+  "box": "#FF262C38",
+  "boxEdge": "#FF3A4356",
+  "boxText": "#FFAEB6C6",
+  "bubble": "#FFDBE7FB",
+  "card": "#FFFFFFFF",
+  "cardEdge": "#FFDFE2EA",
+  "dim": "#FF6B6E78",
+  "ink": "#FF1B1B1F",
+  "mark": "#FF2B7DE9",
+  "npu": "#FF1F3B2E",
+  "npuText": "#FF7FE0A0",
+  "pane": "#FFF4F6FB",
+  "paneEdge": "#FFC8CDDA",
+  "pending": "#FF9A5A00",
+  "tick": "#FF2D7C31"
+}

@@ -8,7 +8,6 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.api.ComputersRegisterEvent;
-import dev.jstech.computers.program.Programs;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.resources.ResourceLocation;
 
@@ -75,13 +74,10 @@ public record DesktopEnvironmentDef(
     }
 
     /**
-     * The launcher label a program carries under this desktop: its name here, except that Frames 11 calls its
-     * prompt Megashell. Its window goes by the program's id ({@link WindowKeys}), never by this label.
+     * The launcher label a program carries under this desktop: its name here. Its window goes by the program's id
+     * ({@link WindowKeys}), never by this label.
      */
     public TextKey launcherLabel(final ProgramSpec program) {
-        if (panelStyle == PanelStyle.FRAMES_11 && Programs.COMMAND_PROMPT.equals(program.id())) {
-            return DesktopNames.MEGASHELL;
-        }
         return nameOf(program);
     }
 

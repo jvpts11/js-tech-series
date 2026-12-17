@@ -78,7 +78,7 @@ class PortsVoicesTest {
     @Test
     void fetchThenExtract_laysOutEveryPortAndIndexesThem() {
         final boolean[] tagged = {false};
-        final CliLine[] index = {PortsVoices.noSpace()};
+        final CliLine[] index = {PortsVoices.noSpace("/usr/ports")};
         final TtyScript both = TtyScript.script()
                 .then(PortsVoices.fetch(24.0, 60, NOON_ON_DAY_214, () -> tagged[0] = true))
                 .then(PortsVoices.extract(false, List.of("sysutils/screenfetch", "editors/vim"), 20,
@@ -104,7 +104,7 @@ class PortsVoicesTest {
     @Test
     void extract_onAFullDisk_saysSoWhereTheIndexWouldBe() {
         final Glass glass = played(PortsVoices.extract(false, List.of("editors/vim"), 20, () -> { },
-                PortsVoices::noSpace));
+                () -> PortsVoices.noSpace("/usr/ports")));
         assertEquals("/usr/ports: No space left on device", glass.shown.getLast());
     }
 

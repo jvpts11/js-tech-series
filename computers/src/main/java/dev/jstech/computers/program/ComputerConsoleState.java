@@ -10,8 +10,10 @@ package dev.jstech.computers.program;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.defrag.MachineDefrag;
+import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.SetupJob;
+import dev.jstech.computers.os.proc.ProcessFigures;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.job.JobStorage;
 import dev.jstech.computers.program.job.MachineJobs;
@@ -25,7 +27,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -55,6 +60,26 @@ public final class ComputerConsoleState {
     private final MachineJobs jobs = new MachineJobs();
     private final ComputerSettings settings = new ComputerSettings();
     private final ShellLocations locations = new ShellLocations();
+    /*
+     * MC-DOS mode: asked for by Frames 95's Shut Down, taken by the next boot, which then comes up at the prompt
+     * rather than the desktop until the machine starts again. Kept in memory, as a real one kept it for one start.
+     */
+    private boolean dosModeAsked;
+    private boolean dosMode;
+    /* Whether a greeter has been logged in through since the machine last started; in memory, as a login is. */
+    private boolean greeted;
+    /*
+     * The run's process bookkeeping, in memory as a running system's is: the priority each process was given, the
+     * roster processes ended since the machine started, and until when its network is down after the process keeping
+     * it was ended (Long.MAX_VALUE for until it is started again).
+     */
+    private final Map<Integer, ProcessFigures.Priority> priorities = new HashMap<>();
+    private final Set<String> endedProcesses = new HashSet<>();
+    private long networkDownUntil;
+    /* Who has each shared folder mounted, and since which tick, as an NFS server's mount table keeps it for the run. */
+    private final Map<String, Map<String, Long>> mounts = new HashMap<>();
+    /* The Sun Ray units that spoke to this server and the sessions it keeps under their cards, for the run. */
+    private final SunRayRegistry sunRays = new SunRayRegistry();
     private final DesktopLayout desktop = new DesktopLayout();
     /** Soundfoundry's playlist and how it plays, which go on with the screen closed. */
     private final SoundfoundryState soundfoundry = new SoundfoundryState();
@@ -171,6 +196,95 @@ public final class ComputerConsoleState {
     /** Where this machine's shells stand. */
     public ShellLocations locations() {
         return this.locations;
+    }
+
+    /** Asks for the next start to come up in MC-DOS mode, as Frames 95's Shut Down offers. */
+    public void askDosMode() {
+        this.dosModeAsked = true;
+    }
+
+    /** At a boot: takes the request, and says whether this run of the machine is in MC-DOS mode. */
+    public boolean takeDosMode() {
+        this.dosMode = this.dosModeAsked;
+        this.dosModeAsked = false;
+        return this.dosMode;
+    }
+
+    /** Whether this run of the machine came up in MC-DOS mode. */
+    public boolean dosMode() {
+        return this.dosMode;
+    }
+
+    /** Whether the greeter has been logged in through since the machine last started. */
+    public boolean greeted() {
+        return this.greeted;
+    }
+
+    /** Marks the greeter logged in through, or (at a start) not yet. */
+    public void setGreeted(final boolean done) {
+        this.greeted = done;
+    }
+
+    /** The priority a task manager gave the process numbered {@code pid}, normal when none. */
+    public ProcessFigures.Priority priorityOf(final int pid) {
+        return priorities.getOrDefault(pid, ProcessFigures.Priority.NORMAL);
+    }
+
+    /** Gives that process a priority, as Set priority or renice does. */
+    public void setPriority(final int pid, final ProcessFigures.Priority priority) {
+        if (priority == ProcessFigures.Priority.NORMAL) {
+            priorities.remove(pid);
+        } else {
+            priorities.put(pid, priority);
+        }
+    }
+
+    /** Whether the roster process of that image was ended this run. */
+    public boolean processEnded(final String image) {
+        return endedProcesses.contains(image);
+    }
+
+    /** Ends a roster process for the rest of the run, or brings it back when it is started again. */
+    public void setProcessEnded(final String image, final boolean ended) {
+        if (ended) {
+            endedProcesses.add(image);
+        } else {
+            endedProcesses.remove(image);
+        }
+    }
+
+    /** Whether the machine's network is down at {@code now}, the process keeping it having been ended. */
+    public boolean networkDown(final long now) {
+        return now < networkDownUntil;
+    }
+
+    /** Takes the network down until {@code until}, or brings it back with 0. */
+    public void setNetworkDownUntil(final long until) {
+        this.networkDownUntil = until;
+    }
+
+    /** A start begins a fresh run: no priorities, nothing ended, the network up, nobody mounting its shares. */
+    public void startRun() {
+        priorities.clear();
+        endedProcesses.clear();
+        networkDownUntil = 0L;
+        mounts.clear();
+        sunRays.clear();
+    }
+
+    /** The Sun Ray units and sessions this machine serves, as a Sun Ray server. */
+    public SunRayRegistry sunRays() {
+        return sunRays;
+    }
+
+    /** That {@code host} reached the folder this machine shares at {@code path}, at tick {@code now}. */
+    public void noteMount(final String path, final String host, final long now) {
+        mounts.computeIfAbsent(path, any -> new HashMap<>()).putIfAbsent(host, now);
+    }
+
+    /** Who has the folder at {@code path} mounted this run, each with the tick they first reached it. */
+    public Map<String, Long> mountsOf(final String path) {
+        return Map.copyOf(mounts.getOrDefault(path, Map.of()));
     }
 
     /** How this machine's desktop is laid out. */

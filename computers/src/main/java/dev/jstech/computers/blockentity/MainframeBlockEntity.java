@@ -58,7 +58,11 @@ import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.iql.IqlCatalog;
+import dev.jstech.computers.mainframe.MainframeModuleChain;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
+import dev.jstech.computers.mainframe.MainframeStyle;
+import dev.jstech.computers.os.crash.CrashCause;
+import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.mainframe.MainframeModuleRows;
 import dev.jstech.computers.plant.CoolingModuleBlockEntity;
 import dev.jstech.computers.storage.IDataSink;
@@ -71,6 +75,8 @@ import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.computers.workshop.UpdateRequest;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
+import dev.jstech.core.blockentity.IntField;
+import dev.jstech.core.blockentity.LongField;
 import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.SubframeNode;
@@ -190,10 +196,15 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     private final MainframeModuleRows modules = new MainframeModuleRows(this);
     /* The sides with a row of modules, sent to the players so the cabinet's blanking covers there come off. */
     private final DerivedInt moduleSides = fields().derived("ModuleSides", modules::sides).toClient();
+    /* A Hyperdome's standby partition: when it takes over after a fall, and how often it has, kept with the cabinet. */
+    private final LongField partitionFailoverAt = fields().longInteger("PartitionFailoverAt", 0L).save();
+    private final IntField partitionFailovers = fields().integer("PartitionFailovers", 0).save();
 
     /* The settled Operations it keeps, newest first, for the windows and the network's tables after a restart. */
     private static final int OPERATION_LOG_MAX = 256;
     private static final int FAILOVER_PROMOTE_DELAY = 60;
+    /* How long a Hyperdome's standby partition takes to come up in the fallen one's place, in ticks. */
+    private static final long PARTITION_FAILOVER_TICKS = 100L;
     /* What each module that holds parts takes, as the Mainframe would seat it itself; the others take none. */
     private static final Map<MainframeModuleKind, BiPredicate<MainframeBlockEntity, ItemStack>> MODULE_PARTS =
             new EnumMap<>(Map.of(MainframeModuleKind.STORAGE, MainframeBlockEntity::acceptsDisk,
@@ -289,11 +300,47 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
              * self-test to carry along, which the base tick does for every other kind of computer.
              */
             be.tickBootPhases(serverLevel);
+            be.tickPartitionFailover(serverLevel);
             be.tickSounds(serverLevel);
             // Its desktop asks for its video memory as any computer's does, and tickNode is never run for it.
             be.publishVideoMemory(serverLevel);
             OsInstallRunner.tick(be, serverLevel, be.hostAddress());
             be.tick(serverLevel);
+        }
+    }
+
+    /**
+     * A Hyperdome that went down: its cabinet is split in two partitions, the Mainframe and its standby, and the
+     * standby takes the work over by itself, a little after, as one box's failover.
+     */
+    @Override
+    public boolean crash(final CrashCause cause, final CrashPages.Moment moment) {
+        final boolean down = super.crash(cause, moment);
+        if (down && partitioned() && level != null) {
+            partitionFailoverAt.set(level.getGameTime() + PARTITION_FAILOVER_TICKS);
+            partitionFailovers.set(partitionFailovers.get() + 1);
+        }
+        return down;
+    }
+
+    /** Whether this is a Pakard Hyperdome, whose cabinet holds the Mainframe and its standby in two partitions. */
+    public boolean partitioned() {
+        final MainframeStyle style = MainframeModuleChain.styleOf(getBlockState());
+        return style == MainframeStyle.HYPERDOME || style == MainframeStyle.HYPERDOME_2;
+    }
+
+    /** How many times the standby partition has taken over since the cabinet was placed. */
+    public int partitionFailovers() {
+        return partitionFailovers.get();
+    }
+
+    /* The standby partition takes over once its moment comes, unless somebody brought the Mainframe back first. */
+    private void tickPartitionFailover(final ServerLevel level) {
+        if (partitionFailoverAt.get() > 0L && level.getGameTime() >= partitionFailoverAt.get()) {
+            partitionFailoverAt.set(0L);
+            if (crashPage() != null) {
+                restart();
+            }
         }
     }
 

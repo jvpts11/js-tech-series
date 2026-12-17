@@ -87,6 +87,10 @@ final class FilesTexts {
             "The destination already has %s files with the same names. Replace them with the ones being moved? No"
                     + " skips them and leaves them where they were.");
     static final TextKey RENAME = TextKey.of("jsc.files.rename", "Rename");
+    static final TextKey FORMAT = TextKey.of("jsc.files.format", "Format...");
+    static final TextKey STAR = TextKey.of("jsc.files.star", "Star");
+    static final TextKey UNSTAR = TextKey.of("jsc.files.unstar", "Unstar");
+    static final TextKey STARRED = TextKey.of("jsc.files.starred", "Starred");
     static final TextKey DELETE = TextKey.of("jsc.files.delete", "Delete");
     static final TextKey NEW = TextKey.of("jsc.files.new", "New");
     static final TextKey NEW_FOLDER = TextKey.of("jsc.files.new_folder", "Folder");

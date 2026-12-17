@@ -45,6 +45,10 @@ public enum CdeScheme {
             0xFFFFFFFF))),
     URCHIN("Urchin", Palettes.declare(JsComputers.MODID, "cde/urchin", new CdePalette(
             0xFFB0A8C8, 0xFFE0DCEE, 0xFF5C5674, 0xFF6A4FA8, 0xFFCAC4DC, 0xFF3E3470, 0xFF372E64, 0xFF1A1A1A,
+            0xFFFFFFFF))),
+    /** Pakard's own, the warm stone and the slate blue CDE wore on PK-UX, which a PK-UX workstation starts in. */
+    PAKARD("Pakard", Palettes.declare(JsComputers.MODID, "cde/pakard", new CdePalette(
+            0xFFC4BCAE, 0xFFE6E0D4, 0xFF776E60, 0xFF46708F, 0xFFB2AA9B, 0xFF365468, 0xFF2E4A5C, 0xFF1A1A1A,
             0xFFFFFFFF)));
 
     private final String label;

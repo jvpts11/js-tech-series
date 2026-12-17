@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/good_enough_to_lick",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:quinceos_30"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.glass_all_the_way_down.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:glass"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.glass_all_the_way_down.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

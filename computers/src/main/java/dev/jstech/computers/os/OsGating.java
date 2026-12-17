@@ -44,6 +44,15 @@ public final class OsGating {
     }
 
     /**
+     * Whether a system of {@code platform} whose minimum era is {@code osMinEra} installs on hardware of that era: the
+     * minimum-era rule, except for a family that runs on machines of every era its instruction sets reach, as NetBSD
+     * does (computers/docs/design/operating-systems.md); the instruction set is checked apart.
+     */
+    public static boolean canInstall(Platform platform, Era osMinEra, Era hardware) {
+        return platform.everyEra() || canInstall(osMinEra, hardware);
+    }
+
+    /**
      * Returns {@code true} when a program may <em>run</em> on the given OS and computer: the OS
      * platform is one the program supports, and the computer meets the program's minimum CPU clock
      * and VRAM. Disk space is not re-checked at run time (it was checked at install).

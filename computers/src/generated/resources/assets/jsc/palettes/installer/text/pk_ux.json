@@ -1,0 +1,13 @@
+{
+  "accent": "#FF7FD0F0",
+  "back": "#FF0A1E3C",
+  "bar": "#FFC4BCAE",
+  "barText": "#FF0A1E3C",
+  "bright": "#FFFFFFFF",
+  "dim": "#FF8AA0B8",
+  "panel": "#FFC4BCAE",
+  "panelText": "#FF0A1E3C",
+  "select": "#FFC4BCAE",
+  "selectText": "#FF0A1E3C",
+  "text": "#FFD8DEE6"
+}

@@ -11,6 +11,8 @@ import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuincePartitions;
+import dev.jstech.computers.os.virt.GuestVm;
+import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -118,6 +120,28 @@ public final class ComputerSettings {
     private SoundOutput soundOutput = SoundOutput.BOTH;
     /** The drive letter files save to by default. */
     private char defaultSaveDrive = 'C';
+    /** The printer the Print dialog offers first, by its packed position; 0 for none chosen. */
+    private long defaultPrinter;
+    /** The session a Linux greeter last logged into ({@code jsc:kde_plasma|1}); empty for none yet. */
+    private String session = "";
+    /** The virtual machines this server holds, in the order they were made. */
+    private final List<GuestVm> guests = new ArrayList<>();
+    /** The zones this Solarix server holds, the global zone not among them. */
+    private final List<ZoneDef> zones = new ArrayList<>();
+    /** The system this Solarix server installs on others over the network with JumpStart, empty for none. */
+    private String jumpStartSystem = "";
+    /** The machines, by host name, this JumpStart server installs. */
+    private final List<String> jumpStartClients = new ArrayList<>();
+    /** The Serviceward cluster this PK-UX server defines: its name, empty for none, and its nodes in their order. */
+    private String clusterName = "";
+    private final List<String> clusterNodes = new ArrayList<>();
+    /** The cluster's packages: the services it keeps running on its first node that answers. */
+    private final List<String> clusterPackages = new ArrayList<>();
+    /**
+     * Lines programs keep on the machine under a name of their own: Harborer's containers, a Helmsman cluster's nodes
+     * and deployments, Framer's programs, Courier's jobs, the md arrays.
+     */
+    private final Map<String, List<String>> lines = new LinkedHashMap<>();
     /** Whether inserting removable media opens its folder automatically. */
     private boolean removableAutoOpen = true;
     /** The chosen theme preset id; {@code ""} means the system default. */
@@ -237,6 +261,120 @@ public final class ComputerSettings {
 
     public char defaultSaveDrive() {
         return defaultSaveDrive;
+    }
+
+    /** The printer the Print dialog offers first, by its packed position; 0 for none chosen. */
+    public long defaultPrinter() {
+        return defaultPrinter;
+    }
+
+    /** Makes that printer the one the Print dialog offers first, as a Printers folder's Set As Default does. */
+    public void setDefaultPrinter(final long pos) {
+        this.defaultPrinter = pos;
+    }
+
+    /** The session a Linux greeter last logged into; empty for none yet. */
+    public String session() {
+        return session;
+    }
+
+    /** Remembers the session a greeter logged into, which the next start comes up in. */
+    public void setSession(final String chosen) {
+        this.session = chosen == null ? "" : chosen;
+    }
+
+    /** The virtual machines this server holds, in the order they were made. */
+    public List<GuestVm> guests() {
+        return List.copyOf(guests);
+    }
+
+    /** Replaces the virtual machines this server holds, as the hypervisor's commands change them. */
+    public void setGuests(final List<GuestVm> held) {
+        guests.clear();
+        guests.addAll(held);
+    }
+
+    /** The zones this Solarix server holds, in the order they were made. */
+    public List<ZoneDef> zones() {
+        return List.copyOf(zones);
+    }
+
+    /** Replaces the zones, as zonecfg and zoneadm change them. */
+    public void setZones(final List<ZoneDef> held) {
+        zones.clear();
+        zones.addAll(held);
+    }
+
+    /** The system this server installs on others with JumpStart, empty for none. */
+    public String jumpStartSystem() {
+        return jumpStartSystem;
+    }
+
+    /** Makes this server a JumpStart install server for {@code system}, or none with an empty one. */
+    public void setJumpStartSystem(final String system) {
+        this.jumpStartSystem = system == null ? "" : system;
+    }
+
+    /** The machines, by host name, this JumpStart server installs. */
+    public List<String> jumpStartClients() {
+        return List.copyOf(jumpStartClients);
+    }
+
+    /** Replaces the machines this JumpStart server installs. */
+    public void setJumpStartClients(final List<String> clients) {
+        jumpStartClients.clear();
+        jumpStartClients.addAll(clients);
+    }
+
+    /** The Serviceward cluster's name, empty when this server defines none. */
+    public String clusterName() {
+        return clusterName;
+    }
+
+    /** Names the cluster this server defines, or none with an empty name. */
+    public void setClusterName(final String name) {
+        this.clusterName = name == null ? "" : name;
+    }
+
+    /** The Serviceward cluster's nodes, by host name, in their order. */
+    public List<String> clusterNodes() {
+        return List.copyOf(clusterNodes);
+    }
+
+    /** The lines kept under {@code key}, none for a name nothing was kept under. */
+    public List<String> lines(final String key) {
+        return lines.getOrDefault(key, List.of());
+    }
+
+    /** Keeps {@code held} under {@code key}; an empty list forgets the name. */
+    public void setLines(final String key, final List<String> held) {
+        if (held.isEmpty()) {
+            lines.remove(key);
+        } else {
+            lines.put(key, List.copyOf(held));
+        }
+    }
+
+    /** Every name lines are kept under, with its lines, for saving. */
+    public Map<String, List<String>> allLines() {
+        return Map.copyOf(lines);
+    }
+
+    /** Replaces the cluster's nodes, as cmapplyconf does. */
+    public void setClusterNodes(final List<String> nodes) {
+        clusterNodes.clear();
+        clusterNodes.addAll(nodes);
+    }
+
+    /** The cluster's packages, by service id. */
+    public List<String> clusterPackages() {
+        return List.copyOf(clusterPackages);
+    }
+
+    /** Replaces the cluster's packages, as cmmakepkg and cmdeleteconf do. */
+    public void setClusterPackages(final List<String> packages) {
+        clusterPackages.clear();
+        clusterPackages.addAll(packages);
     }
 
     public void setDefaultSaveDrive(final char drive) {

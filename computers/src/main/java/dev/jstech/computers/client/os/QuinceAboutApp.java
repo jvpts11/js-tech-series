@@ -27,6 +27,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,6 +61,8 @@ public final class QuinceAboutApp implements IDesktopApp {
     private static final TextKey BARS = TextKey.of("jsc.quince.about.bars",
             "Each bar is the program's partition; the dark part is in use.");
     private static final TextKey VERSION = TextKey.of("jsc.quince.about.version", "Version %s");
+    /* The version a face's system gives for itself where it is not its kernel's: quinceOS 30's own number. */
+    private static final Map<QuinceLook, String> VERSIONS = Map.of(QuinceLook.GLASS, "30.0");
     private static final TextKey PROCESSOR = TextKey.of("jsc.quince.about.processor", "Processor");
     private static final TextKey MEMORY = TextKey.of("jsc.quince.about.memory", "Memory");
     private static final TextKey STARTUP = TextKey.of("jsc.quince.about.startup", "Startup Disk");
@@ -192,8 +195,15 @@ public final class QuinceAboutApp implements IDesktopApp {
         g.pose().popPose();
         final int tx = x + 50;
         Draw.text(g, font, Component.literal(d.osLabel()).withStyle(ChatFormatting.BOLD), tx, y + 8, c.ink());
-        Draw.text(g, font, GameText.resolve(VERSION.with(KernelNames.WALLACE_RELEASE)), tx, y + 20, c.dim());
+        Draw.text(g, font, GameText.resolve(VERSION.with(VERSIONS.getOrDefault(this.look,
+                KernelNames.WALLACE_RELEASE))), tx, y + 20, c.dim());
         int ty = y + 38;
+        // quinceOS 30 names its era under its version, as its About window does.
+        final Era era = eraOf(this.host);
+        if (this.look == QuinceLook.GLASS && era != null) {
+            Draw.text(g, font, GameText.resolve(era.text()), tx, y + 30, c.dim());
+            ty += 6;
+        }
         for (final String[] pair : new String[][] {
             {GameText.resolve(PROCESSOR), d.cpuMhz() + " MHz " + GameText.resolve(d.cpuLabel())},
             {GameText.resolve(MEMORY), d.ramMb() + " MB"},

@@ -847,6 +847,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private boolean benchWork(final double throughputBudget) {
         boolean progressed = false;
         final double rate = Math.min(throughputBudget, aliveRate());
+        // Each computer at work holds the plan's steps in memory and keeps its cards' threads busy while it does.
+        for (final CraftingComputerBlockEntity cc : executors) {
+            if (cc != null && !cc.isRemoved()) {
+                cc.noteCraftLoad(runsDone.length, level.getGameTime());
+            }
+        }
         final long dearest = dearestBenchRun();
         this.benchCredit = Math.min(this.benchCredit + rate, Math.max(rate, dearest));
         final long granted = (long) this.benchCredit;

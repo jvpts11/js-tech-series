@@ -1,0 +1,16 @@
+{
+  "bar": "#FF1E1E1E",
+  "black": "#FF000000",
+  "blue": "#FF3584E4",
+  "breeze": "#FF3DAEE9",
+  "dark": "#FF101010",
+  "dim": "#FF9A9A9A",
+  "gdmFace": "#FFC0C4CC",
+  "gdmGround": "#FF24252B",
+  "gdmTile": "#FF3A3B45",
+  "ink": "#FFFFFFFF",
+  "mint": "#FF69B03B",
+  "sddmTile": "#FF2E3238",
+  "sddmVeil": "#B0102030",
+  "veil": "#C0101410"
+}

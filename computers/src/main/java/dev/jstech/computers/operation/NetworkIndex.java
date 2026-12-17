@@ -13,9 +13,11 @@ import dev.jstech.computers.block.part.ExternalStorageBusPart;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.index.Allocation;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.operation.index.StorageAllocator;
@@ -545,6 +547,30 @@ public final class NetworkIndex {
         final ConnectivityIndex index = system.connectivity();
         return index.slowestBetween(index.bridgedBy(mainframe.get()), index.bridgedBy(holder.get().rackPos()))
                 .map(DataLink::throughput).orElse(Long.MAX_VALUE);
+    }
+
+    /**
+     * How many SubOperations {@code server} runs at once at its full pace: a lane a core of its processors, a SPARC T
+     * more lanes and each slower; a store with no processors of its own runs any number at its whole pace.
+     */
+    public static ServerLanes serverLanes(final ServerLevel level, final NodeUuid server) {
+        return NetworkSystem.get(level).locationOf(server)
+                .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
+                        ? lanesOf(host.buildIn(loc.slot()), host.installedOs() != null
+                                && host.installedOs().platform() == Platform.FREEBSD) : ServerLanes.WHOLE)
+                .orElse(ServerLanes.WHOLE);
+    }
+
+    private static ServerLanes lanesOf(@Nullable final ComputerBuild build, final boolean freeBsd) {
+        if (build == null || build.cpus().isEmpty()) {
+            return ServerLanes.WHOLE;
+        }
+        int cores = 0;
+        for (final CpuSpec cpu : build.cpus()) {
+            cores += cpu.cores();
+        }
+        final CpuSpec first = build.cpus().getFirst();
+        return ServerLanes.of(cores, first.design() == null ? "" : first.design().arch().id(), freeBsd);
     }
 
     private static long hardwareCapOf(final IServerHost host, final int slot) {

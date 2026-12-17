@@ -37,6 +37,8 @@ abstract class ServerCliFiles extends ServerCliShell {
     /** The commands a file is printed with, which its printout says it came from. */
     private static final String POSIX_PRINT = "lp";
     private static final String DOS_PRINT = "PRINT";
+    /** What Megashell's prompt says before the place it stands. */
+    private static final String MEGASHELL_PROMPT = "PS ";
 
     protected ServerCliFiles(final IComputerTerminalHost host, final ServerLevel level,
                              @Nullable final ServerPlayer typist) {
@@ -57,7 +59,8 @@ abstract class ServerCliFiles extends ServerCliShell {
             return "SYSTEM:>";
         }
         if (shellFamily() != ShellFamily.POSIX) {
-            return currentLocation().dosPath() + ">";
+            // Megashell stands at the same place and says so before it: PS C:\Users>.
+            return (megashell() ? MEGASHELL_PROMPT : "") + currentLocation().dosPath() + ">";
         }
         final OsDef os = hostBlock instanceof IOsHost c ? c.installedOs() : null;
         return ConsoleIdentity.promptOf(os == null ? null : os.platform(), os == null ? null : os.shell(),
@@ -77,6 +80,56 @@ abstract class ServerCliFiles extends ServerCliShell {
                     PosixPath.renderForPrompt(tree(), currentLocation()));
         }
         return new CliLine(prompt(), CliStyle.ACCENT);
+    }
+
+    @Override
+    public boolean megashell() {
+        final ComputerConsoleState console = host.console();
+        return console != null && console.locations().megashell(session);
+    }
+
+    @Override
+    public boolean megashellWindow() {
+        final ComputerConsoleState console = host.console();
+        return console != null && console.locations().megashellWindow(session);
+    }
+
+    @Override
+    public void enterMegashell(final boolean window) {
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            console.locations().enterMegashell(session, window);
+        }
+    }
+
+    @Override
+    public void leaveMegashell() {
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            console.locations().leaveMegashell(session);
+        }
+    }
+
+    @Override
+    public void cmdInMegashell() {
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            console.locations().cmdInMegashell(session);
+        }
+    }
+
+    @Override
+    public boolean returnsToMegashell() {
+        final ComputerConsoleState console = host.console();
+        return console != null && console.locations().returnsToMegashell(session);
+    }
+
+    @Override
+    public void backToMegashell() {
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            console.locations().backToMegashell(session);
+        }
     }
 
     @Override

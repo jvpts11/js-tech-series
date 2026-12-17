@@ -96,6 +96,7 @@ public final class ProgramClient {
         // Quince's own programs (computers/docs/design/quince.md).
         register(rl("preview"), (host, mon, os) -> new PreviewApp(host));
         register(rl("qtunes"), (host, mon, os) -> new QTunesApp(host));
+        register(rl("system_profiler"), (host, mon, os) -> new QuinceSystemProfilerApp(host, os));
         register(rl("expedition"), (host, mon, os) -> new ExpeditionApp());
         register(rl("quince_store"), (host, mon, os) -> new QuinceStoreApp(host, os));
         register(rl("server_admin"), (host, mon, os) -> new ServerAdminApp(host, os));
@@ -104,6 +105,12 @@ public final class ProgramClient {
         register(rl("update_manager"), (host, mon, os) -> new UpdateManagerApp(host));
         // The live desktop's Install Linux Mint opens no window of its own: the installer comes up over the session.
         register(rl("live_installer"), (host, mon, os) -> {
+            PacketDistributor.sendToServer(new LiveInstallPayload(mon, host));
+            return null;
+        });
+        // CachyOS's welcome, which its first start opens.
+        register(rl("cachyos_hello"), (host, mon, os) -> new CachyHelloApp(host));
+        register(rl("calamares"), (host, mon, os) -> {
             PacketDistributor.sendToServer(new LiveInstallPayload(mon, host));
             return null;
         });
@@ -119,6 +126,29 @@ public final class ProgramClient {
                 mon));
         register(rl("editor"), (host, mon, os) -> new EditorApp(host));
         register(rl("command_prompt"), (host, mon, os) -> new ShellApp(host, os));
+        register(rl("megashell"), (host, mon, os) -> ShellApp.megashell(host, os));
+        register(rl("printers"), (host, mon, os) -> new PrintersFolderApp(host));
+        register(rl("integrity_vm_manager"), (host, mon, os) -> new IntegrityVmManagerApp(host));
+        register(rl("vm_console"), (host, mon, os) -> new VmConsoleApp(host));
+        register(rl("chime"), (host, mon, os) -> new ChimeApp(host));
+        register(rl("stellaroffice"), (host, mon, os) -> new StellarOfficeApp(host));
+        register(rl("zfs_admin"), (host, mon, os) -> new ZfsAdminApp(host));
+        register(rl("container_manager"), (host, mon, os) -> new ContainerManagerApp(host));
+        register(rl("smc"), (host, mon, os) -> new SmcSharesApp(host));
+        register(rl("sun_ray_admin"), (host, mon, os) -> new SunRayAdminApp(host));
+        register(rl("ignis_ux"), (host, mon, os) -> new IgnisUxApp(host));
+        register(rl("glanceplus"), (host, mon, os) -> new GlancePlusApp(host));
+        register(rl("sam"), (host, mon, os) -> new SamApp(host));
+        register(rl("overview"), (host, mon, os) -> new OverViewApp(host));
+        register(rl("serviceward"), (host, mon, os) -> new ServicewardApp(host));
+        register(rl("your_phone"), (host, mon, os) -> new YourPhoneApp(host));
+        register(rl("hyperdeck"), (host, mon, os) -> new HyperDeckApp(host));
+        register(rl("quartzpress"), (host, mon, os) -> new QuartzPressApp(host));
+        register(rl("harborer_desktop"), (host, mon, os) -> new HarborerDesktopApp(host));
+        register(rl("helmsman_dashboard"), (host, mon, os) -> new HelmsmanDashboardApp(host));
+        register(rl("framer"), FramerConfigApp::new);
+        register(rl("courier_tower"), (host, mon, os) -> new CourierTowerApp(host));
+        register(rl("beacon"), (host, mon, os) -> new BeaconApp(host));
         register(rl("system_monitor"), (host, mon, os) -> new SystemMonitorApp(host));
         register(rl("calculator"), (host, mon, os) -> new CalculatorApp());
         register(rl("network_manager"), (host, mon, os) -> new NetworkManagerApp(host, mon));

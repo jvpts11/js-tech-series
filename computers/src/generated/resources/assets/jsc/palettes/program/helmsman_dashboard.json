@@ -1,0 +1,14 @@
+{
+  "accent": "#FF2D6BE0",
+  "bad": "#FFD9453B",
+  "chosen": "#FFE6EEFC",
+  "dim": "#FF6B7684",
+  "good": "#FF2BA84A",
+  "head": "#FF326CE5",
+  "headLight": "#FF5A86EC",
+  "ink": "#FF1C2430",
+  "line": "#FFDCE2EA",
+  "page": "#FFF0F3F8",
+  "paper": "#FFFFFFFF",
+  "warn": "#FFE59A2B"
+}

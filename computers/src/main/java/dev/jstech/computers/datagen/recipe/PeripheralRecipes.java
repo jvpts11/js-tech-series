@@ -195,6 +195,11 @@ final class PeripheralRecipes {
                 board(HardwareEra.STANDARD), 1);
         made(output, HardwareEra.ADVANCED, item("advanced_speaker"), coil, 1, ferrite, 1, Items.PAPER, 1,
                 polycarbonate(), 1, board(HardwareEra.ADVANCED), 1);
+        // The Sun Ray: a board with its network and display controllers and a card reader, in a case on a foot; its
+        // smart card, a controller in a plastic card.
+        made(output, HardwareEra.LEGACY, item("sun_ray"), board(HardwareEra.LEGACY), 1, controller(HardwareEra.LEGACY),
+                2, polycarbonate(), 2, copperWire(), 1);
+        made(output, HardwareEra.LEGACY, item("smart_card"), controller(HardwareEra.LEGACY), 1, polycarbonate(), 1);
     }
 
     /*

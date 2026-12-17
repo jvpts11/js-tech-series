@@ -235,16 +235,16 @@ final class MachineKernel {
                         phases.upFor(level.getGameTime()), () -> takePid(machine));
             };
         }
-        return switch (system.platform()) {
-            case FRAMES -> {
+        return switch (system.platform().shortfall()) {
+            case CRASH_PAGE -> {
                 crash(machine, level, CrashCause.MEMORY, CrashPages.Moment.memory(program, 0, List.of()));
                 yield false;
             }
-            case LINUX, FREEBSD, OPENBSD, UNIX -> oom.makeRoom(machine, level, system, program, needMb,
+            case END_HEAVIEST -> oom.makeRoom(machine, level, system, program, needMb,
                     phases.upFor(level.getGameTime()), () -> takePid(machine));
             // Quince's classic systems refuse what does not fit its partition; the later ones ask the player.
-            case QUINCE -> !QuinceFamily.classic(system.familyRank()) && ask(machine, level, program, needMb);
-            case MC_DOS, MC_NET -> false;
+            case ASK_OR_REFUSE -> !QuinceFamily.classic(system.familyRank()) && ask(machine, level, program, needMb);
+            case REFUSE -> false;
         };
     }
 

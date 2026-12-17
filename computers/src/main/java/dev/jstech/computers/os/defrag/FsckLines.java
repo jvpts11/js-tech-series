@@ -42,8 +42,10 @@ public final class FsckLines {
         return switch (look) {
             case LINUX -> List.of("fsck from util-linux 2.38.1", "e2fsck 1.47.0 (5-Feb-2023)");
             case FREEBSD -> List.of("** " + look.device(index));
-            // OpenBSD's fsck reads the raw device, which it names with an r in front.
-            case OPENBSD -> List.of("** /dev/r" + look.drive(index));
+            // OpenBSD's and NetBSD's fsck read the raw device, which they name with an r in front.
+            case OPENBSD, NETBSD -> List.of("** /dev/r" + look.drive(index));
+            case SOLARIX -> List.of("** " + look.device(index), "** Last Mounted on " + (index == 0 ? "/" : "/export"));
+            case PK_UX -> List.of("fsck -F vxfs " + look.device(index), "full file system check in progress");
             case QUINCE -> List.of("** /dev/r" + look.drive(index), "** Checking HFS Plus volume.");
             default -> List.of("", look.device(index), "File System: " + (index == 0 ? "root" : "usr") + " Volume: 1",
                     "");
@@ -56,9 +58,15 @@ public final class FsckLines {
             case LINUX -> List.of("Pass 1: Checking inodes, blocks, and sizes", "Pass 2: Checking directory structure",
                     "Pass 3: Checking directory connectivity", "Pass 4: Checking reference counts",
                     "Pass 5: Checking group summary information");
-            case FREEBSD, OPENBSD -> List.of("** Phase 1 - Check Blocks and Sizes", "** Phase 2 - Check Pathnames",
-                    "** Phase 3 - Check Connectivity", "** Phase 4 - Check Reference Counts",
-                    "** Phase 5 - Check Cyl groups");
+            case FREEBSD, OPENBSD, NETBSD -> List.of("** Phase 1 - Check Blocks and Sizes",
+                    "** Phase 2 - Check Pathnames", "** Phase 3 - Check Connectivity",
+                    "** Phase 4 - Check Reference Counts", "** Phase 5 - Check Cyl groups");
+            case SOLARIX -> List.of("** Phase 1 - Check Blocks and Sizes", "** Phase 2 - Check Pathnames",
+                    "** Phase 3a - Check Connectivity", "** Phase 4 - Check Reference Counts",
+                    "** Phase 5 - Check Cylinder Groups");
+            case PK_UX -> List.of("pass0 - checking structural files", "pass1 - checking inode sanity and blocks",
+                    "pass2 - checking directory linkage", "pass3 - checking reference counts",
+                    "pass4 - checking resource maps");
             case QUINCE -> List.of("** Checking Extents Overflow file.", "** Checking Catalog file.",
                     "** Checking Catalog hierarchy.", "** Checking volume bitmap.", "** Checking volume information.");
             default -> List.of("** Phase 1 - Check Blocks and Sizes", "** Phase 2 - Check Pathnames",
@@ -106,7 +114,12 @@ public final class FsckLines {
                 out.add(drive + ": " + files + "/" + Math.max(files, blocks / EXT_BLOCKS_AN_INODE)
                         + " files (0.0% non-contiguous), " + usedMb * EXT_BLOCKS_A_MB + "/" + blocks + " blocks");
             }
-            case FREEBSD, OPENBSD -> {
+            case PK_UX -> {
+                out.add("OK to clear log? (ynq)y");
+                out.add("flush fileset headers? (ynq)y");
+                out.add("set state to CLEAN? (ynq)y");
+            }
+            case FREEBSD, OPENBSD, NETBSD, SOLARIX -> {
                 final long free = freeMb * EXT_BLOCKS_A_MB;
                 out.add((types + UFS_SYSTEM_FILES) + " files, " + usedMb * EXT_BLOCKS_A_MB + " used, " + free
                         + " free (" + free % UFS_FRAGS_A_BLOCK + " frags, " + free / UFS_FRAGS_A_BLOCK

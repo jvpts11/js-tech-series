@@ -23,6 +23,8 @@
     "jsc:quince_legacy_monitor",
     "jsc:legacy_pattern_encoder",
     "jsc:legacy_printer",
+    "jsc:sun_ray",
+    "jsc:smart_card",
     "jsc:cd_drive",
     "jsc:legacy_redstone_interface",
     "jsc:legacy_ups",

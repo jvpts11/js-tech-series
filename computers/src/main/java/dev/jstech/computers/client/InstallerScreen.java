@@ -154,6 +154,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
  * A system being installed, in its own installer's words and its own shape.
@@ -393,8 +394,13 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (chrome != InstallerChrome.TERMINAL && chrome != InstallerChrome.LIVE_DESKTOP) {
             return null;
         }
-        final boolean keeps = chrome == InstallerChrome.TERMINAL ? this.own instanceof InstallerOpenBsd
-                : this.own instanceof InstallerMint;
+        final InstallerStyle style = this.flow.style();
+        final boolean keeps = switch (style) {
+            case NETBSD -> this.own instanceof InstallerNetBsd;
+            case CALAMARES_NIXOS, CALAMARES_CACHYOS -> this.own instanceof InstallerCalamares;
+            default -> chrome == InstallerChrome.TERMINAL ? this.own instanceof InstallerOpenBsd
+                    : this.own instanceof InstallerMint;
+        };
         if (keeps) {
             this.own.accept(this.flow, samePage);
             return this.own;
@@ -402,9 +408,16 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final IntSupplier memory = () -> this.state == null ? 0 : this.state.machine().ramMb();
         // A machine the firmware has not described yet is taken for a 64-bit one until it is.
         final IntSupplier bits = () -> this.state == null ? 64 : this.state.machine().cpuBits();
-        return chrome == InstallerChrome.TERMINAL
-                ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory, bits)
-                : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
+        final Supplier<InstallerMachine> machine = () -> InstallerMachine.of(this.state == null
+                ? FirmwareStatePayload.Machine.NONE : this.state.machine());
+        return switch (style) {
+            case NETBSD -> new InstallerNetBsd(this.flow, this.computerPos, this.monitorPos, this::send, machine);
+            case CALAMARES_NIXOS, CALAMARES_CACHYOS ->
+                    new InstallerCalamares(this.flow, this.computerPos, this.monitorPos, this::send, machine);
+            default -> chrome == InstallerChrome.TERMINAL
+                    ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory, bits)
+                    : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
+        };
     }
 
     @Override
@@ -502,7 +515,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * question: 1 erases the disk on the spot (already confirmed by picking it, the way the page shows it as
          * a choice and not a warning), 2 leaves it alone. Neither reaches the name field a few lines under it.
          */
-        if (this.flow.page() == InstallerPage.SETTINGS && this.flow.style() == InstallerStyle.SYSTEM_V
+        if (this.flow.page() == InstallerPage.SETTINGS && this.flow.style().consoleSettings()
                 && this.chosenDiskHasSystem()) {
             if (key == GLFW.GLFW_KEY_1) {
                 this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
@@ -557,7 +570,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      */
     private boolean isInlineEraseKey(final char letter) {
         return (letter == '1' || letter == '2') && this.flow.page() == InstallerPage.SETTINGS
-                && this.flow.style() == InstallerStyle.SYSTEM_V && this.chosenDiskHasSystem();
+                && this.flow.style().consoleSettings() && this.chosenDiskHasSystem();
     }
 
     @Override
@@ -1566,7 +1579,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 || InstallerFrames.brandsWelcome(this.flow.chrome());
         final int step = this.row();
         int ty = f.y();
-        if (this.flow.style() == InstallerStyle.SYSTEM_V) {
+        if (this.flow.style().consoleSettings()) {
             this.say(g, of(SYSV_CHOOSE_DISK.with(this.flow.systemName())), f.x(), ty, p.text());
             ty += step * 2;
         }
@@ -1630,7 +1643,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.drawn = new InstallerDiskPages.Drawn(listTopY, rowMap, List.of());
         }
         ty += step;
-        final boolean sysV = this.flow.style() == InstallerStyle.SYSTEM_V;
+        final boolean sysV = this.flow.style().consoleSettings();
         if (!sysV) {
             this.say(g, of(NEEDS.with(this.flow.systemName(), size(this.flow.footprintMb()))), f.x(), ty, p.dim());
         }
@@ -1932,7 +1945,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             case FRAMES_7, FRAMES_10 -> this.drawWorkChecklist(g, f);
             case FRAMES_11 -> this.drawWorkSteps(g, f);
             case BSD_INSTALL -> this.drawWorkBsd(g, f);
-            case SYSTEM_V -> this.drawWorkSysV(g, f);
+            case SYSTEM_V, SOLARIX, PK_UX -> this.drawWorkSysV(g, f);
             default -> this.drawWorkLog(g, f);
         }
     }
@@ -2218,7 +2231,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.say(g, of(BSD_DONE_LINE_2), f.x(), ty + step, p.text());
             return;
         }
-        if (this.flow.style() == InstallerStyle.SYSTEM_V) {
+        if (this.flow.style().consoleSettings()) {
             final InstallerFlow.Disk disk = this.flow.target();
             this.say(g, of(SYSV_DONE_LINE_1.with(this.flow.systemName(), disk == null ? "" : disk.label())),
                     f.x(), ty, p.bright());

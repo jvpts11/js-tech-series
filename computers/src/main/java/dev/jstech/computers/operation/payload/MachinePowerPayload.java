@@ -28,6 +28,8 @@ public record MachinePowerPayload(IHostAddress hostPos, IHostAddress monitorPos,
     public static final int ACTION_RESTART = 1;
     /** Leave the screen but keep the machine running. */
     public static final int ACTION_LOG_OFF = 2;
+    /** Restart, the next start coming up at the MC-DOS prompt rather than the desktop, as Frames 95 offers. */
+    public static final int ACTION_RESTART_DOS = 3;
 
     public static final CustomPacketPayload.Type<MachinePowerPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "machine_power"));

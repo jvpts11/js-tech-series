@@ -29,6 +29,7 @@ public interface ICliPackages {
     TextKey NO_MIRROR = TextKey.of("jsc.cli.packages.no_mirror", "could not resolve mirror://");
     TextKey UNABLE_TO_LOCATE = TextKey.of("jsc.cli.packages.unable_to_locate", "unable to locate package %s");
     TextKey NO_PORTS_TREE = TextKey.of("jsc.cli.packages.no_ports_tree", "this system keeps no ports tree");
+    TextKey NO_GENERATIONS = TextKey.of("jsc.cli.packages.no_generations", "this system keeps no generations");
     TextKey NO_TARGET = TextKey.of("jsc.cli.packages.no_target", "make: no target to make.");
     TextKey NO_MAINFRAME = TextKey.of("jsc.cli.packages.no_mainframe", "the network has no Mainframe");
     /** Two lines of a package manager's answer as one, the first over the second. */
@@ -182,6 +183,14 @@ public interface ICliPackages {
      */
     default Installing makePort(final List<String> targets) {
         return Installing.said(ICliComputer.OpResult.fail(NO_TARGET));
+    }
+
+    /**
+     * NixOS's nixos-rebuild: {@code switch} or {@code boot} builds the machine again from what it has installed and
+     * keeps the build as a new generation at boot; {@code list-generations} lists those kept.
+     */
+    default ICliComputer.OpResult nixosRebuild(final String action) {
+        return ICliComputer.OpResult.fail(NO_GENERATIONS);
     }
 
     /** Whether a network mirror is reachable from this computer right now. */

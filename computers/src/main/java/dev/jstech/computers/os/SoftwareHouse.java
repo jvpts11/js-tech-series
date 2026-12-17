@@ -78,11 +78,11 @@ public record SoftwareHouse(String name, String legalName) {
     /** Teracoin's house, whose mark is a block being cut true: the wallet, the miner, the pool and the ASICs. */
     public static final SoftwareHouse BLOCKWRIGHT = new SoftwareHouse("Blockwright", "Blockwright Inc.");
     /** Solarix's house, and its SPARC machines', until Prophet buys it in 2010. */
-    public static final SoftwareHouse SUN_MESOSYSTEMS = new SoftwareHouse("Sun Mesosystems", "");
+    public static final SoftwareHouse SUN_MESOSYSTEMS = new SoftwareHouse("Sun Mesosystems", "Sun Mesosystems, Inc.");
     /** PK-UX's house, the UNIX of its Itanic machines. */
-    public static final SoftwareHouse PAKARD = new SoftwareHouse("Pakard", "");
+    public static final SoftwareHouse PAKARD = new SoftwareHouse("Pakard", "Pakard Development Company, L.P.");
     /** Droidix's house, and the Chromo browser's, TensorStream's and TensorServe's. */
-    public static final SoftwareHouse DOODLE = new SoftwareHouse("Doodle", "");
+    public static final SoftwareHouse DOODLE = new SoftwareHouse("Doodle", "Doodle LLC");
     /** PyLantern's house. */
     public static final SoftwareHouse METTA = new SoftwareHouse("Metta", "");
     /** A university lab, the house of the AI frameworks of the Vintage to the Standard: NeuroSim to Espresso. */
@@ -92,6 +92,10 @@ public record SoftwareHouse(String name, String legalName) {
     /** NetBSD's house. */
     public static final SoftwareHouse FLAGSTAFF_FOUNDATION =
             new SoftwareHouse("Flagstaff Foundation", "the Flagstaff Foundation");
+    /** NixOS's house, the community that keeps Nix and its packages. */
+    public static final SoftwareHouse NIX_COMMONS = new SoftwareHouse("Nix Commons", "the Nix Commons");
+    /** CachyOS's house, the team that builds Arch's packages again for the newer processors. */
+    public static final SoftwareHouse CACHY_WORKS = new SoftwareHouse("Cachy Works", "the Cachy Works team");
     /** The house of the Brent models. */
     public static final SoftwareHouse NEUROTIC = new SoftwareHouse("Neurotic", "");
     /** The house of the GFT models. */

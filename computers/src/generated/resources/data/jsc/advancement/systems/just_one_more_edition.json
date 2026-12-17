@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/bloat_11",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:frames_12"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.just_one_more_edition.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "jsc:usb_flash_drive"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.just_one_more_edition.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -7,15 +7,21 @@
  */
 package dev.jstech.computers.operation.payload.desktop;
 
+import dev.jstech.computers.gui.CdeScheme;
+import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.files.TrashPayloads;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -27,6 +33,7 @@ import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.fs.TrashFolder;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
@@ -54,6 +61,8 @@ final class DesktopListings {
     private static final String FILE_PIN = "file:";
     /* The scale a system without its display driver is drawn at: the largest, its fewest pixels. */
     private static final int BASIC_SCALE = 100;
+    /* The CDE scheme a family's workstations come up in, where it is not the default: PK-UX's, in Pakard's colours. */
+    private static final Map<Platform, CdeScheme> HOUSE_SCHEMES = Map.of(Platform.PK_UX, CdeScheme.PAKARD);
 
     private DesktopListings() {
     }
@@ -65,6 +74,17 @@ final class DesktopListings {
      */
     static int scaleOf(final IOsHost computer, final ComputerSettings settings) {
         return computer.missingRoles().contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
+    }
+
+    /*
+     * The CDE look the workstation keeps: its own once the Style Manager has chosen one, else its house's scheme, as a
+     * PK-UX workstation came up in Pakard's colours.
+     */
+    private static CdeStyle cdeStyleOf(final IOsHost computer, final ComputerConsoleState console) {
+        final CdeStyle kept = console.desktop().cdeStyle();
+        final OsDef system = computer.installedOs();
+        final CdeScheme house = system == null ? null : HOUSE_SCHEMES.get(system.platform());
+        return house != null && kept.equals(CdeStyle.DEFAULT) ? kept.withPalette(house.label()) : kept;
     }
 
     /**
@@ -90,7 +110,7 @@ final class DesktopListings {
         // What the system goes without, for files of its own the player deleted, and the programs whose file is gone.
         final Set<SystemTree.Role> missing = computer.missingRoles();
         final int scale = scaleOf(computer, settings);
-        return new DesktopFilesPayload(files, console.desktop().wallpaper(), console.desktop().cdeStyle().encoded(),
+        return new DesktopFilesPayload(files, console.desktop().wallpaper(), cdeStyleOf(computer, console).encoded(),
                 console.computerName(), installedApps(computer), sourceBuilt(console), iconCells(computer, files),
                 new DesktopFilesPayload.Prefs(settings.accent(), settings.brightness(), settings.clock12h(),
                         settings.taskbarCentered(), settings.darkMode(), scale,
@@ -109,10 +129,22 @@ final class DesktopListings {
         return out;
     }
 
-    /* How fast the machine loads a program: the disk it starts from, at its processor's pace. */
+    /*
+     * How fast the machine loads a program: the disk it starts from, at its processor's pace, slower while the open
+     * programs ask more than its cores have, and faster on a system whose packages are built for its processor's level.
+     */
     private static double loadRate(final IOsHost computer, final ItemStack disk) {
         final int tier = HardwareRegistry.disk(disk) instanceof DiskSpec spec ? spec.tier().speedMultiplier() : 1;
-        return ProgramLoading.loadRate(tier, computer.cpuCores(), computer.maxCpuMhz());
+        final List<String> open = new ArrayList<>();
+        for (final OpenWindow window : computer.openWindows()) {
+            open.add(window.key());
+        }
+        final double busy = Workloads.slowdown(Workloads.demand(open), computer.cpuCores());
+        final ComputerBuild build = computer.currentBuild();
+        final X86Level level = build == null || build.cpus().isEmpty() ? null : X86Level.of(build.cpus().getFirst());
+        final OsDef system = computer.installedOs();
+        final double tuned = system == null ? 1.0 : X86Level.tuning(system.id().toString(), level);
+        return ProgramLoading.loadRate(tier, computer.cpuCores(), computer.maxCpuMhz()) * tuned / busy;
     }
 
     /** The version each installed package is at, by id path; a package with no version on record is left out. */

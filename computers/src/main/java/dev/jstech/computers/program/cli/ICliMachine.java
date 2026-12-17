@@ -125,6 +125,42 @@ public interface ICliMachine {
         return ShellFamily.DOS;
     }
 
+    /**
+     * Whether this shell is Megashell, the Frames' second shell beside the Command Prompt; false where there is none.
+     */
+    default boolean megashell() {
+        return false;
+    }
+
+    /**
+     * Whether this shell is a Megashell window of its own, which {@code exit} closes, rather than Megashell started
+     * from the prompt, which {@code exit} returns to.
+     */
+    default boolean megashellWindow() {
+        return false;
+    }
+
+    /** Puts this shell in Megashell, as a window of its own or started from the prompt; nothing where there is none. */
+    default void enterMegashell(final boolean window) {
+    }
+
+    /** Takes this shell back to the Command Prompt. */
+    default void leaveMegashell() {
+    }
+
+    /** Starts cmd inside this shell's Megashell, which the cmd's {@code exit} comes back to. */
+    default void cmdInMegashell() {
+    }
+
+    /** Whether this prompt was started from a Megashell, which its {@code exit} returns to. */
+    default boolean returnsToMegashell() {
+        return false;
+    }
+
+    /** Leaves a cmd started from Megashell, back to that Megashell. */
+    default void backToMegashell() {
+    }
+
     /** Rings the terminal's bell, as a program printing the bell character does; nothing where there is none. */
     default void bell() {
     }
@@ -344,6 +380,16 @@ public interface ICliMachine {
 
     /** Asks the host to restart once this command finishes: the monitor replays the POST, then boots. */
     default void requestReboot() {
+    }
+
+    /** Whether this run of the machine is Frames 95 restarted in MC-DOS mode, at the prompt. */
+    default boolean dosMode() {
+        return false;
+    }
+
+    /** How many processor cores the machine has, across its sockets, as htop draws a meter for each; one at least. */
+    default int cores() {
+        return 1;
     }
 
     /** Whether a command asked for a plain restart during this run. */

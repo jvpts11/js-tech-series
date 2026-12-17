@@ -163,6 +163,14 @@ final class InstallerFrames {
     private static final Palette<Ink> SYSTEM_V_INK = Palettes.declare(JsComputers.MODID, "installer/text/system_v",
             new Ink(0xFF000000, 0xFFBDBDBD, 0xFFFFFFFF, 0xFF8A8A8A, 0xFFBDBDBD, 0xFF000000,
                     0xFFBDBDBD, 0xFF000000, 0xFF6FD3E0, 0xFFBDBDBD, 0xFF000000));
+    /* Solarix's console: white on black, its banner in Sun's purple and the few words it picks out in its amber. */
+    private static final Palette<Ink> SOLARIX_INK = Palettes.declare(JsComputers.MODID, "installer/text/solarix",
+            new Ink(0xFF000000, 0xFFD8D8D8, 0xFFFFFFFF, 0xFF8A8A8A, 0xFF5B3FA0, 0xFFFFFFFF,
+                    0xFF5B3FA0, 0xFFFFFFFF, 0xFFE8A020, 0xFF5B3FA0, 0xFFFFFFFF));
+    /* Ignis-UX's console: white on Pakard's navy, its banner and choices in the light grey of its terminal. */
+    private static final Palette<Ink> PK_UX_INK = Palettes.declare(JsComputers.MODID, "installer/text/pk_ux",
+            new Ink(0xFF0A1E3C, 0xFFD8DEE6, 0xFFFFFFFF, 0xFF8AA0B8, 0xFFC4BCAE, 0xFF0A1E3C,
+                    0xFFC4BCAE, 0xFF0A1E3C, 0xFF7FD0F0, 0xFFC4BCAE, 0xFF0A1E3C));
 
     private InstallerFrames() {
     }
@@ -256,7 +264,7 @@ final class InstallerFrames {
         if (flow.style() == InstallerStyle.UBUNTU) {
             return banded(g, font, flow, ink, sx, sy, sw, sh);
         }
-        if (flow.style() == InstallerStyle.SYSTEM_V) {
+        if (flow.style().consoleSettings()) {
             return sysVConsole(g, font, flow, ink, sx, sy, sw, sh);
         }
         final TermFace.Fitted wall = wall();
@@ -959,11 +967,16 @@ final class InstallerFrames {
             case FEDORA -> FEDORA_INK.get();
             case PLAIN -> PLAIN_INK.get();
             case SYSTEM_V -> SYSTEM_V_INK.get();
+            case SOLARIX -> SOLARIX_INK.get();
+            case PK_UX -> PK_UX_INK.get();
             /*
-             * bsdinstall paints its own navy ground in dialogBox(), and Quince's installers their own desktop, and
-             * neither asks the plain-text ink for it.
+             * bsdinstall paints its own navy ground in dialogBox(), Quince's installers their own desktop, and the
+             * installers that draw their whole page (OpenBSD's, NetBSD's, Mint's, Calamares) their own, and none asks
+             * the plain-text ink for it.
              */
-            case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT -> PLAIN_INK.get();
+            case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT, NETBSD, CALAMARES_NIXOS,
+                 CALAMARES_CACHYOS ->
+                    PLAIN_INK.get();
         };
     }
 

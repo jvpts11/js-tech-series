@@ -99,11 +99,16 @@ public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorP
 
     /**
      * Makes a partition in the free space starting at the amount on the value's disk, as many megabytes as the text
-     * says, or all of that space when it says none.
+     * says, or all of that space when it says none. A file system after the size ({@code 8192 swap}, {@code 512
+     * fat32@efi}) is the one the player chose, as a partitioner of one's own takes it, with no system partition put
+     * in first; with none it is the installer's own.
      */
     public static final int ACTION_NEW_PARTITION = 23;
 
-    /** Formats the partition numbered by the amount on the value's disk, already confirmed on the screen. */
+    /**
+     * Formats the partition numbered by the amount on the value's disk, already confirmed on the screen: with the file
+     * system the text names when it names one, else the installer's own.
+     */
     public static final int ACTION_FORMAT_PARTITION = 24;
 
     /** Grows the partition numbered by the amount on the value's disk into the free space right after it. */
@@ -154,10 +159,35 @@ public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorP
     /** The size a new partition was given, in megabytes; 0 for all the free space, or for a size that is no number. */
     public long sizeMb() {
         try {
-            return Math.max(0L, Long.parseLong(this.text));
+            return Math.max(0L, Long.parseLong(this.text.strip().split(" ")[0]));
         } catch (final NumberFormatException none) {
             return 0L;
         }
+    }
+
+    /**
+     * The file system a new or formatted partition is given, as the text names it after any size ({@code swap},
+     * {@code fat32@efi}); empty for the installer's own.
+     */
+    public String chosenFileSystem() {
+        final String[] words = this.text.strip().split(" ");
+        final String last = words[words.length - 1];
+        return last.isEmpty() || Character.isDigit(last.charAt(0)) ? "" : last;
+    }
+
+    /** A partition to be made, of that size or all the space for 0, with the file system the player chose. */
+    public static InstallerActionPayload newPartition(final IHostAddress hostPos, final IHostAddress monitorPos,
+                                                      final int slot, final long startMb, final long sizeMb,
+                                                      final String fileSystem) {
+        return new InstallerActionPayload(hostPos, monitorPos, ACTION_NEW_PARTITION, slot,
+                TextBounds.clip(sizeMb + " " + fileSystem, InstallerFlow.MOST_NAME_LETTERS), startMb);
+    }
+
+    /** A partition to be formatted with the file system the player chose. */
+    public static InstallerActionPayload formatPartition(final IHostAddress hostPos, final IHostAddress monitorPos,
+                                                         final int slot, final int number, final String fileSystem) {
+        return new InstallerActionPayload(hostPos, monitorPos, ACTION_FORMAT_PARTITION, slot,
+                TextBounds.clip(fileSystem, InstallerFlow.MOST_NAME_LETTERS), number);
     }
 
     /** The file system the system's partition is formatted with, or {@code keep}. */

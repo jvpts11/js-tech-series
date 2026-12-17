@@ -80,6 +80,30 @@ public enum WallpaperStyle {
     /** quinceOS's: soft hills in its own colours. */
     QUINCE_HILLS("quinceos", true),
 
+    /** Frames 12's, the Exa's: navy into teal, the desk clean. */
+    EXA("exa", true),
+
+    /** Droidix's on the PC: deep green into sage. */
+    DROIDIX("droidix", true),
+
+    /** quinceOS 30's: violet into rose, light streaking across it behind the glass. */
+    QUINCE_GLASS("quinceos_30", true),
+
+    /** OpenWindows': a slate blue dotted in a staggered grid, the backdrop OPEN LOOK came up on. */
+    OPEN_LOOK("openwindows", true),
+
+    /** Solarix's up to the Transition, Sun's Java desktop's: a deep blue with the house's sun faint across it. */
+    SOLARIX_SUN("solarix_sun", true),
+
+    /** Prophet Solarix's, from 11: a dark red rising from near black. */
+    SOLARIX_PROPHET("solarix_prophet", true),
+
+    /** CTWM's root on NetBSD: a steel blue woven with a darker checker. */
+    CTWM("ctwm", true),
+
+    /** CachyOS's own on Plasma: a deep teal rising from near black. */
+    CACHYOS("cachyos", true),
+
     /**
      * CDE's backdrop: no picture to hang, only a pattern in two colours of its palette. It is CDE's own and
      * no other desktop offers it.

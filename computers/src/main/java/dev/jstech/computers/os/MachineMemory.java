@@ -10,6 +10,13 @@ package dev.jstech.computers.os;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.os.harbor.Container;
+import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.virt.GuestVm;
+import dev.jstech.computers.os.virt.Hypervisor;
+import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.os.virt.ZoneDef;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
@@ -96,6 +103,8 @@ public final class MachineMemory {
             for (final RamLedger.Entry work : host.hostedWork(level.getGameTime())) {
                 ledger.add(work.name(), work.mb(), RamLedger.Kind.PROCESS);
             }
+            // Its virtual machines: the hypervisor's own share while any runs, and each running guest's memory.
+            addGuests(host, ledger);
             // Graphics on the processor's die borrow the system's memory for what they show.
             ledger.add("graphics", VideoMemory.sharedHeldMb(level, host), RamLedger.Kind.GRAPHICS);
         }
@@ -167,6 +176,41 @@ public final class MachineMemory {
         }
         return RamLedger.withinBudget(windows,
                 window -> windowRamMb(window.key(), era, spec -> builtHere(console, spec)), budget);
+    }
+
+    /* The memory a server's virtual machines take: the hypervisor's share while any runs, each running guest's own. */
+    private static void addGuests(final IOsHost host, final RamLedger ledger) {
+        // A Solarix server's running zones each hold their services' memory.
+        for (final ZoneDef zone : Zones.of(host)) {
+            if (zone.state() == ZoneDef.State.RUNNING) {
+                ledger.add("zsched:" + zone.name(), ZoneDef.RUNNING_MB, RamLedger.Kind.PROCESS);
+            }
+        }
+        // Harborer's running containers each hold their program's memory, and the engine its own.
+        boolean engine = false;
+        for (final Container container : Harbor.containers(host)) {
+            if (container.running()) {
+                ledger.add(Harbor.SHIM + ":" + container.name(), Harbor.heldMb(container), RamLedger.Kind.PROCESS);
+                engine = true;
+            }
+        }
+        if (engine) {
+            ledger.add(Harbor.ENGINE, Harbor.ENGINE_MB, RamLedger.Kind.PROCESS);
+        }
+        final Hypervisor hypervisor = VirtualHosts.hypervisorOf(host).orElse(null);
+        if (hypervisor == null) {
+            return;
+        }
+        boolean any = false;
+        for (final GuestVm guest : VirtualHosts.guests(host)) {
+            if (guest.running()) {
+                ledger.add(hypervisor.process() + ":" + guest.name(), guest.memoryMb(), RamLedger.Kind.PROCESS);
+                any = true;
+            }
+        }
+        if (any) {
+            ledger.add(hypervisor.shown(), hypervisor.keptMb(), RamLedger.Kind.PROCESS);
+        }
     }
 
     private static List<String> keysOf(final List<OpenWindow> windows) {

@@ -17,8 +17,11 @@ import dev.jstech.core.text.TextKey;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 
 /**
  * What a Unix console says when somebody sits down at it: the line the terminal names itself with, the login,
@@ -75,6 +78,30 @@ public final class ConsoleGreeting {
             "Welcome to OpenBSD: The proactively secure Unix-like operating system.");
     private static final TextKey OPENBSD_TIP =
             TextKey.of("jsc.cli.greeting.openbsd_tip", "Tip: rcctl ls on lists every service switched on here.");
+    private static final TextKey NETBSD_WELCOME = TextKey.of("jsc.cli.greeting.netbsd_welcome", "Welcome to NetBSD!");
+    private static final TextKey NETBSD_TIP = TextKey.of("jsc.cli.greeting.netbsd_tip",
+            "Tip: cvs checkout pkgsrc lays pkgsrc out in /usr/pkgsrc; make install in a package's folder builds it.");
+    private static final TextKey SOLARIX_TIP = TextKey.of("jsc.cli.greeting.solarix_tip",
+            "Tip: pkginfo, or pkg list from Solarix 11 on, lists every package installed here.");
+    private static final TextKey PK_UX_LOGIN = TextKey.of("jsc.cli.greeting.pk_ux_login", "Console Login:");
+    private static final TextKey PK_UX_TIP = TextKey.of("jsc.cli.greeting.pk_ux_tip",
+            "Tip: swlist lists every bundle installed here; swinstall -s brings one from the depot.");
+    /* The house on Solarix's banner: Sun's until Prophet bought it, from Solarix 11. */
+    private static final Map<String, String> SOLARIX_HOUSES = Map.of("solarix_11", "Prophet Corporation",
+            "solarix_11_4", "Prophet Corporation");
+    private static final String SUN = "Sun Mesosystems Inc.";
+    /* The year PK-UX's copyright runs to, release by release. */
+    private static final Map<String, String> PK_UX_YEARS = Map.of("pk_ux_11i_v1_5", "2001", "pk_ux_11i_v2", "2003",
+            "pk_ux_11i_v3", "2007");
+    /* Each family's greeting in its own shape; a family missing from it greets as a Linux does. */
+    private static final Map<Platform, Function<ConsoleIdentity, List<CliLine>>> BY_FAMILY = new EnumMap<>(Map.of(
+            Platform.UNIX, ConsoleGreeting::systemV,
+            Platform.QUINCE, console -> quince(),
+            Platform.OPENBSD, ConsoleGreeting::openBsd,
+            Platform.FREEBSD, ConsoleGreeting::freeBsd,
+            Platform.NETBSD, ConsoleGreeting::netBsd,
+            Platform.SOLARIX, ConsoleGreeting::solarix,
+            Platform.PK_UX, ConsoleGreeting::pkUx));
 
     private ConsoleGreeting() {
     }
@@ -87,16 +114,69 @@ public final class ConsoleGreeting {
         if (console.live()) {
             return live(console);
         }
-        if (console.platform() == Platform.UNIX) {
-            return systemV(console);
-        }
-        if (console.platform() == Platform.QUINCE) {
-            return quince();
-        }
-        if (console.platform() == Platform.OPENBSD) {
-            return openBsd(console);
-        }
-        return console.platform() == Platform.FREEBSD ? freeBsd(console) : linux(console);
+        return console.platform() == null ? linux(console)
+                : BY_FAMILY.getOrDefault(console.platform(), ConsoleGreeting::linux).apply(console);
+    }
+
+    /*
+     * NetBSD: its name over its port with the machine's name, the login, the release and its build, and its welcome,
+     * with where pkgsrc is.
+     */
+    private static List<CliLine> netBsd(final ConsoleIdentity console) {
+        return List.of(
+                CliLine.plain("NetBSD/" + KernelNames.architecture(Platform.NETBSD, console.bits())
+                        + " (" + console.hostname() + ") (" + KernelNames.terminal(Platform.NETBSD) + ")"),
+                CliLine.plain(""),
+                CliLine.of(new CliSpan(LOGIN.text(), CliStyle.PLAIN), new CliSpan(" ", CliStyle.PLAIN),
+                        new CliSpan(PLAYER, CliStyle.BRIGHT)),
+                CliLine.plain("NetBSD " + KernelNames.NETBSD_RELEASE + " (" + KernelNames.NETBSD_KERNEL_CONFIG
+                        + ") #0"),
+                CliLine.plain(""),
+                new CliLine(NETBSD_WELCOME.text(), CliStyle.BRIGHT),
+                CliLine.plain(""),
+                new CliLine(NETBSD_TIP.text(), CliStyle.DIM),
+                CliLine.plain(""));
+    }
+
+    /*
+     * Solarix: the machine's console login, the password, when the player last logged in, and the banner Sun's
+     * systems put up, the house beside the kernel's release and version.
+     */
+    private static List<CliLine> solarix(final ConsoleIdentity console) {
+        final String house = SOLARIX_HOUSES.getOrDefault(console.distro(), SUN);
+        return List.of(
+                CliLine.of(new CliSpan(console.hostname() + " console login:", CliStyle.PLAIN),
+                        new CliSpan(" ", CliStyle.PLAIN), new CliSpan(PLAYER, CliStyle.BRIGHT)),
+                CliLine.plain(PASSWORD.text()),
+                CliLine.plain(LAST_LOGIN.with(lastLogin(), "console")),
+                CliLine.plain(String.format(Locale.ROOT, "%-23s %s %-7s %s", house, KernelNames.SOLARIX_KERNEL,
+                        KernelNames.release(Platform.SOLARIX, console.distro()),
+                        KernelNames.version(Platform.SOLARIX, console.distro()))),
+                CliLine.plain(""),
+                new CliLine(SOLARIX_TIP.text(), CliStyle.DIM),
+                CliLine.plain(""));
+    }
+
+    /* PK-UX: the system's name in brackets, its console login, Pakard's copyright, and the kernel's line. */
+    private static List<CliLine> pkUx(final ConsoleIdentity console) {
+        return List.of(
+                CliLine.plain("GenericSysName [" + console.hostname() + "]"),
+                CliLine.plain(""),
+                CliLine.of(new CliSpan(PK_UX_LOGIN.text(), CliStyle.PLAIN), new CliSpan(" ", CliStyle.PLAIN),
+                        new CliSpan(PLAYER, CliStyle.BRIGHT)),
+                CliLine.plain(PASSWORD.text()),
+                CliLine.plain("(c)Copyright 1983-" + PK_UX_YEARS.getOrDefault(console.distro(), "2007")
+                        + " Pakard Development Company, L.P."),
+                CliLine.plain("PK-UX " + console.hostname() + " " + KernelNames.release(Platform.PK_UX,
+                        console.distro()) + " U ia64"),
+                CliLine.plain(""),
+                new CliLine(PK_UX_TIP.text(), CliStyle.DIM),
+                CliLine.plain(""));
+    }
+
+    /* When the player last logged in, by the clock of the machine the game runs on, as the consoles print it. */
+    private static String lastLogin() {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss", Locale.ENGLISH));
     }
 
     /** System V: the machine's name before the login on one line, and where its own help is on the next. */
@@ -114,9 +194,7 @@ public final class ConsoleGreeting {
      * the player is logged in already, by the desktop.
      */
     private static List<CliLine> quince() {
-        final String when = LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss",
-                Locale.ENGLISH));
-        return List.of(CliLine.plain(LAST_LOGIN.with(when, KernelNames.terminal(Platform.QUINCE))));
+        return List.of(CliLine.plain(LAST_LOGIN.with(lastLogin(), KernelNames.terminal(Platform.QUINCE))));
     }
 
     /** An installer medium: its own banner, and root already logged in, as such a medium comes up. */

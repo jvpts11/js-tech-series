@@ -12,6 +12,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelNames;
+import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.PartitionEntry;
@@ -162,8 +163,11 @@ public final class BootLines {
             }
             case FREEBSD -> BsdBootLines.kernel(machine, system);
             case OPENBSD -> OpenBsdBootLines.kernel(machine, system);
+            case NETBSD -> NetBsdBootLines.kernel(machine, system);
             case UNIX -> SysVBootLines.kernel(machine, system);
-            case FRAMES, MC_DOS, MC_NET, QUINCE -> List.of();
+            case SOLARIX -> SolarixBootLines.kernel(machine, system);
+            case PK_UX -> PkUxBootLines.kernel(machine, system);
+            case FRAMES, MC_DOS, MC_NET, QUINCE, DROIDIX -> List.of();
         };
     }
 
@@ -182,7 +186,10 @@ public final class BootLines {
             case LINUX -> linux(machine, system, level);
             case FREEBSD -> BsdBootLines.up(machine, system, level);
             case OPENBSD -> OpenBsdBootLines.up(machine, system);
+            case NETBSD -> NetBsdBootLines.up(machine, system);
             case UNIX -> SysVBootLines.up(machine, system);
+            case SOLARIX -> SolarixBootLines.up(machine, system);
+            case PK_UX -> PkUxBootLines.up(machine, system);
             case FRAMES -> frames(machine, system);
             default -> new BootSequence.Builder().title(Text.literal(system.displayName()))
                     .subtitle(Text.literal(copyright)).build();
@@ -235,10 +242,13 @@ public final class BootLines {
     public static BootMenu menuFor(final IOsHost machine, final int countdownTicks) {
         final OsDef booting = machine.installedOs();
         // A live medium was chosen in the setup already: it boots what is on it, and nothing is asked on the way.
-        if (booting == null || machine.liveSession() || BootManager.of(booting.platform()) == BootManager.NONE) {
+        if (booting == null || machine.liveSession() || BootManager.of(booting) == BootManager.NONE) {
             return BootMenu.NONE;
         }
-        final BootManager manager = BootManager.of(booting.platform());
+        final BootManager manager = BootManager.of(booting);
+        if (manager == BootManager.SYSTEMD_BOOT) {
+            return generationsMenu(machine, countdownTicks);
+        }
         if (!manager.listsSystems()) {
             return loaderMenu(machine, manager, countdownTicks);
         }
@@ -327,6 +337,36 @@ public final class BootLines {
         return null;
     }
 
+    /*
+     * systemd-boot's list on a NixOS machine: every generation on the disk, the newest first and booted by itself, and
+     * the way into the firmware on the machines that reach it this way.
+     */
+    private static BootMenu generationsMenu(final IOsHost machine, final int countdownTicks) {
+        final ResourceLocation running = machine.installedOsId();
+        final int slot = running == null ? -1 : slotOf(machine, running);
+        if (slot < 0) {
+            return BootMenu.NONE;
+        }
+        final BootMenu.Builder out = new BootMenu.Builder(BootManager.SYSTEMD_BOOT);
+        final List<NixGenerations.Generation> generations = NixGenerations.on(machine.diskInSlot(slot));
+        // A machine installed before generations were kept still has its system to start.
+        if (generations.isEmpty()) {
+            out.entry(Text.literal(machine.installedOs() == null ? "" : machine.installedOs().displayName()), slot,
+                    running.toString());
+        }
+        // The newest ones fit, with a row kept for the firmware: the oldest fall off the list, never off the disk.
+        for (final NixGenerations.Generation generation
+                : generations.subList(0, Math.min(generations.size(), BootMenu.MOST_ENTRIES - 1))) {
+            out.entry(Text.literal(generation.label()), slot,
+                    NixGenerations.entryId(running.toString(), generation.number()));
+        }
+        if (FirmwareKind.forEra(machine.installedEra() != null ? machine.installedEra() : HardwareEra.STANDARD)
+                == FirmwareKind.UEFI) {
+            out.firmware(BootManager.SYSTEMD_BOOT.firmwareLabel());
+        }
+        return out.build(countdownTicks);
+    }
+
     /**
      * The menu of a manager that boots its own system and chooses between none: the boot, starting over, and
      * the firmware on the machines that reach it this way. Only what the machine can really do is listed.
@@ -402,7 +442,10 @@ public final class BootLines {
             case LINUX -> linuxDown(system, restarting);
             case FREEBSD -> BsdBootLines.down(machine, restarting);
             case OPENBSD -> OpenBsdBootLines.down(restarting);
+            case NETBSD -> NetBsdBootLines.down(restarting);
             case UNIX -> SysVBootLines.down(machine, restarting);
+            case SOLARIX -> SolarixBootLines.down(restarting);
+            case PK_UX -> PkUxBootLines.down(restarting);
             default -> BootSequence.NONE;
         };
     }

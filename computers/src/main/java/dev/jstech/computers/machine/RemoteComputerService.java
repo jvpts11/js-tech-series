@@ -263,7 +263,7 @@ public final class RemoteComputerService {
 
     /** Where a path on another machine of the network leads, followed on that machine's own shell. */
     public NetworkPathResolver paths() {
-        return new NetworkPathResolver(this.level, this::matching, this::networkShares);
+        return new NetworkPathResolver(this.level, this::matching, this::networkShares, this.terminal.hostname());
     }
 
     /**

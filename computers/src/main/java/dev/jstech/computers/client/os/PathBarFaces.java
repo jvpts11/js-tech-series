@@ -28,6 +28,8 @@ final class PathBarFaces {
     static final String[] LENS = {".###.", "#...#", "#...#", ".####", "....#"};
     static final String[] GRID = {"##.##", "##.##", ".....", "##.##", "##.##"};
     static final String[] LIST = {"#.###", ".....", "#.###", ".....", "#.###"};
+    /* Nemo's compact view: small rows in two columns. */
+    static final String[] COMPACT = {"#.#.#", ".....", "#.#.#", ".....", "#.#.#"};
     static final String[] MENU = {"#####", ".....", "#####", ".....", "#####"};
     static final String[] REFRESH = {".###.", "#...#", "#..##", "#...#", ".###."};
     static final String[] CARET = {"#####", ".###.", "..#.."};

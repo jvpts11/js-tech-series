@@ -83,6 +83,10 @@ public final class JscEvents {
     public static final String SCREENFETCH = "screenfetch";
     /** Detail: the path of the id of the program the port installed. */
     public static final String BUILT_FROM_PORTS = "built_from_ports";
+    /** Detail: the kind of processor NetBSD came up on, as KernelNames.netBsdFamily names it: {@code m68k}. */
+    public static final String NETBSD_BOOTED = "netbsd_booted";
+    /** Detail: the family of the system that came up, by its serialized name: {@code solarix}. */
+    public static final String FAMILY_BOOTED = "family_booted";
     public static final String PORTABLE_UNLOCKED = "portable_unlocked";
     /** A system checking its disk as it starts, after a sudden shutdown. */
     public static final String DISK_CHECKED = "disk_checked";

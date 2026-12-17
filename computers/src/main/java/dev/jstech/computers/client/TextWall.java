@@ -82,4 +82,29 @@ public final class TextWall {
         final int fit = room(pixels) - font.width("...");
         return fit <= 0 ? "" : font.plainSubstrByWidth(line, fit) + "...";
     }
+
+    /**
+     * Words folded to {@code width} screen pixels and drawn a row each from {@code (x, y)}, a word too long for the row
+     * left on one of its own; answers the top of the row under the last.
+     */
+    public static int paragraph(final GuiGraphics g, final Font font, final String text, final int x, final int y,
+                                final int width, final int color) {
+        int top = y;
+        String line = "";
+        for (final String word : text.split(" ")) {
+            final String trial = line.isEmpty() ? word : line + " " + word;
+            if (width(font, trial) > width && !line.isEmpty()) {
+                draw(g, font, line, x, top, color);
+                top += ROW;
+                line = word;
+            } else {
+                line = trial;
+            }
+        }
+        if (!line.isEmpty()) {
+            draw(g, font, line, x, top, color);
+            top += ROW;
+        }
+        return top;
+    }
 }

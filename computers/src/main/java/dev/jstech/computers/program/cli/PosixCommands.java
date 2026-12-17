@@ -88,6 +88,18 @@ public final class PosixCommands {
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.PKG_ADD, "pkg_info"),
                 // Quince's keg, from the Standard on, which brews only what the Mirror serves.
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.KEG),
+                // Solarix's SVR4 tools up to Solarix 10, and Prophet's pkg from 11.
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKGADD),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKGADD, "pkgrm"),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKGADD, "pkginfo"),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.IPS),
+                // PK-UX's Software Distributor, three tools over one depot.
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL, "swremove"),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL, "swlist"),
+                // NixOS's nix-env, and the rebuild that makes a generation of the machine.
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.NIX),
+                new PackageCommands.NixosRebuild(),
                 // The BSDs' other way of installing: the ports tree and the builds made from it.
                 new PortsCommands.Portsnap(),
                 new PortsCommands.Cvs(),

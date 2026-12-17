@@ -27,6 +27,7 @@ import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.client.gui.component.CommandLine;
 import dev.jstech.core.client.gui.component.Label;
@@ -424,7 +425,16 @@ public final class ShellView extends Panel implements ShellViews.IListener {
          * The machine decided a command gives the terminal away, having checked that the editor is
          * installed. A terminal that has never heard of the one it named carries on with its prompt.
          */
-        if (payload.handsOver()) {
+        if (payload.handsOver() && CliShell.HandOver.WINDOW.equals(payload.editor())) {
+            // A program the prompt opens by name (taskmgr, diskmgmt.msc) opens in its window on this desktop; what
+            // it opens on comes after a slash (hpvmconsole's guest), handed to the window before it opens.
+            final String path = payload.editorPath();
+            final int slash = path.indexOf('/');
+            if (slash > 0) {
+                ProgramArguments.give(path.substring(0, slash), path.substring(slash + 1));
+            }
+            ActiveDesktop.openProgramById(slash > 0 ? path.substring(0, slash) : path);
+        } else if (payload.handsOver()) {
             final TtyEditor.IKeys flavourAsked = TtyEditors.flavourOf(payload.editor());
             if (flavourAsked != null) {
                 openEditor(payload.editorPath(), flavourAsked);
@@ -448,6 +458,13 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      */
     public ShellView asOwnWindow() {
         this.ownWindow = true;
+        return this;
+    }
+
+    /** Says that this view is a Megashell window: its session stands in Megashell from the start, and it greets. */
+    public ShellView asMegashell() {
+        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, DesktopShellPayloads.MEGASHELL_WINDOW,
+                this.session));
         return this;
     }
 
@@ -490,8 +507,8 @@ public final class ShellView extends Panel implements ShellViews.IListener {
              */
             case KDE2, OXYGEN -> c.kdeGround();
             case GNOME1, CLEARLOOKS -> c.gnomeGround();
-            // A slate with the cast of CDE's own backdrop, for a panel inside another program.
-            case MOTIF -> c.motifGround();
+            // A slate with the cast of CDE's own backdrop, for a panel inside another program; cmdtool's the same.
+            case MOTIF, OPEN_LOOK, CTWM -> c.motifGround();
             // Quince's classic faces have no prompt of their own; a panel inside a program there is the flat one's.
             case ONE_BIT, PLATINUM, PULP -> c.flatGround();
         };

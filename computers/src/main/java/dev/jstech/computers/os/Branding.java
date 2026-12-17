@@ -34,14 +34,29 @@ public final class Branding {
      * of itself. Everything else falls back to its era's year, which is what a banner needs: a decade, not
      * a date.
      */
-    private static final Map<String, Integer> RELEASE_YEARS = Map.of(
-            "MC-DOS", 1987,
-            "MC-NET", 1992,
-            "Frames 95", 1995,
-            "Frames XP", 2001,
-            "Frames 7", 2009,
-            "Frames 10", 2015,
-            "Frames 11", 2021);
+    private static final Map<String, Integer> RELEASE_YEARS = Map.ofEntries(
+            Map.entry("MC-DOS", 1987),
+            Map.entry("MC-NET", 1992),
+            Map.entry("Frames 95", 1995),
+            Map.entry("Frames XP", 2001),
+            Map.entry("Frames XP 64-Bit Edition", 2003),
+            Map.entry("Frames Server 2003", 2003),
+            Map.entry("Frames Server 2008", 2008),
+            Map.entry("Frames 7", 2009),
+            Map.entry("Frames 10", 2015),
+            Map.entry("Frames 11", 2021),
+            Map.entry("Solarix 2", 1996),
+            Map.entry("Solarix 8", 2000),
+            Map.entry("Solarix 9", 2002),
+            Map.entry("Solarix 10", 2005),
+            Map.entry("Prophet Solarix 11", 2011),
+            Map.entry("Prophet Solarix 11.4", 2018),
+            Map.entry("PK-UX 11i v1.5", 2001),
+            Map.entry("PK-UX 11i v2", 2003),
+            Map.entry("PK-UX 11i v3", 2007),
+            Map.entry("NetBSD", 2024),
+            Map.entry("NixOS", 2025),
+            Map.entry("CachyOS", 2025));
 
     /**
      * The build a system gives for itself where its prompt names one, keyed by the name it prints of itself: the

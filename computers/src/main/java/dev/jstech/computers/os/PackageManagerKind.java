@@ -50,7 +50,26 @@ public enum PackageManagerKind implements IStableName {
      * Quince's {@code keg}, after Homebrew, from the Standard on: it brews what the Mirror serves into the machine,
      * and takes from {@code mirror://mainframe} alone (computers/docs/design/quince.md).
      */
-    KEG("keg", "keg", "install");
+    KEG("keg", "keg", "install"),
+
+    /**
+     * NetBSD's pkgsrc, which builds a package from its source on whatever instruction set the machine has: {@code make
+     * install} in the package's folder under {@code /usr/pkgsrc}, slower than a ready package
+     * (computers/docs/design/operating-systems.md).
+     */
+    PKGSRC("pkgsrc", "make", "install"),
+
+    /** Solarix's {@code pkgadd} up to Solarix 10, which adds a package from a device or a folder: {@code pkgadd -d}. */
+    PKGADD("pkgadd", "pkgadd", "-d"),
+
+    /** Prophet Solarix's Image Packaging System from Solarix 11: {@code pkg install}, with its boot environments. */
+    IPS("ips", "pkg", "install"),
+
+    /** PK-UX's Software Distributor: {@code swinstall -s} from a depot. */
+    SWINSTALL("swinstall", "swinstall", "-s"),
+
+    /** NixOS's Nix, which installs into a new generation of the system: {@code nix-env -iA}. */
+    NIX("nix", "nix-env", "-iA");
 
     private final String serializedName;
     private final String command;

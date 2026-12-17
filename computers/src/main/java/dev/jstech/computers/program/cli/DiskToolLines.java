@@ -121,6 +121,7 @@ final class DiskToolLines {
             case EXT2, EXT3, EXT4, XFS, BTRFS -> "Linux filesystem";
             case UFS -> "FreeBSD UFS";
             case ZFS -> "FreeBSD ZFS";
+            case VXFS -> "PK-UX data";
             case HFS, HFS_PLUS, HFS_PLUS_JOURNALED -> "Apple HFS/HFS+";
             case APFS -> "Apple APFS";
             default -> "Microsoft basic data";

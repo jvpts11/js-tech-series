@@ -1,0 +1,17 @@
+{
+  "accent": "#FF2D7FF9",
+  "bad": "#FFC8433A",
+  "chosen": "#FFE8EAEE",
+  "console": "#FF101826",
+  "dim": "#FF6B7684",
+  "good": "#FF2E9E5B",
+  "goodBg": "#FFDDF3E4",
+  "head": "#FF0E2A4A",
+  "ink": "#FF1C2430",
+  "line": "#FFE2E6EC",
+  "logInk": "#FF9FE0A8",
+  "logNew": "#FF8EB8FF",
+  "page": "#FFF4F6F9",
+  "paper": "#FFFFFFFF",
+  "searchBg": "#FF1E4F86"
+}

@@ -1,0 +1,250 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.os.autopilot;
+
+import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.FramesTree;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Frames 12's Autopilot on the machine (computers/docs/design/operating-systems.md): Midsoft's small model on the
+ * neural processor, answering from what the computer knows of itself and acting inside it. What changes a setting it
+ * does at once; what changes the player's files it only plans, and does when asked again with the player's yes, as
+ * the real one asks first. It runs on Frames 12 alone, and only on a processor whose neural processor is strong
+ * enough; on a weaker one the shell runs its basic look without it.
+ */
+@TextHolder
+public final class Autopilot {
+
+    /** The least a processor's neural processor gives, in INT8 TOPS, for Autopilot to run on it. */
+    public static final int LEAST_TOPS = 40;
+
+    private static final ResourceLocation FRAMES_12 = ResourceLocation.fromNamespaceAndPath("jsc", "frames_12");
+    private static final String SCREENSHOT = "screenshot";
+    private static final String DEFAULT_FOLDER = "Screenshots";
+    /* The person's folders a request may name first, each the edition's own place for it. */
+    private static final Map<String, Function<FramesTree, String>> FOLDERS = Map.of(
+            "pictures", FramesTree::pictures, "my pictures", FramesTree::pictures,
+            "documents", FramesTree::documents, "my documents", FramesTree::documents,
+            "desktop", FramesTree::desktop, "downloads", FramesTree::downloads);
+
+    private static final TextKey NOT_HERE = TextKey.of("jsc.autopilot.not_here",
+            "Autopilot is Frames 12's, and needs a neural processor of %s TOPS or more; this PC's gives %s.");
+    private static final TextKey DARK_ON = TextKey.of("jsc.autopilot.dark_on", "Dark mode is on.");
+    private static final TextKey DARK_OFF = TextKey.of("jsc.autopilot.dark_off", "Dark mode is off.");
+    private static final TextKey DARK_DONE = TextKey.of("jsc.autopilot.dark_done", "Settings > Personalize > Dark");
+    private static final TextKey LIGHT_DONE = TextKey.of("jsc.autopilot.light_done",
+            "Settings > Personalize > Light");
+    private static final TextKey FOUND_SHOTS = TextKey.of("jsc.autopilot.found_shots",
+            "I found %s screenshots, in Downloads and on the Desktop.");
+    private static final TextKey NO_SHOTS = TextKey.of("jsc.autopilot.no_shots",
+            "I found no screenshots in Downloads or on the Desktop.");
+    private static final TextKey MOVE_PLAN = TextKey.of("jsc.autopilot.move_plan", "Move %s files to %s");
+    private static final TextKey MOVED = TextKey.of("jsc.autopilot.moved", "Moved %s files to %s.");
+    private static final TextKey SPACE = TextKey.of("jsc.autopilot.space", "%s is free on the system disk.");
+    private static final TextKey ABOUT = TextKey.of("jsc.autopilot.about",
+            "This PC has %s with %s cores, %s of memory, and a neural processor of %s TOPS.");
+    private static final TextKey OPENING = TextKey.of("jsc.autopilot.opening", "Opening %s.");
+    private static final TextKey NO_PROGRAM = TextKey.of("jsc.autopilot.no_program",
+            "I can't find a program called %s.");
+    private static final TextKey HELP = TextKey.of("jsc.autopilot.help", "I can turn dark mode on or off, put your"
+            + " screenshots in a folder, open a program, and tell you about this PC and its disk.");
+
+    private Autopilot() {
+    }
+
+    /**
+     * What Autopilot answered: its words, what it did or would do a row each, whether one of those rows waits for the
+     * player's yes, and a program it opens, empty for none.
+     */
+    public record Reply(List<Text> said, List<Row> plan, boolean asks, String open) {
+
+        public Reply {
+            said = List.copyOf(said);
+            plan = List.copyOf(plan);
+        }
+    }
+
+    /** One row of what it did or would do, and whether it is done. */
+    public record Row(Text text, boolean done) {
+    }
+
+    /** Whether Autopilot runs on that machine: Frames 12, on a processor with a neural processor strong enough. */
+    public static boolean runsOn(final IOsHost machine) {
+        return FRAMES_12.equals(machine.installedDesktopId()) && tops(machine) >= LEAST_TOPS;
+    }
+
+    /** The INT8 TOPS of the machine's neural processor, which its processor carries; nothing without one. */
+    public static int tops(final IOsHost machine) {
+        final ComputerBuild build = machine.currentBuild();
+        return build == null || build.cpus().isEmpty() ? 0 : build.cpus().getFirst().npuTops();
+    }
+
+    /**
+     * Answers a request on that machine, doing at once what changes only a setting and, with {@code confirmed},
+     * what changes files too.
+     */
+    public static Reply ask(final IOsHost machine, final IComputerTerminalHost terminal, final ServerLevel level,
+                            final String request, final boolean confirmed) {
+        if (!runsOn(machine)) {
+            return new Reply(List.of(NOT_HERE.with(LEAST_TOPS, tops(machine))), List.of(), false, "");
+        }
+        final List<Text> said = new ArrayList<>();
+        final List<Row> plan = new ArrayList<>();
+        boolean asks = false;
+        String open = "";
+        for (final AutopilotIntents.Intent intent : AutopilotIntents.parse(request)) {
+            switch (intent.kind()) {
+                case DARK_ON, DARK_OFF -> {
+                    final boolean dark = intent.kind() == AutopilotIntents.Kind.DARK_ON;
+                    new ServerCliComputer(terminal, level).setConfig("darkmode", dark ? "on" : "off");
+                    said.add((dark ? DARK_ON : DARK_OFF).text());
+                    plan.add(new Row((dark ? DARK_DONE : LIGHT_DONE).text(), true));
+                }
+                case MOVE_SCREENSHOTS -> asks |= screenshots(machine, intent.argument(), confirmed, said, plan);
+                case FREE_SPACE -> said.add(SPACE.with(freeSpace(machine)));
+                case ABOUT_PC -> said.add(about(machine));
+                case OPEN -> {
+                    final ProgramSpec program = programNamed(intent.argument());
+                    if (program == null) {
+                        said.add(NO_PROGRAM.with(intent.argument()));
+                    } else {
+                        said.add(OPENING.with(program.displayName()));
+                        open = program.id().toString();
+                    }
+                }
+                case HELP -> said.add(HELP.text());
+            }
+        }
+        return new Reply(said, plan, asks, open);
+    }
+
+    /*
+     * The screenshots on the Desktop and in Downloads: found and planned, or moved into the folder once confirmed.
+     * Answers whether the plan waits for the player's yes.
+     */
+    private static boolean screenshots(final IOsHost machine, final String asked, final boolean confirmed,
+                                       final List<Text> said, final List<Row> plan) {
+        final ItemStack disk = machine.systemDisk();
+        if (disk == null || disk.isEmpty()) {
+            said.add(NO_SHOTS.text());
+            return false;
+        }
+        final FramesTree tree = FramesTree.of(machine.installedOs());
+        final List<String> found = new ArrayList<>();
+        for (final String folder : List.of(tree.downloads(), tree.desktop())) {
+            for (final DiskFilesystem.FileEntry entry : DiskFilesystem.list(disk, folder,
+                    FilesystemKind.HIERARCHICAL)) {
+                final String name = entry.path().substring(entry.path().lastIndexOf('/') + 1);
+                if (name.toLowerCase(Locale.ROOT).startsWith(SCREENSHOT)) {
+                    found.add(entry.path());
+                }
+            }
+        }
+        if (found.isEmpty()) {
+            said.add(NO_SHOTS.text());
+            return false;
+        }
+        final String target = destination(tree, asked);
+        final String shown = target.substring(target.lastIndexOf('/') + 1);
+        if (!confirmed) {
+            said.add(FOUND_SHOTS.with(found.size()));
+            plan.add(new Row(MOVE_PLAN.with(found.size(), shown), false));
+            return true;
+        }
+        DiskFilesystem.mkdirs(disk, target, FilesystemKind.HIERARCHICAL);
+        int moved = 0;
+        for (final String path : found) {
+            if (DiskFilesystem.move(disk, path, target, FilesystemKind.HIERARCHICAL)) {
+                moved++;
+            }
+        }
+        machine.setChanged();
+        said.add(MOVED.with(moved, shown));
+        plan.add(new Row(MOVE_PLAN.with(moved, shown), true));
+        return false;
+    }
+
+    /*
+     * Where a folder asked for is on the disk: under the person's Pictures, Documents, Desktop or Downloads when it
+     * starts with one of them, else under Pictures; Pictures/Screenshots when none was asked for.
+     */
+    static String destination(final FramesTree tree, final String asked) {
+        if (asked.isBlank()) {
+            return tree.pictures() + "/" + DEFAULT_FOLDER;
+        }
+        final int slash = asked.indexOf('/');
+        final String first = (slash < 0 ? asked : asked.substring(0, slash)).toLowerCase(Locale.ROOT);
+        final Function<FramesTree, String> named = FOLDERS.get(first);
+        return named == null ? tree.pictures() + "/" + asked
+                : named.apply(tree) + (slash < 0 ? "" : asked.substring(slash));
+    }
+
+    /* What is free on the system disk, as a person reads a size. */
+    private static String freeSpace(final IOsHost machine) {
+        final ItemStack disk = machine.systemDisk();
+        if (disk == null || disk.isEmpty()) {
+            return "0 MB";
+        }
+        final double mb = DriveTable.freeWeightOf(disk) * (double) EraStorage.mbPerItem(DiskFilesystem.eraOf(disk))
+                / StorageKey.MB_EQ_PER_ITEM;
+        return mb >= 1_024.0 ? String.format(Locale.ROOT, "%.1f GB", mb / 1_024.0)
+                : String.format(Locale.ROOT, "%.0f MB", mb);
+    }
+
+    /* The processor named as its part is, read in the player's language, its cores, the memory and the NPU. */
+    private static Text about(final IOsHost machine) {
+        final ComputerBuild build = machine.currentBuild();
+        final CpuSpec cpu = build == null || build.cpus().isEmpty() ? null : build.cpus().getFirst();
+        Text model = Text.literal(cpu == null ? "" : cpu.isa().name());
+        for (final ItemStack part : machine.hardwareStacks()) {
+            if (!part.isEmpty() && HardwareRegistry.cpu(part) != null) {
+                model = GameText.of(part.getHoverName());
+                break;
+            }
+        }
+        final long gb = Math.max(1L, machine.ramTotalMb() / 1_024L);
+        return ABOUT.with(model, cpu == null ? 0 : cpu.cores(), gb + " GB", cpu == null ? 0 : cpu.npuTops());
+    }
+
+    @Nullable
+    private static ProgramSpec programNamed(final String name) {
+        final String wanted = name.trim().toLowerCase(Locale.ROOT);
+        for (final ProgramSpec program : OsRegistry.programs()) {
+            if (program.displayName().toLowerCase(Locale.ROOT).equals(wanted)
+                    || program.commandName().toLowerCase(Locale.ROOT).equals(wanted)) {
+                return program;
+            }
+        }
+        return null;
+    }
+}

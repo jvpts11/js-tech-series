@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What a machine says about itself the first time one of its systems comes up.
@@ -46,6 +47,8 @@ public final class WelcomeFacts {
 
     /** What the machine calls the welcome's window when it puts one up, and what closes it again. */
     public static final String WINDOW_KEY = WindowKeys.WELCOME;
+    /* The systems that greet with a program of their own instead of the Frames' Welcome, by its window. */
+    private static final Map<String, String> OWN_WELCOMES = Map.of("jsc:cachyos", "jsc:cachyos_hello");
 
     private static final TextKey TIP_NO_MIRROR = TextKey.of("jsc.boot.welcome_facts.tip_no_mirror",
             "pckmgr at the Command Prompt installs programs, once a Mainframe on this network runs the Mirror.");
@@ -65,10 +68,19 @@ public final class WelcomeFacts {
     private WelcomeFacts() {
     }
 
-    /** Whether the system this machine boots greets anybody at all; the terminal systems do not. */
+    /**
+     * Whether the system this machine boots greets anybody at all: the Frames with their Welcome, and a system with a
+     * welcome program of its own (CachyOS Hello); the terminal systems do not.
+     */
     public static boolean greeter(final IOsHost machine) {
         final OsDef system = machine.installedOs();
-        return system != null && system.platform() == Platform.FRAMES;
+        return system != null && (system.platform() == Platform.FRAMES
+                || OWN_WELCOMES.containsKey(system.id().toString()));
+    }
+
+    /** The window a system greets with: its own welcome program's, or the Frames' Welcome. */
+    public static String windowKeyOf(final OsDef system) {
+        return OWN_WELCOMES.getOrDefault(system.id().toString(), WINDOW_KEY);
     }
 
     /** The other systems installed on this machine, on the disks they sit on, without the one that booted. */

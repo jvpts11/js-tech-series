@@ -11,6 +11,7 @@ import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
+import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -56,15 +57,28 @@ public record PrintersPayload(IHostAddress hostPos, String machine, List<Row> pr
      * @param status what it is doing
      * @param port   the port it is on
      * @param paper  the sheets in its tray
+     * @param paused  whether its printing is paused
+     * @param waiting how many documents wait in its queue
+     * @param chosen  whether it is the machine's default printer, the one the Print dialog offers first
      */
-    public record Row(long pos, String model, Text status, String port, int paper) {
+    public record Row(long pos, String model, Text status, String port, int paper, boolean paused, int waiting,
+                      boolean chosen) {
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, Row::pos,
-                ByteBufCodecs.stringUtf8(48), Row::model,
-                TextCodecs.STREAM_CODEC, Row::status,
-                ByteBufCodecs.stringUtf8(16), Row::port,
-                ByteBufCodecs.VAR_INT, Row::paper,
-                Row::new);
+        private static final StreamCodec<ByteBuf, String> MODEL = ByteBufCodecs.stringUtf8(48);
+        private static final StreamCodec<ByteBuf, String> PORT = ByteBufCodecs.stringUtf8(16);
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC = StreamCodec.of(
+                (buf, row) -> {
+                    buf.writeVarLong(row.pos());
+                    MODEL.encode(buf, row.model());
+                    TextCodecs.STREAM_CODEC.encode(buf, row.status());
+                    PORT.encode(buf, row.port());
+                    buf.writeVarInt(row.paper());
+                    buf.writeBoolean(row.paused());
+                    buf.writeVarInt(row.waiting());
+                    buf.writeBoolean(row.chosen());
+                },
+                buf -> new Row(buf.readVarLong(), MODEL.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
+                        PORT.decode(buf), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readBoolean()));
     }
 }

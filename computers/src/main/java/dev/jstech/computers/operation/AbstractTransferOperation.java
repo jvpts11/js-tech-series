@@ -44,6 +44,8 @@ import java.util.Objects;
 public abstract class AbstractTransferOperation implements INetworkOperation {
 
     protected static final int STALL_LIMIT = 40;
+    /* How often the count of what runs on each server forgets the servers gone quiet, in ticks. */
+    private static final long FORGET_LANES_EVERY = 200L;
 
     protected final ServerLevel level;
     protected final NetworkUuid network;
@@ -83,6 +85,8 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         /* When the server was asked, and whether it has answered yet: the wait its section's latency counts. */
         final long askedAt;
         boolean answered;
+        /* How many SubOperations the server runs at once at its full pace, a SPARC T more and each slower. */
+        ServerLanes lanes = ServerLanes.WHOLE;
 
         Source(final NodeUuid server, final TransferState state, final long hardwareCap,
                final boolean diskReady, final boolean ramReady, @Nullable final RackTraffic traffic,
@@ -94,6 +98,14 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
             this.ramReady = ramReady;
             this.traffic = traffic;
             this.askedAt = askedAt;
+        }
+
+        /* The server's cap this tick: its hardware's, at the pace its lanes give with what else runs on it. */
+        long capNow(final long tick) {
+            if (hardwareCap == Long.MAX_VALUE) {
+                return hardwareCap;
+            }
+            return Math.max(1L, (long) (hardwareCap * lanes.paceOf(ServerLanes.runningBefore(server, tick))));
         }
     }
 
@@ -144,6 +156,7 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
             // No VT scheduler: absorb the disk latency through TransferState; RAM gate opens immediately.
             source = new Source(server, new TransferState(quantity, diskLatency), cap, true, true, traffic, now);
         }
+        source.lanes = NetworkIndex.serverLanes(level, server);
         sources.add(source);
     }
 
@@ -168,6 +181,10 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         final long[] shares = EqualShare.split(throughputBudget, sources.size());
         boolean movedAny = false;
         boolean waitingOnLatency = false;
+        final long tick = level.getGameTime();
+        if (tick % FORGET_LANES_EVERY == 0L) {
+            ServerLanes.forgetIdle(tick);
+        }
 
         for (int i = 0; i < sources.size(); i++) {
             final Source source = sources.get(i);
@@ -175,8 +192,10 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
                 waitingOnLatency = true; // waiting for disk seek or RAM staging, parked on VTs
                 continue;
             }
+            // Every SubOperation on a server counts towards its lanes, which the next tick's pace reads.
+            ServerLanes.count(source.server, tick);
             final boolean wasWaiting = source.state.waitingOnLatency();
-            final long planned = source.state.planTick(Math.min(shares[i], source.hardwareCap));
+            final long planned = source.state.planTick(Math.min(shares[i], source.capNow(tick)));
             if (wasWaiting && planned == 0L) {
                 waitingOnLatency = true; // no progress this tick only because of read/write latency
             }

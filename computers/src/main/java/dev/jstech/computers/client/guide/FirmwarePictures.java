@@ -100,15 +100,15 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
     private static FirmwareStatePayload.Machine machine(final FirmwareKind look, final Era era) {
         return switch (look) {
             case CLI_BIOS -> new FirmwareStatePayload.Machine(text(computerOf(era)),
-                    text(HardwareItems.CPU_INTEGRA_486DX2), 1, 66, "IA-16", 16,
+                    text(HardwareItems.CPU_INTEGRA_486DX2), 1, 66, "IA-16", 16, "",
                     text(HardwareItems.MOTHERBOARD_BABYAT_VINTAGE), 8, 2, 4, text(HardwareItems.RAM_SIMM_4),
                     text(HardwareItems.GPU_VGA_256), 1, 2, era.text());
             case BLUE_BIOS -> new FirmwareStatePayload.Machine(text(computerOf(era)),
-                    text(HardwareItems.CPU_INTEGRA_PENTIX_4_540), 1, 3200, "x86", 32,
+                    text(HardwareItems.CPU_INTEGRA_PENTIX_4_540), 1, 3200, "x86", 32, "",
                     text(HardwareItems.MOTHERBOARD_ATX_LEGACY_LGA775), 1024, 2, 4, text(HardwareItems.RAM_DDR_512),
                     text(HardwareItems.GPU_VERTEX_6600_GT), 1, 4, era.text());
             case UEFI -> new FirmwareStatePayload.Machine(text(computerOf(era)),
-                    text(HardwareItems.CPU_INTEGRA_CENTRO_C5_4690K), 4, 3500, "x86-64", 64,
+                    text(HardwareItems.CPU_INTEGRA_CENTRO_C5_4690K), 4, 3500, "x86-64", 64, "x86-64-v3",
                     text(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150), 16384, 2, 4,
                     text(ComputingModule.RAM_DDR3_8192), text(HardwareItems.GPU_VERTEX_GTX_970), 1, 6, era.text());
         };

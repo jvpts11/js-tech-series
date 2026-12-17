@@ -34,6 +34,8 @@ public final class CrashPages {
     private static final int LINUX_TICKS = 200;
     private static final int FREEBSD_TICKS = 300;
     private static final int UNIX_TICKS = 100;
+    /* Solarix and PK-UX write the whole kernel to their dump device before they reboot. */
+    private static final int DUMPING_TICKS = 300;
     /* What a Quince page stands once the player lets it go: the machine starts over at once. */
     private static final int QUINCE_TICKS = 20;
     /* What OpenBSD's debugger stands once boot reboot is typed: it waits for nothing else, so it goes at once. */
@@ -134,7 +136,8 @@ public final class CrashPages {
                 case 4 -> CrashStyle.FRAMES_10;
                 default -> CrashStyle.FRAMES_11;
             };
-            case LINUX, FREEBSD, UNIX -> CrashStyle.CONSOLE;
+            // Droidix's Linux kernel panics as any Linux does, before the machine starts over.
+            case LINUX, FREEBSD, UNIX, NETBSD, SOLARIX, PK_UX, DROIDIX -> CrashStyle.CONSOLE;
             case OPENBSD -> CrashStyle.DDB;
             case QUINCE -> familyRank <= QuinceFamily.QUINCE_SYSTEM ? CrashStyle.QUINCE_BOMB
                     : QuinceFamily.classic(familyRank) ? CrashStyle.QUINCE_OS_9_BOMB : CrashStyle.QUINCE_RESTART;
@@ -155,6 +158,13 @@ public final class CrashPages {
                         FREEBSD_TICKS, true);
                 case UNIX -> new CrashPage(style, cause, "", "", facts.part(), systemV(cause, facts), UNIX_TICKS,
                         false);
+                // The three dump the kernel before they reboot, which takes Solarix and PK-UX a while.
+                case SOLARIX -> new CrashPage(style, cause, "", "", facts.part(), UnixPanics.solarix(cause, facts),
+                        DUMPING_TICKS, false);
+                case NETBSD -> new CrashPage(style, cause, "", "", facts.part(), UnixPanics.netBsd(cause, facts),
+                        LINUX_TICKS, false);
+                case PK_UX -> new CrashPage(style, cause, "", "", facts.part(), UnixPanics.pkUx(cause, facts),
+                        DUMPING_TICKS, false);
                 default -> new CrashPage(style, cause, "", "", facts.part(), linux(cause, facts), LINUX_TICKS,
                         false);
             };
@@ -217,7 +227,10 @@ public final class CrashPages {
         return switch (platform) {
             case FREEBSD -> freeBsdKill(victim);
             case OPENBSD -> openBsdKill(victim);
+            case NETBSD -> UnixPanics.netBsdKill(victim);
             case UNIX -> systemVKill(victim);
+            case SOLARIX -> UnixPanics.solarixKill(victim);
+            case PK_UX -> UnixPanics.pkUxKill(victim);
             default -> new Clock(uptimeTicks).stamp(linuxKill(victim));
         };
     }

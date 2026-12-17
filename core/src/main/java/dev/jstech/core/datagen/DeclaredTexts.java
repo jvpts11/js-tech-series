@@ -66,8 +66,10 @@ public final class DeclaredTexts {
         final Class<?> holder;
         try {
             holder = Class.forName(className, true, DeclaredTexts.class.getClassLoader());
-        } catch (final ClassNotFoundException missing) {
-            throw new IllegalStateException("the sentences of " + className + " could not be read", missing);
+        } catch (final ClassNotFoundException | RuntimeException | LinkageError unreadable) {
+            // A holder that reaches the client's classes cannot be read on a server; the message says which one.
+            throw new IllegalStateException("the sentences of " + className + " could not be read: "
+                    + unreadable.getMessage(), unreadable);
         }
         final List<TextKey> keys = new ArrayList<>();
         for (final Field field : holder.getDeclaredFields()) {

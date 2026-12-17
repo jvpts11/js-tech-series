@@ -137,10 +137,13 @@ final class PortsCommands {
         private static final TextKey EXAMPLE_INSTALL = TextKey.of("jsc.cli.ports.make.example.install",
                 "build it, install it and clean up after it");
 
-        /* The two BSDs that keep a ports tree; an OpenBSD installed without its comp set has nothing to build with. */
+        /*
+         * The BSDs that keep a ports tree, NetBSD's being pkgsrc under /usr/pkgsrc; an OpenBSD installed without its
+         * comp set has nothing to build with.
+         */
         @Override
         public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD)
+            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD)
                     .needing(CommandScope.Need.FILES, CommandScope.Need.COMPILER);
         }
 
@@ -221,9 +224,10 @@ final class PortsCommands {
         private static final TextKey EXAMPLE_AFTER = TextKey.of("jsc.cli.ports.cvs.example.after",
                 "afterwards: bring the tree up to date");
 
+        /* OpenBSD checks its ports out with it, and NetBSD its pkgsrc. */
         @Override
         public CommandScope scope() {
-            return CommandScope.on(Platform.OPENBSD).needing(CommandScope.Need.FILES);
+            return CommandScope.on(Platform.OPENBSD, Platform.NETBSD).needing(CommandScope.Need.FILES);
         }
 
         @Override
@@ -243,7 +247,7 @@ final class PortsCommands {
 
         @Override
         public Text usage() {
-            return Text.literal("[-q] [-d root] checkout [-P] ports | update [-Pd]");
+            return Text.literal("[-q] [-d root] checkout [-P] ports | pkgsrc | update [-Pd]");
         }
 
         @Override
@@ -281,7 +285,8 @@ final class PortsCommands {
                 }
             }
             final String verb = words.isEmpty() ? "" : words.getFirst();
-            if ((verb.equals("checkout") || verb.equals("co")) && words.contains("ports")) {
+            final boolean tree = words.contains("ports") || words.contains("pkgsrc");
+            if ((verb.equals("checkout") || verb.equals("co")) && tree) {
                 said(ctx, ctx.computer().cvsPorts(false));
             } else if (verb.equals("update") || verb.equals("up")) {
                 said(ctx, ctx.computer().cvsPorts(true));

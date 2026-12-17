@@ -98,6 +98,9 @@ final class FramesPanels {
             g.fill(startX, tbY + 2, startX + DesktopScreen.WIN11_SLOT, bottom - 2, c.hover());
         }
         drawModernStart(g, startX + (DesktopScreen.WIN11_SLOT - 11) / 2, iconY + 2);
+        // Frames 12 asks Autopilot from a box right of Start, its neural processor marked beside the tray.
+        FramesAutopilot.drawBox(g, desktop.textFont(), desktop, startX + DesktopScreen.WIN11_SLOT, tbY,
+                desktop.tray().taskStripRight(sw));
 
         /*
          * One icon per program, CENTERED: the pinned ones first, then the open ones, each with a hover or

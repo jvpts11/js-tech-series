@@ -30,7 +30,8 @@ final class PanelMenu {
 
     private static final int W = 104;
     /** The rows in the order the menu shows them, which is a place on the screen and nothing more. */
-    private static final List<Row> ROWS = List.of(Row.CASCADE, Row.SHOW_DESKTOP, Row.SEPARATOR, Row.TASK_MANAGER);
+    private static final List<Entry> ROWS = List.of(Entry.CASCADE, Entry.SHOW_DESKTOP, Entry.SEPARATOR,
+            Entry.TASK_MANAGER);
 
     PanelMenu(final DesktopState desktop) {
         this.desktop = desktop;
@@ -67,7 +68,7 @@ final class PanelMenu {
         final int hover = rowAt(hoverX, hoverY);
         int iy = y + 1;
         for (int k = 0; k < ROWS.size(); k++) {
-            if (ROWS.get(k) == Row.SEPARATOR) {
+            if (ROWS.get(k) == Entry.SEPARATOR) {
                 g.fill(x + 4, iy + DeskMenu.ITEM_H / 2, x + W - 4, iy + DeskMenu.ITEM_H / 2 + 1,
                         light ? c.darkMenuRule() : c.lightMenuRule());
             } else {
@@ -104,7 +105,7 @@ final class PanelMenu {
             return null;
         }
         for (int i = 0; i < ROWS.size(); i++) {
-            if (ROWS.get(i) != Row.SEPARATOR && ROWS.get(i).words().equals(label)) {
+            if (ROWS.get(i) != Entry.SEPARATOR && ROWS.get(i).words().equals(label)) {
                 return new int[] {x + W / 2, y + 1 + i * DeskMenu.ITEM_H + DeskMenu.ITEM_H / 2};
             }
         }
@@ -121,13 +122,13 @@ final class PanelMenu {
             return -1;
         }
         final int rel = (int) Math.floor((my - (y + 1)) / (double) DeskMenu.ITEM_H);
-        if (rel < 0 || rel >= ROWS.size() || ROWS.get(rel) == Row.SEPARATOR) {
+        if (rel < 0 || rel >= ROWS.size() || ROWS.get(rel) == Entry.SEPARATOR) {
             return -1;
         }
         return rel;
     }
 
-    private void run(final Row row) {
+    private void run(final Entry row) {
         switch (row) {
             case CASCADE -> desktop.wm().cascade();
             case SHOW_DESKTOP -> desktop.wm().showDesktop();
@@ -138,7 +139,7 @@ final class PanelMenu {
     }
 
     /** The menu's rows, top to bottom; a separator sits before the Task Manager. */
-    private enum Row {
+    private enum Entry {
         CASCADE(DesktopTexts.CASCADE),
         SHOW_DESKTOP(DesktopTexts.SHOW_DESKTOP),
         SEPARATOR(null),
@@ -147,7 +148,7 @@ final class PanelMenu {
         @Nullable
         private final TextKey label;
 
-        Row(@Nullable final TextKey label) {
+        Entry(@Nullable final TextKey label) {
             this.label = label;
         }
 

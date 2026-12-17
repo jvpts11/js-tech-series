@@ -1,0 +1,9 @@
+{
+  "backbone": "#FF3A3A40",
+  "critical": "#FFB83A30",
+  "ground": "#FFE8E2D0",
+  "inner": "#FF3A3A44",
+  "major": "#FFC88A20",
+  "normal": "#FF2E8A3A",
+  "warning": "#FFE0A030"
+}

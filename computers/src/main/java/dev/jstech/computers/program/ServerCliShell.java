@@ -336,6 +336,16 @@ abstract class ServerCliShell implements ICliComputer {
     }
 
     @Override
+    public boolean dosMode() {
+        return host.console() != null && host.console().dosMode();
+    }
+
+    @Override
+    public int cores() {
+        return hostBlock instanceof IOsHost machine ? machine.cpuCores() : 1;
+    }
+
+    @Override
     public boolean rebootRequested() {
         return reboot;
     }

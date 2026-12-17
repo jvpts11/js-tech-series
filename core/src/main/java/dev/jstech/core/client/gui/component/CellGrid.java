@@ -11,6 +11,7 @@ import dev.jstech.core.client.gui.logic.ScrollState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -42,8 +43,8 @@ public final class CellGrid extends UiComponent {
 
     private int columns;
     private int visibleRows;
-    private final int cellW;
-    private final int cellH;
+    private int cellW;
+    private int cellH;
     private int totalRows;
     private int scroll;
     private int inset;
@@ -99,6 +100,18 @@ public final class CellGrid extends UiComponent {
 
     public CellGrid setColumns(final int value) {
         columns = Math.max(1, value);
+        return this;
+    }
+
+    /**
+     * Gives the cells another size, {@code w} wide and {@code h} tall: one grid that shows its cells two ways, as a
+     * file manager's big icons and its compact rows of small ones.
+     */
+    @ApiStatus.Experimental
+    public CellGrid setCellSize(final int w, final int h) {
+        cellW = Math.max(1, w);
+        cellH = Math.max(1, h);
+        inset = Math.max(0, Math.min(Math.min(cellW, cellH) - 1, inset));
         return this;
     }
 

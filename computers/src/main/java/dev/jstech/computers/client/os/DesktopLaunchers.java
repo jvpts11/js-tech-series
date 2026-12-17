@@ -15,6 +15,7 @@ import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
@@ -119,7 +120,7 @@ final class DesktopLaunchers {
      */
     void build() {
         all.clear();
-        final int rank = OsRegistry.osVersionRank(osId);
+        final OsDef system = osId == null ? null : OsRegistry.getOs(osId);
         final Platform platform = desktop.platform();
         for (final ProgramSpec spec : OsRegistry.programs()) {
             // A hybrid runs headless and has its panel where there is a desktop (BorderLink, Lithography): it is
@@ -139,7 +140,7 @@ final class DesktopLaunchers {
                 if (!hostScopeAllows(spec.hostScope())) {
                     continue;
                 }
-                if (rank != 0 && rank < spec.minOsRank()) {
+                if (system != null && OsRegistry.belowRank(system, spec.minOsRank())) {
                     continue;
                 }
             } else if (!installed.contains(spec.id().getPath())) {

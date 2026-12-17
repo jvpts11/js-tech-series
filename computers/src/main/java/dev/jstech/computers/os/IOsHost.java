@@ -33,6 +33,7 @@ import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -53,6 +54,9 @@ import org.jetbrains.annotations.Nullable;
  * {@link IInstallingMachine}'s, and what its memory holds is worked out by {@link MachineMemory}.
  */
 public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingMachine {
+
+    /** The Frames shell's image, whose process ended leaves the desktop without its taskbar and icons. */
+    String SHELL_IMAGE = "explorer.exe";
 
     /** Whether the machine is powered on with a valid build. */
     boolean isRunning();
@@ -174,8 +178,16 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
         if (os == null || disk == null || disk.isEmpty()) {
             return Set.of();
         }
-        return RemovedFiles.missingRoles(disk, os.platform(),
+        final Set<SystemTree.Role> missing = RemovedFiles.missingRoles(disk, os.platform(),
                 os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank()));
+        // The shell's process ended in a task manager leaves the desktop as its deleted file would, until run again.
+        if (this.console() != null && this.console().processEnded(SHELL_IMAGE)) {
+            final Set<SystemTree.Role> withShell = EnumSet.noneOf(SystemTree.Role.class);
+            withShell.addAll(missing);
+            withShell.add(SystemTree.Role.SHELL);
+            return withShell;
+        }
+        return missing;
     }
 
     /** Whether the installed system goes without {@code role}, a file of it having been deleted. */

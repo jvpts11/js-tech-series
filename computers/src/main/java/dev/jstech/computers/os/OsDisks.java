@@ -37,6 +37,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -283,6 +284,29 @@ public final class OsDisks {
         return true;
     }
 
+    /**
+     * Writes a file of the system's own onto the disk that carries it, as its install lays it down: a setting the
+     * install worked out for the machine it went on (CachyOS's package level), written over whatever was there.
+     */
+    public static void writeSystemFile(final int diskCount, final IntFunction<ItemStack> diskInSlot,
+                                       final ObjIntConsumer<ItemStack> setDiskInSlot, final ResourceLocation osId,
+                                       final String path, final String content) {
+        for (int slot = 0; slot < diskCount; slot++) {
+            final ItemStack carrying = diskInSlot.apply(slot);
+            if (!systemsOn(carrying).has(osId)) {
+                continue;
+            }
+            final ItemStack updated = carrying.copy();
+            FilesystemContents fs = DiskFiles.of(updated);
+            for (int slash = path.indexOf('/'); slash > 0; slash = path.indexOf('/', slash + 1)) {
+                fs = fs.withDir(path.substring(0, slash));
+            }
+            DiskFiles.set(updated, fs.with(new StoredFile(path, FileType.ofPath(path), content)));
+            setDiskInSlot.accept(updated, slot);
+            return;
+        }
+    }
+
     /*
      * A system a player wrote brings its own files (computers/docs/design/player-systems.md), put in the folder it
      * was built from, so every path it names, its listing and its pictures, is where it says. Nothing for the mod's.
@@ -397,10 +421,31 @@ public final class OsDisks {
     }
 
     /**
-     * The desktop environment a machine boots into: the OS's bundled one (the Frames editions), else
-     * the first desktop-environment package installed on it (a Linux distribution after its desktop
-     * package went in), else a desktop a player wrote and installed from the Mirror, else null (a TTY-only or
-     * network OS).
+     * The desktop environments installed as packages on a system that ships none of its own, in the order they were
+     * installed: what its greeter offers as sessions. Empty for a system with a desktop of its own, or none installed.
+     */
+    public static List<ResourceLocation> installedDesktopIds(@Nullable final OsDef os,
+                                                             @Nullable final ComputerConsoleState console) {
+        final List<ResourceLocation> out = new ArrayList<>();
+        if (os == null || os.bundledDesktop().isPresent() || console == null) {
+            return out;
+        }
+        for (final String id : console.installed()) {
+            final ResourceLocation rl = ResourceLocation.tryParse(id);
+            final ProgramSpec spec = rl == null ? null : OsRegistry.getProgram(rl);
+            if (spec != null && spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT && OsRegistry.getDesktop(rl) != null
+                    && !out.contains(rl)) {
+                out.add(rl);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The desktop environment a machine boots into: the OS's bundled one (the Frames editions), else the session its
+     * greeter last logged into while that desktop is installed, else the first desktop-environment package installed
+     * on it (a Linux distribution after its desktop package went in), else a desktop a player wrote and installed from
+     * the Mirror, else null (a TTY-only or network OS).
      */
     @Nullable
     public static ResourceLocation installedDesktopId(
@@ -416,13 +461,15 @@ public final class OsDisks {
         if (console == null) {
             return null;
         }
-        for (final String id : console.installed()) {
-            final ResourceLocation rl = ResourceLocation.tryParse(id);
-            final ProgramSpec spec = rl == null ? null : OsRegistry.getProgram(rl);
-            if (spec != null && spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT
-                    && OsRegistry.getDesktop(rl) != null) {
-                return rl;
-            }
+        // The session the greeter last logged into, while its desktop is still installed; else the first one installed.
+        final List<ResourceLocation> desktops = installedDesktopIds(os, console);
+        final ResourceLocation remembered =
+                ResourceLocation.tryParse(GreeterSessions.desktopIdOf(console.settings().session()));
+        if (remembered != null && desktops.contains(remembered)) {
+            return remembered;
+        }
+        if (!desktops.isEmpty()) {
+            return desktops.getFirst();
         }
         for (final ComputerConsoleState.Community theirs : console.community()) {
             final ResourceLocation desktop = PlayerDesktop.idOf(theirs.name());

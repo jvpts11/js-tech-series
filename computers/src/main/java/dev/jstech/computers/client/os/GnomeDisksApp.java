@@ -25,14 +25,22 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import dev.jstech.computers.operation.payload.desktop.MdPayload;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,9 +50,15 @@ import org.jetbrains.annotations.Nullable;
  * disk with a new table, GPT or MBR. An MBR disk past 2 TB says so in red, and shows the part its table cannot reach.
  */
 @PaletteHolder
+@TextHolder
 public final class GnomeDisksApp implements IDesktopApp {
 
+    private final IHostAddress host;
     private final DiskToolClient disks;
+    /* The machine's md arrays, the one chosen (-1 for a disk), and when they were last asked. */
+    private List<MdPayload.Array> arrays = List.of();
+    private int array = -1;
+    private long arraysAskedAt = Long.MIN_VALUE / 2;
     private final Panel root = new Panel();
     private final ContextMenu menu;
     private final List<Hit> hits = new ArrayList<>();
@@ -55,6 +69,7 @@ public final class GnomeDisksApp implements IDesktopApp {
     private long chosenStart = -1L;
     private int[] content = {0, 0, DiskToolLayout.W, DiskToolLayout.H};
 
+    private static final Set<GnomeDisksApp> OPEN = new HashSet<>();
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/gnome_disks",
             new Colours(0xFFFFFFFF, 0xFF2E3436, 0xFF888A85, 0xFFEBEBEB, 0xFFDEDDDA, 0xFF3584E4, 0xFFC01C28,
                     0xFFE5A50A));
@@ -66,10 +81,58 @@ public final class GnomeDisksApp implements IDesktopApp {
     private static final long BYTES_PER_MB = 1_048_576L;
     private static final double MB_PER_TB = 1_048_576.0;
     private static final double MB_PER_GB = 1_024.0;
+    private static final long ASK_ARRAYS_EVERY = 20L;
+    private static final TextKey RAID = TextKey.of("jsc.disks.md.raid", "%s RAID");
+    private static final TextKey ARRAY_OF = TextKey.of("jsc.disks.md.array_of", "Array, %s");
+    private static final TextKey HEAD = TextKey.of("jsc.disks.md.head", "%s RAID-1 Array");
+    private static final TextKey LEVEL = TextKey.of("jsc.disks.md.level", "RAID Level");
+    private static final TextKey LEVEL_VALUE = TextKey.of("jsc.disks.md.level_value",
+            "RAID 1, %s disks (a copy on each)");
+    private static final TextKey SIZE = TextKey.of("jsc.disks.md.size", "Size");
+    private static final TextKey STATE = TextKey.of("jsc.disks.md.state", "State");
+    private static final TextKey STATE_CLEAN = TextKey.of("jsc.disks.md.state.clean", "Clean");
+    private static final TextKey STATE_DEGRADED = TextKey.of("jsc.disks.md.state.degraded",
+            "Degraded: running on one disk");
+    private static final TextKey STATE_REBUILDING = TextKey.of("jsc.disks.md.state.rebuilding", "Degraded, rebuilding");
+    private static final TextKey STATE_FAILED = TextKey.of("jsc.disks.md.state.failed", "Failed: no disk left");
+    private static final TextKey REBUILDING = TextKey.of("jsc.disks.md.rebuilding", "Rebuilding the copy on /dev/%s");
+    private static final TextKey PROGRESS = TextKey.of("jsc.disks.md.progress", "%s %%   %s min left   %s MB/s");
+    private static final TextKey MEMBERS = TextKey.of("jsc.disks.md.members", "Disks in the array");
+    private static final TextKey MEMBER = TextKey.of("jsc.disks.md.member", "%s Disk  /dev/%s");
+    private static final TextKey IN_SYNC = TextKey.of("jsc.disks.md.in_sync", "In sync");
+    private static final TextKey MEMBER_REBUILDING = TextKey.of("jsc.disks.md.member_rebuilding", "Rebuilding");
+    private static final TextKey GONE = TextKey.of("jsc.disks.md.gone", "Missing");
+    private static final TextKey GONE_NOTE = TextKey.of("jsc.disks.md.gone_note",
+            "The disk is gone: put a new one in and add it with mdadm --add.");
+    private static final TextKey STOP = TextKey.of("jsc.disks.md.stop", "Stop array");
+    private static final TextKey NOTE = TextKey.of("jsc.disks.md.note",
+            "When a disk fails, the array keeps running on the other; a new disk put in its place rebuilds the copy.");
+    /* What each state of an array reads as, and the colour it is written in. */
+    private static final Map<String, TextKey> STATES = Map.of("clean", STATE_CLEAN, "degraded", STATE_DEGRADED,
+            "rebuilding", STATE_REBUILDING, "failed", STATE_FAILED);
+    private static final Map<String, ToIntFunction<Colours>> STATE_COLOURS = Map.of("clean", Colours::ink,
+            "degraded", Colours::hatch, "rebuilding", Colours::hatch, "failed", Colours::red);
+    /* What each disk of an array reads as on its badge. */
+    private static final Map<String, TextKey> MEMBER_STATES = Map.of("in_sync", IN_SYNC,
+            "rebuilding", MEMBER_REBUILDING, "gone", GONE);
 
     public GnomeDisksApp(final IHostAddress host) {
+        this.host = host;
         this.disks = new DiskToolClient(host);
         this.menu = this.root.add(new ContextMenu(MENU_W, MENU_ROW));
+        OPEN.add(this);
+    }
+
+    /** The machine's md arrays: each open Disks of that machine takes them. */
+    public static void acceptArrays(final MdPayload payload) {
+        for (final GnomeDisksApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.arrays = payload.arrays();
+                if (app.array >= app.arrays.size()) {
+                    app.array = -1;
+                }
+            }
+        }
     }
 
     @Override
@@ -105,6 +168,7 @@ public final class GnomeDisksApp implements IDesktopApp {
     @Override
     public void onClosed() {
         this.disks.close();
+        OPEN.remove(this);
     }
 
     @Override
@@ -116,10 +180,16 @@ public final class GnomeDisksApp implements IDesktopApp {
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, c.paper());
         final DiskReport report = this.disks.report();
+        this.askArrays();
         this.sidebar(g, font, x, y, height, report, c);
         final DiskReport.Disk disk = report.disk(this.device);
         final int rx = x + DiskToolLayout.GD_SIDE_W + 6;
         final int rw = width - DiskToolLayout.GD_SIDE_W - 12;
+        if (this.array >= 0 && this.array < this.arrays.size()) {
+            this.arrayView(g, font, rx, y, rw, height, this.arrays.get(this.array), c);
+            this.root.render(g, new UiContext(this.skin, font, mouseX, mouseY, partialTick));
+            return;
+        }
         final int mx = x + width - DiskToolLayout.GD_MENU_W - 4;
         Draw.outline(g, mx, y + 2, DiskToolLayout.GD_MENU_W, DiskToolLayout.GD_MENU_W, c.dim());
         for (int dot = 0; dot < 3; dot++) {
@@ -207,6 +277,15 @@ public final class GnomeDisksApp implements IDesktopApp {
             case Hit.DISK -> {
                 this.device = (int) hit.value();
                 this.chosenStart = -1L;
+                this.array = -1;
+            }
+            case Hit.ARRAY -> this.array = (int) hit.value();
+            case Hit.STOP -> {
+                if (this.array >= 0 && this.array < this.arrays.size()) {
+                    PacketDistributor.sendToServer(new MdPayload(this.host, true,
+                            "stop:" + this.arrays.get(this.array).name(), List.of()));
+                    this.array = -1;
+                }
             }
             case Hit.SPOT -> this.chosenStart = hit.value();
             case Hit.MENU -> {
@@ -239,8 +318,24 @@ public final class GnomeDisksApp implements IDesktopApp {
                          final DiskReport report, final Colours c) {
         g.fill(x, y, x + DiskToolLayout.GD_SIDE_W, y + height, c.side());
         int dy = y + 4;
+        // The md arrays head the list, as Disks lists an array over the disks it stands on.
+        for (int i = 0; i < this.arrays.size(); i++) {
+            final MdPayload.Array md = this.arrays.get(i);
+            if (i == this.array) {
+                g.fill(x, dy - 2, x + DiskToolLayout.GD_SIDE_W, dy + DiskToolLayout.GD_ENTRY_H - 4, c.chosen());
+            }
+            g.fill(x + 4, dy + 1, x + 14, dy + 8, c.dim());
+            g.fill(x + 7, dy + 4, x + 17, dy + 11, c.dim());
+            g.fill(x + 14, dy + 8, x + 16, dy + 10, c.blue());
+            Draw.text(g, font, clip(font, GameText.resolve(RAID.with(tb(md.sizeMb()))),
+                    DiskToolLayout.GD_SIDE_W - 22), x + 20, dy, c.ink());
+            Draw.text(g, font, clip(font, GameText.resolve(ARRAY_OF.with(md.name())), DiskToolLayout.GD_SIDE_W - 22),
+                    x + 20, dy + 9, c.dim());
+            this.hits.add(new Hit(Hit.ARRAY, x, dy - 2, DiskToolLayout.GD_SIDE_W, DiskToolLayout.GD_ENTRY_H - 2, i));
+            dy += DiskToolLayout.GD_ENTRY_H;
+        }
         for (final DiskReport.Disk disk : report.disks()) {
-            if (disk.index() == this.device) {
+            if (disk.index() == this.device && this.array < 0) {
                 g.fill(x, dy - 2, x + DiskToolLayout.GD_SIDE_W, dy + DiskToolLayout.GD_ENTRY_H - 4, c.chosen());
             }
             g.fill(x + 4, dy + 3, x + 16, dy + 11, c.dim());
@@ -252,6 +347,80 @@ public final class GnomeDisksApp implements IDesktopApp {
                     disk.index()));
             dy += DiskToolLayout.GD_ENTRY_H;
         }
+    }
+
+    private void askArrays() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final long now = minecraft.level == null ? 0L : minecraft.level.getGameTime();
+        if (now - this.arraysAskedAt >= ASK_ARRAYS_EVERY) {
+            this.arraysAskedAt = now;
+            PacketDistributor.sendToServer(new MdPayload(this.host, true, "", List.of()));
+        }
+    }
+
+    /*
+     * An md array: its size and device, its level, size and state, the rebuild with its bar while one runs, the disks
+     * it stands on with how each stands, the volume it holds, and Stop array.
+     */
+    private void arrayView(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                           final int height, final MdPayload.Array md, final Colours c) {
+        final String head = GameText.resolve(HEAD.with(tb(md.sizeMb())));
+        Draw.text(g, font, head, x + (width - font.width(head)) / 2 - 20, y + 4, c.ink());
+        final String dev = "/dev/" + md.name();
+        Draw.text(g, font, dev, x + (width - font.width(dev)) / 2 - 20, y + 13, c.dim());
+        final String stop = GameText.resolve(STOP);
+        final int sw = font.width(stop) + 8;
+        Draw.outline(g, x + width - sw, y + 3, sw, 13, c.dim());
+        Draw.text(g, font, stop, x + width - sw + 4, y + 6, c.ink());
+        this.hits.add(new Hit(Hit.STOP, x + width - sw, y + 3, sw, 13, 0L));
+        g.fill(x, y + 23, x + width, y + 24, c.chosen());
+        final int lx = x + width / 3;
+        final String[][] rows = {
+            {GameText.resolve(LEVEL), GameText.resolve(LEVEL_VALUE.with(md.members().size()))},
+            {GameText.resolve(SIZE), tb(md.sizeMb()) + " (" + String.format(Locale.ROOT, "%,d",
+                    md.sizeMb() * BYTES_PER_MB) + " bytes)"},
+            {GameText.resolve(STATE), GameText.resolve(STATES.getOrDefault(md.state(), STATE_CLEAN))}};
+        for (int i = 0; i < rows.length; i++) {
+            final int ry = y + 28 + i * 10;
+            Draw.text(g, font, rows[i][0], lx - 4 - font.width(rows[i][0]), ry, c.dim());
+            final int ink = i == 2 ? STATE_COLOURS.getOrDefault(md.state(), Colours::ink).applyAsInt(c) : c.ink();
+            Draw.text(g, font, clip(font, rows[i][1], width - width / 3), lx, ry, ink);
+        }
+        int ry = y + 62;
+        if ("rebuilding".equals(md.state())) {
+            String rebuilt = "";
+            for (final MdPayload.Member m : md.members()) {
+                if ("rebuilding".equals(m.status())) {
+                    rebuilt = m.device();
+                }
+            }
+            Draw.outline(g, x, ry, width, 22, c.hatch());
+            Draw.text(g, font, clip(font, GameText.resolve(REBUILDING.with(rebuilt)), width / 2), x + 4, ry + 3,
+                    c.hatch());
+            final String figures = GameText.resolve(PROGRESS.with(md.progress(), md.minutesLeft(), 210));
+            Draw.text(g, font, figures, x + width - 4 - font.width(figures), ry + 3, c.hatch());
+            g.fill(x + 4, ry + 14, x + width - 4, ry + 18, c.chosen());
+            g.fill(x + 4, ry + 14, x + 4 + (width - 8) * md.progress() / 100, ry + 18, c.hatch());
+            ry += 26;
+        }
+        Draw.text(g, font, GameText.resolve(MEMBERS), x, ry, c.ink());
+        ry += 11;
+        for (final MdPayload.Member m : md.members()) {
+            Draw.outline(g, x, ry, width, 20, c.chosen());
+            g.fill(x + 4, ry + 5, x + 14, ry + 14, c.dim());
+            final boolean gone = "gone".equals(m.status());
+            Draw.text(g, font, clip(font, gone ? GameText.resolve(GONE) : GameText.resolve(MEMBER.with(tb(m.sizeMb()),
+                    m.device())), width - 80), x + 18, ry + 2, c.ink());
+            Draw.text(g, font, clip(font, gone ? GameText.resolve(GONE_NOTE) : m.model(), width - 80), x + 18,
+                    ry + 11, c.dim());
+            final String badge = GameText.resolve(MEMBER_STATES.getOrDefault(m.status(), IN_SYNC));
+            final int bw = font.width(badge) + 8;
+            g.fill(x + width - bw - 4, ry + 5, x + width - 4, ry + 15, gone ? c.red()
+                    : "rebuilding".equals(m.status()) ? c.hatch() : c.blue());
+            Draw.text(g, font, badge, x + width - bw, ry + 6, c.paper());
+            ry += 23;
+        }
+        Draw.text(g, font, clip(font, GameText.resolve(NOTE), width), x, y + height - 12, c.dim());
     }
 
     /* The disk's size and kind, its device, and its model, serial, size and partitioning. */
@@ -544,6 +713,8 @@ public final class GnomeDisksApp implements IDesktopApp {
         static final int SPOT = 1;
         static final int BUTTON = 2;
         static final int MENU = 3;
+        static final int ARRAY = 4;
+        static final int STOP = 5;
     }
 
     /**

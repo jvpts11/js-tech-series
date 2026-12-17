@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "card=false,facing=east": {
+      "model": "jsc:block/sun_ray/sun_ray",
+      "y": 90
+    },
+    "card=false,facing=north": {
+      "model": "jsc:block/sun_ray/sun_ray"
+    },
+    "card=false,facing=south": {
+      "model": "jsc:block/sun_ray/sun_ray",
+      "y": 180
+    },
+    "card=false,facing=west": {
+      "model": "jsc:block/sun_ray/sun_ray",
+      "y": 270
+    },
+    "card=true,facing=east": {
+      "model": "jsc:block/sun_ray/sun_ray_card",
+      "y": 90
+    },
+    "card=true,facing=north": {
+      "model": "jsc:block/sun_ray/sun_ray_card"
+    },
+    "card=true,facing=south": {
+      "model": "jsc:block/sun_ray/sun_ray_card",
+      "y": 180
+    },
+    "card=true,facing=west": {
+      "model": "jsc:block/sun_ray/sun_ray_card",
+      "y": 270
+    }
+  }
+}

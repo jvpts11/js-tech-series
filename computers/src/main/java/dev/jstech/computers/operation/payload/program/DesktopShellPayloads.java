@@ -36,8 +36,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-import static dev.jstech.computers.operation.payload.program.ConsolePayloads.CLI_WIDTH;
-
 /**
  * The payloads of a shell window on the desktop: a command line run on the machine and the output that comes back.
  */
@@ -51,6 +49,15 @@ public final class DesktopShellPayloads {
      * line means something else entirely: the shell asking whether there is more output to show.
      */
     public static final String INTERRUPT = String.valueOf((char) 0x03);
+
+    /**
+     * What a Megashell window sends as it opens, so its session stands in Megashell rather than the Command Prompt:
+     * U+000E, another character no keyboard puts in a line.
+     */
+    public static final String MEGASHELL_WINDOW = String.valueOf((char) 0x0E);
+
+    /* The word Megashell answers to, which greets once the session stands in it. */
+    private static final String MEGASHELL = "megashell";
 
     private DesktopShellPayloads() {
     }
@@ -139,7 +146,12 @@ public final class DesktopShellPayloads {
              */
             final var shell = CliCommands.shellFor(
                     shellOn, payload.columns());
-            final var response = shell.run(payload.line(), shellOn);
+            // A Megashell window asks for its shell as it opens: the session stands in Megashell, which greets.
+            final boolean opensMegashell = MEGASHELL_WINDOW.equals(payload.line());
+            if (opensMegashell) {
+                computer.enterMegashell(true);
+            }
+            final var response = shell.run(opensMegashell ? MEGASHELL : payload.line(), shellOn);
             clear = response.clearScreen();
             handOver = response.handOver();
             for (final var cliLine : response.lines()) {

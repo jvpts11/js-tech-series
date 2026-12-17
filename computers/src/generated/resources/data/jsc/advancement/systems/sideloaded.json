@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:droidix"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.sideloaded.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:lime_dye"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.sideloaded.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

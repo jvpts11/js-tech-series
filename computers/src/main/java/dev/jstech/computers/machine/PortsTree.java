@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.os.ProgramKind;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.cli.DosPath;
@@ -17,6 +17,7 @@ import dev.jstech.core.text.TextKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,11 +38,14 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 final class PortsTree {
 
-    /** Where the tree is kept, as a path on the system disk. */
-    static final String ROOT = "usr/ports";
-    static final String INDEX = ROOT + "/INDEX-14";
+    /** FreeBSD's and OpenBSD's ports tree. */
+    static final Layout PORTS = new Layout("usr/ports", "INDEX-14", ".include <bsd.port.mk>");
+    /** NetBSD's pkgsrc, the same kind of tree under its own folder, each Makefile ending on pkgsrc's own rules. */
+    static final Layout PKGSRC = new Layout("usr/pkgsrc", "INDEX", ".include \"../../mk/bsd.pkg.mk\"");
     /** What {@code portsnap fetch} leaves behind, which {@code extract} and {@code update} work from. */
     static final String SNAPSHOT_TAG = "var/db/portsnap/tag";
+    /* The tree each family keeps that is not the ports tree. */
+    private static final Map<Platform, Layout> LAYOUTS = new EnumMap<>(Map.of(Platform.NETBSD, PKGSRC));
 
     private static final String MASTER_SITES = "mirror://mainframe/distfiles/";
     private static final String MAINTAINER = "ports@mainframe";
@@ -91,31 +95,58 @@ final class PortsTree {
     private record Known(String category, String license) {
     }
 
+    /**
+     * How a family lays its tree out: the folder it is kept in on the system disk, the name of its index there, and
+     * the line each port's Makefile ends with.
+     */
+    record Layout(String root, String indexName, String include) {
+
+        /** The index, as a path on the system disk. */
+        String index() {
+            return this.root + "/" + this.indexName;
+        }
+
+        /** The module cvs checks the tree out as, which is its folder's name. */
+        String module() {
+            return this.root.substring(this.root.lastIndexOf('/') + 1);
+        }
+
+        /** The tree's folder as the shell shows it. */
+        String shown() {
+            return "/" + this.root;
+        }
+    }
+
     private PortsTree() {
     }
 
+    /** The tree that family keeps: pkgsrc on NetBSD, the ports tree on the others. */
+    static Layout layoutOf(@Nullable final Platform platform) {
+        return platform == null ? PORTS : LAYOUTS.getOrDefault(platform, PORTS);
+    }
+
     /** Every file of the tree for those ports, the index first, each by its path on the system disk. */
-    static Map<String, String> files(final List<ProgramSpec> ports, final long seconds) {
+    static Map<String, String> files(final List<ProgramSpec> ports, final long seconds, final Layout layout) {
         final Map<String, String> out = new LinkedHashMap<>();
         final StringBuilder index = new StringBuilder();
         for (final ProgramSpec port : ports) {
-            index.append(indexLine(port)).append('\n');
+            index.append(indexLine(port, layout)).append('\n');
         }
-        out.put(INDEX, index.toString());
+        out.put(layout.index(), index.toString());
         for (final ProgramSpec port : ports) {
-            out.put(dir(port) + "/Makefile", makefile(port));
-            out.put(dir(port) + "/distinfo", distinfo(port, seconds));
-            out.put(dir(port) + "/pkg-descr", descr(port));
+            out.put(dir(port, layout) + "/Makefile", makefile(port, layout));
+            out.put(dir(port, layout) + "/distinfo", distinfo(port, seconds));
+            out.put(dir(port, layout) + "/pkg-descr", descr(port));
         }
         return out;
     }
 
-    /** The port whose folder that is, or null when it is no port's folder. */
+    /** The port whose folder that is in the tree of that layout, or null when it is no port's folder. */
     @Nullable
-    static ProgramSpec at(final List<ProgramSpec> ports, final DosPath.Location where) {
+    static ProgramSpec at(final List<ProgramSpec> ports, final DosPath.Location where, final Layout layout) {
         final List<String> segments = where.segments();
         if (where.drive() != 'C' || segments.size() != 4 || !segments.get(0).equalsIgnoreCase("usr")
-                || !segments.get(1).equalsIgnoreCase("ports")) {
+                || !segments.get(1).equalsIgnoreCase(layout.module())) {
             return null;
         }
         for (final ProgramSpec port : ports) {
@@ -150,9 +181,9 @@ final class PortsTree {
         return category(port) + "/" + name(port);
     }
 
-    /** Its folder, as a path on the system disk. */
-    static String dir(final ProgramSpec port) {
-        return ROOT + "/" + origin(port);
+    /** Its folder in the tree of that layout, as a path on the system disk. */
+    static String dir(final ProgramSpec port, final Layout layout) {
+        return layout.root() + "/" + origin(port);
     }
 
     /** Its name and version, which is the package it builds. */
@@ -184,16 +215,16 @@ final class PortsTree {
     }
 
     /** What a finished build leaves in the port's work folder, which a later install finds instead of building. */
-    static String buildCookie(final ProgramSpec port) {
-        return workDir(port) + "/.build_done." + name(port) + "._usr_local";
+    static String buildCookie(final ProgramSpec port, final Layout layout) {
+        return workDir(port, layout) + "/.build_done." + name(port) + "._usr_local";
     }
 
     /** Where a port builds, which cleaning it takes away. */
-    static String workDir(final ProgramSpec port) {
-        return dir(port) + "/work";
+    static String workDir(final ProgramSpec port, final Layout layout) {
+        return dir(port, layout) + "/work";
     }
 
-    private static String makefile(final ProgramSpec port) {
+    private static String makefile(final ProgramSpec port, final Layout layout) {
         final String license = license(port);
         return "PORTNAME=\t" + name(port) + "\n"
                 + "DISTVERSION=\t" + ProgramVersions.of(port.id()) + "\n"
@@ -205,7 +236,7 @@ final class PortsTree {
                 + "WWW=\t\tmirror://mainframe/ports/" + origin(port) + "/\n"
                 + "\n"
                 + (license.isEmpty() ? "" : "LICENSE=\t" + license + "\n\n")
-                + ".include <bsd.port.mk>\n";
+                + layout.include() + "\n";
     }
 
     private static String distinfo(final ProgramSpec port, final long seconds) {
@@ -222,9 +253,9 @@ final class PortsTree {
     }
 
     /** One port's line of the index, in the fields and the order the real index keeps. */
-    private static String indexLine(final ProgramSpec port) {
-        return String.join("|", pkgName(port), "/" + dir(port), PREFIX, port.displayName(),
-                "/" + dir(port) + "/pkg-descr", MAINTAINER, category(port), "", "",
+    private static String indexLine(final ProgramSpec port, final Layout layout) {
+        return String.join("|", pkgName(port), "/" + dir(port, layout), PREFIX, port.displayName(),
+                "/" + dir(port, layout) + "/pkg-descr", MAINTAINER, category(port), "", "",
                 "mirror://mainframe/ports/" + origin(port) + "/", "", "", "");
     }
 

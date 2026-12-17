@@ -1398,6 +1398,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.CellGrid  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid place(int, int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCellCount(int)
+116 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCellSize(int, int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setColumns(int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCues(Cues)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setInset(int)

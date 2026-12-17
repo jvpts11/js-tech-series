@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.TaskbarGroups;
 import dev.jstech.computers.gui.layout.TransitionPanelLayout;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
@@ -67,6 +68,12 @@ final class TransitionPanels {
     private static final Map<String, TextKey> PURPOSE = purposes();
     /** The programs GNOME 2 keeps elsewhere than its Applications menu: the places and the preferences. */
     private static final Set<String> NOT_APPLICATIONS = Set.of("files", "this_pc", "network", "trash", "settings");
+    /* The families whose GNOME 2 is Sun's Java desktop, its first menu Launch under the house's sun. */
+    private static final Set<Platform> SUN_MENU = Set.of(Platform.SOLARIX);
+    private static final String[] SUN = {"...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#..."};
+    /** The orange of Sun's mark on its Launch button. */
+    private static final Palette<SunColours> SUN_COLOURS = Palettes.declare(JsComputers.MODID, "panel/gnome2_sun",
+            new SunColours(0xFFC05000));
 
     TransitionPanels(final DesktopState desktop) {
         this.desktop = desktop;
@@ -329,14 +336,18 @@ final class TransitionPanels {
         g.fillGradient(0, 0, sw, h, c.barTop(), c.barBottom());
         g.fill(0, h - 1, sw, h, c.rule());
         final int[][] menus = gnome2Menus();
-        final TextKey[] names = {DesktopTexts.APPLICATIONS, TransitionTexts.PLACES, TransitionTexts.SYSTEM};
+        final boolean sun = SUN_MENU.contains(desktop.platform());
+        final TextKey[] names = {firstMenu(), TransitionTexts.PLACES, TransitionTexts.SYSTEM};
         for (int i = 0; i < menus.length; i++) {
             final boolean lit = lmy < h && lmx >= menus[i][0] && lmx < menus[i][0] + menus[i][1];
             if (lit) {
                 g.fillGradient(menus[i][0], 2, menus[i][0] + menus[i][1], h - 2, c.menuTop(), c.menuBottom());
             }
             int tx = menus[i][0] + TransitionPanelLayout.MENU_PAD;
-            if (i == 0) {
+            if (i == 0 && sun) {
+                sunMark(g, tx, 5, lit ? c.menuInk() : SUN_COLOURS.get().mark());
+                tx += TransitionPanelLayout.FOOT + 4;
+            } else if (i == 0) {
                 foot(g, tx, 6, lit ? c.menuInk() : c.foot());
                 tx += TransitionPanelLayout.FOOT + 4;
             }
@@ -477,8 +488,24 @@ final class TransitionPanels {
         g.fill(x + POWER / 2 - 1, y, x + POWER / 2 + 1, y + 5, colour);
     }
 
+    /* GNOME's first menu, or Launch with Sun's mark on Solarix's Java desktop. */
+    private TextKey firstMenu() {
+        return SUN_MENU.contains(desktop.platform()) ? TransitionTexts.LAUNCH : DesktopTexts.APPLICATIONS;
+    }
+
+    /** Sun's sun: its disc and eight rays, as the house's Launch button wore it. */
+    private static void sunMark(final GuiGraphics g, final int x, final int y, final int colour) {
+        for (int row = 0; row < SUN.length; row++) {
+            for (int col = 0; col < SUN[row].length(); col++) {
+                if (SUN[row].charAt(col) == '#') {
+                    g.fill(x + col * 2, y + row * 2, x + col * 2 + 2, y + row * 2 + 2, colour);
+                }
+            }
+        }
+    }
+
     private int[][] gnome2Menus() {
-        return TransitionPanelLayout.menus(desktop.textFont().width(GameText.resolve(DesktopTexts.APPLICATIONS)),
+        return TransitionPanelLayout.menus(desktop.textFont().width(GameText.resolve(firstMenu())),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.PLACES)),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.SYSTEM)));
     }
@@ -656,5 +683,9 @@ final class TransitionPanels {
     private record Gnome2(int barTop, int barBottom, int rule, int menuTop, int menuBottom, int ink, int menuInk,
                           int foot, int listTop, int listBottom, int pressedTop, int pressedBottom, int listRim,
                           int switcherRim, int switcherCell, int switcherOn, int dim) {
+    }
+
+    /** The colour of Sun's mark, as its palette names it. */
+    private record SunColours(int mark) {
     }
 }

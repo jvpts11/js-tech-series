@@ -203,7 +203,7 @@ public final class QuinceArt {
                 case ONE_BIT -> lit ? c.white() : c.black();
                 case PLATINUM -> lit ? c.white() : c.rainbow(row);
                 case PULP -> ChromeShapes.blend(c.pulpTop(), c.pulpBottom(), row / (float) (FRUIT_ROWS - 1));
-                case FLAT, QUINCE_OS -> c.darkFruit();
+                case FLAT, QUINCE_OS, GLASS -> c.darkFruit();
             };
             final String line = FRUIT[row];
             for (int col = 0; col < line.length(); col++) {
@@ -360,7 +360,7 @@ public final class QuinceArt {
                 }
                 g.fill(x + 4, y + 2, x + w - 4, y + 4, ChromeShapes.blend(top, c.light(), 0.6F));
             }
-            case FLAT, QUINCE_OS -> {
+            case FLAT, QUINCE_OS, GLASS -> {
                 roundRect(g, x, y, x + w, y + h, 3, primary ? c.defaultRim() : c.frame());
                 final int face = primary ? c.defaultTop() : c.button();
                 roundRect(g, x + 1, y + 1, x + w - 1, y + h - 1, 2, pressed ? ChromeShapes.darken(face) : face);
@@ -394,7 +394,7 @@ public final class QuinceArt {
                 ChromeShapes.outline(g, x0, y0, x1 - x0, y1 - y0, c.shadow());
                 bevel(g, x0 + 2, y0 + 2, x1 - 2, y1 - 2, c.face(), c.light(), c.shade());
             }
-            case PULP, FLAT, QUINCE_OS -> {
+            case PULP, FLAT, QUINCE_OS, GLASS -> {
                 roundRect(g, x0 - 1, y0 - 1, x1 + 1, y1 + 1, Math.max(2, look.round()), c.frame());
                 roundRect(g, x0, y0, x1, y1, Math.max(1, look.round() - 1), c.face());
             }

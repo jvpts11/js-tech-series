@@ -74,7 +74,18 @@ public enum QuinceLook {
             0xFF000000, 0xFFF4F2F6, 0xFFF4F2F6, 0xFFF4F2F6, 0xFFB8B8BC, 0xFF2A2A2A, 0xFF9A9A9A, 0xFFF4F2F6,
             0xFFFFFFFF, 0xFFC8C8CC, 0xFFB8B8BC, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF6A5AE0, 0xFFFFFFFF, 0xFF6A5AE0,
             0xFFFFFFFF, 0xFF8A84A0, 0xFFE6E1EE, 0xFF9A9A9A, 0xFFF4F2F6, 0xFFC8C0DA, 0xFF7A6AF0, 0xFF7A6AF0,
-            0xFF8AA8F0, 0x6EFFFFFF, 0xFFFFFFFF, 0xFF3A3A3A)));
+            0xFF8AA8F0, 0x6EFFFFFF, 0xFFFFFFFF, 0xFF3A3A3A))),
+
+    /**
+     * quinceOS 30, the Exa's: quinceOS's shapes, its menu bar and its Dock glass over the wallpaper, the window white
+     * and its sidebar lilac (computers/docs/design/quince.md).
+     */
+    GLASS(Palettes.declare(JsComputers.MODID, "quince/glass", new Colours(
+            0x46FFFFFF, 0x46FFFFFF, 0x30FFFFFF, 0xFF1D1D1F, 0xFF6A5AE0, 0xFFFFFFFF, 0xF0FBFBFD, 0xFFD8D4E0,
+            0xFF1D1D1F, 0xFFFBFBFD, 0xFFFBFBFD, 0xFFFBFBFD, 0xFFD8D4E0, 0xFF1D1D1F, 0xFF8E8E93, 0xFFFBFBFD,
+            0xFFFFFFFF, 0xFFC8C8CC, 0xFFB8B8BC, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF6A5AE0, 0xFFFFFFFF, 0xFF6A5AE0,
+            0xFFFFFFFF, 0xFF8E8E93, 0xFFECE8F4, 0xFF9A9A9A, 0xFFF4F2F6, 0xFFC8C0DA, 0xFF7A6AF0, 0xFF7A6AF0,
+            0xFF3E2E78, 0x50FFFFFF, 0x8CFFFFFF, 0xFF1D1D1F)));
 
     /** How round each face's windows are at the corners; quinceOS is the one that rounds them. */
     private static final int QUINCE_OS_ROUND = 5;
@@ -100,6 +111,7 @@ public enum QuinceLook {
             case "quince_os_x", "quince_os_x_server" ->
                     era != null && era.isAtMost(HardwareEra.TRANSITION) ? PULP : FLAT;
             case "quinceos" -> QUINCE_OS;
+            case "quinceos_30" -> GLASS;
             default -> null;
         };
     }
@@ -126,7 +138,12 @@ public enum QuinceLook {
 
     /** How many pixels a window's corners are rounded by. */
     public int round() {
-        return this == QUINCE_OS ? QUINCE_OS_ROUND : 0;
+        return this.quinceOs() ? QUINCE_OS_ROUND : 0;
+    }
+
+    /** Whether this is a face of quinceOS, its own or quinceOS 30's glass one, which share their shapes. */
+    public boolean quinceOs() {
+        return this == QUINCE_OS || this == GLASS;
     }
 
     /** Whether a window's buttons are the three lights at its left, as on Quince OS X and after it. */

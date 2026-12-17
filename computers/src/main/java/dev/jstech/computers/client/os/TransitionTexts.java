@@ -41,6 +41,8 @@ final class TransitionTexts {
 
     // GNOME 2's three menus, the places, and what the System menu holds.
     static final TextKey PLACES = TextKey.of("jsc.desktop.gnome2.places", "Places");
+    /* What Sun's Java desktop on Solarix called GNOME's Applications menu. */
+    static final TextKey LAUNCH = TextKey.of("jsc.desktop.gnome2.launch", "Launch");
     static final TextKey SYSTEM = TextKey.of("jsc.desktop.gnome2.system", "System");
     static final TextKey HOME_FOLDER = TextKey.of("jsc.desktop.gnome2.home_folder", "Home Folder");
     static final TextKey DESKTOP = TextKey.of("jsc.desktop.gnome2.desktop", "Desktop");

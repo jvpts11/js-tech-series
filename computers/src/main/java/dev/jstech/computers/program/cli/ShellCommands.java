@@ -54,7 +54,8 @@ final class ShellCommands {
 
         // The BSDs' shells have no help builtin; their welcome and their not-found line point to apropos and man.
         @Override public CommandScope scope() {
-            return CommandScope.on(EnumSet.complementOf(EnumSet.of(Platform.FREEBSD, Platform.OPENBSD)));
+            return CommandScope.on(EnumSet.complementOf(EnumSet.of(Platform.FREEBSD, Platform.OPENBSD,
+                    Platform.NETBSD)));
         }
 
         @Override public String name() {

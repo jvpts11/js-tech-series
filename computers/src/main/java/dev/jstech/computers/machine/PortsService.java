@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -114,7 +115,7 @@ public final class PortsService {
     private static final TextKey CVS_NO_MIRROR = TextKey.of("jsc.service.ports.cvs_no_mirror",
             "cvs [checkout aborted]: connect to mirror://mainframe failed: No route to host");
     private static final TextKey CVS_NOT_CHECKED_OUT = TextKey.of("jsc.service.ports.cvs_not_checked_out",
-            "cvs update: in directory /usr/ports:\ncvs [update aborted]: no repository; run cvs checkout ports first");
+            "cvs update: in directory %1$s:\ncvs [update aborted]: no repository; run cvs checkout %2$s first");
 
     /** How long laying out one port's folder takes, and the least the whole tree takes. */
     private static final int TICKS_PER_PORT = 2;
@@ -133,7 +134,7 @@ public final class PortsService {
      * time this machine reaches a Mirror, exactly as if the folder had been made by hand.
      */
     public static void layEmptyTree(final ItemStack disk, final FilesystemKind kind) {
-        DiskFilesystem.mkdirs(disk, PortsTree.ROOT, kind);
+        DiskFilesystem.mkdirs(disk, PortsTree.PORTS.root(), kind);
     }
 
     /**
@@ -144,7 +145,7 @@ public final class PortsService {
     public static void layFullTree(final ItemStack disk, final FilesystemKind kind, final ServerLevel level) {
         final List<ProgramSpec> ports = PackageService.offeredFor(Platform.FREEBSD);
         final long seconds = level.getGameTime() / SetupTiming.TICKS_PER_SECOND;
-        final Map<String, String> files = PortsTree.files(ports, seconds);
+        final Map<String, String> files = PortsTree.files(ports, seconds, PortsTree.PORTS);
         long free = DriveTable.freeWeightOf(disk);
         for (final Map.Entry<String, String> file : files.entrySet()) {
             final DiskFilesystem.WriteResult written = DiskFilesystem.write(disk, file.getKey(), FileType.OTHER,
@@ -194,7 +195,8 @@ public final class PortsService {
         if (commands.isEmpty() || system == null) {
             return refused(system == null ? CliTexts.SAID_BY.with("portsnap", NO_SYSTEM_DISK) : USAGE);
         }
-        final boolean treeThere = DiskFilesystem.exists(system.disk(), PortsTree.INDEX);
+        final PortsTree.Layout layout = this.layout();
+        final boolean treeThere = DiskFilesystem.exists(system.disk(), layout.index());
         // An update of a tree that is not there is what auto turns into an extract.
         if (update && !treeThere && commands.stream().anyMatch("auto"::equalsIgnoreCase)) {
             update = false;
@@ -206,7 +208,7 @@ public final class PortsService {
         }
         final List<ProgramSpec> ports = this.packages.offered();
         final Map<String, String> files = PortsTree.files(ports,
-                this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND);
+                this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND, layout);
         final TtyScript.Builder script = TtyScript.script();
         if (fetch) {
             final double kb = FileService.bytesOf(String.join("", files.values())) / 1024.0;
@@ -217,11 +219,11 @@ public final class PortsService {
             final boolean refreshing = !extract;
             final List<String> origins = new ArrayList<>();
             for (final ProgramSpec port : ports) {
-                if (!refreshing || changed(system.disk(), port, files)) {
+                if (!refreshing || changed(system.disk(), port, files, layout)) {
                     origins.add(PortsTree.origin(port));
                 }
             }
-            final AtomicReference<CliLine> indexed = new AtomicReference<>(PortsVoices.noSpace());
+            final AtomicReference<CliLine> indexed = new AtomicReference<>(PortsVoices.noSpace(layout.shown()));
             script.then(PortsVoices.extract(refreshing, origins,
                     Math.max(LEAST_LAY_TICKS, ports.size() * TICKS_PER_PORT),
                     () -> indexed.set(this.lay(files, ports, !refreshing, PortsVoices::indexed)), indexed::get));
@@ -242,24 +244,26 @@ public final class PortsService {
         if (!this.packages.mirror().reachable()) {
             return refused(CVS_NO_MIRROR.text());
         }
-        if (update && !DiskFilesystem.exists(system.disk(), PortsTree.INDEX)) {
-            return refused(CVS_NOT_CHECKED_OUT.text());
+        final PortsTree.Layout layout = this.layout();
+        if (update && !DiskFilesystem.exists(system.disk(), layout.index())) {
+            return refused(CVS_NOT_CHECKED_OUT.with(layout.shown(), layout.module()));
         }
         final List<ProgramSpec> ports = this.packages.offered();
         final Map<String, String> files = PortsTree.files(ports,
-                this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND);
+                this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND, layout);
         final List<String> origins = new ArrayList<>();
         for (final ProgramSpec port : ports) {
-            if (!update || changed(system.disk(), port, files)) {
+            if (!update || changed(system.disk(), port, files, layout)) {
                 origins.add(PortsTree.origin(port));
             }
         }
         final double kb = FileService.bytesOf(String.join("", files.values())) / 1024.0;
         final int ticks = this.fetchTicks(Math.max(1.0, kb / 1024.0))
                 + Math.max(LEAST_LAY_TICKS, origins.size() * TICKS_PER_PORT);
-        final AtomicReference<CliLine> laid = new AtomicReference<>(PortsVoices.noSpace());
-        return ICliPackages.Installing.running(new TtyScriptProcess(PortsVoices.checkout(update, origins, ticks,
-                () -> laid.set(this.lay(files, ports, !update, PortsVoices::checkedOut)), laid::get)));
+        final AtomicReference<CliLine> laid = new AtomicReference<>(PortsVoices.noSpace(layout.shown()));
+        return ICliPackages.Installing.running(new TtyScriptProcess(PortsVoices.checkout(update, layout.module(),
+                origins, ticks, () -> laid.set(this.lay(files, ports, !update,
+                        (count, onDisk) -> PortsVoices.checkedOut(layout.shown(), count, onDisk))), laid::get)));
     }
 
     /**
@@ -271,9 +275,10 @@ public final class PortsService {
      */
     public ICliPackages.Installing make(final DosPath.Location where, final String shown, final List<String> targets) {
         final DriveTable.Drive system = this.systemDrive();
-        final ProgramSpec port = system == null ? null : PortsTree.at(this.packages.offered(), where);
+        final PortsTree.Layout layout = this.layout();
+        final ProgramSpec port = system == null ? null : PortsTree.at(this.packages.offered(), where, layout);
         final String first = targets.isEmpty() ? "" : targets.getFirst();
-        if (port == null || !DiskFilesystem.exists(system.disk(), PortsTree.dir(port) + "/Makefile")) {
+        if (port == null || !DiskFilesystem.exists(system.disk(), PortsTree.dir(port, layout) + "/Makefile")) {
             return refused(STOPPED_IN.with(first.isEmpty() ? ICliPackages.NO_TARGET : DONT_KNOW.with(first), shown));
         }
         boolean build = targets.isEmpty();
@@ -302,7 +307,7 @@ public final class PortsService {
             return refused(STOPPED_IN.with(ERROR_STOP.with(barred), shown));
         }
         final boolean building = (build || installing) && !DiskFilesystem.exists(system.disk(),
-                PortsTree.buildCookie(port));
+                PortsTree.buildCookie(port, layout));
         if (building && !this.packages.mirror().reachable()) {
             return refused(STOPPED_IN.with(UNFETCHABLE.with(PortsTree.distfile(port)), shown));
         }
@@ -390,7 +395,7 @@ public final class PortsService {
     private void markBuilt(final ProgramSpec port) {
         final DriveTable.Drive system = this.systemDrive();
         if (system != null) {
-            DiskFilesystem.write(system.disk(), PortsTree.buildCookie(port), FileType.OTHER, "",
+            DiskFilesystem.write(system.disk(), PortsTree.buildCookie(port, this.layout()), FileType.OTHER, "",
                     DriveTable.freeWeightOf(system.disk()), system.kind(), this.level.getDayTime());
             system.commit().run();
         }
@@ -409,7 +414,8 @@ public final class PortsService {
     /** The port's work folder taken away, and with it the build it held. */
     private void clean(final ProgramSpec port) {
         final DriveTable.Drive system = this.systemDrive();
-        if (system != null && DiskFilesystem.rmdir(system.disk(), PortsTree.workDir(port), system.kind())) {
+        if (system != null && DiskFilesystem.rmdir(system.disk(), PortsTree.workDir(port, this.layout()),
+                system.kind())) {
             system.commit().run();
         }
     }
@@ -439,11 +445,12 @@ public final class PortsService {
     private CliLine lay(final Map<String, String> files, final List<ProgramSpec> ports, final boolean fresh,
                         final BiFunction<Integer, String, CliLine> said) {
         final DriveTable.Drive system = this.systemDrive();
+        final PortsTree.Layout layout = this.layout();
         if (system == null) {
-            return PortsVoices.noSpace();
+            return PortsVoices.noSpace(layout.shown());
         }
         final ItemStack disk = system.disk();
-        this.clear(system, ports, fresh);
+        this.clear(system, ports, fresh, layout);
         long free = DriveTable.freeWeightOf(disk);
         long taken = 0L;
         for (final Map.Entry<String, String> file : files.entrySet()) {
@@ -452,7 +459,7 @@ public final class PortsService {
                     file.getValue(), free + had, system.kind(), this.level.getDayTime());
             if (written != DiskFilesystem.WriteResult.OK) {
                 system.commit().run();
-                return PortsVoices.noSpace();
+                return PortsVoices.noSpace(layout.shown());
             }
             final long cost = weight(file.getValue(), disk);
             free += had - cost;
@@ -465,16 +472,17 @@ public final class PortsService {
     }
 
     /** Takes away the tree that was there before it is laid out again, or the ports no longer served. */
-    private void clear(final DriveTable.Drive system, final List<ProgramSpec> ports, final boolean fresh) {
+    private void clear(final DriveTable.Drive system, final List<ProgramSpec> ports, final boolean fresh,
+                       final PortsTree.Layout layout) {
         if (fresh) {
-            DiskFilesystem.rmdir(system.disk(), PortsTree.ROOT, system.kind());
+            DiskFilesystem.rmdir(system.disk(), layout.root(), system.kind());
             return;
         }
         final Set<String> served = new HashSet<>();
         for (final ProgramSpec port : ports) {
-            served.add(PortsTree.dir(port));
+            served.add(PortsTree.dir(port, layout));
         }
-        for (final String category : DiskFilesystem.listDirs(system.disk(), PortsTree.ROOT, system.kind())) {
+        for (final String category : DiskFilesystem.listDirs(system.disk(), layout.root(), system.kind())) {
             for (final String dir : DiskFilesystem.listDirs(system.disk(), category, system.kind())) {
                 if (!served.contains(dir)) {
                     DiskFilesystem.rmdir(system.disk(), dir, system.kind());
@@ -490,9 +498,16 @@ public final class PortsService {
         return drive == null || drive.disk().isEmpty() || drive.kind() != FilesystemKind.HIERARCHICAL ? null : drive;
     }
 
+    /** The tree this machine's system keeps: pkgsrc on NetBSD, the ports tree on FreeBSD and OpenBSD. */
+    private PortsTree.Layout layout() {
+        final OsDef system = this.terminal instanceof IOsHost host ? host.installedOs() : null;
+        return PortsTree.layoutOf(system == null ? null : system.platform());
+    }
+
     /** Whether the port on the disk is not the port the snapshot holds, which is what an update lays out again. */
-    private static boolean changed(final ItemStack disk, final ProgramSpec port, final Map<String, String> files) {
-        final String makefile = PortsTree.dir(port) + "/Makefile";
+    private static boolean changed(final ItemStack disk, final ProgramSpec port, final Map<String, String> files,
+                                   final PortsTree.Layout layout) {
+        final String makefile = PortsTree.dir(port, layout) + "/Makefile";
         return !DiskFilesystem.read(disk, makefile).map(files.get(makefile)::equals).orElse(false);
     }
 

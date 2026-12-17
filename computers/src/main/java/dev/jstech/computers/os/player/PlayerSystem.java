@@ -135,6 +135,9 @@ public record PlayerSystem(ResourceLocation id, SystemFacts facts, String folder
             case "linux" -> Platform.LINUX;
             case "freebsd" -> Platform.FREEBSD;
             case "openbsd" -> Platform.OPENBSD;
+            case "netbsd" -> Platform.NETBSD;
+            case "solos" -> Platform.SOLARIX;
+            case "pkux" -> Platform.PK_UX;
             case "net_min", "mc-net" -> Platform.MC_NET;
             case "quince_classic", "wallace" -> Platform.QUINCE;
             default -> Platform.UNIX;
@@ -144,8 +147,8 @@ public record PlayerSystem(ResourceLocation id, SystemFacts facts, String folder
     private static ShellKind shellOf(final Platform platform) {
         return switch (platform) {
             case LINUX -> ShellKind.BASH;
-            case OPENBSD -> ShellKind.KSH;
-            case FREEBSD, UNIX, QUINCE -> ShellKind.SH;
+            case OPENBSD, SOLARIX -> ShellKind.KSH;
+            case FREEBSD, NETBSD, UNIX, PK_UX, QUINCE -> ShellKind.SH;
             default -> ShellKind.CMD;
         };
     }
@@ -156,6 +159,9 @@ public record PlayerSystem(ResourceLocation id, SystemFacts facts, String folder
             case LINUX -> PackageManagerKind.APT;
             case FREEBSD -> PackageManagerKind.PKG;
             case OPENBSD -> PackageManagerKind.PKG_ADD;
+            case NETBSD -> PackageManagerKind.PKGSRC;
+            case SOLARIX -> PackageManagerKind.IPS;
+            case PK_UX -> PackageManagerKind.SWINSTALL;
             case QUINCE -> PackageManagerKind.KEG;
             default -> PackageManagerKind.NONE;
         };

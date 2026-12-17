@@ -54,9 +54,11 @@ public record CommandScope(Set<Platform> platforms, int minOsRank, HostScope hos
     /** The DOS-speaking systems: MC-DOS and every Frames edition. */
     public static final Set<Platform> DOS_SYSTEMS = Set.of(Platform.MC_DOS, Platform.FRAMES);
 
-    /** The Unix-speaking systems: the distributions, UNIX, the BSDs, and Quince's from Quince OS X on. */
+    /**
+     * The Unix-speaking systems: the distributions, UNIX, the BSDs, Solarix, PK-UX, and Quince's from Quince OS X on.
+     */
     public static final Set<Platform> UNIX_SYSTEMS = Set.of(Platform.LINUX, Platform.UNIX, Platform.FREEBSD,
-            Platform.OPENBSD, Platform.QUINCE);
+            Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX, Platform.QUINCE);
 
     /**
      * The network appliance, which speaks neither of the above.

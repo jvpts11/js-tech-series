@@ -27,7 +27,7 @@ public final class CdeStyleLayout {
     public static final int STRIP_W = 196;
     public static final int STRIP_H = 52;
     public static final int COLOR_W = 230;
-    public static final int COLOR_H = 124;
+    public static final int COLOR_H = 135;
     public static final int BACKDROP_W = 238;
     public static final int BACKDROP_H = 138;
     public static final int AUDIO_W = 196;

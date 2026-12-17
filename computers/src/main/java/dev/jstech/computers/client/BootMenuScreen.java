@@ -54,6 +54,13 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     /** The one grey these managers drew everything in, and the ground they drew it on: {@code jsc:screen/boot_menu}. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "screen/boot_menu",
             new Colours(0xFFBDBDBD, 0xFFBDBDBD, 0xFF000000, 0xFF000000));
+    /** systemd-boot's light grey on black, and the darker grey of what it says under its list. */
+    private static final Palette<SystemdColours> SYSTEMD = Palettes.declare(JsComputers.MODID,
+            "screen/boot_menu/systemd", new SystemdColours(0xFFD0D0D0, 0xFFD0D0D0, 0xFF000000, 0xFF000000, 0xFF808080));
+    /* Where systemd-boot's list starts on the glass, as the approved picture places it, and where its foot sits. */
+    private static final int SYSTEMD_LEFT = 32;
+    private static final int SYSTEMD_TOP = 78;
+    private static final int SYSTEMD_FOOT = 36;
 
     /** The list the machine last sent, kept until the session that shows it is built. */
     @Nullable
@@ -176,6 +183,10 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
             prompt(g, x, y);
             return;
         }
+        if (this.menu.manager() == BootManager.SYSTEMD_BOOT) {
+            systemdBoot(g, x, y);
+            return;
+        }
         if (!this.menu.manager().listsSystems()) {
             LoaderMenuPainter.draw(g, font, x, y, this.menu, this.remaining, this.held);
             return;
@@ -283,6 +294,33 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
         }
     }
 
+    /*
+     * systemd-boot on a NixOS machine: the generations in a plain list on black, the chosen one on a light bar, its
+     * count under the list, and at the foot what a generation is for.
+     */
+    private void systemdBoot(final GuiGraphics g, final int x, final int y) {
+        final SystemdColours c = SYSTEMD.get();
+        g.fill(x, y, x + W, y + H, c.ground());
+        int ty = y + SYSTEMD_TOP;
+        for (int i = 0; i < this.menu.entries().size(); i++) {
+            final boolean on = i == this.at;
+            if (on) {
+                g.fill(x + SYSTEMD_LEFT - 5, ty - 2, x + W - SYSTEMD_LEFT + 3, ty + WALL_ROW, c.bar());
+            }
+            wall(g, wallClip(GameText.resolve(this.menu.entries().get(i).label()), W - 2 * SYSTEMD_LEFT),
+                    x + SYSTEMD_LEFT, ty, on ? c.onText() : c.text());
+            ty += WALL_ROW + 1;
+        }
+        if (!this.held) {
+            wall(g, GameText.resolve(FirmwareScreenTexts.SYSTEMD_BOOT_IN.with(this.menu.secondsLeft(this.remaining))),
+                    x + SYSTEMD_LEFT, ty + WALL_ROW, c.hint());
+        }
+        wall(g, GameText.resolve(FirmwareScreenTexts.NIX_GENERATIONS_FIRST), x + SYSTEMD_LEFT,
+                y + H - SYSTEMD_FOOT, c.hint());
+        wall(g, GameText.resolve(FirmwareScreenTexts.NIX_GENERATIONS_SECOND), x + SYSTEMD_LEFT,
+                y + H - SYSTEMD_FOOT + WALL_ROW, c.hint());
+    }
+
     /** The single rule around the list, which is the whole of that manager's furniture. */
     private void rule(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         final int frame = PALETTE.get().frame();
@@ -338,5 +376,9 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
 
     /** The manager's ink, the frame around its list, the ground behind it, and the ink on a highlighted row. */
     private record Colours(int text, int frame, int ground, int onText) {
+    }
+
+    /** systemd-boot's ink, the bar of the chosen row, its ground, the ink on that bar, and the grey of its count. */
+    private record SystemdColours(int text, int bar, int ground, int onText, int hint) {
     }
 }

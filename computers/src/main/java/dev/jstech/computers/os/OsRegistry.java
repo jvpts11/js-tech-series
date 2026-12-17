@@ -217,13 +217,20 @@ public final class OsRegistry {
             return false;
         }
         /*
-         * The version rank gate only bites WITHIN the Frames family (ranks 1/2/3); a non-Frames OS (rank 0)
-         * is decided by the platform gate alone, so a headless service still runs on an MC-DOS Mainframe.
+         * The version rank gate only bites WITHIN the Frames family; any other OS is decided by the platform gate
+         * alone, so a headless service still runs on an MC-DOS Mainframe and Solarix's ranks ask nothing of it.
          */
-        final int rank = osVersionRank(osId);
-        return (rank == 0 || rank >= prog.minOsRank())
+        return !belowRank(os, prog.minOsRank())
                 && OsGating.canRunProgram(os.platform(), prog.platforms(), cpuMhz, vramMb,
                 SourceAdvantage.of(prog.minCpuMhz(), builtHere), prog.minVramMb());
+    }
+
+    /**
+     * Whether {@code os} is older than a program asking for {@code minRank} allows: only a Frames edition is, since
+     * a program's rank names a Frames edition ("XP or newer"); every other family's order is its own business.
+     */
+    public static boolean belowRank(final OsDef os, final int minRank) {
+        return os.platform() == Platform.FRAMES && os.familyRank() != 0 && os.familyRank() < minRank;
     }
 
     /**
@@ -264,8 +271,9 @@ public final class OsRegistry {
      * program asks for a rank past the end of its family.
      */
     public static Text systemOfRank(final int rank) {
+        // A program's rank names a Frames edition, so the name is a Frames edition's, never another family's.
         for (final OsDef os : oses()) {
-            if (os.familyRank() == rank) {
+            if (os.platform() == Platform.FRAMES && os.familyRank() == rank) {
                 return Text.literal(os.displayName());
             }
         }
@@ -305,8 +313,7 @@ public final class OsRegistry {
         if (os == null) {
             return false;
         }
-        final int rank = osVersionRank(osId);
-        return (rank == 0 || rank >= prog.minOsRank())
+        return !belowRank(os, prog.minOsRank())
                 && OsGating.canInstallProgram(os.platform(), prog.platforms(), cpuMhz, vramMb, freeDiskMb,
                 SourceAdvantage.of(prog.minCpuMhz(), fromSource), prog.minVramMb(),
                 SourceAdvantage.of(prog.minDiskMb(), fromSource));

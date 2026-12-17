@@ -1,0 +1,10 @@
+{
+  "box": "#FFC0C0C0",
+  "chosen": "#FF000000",
+  "chosenInk": "#FFFFFFFF",
+  "ground": "#FF0000A8",
+  "ink": "#FF000000",
+  "named": "#FF0000A8",
+  "shadow": "#FF808080",
+  "top": "#FFFFFFFF"
+}

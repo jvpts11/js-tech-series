@@ -8,6 +8,13 @@
       },
       "trigger": "jscore:event"
     },
+    "cachyos": {
+      "conditions": {
+        "detail": "cachyos",
+        "event": "jsc:screenfetch"
+      },
+      "trigger": "jscore:event"
+    },
     "debian": {
       "conditions": {
         "detail": "debian",
@@ -32,6 +39,13 @@
     "frames_11": {
       "conditions": {
         "detail": "frames_11",
+        "event": "jsc:screenfetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_12": {
+      "conditions": {
+        "detail": "frames_12",
         "event": "jsc:screenfetch"
       },
       "trigger": "jscore:event"
@@ -74,6 +88,20 @@
     "linux_mint": {
       "conditions": {
         "detail": "linux_mint",
+        "event": "jsc:screenfetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "netbsd": {
+      "conditions": {
+        "detail": "netbsd",
+        "event": "jsc:screenfetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "nixos": {
+      "conditions": {
+        "detail": "nixos",
         "event": "jsc:screenfetch"
       },
       "trigger": "jscore:event"
@@ -126,10 +154,19 @@
       "linux_mint"
     ],
     [
+      "nixos"
+    ],
+    [
+      "cachyos"
+    ],
+    [
       "freebsd"
     ],
     [
       "openbsd"
+    ],
+    [
+      "netbsd"
     ],
     [
       "frames_95"
@@ -145,6 +182,9 @@
     ],
     [
       "frames_11"
+    ],
+    [
+      "frames_12"
     ]
   ],
   "sends_telemetry_event": true

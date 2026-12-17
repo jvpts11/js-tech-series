@@ -1,0 +1,49 @@
+{
+  "credit": "J's Computers",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "jsc:block/sun_ray/side",
+    "front": "jsc:block/sun_ray/front",
+    "back": "jsc:block/sun_ray/back",
+    "side": "jsc:block/sun_ray/side",
+    "top": "jsc:block/sun_ray/top",
+    "foot": "jsc:block/sun_ray/foot",
+    "lamp": "jsc:block/sun_ray/lamp_amber"
+  },
+  "elements": [
+    {
+      "name": "foot",
+      "from": [3, 0, 1],
+      "to": [13, 1, 15],
+      "faces": {
+        "north": {"uv": [3, 15, 13, 16], "texture": "#foot"},
+        "south": {"uv": [3, 15, 13, 16], "texture": "#foot"},
+        "east": {"uv": [1, 15, 15, 16], "texture": "#foot"},
+        "west": {"uv": [1, 15, 15, 16], "texture": "#foot"},
+        "up": {"uv": [3, 1, 13, 15], "texture": "#foot"},
+        "down": {"uv": [3, 1, 13, 15], "texture": "#foot", "cullface": "down"}
+      }
+    },
+    {
+      "name": "body",
+      "from": [5, 1, 2],
+      "to": [11, 14, 14],
+      "faces": {
+        "north": {"uv": [5, 2, 11, 15], "texture": "#front"},
+        "south": {"uv": [5, 2, 11, 15], "texture": "#back"},
+        "east": {"uv": [2, 2, 14, 15], "texture": "#side"},
+        "west": {"uv": [2, 2, 14, 15], "texture": "#side"},
+        "up": {"uv": [5, 2, 11, 14], "texture": "#top"},
+        "down": {"uv": [5, 2, 11, 14], "texture": "#foot"}
+      }
+    },
+    {
+      "name": "lamp",
+      "from": [9.5, 2.5, 1.95],
+      "to": [10.5, 3.5, 2],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#lamp"}
+      }
+    }
+  ]
+}

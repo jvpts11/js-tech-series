@@ -394,7 +394,7 @@ public final class PayloadRoundTripGameTests {
     public static void firmware_stateRoundTrips(final GameTestHelper helper) {
         roundTrip(helper, FirmwareStatePayload.STREAM_CODEC, new FirmwareStatePayload(IHostAddress.of(HOST), 2,
                 new FirmwareStatePayload.Machine(Text.literal("RENDER-01"), Text.literal("Integra Centro c7 4790K"),
-                        4, 4000, "x86-64", 64, Text.literal("MF ATX Standard Motherboard"), 16384, 2, 4,
+                        4, 4000, "x86-64", 64, "x86-64-v3", Text.literal("MF ATX Standard Motherboard"), 16384, 2, 4,
                         Text.literal("Stratix Layer DDR3-8192"), Text.literal("Envya Vertex GTX 780 Ti"), 1, 2,
                         Text.literal("Standard")),
                 0, -1,

@@ -1,0 +1,17 @@
+{
+  "cactus": "#FF3C7A2C",
+  "desk": "#FFC0C0C0",
+  "grass": "#FF5EA040",
+  "guide": "#FF8090E0",
+  "hill": "#FF4E8A3C",
+  "ink": "#FF000000",
+  "moon": "#FFE8E8D0",
+  "night": "#FF14183A",
+  "page": "#FFFFFFFF",
+  "panel": "#FFE0E0E0",
+  "sand": "#FFE0C080",
+  "select": "#FF303A90",
+  "shade": "#FF909090",
+  "sky": "#FF90C0F0",
+  "sun": "#FFF0D050"
+}

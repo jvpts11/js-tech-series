@@ -166,6 +166,9 @@ final class DesktopState {
     private final QuinceShell quinceShell = new QuinceShell(this);
     /** The panel and the menu of a desktop a player wrote. */
     private final PlayerShell playerShell = new PlayerShell(this);
+    private final DroidixShell droidixShell = new DroidixShell(this);
+    private final OpenLookShell openLookShell = new OpenLookShell(this);
+    private final CtwmShell ctwmShell = new CtwmShell(this);
     /** The memory blocks a classic Quince system was told to open programs in, by program id path. */
     private final Map<String, QuincePartitions.Partition> partitions = new HashMap<>();
     /** The machine's memory as the desktop weighs it, and the crash of a cooperative kernel run out of it. */
@@ -174,6 +177,10 @@ final class DesktopState {
     private final DeskMenu deskMenu = new DeskMenu(this);
     /** The panel's own menu, which a right click on the bar clear of its entries opens. */
     private final PanelMenu panelMenu = new PanelMenu(this);
+    /** Frames 10's and 11's quick-link menu, which a right click on Start opens. */
+    private final WinXMenu winX = new WinXMenu(this);
+    /** A Linux machine's greeter, up over the desktop until it is logged in through. */
+    private final GreeterOverlay greeter = new GreeterOverlay(this);
     /** The player's inventory, laid over the window in front when its program has an inventory zone. */
     private final InventoryBand band = new InventoryBand(this);
     /** An icon or a file being dragged across the wallpaper, and the rubber band swept over it. */
@@ -613,7 +620,7 @@ final class DesktopState {
      * in the Front Panel, KDE 4 its pager and GNOME 2 its switcher on the foot panel.
      */
     boolean hasWorkspaces() {
-        return is(PanelStyle.CDE) || transitionPanel();
+        return is(PanelStyle.CDE) || is(PanelStyle.CTWM) || transitionPanel();
     }
 
     /** The arrow at the head of a Front Panel control was pressed: its subpanel comes up, or goes back down. */
@@ -859,6 +866,21 @@ final class DesktopState {
         return panelMenu;
     }
 
+    WinXMenu winX() {
+        return winX;
+    }
+
+    /** The greeter over the desktop, put up when the machine sent one for this desktop. */
+    GreeterOverlay greeter() {
+        if (!greeter.active()) {
+            final var waiting = Greeters.take(hostPos());
+            if (waiting != null) {
+                greeter.open(waiting);
+            }
+        }
+        return greeter;
+    }
+
     /** CDE's Front Panel, the subpanels that rise out of it, a window's menu and the icons of windows put away. */
     CdePanels cdePanels() {
         return cdePanels;
@@ -949,6 +971,18 @@ final class DesktopState {
         return is(PanelStyle.PLAYER) ? PlayerSystems.knownDesktop(desktopId) : null;
     }
 
+    DroidixShell droidixShell() {
+        return droidixShell;
+    }
+
+    OpenLookShell openLookShell() {
+        return openLookShell;
+    }
+
+    CtwmShell ctwmShell() {
+        return ctwmShell;
+    }
+
     PlayerShell playerShell() {
         return playerShell;
     }
@@ -976,9 +1010,9 @@ final class DesktopState {
      * panel that opens by itself, so it must never sit over something the player asked for.
      */
     boolean menuOrDialogOpen() {
-        return start.isOpen() || panelMenu.isOpen() || taskbar.menu().isOpen() || cdeWindowMenu.isOpen()
-                || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp() || power.isOpen()
-                || quinceShell.menuOpen() || wifiPopup.isOpen();
+        return start.isOpen() || panelMenu.isOpen() || winX.isOpen() || taskbar.menu().isOpen()
+                || cdeWindowMenu.isOpen() || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp()
+                || power.isOpen() || quinceShell.menuOpen() || wifiPopup.isOpen();
     }
 
     /** The program whose windows the panel's popup is showing, or null while none is up. */
@@ -1224,7 +1258,12 @@ final class DesktopState {
      * everywhere else).
      */
     String wallpaperId() {
-        return WallpaperPainter.styleFor(desktopId, platform(), prefs.wallpaper(), prefs.era()).id();
+        return WallpaperPainter.styleFor(desktopId, platform(), prefs.wallpaper(), prefs.era(), osId).id();
+    }
+
+    /** The system the desktop is up on, which may hang a picture of its own on it. */
+    ResourceLocation osId() {
+        return osId;
     }
 
     /**

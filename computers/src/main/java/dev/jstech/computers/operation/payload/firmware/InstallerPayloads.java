@@ -106,7 +106,8 @@ public final class InstallerPayloads {
                     ? NetworkBoot.install(level, machine, live, -1)
                     : FirmwarePayloads.beginInstall(level, machine, FirmwarePayloads.ANY_READER, -1);
             if (failure != null) {
-                final ProgramSpec installer = OsRegistry.getProgram(LiveOverlay.INSTALLER);
+                final ProgramSpec installer = live == null ? null
+                        : OsRegistry.getProgram(LiveOverlay.installerOf(live));
                 PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(payload.hostPos(),
                         installer == null ? Text.EMPTY : installer.name().text(), failure, ""));
                 return;
@@ -173,11 +174,11 @@ public final class InstallerPayloads {
             case InstallerActionPayload.ACTION_MIRROR_DISK -> flow.mirrorOn(payload.value());
             case InstallerActionPayload.ACTION_DELETE_PARTITION ->
                     Installers.deletePartition(machine, flow, payload.value(), (int) payload.amount());
-            case InstallerActionPayload.ACTION_NEW_PARTITION ->
-                    Installers.newPartition(machine, flow, payload.value(), payload.amount(), payload.sizeMb());
+            case InstallerActionPayload.ACTION_NEW_PARTITION -> Installers.newPartition(machine, flow, payload.value(),
+                    payload.amount(), payload.sizeMb(), payload.chosenFileSystem());
             case InstallerActionPayload.ACTION_REFRESH_DISKS -> Installers.refreshDisks(machine, flow);
-            case InstallerActionPayload.ACTION_FORMAT_PARTITION ->
-                    Installers.formatPartition(machine, flow, payload.value(), (int) payload.amount());
+            case InstallerActionPayload.ACTION_FORMAT_PARTITION -> Installers.formatPartition(machine, flow,
+                    payload.value(), (int) payload.amount(), payload.chosenFileSystem());
             case InstallerActionPayload.ACTION_EXTEND_PARTITION ->
                     Installers.extendPartition(machine, flow, payload.value(), (int) payload.amount());
             case InstallerActionPayload.ACTION_GO_TO -> flow.goToStage(payload.value());

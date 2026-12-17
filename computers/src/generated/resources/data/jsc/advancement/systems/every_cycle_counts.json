@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/freedom",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:cachyos"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.every_cycle_counts.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:sugar"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.every_cycle_counts.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

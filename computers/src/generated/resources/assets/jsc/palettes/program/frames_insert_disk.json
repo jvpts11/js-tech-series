@@ -1,0 +1,12 @@
+{
+  "button": "#FFE1E1E1",
+  "buttonEdge": "#FFADADAD",
+  "edge": "#FF1883D7",
+  "error": "#FFE00000",
+  "face": "#FFFFFFFF",
+  "footer": "#FFF0F0F0",
+  "info": "#FF1E64C8",
+  "ink": "#FF000000",
+  "primary": "#FF0078D7",
+  "shadow": "#30000000"
+}

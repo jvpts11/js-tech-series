@@ -85,6 +85,34 @@ public final class BuiltinCommands {
         out.addAll(PrintCommands.dos());
         // Giving a name a value, which both families do and only the words differ over.
         out.addAll(VariableCommands.shared());
+        // The Frames' second shell, and the names its prompt opens programs by.
+        out.addAll(FramesShellCommands.all());
+        // The Unix tools that read the process list as a tree and with its figures.
+        out.addAll(ProcessToolCommands.all());
+        // The hypervisors' own commands: Integrity VM, Logical Domains and KVM.
+        out.addAll(VmCommands.all());
+        // DTrace, on Solarix 10 and later and on FreeBSD.
+        out.addAll(DtraceCommands.all());
+        // Solarix's zones, from Solarix 10 on.
+        out.addAll(ZoneCommands.all());
+        // Solarix's NFS faces on the computer's shares.
+        out.addAll(NfsCommands.all());
+        // Solaris JumpStart's install server.
+        out.addAll(JumpStartCommands.all());
+        // Sun Ray Server Software's utwho.
+        out.addAll(SunRayCommands.all());
+        // Pakard's Glimpse at the prompt.
+        out.addAll(GlanceCommands.all());
+        // Pakard's Serviceward cluster.
+        out.addAll(ServicewardCommands.all());
+        // Harborer's containers on Linux.
+        out.addAll(HarborerCommands.all());
+        // Helmsman's cluster on Linux.
+        out.addAll(HelmsmanCommands.all());
+        // mdadm's RAID 1 arrays on Linux.
+        out.addAll(MdadmCommands.all());
+        // Courier's playbooks over the network's machines.
+        out.addAll(CourierCommands.all());
         return List.copyOf(out);
     }
 
@@ -158,12 +186,13 @@ public final class BuiltinCommands {
                 new TtyEditorCommand("vim", TtyEditorCommand.EDITS_A_FILE, "vim", CommandScope.EVERY_SYSTEM),
                 new TtyEditorCommand("emacs", TtyEditorCommand.EDITS_A_FILE, "emacs", CommandScope.EVERY_SYSTEM),
                 /*
-                 * vi and ee come bundled with the systems that have them (the BSDs and UNIX, FreeBSD alone
-                 * for ee), so they need no install step: available() reads that straight off the machine's
-                 * own program list, the same way every other bundled program is found there.
+                 * vi and ee come bundled with the systems that have them (the BSDs, UNIX, Solarix and PK-UX,
+                 * FreeBSD alone for ee), so they need no install step: available() reads that straight off the
+                 * machine's own program list, the same way every other bundled program is found there.
                  */
                 new TtyEditorCommand("vi", TtyEditorCommand.EDITS_A_FILE, "vi",
-                        Set.of(Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX)),
+                        Set.of(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD, Platform.UNIX, Platform.SOLARIX,
+                                Platform.PK_UX)),
                 new TtyEditorCommand("ee", TtyEditorCommand.EDITS_A_FILE, "ee", Set.of(Platform.FREEBSD)));
     }
 

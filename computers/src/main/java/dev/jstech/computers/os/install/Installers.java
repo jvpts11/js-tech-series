@@ -58,6 +58,9 @@ import java.util.stream.Stream;
  */
 public final class Installers {
 
+    /** Marks a chosen file system as the EFI system partition's, after its name ({@code fat32@efi}). */
+    public static final String EFI_MARK = "@efi";
+
     private Installers() {
     }
 
@@ -117,7 +120,7 @@ public final class Installers {
             }
         }
         final boolean swaps = switch (system.platform()) {
-            case LINUX, FREEBSD, OPENBSD, UNIX -> true;
+            case LINUX, FREEBSD, OPENBSD, NETBSD, UNIX, SOLARIX, PK_UX -> true;
             default -> false;
         };
         return new InstallPlan.Facts(OsRegistry.fileSystemOf(system, era), carriers,
@@ -172,9 +175,33 @@ public final class Installers {
      */
     public static boolean newPartition(final IOsHost machine, final InstallerFlow flow, final int slot,
                                        final long startMb, final long sizeMb) {
+        return newPartition(machine, flow, slot, startMb, sizeMb, "");
+    }
+
+    /**
+     * The same with the file system the player chose ({@code swap}, {@code fat32@efi}), as a partitioner of one's own
+     * makes it: no system partition is put in first, and the stretch is the player's to lay out. Empty is the
+     * installer's own, as above.
+     *
+     * @return whether the table changed
+     */
+    public static boolean newPartition(final IOsHost machine, final InstallerFlow flow, final int slot,
+                                       final long startMb, final long sizeMb, final String chosen) {
         final ItemStack disk = editable(machine, flow, slot);
         if (disk.isEmpty()) {
             return false;
+        }
+        if (!chosen.isEmpty()) {
+            final DiskLayout layout = tableOf(disk);
+            long room = 0L;
+            for (final DiskLayout.FreeSpace gap : layout.free()) {
+                if (gap.startMb() <= startMb && startMb < gap.startMb() + gap.sizeMb()) {
+                    room = gap.startMb() + gap.sizeMb() - startMb;
+                }
+            }
+            final FileSystemType fs = FileSystemType.byName(fileSystemOf(chosen));
+            final long size = Math.min(sizeMb > 0L ? Math.min(room, sizeMb) : room, fs.mostPartitionMb());
+            return rewrite(machine, flow, disk, layout.create(startMb, size, fs, roleOf(chosen)), true);
         }
         DiskLayout layout = tableOf(disk);
         long at = startMb;
@@ -224,12 +251,29 @@ public final class Installers {
      */
     public static boolean formatPartition(final IOsHost machine, final InstallerFlow flow, final int slot,
                                           final int number) {
+        return formatPartition(machine, flow, slot, number, "");
+    }
+
+    /** The same with the file system the player chose ({@code swap}, {@code fat32@efi}), or the installer's own. */
+    public static boolean formatPartition(final IOsHost machine, final InstallerFlow flow, final int slot,
+                                          final int number, final String chosen) {
         final ItemStack disk = editable(machine, flow, slot);
         if (disk.isEmpty()) {
             return false;
         }
-        return rewrite(machine, flow, disk, tableOf(disk).format(number, flow.facts().fileSystem(),
-                PartitionRole.DATA), true);
+        final FileSystemType fs = chosen.isEmpty() ? flow.facts().fileSystem()
+                : FileSystemType.byName(fileSystemOf(chosen));
+        return rewrite(machine, flow, disk, tableOf(disk).format(number, fs, roleOf(chosen)), true);
+    }
+
+    /* The file system a choice names, without the mark of the EFI system partition. */
+    private static String fileSystemOf(final String chosen) {
+        return chosen.endsWith(EFI_MARK) ? chosen.substring(0, chosen.length() - EFI_MARK.length()) : chosen;
+    }
+
+    /* What a partition chosen so is for: the EFI system partition when marked, else data (a swap area included). */
+    private static PartitionRole roleOf(final String chosen) {
+        return chosen.endsWith(EFI_MARK) ? PartitionRole.EFI : PartitionRole.DATA;
     }
 
     /**

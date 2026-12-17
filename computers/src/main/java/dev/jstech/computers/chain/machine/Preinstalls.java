@@ -38,7 +38,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -215,7 +214,7 @@ public final class Preinstalls {
         if (!disk) {
             return Optional.of(NO_DISK.with(os.displayName()));
         }
-        if (computer.displayEra() != null && !OsGating.canInstall(os.minEra(), computer.displayEra())) {
+        if (computer.displayEra() != null && !OsGating.canInstall(os.platform(), os.minEra(), computer.displayEra())) {
             return Optional.of(NEEDS_ERA.with(os.displayName(), os.minEra().named()));
         }
         if (!computer.runsSystem(os)) {

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.NetPath;
@@ -54,6 +55,8 @@ public final class NetworkPathResolver {
     private final Function<String, Map<String, BlockEntity>> machinesNamed;
     /** Every folder the other running machines of the network share. */
     private final Supplier<List<ICliComputer.NetworkShare>> networkShares;
+    /** The asking machine's name, which the sharing machine keeps as who mounted its share; empty for none. */
+    private final String askingHost;
 
     private static final TextKey SHARE_UNNAMED =
             TextKey.of("jsc.service.share.unnamed", "%s: a share has to be named (\\\\host\\share)");
@@ -68,9 +71,18 @@ public final class NetworkPathResolver {
     public NetworkPathResolver(final ServerLevel level,
                                final Function<String, Map<String, BlockEntity>> machinesNamed,
                                final Supplier<List<ICliComputer.NetworkShare>> networkShares) {
+        this(level, machinesNamed, networkShares, "");
+    }
+
+    /** The same, for an asking machine named {@code askingHost}, whose reaching a share the share's machine keeps. */
+    public NetworkPathResolver(final ServerLevel level,
+                               final Function<String, Map<String, BlockEntity>> machinesNamed,
+                               final Supplier<List<ICliComputer.NetworkShare>> networkShares,
+                               final String askingHost) {
         this.level = level;
         this.machinesNamed = machinesNamed;
         this.networkShares = networkShares;
+        this.askingHost = askingHost == null ? "" : askingHost;
     }
 
     /**
@@ -98,6 +110,10 @@ public final class NetworkPathResolver {
         }
         for (final ICliComputer.ShareInfo share : remote.shares()) {
             if (share.name().equalsIgnoreCase(net.share())) {
+                // The sharing machine keeps who has its share mounted, as an NFS server's mount table does.
+                if (!askingHost.isEmpty() && target instanceof IOsHost sharing && sharing.console() != null) {
+                    sharing.console().noteMount(share.path(), askingHost, level.getGameTime());
+                }
                 return new Reached(remote, share, net.remotePath(share.path()), null);
             }
         }

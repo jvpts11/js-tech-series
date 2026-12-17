@@ -66,8 +66,10 @@ class KernelNamesTest {
         assertEquals("ppc", KernelNames.architecture(Platform.QUINCE, 64, Isas.POWERPC.id()));
         assertEquals("arm64", KernelNames.architecture(Platform.QUINCE, 64, Isas.ARM64.id()));
         assertEquals("i386", KernelNames.architecture(Platform.QUINCE, 64, "x86_64"));
-        assertEquals("x86_64", KernelNames.architecture(Platform.LINUX, 64, Isas.ARM64.id()),
-                "the other families go by the width alone");
+        assertEquals("aarch64", KernelNames.architecture(Platform.LINUX, 64, Isas.ARM64.id()),
+                "Linux names a 64-bit ARM aarch64");
+        assertEquals("x86_64", KernelNames.architecture(Platform.LINUX, 64, Isas.X86_64.id()),
+                "and the x86 line by its width");
     }
 
     @Test

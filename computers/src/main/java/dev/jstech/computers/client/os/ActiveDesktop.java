@@ -105,6 +105,17 @@ public final class ActiveDesktop {
         }
     }
 
+    /**
+     * Opens {@code app} in a window of its own under {@code key}, as a program that runs another does: Framer opening a
+     * Frames program on Linux. Nothing happens when no desktop is up.
+     */
+    public static void openApp(final String key, final IDesktopApp app) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.wm().open(key, app);
+        }
+    }
+
     /** Puts away the window running {@code dialog}, when it is up. */
     public static void closeDialog(final IDesktopApp dialog) {
         closeWindowFor(dialog);

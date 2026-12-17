@@ -59,6 +59,16 @@
       },
       "count": 8,
       "id": "jsc:controller_chip_legacy"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 4
+        }
+      },
+      "count": 8,
+      "id": "jsc:controller_chip_legacy"
     }
   ]
 }

@@ -87,6 +87,10 @@ final class DesktopInput {
             return Click.TAKEN;
         }
         keyboard.reveal();
+        // A greeter over the desktop takes every click until it is logged in through.
+        if (desktop.greeter().click(atX, atY)) {
+            return Click.TAKEN;
+        }
         if (clickedOverlay(absX, absY, button)) {
             return Click.TAKEN;
         }
@@ -216,6 +220,10 @@ final class DesktopInput {
         if (desktop.wifi().isOpen() && desktop.wifi().typed(c)) {
             return true;
         }
+        // Frames 12's Autopilot box takes the typing while its pane is open, and Droidix's search while it is up.
+        if (FramesAutopilot.typed(desktop, c) || desktop.droidixShell().typed(c)) {
+            return true;
+        }
         final DeskFiles files = desktop.fileActions();
         // A desktop-icon rename captures typing before any window, until the name is as long as it may be.
         if (files.isRenaming() && c >= 32 && c != 127 && c != '/' && c != '\\' && files.type(c)) {
@@ -243,7 +251,8 @@ final class DesktopInput {
             return true;
         }
         if (notices.popupUp() || power.isOpen() || desktop.deskMenu().isOpen() || desktop.taskbar().menu().isOpen()
-                || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()) {
+                || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()
+                || FramesAutopilot.open(desktop) || desktop.droidixShell().launcherOpen()) {
             return screen.keyPressed(key, scanCode, modifiers);
         }
         final DesktopWindow w = desktop.wm().focused();
@@ -252,8 +261,15 @@ final class DesktopInput {
 
     /** A key pressed. */
     Click key(final int key, final int scanCode, final int modifiers) {
+        // A greeter keeps the keyboard, Escape aside, until it is logged in through.
+        if (desktop.greeter().key(key)) {
+            return Click.TAKEN;
+        }
         // A modal dialog swallows every key; Enter or Escape dismisses it, and nothing leaks behind it.
         if (desktop.notices().keyPopup(key, scanCode, modifiers)) {
+            return Click.TAKEN;
+        }
+        if (FramesAutopilot.key(desktop, key) || desktop.droidixShell().key(key)) {
             return Click.TAKEN;
         }
         if (desktop.wifi().isOpen() && desktop.wifi().keyPressed(key)) {
@@ -266,6 +282,18 @@ final class DesktopInput {
         }
         if (key == 256 && desktop.playerShell().menuOpen()) {
             desktop.playerShell().close();
+            return Click.TAKEN;
+        }
+        if (key == 256 && desktop.openLookShell().menuOpen()) {
+            desktop.openLookShell().close();
+            return Click.TAKEN;
+        }
+        if (key == 256 && desktop.ctwmShell().menuOpen()) {
+            desktop.ctwmShell().close();
+            return Click.TAKEN;
+        }
+        if (key == 256 && desktop.winX().isOpen()) {
+            desktop.winX().close();
             return Click.TAKEN;
         }
         // The power dialog decides the fate of the whole machine, so it keeps the keyboard as it keeps the mouse.
@@ -362,6 +390,10 @@ final class DesktopInput {
         if (desktop.power().click(x, y)) {
             return true;
         }
+        // Frames 12's Autopilot pane takes a click on it while it is open.
+        if (FramesAutopilot.click(desktop, x, y, view.width(), view.height() - DesktopScreen.TASKBAR_H)) {
+            return true;
+        }
         // A menu down from Quince's bar takes the next click wherever it lands.
         if (desktop.quince() && desktop.quinceShell().menuOpen()) {
             return desktop.quinceShell().click(x, y, button, view.width(), view.height());
@@ -369,6 +401,16 @@ final class DesktopInput {
         // So does the menu of a player's desktop.
         if (desktop.player() != null && desktop.playerShell().menuOpen()) {
             return desktop.playerShell().click(x, y, view.height());
+        }
+        // And Droidix's launcher, which goes when a click lands anywhere off it, and OpenWindows' Workspace menu.
+        if (desktop.droidixShell().launcherOpen()) {
+            return desktop.droidixShell().click(x, y, view.height());
+        }
+        if (desktop.openLookShell().menuOpen()) {
+            return desktop.openLookShell().click(x, y);
+        }
+        if (desktop.ctwmShell().menuOpen()) {
+            return desktop.ctwmShell().click(x, y);
         }
         // The Wi-Fi picker takes the next click like a menu; a dialog of it asking a password keeps every click.
         if (desktop.wifi().isOpen()) {
@@ -440,9 +482,21 @@ final class DesktopInput {
         if (desktop.player() != null) {
             return desktop.playerShell().click(mouseX, mouseY, view.height());
         }
+        // Droidix's shelf is its whole panel: the ring, its apps and its status.
+        if (desktop.panelStyle() == PanelStyle.DROIDIX) {
+            return desktop.droidixShell().click(mouseX, mouseY, view.height());
+        }
+        // OpenWindows has no panel; its windows put away lie as icons along the foot.
+        if (desktop.panelStyle() == PanelStyle.OPEN_LOOK && desktop.openLookShell().click(mouseX, mouseY)) {
+            return true;
+        }
+        // CTWM's two small panels at the top: its workspaces and its Icon Manager.
+        if (desktop.panelStyle() == PanelStyle.CTWM && desktop.ctwmShell().click(mouseX, mouseY)) {
+            return true;
+        }
         // The panel's menu takes the next click wherever it lands: on an entry it runs it, anywhere else it closes.
         final PanelMenu panelMenu = desktop.panelMenu();
-        if (panelMenu.click(mouseX, mouseY)) {
+        if (panelMenu.click(mouseX, mouseY) || desktop.winX().click(mouseX, mouseY)) {
             return true;
         }
         final boolean cde = desktop.panelStyle() == PanelStyle.CDE;
@@ -532,11 +586,25 @@ final class DesktopInput {
         if (desktop.panelStyle() == PanelStyle.FRAMES_11 && mouseY >= tbY) {
             final int startX = desktop.taskbar().modernStartLeft(view.width());
             if (mouseX >= startX && mouseX < startX + DesktopScreen.WIN11_SLOT) {
-                desktop.start().toggle();
+                // The right button on Start opens the quick-link menu above it rather than Start.
+                if (button == 1) {
+                    desktop.winX().open(startX, tbY);
+                } else {
+                    desktop.start().toggle();
+                }
+                return true;
+            }
+            if (FramesAutopilot.clickBox(desktop, mouseX, mouseY, startX + DesktopScreen.WIN11_SLOT, tbY)) {
+                desktop.start().close();
                 return true;
             }
         } else if (desktop.startButtonHit(mouseX, mouseY, tbY)) {
-            desktop.start().toggle();
+            // Frames 10's Start takes the right button the same way, the menu on the taskbar's left end.
+            if (button == 1 && desktop.panelStyle() == PanelStyle.FRAMES_10) {
+                desktop.winX().open(0, tbY);
+            } else {
+                desktop.start().toggle();
+            }
             return true;
         }
         // An open launcher takes a click on it; one anywhere else closes it and goes on below.
@@ -762,6 +830,16 @@ final class DesktopInput {
         }
         final DesktopIcons grid = desktop.iconGrid();
         final int slot = grid.slotAt(mouseX, mouseY, grid.perColumn());
+        // OpenWindows' right button on the backdrop brings up its Workspace menu, as OPEN LOOK's did.
+        if (button == 1 && slot < 0 && desktop.panelStyle() == PanelStyle.OPEN_LOOK) {
+            desktop.openLookShell().openWorkspace((int) mouseX, (int) mouseY);
+            return Click.TAKEN;
+        }
+        // CTWM's menu comes up on the root under the right button.
+        if (button == 1 && slot < 0 && desktop.panelStyle() == PanelStyle.CTWM) {
+            desktop.ctwmShell().openMenu((int) mouseX, (int) mouseY);
+            return Click.TAKEN;
+        }
         if (button == 1) {
             // The right button: the menu of whatever is under the cursor, or the wallpaper's own.
             grid.pick(slot);

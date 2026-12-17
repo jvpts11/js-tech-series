@@ -105,6 +105,10 @@ public final class BootController {
         if (computer.console() != null && computer.console().liveInstall() != null) {
             return BootTarget.TERMINAL_ONLY;
         }
+        // Frames 95 restarted in MC-DOS mode is at the prompt until it starts again.
+        if (computer.console() != null && computer.console().dosMode()) {
+            return BootTarget.TERMINAL_ONLY;
+        }
         final OsDef def = computer.installedOs();
         /*
          * A TTY-only OS boots a desktop only when THIS session booted one. The disk may already carry a

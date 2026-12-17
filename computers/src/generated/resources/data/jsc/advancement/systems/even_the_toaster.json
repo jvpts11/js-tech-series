@@ -1,0 +1,71 @@
+{
+  "parent": "jsc:systems/of_course_it_runs_netbsd",
+  "criteria": {
+    "arm": {
+      "conditions": {
+        "detail": "arm",
+        "event": "jsc:netbsd_booted"
+      },
+      "trigger": "jscore:event"
+    },
+    "m68k": {
+      "conditions": {
+        "detail": "m68k",
+        "event": "jsc:netbsd_booted"
+      },
+      "trigger": "jscore:event"
+    },
+    "powerpc": {
+      "conditions": {
+        "detail": "powerpc",
+        "event": "jsc:netbsd_booted"
+      },
+      "trigger": "jscore:event"
+    },
+    "sparc": {
+      "conditions": {
+        "detail": "sparc",
+        "event": "jsc:netbsd_booted"
+      },
+      "trigger": "jscore:event"
+    },
+    "x86": {
+      "conditions": {
+        "detail": "x86",
+        "event": "jsc:netbsd_booted"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.even_the_toaster.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:bread"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.even_the_toaster.title"
+    }
+  },
+  "requirements": [
+    [
+      "x86"
+    ],
+    [
+      "m68k"
+    ],
+    [
+      "powerpc"
+    ],
+    [
+      "sparc"
+    ],
+    [
+      "arm"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

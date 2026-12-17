@@ -53,9 +53,15 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
         return picture == null ? MainframeLayout.geometry() : MainframeLayout.geometry(picture);
     }
 
+    /**
+     * A Pakard Hyperdome says its cabinet's two partitions, the Mainframe and its standby, which takes over by itself
+     * when the Mainframe falls; every other Mainframe is a Mainframe.
+     */
     @Override
     protected String machineTitle() {
-        return GameText.resolve(AssemblyTexts.TITLE_MAINFRAME);
+        final String picture = menu.cabinetPicture();
+        return GameText.resolve(picture != null && picture.contains("hyperdome") ? AssemblyTexts.TITLE_HYPERDOME
+                : AssemblyTexts.TITLE_MAINFRAME);
     }
 
     @Override

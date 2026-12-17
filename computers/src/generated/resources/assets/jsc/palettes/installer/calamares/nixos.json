@@ -1,0 +1,17 @@
+{
+  "accent": "#FF5277C3",
+  "bar": "#FFE9E9E9",
+  "code": "#FF1E2430",
+  "codeString": "#FFA3D98A",
+  "codeText": "#FFC8D3E6",
+  "codeValue": "#FFE8B07A",
+  "dim": "#FF4C4C4C",
+  "edge": "#FF9A9A9A",
+  "face": "#FFF0F0F0",
+  "ink": "#FF1B1B1F",
+  "shadow": "#46000000",
+  "side": "#FF24324D",
+  "sideText": "#FFFFFFFF",
+  "slide": "#FFEEF2FA",
+  "window": "#FFFFFFFF"
+}

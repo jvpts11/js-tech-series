@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.item.HardwareTooltip;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -40,6 +41,7 @@ public final class MinSpecTooltip {
     private static final TextKey REQUIRES = TextKey.of("jsc.os.min_spec.requires", "Requires %s");
     private static final TextKey OR_NEWER = TextKey.of("jsc.os.min_spec.or_newer", "%s or newer");
     private static final TextKey CPU = TextKey.of("jsc.os.min_spec.cpu", "CPU %s MHz+");
+    private static final TextKey CORES = TextKey.of("jsc.os.min_spec.cores", "%s processor cores+");
     private static final TextKey VRAM = TextKey.of("jsc.os.min_spec.vram", "VRAM %s MB+");
     private static final TextKey DISK_FREE = TextKey.of("jsc.os.min_spec.disk_free", "Disk %s MB free");
 
@@ -139,6 +141,10 @@ public final class MinSpecTooltip {
         final List<Text> lines = new ArrayList<>(3);
         if (prog.minCpuMhz() > 0) {
             lines.add(CPU.with(prog.minCpuMhz()));
+        }
+        final int cores = Workloads.minCores(prog.id().toString());
+        if (cores > 1) {
+            lines.add(CORES.with(cores));
         }
         if (prog.minVramMb() > 0) {
             lines.add(VRAM.with(prog.minVramMb()));

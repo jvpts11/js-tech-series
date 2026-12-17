@@ -37,6 +37,17 @@ public record UnixTree(List<String> home, String mounts, List<String> desktop, L
             List.of("home", "player", "Desktop"), List.of("home", "player", "Documents"), List.of("bin", "etc", "home",
             "home/player", "home/player/Desktop", "home/player/Documents", "media", "tmp", "usr", "usr/bin", "var"));
 
+    /** Solarix's, after Sun's habit: people live under /export/home and drives are mounted under /mnt. */
+    public static final UnixTree SOLARIX = new UnixTree(List.of("export", "home", "player"), "mnt",
+            List.of("export", "home", "player", "Desktop"), List.of("export", "home", "player", "Documents"),
+            List.of("etc", "export", "export/home", "export/home/player", "export/home/player/Desktop",
+                    "export/home/player/Documents", "mnt", "opt", "tmp", "usr", "usr/bin", "var"));
+
+    /** Droidix's, as Android keeps a person's files: everything under /sdcard, other drives under /mnt/media_rw. */
+    public static final UnixTree DROIDIX = new UnixTree(List.of("sdcard"), "mnt/media_rw",
+            List.of("sdcard", "Desktop"), List.of("sdcard", "Documents"), List.of("mnt", "mnt/media_rw", "sdcard",
+            "sdcard/Desktop", "sdcard/Documents", "sdcard/Download", "sdcard/Music", "sdcard/Pictures"));
+
     /** System V's, from before either habit: people live under /usr and drives are mounted under /mnt. */
     public static final UnixTree SYSTEM_V = new UnixTree(List.of("usr", "player"), "mnt",
             List.of("usr", "player", "Desktop"), List.of("usr", "player", "Documents"), List.of("bin", "etc", "mnt",
@@ -79,6 +90,8 @@ public record UnixTree(List<String> home, String mounts, List<String> desktop, L
     public static UnixTree of(final Platform platform, final int familyRank) {
         return switch (platform) {
             case UNIX -> SYSTEM_V;
+            case SOLARIX -> SOLARIX;
+            case DROIDIX -> DROIDIX;
             case QUINCE -> switch (familyRank) {
                 case QuinceFamily.QUINCE_SYSTEM -> QUINCE_SYSTEM;
                 case QuinceFamily.OS_9 -> QUINCE_OS_9;

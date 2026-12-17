@@ -195,8 +195,14 @@ public final class PrintDialog implements IDesktopApp {
         this.printers = isBook() ? rows.stream().sorted(Comparator.comparing(PrintDialog::printsPages)).toList()
                 : List.copyOf(rows);
         this.listed = true;
+        // The machine's default printer is the one offered first, where a Printers folder has set one.
         this.chosen = 0;
-        printerList.setSelected(rows.isEmpty() ? -1 : 0);
+        for (int i = 0; i < this.printers.size() && !isBook(); i++) {
+            if (this.printers.get(i).chosen()) {
+                this.chosen = i;
+            }
+        }
+        printerList.setSelected(rows.isEmpty() ? -1 : this.chosen);
     }
 
     /** Puts the window away without printing. */
@@ -654,7 +660,7 @@ public final class PrintDialog implements IDesktopApp {
                 .with(book.pages().size()));
     }
 
-    private static Text name(final PrintersPayload.Row row) {
+    static Text name(final PrintersPayload.Row row) {
         if (LargeScalePrinters.MODEL.equals(row.model())) {
             return LargeScalePrinters.NAME.text();
         }

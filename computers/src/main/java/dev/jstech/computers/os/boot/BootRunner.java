@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.MachineSwap;
+import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
@@ -27,6 +28,9 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -243,7 +247,18 @@ public final class BootRunner {
             RemovedFiles.restoreLogs(systemDisk, starting.platform(), QuinceFamily.classic(starting.familyRank())
                     && starting.platform() == Platform.QUINCE);
         }
-        machine.setBootedDesktopId(desktopAtBoot(machine));
+        // A start asked for in MC-DOS mode comes up at the prompt, its desktop left for the next start.
+        final boolean dosMode = machine.console() != null && machine.console().takeDosMode();
+        // Every start greets again, where a greeter has more than one desktop to offer, and begins a fresh run.
+        if (machine.console() != null) {
+            machine.console().setGreeted(false);
+            machine.console().startRun();
+            // A guest runs only while its host does: the server comes up with every virtual machine off.
+            VirtualHosts.stopAll(machine);
+            Zones.haltAll(machine);
+            Harbor.stopAll(machine, 0L);
+        }
+        machine.setBootedDesktopId(dosMode ? null : desktopAtBoot(machine));
         /*
          * A machine with nothing to boot ends its self-test on the era's own failure and stays there, the way
          * one does: whoever is watching reads what happened instead of being dropped into the setup.
@@ -376,6 +391,11 @@ public final class BootRunner {
             return;
         }
         if (phases.menuDone(level.getGameTime())) {
+            // systemd-boot boots the newest generation when nobody chooses, which undoes a rollback started before.
+            if (phases.menuOf() == BootManager.SYSTEMD_BOOT && machine.systemDisk() != null
+                    && machine.console() != null && NixGenerations.boot(machine.systemDisk(), machine.console(), 0)) {
+                machine.setChanged();
+            }
             phases.endMenu();
             phases.beginBoot();
         }
@@ -501,13 +521,15 @@ public final class BootRunner {
         if (system != null && system.familyRank() == BALLOON_GREETER_RANK) {
             return true;
         }
+        // The Frames' Welcome, or the system's own welcome program (CachyOS Hello).
+        final String key = system == null ? WelcomeFacts.WINDOW_KEY : WelcomeFacts.windowKeyOf(system);
         final List<OpenWindow> windows = new ArrayList<>(machine.openWindows());
         for (final OpenWindow open : windows) {
-            if (open.key().equals(WelcomeFacts.WINDOW_KEY)) {
+            if (open.key().equals(key)) {
                 return false;
             }
         }
-        windows.add(new OpenWindow(WelcomeFacts.WINDOW_KEY, 40, 30, 250, 136, false, false));
+        windows.add(new OpenWindow(key, 40, 30, 250, 136, false, false));
         machine.setOpenWindows(windows);
         return false;
     }

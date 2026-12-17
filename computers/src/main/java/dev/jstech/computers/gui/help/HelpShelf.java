@@ -34,8 +34,11 @@ public final class HelpShelf {
             case MC_DOS, FRAMES -> ComputersGuide.FRAMES_RESOURCE_KIT;
             case LINUX -> install == InstallMode.GUIDED ? ComputersGuide.LINUX_DESK_REFERENCE
                     : ComputersGuide.LINUX_BY_HAND;
-            // Quince OS X and what came after it are a UNIX of the BSD line underneath, so Quince's chapter is there.
-            case UNIX, FREEBSD, QUINCE -> ComputersGuide.DAEMON_HANDBOOK;
+            // Droidix stands on a Linux kernel, and its chapter is in the same desk reference.
+            case DROIDIX -> ComputersGuide.LINUX_DESK_REFERENCE;
+            // Quince OS X and what came after it are a UNIX of the BSD line underneath, so Quince's chapter is there;
+            // Solarix, PK-UX and NetBSD have theirs in the same book of the Unixes.
+            case UNIX, FREEBSD, NETBSD, SOLARIX, PK_UX, QUINCE -> ComputersGuide.DAEMON_HANDBOOK;
             case OPENBSD -> ComputersGuide.SECURE_BY_DEFAULT;
             case MC_NET -> ComputersGuide.GUIDE_TO_OPERATIONS;
         };

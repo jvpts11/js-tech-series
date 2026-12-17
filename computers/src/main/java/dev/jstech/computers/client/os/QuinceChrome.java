@@ -28,6 +28,7 @@ final class QuinceChrome implements IFormChrome {
     static final QuinceChrome PULP = new QuinceChrome(QuinceLook.PULP);
     static final QuinceChrome FLAT = new QuinceChrome(QuinceLook.FLAT);
     static final QuinceChrome QUINCE_OS = new QuinceChrome(QuinceLook.QUINCE_OS);
+    static final QuinceChrome GLASS = new QuinceChrome(QuinceLook.GLASS);
 
     private QuinceChrome(final QuinceLook look) {
         this.look = look;
@@ -45,7 +46,7 @@ final class QuinceChrome implements IFormChrome {
             case PLATINUM -> OsSkin.Form.PLATINUM;
             case PULP -> OsSkin.Form.PULP;
             // The later faces are flat ones, and a program drawing in them draws its flat widgets.
-            case FLAT, QUINCE_OS -> OsSkin.Form.FLAT;
+            case FLAT, QUINCE_OS, GLASS -> OsSkin.Form.FLAT;
         };
     }
 

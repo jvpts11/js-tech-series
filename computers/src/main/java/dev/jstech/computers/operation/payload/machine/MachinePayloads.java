@@ -299,7 +299,10 @@ public final class MachinePayloads {
                 computer.shutDown();
                 showGoodbye(computer, player, level, payload);
             }
-            case MachinePowerPayload.ACTION_RESTART -> {
+            case MachinePowerPayload.ACTION_RESTART, MachinePowerPayload.ACTION_RESTART_DOS -> {
+                if (payload.action() == MachinePowerPayload.ACTION_RESTART_DOS && computer.console() != null) {
+                    computer.console().askDosMode();
+                }
                 computer.restart();
                 JscEvents.award(player, JscEvents.POWER_CYCLED);
                 if (!showGoodbye(computer, player, level, payload)) {

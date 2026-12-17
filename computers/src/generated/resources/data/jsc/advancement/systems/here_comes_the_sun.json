@@ -1,0 +1,30 @@
+{
+  "parent": "jsc:systems/where_it_all_started",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "detail": "solarix",
+        "event": "jsc:family_booted"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.here_comes_the_sun.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:sunflower"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.here_comes_the_sun.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

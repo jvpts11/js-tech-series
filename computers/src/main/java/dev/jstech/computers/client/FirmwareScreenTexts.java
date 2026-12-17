@@ -216,6 +216,12 @@ public final class FirmwareScreenTexts {
             "The highlighted entry will be executed when you press Enter.");
     static final TextKey LOADER_COUNTDOWN = TextKey.of("jsc.firmware.screen.loader_countdown",
             "The highlighted entry will be executed automatically in %ss.");
+    /* systemd-boot's own count, under its list of NixOS's generations, and what a generation is for. */
+    static final TextKey SYSTEMD_BOOT_IN = TextKey.of("jsc.firmware.screen.systemd_boot_in", "Boot in %s s.");
+    static final TextKey NIX_GENERATIONS_FIRST = TextKey.of("jsc.firmware.screen.nix_generations_first",
+            "Each change to /etc/nixos/configuration.nix makes a generation;");
+    static final TextKey NIX_GENERATIONS_SECOND = TextKey.of("jsc.firmware.screen.nix_generations_second",
+            "start an older one to roll the whole machine back.");
 
     // The network boot: the help beside its entry, the PXE agent's screen, and the UEFI's HTTP Boot list.
     static final TextKey NET_HELP = TextKey.of("jsc.firmware.screen.net_help",

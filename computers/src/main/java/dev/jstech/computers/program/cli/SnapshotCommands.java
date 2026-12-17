@@ -9,6 +9,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
@@ -83,8 +84,13 @@ public final class SnapshotCommands {
                 : String.format(Locale.ROOT, "%.2fMiB", (double) mb);
     }
 
-    /* The machine's ZFS pools, each once by the member it is read from. */
-    private static List<Pool> pools(final DiskReport report) {
+    /*
+     * The machine's ZFS pools, each once by the member it is read from. The system's own pool is named as its family
+     * names it: zroot on FreeBSD, rpool on Solarix.
+     */
+    private static List<Pool> pools(final ICliComputer computer) {
+        final DiskReport report = DiskToolLines.report(computer);
+        final String root = computer.platform() == Platform.SOLARIX ? "rpool" : "zroot";
         final List<Pool> out = new ArrayList<>();
         for (final DiskReport.Disk disk : report.disks()) {
             for (final DiskReport.Part part : disk.parts()) {
@@ -92,18 +98,23 @@ public final class SnapshotCommands {
                     continue;
                 }
                 final String name = !part.label().isEmpty() ? part.label()
-                        : part.mounted() ? "zroot" : DiskToolLines.bsdDisk(disk.index()) + "p" + part.number();
+                        : part.mounted() ? root : DiskToolLines.bsdDisk(disk.index()) + "p" + part.number();
                 out.add(new Pool(new Found(disk, part), name));
             }
         }
         return out;
     }
 
+    /* Whether the machine runs a system with ZFS: FreeBSD, and Solarix from 10 on. */
+    private static boolean hasZfs(final ICliComputer computer) {
+        return computer.platform() != Platform.SOLARIX || SolarixFamily.zfsRoot(computer.osEdition());
+    }
+
     /* The pool a dataset or snapshot is in, by the name before its first slash or at sign; null when none is. */
     @Nullable
-    private static Pool pool(final DiskReport report, final String dataset) {
+    private static Pool pool(final ICliComputer computer, final String dataset) {
         final String head = dataset.split("[/@]", 2)[0];
-        for (final Pool pool : pools(report)) {
+        for (final Pool pool : pools(computer)) {
             if (pool.name().equals(head)) {
                 return pool;
             }
@@ -399,7 +410,11 @@ public final class SnapshotCommands {
         private static final TextKey NONE = TextKey.of("jsc.cli.snapshot.zfs.none", "no datasets available");
 
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.SOLARIX);
+        }
+
+        @Override public boolean available(final ICliComputer computer) {
+            return ICliCommand.super.available(computer) && hasZfs(computer);
         }
 
         @Override public String name() {
@@ -436,7 +451,7 @@ public final class SnapshotCommands {
                 ctx.out().error(dataset.isEmpty() ? USAGE.text() : NO_DELIMITER.with(dataset));
                 return;
             }
-            final Pool pool = pool(DiskToolLines.report(ctx.computer()), dataset);
+            final Pool pool = pool(ctx.computer(), dataset);
             if (pool == null) {
                 ctx.out().error(NO_DATASET.with(dataset.substring(0, dataset.indexOf('@'))));
                 return;
@@ -451,7 +466,7 @@ public final class SnapshotCommands {
         }
 
         private static void list(final CliContext ctx, final boolean snapshots) {
-            final List<Pool> pools = pools(DiskToolLines.report(ctx.computer()));
+            final List<Pool> pools = pools(ctx.computer());
             final List<String> rows = new ArrayList<>();
             for (final Pool pool : pools) {
                 final DiskReport.Part part = pool.found().part();
@@ -476,7 +491,7 @@ public final class SnapshotCommands {
         }
 
         private static void rollBack(final CliContext ctx, final String dataset, final boolean letNewerGo) {
-            final Pool pool = pool(DiskToolLines.report(ctx.computer()), dataset);
+            final Pool pool = pool(ctx.computer(), dataset);
             if (pool == null || pool.found().part().snapshot(pool.within(dataset)) == null) {
                 ctx.out().error(NO_DATASET.with(dataset));
                 return;
@@ -498,7 +513,7 @@ public final class SnapshotCommands {
         }
 
         private static void destroy(final CliContext ctx, final String dataset) {
-            final Pool pool = pool(DiskToolLines.report(ctx.computer()), dataset);
+            final Pool pool = pool(ctx.computer(), dataset);
             if (pool == null || pool.found().part().snapshot(pool.within(dataset)) == null) {
                 ctx.out().error(NO_DATASET.with(dataset));
                 return;
@@ -548,7 +563,11 @@ public final class SnapshotCommands {
                 "errors: %s data errors, use '-v' for a list");
 
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.SOLARIX);
+        }
+
+        @Override public boolean available(final ICliComputer computer) {
+            return ICliCommand.super.available(computer) && hasZfs(computer);
         }
 
         @Override public String name() {
@@ -579,7 +598,7 @@ public final class SnapshotCommands {
 
         private static void status(final CliContext ctx, final String named) {
             final DiskReport report = DiskToolLines.report(ctx.computer());
-            final List<Pool> pools = pools(report);
+            final List<Pool> pools = pools(ctx.computer());
             if (pools.isEmpty()) {
                 ctx.out().line(NO_POOLS);
                 return;
@@ -637,7 +656,7 @@ public final class SnapshotCommands {
         }
 
         private static void scrub(final CliContext ctx, final String named) {
-            for (final Pool pool : pools(DiskToolLines.report(ctx.computer()))) {
+            for (final Pool pool : pools(ctx.computer())) {
                 if (pool.name().equals(named)) {
                     DiskToolLines.ask(ctx.computer(), DiskCommand.scrub(pool.found().disk().index(),
                             pool.found().part().number()));

@@ -128,6 +128,9 @@ final class ServerRackTexts {
     /* The PDU's card: the whole rack's draw, each unit's, and who switches the bays. */
     static final TextKey CARD_TOTAL = TextKey.of("jsc.rack.card_total", "TOTAL");
     static final TextKey CARD_POWER = TextKey.of("jsc.rack.card_power", "POWER");
+    static final TextKey CARD_X86_SAME = TextKey.of("jsc.rack.card_x86_same", "X86, SAME WORK");
+    static final TextKey CARD_HEAT = TextKey.of("jsc.rack.card_heat", "HEAT TO RACK");
+    static final TextKey ON_ARM = TextKey.of("jsc.rack.on_arm", "%s, ARM");
     static final TextKey UNIT_NAMED = TextKey.of("jsc.rack.unit_named", "%sU %s");
     static final TextKey UPS_CHARGED = TextKey.of("jsc.rack.ups_charged", "charged");
     static final TextKey UPS_CHARGING = TextKey.of("jsc.rack.ups_charging", "charging");

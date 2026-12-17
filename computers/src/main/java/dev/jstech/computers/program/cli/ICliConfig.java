@@ -55,6 +55,42 @@ public interface ICliConfig {
         return List.of();
     }
 
+    /** The machines that have the folder at {@code path} mounted this run, as showmount -a lists them. */
+    default List<String> mountedBy(final String path) {
+        return List.of();
+    }
+
+    /** The Serviceward cluster this machine defines, as cmviewcl prints it; empty for none. */
+    default List<String> clusterLines() {
+        return List.of();
+    }
+
+    /**
+     * Changes the cluster this machine defines: {@code apply} names it and its nodes ({@code words} = the name, then
+     * the nodes), {@code package} adds a service, {@code delete} forgets the cluster.
+     */
+    default ICliComputer.OpResult cluster(final String verb, final List<String> words) {
+        return ICliComputer.OpResult.fail(ConfigWords.NO_SETTINGS);
+    }
+
+    /** The system this machine installs on others with JumpStart, by its name; empty when it is no install server. */
+    default String jumpStartSystem() {
+        return "";
+    }
+
+    /** The machines, by host name, this JumpStart server installs. */
+    default List<String> jumpStartClients() {
+        return List.of();
+    }
+
+    /**
+     * Sets this machine up as a JumpStart install server for its own system ({@code setup}), or adds or removes a
+     * client by host name ({@code add}, {@code remove}).
+     */
+    default ICliComputer.OpResult jumpStart(final String verb, final String client) {
+        return ICliComputer.OpResult.fail(ConfigWords.NO_SETTINGS);
+    }
+
     /**
      * What this computer has starred, by the id the machine stars things under.
      *

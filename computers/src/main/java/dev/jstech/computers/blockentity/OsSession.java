@@ -9,16 +9,21 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.LiveOverlay;
+import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.computers.os.boot.SystemWelcome;
+import dev.jstech.computers.os.crash.CrashCause;
+import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.disk.PartitionEntry;
@@ -26,7 +31,10 @@ import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
+import dev.jstech.computers.os.media.IMediaDrive;
+import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.LiveMedium;
+import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.install.LiveInstallState;
@@ -122,6 +130,9 @@ final class OsSession {
     private boolean liveRequestedOverNetwork;
     /* Whether the live desktop running came over the network, so its installer copies from the Mirror. */
     private boolean liveOverNetwork;
+    /* The system the live desktop running is, whose medium has to stay in its drive while it runs. */
+    @Nullable
+    private ResourceLocation liveSystem;
 
     OsSession(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
@@ -152,8 +163,33 @@ final class OsSession {
         final Era era = this.machine.installedEra();
         this.liveDisk = system == null || era == null ? ItemStack.EMPTY : LiveOverlay.build(system, era);
         this.liveOverNetwork = !this.liveDisk.isEmpty() && this.liveRequestedOverNetwork;
+        this.liveSystem = this.liveDisk.isEmpty() ? null : asked;
         this.liveRequestedOverNetwork = false;
         this.machine.setChanged();
+    }
+
+    /**
+     * A live system off a medium has its root on that medium: pulled out while it runs, the system loses it as a real
+     * one does and goes down on its page, needing a restart, and a copy under way is left unfinished, its disk not
+     * starting. One that came over the network has nothing in a drive to lose.
+     */
+    void checkLiveMedium(final ServerLevel level) {
+        if (this.liveDisk.isEmpty() || this.liveOverNetwork || this.liveSystem == null) {
+            return;
+        }
+        for (final IMediaDrive drive : MachineMedia.of(this.machine, level).drives()) {
+            final ItemStack medium = drive.medium();
+            if (!medium.isEmpty() && InstallerProjection.facts(medium)
+                    .map(f -> f.idPath().equals(this.liveSystem.getPath())).orElse(false)) {
+                return;
+            }
+        }
+        final OsDef system = OsRegistry.getOs(this.liveSystem);
+        final String name = system == null ? this.liveSystem.getPath() : system.displayName();
+        if (this.machine.crash(CrashCause.HARDWARE, CrashPages.Moment.hardware(name))) {
+            this.installing = null;
+            this.machine.setChanged();
+        }
     }
 
     int pendingInstallSlot() {
@@ -259,6 +295,7 @@ final class OsSession {
         // A live session lives in the machine's memory, which the stop empties.
         this.liveDisk = ItemStack.EMPTY;
         this.liveOverNetwork = false;
+        this.liveSystem = null;
     }
 
     /**
@@ -506,6 +543,24 @@ final class OsSession {
         final boolean installed = OsDisks.installOs(
                 diskCount(), this::diskInSlot, this::putDisk, osId, preferredSlot);
         if (installed) {
+            // A system whose packages come in levels takes this processor's, which an older one refuses at its start.
+            final ComputerBuild build = this.machine.currentBuild();
+            final X86Level level = build == null || build.cpus().isEmpty() ? null : X86Level.of(build.cpus().get(0));
+            if (level != null && X86Level.levelled(osId.toString())) {
+                OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, X86Level.CONFIG_PATH,
+                        level.config());
+            }
+            // NixOS lays down the file the machine is declared in, and its first generation, built from it.
+            if (system != null && NixGenerations.keepsGenerations(osId.toString())) {
+                final String host = this.machine.customName().isEmpty() ? "nixos" : this.machine.customName();
+                OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, NixGenerations.CONFIG,
+                        NixGenerations.configuration(host, "player"));
+                final long day = this.machine.getLevel() == null ? 0L : this.machine.getLevel().getDayTime() / 24_000L;
+                final List<String> shipped = new ArrayList<>();
+                system.packages().forEach(id -> shipped.add(id.toString()));
+                OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, NixGenerations.pathOf(1),
+                        new NixGenerations.Generation(1, day, shipped).text());
+            }
             /*
              * A network system arrives with its interface on, which is the one install that also puts a
              * package down. Here rather than in whichever screen asked, because every path into a machine's
@@ -638,6 +693,9 @@ final class OsSession {
         if (!this.liveDisk.isEmpty()) {
             tag.put("LiveDisk", this.liveDisk.save(registries));
         }
+        if (this.liveSystem != null) {
+            tag.putString("LiveSystem", this.liveSystem.toString());
+        }
         if (this.liveRequested != null) {
             tag.putString("LiveRequested", this.liveRequested.toString());
         }
@@ -708,6 +766,7 @@ final class OsSession {
                 ? ResourceLocation.tryParse(tag.getString("LiveRequested")) : null;
         this.liveRequestedOverNetwork = tag.getBoolean("LiveRequestedOverNetwork");
         this.liveOverNetwork = tag.getBoolean("LiveOverNetwork");
+        this.liveSystem = tag.contains("LiveSystem") ? ResourceLocation.tryParse(tag.getString("LiveSystem")) : null;
         this.bootedDesktop = tag.contains("BootedDesktop")
                 ? ResourceLocation.tryParse(tag.getString("BootedDesktop")) : null;
         this.openWindows.clear();

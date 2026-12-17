@@ -34,6 +34,7 @@ import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CoolingFit;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.hardware.DiskSpec;
@@ -334,6 +335,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /** How often the system it boots is looked at again for the players who see it: once a second. */
     private static final int OS_CHECK_TICKS = 20;
+    /** How often a live system looks for its medium in the drive, in ticks. */
+    private static final long LIVE_MEDIUM_TICKS = 20L;
     /** How long a reboot with last words waits, so they are read: two seconds. */
     private static final int REBOOT_WORDS_TICKS = 40;
     /** How often the memory in use is told to the players who see the machine: twice a second. */
@@ -1291,6 +1294,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     protected void tickBootPhases(final ServerLevel level) {
         BootRunner.tick(this, power.phases(), level, getBlockPos());
         kernel.tick(this, level);
+        // A live system's medium is looked for once a second: pulled out, the system loses its root.
+        if (level.getGameTime() % LIVE_MEDIUM_TICKS == 0L) {
+            session.checkLiveMedium(level);
+        }
     }
 
     /**
@@ -1514,9 +1521,39 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         final ComputerHardwareLayout layout = layout();
         final OsDef up = kernel.upSystem();
         final boolean systemDisk = layout.isDisk(slot) && up != null && OsDisks.systemsOn(part).has(up.id());
+        // An Itanic machine's machine-check architecture maps a lost memory module out and runs on with the rest.
+        if (layout.isRam(slot) && itanic() && memoryLeftWithout(slot)) {
+            return;
+        }
         if (layout.isRam(slot) || layout.isPcie(slot) || systemDisk) {
             crash(CrashCause.HARDWARE, CrashPages.Moment.hardware(part.getHoverName().getString()));
         }
+    }
+
+    /* Whether the machine's processors are Itanic, whose machines carry on past a memory error (RAS). */
+    private boolean itanic() {
+        final ComputerBuild build = currentBuild();
+        if (build == null) {
+            return false;
+        }
+        for (final CpuSpec cpu : build.cpus()) {
+            if (cpu.isa() == Isas.IA_64) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* Whether some memory module stays in the machine besides the one in {@code slot}. */
+    private boolean memoryLeftWithout(final int slot) {
+        final ComputerHardwareLayout layout = layout();
+        final List<ItemStack> parts = hardwareStacks();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i != slot && layout.isRam(i) && HardwareRegistry.ram(parts.get(i)) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

@@ -526,6 +526,7 @@ final class InstallerQuince {
             case PULP -> "quince_pulp";
             case FLAT -> "quince_flat";
             case QUINCE_OS -> "quinceos";
+            case GLASS -> "quinceos_30";
         };
         return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/wallpaper/" + id + ".png");
     }

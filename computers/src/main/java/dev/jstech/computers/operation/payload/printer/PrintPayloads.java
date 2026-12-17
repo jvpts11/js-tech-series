@@ -19,6 +19,7 @@ import dev.jstech.computers.printer.LargeScalePrinters;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +50,8 @@ public final class PrintPayloads {
                 ClientPayloadHandlers.onMainThread(PrintPayloads::handlePrinted));
         ComputerAccess.accept(registrar, PrintManualPayload.TYPE, PrintManualPayload.STREAM_CODEC,
                 ComputerAccess.machine(PrintManualPayload::hostPos), PrintPayloads::handlePrintManual);
+        ComputerAccess.accept(registrar, PrinterActionPayload.TYPE, PrinterActionPayload.STREAM_CODEC,
+                ComputerAccess.machine(PrinterActionPayload::hostPos), PrintPayloads::handlePrinterAction);
     }
 
     /* A system's book from its help, on the machine's first Large Scale Printer; what became of it, either way. */
@@ -67,17 +70,24 @@ public final class PrintPayloads {
 
     private static void handleRequestPrinters(final RequestPrintersPayload payload, final ServerPlayer player,
                                               final ServerLevel level) {
+        sendPrinters(player, level, payload.hostPos());
+    }
+
+    /* The machine's printers as they stand, to the player asking: after a list asked for, and after each action. */
+    private static void sendPrinters(final ServerPlayer player, final ServerLevel level, final IHostAddress at) {
         final List<PrintersPayload.Row> rows = new ArrayList<>();
         String machine = "";
-        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
+        if (Hosts.at(level, at) instanceof IOsHost host) {
             machine = Printers.machineName(host);
+            final long chosen = host.console() == null ? 0L : host.console().settings().defaultPrinter();
             for (final PrinterBlockEntity printer : Printers.of(level, host)) {
                 if (rows.size() >= PrintersPayload.MAX_PRINTERS) {
                     break;
                 }
                 // It reaches the machine by its peripheral cable, which the dialog names in its player's language.
-                rows.add(new PrintersPayload.Row(printer.getBlockPos().asLong(), printer.model().serializedName(),
-                        Printers.status(printer), "", printer.paperCount()));
+                final long pos = printer.getBlockPos().asLong();
+                rows.add(new PrintersPayload.Row(pos, printer.model().serializedName(), Printers.status(printer), "",
+                        printer.paperCount(), printer.paused(), printer.jobs().size(), pos == chosen));
             }
             // The Large Scale Printers on its cable, after its printers: they print books, and only books.
             for (final LargeScalePrinterBlockEntity printer : LargeScalePrinters.of(level, host)) {
@@ -85,11 +95,45 @@ public final class PrintPayloads {
                     break;
                 }
                 // Its port is the peripheral cable, which the dialog names in its player's language.
-                rows.add(new PrintersPayload.Row(printer.getBlockPos().asLong(), LargeScalePrinters.MODEL,
-                        LargeScalePrinters.status(printer), "", printer.paperCount()));
+                final long pos = printer.getBlockPos().asLong();
+                rows.add(new PrintersPayload.Row(pos, LargeScalePrinters.MODEL, LargeScalePrinters.status(printer),
+                        "", printer.paperCount(), false, printer.jobs().size(), pos == chosen));
             }
         }
-        PacketDistributor.sendToPlayer(player, new PrintersPayload(payload.hostPos(), machine, rows));
+        PacketDistributor.sendToPlayer(player, new PrintersPayload(at, machine, rows));
+    }
+
+    /* A Printers folder's command on one printer: pause it, empty its queue, or make it the default. */
+    private static void handlePrinterAction(final PrinterActionPayload payload, final ServerPlayer player,
+                                            final ServerLevel level) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host)) {
+            return;
+        }
+        final PrinterBlockEntity printer = Printers.at(level, host, payload.printer());
+        switch (payload.action()) {
+            case PrinterActionPayload.ACTION_PAUSE -> {
+                if (printer != null) {
+                    printer.togglePaused();
+                }
+            }
+            case PrinterActionPayload.ACTION_PURGE -> {
+                if (printer != null) {
+                    for (final PrinterBlockEntity.PrintJob job : List.copyOf(printer.jobs())) {
+                        printer.cancel(job.id());
+                    }
+                }
+            }
+            case PrinterActionPayload.ACTION_DEFAULT -> {
+                if (host.console() != null) {
+                    host.console().settings().setDefaultPrinter(payload.printer());
+                    host.setChanged();
+                }
+            }
+            default -> {
+                // Nothing else is asked of a printer here.
+            }
+        }
+        sendPrinters(player, level, payload.hostPos());
     }
 
     private static void handlePrint(final PrintPayload payload, final ServerPlayer player, final ServerLevel level) {

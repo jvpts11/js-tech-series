@@ -80,9 +80,9 @@ public final class WifiBsdCommands {
             return CommandGroup.NETWORK;
         }
 
-        // Both BSDs keep the interfaces with ifconfig, and name the wired card the same.
+        // The BSDs keep the interfaces with ifconfig, and name the wired card the same.
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD);
         }
 
         @Override public void run(final CliContext ctx) {

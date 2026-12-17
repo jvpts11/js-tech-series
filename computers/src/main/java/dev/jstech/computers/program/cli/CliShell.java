@@ -77,6 +77,11 @@ public final class CliShell {
         return List.copyOf(all);
     }
 
+    /** How many columns this shell lays its lines out for. */
+    public int width() {
+        return width;
+    }
+
     /** The command a word names on some system, the last one registered under it, or null when none is. */
     @Nullable
     public ICliCommand find(final String name) {
@@ -109,6 +114,20 @@ public final class CliShell {
      * @return the styled output plus whether the console should be cleared first
      */
     public Response run(final String line, final ICliComputer computer) {
+        // A shell standing in Megashell reads the line Megashell's way and runs what it comes to here.
+        if (computer.megashell()) {
+            return MegashellShell.run(this, line, computer);
+        }
+        // The exit of a cmd started from Megashell goes back to that Megashell.
+        if (computer.returnsToMegashell() && line.strip().equalsIgnoreCase("exit")) {
+            computer.backToMegashell();
+            return new Response(List.of(), false);
+        }
+        return prompt(line, computer);
+    }
+
+    /** Runs a line at the prompt itself, the Command Prompt's way on the Frames, whatever shell stands over it. */
+    Response prompt(final String line, final ICliComputer computer) {
         final CliOutput out = new CliOutput(width);
         /*
          * What the machine has to say for itself is said before whatever the player typed (an empty Enter
@@ -184,6 +203,11 @@ public final class CliShell {
          * by a file of the same name.
          */
         if (unresolved) {
+            // A batch file runs its lines here, one after the other; a Megashell script says where it runs.
+            final Response script = ShellScripts.tryRun(this, word, computer, out);
+            if (script != null) {
+                return script;
+            }
             final Response ranByName = ByNameProgram.tryRun(word, args, computer, out);
             if (ranByName != null) {
                 return ranByName;
@@ -211,6 +235,8 @@ public final class CliShell {
                 out.error(KSH_NOT_FOUND.with(word));
             } else if (command == null && ByNameProgram.ownsItsWording(computer)) {
                 out.line(CliTexts.PROGRAM_NOT_FOUND.with(word));
+            } else if (computer.megashell()) {
+                MegashellShell.notRecognized(out, word);
             } else if (computer.platform() == Platform.FRAMES && computer.osEdition() <= 1) {
                 // Frames 95's COMMAND.COM never named what it did not find.
                 out.error(BAD_COMMAND);
@@ -276,8 +302,10 @@ public final class CliShell {
          * was just run with, which the shell already has, so nothing has to be remembered anywhere.
          */
         final String file = command instanceof IHandOver giving ? giving.fileOf(computer, args) : null;
-        final CliShell.HandOver handOver =
-                file == null ? null : new HandOver(editorNameFor(command.name(), computer), file);
+        // A command that opens a window names nothing when the line it ran refused (no such guest), and opens nothing.
+        final String window = command instanceof IOpensWindow opens ? opens.programOf(computer, args) : null;
+        final CliShell.HandOver handOver = window != null ? new HandOver(HandOver.WINDOW, window)
+                : file == null ? null : new HandOver(editorNameFor(command.name(), computer), file);
         return new Response(out.lines(), clear, handOver, out.started());
     }
 
@@ -364,8 +392,32 @@ public final class CliShell {
         }
     }
 
-    /** The terminal was given to {@code editor}, on {@code path}. */
+    /**
+     * A command that opens a program in its own window on the desktop in front of the terminal, the way the Frames'
+     * prompt opens the Task Manager when {@code taskmgr} is typed.
+     */
+    public interface IOpensWindow {
+
+        /** The program to open, by the path of its id. */
+        String programOf(ICliComputer computer);
+
+        /**
+         * The program to open for a line typed with {@code args}: its id's path, and after a slash what the window
+         * opens on (the guest a console shows), when the command names one.
+         */
+        default String programOf(final ICliComputer computer, final List<String> args) {
+            return programOf(computer);
+        }
+    }
+
+    /**
+     * The terminal was given to {@code editor}, on {@code path}; or, under {@link #WINDOW}, the program whose id's
+     * path is {@code path} was opened in a window of its own beside the terminal.
+     */
     public record HandOver(String editor, String path) {
+
+        /** What a hand-over is under when it opens a program's window rather than an editor. */
+        public static final String WINDOW = "window";
     }
 
     /**

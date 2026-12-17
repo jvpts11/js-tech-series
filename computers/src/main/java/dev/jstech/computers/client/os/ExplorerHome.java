@@ -22,9 +22,11 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
@@ -52,6 +54,8 @@ final class ExplorerHome {
             "Network locations (%s)");
     static final TextKey FREQUENT = TextKey.of("jsc.explorer.home.frequent", "Frequent folders (%s)");
     static final TextKey RECENT = TextKey.of("jsc.explorer.home.recent", "Recent files (%s)");
+    static final TextKey NAME_COLUMN = TextKey.of("jsc.explorer.home.name_column", "Name");
+    static final TextKey LOCATION_COLUMN = TextKey.of("jsc.explorer.home.location_column", "Location");
     static final TextKey FREE_OF = TextKey.of("jsc.explorer.home.free_of", "%s free of %s");
     static final TextKey ZERO_BYTES = TextKey.of("jsc.explorer.home.zero_bytes", "0 bytes");
     static final TextKey STORAGE_ON = TextKey.of("jsc.explorer.home.storage_on", "Storage on %s");
@@ -115,6 +119,9 @@ final class ExplorerHome {
     /* The files opened last on each machine, newest first, and how often each folder was gone to. */
     private static final Map<IHostAddress, List<String>> RECENT_FILES = new HashMap<>();
     private static final Map<IHostAddress, Map<String, Integer>> VISITS = new HashMap<>();
+    /* The files and folders starred on each machine, in the order they were starred. */
+    private static final Map<IHostAddress, List<String>> STARRED = new HashMap<>();
+    private static final Map<IHostAddress, Set<String>> STARRED_FOLDERS = new HashMap<>();
     private static final int MOST_RECENT = 8;
     private static final int MOST_FREQUENT = 6;
     private static final int HEADING_H = 12;
@@ -170,6 +177,82 @@ final class ExplorerHome {
         while (recent.size() > MOST_RECENT) {
             recent.removeLast();
         }
+    }
+
+    /**
+     * Stars or unstars a file or a folder on the machine at {@code host}, as GNOME Files' Star does; which it is is
+     * kept with it, since a name says nothing of it ("v1.2" can be a folder, "Makefile" a file).
+     */
+    static void star(final IHostAddress host, final String path, final boolean on, final boolean folder) {
+        final List<String> starred = STARRED.computeIfAbsent(host, any -> new ArrayList<>());
+        final Set<String> folders = STARRED_FOLDERS.computeIfAbsent(host, any -> new HashSet<>());
+        starred.remove(path);
+        folders.remove(path);
+        if (on) {
+            starred.add(path);
+            if (folder) {
+                folders.add(path);
+            }
+        }
+    }
+
+    /** The starred folders on that machine, the rest of what it starred being files. */
+    static Set<String> starredFolders(final IHostAddress host) {
+        return Set.copyOf(STARRED_FOLDERS.getOrDefault(host, Set.of()));
+    }
+
+    /** Whether that file or folder is starred on that machine. */
+    static boolean isStarred(final IHostAddress host, final String path) {
+        return STARRED.getOrDefault(host, List.of()).contains(path);
+    }
+
+    /** The files and folders starred on that machine, in the order they were starred. */
+    static List<String> starred(final IHostAddress host) {
+        return List.copyOf(STARRED.getOrDefault(host, List.of()));
+    }
+
+    /**
+     * GNOME Files' Starred: each starred file and folder with its name and where it lives, and the star that marks it
+     * at the row's end.
+     */
+    static List<Hit> drawStarred(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                                 final int w, final int h, final List<Folder> starred, final Set<String> folders,
+                                 final String chosen, final IconSet icons) {
+        final List<Hit> hits = new ArrayList<>();
+        Draw.pushScissor(g, x, y, x + w, y + h);
+        Draw.text(g, font, GameText.resolve(NAME_COLUMN), x + PAD + 14, y + 3, skin.dim());
+        Draw.text(g, font, GameText.resolve(LOCATION_COLUMN), x + w / 2, y + 3, skin.dim());
+        int ty = y + HEADING_H + 2;
+        for (final Folder file : starred) {
+            final String path = file.path();
+            if (path.equals(chosen)) {
+                g.fill(x + PAD, ty, x + w - PAD, ty + RECENT_H, skin.listSelect());
+            }
+            final String name = file.name();
+            final boolean folder = folders.contains(path);
+            g.pose().pushPose();
+            g.pose().translate(x + PAD + 2, ty + 1, 0);
+            g.pose().scale(SMALL_ICON, SMALL_ICON, 1F);
+            FileIcons.draw(g, 0, 0, FileIcons.kindOfPath(path, folder), icons.name());
+            g.pose().popPose();
+            Draw.text(g, font, Texts.clip(font, name, w / 2 - 20), x + PAD + 14, ty + 2, skin.text());
+            Draw.text(g, font, Texts.clip(font, file.where(), w / 2 - 24), x + w / 2, ty + 2, skin.dim());
+            drawStar(g, x + w - PAD - 9, ty + 2, skin.accent());
+            // A starred folder is gone into, a starred file opened.
+            hits.add(new Hit(x + PAD, ty, w - PAD * 2, RECENT_H, path, !folder));
+            ty += RECENT_H;
+        }
+        Draw.popScissor(g);
+        return hits;
+    }
+
+    /* A star, seven pixels across: its point, its arms and its two feet. */
+    private static void drawStar(final GuiGraphics g, final int x, final int y, final int colour) {
+        g.fill(x + 3, y, x + 4, y + 2, colour);
+        g.fill(x, y + 2, x + 7, y + 4, colour);
+        g.fill(x + 1, y + 4, x + 6, y + 5, colour);
+        g.fill(x + 1, y + 5, x + 3, y + 7, colour);
+        g.fill(x + 4, y + 5, x + 6, y + 7, colour);
     }
 
     /** Remembers that a folder was gone to on the machine at {@code host}, for Quick access's frequent folders. */

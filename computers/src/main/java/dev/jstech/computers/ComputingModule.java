@@ -53,6 +53,7 @@ import dev.jstech.computers.block.ServerRackPartBlock;
 import dev.jstech.computers.block.ServerRouterBlock;
 import dev.jstech.computers.block.SpeakerBlock;
 import dev.jstech.computers.block.SubwooferBlock;
+import dev.jstech.computers.block.SunRayBlock;
 import dev.jstech.computers.block.SupercomputerRackBlock;
 import dev.jstech.computers.block.UpsBlock;
 import dev.jstech.computers.block.WanGatewayBlock;
@@ -84,6 +85,7 @@ import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.blockentity.SmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
+import dev.jstech.computers.blockentity.SunRayBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayPartBlockEntity;
@@ -129,6 +131,7 @@ import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.MainframeBlockItem;
 import dev.jstech.computers.item.MiningComputerBlockItem;
 import dev.jstech.computers.item.PrintedPaperItem;
+import dev.jstech.computers.item.SmartCardItem;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerCaseItem;
 import dev.jstech.computers.item.ServerItem;
@@ -954,6 +957,24 @@ public final class ComputingModule {
     public static final ItemEntry<PrintedPaperItem> PRINTED_PAPER =
             CONTENT.item("printed_paper", PrintedPaperItem::new).named("Printed Paper")
                     .tab(shelf(Shelf.PERIPHERALS, null)).register();
+
+    /*
+     * The Sun Ray desktop unit, a thin terminal cabled to the data network that shows a card's session on the
+     * network's Sun Ray server, and its smart card, which carries the session from unit to unit.
+     */
+    public static final BlockEntry<SunRayBlock> SUN_RAY = CONTENT.block("sun_ray", SunRayBlock::new)
+            .properties(properties -> properties.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.0F)
+                    .sound(SoundType.METAL).noOcclusion())
+            .look(IBlockLook.facingByState(state -> new IBlockModel.Handmade(
+                    "sun_ray/sun_ray" + (state.getValue(SunRayBlock.CARD) ? "_card" : ""))))
+            .named("Sun Ray 1")
+            .item().itemLook(IItemLook.parent("block/sun_ray/sun_ray")).tab(shelf(Shelf.PERIPHERALS,
+                    HardwareEra.LEGACY)).register();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SunRayBlockEntity>> SUN_RAY_BE =
+            CONTENT.blockEntity("sun_ray", SunRayBlockEntity::new, SUN_RAY);
+    public static final ItemEntry<SmartCardItem> SMART_CARD =
+            CONTENT.item("smart_card", SmartCardItem::new).named("Payflex Smart Card")
+                    .tab(shelf(Shelf.PERIPHERALS, HardwareEra.LEGACY)).register();
 
     /*
      * Media drives: one block per drive type, each linked to a computer over the Peripheral Cable. A drive is drawn

@@ -1,0 +1,19 @@
+{
+  "amber": "#FFE8B84A",
+  "blue": "#FF4285F4",
+  "deepBlue": "#FF1A73E8",
+  "field": "#FF3A4045",
+  "fieldText": "#FFC4C7C5",
+  "gold": "#FFF9AB00",
+  "green": "#FF0F9D58",
+  "grey": "#FF5F6368",
+  "ink": "#FFE8EAED",
+  "label": "#FFE3E3E3",
+  "launcher": "#FF2A2F33",
+  "lit": "#FF3C4043",
+  "mark": "#FFFFFFFF",
+  "red": "#FFDB4437",
+  "shelf": "#FF1D2226",
+  "teal": "#FF00897B",
+  "yellow": "#FFF4C20D"
+}

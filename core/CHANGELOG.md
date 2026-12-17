@@ -19,6 +19,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   display's, the glass over their upper half and a tick of the accent at each corner, and a window with a hairline of
   the accent inside its frame; a style file sets it as `"hud_panels"` in its `finish`, `StyleFinish.hudPanels()`. The
   six-argument `EraStyle` constructor stays. `EraThemes.EXA` and `EXA_COLOURS` are the Exa's skin.
+- Grids (version 116): `CellGrid.setCellSize(int, int)` changes the size of its cells after it is made, as a
+  file manager's compact view does.
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.

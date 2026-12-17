@@ -15,6 +15,7 @@ import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.boot.NetworkAddresses;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.computers.os.media.InstallMedia;
@@ -24,6 +25,7 @@ import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -55,6 +57,10 @@ public final class NetworkBoot {
             "The Mirror does not serve that system to this computer");
     /** A system's image, by the medium its installer is made for: "DVD image". */
     private static final TextKey IMAGE = TextKey.of("jsc.firmware.network.image", "%s image");
+    private static final TextKey JUMPSTART_OFFER = TextKey.of("jsc.firmware.network.jumpstart_offer",
+            "%s, %s from %s");
+    private static final TextKey JUMPSTART_IMAGE = TextKey.of("jsc.firmware.network.jumpstart_image",
+            "hands-off install");
 
     private NetworkBoot() {
     }
@@ -68,13 +74,25 @@ public final class NetworkBoot {
     @Nullable
     public static Listing listing(final ServerLevel level, final IOsHost machine) {
         final String mirror = Installers.mirrorHost(machine, level);
-        if (mirror.isEmpty()) {
+        // A JumpStart server that names this machine answers its network boot too, with or without a Mirror.
+        final JumpStart.Served jumpStart = JumpStart.serverFor(level, machine).orElse(null);
+        if (mirror.isEmpty() && jumpStart == null) {
             return null;
         }
         final Era era = eraOf(machine);
         final List<Offer> offers = new ArrayList<>();
+        if (jumpStart != null) {
+            offers.add(new Offer(JumpStart.OFFER_PREFIX + jumpStart.system().id(),
+                    GameText.resolve(JUMPSTART_OFFER.with(jumpStart.system().displayName(), jumpStart.tool(),
+                            jumpStart.server())),
+                    jumpStart.system().house().name(), false, JUMPSTART_IMAGE.text()));
+        }
+        if (mirror.isEmpty()) {
+            final long seed = seedOf(machine);
+            return new Listing(jumpStart.server(), NetworkAddresses.card(seed), NetworkAddresses.host(seed), offers);
+        }
         for (final OsDef os : OsRegistry.oses()) {
-            if (OsGating.canInstall(os.minEra(), era) && machine.runsSystem(os)) {
+            if (OsGating.canInstall(os.platform(), os.minEra(), era) && machine.runsSystem(os)) {
                 offers.add(new Offer(os.id().toString(), os.displayName(), os.house().name(), false,
                         IMAGE.with(InstallMedia.forSystem(os.minEra()).text())));
             }
@@ -85,7 +103,7 @@ public final class NetworkBoot {
             final Packed packed = Packed.read(shelved);
             final OsDef os = packed == null || !Manifest.SYSTEM.equals(packed.manifest().kind()) ? null
                     : OsRegistry.getOs(ResourceLocation.tryParse(packed.manifest().entry()));
-            if (os != null && OsGating.canInstall(os.minEra(), era) && machine.runsSystem(os)) {
+            if (os != null && OsGating.canInstall(os.platform(), os.minEra(), era) && machine.runsSystem(os)) {
                 offers.add(new Offer(os.id().toString(), os.displayName(), os.house().name(), true,
                         IMAGE.with(InstallMedia.forSystem(os.minEra()).text())));
             }
@@ -100,6 +118,10 @@ public final class NetworkBoot {
      */
     @Nullable
     public static Text boot(final ServerLevel level, final IOsHost machine, final String id) {
+        // A JumpStart install needs nobody at the keyboard: it copies the server's system at once.
+        if (id.startsWith(JumpStart.OFFER_PREFIX)) {
+            return JumpStart.install(level, machine);
+        }
         final Listing listing = listing(level, machine);
         if (listing == null) {
             return NO_MIRROR.text();

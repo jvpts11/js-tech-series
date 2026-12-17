@@ -162,7 +162,7 @@ public final class QuinceBars {
                                    final int count) {
         final int shelf = count * DOCK_PITCH + 8;
         final int left = x + (w - shelf) / 2;
-        final int top = y + h - (look == QuinceLook.QUINCE_OS ? 22 : 19);
+        final int top = y + h - (look.quinceOs() ? 22 : 19);
         return new int[] {left + 6, top, left, shelf};
     }
 

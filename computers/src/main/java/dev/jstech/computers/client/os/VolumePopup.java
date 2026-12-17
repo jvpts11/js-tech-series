@@ -249,13 +249,14 @@ final class VolumePopup {
             case FRAMES_10 -> Look.FLYOUT;
             case FRAMES_11 -> Look.QUICK;
             case KDE -> Look.PLASMA;
-            case GNOME -> Look.SYSTEM_MENU;
+            // Droidix's quick settings drop from its status as GNOME's system menu does.
+            case GNOME, DROIDIX -> Look.SYSTEM_MENU;
             case CINNAMON -> Look.APPLET;
             /*
              * CDE has none, and Quince's menu bar keeps no volume beside its clock; its Sound is a panel. A player's
              * desktop has its name and its clock on its panel, and nothing else.
              */
-            case CDE, QUINCE_CLASSIC, QUINCE_X, PLAYER -> null;
+            case CDE, OPEN_LOOK, CTWM, QUINCE_CLASSIC, QUINCE_X, PLAYER -> null;
         };
     }
 

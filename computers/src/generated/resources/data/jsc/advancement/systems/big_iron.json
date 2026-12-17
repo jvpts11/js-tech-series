@@ -1,0 +1,30 @@
+{
+  "parent": "jsc:systems/where_it_all_started",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "detail": "pk_ux",
+        "event": "jsc:family_booted"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.big_iron.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:iron_block"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.big_iron.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:systems/not_linux",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "os": "jsc:netbsd"
+      },
+      "trigger": "jsc:os_first_boot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.of_course_it_runs_netbsd.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:white_banner"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.of_course_it_runs_netbsd.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -23,7 +23,11 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.item.RackUnitItem;
+import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.IsaSpec;
+import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
@@ -50,6 +54,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -81,6 +86,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     private static final int PITCH = ServerRackLayout.ROW_PITCH;
     /* A CXL server card's RESERVE line, the sixth, and the memory one click pins: 64 GB, a pool module's size. */
     private static final int RESERVE_LINE = 5;
+    /* What an x86 server draws for an ARM server's work, in percent of the ARM's watts. */
+    private static final int X86_PER_ARM_PERCENT = 168;
+    /* The ARM instruction sets, whose servers do the same work on fewer watts. */
+    private static final Set<IsaSpec> ARM_ISAS = Set.of(Isas.ARM64, Isas.ARMV9, Isas.ARM32);
     private static final long RESERVE_STEP_MB = 65_536L;
     private static final int RESERVE_TIP_WIDTH = 220;
     /** The post's holes, three to a rack unit, from the unit's top. */
@@ -649,6 +658,9 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         final int disk = menu.bootDisk(top);
         final OsDef system = menu.system(top);
         final boolean linked = menu.networkLinked();
+        if (arm(menu.serverInBay(top))) {
+            return armLines(top, state, system);
+        }
         return List.of(
                 new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(state.word()), state.colour()),
                 new CardLine(ServerRackTexts.CARD_BOOT, disk < 0 ? "--" : GameText.resolve(ServerRackTexts.BOOT_DISK
@@ -660,6 +672,34 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 raidLine(top),
                 // A hot cabinet's temperature is what its machines most need said: it takes the KVM's line.
                 menu.temperature() >= ThermalModel.FULL_UP_TO ? tempLine() : kvmLine(top));
+    }
+
+    /*
+     * An ARM server: its state, its system with ARM said, what it draws, what an x86 server draws for the same work,
+     * and the heat it hands the rack, which is what it draws.
+     */
+    private List<CardLine> armLines(final int top, final UnitState state, final OsDef system) {
+        final int watts = menu.bayWatts(top);
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(state.word()), state.colour()),
+                new CardLine(ServerRackTexts.CARD_SYSTEM, system == null ? GameText.resolve(ServerRackTexts.NONE)
+                        : GameText.resolve(ServerRackTexts.ON_ARM.with(system.platform().label())),
+                        system == null ? JsTechTheme.dim() : JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_POWER, watts(watts), JsTechTheme.green()),
+                new CardLine(ServerRackTexts.CARD_X86_SAME, watts(watts * X86_PER_ARM_PERCENT / 100),
+                        JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_HEAT, watts(watts), JsTechTheme.green()));
+    }
+
+    /* Whether the server in {@code stack} runs on ARM processors, which do the same work on fewer watts. */
+    private static boolean arm(final ItemStack stack) {
+        for (final ItemStack part : ServerItem.hardware(stack).nonEmptyItems()) {
+            final CpuSpec cpu = HardwareRegistry.cpu(part);
+            if (cpu != null && ARM_ISAS.contains(cpu.isa())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /*

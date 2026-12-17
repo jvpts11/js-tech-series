@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload.DiskUse;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload.RamUse;
+import dev.jstech.computers.operation.payload.desktop.ProcessTablePayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.RamLedger;
@@ -70,16 +71,21 @@ public final class TaskManagerApp implements IDesktopApp {
     /* The Performance page's boxes: three names, each with its figure on a line of its own under it. */
     private static final int STACKED_ROW = 18;
     private static final int STACKED_FACTS_H = 3 * STACKED_ROW + 4;
+    /* How much of the memory nobody uses Frames keeps on standby with what it read. */
+    private static final int STANDBY_PERCENT = 40;
     /* Where each form keeps its Power page: XP's fifth tab, Frames 11's seventh page on the rail. */
     private static final int LUNA_POWER = 4;
     /* The pages of the rail of Frames 10 and 11, in its order. */
     private static final int MODERN_PERFORMANCE = 1;
-    private static final int MODERN_MEMORY = 2;
-    private static final int MODERN_SERVICES = 3;
-    private static final int MODERN_STORAGE = 4;
-    private static final int MODERN_NETWORK = 5;
-    private static final int MODERN_GPU = 6;
-    private static final int MODERN_POWER = 7;
+    private static final int MODERN_DETAILS = 2;
+    private static final int MODERN_STARTUP = 3;
+    private static final int MODERN_USERS = 4;
+    private static final int MODERN_MEMORY = 5;
+    private static final int MODERN_SERVICES = 6;
+    private static final int MODERN_STORAGE = 7;
+    private static final int MODERN_NETWORK = 8;
+    private static final int MODERN_GPU = 9;
+    private static final int MODERN_POWER = 10;
     /* Watts are joules a second, and a tick a twentieth of one: what makes the line's watts FE a tick. */
     private static final double TICKS_A_SECOND = 20.0;
     /* The temperature a machine trips at, the top of its temperature's graphs. */
@@ -121,6 +127,8 @@ public final class TaskManagerApp implements IDesktopApp {
     private final MachineReadingsView readings;
     /* Where Frames 11's period buttons were drawn, for the clicks on them: x, y, width of each, and their height. */
     private final int[][] periodButtons = new int[3][4];
+    /* The machine's own processes, a page at a time, while a page that lists them is in front. */
+    private final ProcessTableView procs;
 
     /* The Task Managers open, each told what its machine holds: two on one machine both stay up to date. */
     private static final List<TaskManagerApp> OPEN = new ArrayList<>();
@@ -129,6 +137,7 @@ public final class TaskManagerApp implements IDesktopApp {
         this.host = host;
         this.form = formOf(desktopId);
         this.readings = new MachineReadingsView(host);
+        this.procs = new ProcessTableView(host);
         OPEN.add(this);
         PacketDistributor.sendToServer(new RequestSettingsPayload(host));
     }
@@ -145,8 +154,8 @@ public final class TaskManagerApp implements IDesktopApp {
             // Frames 10's Task Manager was already the one 11 kept, with its graphs; 7's was still XP's tabs.
             case FRAMES_10, FRAMES_11 -> Form.MODERN;
             case KDE -> Form.PLASMA;
-            case GNOME, CINNAMON, PLAYER -> Form.GNOME;
-            case FRAMES_XP, FRAMES_7, CDE -> Form.LUNA;
+            case GNOME, CINNAMON, PLAYER, DROIDIX -> Form.GNOME;
+            case FRAMES_XP, FRAMES_7, CDE, OPEN_LOOK, CTWM -> Form.LUNA;
         };
     }
 
@@ -163,6 +172,13 @@ public final class TaskManagerApp implements IDesktopApp {
             if (manager.host.equals(payload.hostPos())) {
                 manager.data = payload;
             }
+        }
+    }
+
+    /** Routes a page of a machine's processes to its open Task Managers. */
+    public static void acceptProcesses(final ProcessTablePayload payload) {
+        for (final TaskManagerApp manager : OPEN) {
+            manager.procs.accept(payload);
         }
     }
 
@@ -322,8 +338,21 @@ public final class TaskManagerApp implements IDesktopApp {
     }
 
     private boolean canEnd() {
+        if (listsProcesses() && procs.ready()) {
+            return procs.hasSelection();
+        }
         final RamUse use = selectedRow();
         return use != null && (kindOf(use) == RamLedger.Kind.WINDOW || kindOf(use) == RamLedger.Kind.PROCESS);
+    }
+
+    /* Whether the page in front lists the machine's own processes, which are asked for only then. */
+    private boolean listsProcesses() {
+        return switch (form) {
+            case MODERN -> page == 0 || page == MODERN_DETAILS || page == MODERN_USERS || page == MODERN_STORAGE;
+            case LUNA -> page == 1;
+            case GNOME -> page == 0;
+            case PLASMA, CLOSE_BOX -> false;
+        };
     }
 
     private int totalMb() {
@@ -455,8 +484,9 @@ public final class TaskManagerApp implements IDesktopApp {
             case LUNA -> new TextKey[] {TaskManagerTexts.APPLICATIONS, TaskManagerTexts.PROCESSES,
                 TaskManagerTexts.PERFORMANCE, TaskManagerTexts.NETWORKING, TaskManagerTexts.POWER};
             case MODERN -> new TextKey[] {TaskManagerTexts.PROCESSES, TaskManagerTexts.PERFORMANCE,
-                TaskManagerTexts.MEMORY, TaskManagerTexts.SERVICES, TaskManagerTexts.STORAGE, TaskManagerTexts.NETWORK,
-                TaskManagerTexts.GPU, TaskManagerTexts.POWER};
+                TaskManagerTexts.DETAILS, TaskManagerTexts.STARTUP, TaskManagerTexts.USERS, TaskManagerTexts.MEMORY,
+                TaskManagerTexts.SERVICES, TaskManagerTexts.STORAGE, TaskManagerTexts.NETWORK, TaskManagerTexts.GPU,
+                TaskManagerTexts.POWER};
             case PLASMA -> new TextKey[] {TaskManagerTexts.OVERVIEW, TaskManagerTexts.APPLICATIONS,
                 TaskManagerTexts.PROCESSES, TaskManagerTexts.HISTORY};
             case GNOME -> new TextKey[] {TaskManagerTexts.PROCESSES, TaskManagerTexts.RESOURCES,
@@ -488,6 +518,10 @@ public final class TaskManagerApp implements IDesktopApp {
                 : frame % REFRESH_FRAMES == 0)) {
             faceAskedAt = System.currentTimeMillis();
             PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+            // The processes are worked out only while a page that lists them is in front.
+            if (listsProcesses()) {
+                procs.ask();
+            }
         }
         sample();
         cx = x;
@@ -562,6 +596,12 @@ public final class TaskManagerApp implements IDesktopApp {
                 button(g, font, px + pw - bw, by, bw, 13, TaskManagerTexts.NEW_TASK, true);
             }
             case 1 -> {
+                // The machine's own processes, image by image, once it has sent them.
+                if (procs.ready()) {
+                    skin.field(g, px, py, pw, ph, false);
+                    procs.renderImages(g, font, skin, px + 2, py + 1, pw - 4, ph - 2, lastMouseX, lastMouseY);
+                    break;
+                }
                 final int listH = ph - 17;
                 skin.field(g, px, py, pw, listH, false);
                 final int[] at = {0, pw - 118, pw - 74, pw - 48};
@@ -849,12 +889,16 @@ public final class TaskManagerApp implements IDesktopApp {
                 GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(Math.max(0, totalMb() - usedMb()))))},
             {GameText.resolve(TaskManagerTexts.COMMITTED),
                 GameText.resolve(TaskManagerTexts.OF_GB.with(gb(usedMb()), gb(limitMb())))},
+            // Frames keeps what it read in the memory nobody uses, on standby, and gives it back when asked.
+            {GameText.resolve(TaskManagerTexts.CACHED),
+                GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(Math.max(0, totalMb() - usedMb())
+                        * STANDBY_PERCENT / 100)))},
             {GameText.resolve(TaskManagerTexts.PAGE_FILE), swap.sizeMb() <= 0
                 ? GameText.resolve(TaskManagerTexts.NO_PAGE_FILE)
                 : GameText.resolve(TaskManagerTexts.PAGE_FILE_USED.with(
                         GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(swap.sizeMb()))),
                         GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(swap.usedMb())))))}});
-        row += 4 * 9 + 6;
+        row += 5 * 9 + 6;
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.IN_THE_PAGE_FILE), x, row, skin.dim());
         row += 9;
         for (final RamUse use : data.ramUses()) {
@@ -896,6 +940,21 @@ public final class TaskManagerApp implements IDesktopApp {
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.GPU_3D), x, row, skin.dim());
         history(g, x, row + 8, w, graphH, gpuHistory, 100);
         row += graphH + 10;
+        // The card's engines as Frames 10 and 11 show them: drawing on 3D, mining on Compute, the other two idle.
+        final TextKey[] engines = {TaskManagerTexts.GPU_3D, TaskManagerTexts.GPU_COPY,
+            TaskManagerTexts.GPU_VIDEO_DECODE, TaskManagerTexts.GPU_COMPUTE};
+        final int[] engineLoads = {gpu.drawingLoad(), 0, 0, gpu.computeLoad()};
+        final int engineW = (w - 9) / engines.length;
+        for (int i = 0; i < engines.length; i++) {
+            final int ex = x + i * (engineW + 3);
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(engines[i]), engineW - 14), ex, row, skin.dim());
+            final String percent = engineLoads[i] + "%";
+            Texts.small(g, font, percent, ex + engineW - Texts.smallWidth(font, percent), row, skin.text());
+            Draw.outline(g, ex, row + 8, engineW, 6, skin.edge());
+            g.fill(ex + 1, row + 9, ex + 1 + (engineW - 2) * Math.min(100, engineLoads[i]) / 100, row + 13,
+                    PALETTE.get().meterFill());
+        }
+        row += 18;
         Texts.small(g, font, GameText.resolve(gpu.shared() ? TaskManagerTexts.SHARED_MEMORY_USAGE
                 : TaskManagerTexts.DEDICATED_MEMORY_USAGE), x, row, skin.dim());
         history(g, x, row + 8, w, graphH, vramHistory, vramTotalMb());
@@ -951,13 +1010,26 @@ public final class TaskManagerApp implements IDesktopApp {
         final int pw = width - railW - 8;
         switch (page) {
             case MODERN_PERFORMANCE -> renderPerformance(g, font, px, y + 4, pw, height - 8);
+            case MODERN_DETAILS -> procs.renderDetails(g, font, skin, px, y + 4, pw, height - 8, lastMouseX,
+                    lastMouseY);
+            case MODERN_STARTUP -> procs.renderStartup(g, font, skin, px, y + 4, pw);
+            case MODERN_USERS -> procs.renderUsers(g, font, skin, px, y + 4, pw, height - 8);
             case MODERN_MEMORY -> renderMemory(g, font, px, y + 4, pw, height - 8);
-            case MODERN_STORAGE -> renderDisks(g, font, px, y + 4, pw, height - 8);
+            case MODERN_STORAGE -> {
+                // It reads the processes' totals and draws no rows of them: no row of another page stays clickable.
+                procs.forget(px, y + 4, pw);
+                renderDisks(g, font, px, y + 4, pw, height - 8);
+            }
             case MODERN_NETWORK -> renderNetworking(g, font, px, y + 4, pw, height - 8);
             case MODERN_GPU -> renderGpu(g, font, px, y + 4, pw, height - 8);
             case MODERN_POWER -> renderModernPower(g, font, px, y + 4, pw, height - 8);
             default -> {
                 button(g, font, x + width - 48, y + 3, 44, 12, TaskManagerTexts.END_TASK_LOWER, canEnd());
+                // The crowd in its three groups, a column per resource, once the machine has sent it.
+                if (procs.ready() && page == 0) {
+                    procs.renderGrouped(g, font, skin, px, y + 18, pw, height - 22, lastMouseX, lastMouseY);
+                    break;
+                }
                 final int[] at = {0, pw - 104, pw - 62, pw - 40};
                 columns(g, font, px, y + 18, pw, listColumns(TaskManagerTexts.NAME), at);
                 drawRows(g, font, rows(), px, y + 27, pw, height - 31, at);
@@ -1043,6 +1115,12 @@ public final class TaskManagerApp implements IDesktopApp {
             case 1 -> renderPerformance(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             case 2 -> renderDisks(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             default -> {
+                // All the machine's processes as a tree under its first, once it has sent them.
+                if (procs.ready()) {
+                    procs.renderTree(g, font, skin, x + 4, py, width - 8, y + height - py - 2, lastMouseX,
+                            lastMouseY);
+                    break;
+                }
                 final int[] at = {0, width - 112, width - 70, width - 48};
                 columns(g, font, x + 4, py, width - 8, listColumns(TaskManagerTexts.PROCESS_NAME), at);
                 drawRows(g, font, rows(), x + 4, py + 9, width - 8, y + height - (py + 12), at);
@@ -1071,6 +1149,16 @@ public final class TaskManagerApp implements IDesktopApp {
             g.fill(x, row + 9, x + (int) (w * frac), row + 15, usageColor(frac));
             Draw.outline(g, x, row + 9, w, 6, skin.edge());
             row += 19;
+            // The system disk's active time and response time, a hard disk pegged by small reads while it moves little.
+            final ProcessTablePayload.Totals totals = procs.totals();
+            if (disk.system() && totals != null && row + 9 <= y + h) {
+                Texts.small(g, font, GameText.resolve(TaskManagerTexts.ACTIVE_TIME.with(totals.diskPermille() / 10)),
+                        x, row, skin.dim());
+                final String response = GameText.resolve(TaskManagerTexts.RESPONSE_TIME.with(String.format(Locale.ROOT,
+                        "%.1f", totals.responseHundredthsMs() / 100.0)));
+                Texts.small(g, font, response, x + w - Texts.smallWidth(font, response), row, skin.dim());
+                row += 10;
+            }
         }
     }
 
@@ -1387,6 +1475,16 @@ public final class TaskManagerApp implements IDesktopApp {
                 }
             }
         }
+        // A page that lists the machine's own processes answers for its rows, its menu and its question.
+        if (listsProcesses() && procs.ready()) {
+            if (form == Form.MODERN && page == 0 && endButtonHit(mouseX, mouseY, x, y, w, h)) {
+                procs.endSelected(false);
+                return;
+            }
+            if (procs.click(mouseX, mouseY, button, page)) {
+                return;
+            }
+        }
         // Then the buttons, then the rows: whichever the click actually landed on.
         if (endButtonHit(mouseX, mouseY, x, y, w, h)) {
             endSelected();
@@ -1459,6 +1557,10 @@ public final class TaskManagerApp implements IDesktopApp {
 
     @Override
     public boolean mouseScrolled(final double delta) {
+        if (listsProcesses() && procs.ready()) {
+            procs.scrollBy(-(int) Math.signum(delta));
+            return true;
+        }
         scroll = Math.max(0, scroll - (int) Math.signum(delta));
         return true;
     }

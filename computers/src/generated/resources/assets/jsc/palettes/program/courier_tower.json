@@ -1,0 +1,15 @@
+{
+  "accent": "#FF2C6FB7",
+  "bad": "#FFD5483E",
+  "console": "#FF0F1722",
+  "dim": "#FF6B7684",
+  "good": "#FF3A9A5B",
+  "head": "#FF1E2B3A",
+  "ink": "#FF1C2430",
+  "line": "#FFE8EDF2",
+  "note": "#FF8FD3FF",
+  "page": "#FFF3F5F8",
+  "paper": "#FFFFFFFF",
+  "side": "#FF151F2B",
+  "warn": "#FFE0A030"
+}

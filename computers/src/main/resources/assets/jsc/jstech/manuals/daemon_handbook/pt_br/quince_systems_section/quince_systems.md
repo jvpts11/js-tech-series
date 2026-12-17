@@ -19,7 +19,10 @@ A Quince faz os seus próprios computadores e os seus próprios sistemas para el
 > O Quince OS X para servidores, com o Server Admin para cuidar dos seus serviços.
 
 > [!DEFINE] quinceOS
-> O sistema mais novo da Quince, para o Q1, o Q2 e o Q3, os chips da própria Quince.
+> O sistema da Quince para o Q1, o Q2 e o Q3, os chips da própria Quince.
+
+> [!DEFINE] quinceOS 30
+> O sistema mais novo da Quince, da era Exa, para os chips da própria Quince.
 
 A {{table}} mostra os sistemas.
 
@@ -32,6 +35,7 @@ Table: Os sistemas
 | Quince OS X | Legacy | PowerPC, x86-64 | 2.048 MB | 128 MB |
 | Quince OS X Server | Transition | x86-64, ARM64 | 4.096 MB | 256 MB |
 | quinceOS | Advanced | ARM64 | 16.384 MB | 4.096 MB |
+| quinceOS 30 | Exa | ARM64 | 24.576 MB | 8.192 MB |
 
 O Quince System e o Quince OS 9 são os sistemas clássicos. Rodam no kernel quince_classic, que deixa um programa rodar até ele ceder a vez ao próximo, e não têm linha de comando nenhuma: tudo se faz com o mouse. O Quince OS X, o seu Server e o quinceOS rodam no kernel wallace, um UNIX por baixo, com um Terminal e o shell zsh. Esse UNIX é a razão de o capítulo da Quince estar neste manual.
 

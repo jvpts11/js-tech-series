@@ -1,0 +1,459 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.client.os;
+
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.SetSettingPayload;
+import dev.jstech.computers.operation.payload.desktop.NfsSharesPayload;
+import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The Solaris Management Console's Mounts and Shares (computers/docs/design/operating-systems.md): the navigation tree,
+ * the folders this computer shares with their access, what the chosen one is and who has it mounted since when;
+ * Share a Folder, Properties (read only or read and write) and Stop Sharing. Its Mounts page lists the other machines'
+ * shares this one reaches at /net.
+ */
+@PaletteHolder
+@TextHolder
+public final class SmcSharesApp implements IDesktopApp {
+
+    private final IHostAddress host;
+    private NfsSharesPayload shares;
+    private int chosen;
+    private boolean mountsPage;
+    private boolean dialog;
+    private String dialogPath = "/export/";
+    private boolean dialogWritable = true;
+    private long askedAt = Long.MIN_VALUE;
+    private OsSkin skin = OsSkin.fallback();
+    private int lastX;
+    private int lastY;
+    private int lastW;
+    private int lastH;
+
+    private static final Set<SmcSharesApp> OPEN = new HashSet<>();
+    private static final int MENU_H = 11;
+    private static final int STATUS_H = 11;
+    private static final int ROW_H = 11;
+    /* How many shares the list draws, and so how many a click can choose. */
+    private static final int SHOWN = 4;
+    private static final int NAV_W = 118;
+    private static final long ASK_EVERY_TICKS = 40L;
+    private static final int DIALOG_W = 200;
+    private static final int DIALOG_H = 64;
+    /** The console's colours: the information panel, the folders, the tree's computer. */
+    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/smc_shares",
+            new Colours(0xFFFFFDF0, 0xFFD8B860, 0xFF3C6EA8));
+
+    private static final TextKey TITLE = TextKey.of("jsc.smc.title", "Solaris Management Console 2.1: %s");
+    private static final TextKey CONSOLE = TextKey.of("jsc.smc.console", "Console");
+    private static final TextKey EDIT = TextKey.of("jsc.smc.edit", "Edit");
+    private static final TextKey ACTION = TextKey.of("jsc.smc.action", "Action");
+    private static final TextKey VIEW = TextKey.of("jsc.smc.view", "View");
+    private static final TextKey GO = TextKey.of("jsc.smc.go", "Go");
+    private static final TextKey HELP = TextKey.of("jsc.smc.help", "Help");
+    private static final TextKey NAVIGATION = TextKey.of("jsc.smc.navigation", "Navigation");
+    private static final TextKey MANAGEMENT_TOOLS = TextKey.of("jsc.smc.management_tools", "Management Tools");
+    private static final TextKey THIS_COMPUTER = TextKey.of("jsc.smc.this_computer", "This Computer (%s)");
+    private static final TextKey SYSTEM_STATUS = TextKey.of("jsc.smc.system_status", "System Status");
+    private static final TextKey SYSTEM_CONFIGURATION = TextKey.of("jsc.smc.system_configuration",
+            "System Configuration");
+    private static final TextKey SERVICES = TextKey.of("jsc.smc.services", "Services");
+    private static final TextKey STORAGE = TextKey.of("jsc.smc.storage", "Storage");
+    private static final TextKey MOUNTS_AND_SHARES = TextKey.of("jsc.smc.mounts_and_shares", "Mounts and Shares");
+    private static final TextKey MOUNTS = TextKey.of("jsc.smc.mounts", "Mounts");
+    private static final TextKey SHARES = TextKey.of("jsc.smc.shares", "Shares");
+    private static final TextKey DISKS = TextKey.of("jsc.smc.disks", "Disks");
+    private static final TextKey SHARED_FOLDER = TextKey.of("jsc.smc.shared_folder", "Shared Folder");
+    private static final TextKey ACCESS = TextKey.of("jsc.smc.access", "Access");
+    private static final TextKey MOUNTED_AT = TextKey.of("jsc.smc.mounted_at", "Mounted at");
+    private static final TextKey FROM = TextKey.of("jsc.smc.from", "From");
+    private static final TextKey READ_WRITE = TextKey.of("jsc.smc.read_write", "Read and write");
+    private static final TextKey READ_ONLY = TextKey.of("jsc.smc.read_only", "Read only");
+    private static final TextKey INFORMATION = TextKey.of("jsc.smc.information", "Information");
+    private static final TextKey INFO = TextKey.of("jsc.smc.info",
+            "%s is shared over NFS to every computer that asks, %s. %s computers have it mounted now. A share stays"
+                    + " when the server restarts.");
+    private static final TextKey TO_READ_WRITE = TextKey.of("jsc.smc.to_read_write", "to read and write");
+    private static final TextKey TO_READ = TextKey.of("jsc.smc.to_read", "to read only");
+    private static final TextKey MOUNTED_BY = TextKey.of("jsc.smc.mounted_by", "Mounted by");
+    private static final TextKey SINCE = TextKey.of("jsc.smc.since", "since %s");
+    private static final TextKey SHARE_FOLDER = TextKey.of("jsc.smc.share_folder", "Share a Folder...");
+    private static final TextKey PROPERTIES = TextKey.of("jsc.smc.properties", "Properties");
+    private static final TextKey STOP_SHARING = TextKey.of("jsc.smc.stop_sharing", "Stop Sharing");
+    private static final TextKey STATUS = TextKey.of("jsc.smc.status", "%s shares   Server: %s   User: root");
+    private static final TextKey NO_SHARES = TextKey.of("jsc.smc.no_shares", "No folder is shared.");
+    private static final TextKey NO_MOUNTS = TextKey.of("jsc.smc.no_mounts",
+            "No other machine of the network shares a folder.");
+    private static final TextKey FOLDER = TextKey.of("jsc.smc.folder", "Folder");
+    private static final TextKey OK = TextKey.of("jsc.smc.ok", "OK");
+    private static final TextKey CANCEL = TextKey.of("jsc.smc.cancel", "Cancel");
+
+    public SmcSharesApp(final IHostAddress host) {
+        this.host = host;
+        OPEN.add(this);
+        ask();
+    }
+
+    /** A machine's shares came back: each open console on that machine takes them. */
+    public static void accept(final NfsSharesPayload payload) {
+        for (final SmcSharesApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.hostPos())) {
+                app.shares = payload;
+                app.chosen = Math.min(app.chosen, Math.max(0, payload.shares().size() - 1));
+            }
+        }
+    }
+
+    @Override
+    public String title() {
+        return GameText.resolve(TITLE.with(shares == null ? "" : shares.host()));
+    }
+
+    @Override
+    public int defaultWidth() {
+        return 420;
+    }
+
+    @Override
+    public int defaultHeight() {
+        return 250;
+    }
+
+    @Override
+    public void applySkin(final OsSkin osSkin) {
+        this.skin = osSkin;
+    }
+
+    @Override
+    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mouseX, final int mouseY, final float partialTick) {
+        lastX = x;
+        lastY = y;
+        lastW = width;
+        lastH = height;
+        final Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getGameTime() - askedAt >= ASK_EVERY_TICKS) {
+            ask();
+        }
+        g.fill(x, y, x + width, y + height, skin.windowBg());
+        int mx = x + 4;
+        for (final TextKey menu : List.of(CONSOLE, EDIT, ACTION, VIEW, GO, HELP)) {
+            final String words = GameText.resolve(menu);
+            Draw.text(g, font, words, mx, y + 2, skin.text());
+            mx += font.width(words) + 9;
+        }
+        final int top = y + MENU_H + 2;
+        final int bottom = y + height - STATUS_H;
+        renderTree(g, font, x + 2, top, bottom);
+        final int px = x + NAV_W + 6;
+        final int pw = width - NAV_W - 9;
+        if (mountsPage) {
+            renderMounts(g, font, px, top, pw, bottom);
+        } else {
+            renderShares(g, font, px, top, pw, bottom);
+        }
+        skin.statusBar(g, x, bottom, width, STATUS_H);
+        final String server = shares == null ? "" : shares.host();
+        Draw.text(g, font, GameText.resolve(STATUS.with(shares == null ? 0 : shares.shares().size(), server)), x + 4,
+                bottom + 2, skin.text());
+        if (dialog) {
+            renderDialog(g, font, x, y, width, height);
+        }
+    }
+
+    @Override
+    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (dialog) {
+            clickDialog(mouseX, mouseY);
+            return;
+        }
+        final int top = lastY + MENU_H + 2;
+        if (mouseX < lastX + NAV_W + 2) {
+            final int row = (int) Math.floor((mouseY - top - 12) / ROW_H);
+            if (row == 7) {
+                mountsPage = true;
+            } else if (row == 8) {
+                mountsPage = false;
+            }
+            return;
+        }
+        if (mountsPage || shares == null) {
+            return;
+        }
+        final int buttonsY = lastY + lastH - STATUS_H - 15;
+        if (mouseY >= buttonsY && mouseY < buttonsY + 13) {
+            clickButton(Minecraft.getInstance().font, mouseX);
+            return;
+        }
+        // Where the rows are drawn, and only the rows drawn: a share below them cannot be picked unseen.
+        final int rowsTop = top + 10 + ROW_H;
+        final int index = (int) Math.floor((mouseY - rowsTop) / ROW_H);
+        if (mouseY >= rowsTop && index >= 0 && index < Math.min(SHOWN, shares.shares().size())) {
+            chosen = index;
+        }
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (!dialog) {
+            return false;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            dialog = false;
+        } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            share(dialogPath, dialogWritable);
+            dialog = false;
+        } else if (key == GLFW.GLFW_KEY_BACKSPACE && !dialogPath.isEmpty()) {
+            dialogPath = dialogPath.substring(0, dialogPath.length() - 1);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        if (!dialog || c < ' ' || dialogPath.length() >= 96) {
+            return false;
+        }
+        dialogPath += c;
+        return true;
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return dialog;
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return dialog;
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
+    }
+
+    private void ask() {
+        final Minecraft mc = Minecraft.getInstance();
+        askedAt = mc.level == null ? 0L : mc.level.getGameTime();
+        PacketDistributor.sendToServer(NfsSharesPayload.asking(host));
+    }
+
+    private void share(final String path, final boolean writable) {
+        if (!path.isBlank()) {
+            PacketDistributor.sendToServer(new SetSettingPayload(host, "share", path.trim() + (writable ? " write"
+                    : " read")));
+            ask();
+        }
+    }
+
+    /* The navigation tree, Mounts and Shares open, the page in front chosen. */
+    private void renderTree(final GuiGraphics g, final Font font, final int x, final int top, final int bottom) {
+        Draw.text(g, font, GameText.resolve(NAVIGATION), x + 2, top, skin.text());
+        skin.field(g, x, top + 10, NAV_W, bottom - top - 12, false);
+        final Colours c = PALETTE.get();
+        final String hostName = shares == null ? "" : shares.host();
+        final Object[][] rows = {{0, GameText.resolve(MANAGEMENT_TOOLS), true}, {1,
+            GameText.resolve(THIS_COMPUTER.with(hostName)), true}, {2, GameText.resolve(SYSTEM_STATUS), false},
+            {2, GameText.resolve(SYSTEM_CONFIGURATION), false}, {2, GameText.resolve(SERVICES), false},
+            {2, GameText.resolve(STORAGE), true}, {3, GameText.resolve(MOUNTS_AND_SHARES), true},
+            {4, GameText.resolve(MOUNTS), null}, {4, GameText.resolve(SHARES), null}, {3, GameText.resolve(DISKS),
+            false}};
+        for (int i = 0; i < rows.length; i++) {
+            final int depth = (int) rows[i][0];
+            final int ry = top + 12 + i * ROW_H;
+            final int rx = x + 3 + depth * 7;
+            final String words = Texts.clip(font, (String) rows[i][1], NAV_W - (rx - x) - 12);
+            if (rows[i][2] != null) {
+                Draw.outline(g, rx, ry + 1, 6, 6, skin.edge());
+                g.fill(rx + 1, ry + 3, rx + 5, ry + 4, skin.text());
+                if (!(boolean) rows[i][2]) {
+                    g.fill(rx + 2, ry + 2, rx + 3, ry + 6, skin.text());
+                }
+                g.fill(rx + 9, ry + 1, rx + 15, ry + 7, depth == 1 ? c.computer() : c.folder());
+                Draw.text(g, font, words, rx + 18, ry, skin.text());
+            } else {
+                final boolean here = (i == 7) == mountsPage;
+                if (here) {
+                    g.fill(rx + 6, ry - 1, rx + 9 + font.width(words), ry + 8, skin.listSelect());
+                }
+                Draw.text(g, font, words, rx + 8, ry, skin.listRowText(here));
+            }
+        }
+    }
+
+    private void renderShares(final GuiGraphics g, final Font font, final int x, final int top, final int w,
+                              final int bottom) {
+        Draw.text(g, font, GameText.resolve(SHARES), x, top, skin.text());
+        final int listH = ROW_H * 5;
+        skin.field(g, x, top + 10, w, listH, false);
+        final int[] cols = {x + 4, x + w * 42 / 100, x + w * 72 / 100};
+        g.fill(x + 1, top + 11, x + w - 1, top + 10 + ROW_H, skin.panelBg());
+        Draw.text(g, font, GameText.resolve(SHARED_FOLDER), cols[0], top + 12, skin.text());
+        Draw.text(g, font, GameText.resolve(ACCESS), cols[1], top + 12, skin.text());
+        final List<NfsSharesPayload.Row> rows = shares == null ? List.of() : shares.shares();
+        if (rows.isEmpty()) {
+            Draw.text(g, font, GameText.resolve(NO_SHARES), cols[0], top + 12 + ROW_H, skin.dim());
+        }
+        for (int i = 0; i < Math.min(SHOWN, rows.size()); i++) {
+            final NfsSharesPayload.Row row = rows.get(i);
+            final int ry = top + 10 + ROW_H * (i + 1);
+            skin.listRow(g, x + 1, ry, w - 2, ROW_H, false, i == chosen);
+            final int ink = skin.listRowText(i == chosen);
+            g.fill(cols[0], ry + 2, cols[0] + 7, ry + 8, PALETTE.get().folder());
+            Draw.text(g, font, Texts.clip(font, row.path(), cols[1] - cols[0] - 14), cols[0] + 10, ry + 2, ink);
+            Draw.text(g, font, GameText.resolve(row.writable() ? READ_WRITE : READ_ONLY), cols[1], ry + 2, ink);
+        }
+        final int infoY = top + 14 + listH;
+        Draw.text(g, font, GameText.resolve(INFORMATION), x, infoY, skin.text());
+        final int buttonsY = bottom - 15;
+        g.fill(x, infoY + 10, x + w, buttonsY - 3, PALETTE.get().info());
+        Draw.outline(g, x, infoY + 10, w, buttonsY - 3 - infoY - 10, skin.edge());
+        if (!rows.isEmpty()) {
+            final NfsSharesPayload.Row row = rows.get(Math.min(chosen, rows.size() - 1));
+            final String info = GameText.resolve(INFO.with(row.path(), GameText.resolve(row.writable()
+                    ? TO_READ_WRITE : TO_READ), row.mounts().size()));
+            int ly = infoY + 13;
+            for (final FormattedCharSequence line : font.split(Component.literal(info), w - 8)) {
+                Draw.text(g, font, line, x + 4, ly, skin.text());
+                ly += 9;
+            }
+            Draw.text(g, font, GameText.resolve(MOUNTED_BY), x + 4, ly + 2, skin.text());
+            ly += 12;
+            for (final NfsSharesPayload.Mount mount : row.mounts()) {
+                if (ly > buttonsY - 12) {
+                    break;
+                }
+                g.fill(x + 6, ly + 1, x + 12, ly + 7, PALETTE.get().computer());
+                Draw.text(g, font, mount.host(), x + 16, ly, skin.text());
+                Draw.text(g, font, GameText.resolve(SINCE.with(clock(mount.since()))), x + w * 40 / 100, ly,
+                        skin.text());
+                Draw.text(g, font, GameText.resolve(row.writable() ? READ_WRITE : READ_ONLY)
+                        .toLowerCase(Locale.ROOT), x + w * 66 / 100, ly, skin.text());
+                ly += 10;
+            }
+        }
+        int bx = x;
+        for (final TextKey label : List.of(SHARE_FOLDER, PROPERTIES, STOP_SHARING)) {
+            final String words = GameText.resolve(label);
+            final int bw = font.width(words) + 12;
+            skin.button(g, font, bx, buttonsY, bw, 13, words, false, false, false);
+            bx += bw + 4;
+        }
+    }
+
+    private void renderMounts(final GuiGraphics g, final Font font, final int x, final int top, final int w,
+                              final int bottom) {
+        Draw.text(g, font, GameText.resolve(MOUNTS), x, top, skin.text());
+        skin.field(g, x, top + 10, w, bottom - top - 14, false);
+        Draw.text(g, font, GameText.resolve(MOUNTED_AT), x + 4, top + 12, skin.text());
+        Draw.text(g, font, GameText.resolve(FROM), x + w / 2, top + 12, skin.text());
+        final List<String> reachable = shares == null ? List.of() : shares.reachable();
+        if (reachable.isEmpty()) {
+            Draw.text(g, font, GameText.resolve(NO_MOUNTS), x + 4, top + 12 + ROW_H, skin.dim());
+        }
+        for (int i = 0; i < reachable.size(); i++) {
+            final int ry = top + 12 + ROW_H * (i + 1);
+            if (ry > bottom - 12) {
+                break;
+            }
+            final String one = reachable.get(i);
+            final int colon = one.indexOf(':');
+            final String share = one.substring(one.lastIndexOf('/') + 1);
+            final String at = "/net/" + (colon < 0 ? one : one.substring(0, colon)) + "/" + share;
+            Draw.text(g, font, Texts.clip(font, at, w / 2 - 8), x + 4, ry, skin.text());
+            Draw.text(g, font, Texts.clip(font, one, w / 2 - 6), x + w / 2, ry, skin.text());
+        }
+    }
+
+    private void clickButton(final Font font, final double mouseX) {
+        int bx = lastX + NAV_W + 6;
+        for (final TextKey label : List.of(SHARE_FOLDER, PROPERTIES, STOP_SHARING)) {
+            final int bw = font.width(GameText.resolve(label)) + 12;
+            if (mouseX >= bx && mouseX < bx + bw) {
+                final NfsSharesPayload.Row row = shares.shares().isEmpty() ? null
+                        : shares.shares().get(Math.min(chosen, shares.shares().size() - 1));
+                if (label == SHARE_FOLDER) {
+                    dialog = true;
+                    dialogPath = "/export/";
+                    dialogWritable = true;
+                } else if (label == PROPERTIES && row != null) {
+                    share(row.path(), !row.writable());
+                } else if (label == STOP_SHARING && row != null) {
+                    PacketDistributor.sendToServer(new SetSettingPayload(host, "unshare", row.path()));
+                    ask();
+                }
+                return;
+            }
+            bx += bw + 4;
+        }
+    }
+
+    private void renderDialog(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height) {
+        final int dx = x + (width - DIALOG_W) / 2;
+        final int dy = y + (height - DIALOG_H) / 2;
+        skin.panel(g, dx, dy, DIALOG_W, DIALOG_H);
+        Draw.text(g, font, GameText.resolve(SHARE_FOLDER), dx + 6, dy + 4, skin.text());
+        Draw.text(g, font, GameText.resolve(FOLDER), dx + 6, dy + 18, skin.text());
+        skin.field(g, dx + 50, dy + 16, DIALOG_W - 56, 11, true);
+        Draw.text(g, font, Texts.clip(font, dialogPath + "_", DIALOG_W - 62), dx + 53, dy + 18, skin.text());
+        Draw.text(g, font, GameText.resolve(ACCESS), dx + 6, dy + 32, skin.text());
+        skin.button(g, font, dx + 50, dy + 30, DIALOG_W - 56, 11,
+                GameText.resolve(dialogWritable ? READ_WRITE : READ_ONLY), false, false, false);
+        skin.button(g, font, dx + DIALOG_W - 108, dy + DIALOG_H - 16, 48, 12, GameText.resolve(OK), false, false,
+                true);
+        skin.button(g, font, dx + DIALOG_W - 56, dy + DIALOG_H - 16, 48, 12, GameText.resolve(CANCEL), false, false,
+                false);
+    }
+
+    private void clickDialog(final double mouseX, final double mouseY) {
+        final int dx = lastX + (lastW - DIALOG_W) / 2;
+        final int dy = lastY + (lastH - DIALOG_H) / 2;
+        if (mouseY >= dy + 30 && mouseY < dy + 41 && mouseX >= dx + 50) {
+            dialogWritable = !dialogWritable;
+        } else if (mouseY >= dy + DIALOG_H - 16 && mouseY < dy + DIALOG_H - 4) {
+            if (mouseX >= dx + DIALOG_W - 108 && mouseX < dx + DIALOG_W - 60) {
+                share(dialogPath, dialogWritable);
+                dialog = false;
+            } else if (mouseX >= dx + DIALOG_W - 56) {
+                dialog = false;
+            }
+        }
+    }
+
+    /* A game tick as the clock on the wall reads it then, hours and minutes. */
+    private static String clock(final long tick) {
+        final long day = (tick + 6_000L) % 24_000L;
+        return String.format(Locale.ROOT, "%02d:%02d", day / 1_000L, day % 1_000L * 60L / 1_000L);
+    }
+
+    /** The console's colours. */
+    public record Colours(int info, int folder, int computer) {
+    }
+}

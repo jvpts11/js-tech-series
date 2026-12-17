@@ -177,7 +177,10 @@ final class ProgramOpener {
                 desktop.catalogue().find(l -> l.programId().getPath().equals(path) && l.factory() != null);
         if (launcher != null) {
             desktop.wm().open(launcher.key(), launcher.factory().get());
+            return;
         }
+        // A program this desktop lists no launcher for, the Task Manager among them, opens by its window's key.
+        openOrFocus(WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path)));
     }
 
     /**

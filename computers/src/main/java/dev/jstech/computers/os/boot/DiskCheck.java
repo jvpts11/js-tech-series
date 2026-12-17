@@ -9,6 +9,7 @@ package dev.jstech.computers.os.boot;
 
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import java.util.ArrayList;
@@ -80,6 +81,9 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
             case OPENBSD -> shown(openBsd(done, "wd0a"), done, 5);
             case OPENBSD_SD -> shown(openBsd(done, "sd0a"), done, 5);
             case UNIX -> shown(systemV(done), done, 5);
+            case SOLARIX -> shown(solarix(done), done, 3);
+            case NETBSD -> shown(netBsd(done), done, 4);
+            case PK_UX -> shown(pkUx(done), done, 1);
             default -> List.of();
         };
     }
@@ -96,7 +100,7 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
     public int files() {
         return this.kinds + switch (this.look) {
             case LINUX -> EXT_RESERVED_INODES;
-            case FREEBSD, OPENBSD, OPENBSD_SD -> UFS_SYSTEM_FILES;
+            case FREEBSD, OPENBSD, OPENBSD_SD, NETBSD, SOLARIX, PK_UX -> UFS_SYSTEM_FILES;
             case UNIX -> SYSTEM_V_SYSTEM_FILES;
             default -> NTFS_SYSTEM_FILES;
         };
@@ -152,6 +156,52 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
         return out;
     }
 
+    /* Solarix's fsck of its UFS root: the phases, with the shadows and ACLs Solaris checks apart, and the summary. */
+    private List<String> solarix(final double done) {
+        final List<String> out = new ArrayList<>(List.of("checking ufs filesystems", "** /dev/rdsk/c0t0d0s0",
+                "** Last Mounted on /", "** Phase 1 - Check Blocks and Sizes", "** Phase 2 - Check Pathnames",
+                "** Phase 3a - Check Connectivity", "** Phase 3b - Verify Shadows/ACLs",
+                "** Phase 4 - Check Reference Counts", "** Phase 5 - Check Cylinder Groups"));
+        if (done >= SUMMARY_FROM) {
+            final long free = freeMb() * EXT_BLOCKS_A_MB;
+            out.add(files() + " files, " + this.usedMb * EXT_BLOCKS_A_MB + " used, " + free + " free ("
+                    + free % UFS_FRAGS_A_BLOCK + " frags, " + free / UFS_FRAGS_A_BLOCK
+                    + " blocks, 0.3% fragmentation)");
+            out.add("");
+            out.add("***** FILE SYSTEM WAS MODIFIED *****");
+        }
+        return out;
+    }
+
+    /* NetBSD's fsck of its FFS root as rc runs it: the five phases and the summary. */
+    private List<String> netBsd(final double done) {
+        final List<String> out = new ArrayList<>(List.of("Starting root file system check:", "** /dev/rwd0a",
+                "** Last Mounted on /", "** Root file system", "** Phase 1 - Check Blocks and Sizes",
+                "** Phase 2 - Check Pathnames", "** Phase 3 - Check Connectivity",
+                "** Phase 4 - Check Reference Counts", "** Phase 5 - Check Cyl groups"));
+        if (done >= SUMMARY_FROM) {
+            final long free = freeMb() * EXT_BLOCKS_A_MB;
+            out.add(files() + " files, " + this.usedMb * EXT_BLOCKS_A_MB + " used, " + free + " free ("
+                    + free % UFS_FRAGS_A_BLOCK + " frags, " + free / UFS_FRAGS_A_BLOCK
+                    + " blocks, 0.0% fragmentation)");
+            out.add("");
+            out.add("***** FILE SYSTEM WAS MODIFIED *****");
+        }
+        return out;
+    }
+
+    /* PK-UX's VxFS root replaying its intent log, which is how a journalling file system comes back whole. */
+    private List<String> pkUx(final double done) {
+        final List<String> out = new ArrayList<>(List.of("        Mount file systems ......................",
+                "vxfs fsck: /dev/vg00/rlvol3: log replay in progress",
+                "vxfs fsck: /dev/vg00/rlvol4: log replay in progress"));
+        if (done >= SUMMARY_FROM) {
+            out.add("/dev/vg00/rlvol3: replay complete - marking super-block as CLEAN");
+            out.add("/dev/vg00/rlvol4: replay complete - marking super-block as CLEAN");
+        }
+        return out;
+    }
+
     /* System V's fsck of its root: the five phases, and what it found at the end of them. */
     private List<String> systemV(final double done) {
         final List<String> out = new ArrayList<>(List.of("The / file system (/dev/root) is being checked.", "",
@@ -201,7 +251,13 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
         /** The same, its root on a SATA disk ({@code sd0}). */
         OPENBSD_SD("openbsd_sd"),
         /** fsck on UNIX System V's console. */
-        UNIX("unix");
+        UNIX("unix"),
+        /** fsck of UFS on Solarix's console, up to Solarix 9; from 10 its root is ZFS, which needs none. */
+        SOLARIX("solarix"),
+        /** fsck of FFS on NetBSD's console. */
+        NETBSD("netbsd"),
+        /** VxFS replaying its log on PK-UX's console. */
+        PK_UX("pk_ux");
 
         private final String serializedName;
 
@@ -224,9 +280,13 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
                 case LINUX -> LINUX;
                 case FREEBSD -> FREEBSD;
                 case OPENBSD -> OPENBSD;
+                case NETBSD -> NETBSD;
                 case UNIX -> UNIX;
-                // Quince's start shows its own picture and no check of its disk.
-                case MC_DOS, MC_NET, QUINCE -> NONE;
+                // ZFS keeps itself whole with its checksums, so from Solarix 10 there is no check at boot.
+                case SOLARIX -> SolarixFamily.zfsRoot(familyRank) ? NONE : SOLARIX;
+                case PK_UX -> PK_UX;
+                // Quince's start and Droidix's show their own picture and no check of their disk.
+                case MC_DOS, MC_NET, QUINCE, DROIDIX -> NONE;
             };
         }
 

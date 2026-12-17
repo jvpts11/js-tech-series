@@ -10,6 +10,7 @@ package dev.jstech.computers.program;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.ProgramTravels;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.MachinePrograms;
@@ -20,6 +21,7 @@ import dev.jstech.computers.sigma.SystemFacts;
 import dev.jstech.computers.machine.ProgramService;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
+import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -36,10 +38,31 @@ import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.os.proc.LiveProcess;
+import dev.jstech.computers.os.proc.ProcessActions;
+import dev.jstech.computers.os.proc.ProcessDef;
+import dev.jstech.computers.os.proc.ProcessFigures;
+import dev.jstech.computers.os.proc.ProcessTable;
+import dev.jstech.computers.os.cluster.Serviceward;
+import dev.jstech.computers.os.sunray.SunRayRegistry;
+import dev.jstech.computers.os.courier.Courier;
+import dev.jstech.computers.os.harbor.Container;
+import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.helm.Helmsman;
+import dev.jstech.computers.os.raid.MdArrays;
+import dev.jstech.computers.os.virt.GuestVm;
+import dev.jstech.computers.os.virt.Hypervisor;
+import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.os.virt.VmLedger;
+import dev.jstech.computers.os.virt.ZoneDef;
+import dev.jstech.computers.os.virt.Zones;
+import dev.jstech.computers.program.cli.ICliProcesses;
+import dev.jstech.computers.program.cli.ICliVirtual;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliKnot;
+import dev.jstech.computers.program.cli.ICliPackages;
 import dev.jstech.computers.program.cli.Signals;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -61,6 +84,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -82,8 +106,34 @@ public final class ServerCliComputer extends ServerCliNetwork {
     private static final TextKey CANNOT_RUN =
             TextKey.of("jsc.cli.sigma.cannot_run", "this machine cannot run programs");
     private static final TextKey SERVICE_ENDED = TextKey.of("jsc.cli.kill.service_ended", "stopped %s");
+    private static final TextKey REBUILT = TextKey.of("jsc.cli.nixos_rebuild.rebuilt",
+            "Generation %s is the machine now; every generation before it stays at boot.");
+    private static final TextKey BAD_NAME = TextKey.of("jsc.cli.cluster.bad_name",
+            "%s: a name is letters, digits, dashes and underscores");
+    private static final TextKey TOO_MANY_NODES = TextKey.of("jsc.cli.cluster.too_many_nodes",
+            "A cluster holds at most %s nodes.");
+    private static final TextKey TOO_MANY_PACKAGES = TextKey.of("jsc.cli.cluster.too_many_packages",
+            "A cluster holds at most %s packages.");
+    private static final TextKey TOO_MANY_CLIENTS = TextKey.of("jsc.cli.jumpstart.too_many_clients",
+            "An install server names at most %s clients.");
+    /* What a cluster and an install server keep, so a typed list cannot grow the machine's save without end. */
+    private static final int MOST_CLUSTER_NODES = 16;
+    private static final int MOST_CLUSTER_PACKAGES = 32;
+    private static final int MOST_INSTALL_CLIENTS = 64;
     /** What a process list says of a process the system started for itself: it runs as long as the system does. */
     private static final String RUNNING = "running";
+    /* mdadm's verbs, each its work on the machine's arrays. */
+    private static final Map<String, MdVerb> MD_VERBS = Map.of(
+            "create", MdArrays::create,
+            "add", (machine, name, devices, now) -> MdArrays.add(machine, name, devices.isEmpty() ? ""
+                    : devices.getFirst(), now),
+            "stop", (machine, name, devices, now) -> MdArrays.stop(machine, name));
+
+    /* An mdadm verb's work: the machine, the array, the disks and the tick. */
+    @FunctionalInterface
+    private interface MdVerb {
+        MdArrays.Result apply(IOsHost machine, String name, List<String> devices, long now);
+    }
 
     public ServerCliComputer(final IComputerTerminalHost host, final ServerLevel level) {
         this(host, level, null);
@@ -290,6 +340,39 @@ public final class ServerCliComputer extends ServerCliNetwork {
         return ports().make(currentLocation(), PosixPath.render(tree(), currentLocation()), targets);
     }
 
+    /*
+     * nixos-rebuild on the machine itself: a new generation of what it has installed, kept on its system disk, or the
+     * generations listed newest first, as nixos-rebuild list-generations lists them.
+     */
+    @Override
+    public OpResult nixosRebuild(final String action) {
+        if (!(host instanceof IOsHost machine) || machine.installedOs() == null
+                || !NixGenerations.keepsGenerations(machine.installedOs().id().toString())
+                || machine.systemDisk() == null || machine.console() == null) {
+            return OpResult.fail(NO_GENERATIONS);
+        }
+        final ItemStack disk = machine.systemDisk();
+        if (action.equals("list-generations")) {
+            final List<String> rows = new ArrayList<>();
+            final List<NixGenerations.Generation> all = NixGenerations.on(disk);
+            for (int i = 0; i < all.size(); i++) {
+                rows.add(all.get(i).number() + "   Day " + all.get(i).day() + "   " + NixGenerations.RELEASE + "   "
+                        + NixGenerations.LINUX + (i == 0 ? "   True" : ""));
+            }
+            return OpResult.ok(Text.literal(String.join("\n", rows)));
+        }
+        if (!action.equals("switch") && !action.equals("boot")) {
+            return OpResult.fail(CliTexts.USAGE.with("nixos-rebuild",
+                    Text.literal("switch | boot | list-generations")));
+        }
+        final int number = NixGenerations.record(disk, level.getDayTime() / 24_000L,
+                machine.console().installed());
+        machine.setChanged();
+        return OpResult.ok(ICliPackages.lines(List.of(Text.literal("building the system configuration..."),
+                Text.literal("updating systemd-boot entries..."), Text.literal("activating the configuration..."),
+                REBUILT.with(number))));
+    }
+
     @Override
     public List<String> configSummary() {
         return config().summary();
@@ -303,6 +386,195 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public List<ShareInfo> shares() {
         return config().shares();
+    }
+
+    @Override
+    public List<String> clusterLines() {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return List.of();
+        }
+        final Serviceward.View view = Serviceward.view(level, machine);
+        if (view.name().isEmpty()) {
+            return List.of();
+        }
+        final List<String> out = new ArrayList<>();
+        out.add(String.format(Locale.ROOT, "CLUSTER        STATUS"));
+        out.add(String.format(Locale.ROOT, "%-14s %s", view.name(), "up"));
+        out.add("");
+        out.add("  NODE           STATUS       STATE");
+        for (final Serviceward.Node node : view.nodes()) {
+            out.add(String.format(Locale.ROOT, "  %-14s %-12s %s", node.name(), node.up() ? "up" : "down",
+                    node.up() ? "running" : "failed"));
+        }
+        out.add("");
+        out.add("    PACKAGE        STATUS       STATE        AUTO_RUN     NODE");
+        for (final Serviceward.Package pkg : view.packages()) {
+            out.add(String.format(Locale.ROOT, "    %-14s %-12s %-12s %-12s %s", pathOf(pkg.service()),
+                    pkg.up() ? "up" : "down", pkg.up() ? "running" : "halted", "enabled",
+                    pkg.up() ? pkg.on() : "-"));
+        }
+        return out;
+    }
+
+    @Override
+    public OpResult cluster(final String verb, final List<String> words) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null) {
+            return OpResult.fail(CliTexts.NOT_FOUND.with(verb));
+        }
+        final ComputerSettings settings = machine.console().settings();
+        for (final String word : words) {
+            if (!GuestVm.validName(pathOf(word))) {
+                return OpResult.fail(BAD_NAME.with(word));
+            }
+        }
+        if (verb.equals("apply") && !words.isEmpty()) {
+            if (words.size() - 1 > MOST_CLUSTER_NODES) {
+                return OpResult.fail(TOO_MANY_NODES.with(MOST_CLUSTER_NODES));
+            }
+            settings.setClusterName(words.getFirst());
+            settings.setClusterNodes(words.subList(1, words.size()));
+        } else if (verb.equals("package") && !words.isEmpty()) {
+            final List<String> packages = new ArrayList<>(settings.clusterPackages());
+            final String id = words.getFirst().contains(":") ? words.getFirst() : "jsc:" + words.getFirst();
+            if (!packages.contains(id)) {
+                if (packages.size() >= MOST_CLUSTER_PACKAGES) {
+                    return OpResult.fail(TOO_MANY_PACKAGES.with(MOST_CLUSTER_PACKAGES));
+                }
+                packages.add(id);
+            }
+            settings.setClusterPackages(packages);
+        } else if (verb.equals("delete")) {
+            settings.setClusterName("");
+            settings.setClusterNodes(List.of());
+            settings.setClusterPackages(List.of());
+        }
+        machine.setChanged();
+        return OpResult.ok("");
+    }
+
+    /* A service's id without its namespace, as a package is named. */
+    private static String pathOf(final String id) {
+        final int colon = id.indexOf(':');
+        return colon < 0 ? id : id.substring(colon + 1);
+    }
+
+    @Override
+    public String jumpStartSystem() {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null) {
+            return "";
+        }
+        final ResourceLocation id = ResourceLocation.tryParse(machine.console().settings().jumpStartSystem());
+        final OsDef system = id == null ? null : OsRegistry.getOs(id);
+        return system == null ? "" : system.displayName();
+    }
+
+    @Override
+    public List<String> jumpStartClients() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null || machine.console() == null ? List.of()
+                : machine.console().settings().jumpStartClients();
+    }
+
+    @Override
+    public OpResult jumpStart(final String verb, final String client) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null || machine.installedOs() == null) {
+            return OpResult.fail(CliTexts.NOT_FOUND.with(verb));
+        }
+        final ComputerSettings settings = machine.console().settings();
+        final List<String> clients = new ArrayList<>(settings.jumpStartClients());
+        if (verb.equals("setup")) {
+            settings.setJumpStartSystem(machine.installedOs().id().toString());
+        } else if (verb.equals("add") && !clients.contains(client)) {
+            if (!GuestVm.validName(client)) {
+                return OpResult.fail(BAD_NAME.with(client));
+            }
+            if (clients.size() >= MOST_INSTALL_CLIENTS) {
+                return OpResult.fail(TOO_MANY_CLIENTS.with(MOST_INSTALL_CLIENTS));
+            }
+            clients.add(client);
+        } else if (verb.equals("remove")) {
+            clients.remove(client);
+        }
+        settings.setJumpStartClients(clients);
+        machine.setChanged();
+        return OpResult.ok("");
+    }
+
+    @Override
+    public List<Container> containers() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : Harbor.containers(machine);
+    }
+
+    @Override
+    public OpResult harbor(final HarborVerb verb, final String name, final String image, final int mb,
+                           final String ports) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return OpResult.fail(VirtualWords.NONE.text());
+        }
+        final Harbor.Result result = VirtualOps.HARBOR.get(verb).apply(machine,
+                new VirtualOps.HarborAsk(name, image, mb, ports, level.getGameTime()));
+        return result.ok() ? OpResult.ok(result.message()) : OpResult.fail(result.message());
+    }
+
+    @Override
+    public long gameTime() {
+        return level.getGameTime();
+    }
+
+    @Override
+    public Courier.Run courier(final String playbook, final String playbookText, final String inventory,
+                               final String inventoryText) {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? null
+                : Courier.run(level, machine, host, playbook, playbookText, inventory, inventoryText);
+    }
+
+    @Override
+    public List<MdArrays.View> mdArrays() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : MdArrays.views(machine, level.getGameTime());
+    }
+
+    @Override
+    public OpResult md(final String verb, final String name, final List<String> devices) {
+        final IOsHost machine = machineWithOwnProcesses();
+        final MdVerb work = machine == null ? null : MD_VERBS.get(verb);
+        if (work == null) {
+            return OpResult.fail(VirtualWords.NONE.text());
+        }
+        final MdArrays.Result result = work.apply(machine, name, devices, level.getGameTime());
+        return result.ok() ? OpResult.ok(result.message()) : OpResult.fail(result.message());
+    }
+
+    @Override
+    public Helmsman.View helmView() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? Helmsman.View.NONE : Helmsman.view(level, machine);
+    }
+
+    @Override
+    public OpResult helm(final Helmsman.Verb verb, final String name, final String image, final int replicas) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return OpResult.fail(VirtualWords.NONE.text());
+        }
+        final Helmsman.Result result = Helmsman.act(level, machine, verb, name, image, replicas);
+        return result.ok() ? OpResult.ok(result.message()) : OpResult.fail(result.message());
+    }
+
+    @Override
+    public List<String> mountedBy(final String path) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null) {
+            return List.of();
+        }
+        return new ArrayList<>(machine.console().mountsOf(path).keySet());
     }
 
     @Override
@@ -508,7 +780,105 @@ public final class ServerCliComputer extends ServerCliNetwork {
                         SystemProcesses.serviceFile(platform, service.commandName())));
             }
         }
+        // Then the crowd the system runs of its own, its daemons and kernel threads, as a real list shows them.
+        for (final LiveProcess own : ProcessTable.of(machine, level.getGameTime())) {
+            if (own.pid() == out.getFirst().id() || own.group() == ProcessDef.Group.APPS) {
+                continue;
+            }
+            final long held = own.memKb() * 1_024L;
+            out.add(new SigmaProcess(own.pid(), commandOf(own), RUNNING, held, held, own.image()));
+        }
         return out;
+    }
+
+    @Override
+    public List<LiveProcess> liveProcesses() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : ProcessTable.of(machine, level.getGameTime());
+    }
+
+    @Override
+    public OpResult renice(final int pid, final int nice) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine != null && ProcessActions.prioritise(machine, level.getGameTime(), pid,
+                ProcessFigures.Priority.ofNice(nice))) {
+            machine.setChanged();
+            return OpResult.ok("");
+        }
+        return OpResult.fail(ICliProcesses.ProcessWords.NO_SUCH_PROCESS.with(pid));
+    }
+
+    @Override
+    @Nullable
+    public Hypervisor hypervisor() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? null : VirtualHosts.hypervisorOf(machine).orElse(null);
+    }
+
+    @Override
+    @Nullable
+    public VmView virtualMachines() {
+        final IOsHost machine = machineWithOwnProcesses();
+        final Hypervisor hypervisor = machine == null ? null : VirtualHosts.hypervisorOf(machine).orElse(null);
+        if (hypervisor == null) {
+            return null;
+        }
+        final VmLedger ledger = VirtualHosts.ledger(machine, hypervisor);
+        final List<GuestRow> rows = new ArrayList<>();
+        for (final GuestVm guest : VirtualHosts.guests(machine)) {
+            final ResourceLocation id = ResourceLocation.tryParse(guest.systemId());
+            final OsDef system = id == null ? null : OsRegistry.getOs(id);
+            rows.add(new GuestRow(guest, system == null ? guest.systemId() : system.displayName(),
+                    system == null ? "" : system.platform().label().toUpperCase(Locale.ROOT)));
+        }
+        return new VmView(hypervisor.shown(), hostname(), ledger.hostCores(), ledger.hostMb(), ledger.keptCores(),
+                ledger.keptMb(), ledger.freeCores(), ledger.freeMb(), hypervisor.overheadPercent(), rows);
+    }
+
+    @Override
+    public OpResult virtual(final VmVerb verb, final String name, final String system, final int vcpus,
+                            final int mb) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return OpResult.fail(ICliVirtual.VirtualWords.NONE.text());
+        }
+        final VirtualHosts.Result done = VirtualOps.VERBS.get(verb).apply(machine, new VirtualOps.Ask(name,
+                VirtualHosts.systemFor(machine, system), vcpus, mb, level.getGameTime()));
+        return new OpResult(done.ok(), done.message());
+    }
+
+    @Override
+    public List<SunRayRegistry.Unit> sunRayUnits() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null || machine.console() == null ? List.of() : machine.console().sunRays().units();
+    }
+
+    @Override
+    public List<SunRayRegistry.Session> sunRaySessions() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null || machine.console() == null ? List.of() : machine.console().sunRays().sessions();
+    }
+
+    @Override
+    public List<ZoneDef> zones() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : Zones.of(machine);
+    }
+
+    @Override
+    public OpResult zone(final Zones.Verb verb, final String name, final int shares, final int capMb) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return OpResult.fail(ICliVirtual.VirtualWords.NONE.text());
+        }
+        final VirtualHosts.Result done = Zones.act(machine, verb, name, shares, capMb);
+        return new OpResult(done.ok(), done.message());
+    }
+
+    /* The command a crowd process goes by in a list: the last part of the file it runs from. */
+    private static String commandOf(final LiveProcess process) {
+        final int slash = process.image().lastIndexOf('/');
+        return slash < 0 ? process.image() : process.image().substring(slash + 1);
     }
 
     /**
@@ -537,6 +907,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
                 machine.endService(service.id());
                 return OpResult.ok(SERVICE_ENDED.with(pid));
             }
+        }
+        // One of the crowd ends as its role says: the network's takes the network with it, init restarts it or not.
+        // A window's program closes as the task manager closes it, so a kill of one is never a quiet nothing.
+        final ProcessActions.Ending crowd = ProcessActions.end(machine, level.getGameTime(), pid, false, true,
+                window -> machine instanceof AbstractComputerBlockEntity computer && computer.programs().stop(window));
+        if (crowd == ProcessActions.Ending.ENDED || crowd == ProcessActions.Ending.SYSTEM_DOWN) {
+            return OpResult.ok("");
         }
         return stopSigma(pid, farewell);
     }

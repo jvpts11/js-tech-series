@@ -244,9 +244,61 @@ final class ScreenfetchLogos {
             "  |  JSC   |  ",
             "  '--------'  "};
 
+    private static final String[] NETBSD = {
+            "${c1}                     `-/oshdmNMNdhyo+:-`",
+            "${c2}y${c1}/s+:-``    `.-:+oydNMMMMNhs/-``",
+            "${c2}-m+${c1}NMMMMMMMMMMMMMMMMMMMNdhmNMMMmdhs+/-`",
+            "${c1} ${c2}-m+${c1}NMMMMMMMMMMMMMMMMMMMMmy+:`",
+            "${c1}  ${c2}-N/${c1}dMMMMMMMMMMMMMMMds:`",
+            "${c1}   ${c2}-N/${c1}hMMMMMMMMMmho:`",
+            "${c1}    ${c2}-N/${c1}-:/++/:.`",
+            "${c2}     :M+",
+            "${c2}      :Mo",
+            "${c2}       :Ms",
+            "${c2}        :Ms",
+            "${c2}         :Ms",
+            "${c2}          :Ms",
+            "${c2}           :Ms",
+            "${c2}            :Ms",
+            "${c2}             :Ms",
+            "${c2}              :Ms"};
+
+    private static final String[] NIXOS = {
+            "${c1}          ::::.    ${c2}':::::     ::::'",
+            "${c1}          ':::::    ${c2}':::::.  ::::'",
+            "${c1}            :::::     ${c2}'::::.:::::",
+            "${c1}      .......:::::..... ${c2}::::::::",
+            "${c1}     ::::::::::::::::::. ${c2}::::::    ${c1}::::.",
+            "${c1}    ::::::::::::::::::::: ${c2}:::::.  ${c1}.::::'",
+            "${c2}           .....           ::::' ${c1}:::::'",
+            "${c2}          :::::            '::' ${c1}:::::'",
+            "${c2} ........:::::               ' ${c1}:::::::::::.",
+            "${c2}:::::::::::::                 ${c1}:::::::::::::",
+            "${c2} ::::::::::: ${c1}..              ${c1}:::::",
+            "${c2}     .::::: ${c1}.:::            ${c1}:::::",
+            "${c2}    .:::::  ${c1}:::::          ${c1}'''''    ${c2}.....",
+            "${c2}    :::::   ${c1}':::::.  ${c2}......:::::::::::::'",
+            "${c2}     :::     ${c1}::::::. ${c2}':::::::::::::::::'",
+            "${c1}            .:::::::: ${c2}'::::::::::",
+            "${c1}           .::::''::::.     ${c2}'::::.",
+            "${c1}          .::::'   ::::.     ${c2}'::::.",
+            "${c1}         .::::      ::::      ${c2}'::::."};
+
+    /* neofetch's SunOS and Solaris art, which Solarix shows as its own. */
+    private static final String[] SOLARIX = {
+            "${c1}                 `-     `",
+            "${c1}          `--    `+-    .:",
+            "${c1}           .+:  `++:  -/+-     .",
+            "${c1}    `.::`  -++/``:::`./+/  `.-/.",
+            "${c1}      `++/-`.`          ` /++:`",
+            "${c1}  ``   ./:`                .: `..`.-",
+            "${c1}``./+/:-                     -+++:-",
+            "${c1}    -/+`                      :."};
+
     /*
      * Frames 7 waves the same flag in its own four colours, blue, teal, green and amber, as its mark does; Frames 10
-     * stands its four panes in one blue.
+     * stands its four panes in one blue. Solarix, every release of it, wears Sun's art in Sun's yellow; PK-UX and
+     * CachyOS have no art of neofetch's and take the plain mark.
      */
     private static final Map<String, Logo> BY_SYSTEM = Map.ofEntries(
             Map.entry("ubuntu", Logo.drawn(UBUNTU, CliStyle.RED, CliStyle.BRIGHT, CliStyle.YELLOW)),
@@ -256,6 +308,14 @@ final class ScreenfetchLogos {
             Map.entry("gentoo", Logo.drawn(GENTOO, CliStyle.MAGENTA, CliStyle.BRIGHT)),
             Map.entry("freebsd", Logo.plain(FREEBSD, CliStyle.RED)),
             Map.entry("openbsd", Logo.drawn(OPENBSD, CliStyle.YELLOW, CliStyle.BRIGHT, CliStyle.CYAN)),
+            Map.entry("netbsd", Logo.drawn(NETBSD, CliStyle.MAGENTA, CliStyle.BRIGHT)),
+            Map.entry("nixos", Logo.drawn(NIXOS, CliStyle.BLUE, CliStyle.CYAN)),
+            Map.entry("solarix_2", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
+            Map.entry("solarix_8", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
+            Map.entry("solarix_9", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
+            Map.entry("solarix_10", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
+            Map.entry("solarix_11", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
+            Map.entry("solarix_11_4", Logo.drawn(SOLARIX, CliStyle.YELLOW, CliStyle.BRIGHT)),
             Map.entry("linux_mint", Logo.drawn(LINUX_MINT, CliStyle.GREEN, CliStyle.BRIGHT)),
             Map.entry("frames_95", Logo.drawn(FRAMES_FLAG, CliStyle.RED, CliStyle.GREEN, CliStyle.BLUE,
                     CliStyle.YELLOW)),

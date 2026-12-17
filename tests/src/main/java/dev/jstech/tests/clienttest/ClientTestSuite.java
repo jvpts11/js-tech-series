@@ -94,6 +94,7 @@ import dev.jstech.tests.clienttest.computers.ChainMachineRendererClientTests;
 import dev.jstech.tests.clienttest.computers.ChainUpgradesClientTests;
 import dev.jstech.tests.clienttest.computers.RecipeFacesClientTests;
 import dev.jstech.tests.clienttest.computers.LeftoverProgramsClientTests;
+import dev.jstech.tests.clienttest.computers.LinuxServerWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.LiveInstallClientTests;
 import dev.jstech.tests.clienttest.computers.MachineSoundClientTests;
 import dev.jstech.tests.clienttest.computers.MainframeClientTests;
@@ -132,6 +133,7 @@ import dev.jstech.tests.clienttest.computers.PortMarkClientTests;
 import dev.jstech.tests.clienttest.computers.PowerClientTests;
 import dev.jstech.tests.clienttest.computers.PrinterClientTests;
 import dev.jstech.tests.clienttest.computers.ProphetClientTests;
+import dev.jstech.tests.clienttest.computers.QuinceClassicsClientTests;
 import dev.jstech.tests.clienttest.computers.QuinceClientTests;
 import dev.jstech.tests.clienttest.computers.RackClientTests;
 import dev.jstech.tests.clienttest.computers.RackCrashClientTests;
@@ -632,6 +634,8 @@ public final class ClientTestSuite {
             UsbStickClientTests.class,
             VolumeClientTests.class,
             WifiPickerClientTests.class,
+            LinuxServerWindowsClientTests.class,
+            QuinceClassicsClientTests.class,
             ScreenPicturesClientTests.class,
             WreckedMachineClientTests.class,
             UnixClientTests.class,

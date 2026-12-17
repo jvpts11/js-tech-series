@@ -91,7 +91,8 @@ final class DesktopPrefs {
         if (effects.basic()) {
             base = base.basicVariant();
         }
-        this.skin = base.withAccent(accent);
+        // A desktop that drew its own icons over a face it shares draws with them (Frames 12, Solarix's Blueprint).
+        this.skin = base.withAccent(accent).withIcons(IconLooks.of(desktopId, desktop.platform()));
     }
 
     /** The skin the desktop is drawn in. */

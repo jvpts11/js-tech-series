@@ -101,12 +101,12 @@ final class WifiPopup {
             case FRAMES_10 -> Look.TEN;
             case FRAMES_11 -> Look.ELEVEN;
             case KDE -> Look.PLASMA;
-            case GNOME -> Look.GNOME3;
+            case GNOME, DROIDIX -> Look.GNOME3;
             case CINNAMON -> Look.CINNAMON;
             case QUINCE_CLASSIC -> desktop.quinceShell().look() == QuinceLook.PLATINUM ? Look.AIRPORT_CLASSIC : null;
-            case QUINCE_X -> desktop.quinceShell().look() == QuinceLook.QUINCE_OS ? Look.QUINCEOS : Look.MENU_EXTRA;
+            case QUINCE_X -> desktop.quinceShell().look().quinceOs() ? Look.QUINCEOS : Look.MENU_EXTRA;
             // Frames 95, CDE and a player's desktop had none.
-            case FRAMES_95, CDE, PLAYER -> null;
+            case FRAMES_95, CDE, OPEN_LOOK, CTWM, PLAYER -> null;
         };
     }
 

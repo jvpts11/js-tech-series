@@ -25,6 +25,7 @@ import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.MinSpecTooltip;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.boot.BootSplash;
@@ -58,7 +59,9 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -98,6 +101,17 @@ public final class ThisPcApp implements IDesktopApp {
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/openbsd_puffy.png"), 32);
     private static final Mark MINT_MARK = new Mark(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/mint_mark.png"), 192);
+    /* The houses' own symbols for the workstation Unixes and NetBSD: the Flagstaff's flag, Sun's sun, Pakard's. */
+    private static final Mark NETBSD_FLAG = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/house/flagstaff_symbol.png"), 16);
+    private static final Mark SUN_MARK = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/house/sun_symbol.png"), 16);
+    private static final Mark PAKARD_MARK = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/house/pakard_symbol.png"), 16);
+    /* Each family's mark over its About page; a family missing here names itself with no picture, Mint aside. */
+    private static final Map<Platform, Mark> FAMILY_MARKS = new EnumMap<>(Map.of(Platform.FREEBSD, FREEBSD_ORB,
+            Platform.OPENBSD, OPENBSD_PUFFY, Platform.NETBSD, NETBSD_FLAG, Platform.SOLARIX, SUN_MARK,
+            Platform.PK_UX, PAKARD_MARK));
 
     private OsSkin skin = OsSkin.fallback();
 
@@ -1320,11 +1334,8 @@ public final class ThisPcApp implements IDesktopApp {
 
     /* The mark the About page of this system carries over its name, or null for one with none of its own. */
     private Mark markOf(final AboutFacts about) {
-        return switch (about.platform()) {
-            case FREEBSD -> FREEBSD_ORB;
-            case OPENBSD -> OPENBSD_PUFFY;
-            default -> mintRunning() ? MINT_MARK : null;
-        };
+        final Mark family = about.platform() == null ? null : FAMILY_MARKS.get(about.platform());
+        return family != null ? family : mintRunning() ? MINT_MARK : null;
     }
 
     /* Whether the system is Linux Mint, which comes up behind its own mark and names itself by it here too. */

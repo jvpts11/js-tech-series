@@ -29,6 +29,13 @@ public final class ShellLocations {
      * {@code cd} in one leaves the others where they were; a session lives as long as its window.
      */
     private final Map<Integer, Spot> sessions = new LinkedHashMap<>();
+    /**
+     * The shells standing in Megashell rather than the Command Prompt, by session: true for a Megashell window of its
+     * own, false for one where Megashell was started from the prompt, which {@code exit} returns to.
+     */
+    private final Map<Integer, Boolean> megashell = new LinkedHashMap<>();
+    /* The Megashells a cmd was started from, which that cmd's exit returns to, kept as Megashell kept them. */
+    private final Map<Integer, Boolean> underCmd = new LinkedHashMap<>();
 
     /** Where one terminal window's shell is: its drive and directory. */
     public record Spot(char drive, String dir) {
@@ -99,11 +106,54 @@ public final class ShellLocations {
         }
     }
 
+    /** Whether that session's shell is Megashell. */
+    public boolean megashell(final int session) {
+        return this.megashell.containsKey(session);
+    }
+
+    /** Whether that session is a Megashell window of its own, rather than Megashell started from the prompt. */
+    public boolean megashellWindow(final int session) {
+        return Boolean.TRUE.equals(this.megashell.get(session));
+    }
+
+    /** Puts that session in Megashell: as a window of its own, or started from the prompt. */
+    public void enterMegashell(final int session, final boolean window) {
+        this.megashell.put(session, window);
+    }
+
+    /** Takes that session back to the Command Prompt. */
+    public void leaveMegashell(final int session) {
+        this.megashell.remove(session);
+    }
+
+    /** Starts cmd inside that session's Megashell, which the cmd's exit comes back to. */
+    public void cmdInMegashell(final int session) {
+        final Boolean window = this.megashell.remove(session);
+        if (window != null) {
+            this.underCmd.put(session, window);
+        }
+    }
+
+    /** Whether that session's prompt was started from a Megashell, which its exit returns to. */
+    public boolean returnsToMegashell(final int session) {
+        return this.underCmd.containsKey(session);
+    }
+
+    /** Leaves a cmd started from Megashell, back to that Megashell. */
+    public void backToMegashell(final int session) {
+        final Boolean window = this.underCmd.remove(session);
+        if (window != null) {
+            this.megashell.put(session, window);
+        }
+    }
+
     /** Back to the boot drive's root, every window included. */
     public void clear() {
         this.drive = 'C';
         this.dirs.clear();
         this.sessions.clear();
+        this.megashell.clear();
+        this.underCmd.clear();
     }
 
     private static List<String> segments(final String dir) {

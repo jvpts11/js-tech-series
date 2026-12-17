@@ -24,11 +24,12 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class LiveOverlay {
 
-    /** The installer a live desktop offers on its wallpaper, the medium's own program. */
-    public static final ResourceLocation INSTALLER =
-            ResourceLocation.fromNamespaceAndPath("jsc", "live_installer");
-
     private LiveOverlay() {
+    }
+
+    /** The installer the live desktop of {@code system} offers on its wallpaper, the medium's own program. */
+    public static ResourceLocation installerOf(final OsDef system) {
+        return ResourceLocation.parse(system.installerStyle().liveInstaller());
     }
 
     /**
@@ -46,7 +47,7 @@ public final class LiveOverlay {
         if (saved != null) {
             console.load(saved);
         }
-        console.install(INSTALLER.toString());
+        console.install(installerOf(system).toString());
         final CompoundTag written = new CompoundTag();
         console.save(written);
         held[0].set(ComputingComponents.DISK_CONSOLE.get(), written);

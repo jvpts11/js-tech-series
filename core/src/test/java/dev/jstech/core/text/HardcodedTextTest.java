@@ -228,13 +228,13 @@ class HardcodedTextTest {
             data(COMPUTERS + "hardware/QuinceBoards.java", 17, PRODUCTS),
             data(COMPUTERS + "integration/jei/JscJeiPlugin.java", 1, "a description for the log"),
             data(COMPUTERS + "machine/MachinePrograms.java", 1, "a word for the log"),
-            data(COMPUTERS + "machine/PortsTree.java", 2, FILES),
+            data(COMPUTERS + "machine/PortsTree.java", 3, FILES),
             data(COMPUTERS + "machine/SourceChains.java", 14, "build flags, as a source build prints and reads them"),
-            data(COMPUTERS + "os/Branding.java", 2, PRODUCTS),
+            data(COMPUTERS + "os/Branding.java", 10, PRODUCTS),
             data(COMPUTERS + "os/HardwareMaker.java", 6, PRODUCTS),
             data(COMPUTERS + "os/HouseMarks.java", 3, PRODUCTS),
             data(COMPUTERS + "os/boot/BootLines.java", 2, KERNEL_LOG),
-            data(COMPUTERS + "os/boot/DiskCheck.java", 33, "what fsck prints as it checks a disk after a sudden"
+            data(COMPUTERS + "os/boot/DiskCheck.java", 60, "what fsck prints as it checks a disk after a sudden"
                     + " shutdown: no fsck ever printed in anything but its own words"),
             data(COMPUTERS + "os/boot/BsdBootLines.java", 3, KERNEL_LOG),
             data(COMPUTERS + "os/boot/OpenBsdBootLines.java", 11, KERNEL_LOG),
@@ -251,7 +251,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"
                     + " columns, OpenBSD's fdisk and disklabel, and mke2fs's banner: no such tool ever printed in"
                     + " anything but its own words"),
-            data(COMPUTERS + "program/cli/DiskToolLines.java", 14, "the names of partition types as fdisk prints"
+            data(COMPUTERS + "program/cli/DiskToolLines.java", 15, "the names of partition types as fdisk prints"
                     + " them, the same in every language"),
             data(COMPUTERS + "program/cli/DiskpartProcess.java", 5, "diskpart's columns and its progress line, in"
                     + " its own words"),
@@ -259,13 +259,13 @@ class HardcodedTextTest {
                     + " words"),
             data(COMPUTERS + "program/cli/SnapshotCommands.java", 12, COMMANDS + "; the subvolumes a btrfs installer"
                     + " lays out, and zpool's states, in its own words"),
-            data(COMPUTERS + "os/defrag/FsckLines.java", 37, "what fsck prints as it repairs a corrupted disk: no"
+            data(COMPUTERS + "os/defrag/FsckLines.java", 52, "what fsck prints as it repairs a corrupted disk: no"
                     + " fsck ever printed in anything but its own words"),
-            data(COMPUTERS + "os/KernelNames.java", 7, "kernel names as a system reports them, and the files a"
+            data(COMPUTERS + "os/KernelNames.java", 8, "kernel names as a system reports them, and the files a"
                     + " system starts from"),
-            data(COMPUTERS + "os/OsBootstrap.java", 14, PRODUCTS),
+            data(COMPUTERS + "os/OsBootstrap.java", 22, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 45, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 52, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
             data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),
@@ -291,8 +291,8 @@ class HardcodedTextTest {
             data(COMPUTERS + "wireless/NetworkWifi.java", 2,
                     "the name a network's Wi-Fi goes by until its players name it, as a router's own does"),
             data(COMPUTERS + "program/KnotRepository.java", 2, "a revision's message as the repository stores it"),
-            data(COMPUTERS + "program/cli/ConsoleGreeting.java", 8, PRODUCTS
-                    + ", and the pattern of the date a login line gives"),
+            data(COMPUTERS + "program/cli/ConsoleGreeting.java", 20, PRODUCTS
+                    + ", the pattern of the date a login line gives, and the systems' login lines in their own words"),
             data(COMPUTERS + "program/cli/DeviceCommands.java", 19,
                     "the PCI classes and the words of the device tools, which read the same in every language"),
             data(COMPUTERS + "program/cli/ICliFiles.java", 1, COMMANDS),
@@ -375,7 +375,64 @@ class HardcodedTextTest {
             data(CORE + "client/mcp/PlayWorld.java", 22, MCP_TOOLS),
             data(CORE + "client/mcp/PlayWaiting.java", 22, MCP_TOOLS),
             data(CORE + "client/mcp/PlaySurvey.java", 8, MCP_TOOLS),
-            data(CORE + "client/mcp/PlayRecipes.java", 10, MCP_TOOLS));
+            data(CORE + "client/mcp/PlayRecipes.java", 10, MCP_TOOLS),
+            data(COMPUTERS + "client/InstallerCalamares.java", 8, FILES
+                    + ": the boot loader's name and the NixOS configuration file the installer writes"),
+            data(COMPUTERS + "client/os/ChimeApp.java", 2, COMMANDS + ": the D scripts Chime runs for its traces"),
+            data(COMPUTERS + "client/os/FramerConfigApp.java", 1, FILES + ": the extension of a Frames program's file"),
+            data(COMPUTERS + "client/os/GlancePlusApp.java", 1, "the pattern of a row of the process list"),
+            data(COMPUTERS + "client/os/HelmsmanDashboardApp.java", 1, "a node's role as the cluster names it"),
+            data(COMPUTERS + "client/os/HyperDeckApp.java", 9,
+                    "the script a new Order more button starts with, in HyperDeck's own language"),
+            data(COMPUTERS + "client/os/ProcessTableView.java", 1, "the name the system gives its idle process"),
+            data(COMPUTERS + "client/os/QuartzPressApp.java", 1, "the printer's point, written the same everywhere"),
+            data(COMPUTERS + "client/os/SunRayAdminApp.java", 1, PRODUCTS),
+            data(COMPUTERS + "client/os/SunWebConsole.java", 1, "the scheme of the console's address"),
+            data(COMPUTERS + "client/os/VmConsoleApp.java", 5, PRODUCTS
+                    + ", and what the guests' firmware prints: no firmware ever printed in anything but its own words"),
+            data(COMPUTERS + "client/os/ZfsAdminApp.java", 2, "a pool's health in zpool's own words"),
+            data(COMPUTERS + "hardware/X86Level.java", 1, FILES + ": the head of pacman's settings file"),
+            data(COMPUTERS + "operation/payload/desktop/SettingsSnapshots.java", 1, PRODUCTS),
+            data(COMPUTERS + "os/NixGenerations.java", 9, FILES
+                    + ": the NixOS configuration file, and a generation's boot entry as systemd-boot names it"),
+            data(COMPUTERS + "os/autopilot/Autopilot.java", 2, FILES),
+            data(COMPUTERS + "os/autopilot/AutopilotIntents.java", 11,
+                    COMMANDS + ": what a player asks Autopilot, by the words it listens for"),
+            data(COMPUTERS + "os/boot/NetBsdBootLines.java", 12, KERNEL_LOG),
+            data(COMPUTERS + "os/boot/PkUxBootLines.java", 18, KERNEL_LOG),
+            data(COMPUTERS + "os/boot/SolarixBootLines.java", 8, KERNEL_LOG),
+            data(COMPUTERS + "os/courier/Courier.java", 3, "the headings of a play's output, in Courier's own words"),
+            data(COMPUTERS + "os/crash/UnixPanics.java", 56,
+                    "what a kernel prints as it panics: no kernel ever printed them in anything but its own words"),
+            data(COMPUTERS + "os/framer/FramerPrograms.java", 1, PRODUCTS),
+            data(COMPUTERS + "os/harbor/HarborImages.java", 14,
+                    "what the images' programs write to their logs, in their own words"),
+            data(COMPUTERS + "os/hyper/HyperScript.java", 12,
+                    "the words of HyperDeck's scripting language, which read the same in every language"),
+            data(COMPUTERS + "os/press/PressDocument.java", 1, "the words a new publication starts with"),
+            data(COMPUTERS + "os/proc/ProcessRosters.java", 146,
+                    "the names and descriptions the systems give their own processes, and the accounts they run as"),
+            data(COMPUTERS + "os/proc/ProcessTable.java", 4, "the names the systems give their own processes"),
+            data(COMPUTERS + "os/virt/Hypervisor.java", 2, PRODUCTS + ", and the processes a guest runs as"),
+            data(COMPUTERS + "program/ServerCliComputer.java", 4, COMMANDS + ", and cmviewcl's columns"),
+            data(COMPUTERS + "program/cli/GlanceCommands.java", 6,
+                    "what glance prints, its bars and columns: no glance ever printed in anything but its own words"),
+            data(COMPUTERS + "program/cli/HarborerCommands.java", 15,
+                    "what harborer prints, its columns and a container's status, in its own words"),
+            data(COMPUTERS + "program/cli/HelmsmanCommands.java", 21,
+                    "what helmsman prints, its columns and a node's or a pod's state, in its own words"),
+            data(COMPUTERS + "program/cli/JumpStartCommands.java", 1, "a JumpStart tool's own usage word"),
+            data(COMPUTERS + "program/cli/MdadmCommands.java", 10,
+                    "what mdadm --detail prints: no mdadm ever printed in anything but its own words"),
+            data(COMPUTERS + "program/cli/NfsCommands.java", 3, "what the NFS tools print, in their own words"),
+            data(COMPUTERS + "program/cli/ProcessToolCommands.java", 11,
+                    "what htop, pstree, top and rc-status print: no such tool printed in anything but its own words"),
+            data(COMPUTERS + "program/cli/ShellScripts.java", 3, COMMANDS),
+            data(COMPUTERS + "program/cli/SunRayCommands.java", 2, "what utwho prints, in its own words"),
+            data(COMPUTERS + "program/cli/VmCommands.java", 17,
+                    "what the hypervisors' tools print, their columns and states, in their own words"),
+            data(COMPUTERS + "program/cli/ZoneCommands.java", 8,
+                    "what zoneadm prints, its columns and a zone's state, in its own words"));
 
     /** Who a line for the developer is written through. */
     private static final Set<String> LOGGERS = Set.of("LOGGER", "LOG", "logger", "log");

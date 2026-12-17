@@ -110,10 +110,94 @@ public enum InstallerStyle implements IStableName {
      * Linux Mint's: a window on the live desktop its medium started, in five screens, the installation type, the
      * divider beside another system, who you are while the files are copied, the copy and the end.
      */
-    MINT("mint");
+    MINT("mint"),
+
+    /**
+     * Solarix's Installation Program, at the console as System V's installer is: the disk and the name on one page,
+     * then the software groups copied one by one (computers/docs/design/operating-systems.md).
+     */
+    SOLARIX("solarix"),
+
+    /** PK-UX's, Ignis-UX at the console: the disk and the name on one page, then the software bundles. */
+    PK_UX("pk_ux"),
+
+    /**
+     * NetBSD's sysinst (computers/docs/design/operating-systems.md): its menu on the blue screen, the machine's port
+     * found on the one medium, the disk, the name, then the sets one by one and the way out.
+     */
+    NETBSD("netbsd"),
+
+    /**
+     * Calamares as NixOS sets it up: a window on the live GNOME desktop its medium started, its steps down the side in
+     * NixOS's colours and mark, who you are before the disk, and a summary that is the configuration.nix the machine
+     * will be built from.
+     */
+    CALAMARES_NIXOS("calamares_nixos"),
+
+    /**
+     * Calamares as CachyOS sets it up, on the live Plasma desktop: its welcome checks the machine and names the
+     * packages for its processor's level of the x86-64 line, then the disk before who you are.
+     */
+    CALAMARES_CACHYOS("calamares_cachyos");
 
     private static final TextKey TITLE_INSTALLER = TextKey.of("jsc.install.installer_style.title_installer",
             "%s installer");
+    private static final TextKey TITLE_SOLARIX = TextKey.of("jsc.install.installer_style.title_solarix",
+            "The %s Installation Program");
+    private static final TextKey TITLE_PK_UX = TextKey.of("jsc.install.installer_style.title_pk_ux",
+            "Ignis-UX: Install %s");
+    private static final TextKey TITLE_NETBSD = TextKey.of("jsc.install.installer_style.title_netbsd",
+            "NetBSD-10.1 Install System");
+    private static final TextKey TITLE_CALAMARES = TextKey.of("jsc.install.installer_style.title_calamares",
+            "%s Installer");
+    private static final TextKey CALAMARES_WELCOME = TextKey.of("jsc.install.installer_style.calamares_welcome",
+            "Welcome to %s");
+    private static final TextKey CALAMARES_PARTITIONS =
+            TextKey.of("jsc.install.installer_style.calamares_partitions", "Partitions");
+    private static final TextKey CALAMARES_USERS = TextKey.of("jsc.install.installer_style.calamares_users",
+            "Users");
+    private static final TextKey CALAMARES_DESKTOP = TextKey.of("jsc.install.installer_style.calamares_desktop",
+            "Desktop");
+    private static final TextKey CALAMARES_SUMMARY = TextKey.of("jsc.install.installer_style.calamares_summary",
+            "Summary");
+    private static final TextKey CALAMARES_INSTALL = TextKey.of("jsc.install.installer_style.calamares_install",
+            "Install");
+    private static final TextKey CALAMARES_FINISH = TextKey.of("jsc.install.installer_style.calamares_finish",
+            "Finish");
+    /* The steps of each copy, named as the real installers named what they lay down. */
+    private static final TextKey STEP_SOLARIX_CORE = TextKey.of("jsc.install.installer_style.step_solarix_core",
+            "Core System Support (SUNWcsr, SUNWcsu)");
+    private static final TextKey STEP_SOLARIX_END_USER =
+            TextKey.of("jsc.install.installer_style.step_solarix_end_user", "End User System Support");
+    private static final TextKey STEP_SOLARIX_DESKTOP = TextKey.of("jsc.install.installer_style.step_solarix_desktop",
+            "Desktop (SUNWdtcor, SUNWdtwm)");
+    private static final TextKey STEP_SOLARIX_MANUAL = TextKey.of("jsc.install.installer_style.step_solarix_manual",
+            "On-line manual pages (SUNWman)");
+    private static final TextKey STEP_PK_UX_CORE = TextKey.of("jsc.install.installer_style.step_pk_ux_core",
+            "OS-Core");
+    private static final TextKey STEP_PK_UX_NETWORKING =
+            TextKey.of("jsc.install.installer_style.step_pk_ux_networking", "Networking");
+    private static final TextKey STEP_PK_UX_CDE = TextKey.of("jsc.install.installer_style.step_pk_ux_cde",
+            "CDE-Runtime");
+    private static final TextKey STEP_PK_UX_MANUAL = TextKey.of("jsc.install.installer_style.step_pk_ux_manual",
+            "Manual pages");
+    private static final TextKey STEP_CALAMARES_PARTITIONING =
+            TextKey.of("jsc.install.installer_style.step_calamares_partitioning", "Partitioning the disk");
+    private static final TextKey STEP_CALAMARES_COPYING =
+            TextKey.of("jsc.install.installer_style.step_calamares_copying", "Copying the system");
+    private static final TextKey STEP_CALAMARES_BUILDING =
+            TextKey.of("jsc.install.installer_style.step_calamares_building", "Building the system");
+    private static final TextKey STEP_CALAMARES_PACKAGES =
+            TextKey.of("jsc.install.installer_style.step_calamares_packages", "Installing the packages");
+    private static final TextKey STEP_CALAMARES_BOOT =
+            TextKey.of("jsc.install.installer_style.step_calamares_boot", "Installing the boot loader");
+    /* NetBSD's sets, the archives sysinst extracts one by one, named as the real medium names them. */
+    private static final Text SET_NETBSD_KERN = Text.literal("kern-GENERIC.tgz");
+    private static final Text SET_NETBSD_BASE = Text.literal("base.tgz");
+    private static final Text SET_NETBSD_ETC = Text.literal("etc.tgz");
+    private static final Text SET_NETBSD_COMP = Text.literal("comp.tgz");
+    private static final Text SET_NETBSD_MAN = Text.literal("man.tgz");
+    private static final Text SET_NETBSD_XBASE = Text.literal("xbase.tgz");
     private static final TextKey TITLE_SETUP = TextKey.of("jsc.install.installer_style.title_setup", "%s Setup");
 
     private static final TextKey PLAIN_WELCOME = TextKey.of("jsc.install.installer_style.plain_welcome", "Install %s");
@@ -598,6 +682,47 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.COPY, InstallerChrome.LIVE_DESKTOP,
                             steps(STEP_MINT_SYSTEM, STEP_MINT_HARDWARE, STEP_MINT_BOOT_LOADER)),
                     new Stage(InstallerPage.DONE, InstallerChrome.LIVE_DESKTOP, List.of()));
+            // Solarix's and PK-UX's console installers ask as System V's does, and copy their own groups.
+            case SOLARIX -> List.of(
+                    new Stage(InstallerPage.SETTINGS, InstallerChrome.FULL_TEXT, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.FULL_TEXT, steps(STEP_SOLARIX_CORE,
+                            STEP_SOLARIX_END_USER, STEP_SOLARIX_DESKTOP, STEP_SOLARIX_MANUAL)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.FULL_TEXT, List.of()));
+            case PK_UX -> List.of(
+                    new Stage(InstallerPage.SETTINGS, InstallerChrome.FULL_TEXT, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.FULL_TEXT, steps(STEP_PK_UX_CORE,
+                            STEP_PK_UX_NETWORKING, STEP_PK_UX_CDE, STEP_PK_UX_MANUAL)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.FULL_TEXT, List.of()));
+            // sysinst's menu, the disk, the name, the sets one by one with their bars, and the end.
+            case NETBSD -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.TERMINAL, steps(SET_NETBSD_KERN, SET_NETBSD_BASE,
+                            SET_NETBSD_ETC, SET_NETBSD_COMP, SET_NETBSD_MAN, SET_NETBSD_XBASE)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.TERMINAL, List.of()));
+            /*
+             * Calamares's steps, in the order each system's own setup puts them; the summary is the settings page,
+             * where nothing is written yet. NixOS builds its machine from the file the summary shows.
+             */
+            case CALAMARES_NIXOS -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DESKTOP, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.SETTINGS, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.LIVE_DESKTOP, steps(STEP_CALAMARES_PARTITIONING,
+                            STEP_CALAMARES_COPYING, STEP_CALAMARES_BUILDING, STEP_CALAMARES_BOOT)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.LIVE_DESKTOP, List.of()));
+            case CALAMARES_CACHYOS -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DESKTOP, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.SETTINGS, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.LIVE_DESKTOP, steps(STEP_CALAMARES_PARTITIONING,
+                            STEP_CALAMARES_COPYING, STEP_CALAMARES_PACKAGES, STEP_CALAMARES_BOOT)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.LIVE_DESKTOP, List.of()));
         };
     }
 
@@ -669,7 +794,25 @@ public enum InstallerStyle implements IStableName {
      * installer itself (Linux Mint's).
      */
     public boolean bootsLive() {
-        return this == MINT;
+        return this == MINT || this.calamares();
+    }
+
+    /** Whether it is Calamares, in one system's setup or another's: the same window on a different live desktop. */
+    public boolean calamares() {
+        return this == CALAMARES_NIXOS || this == CALAMARES_CACHYOS;
+    }
+
+    /** The program a live desktop it starts offers to install with: Calamares, or Linux Mint's own. */
+    public String liveInstaller() {
+        return this.calamares() ? "jsc:calamares" : "jsc:live_installer";
+    }
+
+    /**
+     * Whether it is a console installer of the first Unixes' kind: the disk and the name asked on one page of text,
+     * the choice to erase a disk with a system on it made inline (System V's, Solarix's and PK-UX's).
+     */
+    public boolean consoleSettings() {
+        return this == SYSTEM_V || this == SOLARIX || this == PK_UX;
     }
 
     /**
@@ -711,6 +854,10 @@ public enum InstallerStyle implements IStableName {
             case QUINCE_OS_9, QUINCE_OS_X -> TITLE_INSTALL.with(systemName);
             case OPENBSD -> TITLE_OPENBSD.with(systemName);
             case MINT -> MINT_TITLE.text();
+            case SOLARIX -> TITLE_SOLARIX.with(systemName);
+            case PK_UX -> TITLE_PK_UX.with(systemName);
+            case NETBSD -> TITLE_NETBSD.text();
+            case CALAMARES_NIXOS, CALAMARES_CACHYOS -> TITLE_CALAMARES.with(systemName);
             default -> TITLE_SETUP.with(systemName);
         };
     }
@@ -842,6 +989,17 @@ public enum InstallerStyle implements IStableName {
                 case DONE -> MINT_COMPLETE.text();
                 default -> Text.EMPTY;
             };
+            /* The console installers' pages, like System V's, say what they are by their own content. */
+            case SOLARIX, PK_UX, NETBSD -> Text.EMPTY;
+            case CALAMARES_NIXOS, CALAMARES_CACHYOS -> switch (page) {
+                case WELCOME -> CALAMARES_WELCOME.with(systemName);
+                case DISK -> CALAMARES_PARTITIONS.text();
+                case NAME -> CALAMARES_USERS.text();
+                case DESKTOP -> CALAMARES_DESKTOP.text();
+                case SETTINGS -> CALAMARES_SUMMARY.text();
+                case COPY -> CALAMARES_INSTALL.text();
+                default -> CALAMARES_FINISH.text();
+            };
         };
     }
 
@@ -870,7 +1028,7 @@ public enum InstallerStyle implements IStableName {
             case DEBIAN -> HINT_DEBIAN.text();
             case FEDORA -> (page == InstallerPage.HUB ? HINT_FEDORA_HUB : HINT_FEDORA_PAGE).text();
             /* Nothing is chosen and F3 no longer leaves once the copy has begun, so the page names neither. */
-            case SYSTEM_V -> page == InstallerPage.DONE ? SYSV_HINT_DONE.text()
+            case SYSTEM_V, SOLARIX, PK_UX -> page == InstallerPage.DONE ? SYSV_HINT_DONE.text()
                     : page == InstallerPage.COPY ? Text.EMPTY : SYSV_HINT_ASKING.text();
             default -> Text.EMPTY;
         };

@@ -12,10 +12,10 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RunProgramPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.MegashellShell;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayDeque;
@@ -64,24 +64,41 @@ public final class ShellApp implements IDesktopApp {
     }
 
     public ShellApp(final IHostAddress host, @Nullable final ResourceLocation desktopId) {
+        this(host, desktopId, false);
+    }
+
+    private ShellApp(final IHostAddress host, @Nullable final ResourceLocation desktopId, final boolean megashell) {
         final DesktopEnvironmentDef chrome = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         // The desktop says which family it stands on; a list kept here was what left the next desktop out.
         final boolean posix = chrome != null && chrome.panelStyle().unixLike();
         final ProgramSpec promptSpec = Programs.get(Programs.COMMAND_PROMPT);
         /*
-         * Frames 11 ships its own modern shell ("Megashell"); every other desktop names the window after its
-         * native terminal (Konsole on KDE, Terminal on GNOME/Cinnamon, Command Prompt on the older Frames).
+         * Every desktop names the window after its native terminal (Konsole on KDE, Terminal on GNOME and Cinnamon,
+         * Command Prompt on the Frames); Megashell, the Frames' second shell, by its own name.
          */
-        this.title = chrome != null && promptSpec != null ? GameText.resolve(chrome.launcherLabel(promptSpec))
-                : GameText.resolve(ShellAppTexts.TITLE);
+        if (megashell) {
+            this.title = GameText.resolve(MegashellShell.BANNER);
+        } else {
+            this.title = chrome != null && promptSpec != null ? GameText.resolve(chrome.launcherLabel(promptSpec))
+                    : GameText.resolve(ShellAppTexts.TITLE);
+        }
         this.host = host;
         /*
          * A shell greets the player with the system it belongs to. On this family the desktop and the system are
          * the same thing by the same name, so the desktop is where the name comes from; a Unix terminal opens on
-         * a bare prompt and greets nobody.
+         * a bare prompt and greets nobody, and Megashell greets in its own words, from the machine.
          */
-        this.view = new ShellView(host, posix, chrome == null || posix ? "" : chrome.displayName()).asOwnWindow();
+        this.view = new ShellView(host, posix, chrome == null || posix || megashell ? "" : chrome.displayName())
+                .asOwnWindow();
+        if (megashell) {
+            this.view.asMegashell();
+        }
         this.view.setOnIdle(this::typeNext);
+    }
+
+    /** A Megashell window: the Frames' second shell, beside the Command Prompt from Frames 7 on. */
+    public static ShellApp megashell(final IHostAddress host, @Nullable final ResourceLocation desktopId) {
+        return new ShellApp(host, desktopId, true);
     }
 
     /**

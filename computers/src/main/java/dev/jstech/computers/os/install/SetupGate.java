@@ -15,6 +15,7 @@ import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -57,6 +58,8 @@ public final class SetupGate {
             "%s needs %s or newer. This computer runs %s.");
     private static final TextKey NEEDS_PROCESSOR = TextKey.of("jsc.install.setup_gate.needs_processor",
             "%s needs a %s MHz processor. This computer has %s MHz.");
+    private static final TextKey NEEDS_CORES = TextKey.of("jsc.install.setup_gate.needs_cores",
+            "%s needs %s processor cores, as a Workstation Computer's two processors give. This computer has %s.");
     private static final TextKey NEEDS_VIDEO_MEMORY = TextKey.of("jsc.install.setup_gate.needs_video_memory",
             "%s needs %s MB of video memory. This computer has %s MB.");
     private static final TextKey NEEDS_DISK = TextKey.of("jsc.install.setup_gate.needs_disk",
@@ -106,8 +109,7 @@ public final class SetupGate {
         if (!spec.platforms().contains(os.platform())) {
             return Optional.of(WRONG_PLATFORM.with(name, platforms(spec), os.platform().label()));
         }
-        final int rank = OsRegistry.osVersionRank(os.id());
-        if (rank != 0 && rank < spec.minOsRank()) {
+        if (OsRegistry.belowRank(os, spec.minOsRank())) {
             return Optional.of(NEEDS_NEWER_SYSTEM.with(name, OsRegistry.systemOfRank(spec.minOsRank()),
                     os.displayName()));
         }
@@ -117,6 +119,11 @@ public final class SetupGate {
         }
         if (host.maxCpuMhz() < spec.minCpuMhz()) {
             return Optional.of(NEEDS_PROCESSOR.with(name, spec.minCpuMhz(), host.maxCpuMhz()));
+        }
+        // The professional programs ask more cores than one processor of their era has: a Workstation Computer's two.
+        final int cores = Workloads.minCores(spec.id().toString());
+        if (host.cpuCores() < cores) {
+            return Optional.of(NEEDS_CORES.with(name, cores, host.cpuCores()));
         }
         if (host.totalVramMb() < spec.minVramMb()) {
             return Optional.of(NEEDS_VIDEO_MEMORY.with(name, spec.minVramMb(), host.totalVramMb()));

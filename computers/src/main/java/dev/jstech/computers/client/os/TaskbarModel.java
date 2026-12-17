@@ -165,7 +165,8 @@ final class TaskbarModel {
         if (!desktop.prefs().taskbarCentered()) {
             return 4;
         }
-        final int group = (entries().size() + 1) * DesktopScreen.WIN11_SLOT;
+        // Frames 12's Autopilot box sits right of Start, inside the centred group.
+        final int group = (entries().size() + 1) * DesktopScreen.WIN11_SLOT + FramesAutopilot.room(desktop);
         return Math.max(4, (sw - group) / 2);
     }
 
@@ -186,7 +187,7 @@ final class TaskbarModel {
         final int right = transition ? desktop.transitionPanels().tasksRight(sw) : desktop.tray().taskStripRight(sw);
         final PanelStyle style = desktop.panelStyle();
         if (style == PanelStyle.FRAMES_11) {
-            final int appsX = modernStartLeft(sw) + DesktopScreen.WIN11_SLOT;
+            final int appsX = modernStartLeft(sw) + DesktopScreen.WIN11_SLOT + FramesAutopilot.room(desktop);
             for (int i = 0; i < n; i++) {
                 x[i] = appsX + i * DesktopScreen.WIN11_SLOT;
                 w[i] = DesktopScreen.WIN11_SLOT;

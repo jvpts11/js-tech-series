@@ -28,6 +28,7 @@ For using the mod rather than building it, the player and developer guides are o
 | [Temperature](temperature.md) | Thermal budgets and what heat does. |
 | [Computers](computers.md) | Every kind of computer, the Subframe and failover. |
 | [Servers and racks](servers-and-racks.md) | Servers, racks and their units, datacenters, supercomputers. |
+| [Virtual machines](virtual-machines.md) | Hypervisors and guests, Solarix zones, Harborer's containers, Helmsman and Serviceward clusters. |
 | [Peripherals](peripherals.md) | The peripheral cable, monitors, the printer, drives and expansion cards. |
 | [Wireless](wireless.md) | Access points, Wi-Fi cards, portable devices and notifications. |
 | [The network](network.md) | Topology, cable lines, routers, conflicts, distant networks, chunk loading. |

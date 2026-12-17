@@ -24,6 +24,7 @@ import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StoreSink;
@@ -58,6 +59,9 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
     @Nullable
     private CraftingFloor floor;
     private long floorReadAt = Long.MIN_VALUE;
+    /* The steps of the plan this computer last worked on, and when; the load fades a second after the work stops. */
+    private int craftSteps;
+    private long craftLoadAt = Long.MIN_VALUE;
 
     /* Values the assembly menu shows: worked out on the server, received by the client while the menu is open. */
     private final DerivedInt assemblyRunning = fields().derived("AssemblyRunning", this::isRunning).toMenu();
@@ -105,6 +109,8 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
 
     /** How long, in ticks, the crafting network this computer reads stays as it was last read. */
     public static final int FLOOR_FRESH_TICKS = 20;
+    /* How long a plan's load stays on the computer after its last tick of work. */
+    private static final long CRAFT_LOAD_FADE_TICKS = 20L;
 
     /** What a Crafting Computer's case counts, whatever its era: the slots above are where they sit. */
     public static final CaseParts PARTS = new CaseParts(1, RAM_SLOTS, PCIE_SLOTS, DISK_SLOTS, BAY_SLOTS, 0);
@@ -209,6 +215,20 @@ public class CraftingComputerBlockEntity extends AbstractSmallComputerBlockEntit
         if (operationId.equals(activeCraftId)) {
             activeCraftId = null;
         }
+    }
+
+    /** That this computer works on a plan of {@code steps} steps at {@code gameTime}, for its task manager. */
+    public void noteCraftLoad(final int steps, final long gameTime) {
+        this.craftSteps = Math.max(0, steps);
+        this.craftLoadAt = gameTime;
+        // The plan's step tree sits in memory while the computer works it, so a big plan can push it into swap.
+        host(Workloads.CRAFT_PROCESS, getBlockPos().asLong(), Workloads.craftMb(this.craftSteps),
+                gameTime + CRAFT_LOAD_FADE_TICKS);
+    }
+
+    /** The steps of the plan this computer works on at {@code gameTime}, or 0 when it has been idle a second. */
+    public int craftLoad(final long gameTime) {
+        return gameTime - craftLoadAt <= CRAFT_LOAD_FADE_TICKS ? craftSteps : 0;
     }
 
     // The bench recipes, kept in the ROM of each Crafting Card

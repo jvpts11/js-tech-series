@@ -21,6 +21,7 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The dialog that decides the fate of the whole machine: shut it down, restart it, or log off. Each of the three
@@ -38,6 +39,8 @@ final class PowerDialog {
     private int surfaceH;
     /* Whether a frame has drawn the dialog since it opened; until then a click has nowhere to land. */
     private boolean drawn;
+    /** Frames 95's own Shut Down, which it asks with instead of the list. */
+    private final Frames95ShutDown frames95 = new Frames95ShutDown();
 
     private static final int POWER_W = 190;
     private static final int ROW_H = 20;
@@ -55,6 +58,7 @@ final class PowerDialog {
     void open() {
         this.open = true;
         this.drawn = false;
+        this.frames95.reset();
         this.dimming = desktop.motion().start(MotionKinds.DIM);
     }
 
@@ -92,6 +96,10 @@ final class PowerDialog {
         if (desktop.panelStyle() == PanelStyle.CDE) {
             CdeExitDialog.render(g, font, surfaceW, surfaceH, desktop.wm().openPrograms(),
                     desktop.prefs().cdePalette());
+            return;
+        }
+        if (desktop.panelStyle() == PanelStyle.FRAMES_95) {
+            frames95.render(g, font, desktop.prefs().skin(), surfaceW, surfaceH, mouseX, mouseY);
             return;
         }
         final OsSkin skin = desktop.prefs().skin();
@@ -133,6 +141,15 @@ final class PowerDialog {
             }
             return true;
         }
+        if (desktop.panelStyle() == PanelStyle.FRAMES_95) {
+            final Frames95ShutDown.Answer answer = frames95.click(desktop, mouseX, mouseY, surfaceW, surfaceH);
+            if (answer == Frames95ShutDown.Answer.YES) {
+                choose(frames95.action());
+            } else if (answer == Frames95ShutDown.Answer.CLOSE) {
+                open = false;
+            }
+            return true;
+        }
         final int x = x();
         final int y = y();
         for (int i = 0; i < CHOICES.length; i++) {
@@ -154,10 +171,16 @@ final class PowerDialog {
         if (!open) {
             return false;
         }
+        final boolean frames95Style = desktop.panelStyle() == PanelStyle.FRAMES_95;
         if (key == 256) {
             open = false;
         } else if (desktop.panelStyle() == PanelStyle.CDE && (key == 257 || key == 335)) {
             choose(MachinePowerPayload.ACTION_SHUTDOWN);
+        } else if (frames95Style && (key == 257 || key == 335)) {
+            // Frames 95's Enter is Yes, with whichever radio is chosen; the arrows walk the radios.
+            choose(frames95.action());
+        } else if (frames95Style && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
+            frames95.move(key == GLFW.GLFW_KEY_UP ? -1 : 1);
         }
         return true;
     }

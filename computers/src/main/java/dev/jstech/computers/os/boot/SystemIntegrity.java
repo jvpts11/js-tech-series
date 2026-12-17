@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.boot;
 
+import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -41,6 +43,9 @@ import net.minecraft.world.item.ItemStack;
 public final class SystemIntegrity {
 
     private static final TextKey FILE_MISSING = TextKey.of("jsc.boot.system_integrity.file_missing", "%s is missing");
+    // Droidix's recovery screen, which speaks to the person in front of it as Android's does.
+    private static final TextKey DROIDIX_CORRUPT = TextKey.of("jsc.boot.system_integrity.droidix_corrupt",
+            "Can't load Droidix system. Your data may be corrupt.");
     private static final TextKey NO_INTERPRETER =
             TextKey.of("jsc.boot.system_integrity.no_interpreter", "Bad or missing command interpreter");
     private static final TextKey NON_SYSTEM = TextKey.of("jsc.boot.system_integrity.non_system",
@@ -125,7 +130,26 @@ public final class SystemIntegrity {
                 && !DiskFilesystem.exists(disk, loader)) {
             return new Result(State.NO_LOADER, complaintOf(os), loader);
         }
-        return FINE;
+        return levelOf(machine, os, disk);
+    }
+
+    /*
+     * A system installed for a level of the x86-64 line this processor lacks (CachyOS's v4 packages on a v3 machine)
+     * finds its files whole and stops at the first instruction it cannot run, in the words the real C library uses.
+     */
+    private static Result levelOf(final IOsHost machine, final OsDef os, final ItemStack disk) {
+        if (!X86Level.levelled(os.id().toString())) {
+            return FINE;
+        }
+        final X86Level installed = DiskFilesystem.read(disk, X86Level.CONFIG_PATH).flatMap(X86Level::readFrom)
+                .orElse(null);
+        final ComputerBuild build = machine.currentBuild();
+        if (installed == null || build == null || build.cpus().isEmpty()
+                || installed.runsOn(X86Level.of(build.cpus().getFirst()))) {
+            return FINE;
+        }
+        return new Result(State.NO_LOADER,
+                Text.literal("Fatal glibc error: CPU does not support " + installed.shown()), X86Level.CONFIG_PATH);
     }
 
     /**
@@ -148,7 +172,17 @@ public final class SystemIntegrity {
             case OPENBSD -> "bsd".equals(gone.path())
                     ? Text.literal("cannot open hd0a:/bsd: No such file or directory")
                     : Text.literal("panic: no init");
+            case NETBSD -> "netbsd".equals(gone.path())
+                    ? Text.literal("open netbsd: No such file or directory")
+                    : Text.literal("panic: init died (signal 0, exit 1)");
+            case SOLARIX -> gone.path().startsWith("platform/") || gone.path().startsWith("kernel/")
+                    ? Text.literal("boot: cannot open kernel/unix")
+                    : Text.literal("panic[cpu0]/thread=180e000: no init");
+            case PK_UX -> gone.path().startsWith("stand/")
+                    ? Text.literal("PK-UX Boot Loader: cannot open /stand/vmunix")
+                    : Text.literal("panic: no init");
             case QUINCE, MC_NET -> FILE_MISSING.with(gone.name());
+            case DROIDIX -> DROIDIX_CORRUPT.text();
         };
     }
 
@@ -162,8 +196,11 @@ public final class SystemIntegrity {
             case FRAMES -> SystemLayout.SYSTEM_DIR;
             case MC_DOS -> "DOS";
             case LINUX, UNIX, FREEBSD -> "boot";
-            // OpenBSD keeps its kernel at the root, with no folder of its own to lose.
-            case MC_NET, OPENBSD -> "";
+            case SOLARIX -> "platform";
+            case PK_UX -> "stand";
+            case DROIDIX -> "system";
+            // OpenBSD and NetBSD keep their kernel at the root, with no folder of their own to lose.
+            case MC_NET, OPENBSD, NETBSD -> "";
             case QUINCE -> classicQuince(os) ? CLASSIC_SYSTEM_FOLDER : "System";
         };
     }
@@ -180,6 +217,10 @@ public final class SystemIntegrity {
             case LINUX -> "boot/vmlinuz";
             case UNIX, FREEBSD -> "boot/kernel";
             case OPENBSD -> "bsd";
+            case NETBSD -> "netbsd";
+            case SOLARIX -> "platform/kernel/unix";
+            case PK_UX -> "stand/vmunix";
+            case DROIDIX -> "system/framework/framework.jar";
             case MC_NET -> "netstart.sys";
             case QUINCE -> classicQuince(os) ? CLASSIC_SYSTEM_FOLDER + "/" + CLASSIC_SYSTEM_FILE
                     : "System/Library/CoreServices/" + QUINCE_LOADER;
@@ -194,6 +235,10 @@ public final class SystemIntegrity {
             case LINUX, UNIX, FREEBSD -> Text.literal("kernel panic - not syncing: no init found");
             // Its boot loader's own words for a kernel it cannot find, which are a log in every language.
             case OPENBSD -> Text.literal("cannot open hd0a:/bsd: No such file or directory");
+            case NETBSD -> Text.literal("open netbsd: No such file or directory");
+            case SOLARIX -> Text.literal("boot: cannot open kernel/unix");
+            case PK_UX -> Text.literal("PK-UX Boot Loader: cannot open /stand/vmunix");
+            case DROIDIX -> DROIDIX_CORRUPT.text();
             case MC_NET -> FILE_MISSING.with("netstart.sys");
             case QUINCE -> FILE_MISSING.with(classicQuince(os) ? CLASSIC_SYSTEM_FILE : QUINCE_LOADER);
         };

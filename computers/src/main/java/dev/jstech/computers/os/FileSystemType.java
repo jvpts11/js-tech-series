@@ -36,7 +36,9 @@ public enum FileSystemType implements IStableName {
     XFS("xfs", "XFS", Recovery.JOURNAL, HardwareEra.TRANSITION, Readers.LINUX, Resize.GROWS_ONLY),
     BTRFS("btrfs", "btrfs", Recovery.COPY_ON_WRITE, HardwareEra.STANDARD, Readers.LINUX, Resize.MOUNTED),
     UFS("ufs", "UFS", Recovery.LONG_CHECK, HardwareEra.VINTAGE, Readers.UNIXES, Resize.UNMOUNTED),
-    ZFS("zfs", "ZFS", Recovery.COPY_ON_WRITE, HardwareEra.TRANSITION, Readers.FREEBSD, Resize.GROWS_ONLY),
+    ZFS("zfs", "ZFS", Recovery.COPY_ON_WRITE, HardwareEra.TRANSITION, Readers.ZFS_SYSTEMS, Resize.GROWS_ONLY),
+    /** PK-UX's journalled file system, which grows while it is mounted. */
+    VXFS("vxfs", "VxFS", Recovery.JOURNAL, HardwareEra.LEGACY, Readers.PK_UX, Resize.GROWS_MOUNTED),
     /* Quince's own, which only its systems read and write (computers/docs/design/quince.md). */
     HFS("hfs", "HFS", Recovery.LONG_CHECK, HardwareEra.VINTAGE, Readers.QUINCE, Resize.UNMOUNTED),
     HFS_PLUS("hfs_plus", "HFS+", Recovery.LONG_CHECK, HardwareEra.LEGACY, Readers.QUINCE, Resize.UNMOUNTED),
@@ -101,7 +103,11 @@ public enum FileSystemType implements IStableName {
                 }
                 yield legacy ? EXT3 : EXT4;
             }
-            case FREEBSD, OPENBSD, UNIX -> UFS;
+            case FREEBSD, OPENBSD, NETBSD, UNIX -> UFS;
+            case DROIDIX -> EXT4;
+            // Solarix 10 brought ZFS, and every one after it keeps its root on a pool.
+            case SOLARIX -> SolarixFamily.zfsRoot(familyRank) ? ZFS : UFS;
+            case PK_UX -> VXFS;
             case QUINCE -> switch (familyRank) {
                 case QuinceFamily.QUINCE_SYSTEM -> HFS;
                 case QuinceFamily.OS_9 -> HFS_PLUS;
@@ -176,9 +182,13 @@ public enum FileSystemType implements IStableName {
                     || platform == Platform.LINUX && era != null && era.isAtLeast(HardwareEra.TRANSITION);
             case FRAMES_THEN_LINUX_FROM_ADVANCED -> platform == Platform.FRAMES
                     || platform == Platform.LINUX && era != null && era.isAtLeast(HardwareEra.ADVANCED);
-            case LINUX -> platform == Platform.LINUX;
-            case UNIXES -> platform == Platform.UNIX || platform == Platform.FREEBSD || platform == Platform.OPENBSD;
-            case FREEBSD -> platform == Platform.FREEBSD;
+            // Droidix's Linux kernel reads the ext family as any Linux does.
+            case LINUX -> platform == Platform.LINUX || platform == Platform.DROIDIX;
+            case UNIXES -> platform == Platform.UNIX || platform.bsd() || platform == Platform.SOLARIX
+                    || platform == Platform.PK_UX;
+            // ZFS is Sun's, and FreeBSD took it in.
+            case ZFS_SYSTEMS -> platform == Platform.FREEBSD || platform == Platform.SOLARIX;
+            case PK_UX -> platform == Platform.PK_UX;
             case QUINCE -> platform == Platform.QUINCE;
             case NO_SYSTEM -> false;
         };
@@ -197,7 +207,9 @@ public enum FileSystemType implements IStableName {
             case FRAMES -> this == FAT16 || this == FAT32 || this == NTFS;
             case MC_DOS, MC_NET -> this == FAT12 || this == FAT16 || this == FAT32;
             case LINUX -> this == EXT2 || this == EXT3 || this == EXT4 || this == XFS || this == BTRFS;
-            case FREEBSD, OPENBSD, UNIX -> this == UFS || this == ZFS;
+            case DROIDIX -> this == EXT4;
+            case FREEBSD, OPENBSD, NETBSD, UNIX, SOLARIX -> this == UFS || this == ZFS;
+            case PK_UX -> this == VXFS;
             case QUINCE -> this.readers == Readers.QUINCE;
         };
     }
@@ -289,8 +301,8 @@ public enum FileSystemType implements IStableName {
 
     /* Which systems read a file system. */
     private enum Readers {
-        EVERY_SYSTEM, FRAMES_THEN_LINUX_FROM_TRANSITION, FRAMES_THEN_LINUX_FROM_ADVANCED, LINUX, UNIXES, FREEBSD,
-        QUINCE, NO_SYSTEM
+        EVERY_SYSTEM, FRAMES_THEN_LINUX_FROM_TRANSITION, FRAMES_THEN_LINUX_FROM_ADVANCED, LINUX, UNIXES, ZFS_SYSTEMS,
+        PK_UX, QUINCE, NO_SYSTEM
     }
 
     /* How a partition of a file system may change size. */

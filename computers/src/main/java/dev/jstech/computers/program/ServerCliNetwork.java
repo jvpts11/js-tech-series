@@ -48,6 +48,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
 
     @Override
     public boolean onNetwork() {
+        // The process keeping the network up ended takes it down with it, until it is started again.
+        final ComputerConsoleState console = host.console();
+        if (console != null && console.networkDown(level.getGameTime())) {
+            return false;
+        }
         return networkReads().online();
     }
 

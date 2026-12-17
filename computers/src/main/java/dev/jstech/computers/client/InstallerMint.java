@@ -55,7 +55,12 @@ final class InstallerMint implements IOwnInstallerPage {
     private final IntSupplier memoryMb;
     /* Where each clickable thing was drawn last, {x, y, w, h}, with what clicking it does. */
     private final List<Hit> hits = new ArrayList<>();
+    /** Something else: the partitions laid out by hand. */
+    private final InstallerMintPartitioner partitioner;
     private InstallerFlow flow;
+    /* On the type page: whether the choice is Something else, and whether its partitioner is the page shown. */
+    private boolean manual;
+    private boolean partitioning;
     /* On the type page: whether the choice is the disk beside another system rather than a whole disk. */
     private boolean alongside;
     /* The disk the whole-disk choice takes, by its place in the installer's list. */
@@ -138,10 +143,13 @@ final class InstallerMint implements IOwnInstallerPage {
     private static final TextKey FINISHED = TextKey.of("jsc.installer.mint.finished",
             "Installation has finished. You can continue testing %s now, but until you restart the computer, any"
                     + " changes you make or documents you save will not be preserved.");
-    private static final TextKey QUIT = TextKey.of("jsc.installer.mint.quit", "Quit");
-    private static final TextKey BACK = TextKey.of("jsc.installer.mint.back", "Back");
+    static final TextKey QUIT = TextKey.of("jsc.installer.mint.quit", "Quit");
+    static final TextKey BACK = TextKey.of("jsc.installer.mint.back", "Back");
     private static final TextKey CONTINUE = TextKey.of("jsc.installer.mint.continue", "Continue");
-    private static final TextKey INSTALL_NOW = TextKey.of("jsc.installer.mint.install_now", "Install Now");
+    static final TextKey INSTALL_NOW = TextKey.of("jsc.installer.mint.install_now", "Install Now");
+    private static final TextKey SOMETHING_ELSE = TextKey.of("jsc.installer.mint.something_else", "Something else");
+    private static final TextKey SOMETHING_ELSE_SUB = TextKey.of("jsc.installer.mint.something_else_sub",
+            "You can create or resize partitions yourself, or choose multiple partitions for %s.");
     private static final TextKey GO_BACK = TextKey.of("jsc.installer.mint.go_back", "Go Back");
     private static final TextKey SKIP = TextKey.of("jsc.installer.mint.skip", "Skip");
     private static final TextKey CONTINUE_TESTING = TextKey.of("jsc.installer.mint.continue_testing",
@@ -154,16 +162,20 @@ final class InstallerMint implements IOwnInstallerPage {
         this.host = host;
         this.monitor = monitor;
         this.memoryMb = memoryMb;
+        this.partitioner = new InstallerMintPartitioner(send, host, monitor, () -> this.partitioning = false,
+                this::quit);
         this.accept(flow, false);
     }
 
     @Override
     public void accept(final InstallerFlow given, final boolean samePage) {
         this.flow = given;
+        this.partitioner.accept(given);
         if (samePage) {
             return;
         }
         this.confirming = false;
+        this.partitioning = false;
         this.typing = given.computerName();
         final int beside = this.besideIndex();
         this.alongside = beside >= 0;
@@ -185,7 +197,13 @@ final class InstallerMint implements IOwnInstallerPage {
         final int cw = WIN_W - 4;
         final int ch = WIN_H - TITLE_H - 2;
         switch (this.flow.page()) {
-            case DISK -> this.type(g, font, c, cx, cy, cw, ch);
+            case DISK -> {
+                if (this.partitioning) {
+                    this.partitioner.paint(g, font, cx, cy, cw, ch, blink);
+                } else {
+                    this.type(g, font, c, cx, cy, cw, ch);
+                }
+            }
             case ALONGSIDE -> this.divider(g, font, c, cx, cy, cw, ch);
             case NAME -> this.who(g, font, c, cx, cy, cw, ch, blink);
             case COPY, DONE -> this.copy(g, font, c, cx, cy, cw, ch, ticksDone);
@@ -204,6 +222,9 @@ final class InstallerMint implements IOwnInstallerPage {
 
     @Override
     public boolean key(final int key) {
+        if (this.onPartitioner()) {
+            return this.partitioner.key(key);
+        }
         if (key == GLFW.GLFW_KEY_BACKSPACE && this.flow.page() == InstallerPage.NAME && !this.typing.isEmpty()) {
             this.typing = this.typing.substring(0, this.typing.length() - 1);
             return true;
@@ -227,6 +248,9 @@ final class InstallerMint implements IOwnInstallerPage {
 
     @Override
     public boolean typed(final char letter) {
+        if (this.onPartitioner()) {
+            return this.partitioner.typed(letter);
+        }
         if (this.flow.page() == InstallerPage.NAME && !this.confirming && letter >= ' ' && letter != 127
                 && this.typing.length() < InstallerFlow.MOST_NAME_LETTERS) {
             this.typing += letter;
@@ -237,6 +261,9 @@ final class InstallerMint implements IOwnInstallerPage {
 
     @Override
     public boolean click(final double mouseX, final double mouseY) {
+        if (this.onPartitioner()) {
+            return this.partitioner.click(mouseX, mouseY);
+        }
         for (final Hit hit : List.copyOf(this.hits)) {
             if (mouseX >= hit.x() && mouseX < hit.x() + hit.w() && mouseY >= hit.y() && mouseY < hit.y() + hit.h()) {
                 hit.action().run();
@@ -283,20 +310,30 @@ final class InstallerMint implements IOwnInstallerPage {
         int ty = this.paragraph(g, font, besideDisk != null ? GameText.resolve(HAS_SYSTEM.with(besideDisk.holds()))
                 : GameText.resolve(NO_SYSTEM.text()), x + PAD, y + 18, w - 2 * PAD, c.ink()) + 4;
         if (besideDisk != null) {
-            ty = this.option(g, font, c, x + PAD, ty, w - 2 * PAD, this.alongside,
+            ty = this.option(g, font, c, x + PAD, ty, w - 2 * PAD, this.alongside && !this.manual,
                     GameText.resolve(ALONGSIDE.with(this.flow.systemName(), besideDisk.holds())),
-                    GameText.resolve(ALONGSIDE_SUB.text()), () -> this.alongside = true);
+                    GameText.resolve(ALONGSIDE_SUB.text()), () -> {
+                        this.alongside = true;
+                        this.manual = false;
+                    });
         }
-        ty = this.option(g, font, c, x + PAD, ty, w - 2 * PAD, !this.alongside,
+        ty = this.option(g, font, c, x + PAD, ty, w - 2 * PAD, !this.alongside && !this.manual,
                 GameText.resolve(ERASE.with(this.flow.systemName())), GameText.resolve(ERASE_SUB.text()),
-                () -> this.alongside = false);
-        if (!this.alongside && this.flow.disks().size() > 1) {
+                () -> {
+                    this.alongside = false;
+                    this.manual = false;
+                });
+        if (!this.alongside && !this.manual && this.flow.disks().size() > 1) {
             final InstallerFlow.Disk disk = this.flow.disks().get(this.eraseIndex);
             final String drive = GameText.resolve(DRIVE.with(disk.label() + " (" + gigabytes(disk.sizeMb()) + ")"));
             TextWall.draw(g, font, drive, x + PAD + 12, ty, c.dim());
             this.hits.add(new Hit(x + PAD + 12, ty - 1, TextWall.width(font, drive), ROW + 2, false,
                     () -> this.eraseIndex = (this.eraseIndex + 1) % this.flow.disks().size()));
+            ty += ROW + 3;
         }
+        // Something else: the partitions laid out by hand, as Ubiquity offers last.
+        this.option(g, font, c, x + PAD, ty, w - 2 * PAD, this.manual, GameText.resolve(SOMETHING_ELSE),
+                GameText.resolve(SOMETHING_ELSE_SUB.with(this.flow.systemName())), () -> this.manual = true);
         this.dots(g, c, x + w / 2, y + h - 22, 3);
         this.buttons(g, font, c, x + w - PAD, y + h - BUTTON_H - 5,
                 new Button(QUIT, false, this::quit), new Button(BACK, false, null),
@@ -553,6 +590,10 @@ final class InstallerMint implements IOwnInstallerPage {
      * changes.
      */
     private void chooseType() {
+        if (this.manual) {
+            this.partitioning = true;
+            return;
+        }
         final InstallerFlow.Disk disk = this.choiceDisk();
         if (disk == null) {
             return;
@@ -642,6 +683,11 @@ final class InstallerMint implements IOwnInstallerPage {
             }
         }
         return -1;
+    }
+
+    /* Whether the partitioner of Something else is the page in front, with no dialog over it. */
+    private boolean onPartitioner() {
+        return this.partitioning && this.flow.page() == InstallerPage.DISK && !this.confirming;
     }
 
     /* The page's heading, in the installer's words. */

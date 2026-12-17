@@ -11,6 +11,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.PeripheralLinks;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.JscTriggers;
 import dev.jstech.computers.advancement.MachineOperators;
@@ -37,9 +38,11 @@ import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.computers.machine.PlayerSystemBoot;
+import dev.jstech.computers.operation.payload.desktop.GreeterPayload;
 import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.player.PlayerBoot;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
@@ -122,6 +125,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             Device.of(() -> ComputingModule.MONITOR_BE.get()).ticks(MonitorBlockEntity::serverTick);
     /* The Holographic Monitor's plinth: six sixteenths tall, its picture in the air above it. */
     private static final VoxelShape PLINTH = Block.box(0, 0, 0, 16, 6, 16);
+    private static final ResourceLocation NETBSD = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "netbsd");
 
     public MonitorBlock(final Properties properties, final MonitorKind kind) {
         super(properties, DEVICE);
@@ -663,6 +667,14 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             JscTriggers.OS_FIRST_BOOT.get()
                     .trigger(player, c.installedOsId());
         }
+        if (target != BootController.BootTarget.FIRMWARE && ownerBe instanceof IOsHost c && c.installedOs() != null) {
+            // A family counted whichever of its releases came up: any Solarix, any PK-UX.
+            JscEvents.award(player, JscEvents.FAMILY_BOOTED, c.installedOs().platform().serializedName());
+            // Of course it runs NetBSD: every kind of processor it comes up on counts toward the five.
+            if (NETBSD.equals(c.installedOsId()) && !c.processorIsa().isEmpty()) {
+                JscEvents.award(player, JscEvents.NETBSD_BOOTED, KernelNames.netBsdFamily(c.processorIsa()));
+            }
+        }
     }
 
     /** Opens the firmware setup on the monitor regardless of an installed OS (a restart into setup). */
@@ -713,6 +725,11 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                     buf -> DesktopMenu.writeOpenBuffer(
                             buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era,
                             DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace())));
+            // A Linux system with more than one desktop greets first, until it is logged in through this start.
+            final GreeterPayload greeter = GreeterPayload.dueAt(c, owner, name);
+            if (greeter != null) {
+                PacketDistributor.sendToPlayer(player, greeter);
+            }
         }
     }
 
@@ -755,8 +772,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
              * media), the MC-DOS terminal and the network system's, never each other's.
              */
             final boolean tty = posix || live != null;
-            final boolean dos = !tty && os != null
-                    && os.platform() == Platform.MC_DOS;
+            // Frames 95 restarted in MC-DOS mode is at MC-DOS's own prompt.
+            final boolean dos = !tty && os != null && (os.platform() == Platform.MC_DOS
+                    || host.console() != null && host.console().dosMode());
             final boolean net = !tty && os != null
                     && os.platform() == Platform.MC_NET;
             // Which run of the machine this terminal belongs to, so it does not come up showing another's lines.

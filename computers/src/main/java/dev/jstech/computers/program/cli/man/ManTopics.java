@@ -39,10 +39,13 @@ public final class ManTopics {
             + " <command> gives the one line a page opens with, which is enough to tell whether it is worth"
             + " reading at all.");
 
-    /** The topic FreeBSD's welcome points a newcomer at, since the system has no interactive help of its own. */
+    /**
+     * The topic FreeBSD's welcome points a newcomer at, since the system has no interactive help of its own; every
+     * Unix with a manual of its own has it.
+     */
     private static final Topic INTRO = new Topic("intro", INTRO_SUMMARY,
             List.of(INTRO_ABOUT_1, INTRO_ABOUT_2), List.of("man", "apropos", "whatis"),
-            Set.of(Platform.FREEBSD, Platform.OPENBSD));
+            Set.of(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX));
 
     private static final TextKey AFTERBOOT_SUMMARY = TextKey.of("jsc.cli.man.afterboot.summary",
             "things to check after the first complete boot");

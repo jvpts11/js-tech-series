@@ -1,0 +1,10 @@
+{
+  "alarm": "#FFE8C030",
+  "clear": "#FF3CC050",
+  "cpu": "#FFC84A3A",
+  "disk": "#FFC8902E",
+  "grid": "#FFE0DCCB",
+  "ground": "#FFFAF8EE",
+  "memory": "#FF2E8A3A",
+  "network": "#FF7A4AB0"
+}

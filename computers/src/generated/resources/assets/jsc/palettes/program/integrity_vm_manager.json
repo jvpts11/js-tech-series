@@ -1,0 +1,13 @@
+{
+  "barEmpty": "#FFFFFFFF",
+  "error": "#FFA02020",
+  "graphBg": "#FFFAF8EE",
+  "grid": "#FFE0DCCB",
+  "guest1": "#FF3C6E9A",
+  "guest2": "#FF5E9A4A",
+  "guest3": "#FFB0803A",
+  "guest4": "#FF8A4A8A",
+  "host": "#FF7A6E62",
+  "off": "#FF8A8078",
+  "running": "#FF2E8A3A"
+}

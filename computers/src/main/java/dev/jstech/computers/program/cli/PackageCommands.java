@@ -10,6 +10,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.PackageManagerKind;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.install.voice.PackageManagerVoices;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
@@ -80,6 +81,18 @@ final class PackageCommands {
                 "<package>");
         private static final TextKey USAGE_PKG_INFO = TextKey.of("jsc.cli.package.pkg_info.usage",
                 "[-Q term]");
+        /* Solarix's three SVR4 tools, Prophet's Image Packaging System, PK-UX's Software Distributor, and Nix. */
+        private static final TextKey USAGE_PKGADD = TextKey.of("jsc.cli.package.pkgadd.usage", "-d <package>");
+        private static final TextKey USAGE_PKGRM = TextKey.of("jsc.cli.package.pkgrm.usage", "<package>");
+        private static final TextKey USAGE_PKGINFO = TextKey.of("jsc.cli.package.pkginfo.usage", "[-l term]");
+        private static final TextKey USAGE_IPS = TextKey.of("jsc.cli.package.ips.usage",
+                "install <package> | uninstall <package> | search [term] | list | refresh | update");
+        private static final TextKey USAGE_SWINSTALL = TextKey.of("jsc.cli.package.swinstall.usage",
+                "-s <depot> <bundle>");
+        private static final TextKey USAGE_SWREMOVE = TextKey.of("jsc.cli.package.swremove.usage", "<bundle>");
+        private static final TextKey USAGE_SWLIST = TextKey.of("jsc.cli.package.swlist.usage", "[-a term]");
+        private static final TextKey USAGE_NIX = TextKey.of("jsc.cli.package.nix.usage",
+                "-iA nixos.<package> | -e <package> | -q | -qa [term] | -u");
         /* What OpenBSD's tools say of a repository they could not read. */
         private static final TextKey PKG_ADD_NO_MIRROR = TextKey.of("jsc.cli.package.pkg_add.no_mirror",
                 "https://mirror.mainframe/pub/OpenBSD/7.5/packages/: no route to the Mirror");
@@ -148,6 +161,18 @@ final class PackageCommands {
                     case "pkg_info" -> USAGE_PKG_INFO.text();
                     default -> USAGE_PKG_ADD.text();
                 };
+                case PKGADD -> switch (name) {
+                    case "pkgrm" -> USAGE_PKGRM.text();
+                    case "pkginfo" -> USAGE_PKGINFO.text();
+                    default -> USAGE_PKGADD.text();
+                };
+                case IPS -> USAGE_IPS.text();
+                case SWINSTALL -> switch (name) {
+                    case "swremove" -> USAGE_SWREMOVE.text();
+                    case "swlist" -> USAGE_SWLIST.text();
+                    default -> USAGE_SWINSTALL.text();
+                };
+                case NIX -> USAGE_NIX.text();
                 default -> USAGE.text();
             };
         }
@@ -227,17 +252,41 @@ final class PackageCommands {
                         }
                     }
                 }
-                case PKG -> {
-                    // Its own words for the same things: a package is deleted, and what is installed is info.
+                case PKGADD -> this.runSvr4(ctx, verb, arg);
+                case SWINSTALL -> this.runDistributor(ctx, verb);
+                case NIX -> {
+                    // nix-env's flags; a package is named by its attribute, nixos.vim, which is the program's name.
+                    switch (verb) {
+                        case "-iA", "-i", "--install" -> install(ctx, attribute(arg), false);
+                        case "-e", "--uninstall" -> remove(ctx, attribute(arg));
+                        case "-q", "--query" -> installed(ctx);
+                        case "-qa" -> search(ctx, arg);
+                        case "-u", "--upgrade" -> upgrade(ctx);
+                        default -> ctx.out().error(usageLine());
+                    }
+                }
+                case PKG, IPS -> {
+                    /*
+                     * FreeBSD's pkg and Prophet's pkg share a name and most words: a package is deleted or
+                     * uninstalled, and what is installed is info or a list. IPS refreshes its catalogue and its
+                     * update brings the whole image up, where FreeBSD's update only reads the catalogue.
+                     */
                     switch (verb) {
                         case "install", "add" -> install(ctx, arg, false);
                         case "search" -> search(ctx, arg);
-                        case "info", "query" -> installed(ctx);
-                        case "update" -> sync(ctx);
+                        case "info", "query", "list" -> installed(ctx);
+                        case "refresh" -> sync(ctx);
+                        case "update" -> {
+                            if (kind == PackageManagerKind.IPS) {
+                                upgrade(ctx);
+                            } else {
+                                sync(ctx);
+                            }
+                        }
                         case "upgrade" -> upgrade(ctx);
                         // Compared against the remote repository and only what is behind it, as -vRL= asks.
                         case "version" -> upgradable(ctx);
-                        case "delete", "remove" -> remove(ctx, arg);
+                        case "delete", "remove", "uninstall" -> remove(ctx, arg);
                         default -> ctx.out().error(usageLine());
                     }
                 }
@@ -273,6 +322,57 @@ final class PackageCommands {
         /** How this manager is typed, said when it was typed some other way. */
         private Text usageLine() {
             return CliTexts.USAGE.with(name, usage());
+        }
+
+        /*
+         * Solarix's three tools, as SVR4 had them: pkgadd adds a package, from the device -d names or else by its name
+         * alone, pkgrm removes one, and pkginfo lists what is installed, or looks one up with -l.
+         */
+        private void runSvr4(final CliContext ctx, final String verb, final String arg) {
+            switch (name) {
+                case "pkgrm" -> remove(ctx, ctx.hasArgs() ? ctx.rest(0) : "");
+                case "pkginfo" -> {
+                    if (verb.equals("-l")) {
+                        search(ctx, arg);
+                    } else {
+                        installed(ctx);
+                    }
+                }
+                default -> install(ctx, verb.equals("-d") ? lastWord(arg) : ctx.hasArgs() ? ctx.rest(0) : "", false);
+            }
+        }
+
+        /*
+         * PK-UX's Software Distributor: swinstall installs a bundle from the depot -s names, swremove takes one off,
+         * and swlist lists what is installed, or the depot's bundles with -a.
+         */
+        private void runDistributor(final CliContext ctx, final String verb) {
+            switch (name) {
+                case "swremove" -> remove(ctx, ctx.hasArgs() ? ctx.rest(0) : "");
+                case "swlist" -> {
+                    if (verb.equals("-a")) {
+                        search(ctx, ctx.argCount() > 1 ? ctx.rest(1) : "");
+                    } else {
+                        installed(ctx);
+                    }
+                }
+                // The depot is the Mirror whatever it is called, so the bundle is the word after it.
+                default -> install(ctx, verb.equals("-s") ? lastWord(ctx.argCount() > 1 ? ctx.rest(1) : "")
+                        : ctx.hasArgs() ? ctx.rest(0) : "", false);
+            }
+        }
+
+        /* The package named last on the line, after the device or depot it comes from when one is named. */
+        private static String lastWord(final String words) {
+            final String trimmed = words.trim();
+            return trimmed.substring(trimmed.lastIndexOf(' ') + 1);
+        }
+
+        /* A Nix attribute as nix-env -iA takes it, nixos.vim, read as the package it names. */
+        private static String attribute(final String arg) {
+            final String trimmed = arg.trim();
+            return trimmed.startsWith("nixos.") ? trimmed.substring("nixos.".length())
+                    : trimmed.startsWith("nixpkgs.") ? trimmed.substring("nixpkgs.".length()) : trimmed;
         }
 
         private void sync(final CliContext ctx) {
@@ -467,6 +567,59 @@ final class PackageCommands {
             }
             if (installed.isEmpty()) {
                 ctx.out().dim(NONE_INSTALLED);
+            }
+        }
+    }
+
+    /**
+     * NixOS's nixos-rebuild (computers/docs/design/operating-systems.md): {@code switch} keeps what the machine has
+     * installed as a new generation, which systemd-boot lists at the next start with every one before it, and
+     * {@code list-generations} lists them; starting an older one at boot puts its packages back.
+     */
+    @TextHolder
+    static final class NixosRebuild implements ICliCommand {
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.nixos_rebuild.summary",
+                "keep the machine as it is as a new generation at boot");
+
+        @Override
+        public CommandScope scope() {
+            return CommandScope.on(Platform.LINUX).forManager(PackageManagerKind.NIX);
+        }
+
+        @Override
+        public boolean available(final ICliComputer computer) {
+            return computer.packageManager() == PackageManagerKind.NIX;
+        }
+
+        @Override
+        public String name() {
+            return "nixos-rebuild";
+        }
+
+        @Override
+        public CommandGroup group() {
+            return CommandGroup.SOFTWARE;
+        }
+
+        @Override
+        public Text summary() {
+            return SUMMARY.text();
+        }
+
+        /** Its words, typed as they are in every language. */
+        @Override
+        public Text usage() {
+            return Text.literal("switch | boot | list-generations");
+        }
+
+        @Override
+        public void run(final CliContext ctx) {
+            final ICliComputer.OpResult result = ctx.computer().nixosRebuild(ctx.hasArgs() ? ctx.arg(0) : "");
+            if (result.ok()) {
+                done(ctx, result.message());
+            } else {
+                ctx.out().error(result.message());
             }
         }
     }

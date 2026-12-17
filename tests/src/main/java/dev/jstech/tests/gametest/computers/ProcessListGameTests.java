@@ -167,16 +167,21 @@ public final class ProcessListGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(mainframe.runningEngine() != null, "its engine runs");
                     final List<String> ps = TestShell.shell(helper, mainframe, "ps");
+                    // The engine is the service ps lists first; the system's own daemons follow it.
                     final String line = ps.stream().filter(one -> one.contains("/usr/sbin/")).findFirst().orElse("");
                     helper.assertTrue(!line.isEmpty(), "ps lists a service; got " + ps);
-                    engine[0] = line.split("\\s+")[0];
+                    final String[] columns = line.split("\\s+");
+                    engine[0] = columns[0];
+                    final String image = columns[2];
                     final List<String> said = TestShell.shell(helper, mainframe, "kill " + engine[0]);
                     helper.assertTrue(TestShell.says(said, "stopped " + engine[0]), "kill says so; got " + said);
                     helper.assertTrue(mainframe.runningEngine() == null, "and the network has no engine");
-                    helper.assertTrue(!TestShell.says(TestShell.shell(helper, mainframe, "ps"), "/usr/sbin/"),
-                            "nor does ps list it any more");
+                    helper.assertTrue(!TestShell.says(TestShell.shell(helper, mainframe, "ps"), image),
+                            "nor does ps list " + image + " any more");
                     mainframe.restart();
                 })
+                // It says goodbye on its screen first, still up, so it is seen going down before it is seen back.
+                .thenWaitUntil(() -> helper.assertFalse(up(mainframe), "the Mainframe goes down"))
                 .thenWaitUntil(() -> helper.assertTrue(up(mainframe), "the Mainframe comes back"))
                 .thenExecute(() -> helper.assertTrue(mainframe.runningEngine() != null,
                         "and its engine with it"))

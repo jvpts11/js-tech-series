@@ -24,6 +24,8 @@ public final class QuinceFamily {
     public static final int OS_X = 3;
     /** quinceOS's. */
     public static final int QUINCE_OS = 4;
+    /** quinceOS 30's, the Quince's system of the Exa. */
+    public static final int QUINCE_OS_30 = 5;
 
     private QuinceFamily() {
     }

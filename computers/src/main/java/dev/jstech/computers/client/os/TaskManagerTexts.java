@@ -27,6 +27,9 @@ final class TaskManagerTexts {
     static final TextKey APPLICATIONS = TextKey.of("jsc.task_manager.applications", "Applications");
     static final TextKey PROCESSES = TextKey.of("jsc.task_manager.processes", "Processes");
     static final TextKey PERFORMANCE = TextKey.of("jsc.task_manager.performance", "Performance");
+    static final TextKey DETAILS = TextKey.of("jsc.task_manager.details", "Details");
+    static final TextKey STARTUP = TextKey.of("jsc.task_manager.startup", "Startup");
+    static final TextKey USERS = TextKey.of("jsc.task_manager.users", "Users");
     static final TextKey NETWORKING = TextKey.of("jsc.task_manager.networking", "Networking");
     static final TextKey SERVICES = TextKey.of("jsc.task_manager.services", "Services");
     static final TextKey STORAGE = TextKey.of("jsc.task_manager.storage", "Storage");
@@ -82,6 +85,7 @@ final class TaskManagerTexts {
     static final TextKey MEMORY_HISTORY = TextKey.of("jsc.task_manager.memory_history", "Memory Usage History");
     static final TextKey PROGRAMS = TextKey.of("jsc.task_manager.programs", "Programs");
     static final TextKey IN_USE = TextKey.of("jsc.task_manager.in_use", "In use");
+    static final TextKey CACHED = TextKey.of("jsc.task_manager.cached", "Cached");
     static final TextKey FREE_MB = TextKey.of("jsc.task_manager.free_mb", "Free");
     static final TextKey PROCESSOR = TextKey.of("jsc.task_manager.processor", "Processor");
     static final TextKey CONNECTED = TextKey.of("jsc.task_manager.connected", "Connected");
@@ -141,6 +145,12 @@ final class TaskManagerTexts {
     static final TextKey GPU = TextKey.of("jsc.task_manager.gpu", "GPU");
     static final TextKey NO_GPU = TextKey.of("jsc.task_manager.no_gpu", "This computer has no graphics.");
     static final TextKey GPU_3D = TextKey.of("jsc.task_manager.gpu_3d", "3D");
+    static final TextKey GPU_COPY = TextKey.of("jsc.task_manager.gpu_copy", "Copy");
+    static final TextKey GPU_VIDEO_DECODE = TextKey.of("jsc.task_manager.gpu_video_decode", "Video Decode");
+    static final TextKey GPU_COMPUTE = TextKey.of("jsc.task_manager.gpu_compute", "Compute");
+    static final TextKey ACTIVE_TIME = TextKey.of("jsc.task_manager.active_time", "Active time: %s%%");
+    static final TextKey RESPONSE_TIME = TextKey.of("jsc.task_manager.response_time",
+            "Average response time: %s ms");
     static final TextKey DEDICATED_MEMORY_USAGE = TextKey.of("jsc.task_manager.dedicated_memory_usage",
             "Dedicated GPU memory usage");
     static final TextKey SHARED_MEMORY_USAGE = TextKey.of("jsc.task_manager.shared_memory_usage",

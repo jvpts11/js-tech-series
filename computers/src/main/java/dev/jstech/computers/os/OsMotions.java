@@ -330,8 +330,9 @@ public final class OsMotions {
             // A player's desktop moves its windows as the mod's own do, so it moves as Plasma.
             case KDE, PLAYER -> period ? KDE_CLASSIC : PLASMA;
             case GNOME -> period ? GNOME_CLASSIC : GNOME;
+            case DROIDIX -> GNOME;
             case CINNAMON -> CINNAMON;
-            case CDE -> CDE;
+            case CDE, OPEN_LOOK, CTWM -> CDE;
             case QUINCE_CLASSIC -> QUINCE_CLASSIC;
             case QUINCE_X -> QUINCE_X;
         };
@@ -347,12 +348,13 @@ public final class OsMotions {
             return CONSOLE_VGA;
         }
         return switch (platform) {
-            // OpenBSD's wscons draws on the VGA card's own text mode, so its cursor blinks as the card's does.
-            case MC_DOS, MC_NET, UNIX, OPENBSD -> CONSOLE_VGA;
+            // OpenBSD's and NetBSD's wscons draw on the VGA card's own text mode, so their cursor blinks as the card's
+            // does; Solarix's and PK-UX's consoles blink as the firmware's text console does.
+            case MC_DOS, MC_NET, UNIX, OPENBSD, NETBSD, SOLARIX, PK_UX -> CONSOLE_VGA;
             case LINUX -> CONSOLE_FBCON;
             case FREEBSD -> CONSOLE_SYSCONS;
             // Quince's Terminal is a window on its desktop, as a Frames prompt is.
-            case FRAMES, QUINCE -> CONSOLE_FRAMES;
+            case FRAMES, QUINCE, DROIDIX -> CONSOLE_FRAMES;
         };
     }
 

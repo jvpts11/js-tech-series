@@ -78,7 +78,11 @@ public final class OsSkin implements ISkin {
         /** Quince OS 9's Platinum: light greys, bevels and pinstripes. */
         PLATINUM,
         /** Quince OS X's Pulp: gel buttons and lights, brushed greys and pinstripes. */
-        PULP
+        PULP,
+        /** OPEN LOOK, OpenWindows': one light grey, black outlines, the title centred, the window menu and the pin. */
+        OPEN_LOOK,
+        /** CTWM, NetBSD's: black outlines, an orange title with the focus, white boxes for its buttons. */
+        CTWM
     }
 
     /** A window-control glyph, so the control's shape can vary independently of its meaning. */
@@ -114,6 +118,8 @@ public final class OsSkin implements ISkin {
     private final boolean titleShadow;
     /** The desktop environment id path this skin belongs to (the icon set and wallpaper key). */
     private final String desktopPath;
+    /** The icon set of a desktop that drew its own over a face it shares with another, or null for the face's. */
+    private final String ownIcons;
 
     /** The icon set the Transition Unix desktops draw with: Frames XP's, glossy as theirs were. */
     private static final String TRANSITION_ICONS = "frames_xp";
@@ -187,6 +193,24 @@ public final class OsSkin implements ISkin {
                     0xFF2E3436, 0xFFF6F5F4, 0xFFC0BFBC, 0xFF3584E4, 0xFF2E3436, 0xFF77767B, 0xFFFFFFFF,
                     0xFFDCE8FA, 0xFF1C5FB4, 0xFFEBEBEA)));
 
+    // OpenWindows on Solarix 2: OPEN LOOK's greys, black ink, Sun's blue for what is chosen.
+    static final OsSkin OPEN_LOOK = new OsSkin(OpenLookChrome.INSTANCE, 0, 0, false, "cde",
+            Palettes.declare(JsComputers.MODID, "skin/open_look", new SkinColours(
+                    0xFF000000, 0xFFCCCCCC, 0xFF000000, 0xFF3A5A9A, 0xFF000000, 0xFF5A5A5A, 0xFFFFFFFF,
+                    0xFF3A5A9A, 0xFFFFFFFF, 0xFFBDBDBD)));
+
+    // CTWM on NetBSD: X's black and white, its panels grey, its orange for what has the focus.
+    static final OsSkin CTWM = new OsSkin(CtwmChrome.INSTANCE, 0, 0, false, "cde",
+            Palettes.declare(JsComputers.MODID, "skin/ctwm", new SkinColours(
+                    0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFF08A20, 0xFF000000, 0xFF5A5A5A, 0xFFFFFFFF,
+                    0xFFF08A20, 0xFF000000, 0xFFC4C4C4)));
+
+    // Droidix on the PC: Doodle's dark windows, flat, its blue for the accent.
+    static final OsSkin DROIDIX = new OsSkin(FlatChrome.DARK, 2, 2, false, "gnome",
+            Palettes.declare(JsComputers.MODID, "skin/droidix", new SkinColours(
+                    0xFFE8EAED, 0xFF202124, 0xFF3C4043, 0xFF8AB4F8, 0xFFE8EAED, 0xFF9AA0A6, 0xFF2A2F33,
+                    0xFF2D3E5C, 0xFFD2E3FC, 0xFF2A2F33)));
+
     // Cinnamon (Mint-Y): light grey window, Mint green accent.
     static final OsSkin CINNAMON = new OsSkin(FlatChrome.LIGHT, 2, 2, false, "cinnamon",
             Palettes.declare(JsComputers.MODID, "skin/cinnamon", new SkinColours(
@@ -255,6 +279,12 @@ public final class OsSkin implements ISkin {
                     0xFF2A2A2A, 0xFFF4F2F6, 0xFFB8B8BC, 0xFF6A5AE0, 0xFF1A1A1A, 0xFF7A7490, 0xFFFFFFFF,
                     0xFF6A5AE0, 0xFFFFFFFF, 0xFFEAE6F6)));
 
+    // quinceOS 30: quinceOS's shapes, its windows white over the glass, the sidebar lilac.
+    static final OsSkin QUINCE_GLASS = new OsSkin(QuinceChrome.GLASS, 5, 5, false, "quince_os_x",
+            Palettes.declare(JsComputers.MODID, "skin/quinceos_30", new SkinColours(
+                    0xFF1D1D1F, 0xFFFBFBFD, 0xFFD8D4E0, 0xFF6A5AE0, 0xFF1D1D1F, 0xFF8E8E93, 0xFFFFFFFF,
+                    0xFF6A5AE0, 0xFFFFFFFF, 0xFFECE8F4)));
+
     /** CDE in each of its schemes, made once, so choosing one in the Style Manager builds nothing. */
     private static final Map<CdeScheme, OsSkin> MOTIF = motifSkins();
 
@@ -263,11 +293,12 @@ public final class OsSkin implements ISkin {
 
     private OsSkin(final IFormChrome chrome, final int topRadius, final int bottomRadius, final boolean titleShadow,
                    final String desktopPath, final Supplier<SkinColours> colours) {
-        this(chrome, topRadius, bottomRadius, titleShadow, desktopPath, colours, 0);
+        this(chrome, topRadius, bottomRadius, titleShadow, desktopPath, colours, 0, null);
     }
 
     private OsSkin(final IFormChrome chrome, final int topRadius, final int bottomRadius, final boolean titleShadow,
-                   final String desktopPath, final Supplier<SkinColours> colours, final int accentOverride) {
+                   final String desktopPath, final Supplier<SkinColours> colours, final int accentOverride,
+                   final String ownIcons) {
         this.chrome = chrome;
         this.topRadius = topRadius;
         this.bottomRadius = bottomRadius;
@@ -275,6 +306,7 @@ public final class OsSkin implements ISkin {
         this.desktopPath = desktopPath;
         this.colours = colours;
         this.accentOverride = accentOverride;
+        this.ownIcons = ownIcons;
     }
 
     /** The skin for a desktop as it looks on hardware of {@code era}, as its look says. */
@@ -322,7 +354,18 @@ public final class OsSkin implements ISkin {
         if (argb == 0 || argb == accent() || form() == Form.MOTIF) {
             return this;
         }
-        return new OsSkin(chrome, topRadius, bottomRadius, titleShadow, desktopPath, colours, argb);
+        return new OsSkin(chrome, topRadius, bottomRadius, titleShadow, desktopPath, colours, argb, ownIcons);
+    }
+
+    /**
+     * This skin drawing its program and file pictures from {@code icons}, the set of a desktop that had its own over
+     * a face it shares (Frames 12 over Frames 11's, Solarix's Blueprint over GNOME's), or unchanged for null.
+     */
+    public OsSkin withIcons(final String icons) {
+        if (icons == null || icons.equals(ownIcons)) {
+            return this;
+        }
+        return new OsSkin(chrome, topRadius, bottomRadius, titleShadow, desktopPath, colours, accentOverride, icons);
     }
 
     /**
@@ -394,6 +437,9 @@ public final class OsSkin implements ISkin {
      * Tango icons stood closest to that treatment.
      */
     public String iconSet() {
+        if (ownIcons != null) {
+            return ownIcons;
+        }
         return switch (form()) {
             case KDE2, GNOME1 -> desktopPath + ProgramIcons.PERIOD_SUFFIX;
             case OXYGEN, CLEARLOOKS -> TRANSITION_ICONS;

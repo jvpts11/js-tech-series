@@ -101,6 +101,15 @@ public final class ComputingComponents {
             SERVER_NODE_UUID = saved("server_node_uuid", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
 
     /*
+     * A Sun Ray smart card: its number, which a Sun Ray server keeps a session under, and whose it is, written the
+     * first time it goes into a unit.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
+            SMART_CARD_ID = saved("smart_card_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            SMART_CARD_OWNER = saved("smart_card_owner", Codec.STRING, ByteBufCodecs.STRING_UTF8);
+
+    /*
      * A RAID controller card carries its array configuration: the mode it runs and how many member
      * drives the array was formed with (so a missing member reads as degraded rather than smaller).
      */

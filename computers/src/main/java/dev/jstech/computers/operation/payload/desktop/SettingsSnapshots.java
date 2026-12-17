@@ -28,6 +28,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -48,6 +49,11 @@ import net.minecraft.world.item.ItemStack;
  * can turn, and what the machine is built of and holding right now.
  */
 public final class SettingsSnapshots {
+
+    /* The Teracoin miner on the graphics card: how busy it keeps the Compute engine, and the memory it holds. */
+    private static final int MINING_COMPUTE_PERCENT = 97;
+    private static final long MINER_VRAM_KB = 2_150_000L;
+    private static final String MINER_NAME = "Teracoin Miner";
 
     private SettingsSnapshots() {
     }
@@ -129,7 +135,7 @@ public final class SettingsSnapshots {
                 osLabel, platform, installed, disks, ledger.usedMb(), ramUses, shares, st.remoteAllowed(),
                 soundOf(computer, st), gpuOf(computer),
                 MachineEffects.of(computer, st), MachineEffects.indexOf(computer), swapOf(computer, ledger),
-                ramKindOf(computer), ramUses.size());
+                ramKindOf(computer), ramUses.size(), ProcessTable.altivec(computer));
     }
 
     /* The kind of the machine's memory as its modules' sheets name it ("DDR3"); empty for one with no build. */
@@ -203,10 +209,18 @@ public final class SettingsSnapshots {
                     : windowName(entry.name()), entry.kb(), monitor));
         }
         final double full = ledger.totalKb() <= 0 ? 0.0 : (double) ledger.usedKb() / ledger.totalKb();
-        final int load = ledger.usedKb() <= 0 ? 0 : (int) Math.min(100L, Math.round(full * 50.0 + windows * 20.0));
+        final int drawing = ledger.usedKb() <= 0 ? 0
+                : (int) Math.min(100L, Math.round(full * 50.0 + windows * 20.0));
+        // Mining runs on the card's Compute engine and fills it, which the drawing alone never showed.
+        final boolean mining = computer.console() != null && computer.console().miner().running(level.getGameTime());
+        final int compute = mining ? MINING_COMPUTE_PERCENT : 0;
+        if (mining) {
+            usedBy.add(new SettingsSnapshotPayload.VramRow(Text.literal(MINER_NAME), MINER_VRAM_KB, false));
+        }
         return new SettingsSnapshotPayload.Gpu(card, cores, mhz, slot, ledger.totalKb(),
-                ledger.usedKb(VramLedger.Kind.MONITOR), ledger.usedKb(VramLedger.Kind.WINDOW), state.shared(), load,
-                usedBy);
+                ledger.usedKb(VramLedger.Kind.MONITOR), ledger.usedKb(VramLedger.Kind.WINDOW)
+                        + (mining ? MINER_VRAM_KB : 0L), state.shared(), Math.max(drawing, compute), usedBy,
+                drawing, compute);
     }
 
     /* A monitor holding video memory, by its name, and its size when it is a big screen. */

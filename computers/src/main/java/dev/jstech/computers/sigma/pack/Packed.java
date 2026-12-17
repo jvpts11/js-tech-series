@@ -204,7 +204,7 @@ public record Packed(Manifest manifest, Map<String, String> files) {
         }
         return switch (platform) {
             case FRAMES -> ProgramFilesProjection.PROGRAM_FILES + "/" + name;
-            case LINUX, UNIX, FREEBSD, OPENBSD -> OPT + "/" + name;
+            case LINUX, UNIX, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX -> OPT + "/" + name;
             default -> folderOf(name);
         };
     }

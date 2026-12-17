@@ -48,7 +48,7 @@ public final class MachineSwap {
         }
         return switch (os.platform()) {
             case FRAMES -> pageFile(host, os);
-            case LINUX, FREEBSD, OPENBSD, UNIX -> partitions(host);
+            case LINUX, FREEBSD, OPENBSD, NETBSD, UNIX, SOLARIX, PK_UX -> partitions(host);
             default -> NONE;
         };
     }
@@ -84,7 +84,9 @@ public final class MachineSwap {
     public static String deviceName(final Platform platform, final Area area) {
         return switch (platform) {
             case FREEBSD -> "/dev/ada" + area.disk() + "p" + area.partition();
-            case OPENBSD -> "/dev/wd" + area.disk() + "b";
+            case OPENBSD, NETBSD -> "/dev/wd" + area.disk() + "b";
+            case SOLARIX -> "/dev/dsk/c0t" + area.disk() + "d0s1";
+            case PK_UX -> "/dev/vg00/lvol2";
             default -> "/dev/sd" + (char) ('a' + area.disk()) + area.partition();
         };
     }

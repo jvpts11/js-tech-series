@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.jstechseries.tier.Era;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -18,6 +19,9 @@ import org.jetbrains.annotations.Nullable;
  * are, and which desktop ships which, is {@link WallpaperStyle}'s table and {@link DesktopLook}'s.
  */
 final class WallpaperPainter {
+
+    /* The systems that hang a picture of their own on whatever desktop they come up at. */
+    private static final Map<String, WallpaperStyle> SYSTEM_PICTURES = Map.of("jsc:cachyos", WallpaperStyle.CACHYOS);
 
     private WallpaperPainter() {
     }
@@ -34,14 +38,21 @@ final class WallpaperPainter {
      * @param choice    the player's chosen style id, or empty for the desktop's own
      */
     static WallpaperStyle styleFor(final ResourceLocation desktopId, final Platform platform, final String choice) {
-        return styleFor(desktopId, platform, choice, null);
+        return styleFor(desktopId, platform, choice, null, null);
     }
 
-    /** The same on hardware of {@code era}, where a desktop that wore an earlier face hangs that face's picture. */
+    /**
+     * The same on hardware of {@code era}, where a desktop that wore an earlier face hangs that face's picture, for
+     * the system {@code osId}, which hangs its own picture on its desktop where it has one (CachyOS on Plasma).
+     */
     static WallpaperStyle styleFor(final ResourceLocation desktopId, final Platform platform, final String choice,
-                                   @Nullable final Era era) {
+                                   @Nullable final Era era, @Nullable final ResourceLocation osId) {
         final WallpaperStyle chosen = WallpaperStyle.byId(choice);
-        return chosen != null ? chosen : DesktopLook.of(desktopId).wallpaperOn(platform, era);
+        if (chosen != null) {
+            return chosen;
+        }
+        final WallpaperStyle systems = osId == null ? null : SYSTEM_PICTURES.get(osId.toString());
+        return systems != null ? systems : DesktopLook.of(desktopId).wallpaperOn(platform, era);
     }
 
     /**
@@ -51,7 +62,8 @@ final class WallpaperPainter {
      * @param dark whether the desktop is set to its dark theme
      */
     static void paint(final GuiGraphics g, final int w, final int h, final ResourceLocation desktopId,
-                      final Platform platform, final String choice, final boolean dark, @Nullable final Era era) {
-        styleFor(desktopId, platform, choice, era).paint(g, w, h, dark);
+                      final Platform platform, final String choice, final boolean dark, @Nullable final Era era,
+                      @Nullable final ResourceLocation osId) {
+        styleFor(desktopId, platform, choice, era, osId).paint(g, w, h, dark);
     }
 }

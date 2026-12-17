@@ -29,14 +29,18 @@ public final class SystemAdvancements extends JscAdvancementTab {
 
     private static final List<String> DISTRIBUTIONS = List.of("ubuntu", "debian", "fedora", "arch", "gentoo");
     private static final List<String> FRAMES_EDITIONS = List.of("frames_95", "frames_xp", "frames_7", "frames_10",
-            "frames_11");
+            "frames_11", "frames_12");
     /*
-     * Where screenfetch installs: every distribution, Linux Mint, FreeBSD, OpenBSD and the five Frames. UNIX has no
-     * package for it. Built from the lists above so a distribution or an edition added to one cannot be left out of
-     * the challenge.
+     * Where screenfetch installs: every distribution, Linux Mint, NixOS, CachyOS, the three BSDs and the Frames of the
+     * desk. UNIX has no package for it, and the workstation Unixes, Solarix in six releases and PK-UX in three, are
+     * left to their own tasks rather than made a grind of nine machines. Built from the lists above so a distribution
+     * or an edition added to one cannot be left out of the challenge.
      */
     private static final List<String> SCREENFETCH_SYSTEMS = Stream.of(DISTRIBUTIONS,
-            List.of("linux_mint", "freebsd", "openbsd"), FRAMES_EDITIONS).flatMap(List::stream).toList();
+            List.of("linux_mint", "nixos", "cachyos", "freebsd", "openbsd", "netbsd"), FRAMES_EDITIONS)
+            .flatMap(List::stream).toList();
+    /* The five kinds of processor NetBSD has to come up on: its port to each of them is the point of it. */
+    private static final List<String> NETBSD_FAMILIES = List.of("x86", "m68k", "powerpc", "sparc", "arm");
 
     public SystemAdvancements() {
         super("systems", ResourceLocation.withDefaultNamespace("textures/block/deepslate_tiles.png"));
@@ -116,6 +120,28 @@ public final class SystemAdvancements extends JscAdvancementTab {
                 "Install Quince OS X", booted("quince_os_x"));
         this.task("only_two_remote_holes", "not_linux", Items.PUFFERFISH, "Only Two Remote Holes",
                 "Install OpenBSD", booted("openbsd"));
+        this.task("of_course_it_runs_netbsd", "not_linux", Items.WHITE_BANNER, "Of Course It Runs NetBSD",
+                "Install NetBSD and boot it", booted("netbsd"));
+        final Map<String, Supplier<Criterion<?>>> everyPort = new LinkedHashMap<>();
+        for (final String family : NETBSD_FAMILIES) {
+            everyPort.put(family, on(JscEvents.NETBSD_BOOTED, family));
+        }
+        this.challengeOfAll("even_the_toaster", "of_course_it_runs_netbsd", Items.BREAD, "Even the Toaster",
+                "Boot NetBSD on an x86, a 68k, a PowerPC, a SPARC and an ARM machine", everyPort);
+        this.task("here_comes_the_sun", "where_it_all_started", Items.SUNFLOWER, "Here Comes the Sun",
+                "Install Solarix and boot it", on(JscEvents.FAMILY_BOOTED, "solarix"));
+        this.task("big_iron", "where_it_all_started", Items.IRON_BLOCK, "Big Iron",
+                "Install PK-UX on an Itanic and boot it", on(JscEvents.FAMILY_BOOTED, "pk_ux"));
+        this.task("works_on_every_machine", "universal", Items.SNOWBALL, "It Works on Every Machine",
+                "Install NixOS and boot it", booted("nixos"));
+        this.task("every_cycle_counts", "freedom", Items.SUGAR, "Every Cycle Counts",
+                "Install CachyOS and boot it", booted("cachyos"));
+        this.task("just_one_more_edition", "bloat_11", ComputingModule.USB_FLASH_DRIVE.get(),
+                "Just One More Edition", "Install Frames 12 and boot it", booted("frames_12"));
+        this.task("glass_all_the_way_down", "good_enough_to_lick", Items.GLASS, "Glass All the Way Down",
+                "Install quinceOS 30 and boot it", booted("quinceos_30"));
+        this.task("sideloaded", "root", Items.LIME_DYE, "Sideloaded", "Install Droidix on a computer and boot it",
+                booted("droidix"));
         this.task("mint_condition", "universal", item("jsc:dvd_rw"), "Mint Condition", "Install Linux Mint",
                 booted("linux_mint"));
         this.task("slide_to_unlock", "root", item("jsc:qphone"), "Slide to Unlock",

@@ -111,6 +111,15 @@ public final class SystemTree {
                     "var", "var/adm");
             case OPENBSD -> List.of("bin", "dev", "etc", "home", "root", "sbin", "tmp", "usr", "usr/bin", "usr/lib",
                     "var", "var/log");
+            case NETBSD -> List.of("altroot", "bin", "dev", "etc", "home", "lib", "libexec", "rescue", "root", "sbin",
+                    "stand", "tmp", "usr", "usr/bin", "usr/lib", "usr/pkg", "usr/pkgsrc", "var", "var/log");
+            case SOLARIX -> List.of("dev", "devices", "etc", "export", "export/home", "kernel", "lib", "mnt", "opt",
+                    "platform", "platform/kernel", "sbin", "tmp", "usr", "usr/bin", "usr/lib", "usr/sbin", "var",
+                    "var/adm", "var/sadm");
+            case PK_UX -> List.of("dev", "etc", "home", "net", "opt", "sbin", "stand", "tmp", "usr", "usr/bin",
+                    "usr/lib", "usr/sbin", "var", "var/adm", "var/adm/syslog");
+            case DROIDIX -> List.of("data", "data/app", "sdcard", "sdcard/Download", "sdcard/Pictures", "system",
+                    "system/app", "system/bin", "system/etc", "system/framework", "system/media");
             case MC_DOS -> List.of("DOS", "TEMP");
             case QUINCE -> classicQuince ? List.of(CLASSIC, CLASSIC + "/Extensions", CLASSIC + "/Control Panels",
                     CLASSIC + "/Fonts", CLASSIC + "/Preferences", CLASSIC + "/Startup Items")
@@ -142,6 +151,10 @@ public final class SystemTree {
             case FREEBSD -> freebsd(out);
             case UNIX -> systemV(out);
             case OPENBSD -> openbsd(out);
+            case NETBSD -> netbsd(out);
+            case SOLARIX -> solarix(out);
+            case PK_UX -> pkUx(out);
+            case DROIDIX -> droidix(out);
             case MC_DOS -> dos(out);
             case QUINCE -> {
                 if (classicQuince) {
@@ -328,6 +341,61 @@ public final class SystemTree {
         add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
         add(out, "bin/ksh", FileType.BIN, 384, Role.NONE);
         add(out, "var/log/messages", FileType.LOG, 32, Role.LOG);
+    }
+
+    private static void netbsd(final List<SystemFile> out) {
+        add(out, "boot", FileType.BIN, 96, Role.ESSENTIAL);
+        add(out, "netbsd", FileType.SYS, 24_576, Role.ESSENTIAL);
+        add(out, "sbin/init", FileType.BIN, 512, Role.ESSENTIAL);
+        add(out, "lib/libc.so", FileType.OTHER, 1_664, Role.ESSENTIAL);
+        add(out, "etc/rc", FileType.CFG, 16, Role.ESSENTIAL);
+        add(out, "etc/fstab", FileType.CFG, 1, Role.ESSENTIAL);
+        add(out, "etc/rc.conf", FileType.CFG, 1, Role.NETWORK);
+        add(out, "etc/hosts", FileType.CFG, 1, Role.NONE);
+        add(out, "etc/passwd", FileType.CFG, 2, Role.NONE);
+        add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
+        add(out, "bin/sh", FileType.BIN, 192, Role.NONE);
+        add(out, "var/log/messages", FileType.LOG, 32, Role.LOG);
+    }
+
+    private static void solarix(final List<SystemFile> out) {
+        add(out, "platform/kernel/unix", FileType.SYS, 2_048, Role.ESSENTIAL);
+        add(out, "kernel/genunix", FileType.SYS, 4_096, Role.ESSENTIAL);
+        add(out, "sbin/init", FileType.BIN, 64, Role.ESSENTIAL);
+        add(out, "usr/lib/libc.so.1", FileType.OTHER, 1_536, Role.ESSENTIAL);
+        add(out, "etc/inittab", FileType.CFG, 1, Role.ESSENTIAL);
+        add(out, "etc/vfstab", FileType.CFG, 1, Role.ESSENTIAL);
+        add(out, "etc/hostname.hme0", FileType.CFG, 1, Role.NETWORK);
+        add(out, "etc/hosts", FileType.CFG, 1, Role.NONE);
+        add(out, "etc/passwd", FileType.CFG, 2, Role.NONE);
+        add(out, "etc/release", FileType.TXT, 1, Role.NONE);
+        add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
+        add(out, "usr/bin/ksh", FileType.BIN, 192, Role.NONE);
+        add(out, "var/adm/messages", FileType.LOG, 32, Role.LOG);
+    }
+
+    private static void pkUx(final List<SystemFile> out) {
+        add(out, "stand/vmunix", FileType.SYS, 32_768, Role.ESSENTIAL);
+        add(out, "sbin/init", FileType.BIN, 128, Role.ESSENTIAL);
+        add(out, "usr/lib/hpux64/libc.so.1", FileType.OTHER, 2_048, Role.ESSENTIAL);
+        add(out, "etc/inittab", FileType.CFG, 1, Role.ESSENTIAL);
+        add(out, "etc/fstab", FileType.CFG, 1, Role.ESSENTIAL);
+        add(out, "etc/rc.config.d/netconf", FileType.CFG, 1, Role.NETWORK);
+        add(out, "etc/hosts", FileType.CFG, 1, Role.NONE);
+        add(out, "etc/passwd", FileType.CFG, 2, Role.NONE);
+        add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
+        add(out, "usr/bin/sh", FileType.BIN, 384, Role.NONE);
+        add(out, "var/adm/syslog/syslog.log", FileType.LOG, 32, Role.LOG);
+    }
+
+    private static void droidix(final List<SystemFile> out) {
+        add(out, "init", FileType.BIN, 2_048, Role.ESSENTIAL);
+        add(out, "system/framework/framework.jar", FileType.OTHER, 24_576, Role.ESSENTIAL);
+        add(out, "system/bin/app_process", FileType.BIN, 64, Role.ESSENTIAL);
+        add(out, "system/build.prop", FileType.CFG, 4, Role.ESSENTIAL);
+        add(out, "system/app/Launcher.apk", FileType.OTHER, 8_192, Role.SHELL);
+        add(out, "system/media/bootanimation.zip", FileType.OTHER, 4_096, Role.NONE);
+        add(out, "system/etc/hosts", FileType.CFG, 1, Role.NETWORK);
     }
 
     private static void dos(final List<SystemFile> out) {

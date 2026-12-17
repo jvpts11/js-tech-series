@@ -9,6 +9,8 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.os.QuincePartitions;
+import dev.jstech.computers.os.virt.GuestVm;
+import dev.jstech.computers.os.virt.ZoneDef;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +40,54 @@ final class SettingsStorage {
         s.putBoolean("Muted", settings.muted());
         s.putString("SoundOutput", settings.soundOutput().id());
         s.putString("SaveDrive", String.valueOf(settings.defaultSaveDrive()));
+        s.putLong("DefaultPrinter", settings.defaultPrinter());
+        if (!settings.session().isEmpty()) {
+            s.putString("Session", settings.session());
+        }
+        if (!settings.guests().isEmpty()) {
+            final ListTag guests = new ListTag();
+            for (final GuestVm guest : settings.guests()) {
+                final CompoundTag g = new CompoundTag();
+                g.putString("Name", guest.name());
+                g.putInt("Number", guest.number());
+                g.putString("System", guest.systemId());
+                g.putInt("Vcpus", guest.vcpus());
+                g.putInt("MemoryMb", guest.memoryMb());
+                g.putBoolean("Running", guest.running());
+                g.putLong("Since", guest.since());
+                guests.add(g);
+            }
+            s.put("Guests", guests);
+        }
+        if (!settings.zones().isEmpty()) {
+            final ListTag zones = new ListTag();
+            for (final ZoneDef zone : settings.zones()) {
+                final CompoundTag z = new CompoundTag();
+                z.putString("Name", zone.name());
+                z.putInt("Number", zone.number());
+                z.putString("State", zone.state().serializedName());
+                z.putInt("Shares", zone.shares());
+                z.putInt("CapMb", zone.capMb());
+                zones.add(z);
+            }
+            s.put("Zones", zones);
+        }
+        // A package made before its cluster is applied is kept as well: any part of a cluster keeps the whole.
+        if (!settings.clusterNodes().isEmpty() || !settings.clusterPackages().isEmpty()
+                || !settings.clusterName().isEmpty()) {
+            s.putString("ClusterName", settings.clusterName());
+            s.put("ClusterNodes", strings(settings.clusterNodes()));
+            s.put("ClusterPackages", strings(settings.clusterPackages()));
+        }
+        if (!settings.jumpStartSystem().isEmpty()) {
+            s.putString("JumpStartSystem", settings.jumpStartSystem());
+            s.put("JumpStartClients", strings(settings.jumpStartClients()));
+        }
+        if (!settings.allLines().isEmpty()) {
+            final CompoundTag lines = new CompoundTag();
+            settings.allLines().forEach((key, held) -> lines.put(key, strings(held)));
+            s.put("Lines", lines);
+        }
         s.putBoolean("RemovableAutoOpen", settings.removableAutoOpen());
         s.putBoolean("RemoteAllowed", settings.remoteAllowed());
         s.putBoolean("CronEnabled", settings.cronEnabled());
@@ -116,6 +166,41 @@ final class SettingsStorage {
         // A tag without the keys below is a blank disk, which starts from the defaults rather than inheriting
         // what the disk read before it had set.
         settings.setDefaultSaveDrive(saveDrive.isEmpty() ? 'C' : saveDrive.charAt(0));
+        settings.setDefaultPrinter(s.getLong("DefaultPrinter"));
+        settings.setSession(s.getString("Session"));
+        final List<GuestVm> guests = new ArrayList<>();
+        final ListTag held = s.getList("Guests", Tag.TAG_COMPOUND);
+        for (int i = 0; i < held.size(); i++) {
+            final CompoundTag g = held.getCompound(i);
+            guests.add(new GuestVm(g.getString("Name"), g.getInt("Number"), g.getString("System"), g.getInt("Vcpus"),
+                    g.getInt("MemoryMb"), g.getBoolean("Running"), g.getLong("Since")));
+        }
+        settings.setGuests(guests);
+        final List<ZoneDef> zones = new ArrayList<>();
+        final ListTag zoneTags = s.getList("Zones", Tag.TAG_COMPOUND);
+        for (int i = 0; i < zoneTags.size(); i++) {
+            final CompoundTag z = zoneTags.getCompound(i);
+            zones.add(new ZoneDef(z.getString("Name"), z.getInt("Number"), ZoneDef.State.byId(z.getString("State")),
+                    z.getInt("Shares"), z.getInt("CapMb")));
+        }
+        settings.setZones(zones);
+        settings.setJumpStartSystem(s.getString("JumpStartSystem"));
+        final List<String> clients = new ArrayList<>();
+        final ListTag clientTags = s.getList("JumpStartClients", Tag.TAG_STRING);
+        for (int i = 0; i < clientTags.size(); i++) {
+            clients.add(clientTags.getString(i));
+        }
+        settings.setJumpStartClients(clients);
+        settings.setClusterName(s.getString("ClusterName"));
+        settings.setClusterNodes(strings(s.getList("ClusterNodes", Tag.TAG_STRING)));
+        settings.setClusterPackages(strings(s.getList("ClusterPackages", Tag.TAG_STRING)));
+        final CompoundTag lines = s.getCompound("Lines");
+        for (final String kept : settings.allLines().keySet()) {
+            settings.setLines(kept, List.of());
+        }
+        for (final String key : lines.getAllKeys()) {
+            settings.setLines(key, strings(lines.getList(key, Tag.TAG_STRING)));
+        }
         settings.setRemovableAutoOpen(!s.contains("RemovableAutoOpen") || s.getBoolean("RemovableAutoOpen"));
         settings.setRemoteAllowed(!s.contains("RemoteAllowed") || s.getBoolean("RemoteAllowed"));
         settings.setCronEnabled(!s.contains("CronEnabled") || s.getBoolean("CronEnabled"));
