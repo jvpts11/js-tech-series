@@ -23,6 +23,8 @@ import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.client.os.RemoteControlApp;
 import dev.jstech.computers.integration.create.LogisticsUplinkMenu;
 import dev.jstech.computers.integration.create.UplinkPayload;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
 import dev.jstech.computers.menu.ImmersionTankMenu;
@@ -54,11 +56,13 @@ import dev.jstech.computers.operation.payload.RenameSpeakerPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.audio.Audio;
+import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,9 +70,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The payloads that act on a machine itself: its power, remote control, the KVM switch, the power of a rack bay,
@@ -218,16 +224,14 @@ public final class MachinePayloads {
         final var cli = new ServerCliComputer(host, level);
         if (payload.action() == RemoteControlPayload.ACTION_LIST) {
             final List<RemoteHostsPayload.Entry> entries = new ArrayList<>();
+            // Each by the name a player gave it, with its full name and address under it (the list picks by name).
+            final NetworkUuid network = host.networkUuid();
+            final Map<String, NetworkHosts.Host> named = network == null ? Map.of()
+                    : HostIndex.of(level, network).byHostname();
             cli.remoteMachines().forEach((hostname, machine) -> {
-                if (entries.size() >= RemoteHostsPayload.MAX_HOSTS) {
-                    return;
+                if (entries.size() < RemoteHostsPayload.MAX_HOSTS) {
+                    entries.add(remoteEntry(level, network, hostname, machine, named.get(hostname)));
                 }
-                final var remote = (IComputerTerminalHost) machine;
-                final var os = machine instanceof IOsHost h
-                        ? h.installedOs() : null;
-                entries.add(new RemoteHostsPayload.Entry(machine.getBlockPos().asLong(), hostname,
-                        RemoteComputerService.typeOf(machine), os == null ? "" : os.displayName(),
-                        remote.computerRunning()));
             });
             PacketDistributor.sendToPlayer(player, new RemoteHostsPayload(entries));
             return;
@@ -257,6 +261,21 @@ public final class MachinePayloads {
         JscEvents.award(player, JscEvents.REMOTE_CONTROL);
         MonitorBlock.bootOrPost(
                 player, level, payload.monitorPos(), remote);
+    }
+
+    /* A machine Remote Control lists: with its name, full name and address when the network knows it as a computer. */
+    private static RemoteHostsPayload.Entry remoteEntry(final ServerLevel level, final NetworkUuid network,
+                                                        final String hostname, final BlockEntity machine,
+                                                        @Nullable final NetworkHosts.Host known) {
+        final boolean running = ((IComputerTerminalHost) machine).computerRunning();
+        final OsDef os = machine instanceof IOsHost h ? h.installedOs() : null;
+        final String system = os == null ? "" : os.displayName();
+        final long pos = machine.getBlockPos().asLong();
+        if (known == null) {
+            return new RemoteHostsPayload.Entry(pos, hostname, RemoteComputerService.typeOf(machine), system, running);
+        }
+        return new RemoteHostsPayload.Entry(pos, hostname, RemoteComputerService.typeOf(machine), system, running,
+                known.description(), known.fqdn(level, network), known.address(level, network).ipv4().toString());
     }
 
     private static void handleRemoteHosts(final RemoteHostsPayload payload, final Player player) {

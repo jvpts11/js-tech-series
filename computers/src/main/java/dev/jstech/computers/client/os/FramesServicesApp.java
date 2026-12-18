@@ -1,0 +1,475 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.client.os;
+
+import dev.jstech.computers.gui.layout.FramesServicesLayout;
+import dev.jstech.computers.gui.layout.MmcLayout;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.desktop.ServicesPayload;
+import dev.jstech.computers.os.service.ServiceUnit;
+import dev.jstech.core.client.gui.component.Button;
+import dev.jstech.core.client.gui.component.Checkbox;
+import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Label;
+import dev.jstech.core.client.gui.component.ListView;
+import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiComponent;
+import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Frames' Services window (computers/docs/design/internet.md): every service the computer has, the system's own, those
+ * a package installed and the programs installed with {@code sc}, with whether each runs and how it starts. The Actions
+ * pane starts, stops and restarts the one picked and opens its properties, where its startup type and whether it is
+ * started again when it falls are set. The system's own keep their startup as the system sets it.
+ */
+public final class FramesServicesApp implements IDesktopApp {
+
+    private final IHostAddress host;
+    private final Panel root = new Panel();
+    private final ListView<ServicesPayload.Service> table;
+    private final Popup dialog;
+    private final List<Label> labels = new ArrayList<>();
+    private final List<Label> values = new ArrayList<>();
+    private final Label statusValue;
+    private final Button startupButton;
+    private final Button startButton;
+    private final Button stopButton;
+    private final Checkbox recoveryBox;
+    private final Button okButton;
+    private final RowClicks clicks = new RowClicks();
+    private final Every refresh = new Every(REFRESH_MS);
+    private OsSkin skin = OsSkin.fallback();
+    @Nullable
+    private ServicesPayload data;
+    @Nullable
+    private String picked;
+    /* The service picked, found again only when the list or the pick changes, not on every frame that asks. */
+    @Nullable
+    private ServicesPayload.Service pickedOne;
+    /* What the dialog has set, applied when it is closed with OK. */
+    private int dialogStartup;
+    private boolean dialogRecovery;
+    private int lastX;
+    private int lastY;
+    private int lastW;
+    private int lastH;
+
+    /* How often the list is asked for again while the window is open: a service starting, or changed elsewhere. */
+    private static final long REFRESH_MS = 2000L;
+    /** The startup types the dialog turns through. */
+    private static final List<ServiceUnit.Startup> STARTUPS = List.of(ServiceUnit.Startup.AUTOMATIC,
+            ServiceUnit.Startup.MANUAL, ServiceUnit.Startup.DISABLED);
+    /** What Frames calls each startup type. */
+    private static final Map<String, TextKey> STARTUP_WORDS = Map.of(ServiceUnit.Startup.AUTOMATIC.id(),
+            FramesServicesTexts.AUTOMATIC, ServiceUnit.Startup.MANUAL.id(), FramesServicesTexts.MANUAL,
+            ServiceUnit.Startup.DISABLED.id(), FramesServicesTexts.DISABLED);
+    /** What Frames calls each state. */
+    private static final Map<String, TextKey> STATE_WORDS = Map.of(ServicesPayload.Service.RUNNING,
+            FramesServicesTexts.RUNNING, ServicesPayload.Service.STARTING, FramesServicesTexts.STARTING,
+            ServicesPayload.Service.STOPPED, FramesServicesTexts.STOPPED);
+    /** The dialog's labels, one to a row. */
+    private static final List<TextKey> DIALOG_LABELS = List.of(FramesServicesTexts.SERVICE_NAME,
+            FramesServicesTexts.DISPLAY_NAME, FramesServicesTexts.DESCRIPTION, FramesServicesTexts.PATH,
+            FramesServicesTexts.STARTUP_TYPE, FramesServicesTexts.SERVICE_STATUS);
+
+    private static FramesServicesApp active;
+
+    public FramesServicesApp(final IHostAddress host) {
+        this.host = host;
+        table = root.add(new ListView<ServicesPayload.Service>(this::services, MmcLayout.ROW_H, this::renderRow)
+                .setOnClick((index, button, mx, my) -> pickRow(index)));
+        dialog = new Popup(this::dialogTitle, FramesServicesLayout.DIALOG_W, FramesServicesLayout.DIALOG_H);
+        for (final TextKey label : DIALOG_LABELS) {
+            labels.add(dialog.add(new Label(() -> GameText.resolve(label))));
+        }
+        values.add(dialog.add(new Label(() -> pickedService() == null ? "" : pickedService().name())));
+        values.add(dialog.add(new Label(() -> pickedService() == null ? ""
+                : GameText.resolve(pickedService().shown()))));
+        values.add(dialog.add(new Label(() -> pickedService() == null ? ""
+                : GameText.resolve(pickedService().description()))));
+        values.add(dialog.add(new Label(() -> pickedService() == null ? "" : pickedService().path().isEmpty()
+                ? GameText.resolve(FramesServicesTexts.SYSTEM_PATH) : pickedService().path())));
+        startupButton = dialog.add(new Button(() -> GameText.resolve(STARTUP_WORDS.get(STARTUPS.get(dialogStartup)
+                .id())), this::nextStartup));
+        statusValue = dialog.add(new Label(() -> pickedService() == null ? ""
+                : GameText.resolve(stateWord(pickedService().state()))));
+        startButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.START), () -> act("start", "")));
+        stopButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.STOP), () -> act("stop", "")));
+        recoveryBox = dialog.add(new Checkbox(() -> GameText.resolve(FramesServicesTexts.RECOVERY),
+                () -> dialogRecovery, () -> dialogRecovery = !dialogRecovery));
+        okButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.OK), this::finishDialog)
+                .setPrimary(true));
+        final Button cancel = dialog.add(new Button(GameText.resolve(FramesServicesTexts.CANCEL), dialog::close));
+        dialog.setLayouter(p -> layoutDialog(p, cancel));
+        active = this;
+        request();
+    }
+
+    /** Takes the services the server sent, if they are this window's computer's. */
+    public static void accept(final ServicesPayload payload) {
+        if (active != null && active.host.equals(payload.hostPos())) {
+            active.data = payload;
+            active.pickedOne = active.find(active.picked);
+        }
+    }
+
+    @Override
+    public String title() {
+        return GameText.resolve(FramesServicesTexts.TITLE);
+    }
+
+    @Override
+    public int defaultWidth() {
+        return FramesServicesLayout.DEFAULT_W;
+    }
+
+    @Override
+    public int defaultHeight() {
+        return FramesServicesLayout.DEFAULT_H;
+    }
+
+    @Override
+    public int minWidth() {
+        return FramesServicesLayout.MIN_W;
+    }
+
+    @Override
+    public int minHeight() {
+        return FramesServicesLayout.MIN_H;
+    }
+
+    @Override
+    public void applySkin(final OsSkin osSkin) {
+        this.skin = osSkin;
+    }
+
+    @Override
+    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mouseX, final int mouseY, final float partialTick) {
+        if (!OffscreenDesktop.drawingFace() && !dialog.isOpen() && refresh.due()) {
+            request();
+        }
+        lastX = x;
+        lastY = y;
+        lastW = width;
+        lastH = height;
+        g.fill(x, y, x + width, y + height, skin.fieldBg());
+        MmcPanes.menu(g, font, skin, x, y, width);
+        MmcPanes.tree(g, font, skin, x, y, height, FramesServicesLayout.TREE_W,
+                List.of(GameText.resolve(FramesServicesTexts.LOCAL)), 0);
+        final int tableX = x + MmcLayout.tableX(FramesServicesLayout.TREE_W);
+        final int tableW = MmcLayout.tableW(width, FramesServicesLayout.TREE_W, FramesServicesLayout.ACTIONS_W);
+        renderHeadings(g, font, tableX, y + MmcLayout.BODY_Y, tableW);
+        if (data != null && services().isEmpty()) {
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(FramesServicesTexts.NONE), tableW - 8),
+                    tableX + MmcLayout.PAD, y + MmcLayout.rowsY() + 2, skin.dim());
+        }
+        table.setBounds(tableX, y + MmcLayout.rowsY(), tableW, height - MmcLayout.rowsY() - MmcLayout.PAD);
+        final List<String> lines = lines();
+        MmcPanes.actions(g, font, skin, x + MmcLayout.actionsX(width, FramesServicesLayout.ACTIONS_W), y, height,
+                FramesServicesLayout.ACTIONS_W, lines, lines.size(), "");
+        root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+    }
+
+    @Override
+    public boolean modalActive() {
+        return dialog.isOpen();
+    }
+
+    @Override
+    public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                            final int height, final int mouseX, final int mouseY) {
+        final ServicesPayload.Service one = pickedService();
+        final boolean fixed = one == null || one.fixed();
+        startupButton.setEnabled(!fixed);
+        recoveryBox.setEnabled(!fixed);
+        startButton.setEnabled(one != null && !one.running());
+        stopButton.setEnabled(one != null && one.running());
+        dialog.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+    }
+
+    @Override
+    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (dialog.isOpen()) {
+            dialog.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
+        final int localX = (int) Math.floor(mouseX) - lastX;
+        final int localY = (int) Math.floor(mouseY) - lastY;
+        if (button == 0 && localX >= MmcLayout.actionsX(lastW, FramesServicesLayout.ACTIONS_W)) {
+            final List<String> lines = lines();
+            final int line = MmcPanes.lineAt(localY, lines.size(), lines.size());
+            if (line > 0) {
+                follow(line);
+            }
+            return;
+        }
+        root.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        return dialog.isOpen() && dialog.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return dialog.isOpen();
+    }
+
+    @Override
+    public void onClosed() {
+        if (active == this) {
+            active = null;
+        }
+    }
+
+    // what the client tests read and click
+
+    /** Whether the server has answered yet. */
+    public boolean ready() {
+        return data != null;
+    }
+
+    /** The services listed, by the names sc takes. */
+    public List<String> rowNames() {
+        final List<String> out = new ArrayList<>();
+        for (final ServicesPayload.Service one : services()) {
+            out.add(one.name());
+        }
+        return out;
+    }
+
+    /** Where that service stands, as the table says it: running, starting or stopped; empty when it is not listed. */
+    public String stateOf(final String name) {
+        for (final ServicesPayload.Service one : services()) {
+            if (one.name().equals(name)) {
+                return one.state();
+            }
+        }
+        return "";
+    }
+
+    /** The desktop point on the table's row {@code index}. */
+    public int[] rowPoint(final int index) {
+        return table.rowCenter(index);
+    }
+
+    /** The desktop point on the Actions pane's line {@code line}, the first naming what is picked. */
+    public int[] linkPoint(final int line) {
+        return new int[] {lastX + MmcLayout.actionsX(lastW, FramesServicesLayout.ACTIONS_W)
+                + FramesServicesLayout.ACTIONS_W / 2, lastY + MmcLayout.linkY(line, Integer.MAX_VALUE)
+                + MmcLayout.LINK_H / 2};
+    }
+
+    /** Whether the properties dialog is open. */
+    public boolean dialogOpen() {
+        return dialog.isOpen();
+    }
+
+    /** The centre of one of the dialog's parts: startup, start, stop, recovery, ok. */
+    @Nullable
+    public int[] dialogPoint(final String part) {
+        final UiComponent found = switch (part) {
+            case "startup" -> startupButton;
+            case "start" -> startButton;
+            case "stop" -> stopButton;
+            case "recovery" -> recoveryBox;
+            case "ok" -> okButton;
+            default -> null;
+        };
+        return found == null ? null : found.center();
+    }
+
+    // drawing
+
+    private void renderHeadings(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
+        g.fill(x, y, x + w, y + MmcLayout.HEADER_H, skin.panelBg());
+        final TextKey[] headings = {FramesServicesTexts.NAME, FramesServicesTexts.STATUS, FramesServicesTexts.STARTUP};
+        for (int c = 0; c < headings.length; c++) {
+            cell(g, font, x, w, c, y + 2, GameText.resolve(headings[c]), skin.dim());
+        }
+    }
+
+    private void renderRow(final GuiGraphics g, final UiContext ctx, final ServicesPayload.Service one,
+                           final int index, final int x, final int y, final int w, final int h,
+                           final boolean hovered, final boolean selectedRow) {
+        final Font font = ctx.font();
+        if (one.name().equals(picked)) {
+            g.fill(x, y, x + w, y + h, skin.listSelect());
+        } else if (hovered) {
+            g.fill(x, y, x + w, y + h, skin.listHover());
+        }
+        cell(g, font, x, w, 0, y + 1, GameText.resolve(one.shown()), skin.text());
+        // A running service in green, a stopped one dim, as the mock of the window has them.
+        cell(g, font, x, w, 1, y + 1, GameText.resolve(stateWord(one.state())), one.running()
+                ? MmcPanes.PALETTE.get().running() : skin.dim());
+        cell(g, font, x, w, 2, y + 1, GameText.resolve(STARTUP_WORDS.getOrDefault(one.startup(),
+                FramesServicesTexts.MANUAL)), skin.text());
+    }
+
+    private void cell(final GuiGraphics g, final Font font, final int x, final int w, final int column, final int y,
+                      final String text, final int colour) {
+        final int next = column + 1 < FramesServicesLayout.columns()
+                ? FramesServicesLayout.columnX(w, column + 1) : w - MmcLayout.PAD + 3;
+        MmcPanes.cell(g, font, x, FramesServicesLayout.columnX(w, column), next, y, text, colour);
+    }
+
+    /* The Actions pane's lines: the service picked and what can be done to it, or the page and its two links. */
+    private List<String> lines() {
+        final ServicesPayload.Service one = pickedService();
+        if (one == null) {
+            return List.of(GameText.resolve(FramesServicesTexts.LOCAL), GameText.resolve(FramesServicesTexts.REFRESH),
+                    GameText.resolve(FramesServicesTexts.HELP));
+        }
+        // The Actions pane names the service by the name sc takes, as the console heads its section with it.
+        return List.of(one.name(), GameText.resolve(one.running() ? FramesServicesTexts.STOP
+                : FramesServicesTexts.START), GameText.resolve(FramesServicesTexts.RESTART),
+                GameText.resolve(FramesServicesTexts.PROPERTIES), GameText.resolve(FramesServicesTexts.HELP));
+    }
+
+    // what is done
+
+    private void request() {
+        PacketDistributor.sendToServer(new ServicesPayload.Request(host));
+    }
+
+    private void act(final String verb, final String arg) {
+        if (picked != null) {
+            PacketDistributor.sendToServer(new ServicesPayload.Act(host, verb, picked, arg));
+        }
+    }
+
+    private List<ServicesPayload.Service> services() {
+        return data == null ? List.of() : data.services();
+    }
+
+    @Nullable
+    private ServicesPayload.Service pickedService() {
+        return pickedOne;
+    }
+
+    @Nullable
+    private ServicesPayload.Service find(@Nullable final String name) {
+        for (final ServicesPayload.Service one : services()) {
+            if (one.name().equals(name)) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    private void pickRow(final int index) {
+        if (index < 0 || index >= services().size()) {
+            return;
+        }
+        pickedOne = services().get(index);
+        picked = pickedOne.name();
+        if (clicks.twice(index)) {
+            openDialog();
+        }
+    }
+
+    /* What Frames calls {@code state}; a state it does not know reads as stopped, as a service that does not run. */
+    private static TextKey stateWord(final String state) {
+        return STATE_WORDS.getOrDefault(state, FramesServicesTexts.STOPPED);
+    }
+
+    /* Follows the Actions pane's line {@code line}, counted from the line naming what is picked. */
+    private void follow(final int line) {
+        final ServicesPayload.Service one = pickedService();
+        if (one == null) {
+            if (line == 1) {
+                request();
+            } else {
+                ActiveDesktop.openProgramById("help_viewer");
+            }
+            return;
+        }
+        switch (line) {
+            case 1 -> act(one.running() ? "stop" : "start", "");
+            case 2 -> act("restart", "");
+            case 3 -> openDialog();
+            default -> ActiveDesktop.openProgramById("help_viewer");
+        }
+    }
+
+    private void openDialog() {
+        final ServicesPayload.Service one = pickedService();
+        if (one == null) {
+            return;
+        }
+        dialogStartup = Math.max(0, STARTUPS.indexOf(ServiceUnit.Startup.byId(one.startup())
+                .orElse(ServiceUnit.Startup.MANUAL)));
+        dialogRecovery = one.restarts();
+        dialog.open();
+        dialog.placeIn(lastX, lastY, lastW, lastH);
+    }
+
+    private void nextStartup() {
+        dialogStartup = (dialogStartup + 1) % STARTUPS.size();
+    }
+
+    private void finishDialog() {
+        final ServicesPayload.Service one = pickedService();
+        if (one != null && !one.fixed()) {
+            act("startup", STARTUPS.get(dialogStartup).id());
+            act("recovery", dialogRecovery ? "on" : "off");
+        }
+        dialog.close();
+    }
+
+    private String dialogTitle() {
+        final ServicesPayload.Service one = pickedService();
+        return GameText.resolve(FramesServicesTexts.PROPERTIES_TITLE.with(one == null ? ""
+                : GameText.resolve(one.shown())));
+    }
+
+    private void layoutDialog(final Popup p, final Button cancel) {
+        final int top = p.contentTop();
+        final int pad = MmcLayout.PAD;
+        final int labelX = p.x() + pad;
+        final int valueX = labelX + FramesServicesLayout.LABEL_W;
+        final int valueW = p.x() + p.width() - pad - valueX;
+        for (int row = 0; row < labels.size(); row++) {
+            labels.get(row).setBounds(labelX, FramesServicesLayout.dialogRowY(top, row) + 2,
+                    FramesServicesLayout.LABEL_W - pad, MmcLayout.LINE_H_TEXT);
+        }
+        for (int row = 0; row < values.size(); row++) {
+            values.get(row).setBounds(valueX, FramesServicesLayout.dialogRowY(top, row) + 2, valueW,
+                    MmcLayout.LINE_H_TEXT);
+        }
+        final int statusRow = FramesServicesLayout.STATUS_ROW;
+        startupButton.setBounds(valueX, FramesServicesLayout.dialogRowY(top, statusRow - 1), valueW,
+                FramesServicesLayout.BUTTON_H);
+        final int buttonsW = FramesServicesLayout.BUTTONS_W;
+        final int statusW = valueW - 2 * buttonsW - 2 * pad;
+        statusValue.setBounds(valueX, FramesServicesLayout.dialogRowY(top, statusRow) + 2, statusW,
+                MmcLayout.LINE_H_TEXT);
+        startButton.setBounds(valueX + statusW + pad, FramesServicesLayout.dialogRowY(top, statusRow), buttonsW,
+                FramesServicesLayout.BUTTON_H);
+        stopButton.setBounds(valueX + statusW + 2 * pad + buttonsW, FramesServicesLayout.dialogRowY(top, statusRow),
+                buttonsW, FramesServicesLayout.BUTTON_H);
+        recoveryBox.setBounds(valueX, FramesServicesLayout.dialogRowY(top, FramesServicesLayout.DIALOG_ROWS - 1),
+                valueW, MmcLayout.LINE_H_TEXT);
+        final int buttonsY = p.y() + p.height() - pad - FramesServicesLayout.BUTTON_H;
+        cancel.setBounds(p.x() + p.width() - pad - buttonsW, buttonsY, buttonsW, FramesServicesLayout.BUTTON_H);
+        okButton.setBounds(cancel.x() - pad - buttonsW, buttonsY, buttonsW, FramesServicesLayout.BUTTON_H);
+    }
+}

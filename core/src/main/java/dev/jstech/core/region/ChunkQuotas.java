@@ -30,6 +30,9 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public final class ChunkQuotas {
 
+    /** The quota a server keeping none sends: machines keep what they need. */
+    @ApiStatus.Experimental
+    public static final int NO_QUOTA = -1;
     private static final String NETWORK_VERSION = "1";
 
     /* The count and the quota on this game, as the server last told them; nothing kept before it does. */
@@ -44,9 +47,15 @@ public final class ChunkQuotas {
         return held;
     }
 
-    /** How many chunks this game's player may keep loaded, as the server last told it. */
+    /** How many chunks this game's player may keep loaded, as the server last told it; {@link #NO_QUOTA} for no end. */
     public static int limit() {
         return limit;
+    }
+
+    /** Whether the server counts this game's player's chunks against a quota at all, as it last told it. */
+    @ApiStatus.Experimental
+    public static boolean counted() {
+        return limit != NO_QUOTA;
     }
 
     /** Hands the buses what tells a player their count, once, from the Core's constructor. */
@@ -78,6 +87,7 @@ public final class ChunkQuotas {
             return;
         }
         PacketDistributor.sendToPlayer(player, new ChunkQuotaPayload(
-                ChunkLoaders.loadedBy(player.server, player.getUUID()), ChunkLoadingBalance.limit()));
+                ChunkLoaders.loadedBy(player.server, player.getUUID()),
+                ChunkLoadingBalance.quota() ? ChunkLoadingBalance.limit() : NO_QUOTA));
     }
 }

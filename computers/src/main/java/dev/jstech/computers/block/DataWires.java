@@ -105,11 +105,29 @@ public final class DataWires {
         if (network == null) {
             return null;
         }
-        return NetworkSystem.get(level).mainframePositionOf(network)
-                .map(pos -> Loaded.blockEntity(level, BlockPos.of(pos)))
+        final ServerLevel home = homeOf(level, network);
+        return NetworkSystem.get(home).mainframePositionOf(network)
+                .map(pos -> Loaded.blockEntity(home, BlockPos.of(pos)))
                 .filter(MainframeBlockEntity.class::isInstance)
                 .map(MainframeBlockEntity.class::cast)
                 .orElse(null);
+    }
+
+    /**
+     * The dimension whose network {@code network} is: {@code level} itself when its Mainframe stands there, else the
+     * one where it does, as a network linked from another dimension's (computers/docs/design/internet.md);
+     * {@code level} when none knows it.
+     */
+    public static ServerLevel homeOf(final ServerLevel level, final NetworkUuid network) {
+        if (NetworkSystem.get(level).mainframePositionOf(network).isPresent()) {
+            return level;
+        }
+        for (final ServerLevel other : level.getServer().getAllLevels()) {
+            if (other != level && NetworkSystem.get(other).mainframePositionOf(network).isPresent()) {
+                return other;
+            }
+        }
+        return level;
     }
 
     /**

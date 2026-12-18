@@ -44,6 +44,8 @@ public record ExpansionCardKind(String id, List<HostScope> machines, @Nullable T
             "A WAN Interface Card only goes in a WAN Gateway Computer");
     private static final TextKey SMALL_ONLY = TextKey.of("jsc.part_refusal.wifi_card",
             "A Wi-Fi card only goes in a Personal, Crafting or Cluster Management Computer");
+    private static final TextKey PC_ONLY = TextKey.of("jsc.part_refusal.modem_card",
+            "A modem only goes in a Personal Computer");
 
     public static final ExpansionCardKind GPU = own("gpu");
     public static final ExpansionCardKind CRAFTING = own("crafting");
@@ -76,6 +78,10 @@ public record ExpansionCardKind(String id, List<HostScope> machines, @Nullable T
     public static final ExpansionCardKind WIFI = KINDS.declare(new ExpansionCardKind(HardwareIds.own("wifi"))
             .onlyIn(SMALL_ONLY, HostScope.PERSONAL_COMPUTER, HostScope.CRAFTING_COMPUTER,
                     HostScope.CLUSTER_MANAGEMENT_COMPUTER));
+    /** A PC's modem card: dials another network's modem over the telephone, the cheap, slow federation. */
+    @ApiStatus.Experimental
+    public static final ExpansionCardKind MODEM = KINDS.declare(new ExpansionCardKind(HardwareIds.own("modem"))
+            .onlyIn(PC_ONLY, HostScope.PERSONAL_COMPUTER));
 
     public ExpansionCardKind {
         HardwareIds.requireNamespaced(id, "a kind of expansion card");

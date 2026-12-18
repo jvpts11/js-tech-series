@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.Platform;
@@ -14,6 +15,8 @@ import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.devices.DeviceMap;
+import dev.jstech.computers.os.service.ServiceReport;
+import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -115,9 +118,30 @@ public interface ICliMachine {
         return false;
     }
 
-    /** This computer's host name as a POSIX shell shows it (its name, or the OS id when unnamed). */
+    /** This computer's hostname, the short name its network knows it by. */
     default String hostname() {
         return "computer";
+    }
+
+    /**
+     * Sets this computer's hostname in its system, as {@code hostname NAME} does; {@code ""} goes back to the
+     * automatic one. False, and nothing set, when the name is not a hostname or the machine keeps none.
+     */
+    default boolean setHostname(final String name) {
+        return false;
+    }
+
+    /**
+     * This computer's firewall, as its system keeps it (computers/docs/design/internet.md); an open one on a machine
+     * that keeps none.
+     */
+    default Firewall firewall() {
+        return Firewall.OPEN;
+    }
+
+    /** Sets this computer's firewall, as nft, pfctl or the Frames Firewall do; false on a machine that keeps none. */
+    default boolean setFirewall(final Firewall firewall) {
+        return false;
     }
 
     /** The command-syntax family of the installed OS's kernel; DOS when nothing says otherwise. */
@@ -282,6 +306,55 @@ public interface ICliMachine {
      * @return false for a unit there is none of
      */
     default boolean startUnit(final String name, final boolean on) {
+        return false;
+    }
+
+    /** The programs this system runs as services (computers/docs/design/internet.md); none on a machine with none. */
+    default List<ServiceReport> serviceReports() {
+        return List.of();
+    }
+
+    /** That one service, as {@code systemctl status} shows it; null when the system has none of that name. */
+    @Nullable
+    default ServiceReport serviceReport(final String name) {
+        for (final ServiceReport one : serviceReports()) {
+            if (one.unit().name().equals(name)) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    /** Starts, stops, starts again or takes out that service. */
+    default ServiceReport.Outcome serviceCommand(final String name, final ServiceReport.Verb verb) {
+        return ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    /** Sets whether that service starts with the system; on the BSDs it is written in rc.conf. */
+    default ServiceReport.Outcome setServiceStartup(final String name, final ServiceUnit.Startup startup) {
+        return ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    /** Sets whether that service is started again when it falls, and how long after. */
+    default ServiceReport.Outcome setServiceRestart(final String name, final ServiceUnit.Restart restart,
+                                                    final int ticks) {
+        return ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    /** Puts a service in, as {@code sc create} does. */
+    default ServiceReport.Outcome defineService(final ServiceUnit unit) {
+        return ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    /** Reads the services again from where the system writes them down, as {@code systemctl daemon-reload} does. */
+    default void reloadServices() {
+    }
+
+    /**
+     * Adds the certificate authority of the network {@code network} (its id, as a root certificate file names it) to
+     * this system's trust store (computers/docs/design/internet.md); false when it was there already.
+     */
+    default boolean trustAuthority(final String network) {
         return false;
     }
 

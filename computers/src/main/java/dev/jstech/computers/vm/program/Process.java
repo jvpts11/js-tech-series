@@ -17,6 +17,7 @@ import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,9 @@ public final class Process {
     private static final String MAIN = "Main";
     /* The number of the thread a question the machine asks runs on, which no thread a program starts is given. */
     private static final int ANSWERING = 0;
+    /** How long an HTTP call waits for its answer before it gives up: 30 seconds, as curl's usual wait. */
+    public static final int HTTP_TIMEOUT_TICKS = 600;
+    private static final int MS_PER_TICK = 50;
     /** The machine's close of a file a program opened, which a program that ends with one open is given. */
     private static final MemberId CLOSE_FILE = new MemberId(OpenFile.TYPE, "Close", List.of());
     /** Text, as a listing names its type. */
@@ -164,6 +168,10 @@ public final class Process {
     private final Unwinder unwinder;
     /** What the world says to the program, turned into calls waiting their turn. */
     private final ProgramEvents events;
+    /** What arrives at the program's ports, turned into calls the same way. */
+    private final PortEvents portEvents;
+    /** The HTTP requests that arrive at the ports it serves, turned into calls of their routes' handlers. */
+    private final HttpEvents httpEvents;
     private Values.Obj script;
     private final ProgramIdentity identity = new ProgramIdentity();
     /** The machine around the program, told once when the program has ended for good. */
@@ -180,6 +188,10 @@ public final class Process {
     private boolean running;
     /** Who the program tells when something is said to it, and the Gateway it chose to reach through. */
     private final ProgramListeners listeners = new ProgramListeners();
+    /** The ports the program has open and the connections it holds. */
+    private final ProgramPorts ports = new ProgramPorts();
+    /** The ports it serves HTTP on, with their routes, and the calls its threads wait on. */
+    private final ProgramHttp http = new ProgramHttp();
     /** The debugger attached to the program, or null for a program that is not being debugged, as almost none is. */
     private Debugger debugger;
     private Values.Obj self;
@@ -254,6 +266,14 @@ public final class Process {
         return this.listeners;
     }
 
+    ProgramPorts ports() {
+        return this.ports;
+    }
+
+    ProgramHttp http() {
+        return this.http;
+    }
+
     ProgramWindows windows0() {
         return this.windows;
     }
@@ -307,6 +327,8 @@ public final class Process {
         this.executor = new InstructionExecutor(program, this.heap, this.scheduler, this.locks, this.fieldAccess,
                 this.calls, this.objects, this.switchedOff, this.unwinder, this.memory);
         this.events = new ProgramEvents(this);
+        this.portEvents = new PortEvents(this, this.events);
+        this.httpEvents = new HttpEvents(this, this.events);
         if (!fresh) {
             return;
         }
@@ -483,9 +505,182 @@ public final class Process {
         return this.events.deliverChannel(channel, from, value, tick);
     }
 
-    /** Whether the program waits on its network: an Operation settling, its event log or a channel. */
+    /** Whether the program waits on its network: an Operation settling, its event log, a channel or a port. */
     public boolean listensToNetwork() {
-        return this.listeners.listensToNetwork();
+        return this.listeners.listensToNetwork() || this.ports.any() || this.http.any();
+    }
+
+    /**
+     * Begins serving HTTP on {@code port}, over HTTPS when {@code secure}, with no routes yet; false when another
+     * program of the machine has the port open already.
+     */
+    boolean serveHttp(final int port, final boolean secure) {
+        if (!this.http.serves(port) && this.host.portTaken(port, false, this.machineId())) {
+            return false;
+        }
+        this.http.serve(port, secure);
+        this.tellHostListening();
+        return true;
+    }
+
+    /** Stops serving HTTP on {@code port}. */
+    void stopHttp(final int port) {
+        this.http.stop(port);
+    }
+
+    /** Hands the program an HTTP request sent to a port it serves, or says how its server answers it at once. */
+    public HttpDelivery deliverHttpRequest(final int port, final long id, final String method, final String target,
+                                           final List<String> headers, final String body, final String remote,
+                                           final boolean secure) {
+        return this.httpEvents.deliver(port, id, method, target, headers, body, remote, secure);
+    }
+
+    /**
+     * Hands the thread that called the answer to its request {@code id}: a status, a body and headers, or why there was
+     * none. False when no thread waits on it any more, as one that gave up does not.
+     */
+    public boolean deliverHttpReply(final long id, final int status, final String body, final List<String> headers,
+                                    final String error) {
+        if (!this.http.reply(id, new ProgramHttp.Reply(status, body, headers, error))) {
+            return false;
+        }
+        this.scheduler.replied(id);
+        return true;
+    }
+
+    /**
+     * Whether an HTTP call has to wait: the first time it is asked it sends the request through the machine and waits
+     * for the answer, for 30 seconds at most; asked again once the thread wakes, it goes on to read the answer.
+     */
+    boolean httpWaits(final Frame frame, final String method, final int count, final int line) {
+        final int thread = this.current.id;
+        final Long request = this.http.waitingOn(thread);
+        if (request != null) {
+            final boolean gaveUp = this.current.takeGaveUp();
+            if (this.http.replied(request) || gaveUp) {
+                return false;
+            }
+            this.scheduler.await(this.current, new IWait.Reply(request, this.host.tick() + HTTP_TIMEOUT_TICKS));
+            return true;
+        }
+        // Send names its method first; every other call is named for its method and takes the URL first.
+        final List<Object> given = frame.stack.subList(frame.stack.size() - count, frame.stack.size());
+        final int first = method == null ? 1 : 0;
+        final String verb = method == null ? HttpRoutes.method(String.valueOf(given.get(0))) : method;
+        final String url = String.valueOf(given.get(first));
+        final String body = count > first + 1 ? String.valueOf(given.get(first + 1)) : "";
+        final List<String> headers = method == null ? HttpObjects.texts(given.get(3)) : List.of();
+        // A bool is written as a one or a zero, so the language's own truth reads it.
+        final boolean verify = method != null || ValueSemantics.truth(given.get(4));
+        final long sent = this.host.sendHttp(this.machineId(), verb, url, body, headers, verify);
+        if (sent <= 0) {
+            // A machine on no network sends nothing: the call answers at once that it could not.
+            final long none = -thread;
+            this.http.waitFor(thread, none);
+            this.http.reply(none, new ProgramHttp.Reply(0, "", List.of(), HttpObjects.NO_NETWORK.english()));
+            return false;
+        }
+        this.http.waitFor(thread, sent);
+        this.scheduler.await(this.current, new IWait.Reply(sent, this.host.tick() + HTTP_TIMEOUT_TICKS));
+        return true;
+    }
+
+    /** The answer the calling thread waited for, as the program reads it; why there was none when none came. */
+    Values.Obj httpAnswer(final int line) {
+        final ProgramHttp.Reply reply = this.http.take(this.current.id);
+        return HttpObjects.response(this.heap, reply != null ? reply : new ProgramHttp.Reply(0, "", List.of(),
+                HttpObjects.TIMED_OUT.with(HTTP_TIMEOUT_TICKS * MS_PER_TICK).english()), line);
+    }
+
+    /**
+     * Who to tell of a connection made to {@code port}, or of a single message sent to it; null closes the port. False
+     * when another program of the machine has the port open already.
+     */
+    boolean openPort(final int port, final boolean datagrams, final Values.DelegateValue handler) {
+        if (handler != null && this.host.portTaken(port, datagrams, this.machineId())) {
+            return false;
+        }
+        if (datagrams) {
+            this.ports.bind(port, handler);
+        } else {
+            this.ports.listen(port, handler);
+        }
+        this.tellHostListening();
+        return true;
+    }
+
+    /** Who to tell of what arrives on the connection the program holds as {@code connection}; false when closed. */
+    boolean onReceive(final Values.Obj connection, final Values.DelegateValue handler) {
+        return this.ports.onReceive(PortObjects.id(connection), handler);
+    }
+
+    /** Who to tell when the connection the program holds as {@code connection} ends; false when it is closed. */
+    boolean onClose(final Values.Obj connection, final Values.DelegateValue handler) {
+        return this.ports.onClose(PortObjects.id(connection), handler);
+    }
+
+    /** Whether the connection the program holds as {@code connection} is open now. */
+    public boolean connectionOpen(final Values.Obj connection) {
+        return Boolean.TRUE.equals(connection.get(PortObjects.OPEN)) && this.ports.held(PortObjects.id(connection))
+                != null;
+    }
+
+    /** Whether the program has {@code port} open, for connections or for single messages. */
+    public boolean holdsPort(final int port, final boolean datagrams) {
+        return this.ports.holds(port, datagrams) || !datagrams && this.http.serves(port);
+    }
+
+    /** The ids of every connection the program holds or is opening, which its machine ends with it. */
+    public List<Long> connectionIds() {
+        return this.ports.connectionIds();
+    }
+
+    /** The ports the program has open, for connections or, with {@code datagrams}, for single messages. */
+    public List<Integer> openPorts(final boolean datagrams) {
+        if (datagrams) {
+            return List.copyOf(this.ports.bound().keySet());
+        }
+        // The ports it serves HTTP on are ports it listens on, as a web server's are.
+        final List<Integer> out = new ArrayList<>(this.ports.listening().keySet());
+        for (final int served : this.http.ports()) {
+            if (!out.contains(served)) {
+                out.add(served);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * Hands the program a connection made to a port it listens on; false when it listens on none such or has no room
+     * for the call.
+     */
+    public boolean deliverConnection(final int port, final long id, final String remote, final int remotePort) {
+        return this.portEvents.deliverConnection(port, id, remote, remotePort);
+    }
+
+    /**
+     * Tells the program the connection {@code id} it asked for opened, or why it did not; false when nobody waits on
+     * it.
+     */
+    public boolean deliverOpened(final long id, final String remote, final int remotePort, final int localPort,
+                                 final String refusal) {
+        return this.portEvents.deliverOpened(id, remote, remotePort, localPort, refusal);
+    }
+
+    /** Hands the program a value that arrived on the connection {@code id}; false when it was not heard. */
+    public boolean deliverReceived(final long id, final String value, final long tick) {
+        return this.portEvents.deliverReceived(id, value, tick);
+    }
+
+    /** Tells the program the connection {@code id} ended at the other end; false when it held none such. */
+    public boolean deliverClosed(final long id) {
+        return this.portEvents.deliverClosed(id);
+    }
+
+    /** Hands the program a single message sent to a port it is bound to; false when it was not heard. */
+    public boolean deliverDatagram(final int port, final String from, final int fromPort, final String value,
+                                   final long tick) {
+        return this.portEvents.deliverDatagram(port, from, fromPort, value, tick);
     }
 
     /** Hands the program an Operation of its network that settled; false when it was not heard. */

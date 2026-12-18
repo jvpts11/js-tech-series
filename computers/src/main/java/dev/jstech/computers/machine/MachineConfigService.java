@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ThemePreset;
@@ -51,6 +53,8 @@ public final class MachineConfigService {
     private static final TextKey SET = TextKey.of("jsc.service.config.set", "%s set");
     private static final TextKey NETSHARE_NUMBER =
             TextKey.of("jsc.service.config.netshare_number", "netshare needs a number from 0 to 1000");
+    private static final TextKey BAD_HOSTNAME = TextKey.of("jsc.service.config.bad_hostname",
+            "%s is not a hostname: lower case letters, digits and hyphens, at most 63, no hyphen at an end");
     private static final TextKey NO_SYSTEM_DISK =
             TextKey.of("jsc.service.config.no_system_disk", "no system disk to share");
     private static final TextKey NOTHING_SHARED =
@@ -116,6 +120,19 @@ public final class MachineConfigService {
                     console.setComputerName(value == null ? "" : value.trim());
                 }
                 machine.setChanged();
+                return ICliComputer.OpResult.ok(SET.with(k));
+            }
+            case "hostname" -> {
+                // The system's name on the network, kept on its disk; empty gives it back its automatic one.
+                final String wanted = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+                if (!console.setChosenHostname(wanted)) {
+                    return ICliComputer.OpResult.fail(BAD_HOSTNAME.with(wanted));
+                }
+                machine.setChanged();
+                if (!wanted.isEmpty() && machine instanceof AbstractComputerBlockEntity computer
+                        && computer.networkUuid() != null && machine.getLevel() instanceof ServerLevel level) {
+                    NameConflicts.tell(level, computer.networkUuid(), wanted);
+                }
                 return ICliComputer.OpResult.ok(SET.with(k));
             }
             case "wallpaper" -> {

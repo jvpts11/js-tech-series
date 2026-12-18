@@ -11,6 +11,7 @@ import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExperienceIndex;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.AddressPlan;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
@@ -19,6 +20,7 @@ import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.operation.payload.UninstallProgramPayload;
+import dev.jstech.computers.operation.payload.desktop.MachineAddressPayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.layout.SettingsLayout;
@@ -36,6 +38,7 @@ import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.ProgressBar;
+import dev.jstech.core.client.gui.component.RadioGroup;
 import dev.jstech.core.client.gui.component.ScrollPanel;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
@@ -47,6 +50,8 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -74,9 +79,9 @@ import java.util.function.BooleanSupplier;
 public final class SettingsApp implements IDesktopApp {
 
     private static final List<TextKey> NAV = List.of(SettingsTexts.PERSONALIZE, SettingsTexts.SYSTEM,
-            SettingsTexts.NETWORK, SettingsTexts.STORAGE, SettingsTexts.DISPLAY, SettingsTexts.PROGRAMS,
-            SettingsTexts.SOUND, SettingsTexts.USERS);
-    private static final int FIRST_SOON = 7;
+            SettingsTexts.NETWORK, SettingsTexts.ADDRESS, SettingsTexts.STORAGE, SettingsTexts.DISPLAY,
+            SettingsTexts.PROGRAMS, SettingsTexts.SOUND, SettingsTexts.USERS);
+    private static final int FIRST_SOON = 8;
     /** The most speakers the Sound page lists by name; past that it says how many more there are. */
     private static final int SPEAKER_ROWS = 2;
     private static final int NAV_W = 78;
@@ -98,12 +103,20 @@ public final class SettingsApp implements IDesktopApp {
     public static final int PAGE_PERSONALIZE = 0;
     public static final int PAGE_SYSTEM = 1;
     public static final int PAGE_NETWORK = 2;
-    public static final int PAGE_STORAGE = 3;
-    public static final int PAGE_DISPLAY = 4;
-    public static final int PAGE_PROGRAMS = 5;
-    public static final int PAGE_SOUND = 6;
+    /** The computer's addresses, under its network (computers/docs/design/internet.md). */
+    public static final int PAGE_ADDRESS = 3;
+    public static final int PAGE_STORAGE = 4;
+    public static final int PAGE_DISPLAY = 5;
+    public static final int PAGE_PROGRAMS = 6;
+    public static final int PAGE_SOUND = 7;
+    public static final int PAGE_USERS = 8;
     /** The system's effects page, which the list does not show: it is reached from its own page. */
-    public static final int PAGE_EFFECTS = 8;
+    public static final int PAGE_EFFECTS = 9;
+    /* The pages the list shows, by the constants above; a Frames lists all but the Address page. */
+    private static final List<Integer> NAV_PAGES = List.of(PAGE_PERSONALIZE, PAGE_SYSTEM, PAGE_NETWORK, PAGE_ADDRESS,
+            PAGE_STORAGE, PAGE_DISPLAY, PAGE_PROGRAMS, PAGE_SOUND, PAGE_USERS);
+    private static final List<Integer> FRAMES_NAV_PAGES = List.of(PAGE_PERSONALIZE, PAGE_SYSTEM, PAGE_NETWORK,
+            PAGE_STORAGE, PAGE_DISPLAY, PAGE_PROGRAMS, PAGE_SOUND, PAGE_USERS);
 
     private final IHostAddress host;
     private OsSkin skin = OsSkin.fallback();
@@ -133,7 +146,8 @@ public final class SettingsApp implements IDesktopApp {
 
     // components
     private final Panel root = new Panel();
-    private final ListView<TextKey> nav;
+    /** The list of pages, each row the page constant it opens. */
+    private final ListView<Integer> nav;
     private final Panel pagePanel = new Panel();
     /** The Personalize page's own content, taller than its window once enough wallpapers are offered. */
     private final ScrollPanel personalizeScroll = new ScrollPanel();
@@ -151,6 +165,14 @@ public final class SettingsApp implements IDesktopApp {
     private static final int SHARE_ROWS = 4;
     private static final int SHARE_ROW_H = 12;
     private static final int SHARE_PATH_MAX = 96;
+    /** The longest address the Address page's field takes: a dotted IPv4 one with room to spare. */
+    private static final int ADDRESS_MAX = 24;
+    /** How far the Address page's boxes stand in from its edge, as the mock's rows do under their caption. */
+    private static final int ADDRESS_INDENT = 2;
+    /** The step between lines of the small font when a text is broken over several. */
+    private static final int SMALL_LINE_H = 8;
+    /** A game hour in ticks, for the lease's renewal line: a day is 24000 ticks. */
+    private static final long TICKS_PER_HOUR = 1000L;
     private static final float SMALL = 0.75f;
     private final List<Button> shareRowRead = new ArrayList<>();
     private final List<Button> shareRowWrite = new ArrayList<>();
@@ -159,6 +181,29 @@ public final class SettingsApp implements IDesktopApp {
     private TextField shareField;
     /** Whether the share field had the keyboard when the page was last taken down to be rebuilt. */
     private boolean shareTyping;
+    /* The computer's addresses for the Address page, as the server last said, and whether this visit asked yet. */
+    @Nullable
+    private MachineAddressPayload address;
+    private boolean addressAsked;
+    /* The Address page's four boxes (address, prefix, gateway, DNS server), and whether a fixed address is chosen. */
+    private final List<TextField> addressFields = new ArrayList<>();
+    private boolean addressFixed;
+    /*
+     * Which of the boxes had the keyboard when the page was last taken down to be rebuilt (-1 none), and where its
+     * caret stood or whether all of it was selected: a page rebuilt between a select-all and the typing kept neither.
+     */
+    private int addressFocus = -1;
+    private int addressCaret;
+    private boolean addressAllSelected;
+    @Nullable
+    private RadioGroup addressSource;
+    @Nullable
+    private Button addressApply;
+    /** Rename this computer, which the System page's Rename this PC opens; and whether to open it once ready. */
+    private final RenameComputerDialog renamer;
+    private boolean renameWhenReady;
+    @Nullable
+    private Button renameButton;
     @Nullable
     private Button shareReadOnly;
     @Nullable
@@ -350,13 +395,28 @@ public final class SettingsApp implements IDesktopApp {
 
     public SettingsApp(final IHostAddress host) {
         this.host = host;
-        nav = root.add(new ListView<TextKey>(() -> NAV, NAV_ROW_H, this::renderNavRow).setOnClick(this::navClicked));
+        nav = root.add(new ListView<Integer>(this::navPages, NAV_ROW_H, this::renderNavRow)
+                .setOnClick(this::navClicked));
         homeButton = root.add(new Button(GameText.resolve(SettingsTexts.HOME), () -> page = PAGE_HOME));
         homeButton.setVisible(false);
         loadingLabel = root.add(new Label(GameText.resolve(SettingsTexts.LOADING), Label.Tone.DIM));
         root.add(pagePanel);
+        renamer = new RenameComputerDialog(host, () -> {
+            ask();
+            addressAsked = false;
+            snapshots++;
+        });
         OPEN.add(this);
         ask();
+    }
+
+    /**
+     * Opens Rename this computer as soon as the window knows both names, as the duplicate-name notice's Rename... asks
+     * of a Frames, which keeps its Rename this PC on the System page.
+     */
+    public SettingsApp renameWhenReady() {
+        renameWhenReady = true;
+        return this;
     }
 
     @Override
@@ -401,6 +461,21 @@ public final class SettingsApp implements IDesktopApp {
         for (final SettingsApp open : List.copyOf(OPEN)) {
             if (open.host.equals(payload.host()) && !byId.equals(open.updates)) {
                 open.updates = Map.copyOf(byId);
+                open.snapshots++;
+            }
+        }
+    }
+
+    /** Routes a computer's addresses to every Settings window open on it, for the Address page. */
+    public static void acceptAddress(final MachineAddressPayload payload) {
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.hostPos()) && !payload.equals(open.address)) {
+                open.address = payload;
+                open.renamer.takenNow(payload.zone(), payload.taken());
+                // A refused address leaves the choice as the player made it, so the address can be typed again.
+                if (payload.notice().isEmpty()) {
+                    open.addressFixed = payload.fixed();
+                }
                 open.snapshots++;
             }
         }
@@ -465,21 +540,31 @@ public final class SettingsApp implements IDesktopApp {
         PacketDistributor.sendToServer(new SetSettingPayload(host, key, value));
     }
 
+    /*
+     * The pages the list shows: every one, but the Address page on a Frames, which sets its address where Frames
+     * itself does, in the TCP/IPv4 properties of its Network Connections.
+     */
+    private List<Integer> navPages() {
+        return skin.frames() ? FRAMES_NAV_PAGES : NAV_PAGES;
+    }
+
     private void navClicked(final int index, final int button, final double mx, final double my) {
-        if (button == 0 && index >= 0 && index < NAV.size()) {
-            page = index;
+        final List<Integer> pages = navPages();
+        if (button == 0 && index >= 0 && index < pages.size()) {
+            page = pages.get(index);
         }
     }
 
-    private void renderNavRow(final GuiGraphics g, final UiContext ctx, final TextKey item, final int index,
+    private void renderNavRow(final GuiGraphics g, final UiContext ctx, final Integer item, final int index,
                               final int x, final int y, final int w, final int h, final boolean hovered,
                               final boolean selected) {
         // The effects page is no page of the list: the one it is reached from stays lit while it is open.
         final EffectsPages.Page effects = page == PAGE_EFFECTS ? effectsDef() : null;
-        final boolean sel = page == index || effects != null && effects.parent() == index;
+        final boolean sel = page == item || effects != null && effects.parent() == item;
         ctx.skin().listRow(g, x, y, w, h, hovered, sel);
-        final int tc = sel ? ctx.skin().listRowText(true) : (index >= FIRST_SOON ? ctx.skin().dim() : ctx.skin().text());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(item), w - 7), x + 5, y + 4, tc);
+        final int tc = sel ? ctx.skin().listRowText(true) : (item >= FIRST_SOON ? ctx.skin().dim() : ctx.skin().text());
+        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(NAV.get(item)), w - 7), x + 5, y + 4,
+                tc);
     }
 
     // rendering
@@ -513,7 +598,7 @@ public final class SettingsApp implements IDesktopApp {
         nav.setVisible(!home);
         homeButton.setVisible(hasHome() && !home);
         homeButton.setBounds(x + 3, y + 3, NAV_W, 12);
-        nav.setBounds(x + 3, hasHome() ? y + 18 : y + 4, NAV_W, NAV.size() * NAV_ROW_H);
+        nav.setBounds(x + 3, hasHome() ? y + 18 : y + 4, NAV_W, navPages().size() * NAV_ROW_H);
         if (!home) {
             g.fill(x + NAV_W + 5, y + 3, x + NAV_W + 6, y + height - 3, skin.edge());
         }
@@ -550,19 +635,42 @@ public final class SettingsApp implements IDesktopApp {
         }
         if (nameField != null && nameField.isFocused() && key.startsWith(builtFor.substring(0, Math.min(builtFor.length(), 1)))) {
             // A name being typed survives a resize; the snapshot that follows its commit rebuilds the page.
-            if (!builtFor.isEmpty() && builtFor.split("\\|")[1].equals(String.valueOf(snapshots)) && page == 1) {
+            if (!builtFor.isEmpty() && builtFor.split("\\|")[1].equals(String.valueOf(snapshots))
+                    && page == PAGE_SYSTEM) {
                 return;
             }
         }
         builtFor = key;
         // Read before the page lets go of its fields, which takes the keyboard from the one being typed into.
         shareTyping = shareField != null && shareField.isFocused();
+        addressFocus = -1;
+        for (int i = 0; i < addressFields.size(); i++) {
+            final TextField box = addressFields.get(i);
+            if (box.isFocused()) {
+                addressFocus = i;
+                addressCaret = box.caret();
+                addressAllSelected = !box.edit().isEmpty() && box.selectedText().equals(box.edit());
+            }
+        }
         pagePanel.clear();
         cards.clear();
         nameField = null;
         effectsEntry = null;
-        if (page != 2) {
+        if (page == PAGE_ADDRESS && skin.frames()) {
+            page = PAGE_NETWORK; // a Frames sets its address in its Network Connections, not here
+        }
+        if (page != PAGE_NETWORK) {
             shareField = null; // leaving the Network page lets go of what was typed there
+        }
+        if (page != PAGE_ADDRESS) {
+            addressFields.clear(); // leaving the Address page lets go of what was typed there
+        }
+        // The Address page, the Network page's share names and the System page's names ask once on each visit.
+        if (page != PAGE_ADDRESS && page != PAGE_NETWORK && page != PAGE_SYSTEM) {
+            addressAsked = false;
+        } else if (!addressAsked) {
+            addressAsked = true;
+            PacketDistributor.sendToServer(new MachineAddressPayload.Request(host));
         }
         if (data == null) {
             return;
@@ -570,12 +678,13 @@ public final class SettingsApp implements IDesktopApp {
         homeEntries.clear();
         switch (page) {
             case PAGE_HOME -> home(px, py, pw, font);
-            case 0 -> personalize(px, py, pw, ph, font);
+            case PAGE_PERSONALIZE -> personalize(px, py, pw, ph, font);
             case PAGE_SYSTEM -> system(px, py, pw, font);
-            case 2 -> network(px, py, pw, font);
-            case 3 -> storage(px, py, pw, font);
-            case 4 -> display(px, py, pw, font);
-            case 5 -> programs(px, py, pw, ph, font);
+            case PAGE_NETWORK -> network(px, py, pw, font);
+            case PAGE_ADDRESS -> address(px, py, pw, ph, font);
+            case PAGE_STORAGE -> storage(px, py, pw, font);
+            case PAGE_DISPLAY -> display(px, py, pw, font);
+            case PAGE_PROGRAMS -> programs(px, py, pw, ph, font);
             case PAGE_SOUND -> sound(px, py, pw, font);
             case PAGE_EFFECTS -> effects(px, py, pw, ph, font);
             default -> comingSoon(px, py, pw, ph);
@@ -754,7 +863,22 @@ public final class SettingsApp implements IDesktopApp {
         field.sync(d.computerName());
         field.setBounds(x, y, Math.min(w, 130), 13);
         nameField = field;
-        y += 20;
+        y += 16;
+        // The name the network knows it by, and the rename of both names, as Frames 10's About has its Rename this PC.
+        final MachineAddressPayload a = address;
+        if (a != null && !a.fqdn().isEmpty()) {
+            pagePanel.add(new Label(GameText.resolve(SettingsTexts.FULL_DEVICE_NAME.with(a.fqdn())), Label.Tone.DIM)
+                    .setScale(SMALL)).setBounds(x, y, w, 8);
+            y += 10;
+        }
+        final String rename = GameText.resolve(skin.frames() ? SettingsTexts.RENAME_PC : ThisPcTexts.RENAME_TITLE);
+        renameButton = pagePanel.add(new Button(rename, this::startRename).setLabelScale(SMALL));
+        renameButton.setBounds(x, y, Math.round(font.width(rename) * SMALL) + 12, BTN_H);
+        y += BTN_H + 6;
+        if (renameWhenReady && a != null) {
+            renameWhenReady = false;
+            startRename();
+        }
 
         // The machine's facts, under the headings Frames 10's System page gives them.
         final ThisPcPayload.WireMachine m = machine;
@@ -810,6 +934,192 @@ public final class SettingsApp implements IDesktopApp {
             pagePanel.add(new Button(label, () -> PacketDistributor.sendToServer(new RequestFirmwarePayload(host, monitor))))
                     .setBounds(x, y, font.width(label) + 12, BTN_H);
         }
+    }
+
+    /**
+     * The Address page, as every system's own network settings show it (computers/docs/design/internet.md): the name
+     * the computer is known by, its IPv4 address from the Mainframe or fixed by hand, with the gateway and DNS server
+     * beside it, then its IPv6 address, which the computer makes itself.
+     */
+    private void address(final int x, final int top, final int w, final int ph, final Font font) {
+        int y = top;
+        addressSource = null;
+        addressApply = null;
+        heading(SettingsTexts.ADDRESS, x, y, w);
+        y += 13;
+        final MachineAddressPayload a = address;
+        if (a == null) {
+            caption(SettingsTexts.LOADING, x, y, w);
+            return;
+        }
+        if (a.ipv4().isEmpty()) {
+            caption(SettingsTexts.NO_ADDRESS, x, y, w);
+            return;
+        }
+        caption(SettingsTexts.KNOWN_AS, x, y, w);
+        y += 10;
+        // The full name in the accent, as a link reads; in the small font when the page is too narrow for it.
+        final Label fqdn = pagePanel.add(new Label(a.fqdn(), Label.Tone.ACCENT));
+        if (font.width(a.fqdn()) > w) {
+            fqdn.setScale(SMALL);
+        }
+        fqdn.setBounds(x, y, w, 8);
+        y += 12;
+        caption(SettingsTexts.IPV4, x, y, w);
+        y += 10;
+        if (!a.reserved()) {
+            final RadioGroup source = pagePanel.add(new RadioGroup(List.of(
+                    () -> GameText.resolve(SettingsTexts.FROM_MAINFRAME),
+                    () -> GameText.resolve(SettingsTexts.FIXED_ADDRESS)),
+                    () -> addressFixed ? 1 : 0, this::chooseAddressSource));
+            source.setBounds(x, y, w, source.neededHeight());
+            addressSource = source;
+            y += source.neededHeight() + 2;
+        }
+        y = addressBoxes(a, x, y, w, font);
+        // The state of the address, or why the one asked for was refused, which takes its place until the next try.
+        final String state = !a.notice().isEmpty() ? GameText.resolve(a.notice())
+                : GameText.resolve(a.reserved() ? SettingsTexts.RESERVED_LINE.text()
+                : a.fixed() ? SettingsTexts.FIXED_LINE.with(a.ipv4()) : renewal(a.renewsInTicks()));
+        y += smallLines(font, state, a.notice().isEmpty() ? Label.Tone.DIM : Label.Tone.ACCENT, x, y, w)
+                * SMALL_LINE_H + 3;
+        final int ipv6Top = y;
+        y = addressIpv6(a, x, y, w, font);
+        if (a.reserved()) {
+            return;
+        }
+        /*
+         * Apply at the page's foot, at the right, as the system's own dialogs have it; in a window too short for that,
+         * beside the IPv6 heading, whose line is free at the right, so it is never cut off.
+         */
+        final String apply = GameText.resolve(SettingsTexts.APPLY);
+        final int applyW = font.width(apply) + 12;
+        final int foot = top + ph - BTN_H - 2;
+        addressApply = pagePanel.add(new Button(apply, this::applyAddress));
+        addressApply.setBounds(x + w - applyW, foot >= y + 2 ? foot : ipv6Top - 2, applyW, BTN_H);
+    }
+
+    /*
+     * The Address page's four boxes, address, prefix, gateway and DNS server: the computer's own while its address is
+     * leased, greyed, and the player's while a fixed one is typed. Each name sits beside its box, or above it when the
+     * page is too narrow for both. Returns where the page goes on below them.
+     */
+    private int addressBoxes(final MachineAddressPayload a, final int x, final int top, final int w,
+                             final Font font) {
+        final List<TextKey> names = List.of(SettingsTexts.IP_ADDRESS, SettingsTexts.PREFIX, SettingsTexts.GATEWAY,
+                SettingsTexts.DNS_SERVER);
+        final List<String> own = List.of(a.ipv4(), "/" + AddressPlan.PREFIX_LENGTH + "  "
+                + AddressPlan.mask(AddressPlan.PREFIX_LENGTH), a.gateway(), a.dns());
+        int widest = 0;
+        for (final TextKey name : names) {
+            widest = Math.max(widest, font.width(GameText.resolve(name)));
+        }
+        final int labelW = widest + 6;
+        final int boxW = w - ADDRESS_INDENT - labelW;
+        final boolean beside = boxW >= font.width(own.get(1)) + 8;
+        // What was typed survives the rebuild a fresh answer brings, as the share field's does.
+        final List<String> shown = new ArrayList<>();
+        for (int i = 0; i < names.size(); i++) {
+            shown.add(addressFixed && i < addressFields.size() ? addressFields.get(i).edit() : own.get(i));
+        }
+        addressFields.clear();
+        int y = top;
+        for (int i = 0; i < names.size(); i++) {
+            final TextField box = pagePanel.add(new TextField(ADDRESS_MAX));
+            if (beside) {
+                caption(names.get(i), x + ADDRESS_INDENT, y + 3, labelW);
+                box.setBounds(x + ADDRESS_INDENT + labelW, y, boxW, 13);
+            } else {
+                caption(names.get(i), x + ADDRESS_INDENT, y, w - ADDRESS_INDENT);
+                y += 10;
+                box.setBounds(x + ADDRESS_INDENT, y, w - ADDRESS_INDENT, 13);
+            }
+            box.set(shown.get(i));
+            box.setEnabled(addressFixed && !a.reserved());
+            if (i == addressFocus && box.focusable()) {
+                root.focus(pagePanel);
+                pagePanel.focus(box);
+                if (addressAllSelected) {
+                    box.selectAll();
+                } else {
+                    box.setCaret(Math.min(addressCaret, shown.get(i).length()));
+                }
+            }
+            addressFields.add(box);
+            y += 15;
+        }
+        return y + 1;
+    }
+
+    /* The lease's line: when the Mainframe renews it, at half its length, as a DHCP client renews. */
+    private static Text renewal(final long ticks) {
+        final long hours = ticks / TICKS_PER_HOUR;
+        if (hours >= 48) {
+            return SettingsTexts.RENEWS_DAYS.with(hours / 24);
+        }
+        if (hours >= 24) {
+            return SettingsTexts.RENEWS_DAY.text();
+        }
+        return hours >= 2 ? SettingsTexts.RENEWS_HOURS.with(hours) : SettingsTexts.RENEWS_SOON.text();
+    }
+
+    /* The Address page's Apply: the lease again, or the fixed address with what was typed beside it. */
+    private void applyAddress() {
+        final List<String> typed = new ArrayList<>();
+        for (final TextField box : addressFields) {
+            typed.add(box.edit());
+        }
+        while (typed.size() < 4) {
+            typed.add("");
+        }
+        PacketDistributor.sendToServer(new MachineAddressPayload.Set(host, addressFixed, typed.get(0), typed.get(1),
+                typed.get(2), typed.get(3)));
+    }
+
+    /* Text the page cannot hold on one line, broken into as many small-font lines as it takes; how many it took. */
+    private int smallLines(final Font font, final String text, final Label.Tone tone, final int x, final int y,
+                           final int w) {
+        final List<FormattedText> lines = font.getSplitter().splitLines(text, Math.round(w / SMALL), Style.EMPTY);
+        for (int i = 0; i < lines.size(); i++) {
+            pagePanel.add(new Label(lines.get(i).getString(), tone).setScale(SMALL))
+                    .setBounds(x, y + i * SMALL_LINE_H, w, 8);
+        }
+        return lines.size();
+    }
+
+    /*
+     * The Address page's IPv6 part: the address the computer made itself and how it is reached, or that its system
+     * has none. Returns where the page goes on below it.
+     */
+    private int addressIpv6(final MachineAddressPayload a, final int x, final int top, final int w,
+                            final Font font) {
+        int y = top;
+        caption(SettingsTexts.IPV6, x, y, w);
+        y += 10;
+        if (a.ipv6().isEmpty()) {
+            return y + smallLines(font, GameText.resolve(SettingsTexts.NO_IPV6), Label.Tone.DIM, x, y, w)
+                    * SMALL_LINE_H;
+        }
+        pagePanel.add(new Label(a.ipv6())).setBounds(x, y, w, 8);
+        y += 10;
+        return y + smallLines(font, GameText.resolve(SettingsTexts.IPV6_SELF), Label.Tone.DIM, x, y, w)
+                * SMALL_LINE_H;
+    }
+
+    /* Rename this computer on its two names: the name people see and the hostname the network knows. */
+    private void startRename() {
+        final MachineAddressPayload a = address;
+        renamer.open(skin.frames(), data == null ? "" : data.computerName(), a == null ? "" : a.hostname(),
+                a == null ? "" : a.zone(), a == null ? List.of() : a.taken());
+    }
+
+    /*
+     * The Address page's choice between the Mainframe's lease and a fixed address: the page is drawn again, the boxes
+     * the player's to type in for a fixed one, the computer's own, greyed, for the lease.
+     */
+    private void chooseAddressSource(final int index) {
+        addressFixed = index == 1;
+        snapshots++;
     }
 
     private void network(final int x, final int top, final int w, final Font font) {
@@ -893,7 +1203,9 @@ public final class SettingsApp implements IDesktopApp {
         shareForWriting = pagePanel.add(new Button(forWriting, () -> shareTyped("write")).setLabelScale(SMALL));
         shareForWriting.setBounds(x + readW + 4, y, writeW, BTN_H);
         y += BTN_H + 4;
-        final String host = d.computerName().isEmpty() ? "computer" : d.computerName().toLowerCase(Locale.ROOT).replace(' ', '-');
+        // Shares are reached by the computer's hostname, which the Address answer carries as its full name's head.
+        final String host = address != null && !address.fqdn().isEmpty() ? address.fqdn().split("\\.", 2)[0]
+                : d.computerName().isEmpty() ? "computer" : d.computerName().toLowerCase(Locale.ROOT).replace(' ', '-');
         pagePanel.add(new Label(GameText.resolve(SettingsTexts.REACHED_AS.with(host)), Label.Tone.DIM)
                 .setScale(SMALL)).setBounds(x, y, w, 8);
         y += 8;
@@ -926,8 +1238,10 @@ public final class SettingsApp implements IDesktopApp {
         return updates.size();
     }
 
+    /** Where the list's row of the page {@code index}, one of the page constants, is; zeros when it lists none. */
     public int[] navCenter(final int index) {
-        return nav.rowCenter(index);
+        final int row = navPages().indexOf(index);
+        return row < 0 ? new int[] {0, 0} : nav.rowCenter(row);
     }
 
     /** The shares the Network page shows, each as its path and mode. */
@@ -947,6 +1261,49 @@ public final class SettingsApp implements IDesktopApp {
 
     public int[] shareFieldCenter() {
         return shareField == null ? new int[] {0, 0} : shareField.center();
+    }
+
+    /** The computer's addresses as the Address page last heard them; null before the answer. */
+    @Nullable
+    public MachineAddressPayload addressShown() {
+        return address;
+    }
+
+    /** Where the Address page's choice {@code index} is: 0 the Mainframe's lease, 1 a fixed address. */
+    public int[] addressChoiceCenter(final int index) {
+        final RadioGroup source = addressSource;
+        if (page != PAGE_ADDRESS || source == null) {
+            return new int[] {0, 0};
+        }
+        return new int[] {source.x() + RadioGroup.BUTTON / 2, source.y() + index * RadioGroup.ROW + RadioGroup.ROW / 2};
+    }
+
+    /** Where the Address page's box {@code index} is: 0 the address, 1 the prefix, 2 the gateway, 3 the DNS server. */
+    public int[] addressFieldCenter(final int index) {
+        return page != PAGE_ADDRESS || index >= addressFields.size() ? new int[] {0, 0}
+                : addressFields.get(index).center();
+    }
+
+    /** Where the System page's Rename this PC is, or zeros off that page. */
+    public int[] renameButtonCenter() {
+        return page != PAGE_SYSTEM || renameButton == null ? new int[] {0, 0} : renameButton.center();
+    }
+
+    /** Whether Rename this computer is up. */
+    public boolean renaming() {
+        return renamer.isOpen();
+    }
+
+    public int[] renameHostFieldCenter() {
+        return renamer.hostFieldCenter();
+    }
+
+    public int[] renameOkCenter() {
+        return renamer.okCenter();
+    }
+
+    public int[] addressApplyCenter() {
+        return page != PAGE_ADDRESS || addressApply == null ? new int[] {0, 0} : addressApply.center();
     }
 
     public int[] shareReadOnlyCenter() {
@@ -1149,14 +1506,18 @@ public final class SettingsApp implements IDesktopApp {
         if (skin.form() == OsSkin.Form.AERO) {
             pagePanel.add(new Label(GameText.resolve(SettingsTexts.ADJUST_SETTINGS))).setBounds(x, top, w, 9);
             final List<HomeEntry> entries = List.of(
-                    link("jsc:settings", SettingsTexts.SYSTEM_AND_SECURITY, SettingsTexts.SYSTEM_LINE, 1, 3),
-                    link("jsc:welcome", SettingsTexts.USER_ACCOUNTS, SettingsTexts.USERS_LINE, 7, 7),
-                    link("jsc:network", SettingsTexts.NETWORK_AND_INTERNET, SettingsTexts.NETWORK_LINE, 2, 2),
+                    link("jsc:settings", SettingsTexts.SYSTEM_AND_SECURITY, SettingsTexts.SYSTEM_LINE, PAGE_SYSTEM,
+                            PAGE_STORAGE),
+                    link("jsc:welcome", SettingsTexts.USER_ACCOUNTS, SettingsTexts.USERS_LINE, PAGE_USERS,
+                            PAGE_USERS),
+                    link("jsc:network", SettingsTexts.NETWORK_AND_INTERNET, SettingsTexts.NETWORK_LINE, PAGE_NETWORK,
+                            PAGE_NETWORK),
                     link("jsc:paint", SettingsTexts.APPEARANCE_AND_PERSONALIZATION, SettingsTexts.APPEARANCE_LINE,
                             PAGE_PERSONALIZE, PAGE_PERSONALIZE),
                     link("jsc:system_monitor", SettingsTexts.HARDWARE_AND_SOUND, SettingsTexts.HARDWARE_LINE,
                             PAGE_SOUND, PAGE_DISPLAY),
-                    link("jsc:setup", SettingsTexts.PROGRAMS, SettingsTexts.PROGRAMS_LINE, 5, 5),
+                    link("jsc:setup", SettingsTexts.PROGRAMS, SettingsTexts.PROGRAMS_LINE, PAGE_PROGRAMS,
+                            PAGE_PROGRAMS),
                     link("jsc:remote_control", SettingsTexts.EASE_OF_ACCESS, SettingsTexts.EASE_LINE, PAGE_EFFECTS,
                             PAGE_EFFECTS));
             // Two columns as Frames 7 lays them out when the window is wide enough for the longest category.
@@ -1174,16 +1535,16 @@ public final class SettingsApp implements IDesktopApp {
         pagePanel.add(new Label(GameText.resolve(SettingsTexts.FRAMES_SETTINGS)).setAlign(Label.Align.CENTER))
                 .setBounds(x, top + 2, w, 9);
         final List<HomeEntry> entries = List.of(
-                link("jsc:this_pc", SettingsTexts.SYSTEM, SettingsTexts.SYSTEM_ABOUT, 1, 1),
+                link("jsc:this_pc", SettingsTexts.SYSTEM, SettingsTexts.SYSTEM_ABOUT, PAGE_SYSTEM, PAGE_SYSTEM),
                 link("jsc:remote_control", SettingsTexts.DISPLAY, SettingsTexts.DISPLAY_ABOUT, PAGE_DISPLAY,
                         PAGE_DISPLAY),
                 link("jsc:generic", SettingsTexts.SOUND, SettingsTexts.SOUND_ABOUT, PAGE_SOUND, PAGE_SOUND),
-                link("jsc:network", SettingsTexts.NETWORK, SettingsTexts.NETWORK_ABOUT, 2, 2),
+                link("jsc:network", SettingsTexts.NETWORK, SettingsTexts.NETWORK_ABOUT, PAGE_NETWORK, PAGE_NETWORK),
                 link("jsc:paint", SettingsTexts.PERSONALIZE, SettingsTexts.PERSONALIZE_ABOUT, PAGE_PERSONALIZE,
                         PAGE_PERSONALIZE),
-                link("jsc:disks", SettingsTexts.STORAGE, SettingsTexts.STORAGE_ABOUT, 3, 3),
-                link("jsc:setup", SettingsTexts.PROGRAMS, SettingsTexts.PROGRAMS_ABOUT, 5, 5),
-                link("jsc:messenger", SettingsTexts.USERS, SettingsTexts.USERS_ABOUT, 7, 7));
+                link("jsc:disks", SettingsTexts.STORAGE, SettingsTexts.STORAGE_ABOUT, PAGE_STORAGE, PAGE_STORAGE),
+                link("jsc:setup", SettingsTexts.PROGRAMS, SettingsTexts.PROGRAMS_ABOUT, PAGE_PROGRAMS, PAGE_PROGRAMS),
+                link("jsc:messenger", SettingsTexts.USERS, SettingsTexts.USERS_ABOUT, PAGE_USERS, PAGE_USERS));
         final int cellW = w / HOME_COLUMNS;
         for (int i = 0; i < entries.size(); i++) {
             final HomeEntry entry = entries.get(i);
@@ -1421,38 +1782,66 @@ public final class SettingsApp implements IDesktopApp {
     // input
 
     @Override
+    public boolean modalActive() {
+        return renamer.isOpen();
+    }
+
+    @Override
+    public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                            final int height, final int mouseX, final int mouseY) {
+        renamer.popup().renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+        renamer.renderWords(g, font, skin.text(), skin.dim());
+    }
+
+    @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (renamer.isOpen()) {
+            renamer.popup().mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         root.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public void mouseDragged(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (renamer.isOpen()) {
+            renamer.popup().mouseDragged(mouseX, mouseY, button);
+            return;
+        }
         root.mouseDragged(mouseX, mouseY, button);
     }
 
     @Override
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (renamer.isOpen()) {
+            renamer.popup().mouseReleased(mouseX, mouseY, button);
+            return;
+        }
         root.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(final double delta) {
+        if (renamer.isOpen()) {
+            return true;
+        }
         // Only the Personalize page ever nests a panel that scrolls; every other page ignores the wheel.
         return root.mouseScrolled(lastMouseX, lastMouseY, delta);
     }
 
     @Override
     public boolean takesTyping() {
-        return IDesktopApp.typingIn(root);
+        return IDesktopApp.typingIn(renamer.isOpen() ? renamer.popup() : root);
     }
 
     @Override
     public boolean charTyped(final char c) {
-        return root.charTyped(c);
+        return renamer.isOpen() ? renamer.popup().charTyped(c) : root.charTyped(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        return root.keyPressed(key, scanCode, modifiers);
+        return renamer.isOpen() ? renamer.popup().keyPressed(key, scanCode, modifiers)
+                : root.keyPressed(key, scanCode, modifiers);
     }
 }

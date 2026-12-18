@@ -30,17 +30,26 @@ import java.util.Set;
 public final class JourneyCommands {
 
     /** The commands a journey's shell area does not type, each with the area or the reason that covers it. */
-    public static final Map<String, String> ELSEWHERE = Map.of(
-            "reboot", "restarts the machine: typed last by the client journey",
-            "format", "wipes the system's disk: formatting and reinstalling is the systems area",
-            "print", "needs a printer: printing is the peripherals area",
-            "taskkill", "stops a running Σ program: the programming area starts one and stops it",
-            "install", "needs the program's disc in a linked drive: installing from media is the programs area",
-            "uninstall", "takes off what install put on: the programs area installs and removes",
-            "pckmgr", "needs a package mirror on the network: the programs area serves one",
-            "diskpart", "takes the terminal over with a prompt of its own: the disk tools are the storage area's",
-            "fdisk", "takes the terminal over with a menu of its own on MC-DOS and UNIX: the disk tools are the "
-                    + "storage area's");
+    public static final Map<String, String> ELSEWHERE = Map.ofEntries(
+            Map.entry("reboot", "restarts the machine: typed last by the client journey"),
+            Map.entry("format", "wipes the system's disk: formatting and reinstalling is the systems area"),
+            Map.entry("print", "needs a printer: printing is the peripherals area"),
+            Map.entry("taskkill", "stops a running Σ program: the programming area starts one and stops it"),
+            Map.entry("install", "needs the program's disc in a linked drive: installing from media is the programs "
+                    + "area"),
+            Map.entry("uninstall", "takes off what install put on: the programs area installs and removes"),
+            Map.entry("pckmgr", "needs a package mirror on the network: the programs area serves one"),
+            Map.entry("diskpart", "takes the terminal over with a prompt of its own: the disk tools are the storage "
+                    + "area's"),
+            Map.entry("fdisk", "takes the terminal over with a menu of its own on MC-DOS and UNIX: the disk tools are "
+                    + "the storage area's"),
+            Map.entry("nc", "needs a program listening on another computer: the ports tests start one"),
+            Map.entry("certutil", "needs a network's exported root certificate: the certificates tests make one"),
+            Map.entry("ipf", "loads a rules file the player writes first: the firewall tests write one"),
+            Map.entry("wvdial", "needs a modem card and a number to dial: the dial-up tests seat both"),
+            Map.entry("pppd", "needs a modem card to answer on: the dial-up tests seat one"),
+            Map.entry("ppp", "needs a modem card and a number to dial: the dial-up tests seat both"),
+            Map.entry("pppctl", "asks about a call ppp dialled: the dial-up tests dial one"));
 
     /*
      * The sequence of the commands that work on something, for each family of shell: each line leans on the lines

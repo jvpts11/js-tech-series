@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The networks of a world and their federations, as the sides of their links stand this tick, and the ways between
@@ -34,6 +35,11 @@ public final class FederationGraph {
 
     /* Each network's sides, by the network at the far end; of two links between the same two, the faster. */
     private final Map<NetworkUuid, Map<NetworkUuid, FederationEdge>> sides = new HashMap<>();
+    /*
+     * What each network reaches, searched once: the graph never changes once made, and a single packet asks it two or
+     * three times (its way, the public address it is for, an address over IPv6).
+     */
+    private final Map<NetworkUuid, List<FederationPath>> reached = new ConcurrentHashMap<>();
 
     /** The most lines a way crosses: two networks relaying between the asking one and the one it reaches. */
     public static final int MOST_HOPS = 3;
@@ -64,6 +70,11 @@ public final class FederationGraph {
 
     /** Every network {@code from} reaches, each by its shortest way, the nearest first. */
     public List<FederationPath> reachable(final NetworkUuid from) {
+        return reached.computeIfAbsent(from, this::search);
+    }
+
+    /* The ways out of {@code from}, breadth first, for {@link #reachable}. */
+    private List<FederationPath> search(final NetworkUuid from) {
         final Map<NetworkUuid, FederationPath> found = new LinkedHashMap<>();
         /*
          * The networks a way has gone on from. A network is reached by its shortest way, but gone on from by the

@@ -39,3 +39,9 @@ id: jsc:command/solarix/rm_install_client
 ```command
 id: jsc:command/solarix/check
 ```
+
+ifconfig -a shows each interface and the address the network gave it; Solarix, PK-UX and UNIX System V show their addresses with it ([](jsc:addresses)).
+
+```command
+id: jsc:command/solarix/ifconfig
+```

@@ -20,6 +20,8 @@ final class DesktopTexts {
 
     // Errors and notices.
     static final TextKey ERROR = TextKey.of("jsc.desktop.error", "Error");
+    /** The button that puts away a notice asking for something, beside its own action. */
+    static final TextKey LATER = TextKey.of("jsc.desktop.later", "Later");
     static final TextKey CANNOT_FIND = TextKey.of("jsc.desktop.cannot_find",
             "The system cannot find the file %s needs to start. Make sure it is still installed, or install it again.");
     static final TextKey DAT_LOCKED = TextKey.of("jsc.desktop.dat_locked",

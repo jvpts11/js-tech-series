@@ -639,6 +639,7 @@ public final class JsCore {
         Creatures.listen(modEventBus);
         // The chunks machines keep loaded for their owners, under the game's own forced-chunk file.
         modEventBus.addListener(RegisterTicketControllersEvent.class, ChunkLoaders::onRegisterControllers);
+        ChunkLoaders.listen();
         AwayOwners.listen();
         ChunkQuotas.listen(modEventBus);
         // What each part of the Core answers on the mod's bus and the game's, declared here one class at a time

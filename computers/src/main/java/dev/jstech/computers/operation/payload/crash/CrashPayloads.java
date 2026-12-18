@@ -52,10 +52,10 @@ public final class CrashPayloads {
         // A classic Quince program's Get Info, from that machine's own desktop.
         ComputerAccess.accept(registrar, PartitionPayload.TYPE, PartitionPayload.STREAM_CODEC,
                 ComputerAccess.machine(PartitionPayload::host), CrashPayloads::handlePartition);
-        // The windows a kernel ended for their memory: the desktop showing that machine closes them.
+        // The windows the machine ended, for their memory or by a kill: the desktop showing that machine closes them.
         registrar.playToClient(MemoryKilledPayload.TYPE, MemoryKilledPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
-                        ActiveDesktop.memoryKilled(payload.host(), payload.windows())));
+                        ActiveDesktop.memoryKilled(payload.host(), payload.windows(), payload.outOfMemory())));
     }
 
     private static void handleKey(final CrashKeyPayload payload, final ServerPlayer player, final ServerLevel level) {

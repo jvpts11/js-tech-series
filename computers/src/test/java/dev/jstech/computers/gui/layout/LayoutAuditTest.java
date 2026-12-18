@@ -76,6 +76,8 @@ class LayoutAuditTest {
             "InstallerLayout",
             "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
             "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
+            "NetworkAddressingLayout", "RenameComputerLayout", "FramesFirewallLayout", "FramesServicesLayout",
+            "MmcLayout", "DialUpLayout",
             "WifiPopupLayout",
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
@@ -248,6 +250,9 @@ class LayoutAuditTest {
         // Nouvell BorderLink's window on the Frames desktops, with Frames 7's status bar and without.
         c.add(new AuditCase("BorderLinkLayout", BorderLinkLayout.layout(false), true));
         c.add(new AuditCase("BorderLinkLayout(status bar)", BorderLinkLayout.layout(true), true));
+        // The same with an Interdimensional Communication Interface's port picked, its Link to row added.
+        c.add(new AuditCase("BorderLinkLayout(ICI)", BorderLinkLayout.layout(false, true), true));
+        c.add(new AuditCase("BorderLinkLayout(ICI, status bar)", BorderLinkLayout.layout(true, true), true));
         // A section's Diagnostics tab in the Cluster Manager, at the window's own size and at its least.
         c.add(new AuditCase("SectionDiagnosticsLayout(default)", SectionDiagnosticsLayout.layout(
                 SectionDiagnosticsLayout.DEFAULT_W, SectionDiagnosticsLayout.DEFAULT_H, 4), false));
@@ -522,6 +527,48 @@ class LayoutAuditTest {
                 NetworkServicesLayout.DEFAULT_CONTENT_W, 64, 56, 130), false));
         c.add(new AuditCase("NetworkWirelessLayout(narrowest)", NetworkWirelessLayout.layout(
                 NetworkServicesLayout.MIN_CONTENT_W, 3, 56, 130), false));
+        c.add(new AuditCase("NetworkAddressingLayout(addresses, default)", NetworkAddressingLayout.addresses(
+                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 128,
+                new int[] {66, 50, 58}), false));
+        c.add(new AuditCase("NetworkAddressingLayout(addresses, narrowest)", NetworkAddressingLayout.addresses(
+                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 2, new int[] {66, 50, 58}),
+                false));
+        c.add(new AuditCase("NetworkAddressingLayout(dns, every name)", NetworkAddressingLayout.dns(
+                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 17, true, true, 64), false));
+        c.add(new AuditCase("NetworkAddressingLayout(dns, narrowest)", NetworkAddressingLayout.dns(
+                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 1, false, false, 0), false));
+        c.add(new AuditCase("NetworkAddressingLayout(ports, every rule)", NetworkAddressingLayout.ports(
+                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 32, true), false));
+        c.add(new AuditCase("NetworkAddressingLayout(ports, narrowest)", NetworkAddressingLayout.ports(
+                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 0, false), false));
+        c.add(new AuditCase("NetworkAddressingLayout(certificates, every one)", NetworkAddressingLayout.certificates(
+                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 64), false));
+        c.add(new AuditCase("NetworkAddressingLayout(certificates, narrowest)", NetworkAddressingLayout.certificates(
+                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 0), false));
+        c.add(new AuditCase("NetworkAddressingLayout(issue dialog)", NetworkAddressingLayout.issueDialog(), false));
+        c.add(new AuditCase("NetworkAddressingLayout(setup dialog)", NetworkAddressingLayout.setupDialog(), false));
+        c.add(new AuditCase("DialUpLayout(window, every connection)", DialUpLayout.window(DialUpLayout.DEFAULT_W,
+                DialUpLayout.DEFAULT_H, 17), false));
+        c.add(new AuditCase("DialUpLayout(window, smallest)", DialUpLayout.window(DialUpLayout.MIN_W,
+                DialUpLayout.MIN_H, 1), false));
+        c.add(new AuditCase("DialUpLayout(connect to)", DialUpLayout.connectTo(), false));
+        c.add(new AuditCase("DialUpLayout(connected)", DialUpLayout.connected(), false));
+        c.add(new AuditCase("DialUpLayout(server)", DialUpLayout.server(), false));
+        c.add(new AuditCase("DialUpLayout(password)", DialUpLayout.password(), false));
+        c.add(new AuditCase("RenameComputerLayout", RenameComputerLayout.layout(), false));
+        c.add(new AuditCase("FramesFirewallLayout(default, picked)", FramesFirewallLayout.layout(
+                FramesFirewallLayout.DEFAULT_W, FramesFirewallLayout.DEFAULT_H, true), false));
+        c.add(new AuditCase("FramesFirewallLayout(smallest)", FramesFirewallLayout.layout(FramesFirewallLayout.MIN_W,
+                FramesFirewallLayout.MIN_H, true), false));
+        c.add(new AuditCase("FramesFirewallLayout(dialog)", FramesFirewallLayout.dialog(), false));
+        c.add(new AuditCase("FramesServicesLayout(default)", FramesServicesLayout.layout(FramesServicesLayout.DEFAULT_W,
+                FramesServicesLayout.DEFAULT_H), false));
+        c.add(new AuditCase("FramesServicesLayout(smallest)", FramesServicesLayout.layout(FramesServicesLayout.MIN_W,
+                FramesServicesLayout.MIN_H), false));
+        c.add(new AuditCase("FramesServicesLayout(dialog)", FramesServicesLayout.dialog(), false));
+        c.add(new AuditCase("MmcLayout(picked)", MmcLayout.layout(FramesFirewallLayout.DEFAULT_W,
+                FramesFirewallLayout.DEFAULT_H, FramesFirewallLayout.TREE_W, FramesFirewallLayout.ACTIONS_W, 4, 6, 3),
+                false));
         c.add(new AuditCase("NetworkLinksLayout(default)", NetworkLinksLayout.devices(
                 NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD, NetworkServicesLayout.DEFAULT_H - 38,
                 true), false));

@@ -23,6 +23,8 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.dialup.InstalledModem;
+import dev.jstech.computers.dialup.TelephoneDirectory;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.CaseCooling;
@@ -45,6 +47,7 @@ import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.LinkedGraphics;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
+import dev.jstech.computers.hardware.ModemCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
@@ -60,6 +63,7 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.VideoMemory;
@@ -112,6 +116,7 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.registry.ComputerRegistry;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.Corruption;
 import dev.jstech.computers.storage.DiskCorruption;
@@ -402,6 +407,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         HardwareMilestones.report(this);
         reportCooling();
         recordParts();
+        if (level instanceof ServerLevel server) {
+            // A modem put in for the first time is given its number; any modem put in is listed where it now is.
+            TelephoneDirectory.seat(server, worldPosition, getHardware());
+        }
     }
 
     /** The id of the item in hardware slot {@code slot}, as the players who see the machine know it, or null. */
@@ -1923,6 +1932,26 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     /**
+     * The modem card in it and the telephone number it answers at (computers/docs/design/internet.md), or null with
+     * none; the number is empty until the server has given it one.
+     */
+    @Nullable
+    public InstalledModem modem() {
+        for (final ItemStack stack : hardwareStacks()) {
+            if (HardwareRegistry.card(stack) instanceof ModemCardSpec spec) {
+                return new InstalledModem(spec.model(),
+                        stack.getOrDefault(ComputingComponents.MODEM_NUMBER.get(), ""));
+            }
+        }
+        return null;
+    }
+
+    /** Writes {@code message} about a telephone call into its network's event log. */
+    public void logCall(final ServerLevel server, final EventLevel what, final Text message) {
+        logEvent(server, what, message);
+    }
+
+    /**
      * Every Wi-Fi network in reach of its Wi-Fi card, the strongest first, the one it is on marked, as its system's
      * Wi-Fi picker lists them (computers/docs/design/wireless.md); none without a card.
      */
@@ -2694,6 +2723,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         Acting.asOperatorOf(this, sigmaTick);
         SetupRunner.tick(this, level, hostAddress());
         DefragRunner.tick(this, level);
+        // A service that fell is started again, as its unit says, once its wait is over.
+        ServiceRunner.tick(this, power.phases(), level);
         MinerRunner.tick(this, level, getBlockPos(), cardsOnRisers());
         WalletPrinting.tickAuto(this, level, getBlockPos());
         keepAnchored(level);

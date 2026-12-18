@@ -17,11 +17,13 @@ import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.WanCardSpec;
+import dev.jstech.computers.internet.Addresses;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.core.blockentity.DerivedInt;
+import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.jstechseries.network.DataLine;
@@ -32,8 +34,10 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -60,6 +64,8 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
      * saved before them reads its ports as they were, with these off.
      */
     private final IntField orders = fields().integer("PortOrders", 0).save();
+    /* Each port's switch for calling this network's servers, a bit a port, kept apart for the same reason. */
+    private final IntField calls = fields().integer("PortCalls", 0).save();
     /* What the lines do between the places they join, worked out once a tick on the server. */
     private final GatewayLinks links = new GatewayLinks(this);
     /* What each port's line is doing, two bits a port, for the cabinet's line modules and the screen's lamps. */
@@ -68,9 +74,13 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
     private final DerivedInt assemblyNetworked = fields().derived("AssemblyNetworked",
             () -> networkUuid() != null).toMenu();
     private final DerivedInt assemblyDiskBusy = fields().derived("AssemblyDiskBusy", this::diskBusy).toMenu();
+    /* What each port's Interdimensional Communication Interface dials, as typed in BorderLink; empty for nothing. */
+    private final String[] iciTargets = new String[WanGatewayStructure.PORTS];
 
     /** A port with no card in it. */
     public static final int LINE_NONE = 0;
+    /* How often, in ticks, a gateway checks that its network was handed its public address. */
+    private static final int PUBLIC_CHECK = 20;
     /**
      * A port whose line is up: both gateways run BorderLink with the port on, and both cards take the line laid
      * between them.
@@ -78,12 +88,44 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
     public static final int LINE_UP = 1;
     /** A port whose card has no line: nothing at the far end that answers, a line its card does not take, or off. */
     public static final int LINE_DOWN = 2;
+    /** An interdimensional port that links nothing: no address set, or one no link may reach. */
+    public static final int LINE_NO_LINK = 3;
     private static final String PRESS = "animation.wan_gateway.press_power";
     private static final int LINE_BITS = 2;
     private static final int LINE_MASK = 3;
+    /** The longest address a port's link between dimensions dials. */
+    public static final int MOST_ICI_TARGET = 253;
+    /* What no address holds: control characters a client could send in its place. */
+    private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
 
     public WanGatewayBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.WAN_GATEWAY_BE.get(), pos, state);
+        Arrays.fill(iciTargets, "");
+        fields().part("IciTargets", IFieldPart.of((tag, registries) -> {
+            for (int port = 1; port <= iciTargets.length; port++) {
+                if (!iciTargets[port - 1].isEmpty()) {
+                    tag.putString("IciTarget" + port, iciTargets[port - 1]);
+                }
+            }
+        }, (tag, registries) -> {
+            for (int port = 1; port <= iciTargets.length; port++) {
+                iciTargets[port - 1] = tag.getString("IciTarget" + port);
+            }
+        })).save();
+    }
+
+    /** What port {@code port}'s Interdimensional Communication Interface dials, empty for nothing. */
+    public String iciTarget(final int port) {
+        return port < 1 || port > iciTargets.length ? "" : iciTargets[port - 1];
+    }
+
+    /** Sets what port {@code port}'s Interdimensional Communication Interface dials; empty unlinks it. */
+    public void setIciTarget(final int port, final String target) {
+        if (port >= 1 && port <= iciTargets.length) {
+            final String clean = target == null ? "" : CONTROL.matcher(target).replaceAll("").strip();
+            iciTargets[port - 1] = clean.length() > MOST_ICI_TARGET ? clean.substring(0, MOST_ICI_TARGET) : clean;
+            setChanged();
+        }
     }
 
     /**
@@ -116,6 +158,12 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             be.tickNode(serverLevel);
             be.links.tick(serverLevel);
+            // The server hands the network its public IPv4 when its first gateway is up, as an ISP does; once a
+            // second, the address is handed already and both share it (computers/docs/design/internet.md).
+            if (serverLevel.getGameTime() % PUBLIC_CHECK == 0 && be.networkUuid() != null
+                    && Addresses.publicOf(serverLevel.getServer(), be.networkUuid()).isEmpty()) {
+                Addresses.handPublic(serverLevel.getServer(), be.networkUuid());
+            }
         }
     }
 
@@ -126,13 +174,14 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
 
     /** Port {@code port}'s switches, 1 to 4. */
     public PortSettings portSettings(final int port) {
-        return PortSettings.ofPort(ports.get(), orders.get(), port);
+        return PortSettings.ofPort(ports.get(), orders.get(), calls.get(), port);
     }
 
     /** Sets port {@code port}'s switches. */
     public void setPortSettings(final int port, final PortSettings settings) {
         ports.set(settings.intoFirst(ports.get(), port));
         orders.set(settings.intoLater(orders.get(), port));
+        calls.set(settings.intoCalls(calls.get(), port));
     }
 
     /** What the gateway is called on the far side of its lines: the name a player gave it, else its id. */

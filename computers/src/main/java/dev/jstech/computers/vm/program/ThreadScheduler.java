@@ -157,6 +157,7 @@ final class ThreadScheduler {
                     this.due = Math.min(this.due, child.until());
                 }
             }
+            case IWait.Reply reply -> this.due = Math.min(this.due, reply.until());
             case IWait.Lock lock -> { }
             case IWait.Input typed -> { }
             case IWait.None none -> { }
@@ -220,11 +221,29 @@ final class ThreadScheduler {
                         thread.wait = IWait.NONE;
                     }
                 }
+                case IWait.Reply reply -> {
+                    // An answer wakes its thread when it arrives (replied); here only its time runs out.
+                    if (now >= reply.until()) {
+                        thread.wait = IWait.NONE;
+                        thread.gaveUp();
+                    } else {
+                        next = Math.min(next, reply.until());
+                    }
+                }
                 case IWait.None none -> { }
             }
         }
         this.due = next;
         this.remote = remoteChildren;
+    }
+
+    /** Lets the thread waiting for the answer to request {@code request} run again, as the answer arrived. */
+    void replied(final long request) {
+        for (final ProgramThread thread : this.threads) {
+            if (thread.wait instanceof IWait.Reply reply && reply.request() == request) {
+                thread.wait = IWait.NONE;
+            }
+        }
     }
 
     /**

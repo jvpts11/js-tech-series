@@ -168,6 +168,13 @@ final class ProcessSnapshotReader {
                 settledFor,
                 value(listeners.onEvent(), byNumber) instanceof Values.DelegateValue event ? event : null,
                 channels);
+        process.ports().restore(portHandlers(listeners.ports(), byNumber),
+                portHandlers(listeners.datagrams(), byNumber));
+        // The ports it served and their routes come back; a server with no route yet is written with no handler.
+        final Map<String, Values.DelegateValue> routes = new LinkedHashMap<>();
+        listeners.http().forEach((route, written) -> routes.put(route,
+                value(written, byNumber) instanceof Values.DelegateValue handler ? handler : null));
+        process.http().restore(routes);
         // A program brought back waiting on its network tells its machine so, as it did when it began to wait.
         process.tellHostListening();
         return process;
@@ -311,6 +318,19 @@ final class ProcessSnapshotReader {
         final MethodImage setUp = type.setUp();
         return setUp.name().equals(written.name()) && setUp.parameters().equals(written.parameters())
                 ? setUp : null;
+    }
+
+    /* The handlers kept under each port's number written out, a number that is no port being left out. */
+    private static Map<Integer, Values.DelegateValue> portHandlers(final Map<String, Snapshot.IValue> written,
+                                                                   final Map<Integer, Object> byNumber) {
+        final Map<Integer, Values.DelegateValue> out = new LinkedHashMap<>();
+        written.forEach((port, handler) -> {
+            if (value(handler, byNumber) instanceof Values.DelegateValue delegate && port.chars()
+                    .allMatch(Character::isDigit) && !port.isEmpty() && port.length() <= 5) {
+                out.put(Integer.parseInt(port), delegate);
+            }
+        });
+        return out;
     }
 
     private static Object value(final Snapshot.IValue written, final Map<Integer, Object> byNumber) {

@@ -7,11 +7,13 @@
  */
 package dev.jstech.core.region;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
- * How many chunks the series' machines may keep loaded, as the balance file sets it: each owner's number, across every
- * dimension, the server's budget across every owner together, and whether, and for how long, an owner's chunks stay
- * loaded while they are away ({@link AwayOwners}). Kept apart from {@link ChunkLoaders} so the settings can be read
- * without the game's classes.
+ * How many chunks the series' machines may keep loaded, as the balance file sets it: whether they are counted at all
+ * (off by default), each owner's number, across every dimension, the server's budget across every owner together, and
+ * whether, and for how long, an owner's chunks stay loaded while they are away ({@link AwayOwners}). Kept apart from
+ * {@link ChunkLoaders} so the settings can be read without the game's classes.
  */
 public final class ChunkLoadingBalance {
 
@@ -26,12 +28,37 @@ public final class ChunkLoadingBalance {
     private static volatile int serverBudget = DEFAULT_SERVER_BUDGET;
     private static volatile boolean keepWhileAway = true;
     private static volatile int awayHours;
+    /* Whether the two numbers count at all: off by default, so machines keep what they need until a server says so. */
+    private static volatile boolean quota;
 
     private ChunkLoadingBalance() {
     }
 
     public static int limit() {
         return limit;
+    }
+
+    /** Whether the chunks machines keep loaded are counted against each owner's number and the server's budget. */
+    @ApiStatus.Experimental
+    public static boolean quota() {
+        return quota;
+    }
+
+    @ApiStatus.Experimental
+    public static void setQuota(final boolean value) {
+        quota = value;
+    }
+
+    /** The most chunks one owner may keep loaded now: their number while the quota counts, no end otherwise. */
+    @ApiStatus.Experimental
+    public static int ownerCap() {
+        return quota ? limit : Integer.MAX_VALUE;
+    }
+
+    /** The most chunks every owner together may keep loaded now: the budget while the quota counts, else no end. */
+    @ApiStatus.Experimental
+    public static int serverCap() {
+        return quota ? serverBudget : Integer.MAX_VALUE;
     }
 
     /** Sets the limit; a negative one is taken as none at all. */

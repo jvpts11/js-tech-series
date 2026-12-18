@@ -161,7 +161,7 @@ public final class OpenBsdServices {
     }
 
     /* Every service installed on the machine that runs as a daemon of its own; systemd's units are the same ones. */
-    static List<ProgramSpec> installedServices(final ComputerConsoleState console) {
+    public static List<ProgramSpec> installedServices(final ComputerConsoleState console) {
         final List<ProgramSpec> out = new ArrayList<>();
         for (final ProgramSpec spec : OsRegistry.programs()) {
             if (isDaemon(spec) && console.isInstalled(spec.id().toString())) {

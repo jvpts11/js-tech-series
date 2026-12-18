@@ -128,6 +128,7 @@ public final class ProgramClient {
         register(rl("command_prompt"), (host, mon, os) -> new ShellApp(host, os));
         register(rl("megashell"), (host, mon, os) -> ShellApp.megashell(host, os));
         register(rl("printers"), (host, mon, os) -> new PrintersFolderApp(host));
+        register(rl("dial_up_networking"), (host, mon, os) -> new DialUpNetworkingApp(host));
         register(rl("integrity_vm_manager"), (host, mon, os) -> new IntegrityVmManagerApp(host));
         register(rl("vm_console"), (host, mon, os) -> new VmConsoleApp(host));
         register(rl("chime"), (host, mon, os) -> new ChimeApp(host));
@@ -158,6 +159,8 @@ public final class ProgramClient {
         register(rl("defrag"), (host, mon, os) -> new DefragApp(host, os));
         // Frames' Disk Management, XP's or that of 7 to 11.
         register(rl("disk_management"), (host, mon, os) -> new DiskManagementApp(host, os));
+        register(rl("frames_firewall"), (host, mon, os) -> new FramesFirewallApp(host));
+        register(rl("frames_services"), (host, mon, os) -> new FramesServicesApp(host));
         // Installable programs.
         register(rl("isms"), (host, mon, os) -> new IsmsApp(host, mon));
         // Its Profiler, which Tools opens in a window of its own and which comes back with the session.

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -279,9 +280,10 @@ public final class InstallService {
             return;
         }
         if (!state.chosenName().isEmpty()) {
-            // The name the installer was given is the machine's from here on: the prompt, the network and the
-            // assembly screen all say it.
+            // The name written into /etc/hostname is the system's hostname, the one its prompt and its network say;
+            // the machine is described by it too until it is given another description.
             computer.setCustomName(state.chosenName());
+            console.setChosenHostname(Hostnames.normalize(state.chosenName()));
         }
         for (final String pkg : state.askedFor()) {
             final ProgramSpec program = Programs.get(ResourceLocation.tryParse(

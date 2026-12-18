@@ -69,7 +69,7 @@ Com a opção [FAILOVER](jsc:failover) desligada, o Mainframe é um proprietári
 
 Uma reserva assume uma rede que não tem proprietário. Depois de 3 segundos, ou seja 60 ticks, uma reserva passa a rodar a rede. A contagem regressiva é salva com o mundo, então recarregar não a reinicia. Se dois proprietários ficam em um mesmo segmento de uma rede, a rede entra em conflito, e a tela mostra CONFLICT.
 
-Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e os itens do seu inventário se espalham. Se ele era o último Mainframe da sua rede, a rede fica órfã, não é apagada, então o seu armazenamento sobrevive ([](jsc:network_identity)).
+Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e os itens do seu inventário se espalham. Se ele era o último Mainframe da sua rede, a rede termina; o armazenamento e os arquivos dos servidores ficam, e um Mainframe novo cria uma rede nova que os encontra ([](jsc:network_identity)).
 
 ## Os Mainframes dos fabricantes
 

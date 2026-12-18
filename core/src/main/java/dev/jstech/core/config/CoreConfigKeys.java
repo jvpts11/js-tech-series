@@ -29,6 +29,7 @@ import dev.jstech.core.world.event.WorldEventBalance;
 import dev.jstech.core.worldgen.vein.VeinBalance;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The Core's balance, {@code jstech-balance.toml} beside the world: how much of the connection the recordings players
@@ -145,10 +146,18 @@ public final class CoreConfigKeys {
             .comment("How many days a season of the world's year lasts; a year is four seasons.")
             .named("Days per season").unit("days");
 
+    /** Whether the chunks the series' machines keep loaded are counted against a quota at all: off by default. */
+    @ApiStatus.Experimental
+    public static final ConfigKey<Boolean> WORLD_CHUNKS_QUOTA = ConfigKey.flag(WORLD + ".chunks_quota", false)
+            .comment("Whether the chunks machines keep loaded count against each owner's number and the server's "
+                    + "budget below. Off, machines keep what they need. Turned on or lowered, the chunks over the "
+                    + "numbers are let go of, the latest taken first, and the machines say so in their event logs.")
+            .named("Count loaded chunks against a quota");
+
     /** How many chunks one player or team may keep loaded through the series' machines, across the world. */
     public static final ConfigKey<Integer> WORLD_CHUNKS_PER_OWNER = ConfigKey.whole(
             WORLD + ".chunks_per_owner", ChunkLoadingBalance.DEFAULT_LIMIT)
-            .range(0, MAX_CHUNKS_PER_OWNER)
+            .range(0, MAX_CHUNKS_PER_OWNER).activeWhen(WORLD_CHUNKS_QUOTA)
             .comment("How many chunks one player or team may keep loaded through machines, across every dimension; "
                     + "0 lets nobody keep any.")
             .named("Loaded chunks per owner").unit("chunks");
@@ -156,7 +165,7 @@ public final class CoreConfigKeys {
     /** How many chunks every owner together may keep loaded through the series' machines: the server's budget. */
     public static final ConfigKey<Integer> WORLD_CHUNKS_SERVER_BUDGET = ConfigKey.whole(
             WORLD + ".chunks_server_budget", ChunkLoadingBalance.DEFAULT_SERVER_BUDGET)
-            .range(0, MAX_SERVER_CHUNKS)
+            .range(0, MAX_SERVER_CHUNKS).activeWhen(WORLD_CHUNKS_QUOTA)
             .comment("How many chunks every player and team together may keep loaded through machines, across every "
                     + "dimension: the server's budget, besides each owner's own number; 0 lets nobody keep any.")
             .named("Loaded chunks on the server").unit("chunks");
@@ -696,6 +705,7 @@ public final class CoreConfigKeys {
             .key(MEDIA_MAX_FILE_MEGABYTES, MediaBalance::setMaxFileMegabytes)
             .key(MEDIA_PLAYER_QUOTA_MEGABYTES, MediaBalance::setPlayerQuotaMegabytes)
             .key(CALENDAR_DAYS_PER_SEASON, WorldCalendar::setDaysPerSeason)
+            .key(WORLD_CHUNKS_QUOTA, ChunkLoadingBalance::setQuota)
             .key(WORLD_CHUNKS_PER_OWNER, ChunkLoadingBalance::setLimit)
             .key(WORLD_CHUNKS_SERVER_BUDGET, ChunkLoadingBalance::setServerBudget)
             .key(WORLD_CHUNKS_WHILE_AWAY, ChunkLoadingBalance::setKeepWhileAway)

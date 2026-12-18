@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.WindowKills;
 import dev.jstech.computers.client.SunRayWaitingScreen;
 import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.ActiveDesktop;
@@ -303,7 +304,8 @@ public final class DesktopPayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) ->
                         ActiveDesktop.raise(payload.hostPos(), GameText.resolve(payload.title()),
                                 GameText.resolve(payload.body()), payload.opens(), payload.batteryPercent(),
-                                payload.batteryMinutes())));
+                                payload.batteryMinutes(), GameText.resolve(payload.from()),
+                                GameText.resolve(payload.action()))));
     }
 
     private static void handleRequestDesktopFiles(final RequestDesktopFilesPayload payload, final ServerPlayer player,
@@ -844,7 +846,7 @@ public final class DesktopPayloads {
                     payload.action() == ProcessCommandPayload.ACTION_END_TREE,
                     payload.action() == ProcessCommandPayload.ACTION_END_CONFIRMED,
                     window -> machine instanceof AbstractComputerBlockEntity computer
-                            && computer.programs().stop(window));
+                            && WindowKills.end(computer, level, window));
             if (result == ProcessActions.Ending.ASK) {
                 ask = payload.pid();
             } else if (result == ProcessActions.Ending.SYSTEM_DOWN) {

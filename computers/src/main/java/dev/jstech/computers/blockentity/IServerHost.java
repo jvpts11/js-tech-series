@@ -88,6 +88,9 @@ public interface IServerHost {
     /** The name the server its screen acts on answers to on the network; run in {@link #asUnit} for another one. */
     String hostname();
 
+    /** The hostname of the server mounted at {@code slot}; empty for a slot with no server yet a node. */
+    String hostnameOf(int slot);
+
     /** {@code body} run as the server at {@code row}: every machine question in it is asked of that server. */
     <T> T asUnit(int row, Supplier<T> body);
 

@@ -63,7 +63,7 @@ public final class NetworkSharesGameTests {
         final Pair pair = wire(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
-                    pair.computer().console().setComputerName("lab");
+                    pair.computer().console().setChosenHostname("lab");
                     final ServerCliComputer lab = new ServerCliComputer(pair.computer(), helper.getLevel());
                     helper.assertTrue(lab.makeDir("C:\\pub").ok(), "the folder is made: " + lab.makeDir("C:\\pub").message());
                     helper.assertTrue(lab.writeFile("C:\\pub\\note.txt", "hi").ok(),
@@ -133,7 +133,7 @@ public final class NetworkSharesGameTests {
         final Pair pair = wire(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
-                    pair.computer().console().setComputerName("lab");
+                    pair.computer().console().setChosenHostname("lab");
                     final ServerCliComputer lab = new ServerCliComputer(pair.computer(), helper.getLevel());
                     helper.assertTrue(lab.makeDir("C:\\pub").ok(), "the folder is made");
                     helper.assertTrue(lab.writeFile("C:\\pub\\note.txt", "hi").ok(), "the file is on the computer");

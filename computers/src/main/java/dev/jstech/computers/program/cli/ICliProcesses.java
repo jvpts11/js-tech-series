@@ -42,6 +42,14 @@ public interface ICliProcesses {
     }
 
     /**
+     * Starts one of the system's own tools that are programs of their own, curl or wget, in front of the terminal with
+     * what it was typed with (computers/docs/design/internet.md).
+     */
+    default ICliComputer.OpResult startTool(final String name, final List<String> arguments) {
+        return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(name, ProcessWords.NOT_INSTALLED));
+    }
+
+    /**
      * Starts a compiled Σ# program from a file on this computer's disk under a debugger, which holds it from its first
      * instruction; null on a computer with no Σ# runtime.
      */

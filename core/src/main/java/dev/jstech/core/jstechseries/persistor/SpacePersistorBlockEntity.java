@@ -19,6 +19,7 @@ import dev.jstech.core.moving.BlockMove;
 import dev.jstech.core.moving.YardLayout;
 import dev.jstech.core.region.ChunkLoaders;
 import dev.jstech.core.region.ChunkLoadingBalance;
+import dev.jstech.core.region.ChunkQuotas;
 import dev.jstech.core.team.Ownership;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -278,8 +279,11 @@ public final class SpacePersistorBlockEntity extends MachineBlockEntity {
         final int owners = owned == null ? 0 : ChunkLoaders.loadedBy(level.getServer(), owned.owner());
         final long watts = takesEnergy() && status == MachineStatus.WORKING
                 ? (long) PersistorSettings.wattsPerChunk() * wantedChunks().size() : 0L;
-        return new PersistorReadings(kept, owners, ChunkLoadingBalance.limit(),
-                ChunkLoaders.loadedOnServer(level.getServer()), ChunkLoadingBalance.serverBudget(), watts,
+        // A server that keeps no quota has no numbers to show beside the counts.
+        final boolean counted = ChunkLoadingBalance.quota();
+        return new PersistorReadings(kept, owners, counted ? ChunkLoadingBalance.limit() : ChunkQuotas.NO_QUOTA,
+                ChunkLoaders.loadedOnServer(level.getServer()),
+                counted ? ChunkLoadingBalance.serverBudget() : ChunkQuotas.NO_QUOTA, watts,
                 takesEnergy(), status == MachineStatus.WORKING && kept > 0, this.full, others(level, owned));
     }
 

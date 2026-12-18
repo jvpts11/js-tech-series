@@ -211,13 +211,16 @@ public final class ThisPcLayout {
     public static final class GnomeAbout {
 
         public static final int W = 346;
-        public static final int H = 170;
+        public static final int H = 180;
         public static final int ORB_Y = 6;
         public static final int TITLE_Y = 46;
         /** Under the hero title's full height at its scale, shadow included. */
         public static final int SUBTITLE_Y = TITLE_Y + HERO_LINE_H;
         public static final int LIST1_Y = SUBTITLE_Y + 13;
-        public static final int LIST1_ROWS = 5;
+        /** The machine's facts: its Device Name and Hostname, memory, processor, graphics and disk. */
+        public static final int LIST1_ROWS = 6;
+        /** A row of either list, as tall as the About pages' rows. */
+        public static final int ROW_H = ABOUT_ROW_H;
         public static final int LIST_PAD = 2;
         public static final int LIST1_H = LIST_PAD * 2 + LIST1_ROWS * ABOUT_ROW_H;
         public static final int LIST2_Y = LIST1_Y + LIST1_H + 4;

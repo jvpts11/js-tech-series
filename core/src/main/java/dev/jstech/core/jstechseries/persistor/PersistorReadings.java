@@ -10,6 +10,7 @@ package dev.jstech.core.jstechseries.persistor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a Space Persistor's screen shows of it and of the server, worked out on the server once a second: the chunks it
@@ -53,5 +54,11 @@ public record PersistorReadings(int kept, int owners, int ownersLimit, int serve
     /** How many more chunks its owner may keep loaded. */
     public int roomLeft() {
         return Math.max(0, this.ownersLimit - this.owners);
+    }
+
+    /** Whether the server counts chunks against a quota: with none, its numbers are not sent, only the counts. */
+    @ApiStatus.Experimental
+    public boolean counted() {
+        return this.ownersLimit >= 0;
     }
 }

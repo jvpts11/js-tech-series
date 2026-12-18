@@ -609,9 +609,11 @@ public final class SpacePersistorScreen extends CoreContainerScreen<MachineMenu>
         MachineArt.lcd(g, this.font, x, y, LCD_WIDTH, LCD_HEIGHT, List.of(), true, false);
         final List<TextKey> labels = List.of(SpacePersistor.THIS, SpacePersistor.YOURS, SpacePersistor.SERVER,
                 SpacePersistor.POWER);
-        final List<String> values = List.of(Integer.toString(read.kept()), read.owners() + "/" + read.ownersLimit(),
-                read.server() + "/" + read.serverBudget(), read.energy() ? watts(read.watts())
-                        : MachineWords.upper(SpacePersistor.POWER_OFF));
+        // A server that keeps no quota sends only the counts, and the lines show only them.
+        final List<String> values = List.of(Integer.toString(read.kept()),
+                read.counted() ? read.owners() + "/" + read.ownersLimit() : Integer.toString(read.owners()),
+                read.counted() ? read.server() + "/" + read.serverBudget() : Integer.toString(read.server()),
+                read.energy() ? watts(read.watts()) : MachineWords.upper(SpacePersistor.POWER_OFF));
         for (int i = 0; i < LCD_LINES; i++) {
             final int colour = i == 0 ? m.lcdGlow() : MachineArt.mix(m.lcdGlow(), m.lcdGround(), 0.25);
             final String value = values.get(i);
@@ -727,9 +729,12 @@ public final class SpacePersistorScreen extends CoreContainerScreen<MachineMenu>
                     .text();
         }
         lines.add(GameText.component(action).withStyle(ChatFormatting.GRAY));
-        final Text room = read.roomLeft() > 0 ? SpacePersistor.MORE_FIT.with(read.roomLeft(), read.ownersLimit())
-                : SpacePersistor.NONE_FIT.with(read.ownersLimit());
-        lines.add(GameText.component(room).withStyle(ChatFormatting.GRAY));
+        // Room is counted only where the server keeps a quota.
+        if (read.counted()) {
+            final Text room = read.roomLeft() > 0 ? SpacePersistor.MORE_FIT.with(read.roomLeft(), read.ownersLimit())
+                    : SpacePersistor.NONE_FIT.with(read.ownersLimit());
+            lines.add(GameText.component(room).withStyle(ChatFormatting.GRAY));
+        }
         return lines;
     }
 

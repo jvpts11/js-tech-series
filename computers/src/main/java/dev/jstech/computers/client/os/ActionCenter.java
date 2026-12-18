@@ -193,7 +193,7 @@ final class ActionCenter {
         switch (index) {
             case 0 -> {
                 close();
-                desktop.opener().openSettingsPage(0);
+                desktop.opener().openSettingsPage(SettingsApp.PAGE_PERSONALIZE);
             }
             case 1 -> {
                 close();

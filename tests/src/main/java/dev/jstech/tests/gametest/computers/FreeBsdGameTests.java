@@ -202,7 +202,7 @@ public final class FreeBsdGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
                     helper.assertTrue(cli.shellFamily() == ShellFamily.POSIX, "its kernel gives the shell Unix verbs");
-                    helper.assertTrue("player@freebsd:~ $".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + cli.hostname() + ":~ $").equals(cli.prompt()),
                             "sh stands at the signed-in player's prompt; got " + cli.prompt());
                     helper.assertTrue(cli.promptLine().style() == CliStyle.ACCENT,
                             "in the one colour of a prompt; got " + cli.promptLine().spans());
@@ -213,7 +213,7 @@ public final class FreeBsdGameTests {
                             "letters asked for together are answered together; got "
                                     + text(shell.run("uname -sr", cli)));
                     final String everything = text(shell.run("uname -a", cli));
-                    helper.assertTrue(everything.contains("FreeBSD freebsd 14.1-RELEASE")
+                    helper.assertTrue(everything.contains("FreeBSD " + cli.hostname() + " 14.1-RELEASE")
                                     && everything.contains("GENERIC vel64"),
                             "everything names the host, the release and Velocion's architecture; got " + everything);
                     helper.assertFalse(everything.contains("Linux") || everything.contains("x86_64"),
@@ -275,8 +275,8 @@ public final class FreeBsdGameTests {
                             "pkg says what it will install and fetches it; got " + fetched);
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(), helper.absolutePos(WHERE));
                     final String out = text(shell.run("screenfetch", cli));
-                    // The user its shell is: the player, as the prompt says.
-                    helper.assertTrue(out.contains("player@freebsd"), "the header is user@host; got " + out);
+                    // The user its shell is and the machine's hostname, as the prompt says.
+                    helper.assertTrue(out.contains("player@" + cli.hostname()), "the header is user@host; got " + out);
                     helper.assertTrue(out.contains("OS: FreeBSD vel64"), "the OS line names Velocion's architecture");
                     helper.assertTrue(out.contains("Kernel: FreeBSD 14.1-RELEASE vel64"), "and so does the kernel's");
                     helper.assertTrue(out.contains("(pkg)"), "the packages are counted by pkg");
@@ -328,7 +328,7 @@ public final class FreeBsdGameTests {
                     final String readme = text(shell.run("cat /usr/local/share/screenfetch/readme", cli));
                     helper.assertTrue(readme.contains("screenfetch"), "with its readme beside it; got " + readme);
                     final String conf = text(shell.run("cat /etc/rc.conf", cli));
-                    helper.assertTrue(conf.contains("hostname=\"freebsd\""),
+                    helper.assertTrue(conf.contains("hostname=\"" + cli.hostname() + "\""),
                             "and rc.conf names the machine it is on; got " + conf);
                 })
                 .thenSucceed();

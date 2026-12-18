@@ -41,6 +41,14 @@ id: jsc:command/mc_net/borderlink
 id: jsc:command/mc_net/mirror
 ```
 
+```command
+id: jsc:command/mc_net/ping
+```
+
+```command
+id: jsc:command/mc_net/nslookup
+```
+
 ## Os arquivos e o texto
 
 ```command

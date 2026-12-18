@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.cluster;
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
@@ -18,6 +19,8 @@ import dev.jstech.computers.datacenter.LoadBalanceMode;
 import dev.jstech.computers.datacenter.SectionAlert;
 import dev.jstech.computers.datacenter.SectionDiagnostics;
 import dev.jstech.computers.datacenter.SectionReading;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
@@ -41,6 +44,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,6 +52,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -292,24 +297,45 @@ public final class ClusterManagerStateBuilder {
     private static void destinations(final ServerLevel level, final NetworkUuid net,
                                      final List<ClusterManagerStatePayload.WireDest> dests) {
         final NetworkSystem system = NetworkSystem.get(level);
+        // Each with its full name and address, which the destination picker shows under its name.
+        final Map<NodeUuid, NetworkHosts.Host> byNode = HostIndex.of(level, net).byNode();
         // The Mainframe keeps its place at the end of the list however many computers come before it.
-        final ClusterManagerStatePayload.WireDest mainframe = system.mainframePositionOf(net)
-                .filter(mfPos -> Loaded.blockEntity(level, BlockPos.of(mfPos)) instanceof IComputerTerminalHost host
-                        && host.localStorageCapacity() > 0L)
-                .map(mfPos -> new ClusterManagerStatePayload.WireDest(mfPos, MAINFRAME.text())).orElse(null);
+        final ClusterManagerStatePayload.WireDest mainframe = mainframeDest(level, net, byNode);
         final int most = ClusterManagerStatePayload.MAX_DESTS - (mainframe == null ? 0 : 1);
-        for (final var pc : system.personalComputersOf(net)) {
+        for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(net)) {
             final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(pc.pos()));
             if (be instanceof IComputerTerminalHost pcHost && pcHost.localStorageCapacity() > 0L
                     && dests.size() < most) {
                 final String name = be instanceof IOsHost os && !os.customName().isEmpty()
                         ? os.customName() : "PC-" + pc.nodeUuid().asString().substring(0, 4);
-                dests.add(new ClusterManagerStatePayload.WireDest(pc.pos(), Text.literal(name)));
+                dests.add(dest(level, net, pc.pos(), Text.literal(name), byNode.get(pc.nodeUuid())));
             }
         }
         if (mainframe != null) {
             dests.add(mainframe);
         }
+    }
+
+    /* The Mainframe as a destination, when it has local storage to move things to; null otherwise. */
+    @Nullable
+    private static ClusterManagerStatePayload.WireDest mainframeDest(final ServerLevel level, final NetworkUuid net,
+                                                                    final Map<NodeUuid, NetworkHosts.Host> byNode) {
+        final Optional<Long> at = NetworkSystem.get(level).mainframePositionOf(net);
+        final BlockEntity block = at.map(pos -> Loaded.blockEntity(level, BlockPos.of(pos))).orElse(null);
+        if (!(block instanceof AbstractComputerBlockEntity mf) || !(mf instanceof IComputerTerminalHost host)
+                || host.localStorageCapacity() <= 0L) {
+            return null;
+        }
+        return dest(level, net, at.get(), MAINFRAME.text(), mf.nodeUuid() == null ? null : byNode.get(mf.nodeUuid()));
+    }
+
+    /* A destination by its name, with the full name and address of the computer the network knows it as. */
+    private static ClusterManagerStatePayload.WireDest dest(final ServerLevel level, final NetworkUuid net,
+                                                            final long pos, final Text name,
+                                                            @Nullable final NetworkHosts.Host host) {
+        return host == null ? new ClusterManagerStatePayload.WireDest(pos, name, "", "")
+                : new ClusterManagerStatePayload.WireDest(pos, name, host.fqdn(level, net),
+                        host.address(level, net).ipv4().toString());
     }
 
     /* The job in flight, or the idle one carrying the last summary. */

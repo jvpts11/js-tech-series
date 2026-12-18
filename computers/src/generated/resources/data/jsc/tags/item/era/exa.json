@@ -65,6 +65,7 @@
     "jsc:cpo_fibre_cable",
     "jsc:hollow_core_fibre_cable",
     "jsc:photonic_link_cable",
+    "jsc:ici_card",
     "jsc:disk_hdd_36t",
     "jsc:disk_hdd_44t",
     "jsc:disk_hdd_60t",

@@ -11,6 +11,15 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.ProgramTravels;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.WindowKills;
+import dev.jstech.computers.dialup.DialUpCall;
+import dev.jstech.computers.dialup.DialUpCalls;
+import dev.jstech.computers.dialup.DialUpServer;
+import dev.jstech.computers.dialup.DialUpState;
+import dev.jstech.computers.dialup.InstalledModem;
+import dev.jstech.computers.dialup.ModemReading;
+import dev.jstech.computers.internet.Firewall;
+import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.MachinePrograms;
@@ -19,6 +28,7 @@ import dev.jstech.computers.machine.PlayerBuilds;
 import dev.jstech.computers.sigma.DesktopFacts;
 import dev.jstech.computers.sigma.SystemFacts;
 import dev.jstech.computers.machine.ProgramService;
+import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.NixGenerations;
@@ -32,6 +42,8 @@ import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.SystemdUnits;
+import dev.jstech.computers.os.service.ServiceReport;
+import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -81,6 +93,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -418,6 +431,38 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public boolean setHostname(final String name) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null || !machine.console().setChosenHostname(name)) {
+            return false;
+        }
+        machine.setChanged();
+        // A hostname another computer of the network holds: both desktops say so.
+        if (!name.isEmpty() && machine instanceof AbstractComputerBlockEntity computer
+                && computer.networkUuid() != null && computer.getLevel() instanceof ServerLevel server) {
+            NameConflicts.tell(server, computer.networkUuid(), name);
+        }
+        return true;
+    }
+
+    @Override
+    public Firewall firewall() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null || machine.console() == null ? Firewall.OPEN : machine.console().firewall();
+    }
+
+    @Override
+    public boolean setFirewall(final Firewall firewall) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null || machine.console() == null) {
+            return false;
+        }
+        machine.console().setFirewall(firewall);
+        machine.setChanged();
+        return true;
+    }
+
+    @Override
     public OpResult cluster(final String verb, final List<String> words) {
         final IOsHost machine = machineWithOwnProcesses();
         if (machine == null || machine.console() == null) {
@@ -672,6 +717,108 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public List<ServiceReport> serviceReports() {
+        return hostBlock instanceof IOsHost machine ? ServiceRunner.reports(machine) : List.of();
+    }
+
+    @Override
+    @Nullable
+    public ServiceReport serviceReport(final String name) {
+        return hostBlock instanceof IOsHost machine ? ServiceRunner.report(machine, name) : null;
+    }
+
+    @Override
+    public ServiceReport.Outcome serviceCommand(final String name, final ServiceReport.Verb verb) {
+        if (!(hostBlock instanceof IOsHost machine)) {
+            return ServiceReport.Outcome.NO_SYSTEM;
+        }
+        return switch (verb) {
+            case START -> ServiceRunner.start(machine, name);
+            case STOP -> ServiceRunner.stop(machine, name);
+            case RESTART -> ServiceRunner.restart(machine, name);
+            case REMOVE -> ServiceRunner.remove(machine, name);
+        };
+    }
+
+    @Override
+    public ServiceReport.Outcome setServiceStartup(final String name, final ServiceUnit.Startup startup) {
+        return hostBlock instanceof IOsHost machine ? ServiceRunner.setStartup(machine, name, startup)
+                : ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    @Override
+    public ServiceReport.Outcome setServiceRestart(final String name, final ServiceUnit.Restart restart,
+                                                   final int ticks) {
+        return hostBlock instanceof IOsHost machine ? ServiceRunner.setRestart(machine, name, restart, ticks)
+                : ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    @Override
+    public ServiceReport.Outcome defineService(final ServiceUnit unit) {
+        return hostBlock instanceof IOsHost machine ? ServiceRunner.define(machine, unit)
+                : ServiceReport.Outcome.NO_SYSTEM;
+    }
+
+    @Override
+    public void reloadServices() {
+        if (hostBlock instanceof IOsHost machine) {
+            ServiceRunner.reload(machine);
+        }
+    }
+
+    @Override
+    public boolean trustAuthority(final String network) {
+        final ComputerConsoleState console = hostBlock instanceof IOsHost machine ? machine.console() : null;
+        final boolean added = console != null && console.trustAuthority(network);
+        if (added) {
+            hostBlock.setChanged();
+        }
+        return added;
+    }
+
+    @Override
+    public ModemReading modemReading() {
+        if (!(hostBlock instanceof AbstractComputerBlockEntity computer)) {
+            return ModemReading.NONE;
+        }
+        final InstalledModem modem = computer.modem();
+        if (modem == null) {
+            return ModemReading.NONE;
+        }
+        final boolean answering = computer.console().dialUp().server().allow();
+        final Optional<DialUpCall> call = DialUpCalls.of(level).callOf(computer.getBlockPos());
+        return new ModemReading(modem.model().shown(), modem.model().port(), modem.number(), answering,
+                call.isPresent(), call.map(DialUpCall::up).orElse(false),
+                call.map(c -> DialUpCalls.farName(level, c, computer.getBlockPos())).orElse(""),
+                call.map(c -> c.model().bitsPerSecond()).orElse(0));
+    }
+
+    @Override
+    public Optional<Text> dialOut(final String number, final String password) {
+        if (!(hostBlock instanceof AbstractComputerBlockEntity computer)) {
+            return Optional.empty();
+        }
+        return DialUpCalls.of(level).dial(level, computer, number, password);
+    }
+
+    @Override
+    public boolean hangUpCall() {
+        final boolean inCall = DialUpCalls.of(level).callOf(hostBlock.getBlockPos()).isPresent();
+        DialUpCalls.of(level).hangUp(level, hostBlock.getBlockPos(), DialUpCalls.hungUp());
+        return inCall;
+    }
+
+    @Override
+    public void setAnswering(final boolean answer, @Nullable final String password) {
+        if (hostBlock instanceof AbstractComputerBlockEntity computer) {
+            final DialUpState state = computer.console().dialUp();
+            final DialUpServer allowing = state.server().allowing(answer);
+            state.setServer(password == null ? allowing : allowing.withPassword(password));
+            computer.setChanged();
+        }
+    }
+
+    @Override
     public int patchesInstalled() {
         return host.console() == null ? 0 : host.console().settings().patchesInstalled();
     }
@@ -709,6 +856,21 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public OpResult startSigma(final String path, final int heapMb) {
         return this.startSigma(path, heapMb, List.of());
+    }
+
+    @Override
+    public OpResult startTool(final String name, final List<String> arguments) {
+        final ProgramService running = sigma();
+        final OpResult started = running == null ? OpResult.fail(CliTexts.SAID_BY.with(name, CANNOT_RUN))
+                : running.startToolAtTerminal(name, arguments);
+        if (started.ok()) {
+            // The prompt that comes back when the tool is done is this one, in the folder it was started from.
+            final MachinePrograms front = running.foreground();
+            if (front != null) {
+                front.holdPrompt(promptLine());
+            }
+        }
+        return started;
     }
 
     @Override
@@ -911,7 +1073,8 @@ public final class ServerCliComputer extends ServerCliNetwork {
         // One of the crowd ends as its role says: the network's takes the network with it, init restarts it or not.
         // A window's program closes as the task manager closes it, so a kill of one is never a quiet nothing.
         final ProcessActions.Ending crowd = ProcessActions.end(machine, level.getGameTime(), pid, false, true,
-                window -> machine instanceof AbstractComputerBlockEntity computer && computer.programs().stop(window));
+                window -> machine instanceof AbstractComputerBlockEntity computer
+                        && WindowKills.end(computer, level, window));
         if (crowd == ProcessActions.Ending.ENDED || crowd == ProcessActions.Ending.SYSTEM_DOWN) {
             return OpResult.ok("");
         }

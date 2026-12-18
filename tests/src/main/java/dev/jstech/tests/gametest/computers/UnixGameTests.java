@@ -135,7 +135,9 @@ public final class UnixGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     helper.assertTrue(cli.shellFamily() == ShellFamily.POSIX, "its kernel gives the shell Unix verbs");
-                    helper.assertTrue("player@unix:~ $".equals(cli.prompt()), "sh stands at home; got " + cli.prompt());
+                    // The prompt names the machine by its hostname, which a new machine is given until one is chosen.
+                    helper.assertTrue(("player@" + computer.hostname() + ":~ $").equals(cli.prompt()),
+                            "sh stands at home; got " + cli.prompt());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
                     helper.assertTrue("/usr/player".equals(text(shell.run("pwd", cli)).trim()),
                             "home is under /usr; got " + text(shell.run("pwd", cli)));
@@ -147,10 +149,10 @@ public final class UnixGameTests {
                     helper.assertTrue(text(shell.run("cat /etc/inittab", cli)).contains("initdefault"),
                             "init's table is where it has always been");
                     shell.run("cd /etc", cli);
-                    helper.assertTrue("player@unix:/etc $".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + computer.hostname() + ":/etc $").equals(cli.prompt()),
                             "the prompt follows; got " + cli.prompt());
                     shell.run("cd ~", cli);
-                    helper.assertTrue("player@unix:~ $".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + computer.hostname() + ":~ $").equals(cli.prompt()),
                             "and ~ is its own home; got " + cli.prompt());
                     // A folder that is not there is said so in a Unix's own words, never the DOS prompt's.
                     final String noCd = text(shell.run("cd nowhere/", cli));
@@ -160,7 +162,7 @@ public final class UnixGameTests {
                     helper.assertTrue(noLs.contains("ls: nowhere/: No such file or directory"),
                             "and ls says so too, where it printed nothing; got " + noLs);
                     final String everything = text(shell.run("uname -a", cli)).trim();
-                    helper.assertTrue(everything.startsWith("UNIX unix 3.2 2 IA-"),
+                    helper.assertTrue(everything.startsWith("UNIX " + computer.hostname() + " 3.2 2 IA-"),
                             "uname gives the system, the node, the release, the version and the machine; got "
                                     + everything);
                     helper.assertTrue(text(shell.run("apt install vim", cli)).contains("not found")

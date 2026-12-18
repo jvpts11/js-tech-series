@@ -56,6 +56,7 @@ import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.CraftingCardSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.ModemCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.NetworkCardSpec;
 import dev.jstech.computers.hardware.NpuCardSpec;
@@ -154,6 +155,7 @@ final class ComputersFamilies {
         family("notebooks", blocksOf(NotebookBlock.class, NotebookDockBlock.class, NotebookChargerBlock.class),
                 itemsOf(NotebookBatteryItem.class, FormworkCardItem.class), () -> List.of(Notebooks.KEYBOARD.get()));
         family("wireless", blocksOf(AccessPointBlock.class), hardwareOf(WifiCardSpec.class));
+        family("dial_up", hardwareOf(ModemCardSpec.class));
         family("backups", itemsOf(TapeItem.class));
         family("monitors", blocksOf(MonitorBlock.class));
         family("peripheral_cables", cablesOn(GridKind.PERIPHERAL), blocksOf(HubBlock.class));

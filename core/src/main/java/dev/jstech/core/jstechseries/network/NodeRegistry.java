@@ -29,6 +29,18 @@ final class NodeRegistry<K, N> {
 
     private final Map<NetworkUuid, LinkedHashMap<K, N>> byNetwork = new HashMap<>();
     private final Map<NetworkUuid, List<N>> snapshots = new HashMap<>();
+    /* Told when a node joins or leaves a network, never when one only re-registers. */
+    private final RosterClock rosters;
+
+    /** A registry keeping its own clock, for one read on its own. */
+    NodeRegistry() {
+        this(new RosterClock());
+    }
+
+    /** A registry telling {@code rosters} of the nodes that join and leave its networks. */
+    NodeRegistry(final RosterClock rosters) {
+        this.rosters = rosters;
+    }
 
     /** Adds or replaces the node under {@code key}; an equal node leaves the network's snapshot as it is. */
     void register(final NetworkUuid network, final K key, final N node) {
@@ -38,6 +50,9 @@ final class NodeRegistry<K, N> {
         final N previous = byNetwork.computeIfAbsent(network, n -> new LinkedHashMap<>()).put(key, node);
         if (!node.equals(previous)) {
             snapshots.remove(network);
+        }
+        if (previous == null) {
+            rosters.changed(network);
         }
     }
 
@@ -50,6 +65,7 @@ final class NodeRegistry<K, N> {
             byNetwork.remove(network);
         }
         snapshots.remove(network);
+        rosters.changed(network);
     }
 
     /** The network's nodes in registration order, as an immutable list shared until the roster changes. */

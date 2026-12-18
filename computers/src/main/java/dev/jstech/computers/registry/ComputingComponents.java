@@ -110,6 +110,13 @@ public final class ComputingComponents {
             SMART_CARD_OWNER = saved("smart_card_owner", Codec.STRING, ByteBufCodecs.STRING_UTF8);
 
     /*
+     * A modem's telephone number, which the server gives it the first time it is put in a computer and which it keeps
+     * wherever it goes after (computers/docs/design/internet.md).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            MODEM_NUMBER = saved("modem_number", Codec.STRING, ByteBufCodecs.STRING_UTF8);
+
+    /*
      * A RAID controller card carries its array configuration: the mode it runs and how many member
      * drives the array was formed with (so a missing member reads as degraded rather than smaller).
      */

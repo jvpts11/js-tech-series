@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.terminal;
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.os.IOsHost;
@@ -202,11 +204,20 @@ public interface IComputerTerminalHost {
     }
 
     /**
-     * This computer's host name, the way the shell's {@code hostname} reports it: the console's computer name,
-     * else the custom name from the assembly screen, else the installed system's id, else a plain "computer".
+     * This computer's hostname, the short name its network knows it by and the shell's {@code hostname} prints: the
+     * one set in its system, else the automatic one of its kind and id ({@code pc-3ee932}), so two computers are never
+     * born with one name (computers/docs/design/internet.md). The name a player gives the machine is its description,
+     * which is not this. Something that is no machine (a manual's picture) is named as it always was.
      */
     default String hostname() {
         final ComputerConsoleState console = console();
+        if (console != null && !console.chosenHostname().isEmpty()) {
+            return console.chosenHostname();
+        }
+        // A machine not yet given its node (in its first tick) is named as a picture is, until it has one.
+        if (this instanceof AbstractComputerBlockEntity machine && machine.nodeUuid() != null) {
+            return Hostnames.auto(machine.machine().id(), machine.nodeUuid().value());
+        }
         String customName = "";
         String osId = "";
         if (this instanceof IOsHost computer) {

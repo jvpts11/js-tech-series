@@ -410,6 +410,7 @@ stable 23
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind CLUSTER_INTERFACE
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind CRAFTING
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind GPU
+29 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind MODEM
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind NETWORK
 24 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind NPU
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind PHI

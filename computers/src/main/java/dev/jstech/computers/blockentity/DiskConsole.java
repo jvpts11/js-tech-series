@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.internet.HostIdentities;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -39,6 +40,8 @@ final class DiskConsole {
 
     DiskConsole(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
+        // A hostname, guest or zone changed is its network's to know, for the index of its computers.
+        this.console.watchIdentity(() -> HostIdentities.changed(machine.networkUuid()));
     }
 
     /**

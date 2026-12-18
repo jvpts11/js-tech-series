@@ -376,9 +376,11 @@ public final class SoundfoundryServerGameTests {
         final PersonalComputerBlockEntity pc = world.placeRunningPersonalComputer(COMPUTER);
         world.placeMonitor(MONITOR, Direction.EAST);
         pc.console().install(Programs.SOUNDFOUNDRY.toString());
-        pc.console().setComputerName(COMPUTER_NAME);
+        pc.console().setChosenHostname(COMPUTER_NAME);
         rack.unitHost(0).installOs(ResourceLocation.fromNamespaceAndPath("jsc", "debian"));
         rack.consoleOf(0).setComputerName(SERVER_NAME);
+        // The sidebar names a server by its hostname, the name the network knows it by.
+        rack.consoleOf(0).setChosenHostname(SERVER_NAME);
         if (serving) {
             rack.consoleOf(0).install(Programs.SOUNDFOUNDRY_SERVER.toString());
         }

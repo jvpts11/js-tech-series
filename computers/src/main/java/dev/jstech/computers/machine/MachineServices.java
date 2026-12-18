@@ -19,6 +19,7 @@ import dev.jstech.computers.vm.program.IWorldFunction;
 import dev.jstech.computers.vm.program.ProgramMilestone;
 import dev.jstech.computers.vm.system.MemberId;
 import dev.jstech.core.text.Text;
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -67,6 +68,10 @@ public final class MachineServices implements IHost {
     private ProgramSettingsService settings;
     @Nullable
     private NetworkMessagingService messaging;
+    @Nullable
+    private PortService ports;
+    @Nullable
+    private HttpService http;
     @Nullable
     private NavigationService navigation;
     @Nullable
@@ -199,6 +204,20 @@ public final class MachineServices implements IHost {
         NetworkListening.wants(this.block);
     }
 
+    /** Whether another program of this machine has the port open, which a program cannot then take. */
+    @Override
+    public boolean portTaken(final int port, final boolean datagrams, final int program) {
+        final MachinePrograms programs = this.machine.programs();
+        return programs != null && programs.portTaken(port, datagrams, program);
+    }
+
+    @Override
+    public long sendHttp(final int program, final String method, final String url, final String body,
+                         final List<String> headers, final boolean verify) {
+        final HttpService service = this.http();
+        return service == null ? 0L : service.request(program, method, url, body, headers, verify);
+    }
+
     /** Whether this server's settings let a program use components that reach outside the game. */
     @Override
     public boolean outsideComponents() {
@@ -294,6 +313,24 @@ public final class MachineServices implements IHost {
     public NetworkMessagingService messaging() {
         this.follow();
         return this.messaging;
+    }
+
+    /**
+     * The machine's programs talking through ports: connecting to another computer's port and sending single messages.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public PortService ports() {
+        this.follow();
+        return this.ports;
+    }
+
+    /** HTTP as the machine's programs call and answer it (computers/docs/design/internet.md); null while off. */
+    @Nullable
+    public HttpService http() {
+        this.follow();
+        return this.http;
     }
 
     /**
@@ -512,6 +549,8 @@ public final class MachineServices implements IHost {
             this.state = new MachineStateService(this.machine, terminal, this.block, server);
             this.settings = new ProgramSettingsService(this.machine, this.files);
             this.messaging = new NetworkMessagingService(this.machine, this.block, server);
+            this.ports = new PortService(this.machine, this.block, server);
+            this.http = new HttpService(this.machine, this.block, server);
             this.navigation = new NavigationService(this.block, server);
             this.teracoin = new TeracoinService(this.machine, server, this.block.getBlockPos(), this.files);
             // Operations first: the network hands their rows back when a query asks for them.
@@ -549,6 +588,8 @@ public final class MachineServices implements IHost {
             this.state = null;
             this.settings = null;
             this.messaging = null;
+            this.ports = null;
+            this.http = null;
             this.navigation = null;
             this.teracoin = null;
             this.network = null;

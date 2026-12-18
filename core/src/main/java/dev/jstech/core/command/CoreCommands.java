@@ -67,6 +67,8 @@ public final class CoreCommands {
             "Let go of the %s chunks %s kept loaded");
     public static final TextKey CHUNKS_SERVER = TextKey.of("jscore.command.chunks.server",
             "Every owner together keeps %s chunks loaded, of the server's %s");
+    private static final TextKey CHUNKS_SERVER_UNCOUNTED = TextKey.of("jscore.command.chunks.server_uncounted",
+            "Every owner together keeps %s chunks loaded; the server keeps no quota");
     public static final TextKey CHUNKS_MAPPED = TextKey.of("jscore.command.chunks.mapped",
             "Shown %s places keeping chunks loaded on your map");
     public static final TextKey CHUNKS_UNMAPPED = TextKey.of("jscore.command.chunks.unmapped",
@@ -202,8 +204,9 @@ public final class CoreCommands {
 
     private static int showServerChunks(final CommandContext<CommandSourceStack> context) {
         final int held = ChunkLoaders.loadedOnServer(context.getSource().getServer());
-        context.getSource().sendSuccess(() -> GameText.component(CHUNKS_SERVER.with(held,
-                ChunkLoadingBalance.serverBudget())), false);
+        context.getSource().sendSuccess(() -> GameText.component(ChunkLoadingBalance.quota()
+                ? CHUNKS_SERVER.with(held, ChunkLoadingBalance.serverBudget())
+                : CHUNKS_SERVER_UNCOUNTED.with(held)), false);
         return held;
     }
 

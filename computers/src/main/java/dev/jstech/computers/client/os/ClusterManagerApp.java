@@ -169,9 +169,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     private final Popup movePopup;
     private final Label moveQtyLabel;
     private final Button[] presetButtons = new Button[PRESETS.length];
-    private final Button prevDest;
-    private final Label destLabel;
-    private final Button nextDest;
+    private final ComputerPicker dest;
     private final Button moveConfirm;
     private final Button moveCancel;
 
@@ -286,9 +284,7 @@ public final class ClusterManagerApp implements IDesktopApp {
                     preset < 0 ? GameText.resolve(ClusterManagerTexts.MAX) : String.valueOf(preset),
                     () -> moveQty = preset));
         }
-        prevDest = movePopup.add(new Button("<", () -> cycleDest(-1)));
-        destLabel = movePopup.add(new Label(this::destText).setAlign(Label.Align.CENTER));
-        nextDest = movePopup.add(new Button(">", () -> cycleDest(1)));
+        dest = movePopup.add(new ComputerPicker(this::destChoices, () -> moveDest, chosen -> moveDest = chosen));
         moveConfirm = movePopup.add(new Button(GameText.resolve(ClusterManagerTexts.MOVE), this::confirmMove)
                 .setPrimary(true));
         moveCancel = movePopup.add(new Button(GameText.resolve(ClusterManagerTexts.CANCEL), movePopup::close));
@@ -567,19 +563,21 @@ public final class ClusterManagerApp implements IDesktopApp {
         movePopup.placeIn(lastX, lastY, lastW, lastH);
     }
 
-    private void cycleDest(final int step) {
+    /*
+     * The computers a move-out can go to, each by its name with its full name and address under it; the closed picker
+     * says where the items go, or that nowhere can take them.
+     */
+    private List<ComputerPicker.Choice> destChoices() {
         if (state == null || state.dests().isEmpty()) {
-            return;
+            return List.of(new ComputerPicker.Choice(GameText.resolve(ClusterManagerTexts.NO_DESTINATION), "", ""));
         }
-        moveDest = Math.floorMod(moveDest + step, state.dests().size());
-    }
-
-    private String destText() {
-        if (state == null || state.dests().isEmpty()) {
-            return GameText.resolve(ClusterManagerTexts.NO_DESTINATION);
+        final List<ComputerPicker.Choice> out = new ArrayList<>();
+        for (final WireDest wire : state.dests()) {
+            final String name = GameText.resolve(wire.name());
+            out.add(new ComputerPicker.Choice(name, wire.fqdn(), wire.address(),
+                    GameText.resolve(ClusterManagerTexts.TO.with(wire.name()))));
         }
-        return GameText.resolve(
-                ClusterManagerTexts.TO.with(state.dests().get(Math.min(moveDest, state.dests().size() - 1)).name()));
+        return out;
     }
 
     private void confirmMove() {
@@ -980,9 +978,7 @@ public final class ClusterManagerApp implements IDesktopApp {
             presetButtons[i].setPrimary(moveQty == PRESETS[i]);
         }
         final int ry = cy + 27;
-        prevDest.setBounds(p.x() + 4, ry, 12, ROW_H);
-        nextDest.setBounds(p.right() - 16, ry, 12, ROW_H);
-        destLabel.setBounds(p.x() + 18, ry + 2, p.width() - 36, 8);
+        dest.setBounds(p.x() + 4, ry, p.width() - 8, ROW_H);
         layoutButtonRow(p, moveConfirm, moveCancel);
     }
 

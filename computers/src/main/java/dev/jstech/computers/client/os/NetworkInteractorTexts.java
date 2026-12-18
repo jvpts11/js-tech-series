@@ -133,6 +133,8 @@ final class NetworkInteractorTexts {
 
     // The request dialog.
     static final TextKey THIS_COMPUTER = TextKey.of("jsc.interactor.this_computer", "This computer");
+    static final TextKey THIS_COMPUTER_NAMED = TextKey.of("jsc.interactor.this_computer_named",
+            "%s  (this computer)");
     static final TextKey REQUEST_ITEMS = TextKey.of("jsc.interactor.request_items", "Request %s items");
     static final TextKey AVAILABLE = TextKey.of("jsc.interactor.available", "%s available");
     static final TextKey ADVANCED = TextKey.of("jsc.interactor.advanced", "Adv");

@@ -131,6 +131,7 @@ public final class CoverageGameTests {
         for (final Area area : Area.values()) {
             final List<String> left = missing.get(area);
             if (ENFORCED.contains(area) && !left.isEmpty()) {
+                JsTests.LOGGER.info("Coverage: {} has no page for {}", area, String.join(" | ", left));
                 wrong.add(area + ": " + String.join(", ", left.subList(0, Math.min(NAMED, left.size())))
                         + (left.size() > NAMED ? " and " + (left.size() - NAMED) + " more" : ""));
             } else if (!left.isEmpty()) {

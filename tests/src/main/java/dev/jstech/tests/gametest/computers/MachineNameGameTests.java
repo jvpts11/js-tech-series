@@ -37,16 +37,21 @@ public final class MachineNameGameTests {
     }
 
     @GameTest(template = ARENA, timeoutTicks = 200)
-    public static void hostname_atFramesCommandPrompt_printsTheComputersName(final GameTestHelper helper) {
+    public static void hostname_atFramesCommandPrompt_printsTheHostnameNotTheDescription(
+            final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper)
                 .placeRunningPersonalComputer(AT, FRAMES_10);
         pc.setCustomName("Carbon PC");
         final TerminalAt term = new TerminalAt(pc, helper.getLevel());
         helper.startSequence()
                 .thenExecute(() -> {
+                    final String auto = term.type("hostname");
+                    helper.assertTrue(auto.contains("pc-") && !auto.contains("carbon"),
+                            "the name given the machine is its description; the hostname is automatic; got " + auto);
+                    helper.assertTrue(pc.console().setChosenHostname("carbon-pc"), "a hostname is set in the system");
                     final String said = term.type("hostname");
                     helper.assertTrue(said.contains("carbon-pc"),
-                            "Frames' Command Prompt answers hostname with the computer's name; got " + said);
+                            "Frames' Command Prompt answers hostname with the computer's hostname; got " + said);
                 })
                 .thenSucceed();
     }

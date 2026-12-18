@@ -290,11 +290,17 @@ public final class EraNetworkedProgramsClientTests {
         open(ctx, kit, REMOTE_CONTROL)
                 .thenWaitUntil(() -> app(ctx, REMOTE_CONTROL, RemoteControlApp.class).rowPoint(other) != null, WAIT,
                         "Remote Control to list the other computer")
+                // Listed by its name, its full name and address under it, as every picker of a computer shows one.
+                .then(EraJourney.SETTLE, () -> {
+                    final List<String> lines = app(ctx, REMOTE_CONTROL, RemoteControlApp.class).rowLines(other);
+                    ctx.assertTrue(lines.size() == 2 && lines.get(1).contains(".com") && lines.get(1).contains(" 10."),
+                            "the other computer's row shows its full name and address; got " + lines);
+                })
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
                         app(ctx, REMOTE_CONTROL, RemoteControlApp.class).rowPoint(other)))
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
                         app(ctx, REMOTE_CONTROL, RemoteControlApp.class).takeOverPoint()));
-        ctx.thenWaitUntilServer(level -> ctx.abs(EraNetwork.SECOND_COMPUTER).equals(
+        ctx.thenWaitUntilServer(level -> IHostAddress.of(ctx.abs(EraNetwork.SECOND_COMPUTER)).equals(
                         monitor(ctx, level).remoteSession()), WAIT,
                 "Take over to put the other computer on the monitor",
                 level -> "session=" + monitor(ctx, level).remoteSession())

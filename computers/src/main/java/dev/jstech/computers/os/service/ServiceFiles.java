@@ -1,0 +1,421 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.os.service;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * How each system writes a service down, read into a {@link ServiceUnit} (computers/docs/design/internet.md): a systemd
+ * unit file on Linux, an rc.d script and its line in rc.conf on the BSDs, and the words {@code sc create} takes on
+ * Frames. Pure text in, a service out; nothing here touches a machine.
+ */
+public final class ServiceFiles {
+
+    /** Where a Linux system keeps the units its administrator wrote. */
+    public static final String SYSTEMD_DIR = "/etc/systemd/system/";
+    /** Where FreeBSD keeps the rc.d scripts of what was installed on it. */
+    public static final String FREEBSD_RC_DIR = "/usr/local/etc/rc.d/";
+    /** Where NetBSD and OpenBSD keep their rc.d scripts. */
+    public static final String RC_DIR = "/etc/rc.d/";
+    /** The BSDs' file of what starts with the system. */
+    public static final String RC_CONF = "/etc/rc.conf";
+    /** OpenBSD's local part of it, where rcctl writes. */
+    public static final String RC_CONF_LOCAL = "/etc/rc.conf.local";
+    /** A unit file's name ends in this. */
+    public static final String UNIT_SUFFIX = ".service";
+    /** How long systemd waits before starting a fallen service again when its unit says nothing: 100 ms. */
+    public static final int SYSTEMD_RESTART_TICKS = 2;
+    /** How long FreeBSD's daemon(8) waits with -r: one second; Frames' recovery is set the same. */
+    public static final int DAEMON_RESTART_TICKS = 20;
+    private static final int TICKS_PER_SECOND = 20;
+    private static final int MS_PER_TICK = 50;
+    /* daemon(8)'s flags that take a value after them, which is not the program it runs. */
+    private static final Set<String> DAEMON_VALUED = Set.of("-P", "-p", "-t", "-u", "-o", "-T", "-l", "-s", "-m",
+            "-R", "-c");
+    private static final String DAEMON = "/usr/sbin/daemon";
+
+    private ServiceFiles() {
+    }
+
+    /** What reading a service's file gave: the service, or what is wrong with the file. */
+    public record Read(@Nullable ServiceUnit unit, Problem problem, boolean installable) {
+
+        /** Whether the file made a service. */
+        public boolean ok() {
+            return unit != null;
+        }
+
+        static Read of(final ServiceUnit unit, final boolean installable) {
+            return new Read(unit, Problem.NONE, installable);
+        }
+
+        static Read failed(final Problem problem) {
+            return new Read(null, problem, false);
+        }
+    }
+
+    /** What can be wrong with a service's file, as the system says it. */
+    public enum Problem {
+        NONE,
+        /** A unit with no {@code ExecStart=}, or a script with no {@code command=}. */
+        NO_PROGRAM,
+        /** A program named by a path that does not start at the root. */
+        NOT_ABSOLUTE,
+        /** A name a service cannot have. */
+        BAD_NAME
+    }
+
+    /**
+     * A systemd unit file, read as systemd does: its {@code Description=}, the program and words of {@code ExecStart=},
+     * {@code Restart=} and {@code RestartSec=}, and whether its {@code [Install]} section lets it be enabled.
+     */
+    public static Read systemd(final String name, final String text) {
+        if (!ServiceUnit.validName(name)) {
+            return Read.failed(Problem.BAD_NAME);
+        }
+        String section = "";
+        String description = "";
+        String exec = null;
+        ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
+        int restartTicks = SYSTEMD_RESTART_TICKS;
+        boolean installable = false;
+        for (final String raw : lines(text)) {
+            final String line = raw.strip();
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) {
+                continue;
+            }
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length() - 1).strip().toLowerCase(Locale.ROOT);
+                continue;
+            }
+            final int eq = line.indexOf('=');
+            if (eq <= 0) {
+                continue;
+            }
+            final String key = line.substring(0, eq).strip();
+            final String value = line.substring(eq + 1).strip();
+            switch (section + "." + key) {
+                case "unit.Description" -> description = value;
+                case "service.ExecStart" -> exec = value;
+                case "service.Restart" -> restart = ServiceUnit.Restart.byId(value).orElse(restart);
+                case "service.RestartSec" -> restartTicks = ticksOf(value, restartTicks);
+                case "install.WantedBy", "install.RequiredBy", "install.Alias" -> installable = !value.isEmpty();
+                default -> {
+                }
+            }
+        }
+        if (exec == null || exec.isEmpty()) {
+            return Read.failed(Problem.NO_PROGRAM);
+        }
+        // Its prefixes say how the line is run, not what runs: a dash takes a failure as a success, and so on.
+        while (!exec.isEmpty() && "-@:+!".indexOf(exec.charAt(0)) >= 0) {
+            exec = exec.substring(1);
+        }
+        final List<String> words = words(exec);
+        if (words.isEmpty()) {
+            return Read.failed(Problem.NO_PROGRAM);
+        }
+        if (!words.getFirst().startsWith("/")) {
+            return Read.failed(Problem.NOT_ABSOLUTE);
+        }
+        return Read.of(new ServiceUnit(name, description, words.getFirst(), words.subList(1, words.size()), restart,
+                restartTicks, ServiceUnit.Startup.MANUAL), installable);
+    }
+
+    /**
+     * An rc.d script, read for what rc.subr reads of it: its {@code desc=}, its {@code command=} and
+     * {@code command_args=}, or OpenBSD's {@code daemon=} and {@code daemon_flags=}. A script that runs its program
+     * through daemon(8) with {@code -r} or {@code -R} has it started again when it falls.
+     */
+    public static Read rcScript(final String name, final String text) {
+        if (!ServiceUnit.validName(name)) {
+            return Read.failed(Problem.BAD_NAME);
+        }
+        final Map<String, String> vars = new HashMap<>();
+        vars.put("name", name);
+        for (final String raw : lines(text)) {
+            final String line = raw.strip();
+            final int eq = line.indexOf('=');
+            if (line.startsWith("#") || eq <= 0 || line.substring(0, eq).contains(" ")) {
+                continue;
+            }
+            final String key = line.substring(0, eq);
+            vars.put(key, expand(unquote(line.substring(eq + 1).strip()), vars));
+        }
+        final String command = vars.getOrDefault("command", vars.getOrDefault("daemon", ""));
+        final String given = vars.getOrDefault("command_args", vars.getOrDefault("daemon_flags", ""));
+        if (command.isEmpty()) {
+            return Read.failed(Problem.NO_PROGRAM);
+        }
+        List<String> words = new ArrayList<>(words(given));
+        String program = command;
+        ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
+        int restartTicks = DAEMON_RESTART_TICKS;
+        if (DAEMON.equals(command)) {
+            // daemon(8) runs the program its flags end at, and starts it again with -r (after a second) or -R n.
+            int i = 0;
+            while (i < words.size() && words.get(i).startsWith("-")) {
+                final String flag = words.get(i);
+                if ("-r".equals(flag)) {
+                    restart = ServiceUnit.Restart.ON_FAILURE;
+                } else if ("-R".equals(flag) && i + 1 < words.size()) {
+                    restart = ServiceUnit.Restart.ON_FAILURE;
+                    restartTicks = ticksOf(words.get(i + 1) + "s", DAEMON_RESTART_TICKS);
+                }
+                i += DAEMON_VALUED.contains(flag) ? 2 : 1;
+            }
+            if (i >= words.size()) {
+                return Read.failed(Problem.NO_PROGRAM);
+            }
+            program = words.get(i);
+            words = words.subList(i + 1, words.size());
+        }
+        if (!program.startsWith("/")) {
+            return Read.failed(Problem.NOT_ABSOLUTE);
+        }
+        return Read.of(new ServiceUnit(name, vars.getOrDefault("desc", name), program, words, restart, restartTicks,
+                ServiceUnit.Startup.MANUAL), true);
+    }
+
+    /**
+     * Whether rc.conf starts that script with the system: FreeBSD's {@code name_enable="YES"}, NetBSD's
+     * {@code name=YES}, or OpenBSD's {@code pkg_scripts} listing it; the last line that says so wins, as the shell
+     * reads them.
+     */
+    public static boolean rcEnabled(final String rcConf, final String name, final RcStyle style) {
+        boolean on = false;
+        final String var = switch (style) {
+            case FREEBSD -> name + "_enable";
+            case NETBSD -> name;
+            case OPENBSD -> "pkg_scripts";
+        };
+        for (final String raw : lines(rcConf)) {
+            final String line = raw.strip();
+            if (line.startsWith(var + "=")) {
+                final String value = unquote(line.substring(var.length() + 1).strip());
+                on = style == RcStyle.OPENBSD ? words(value).contains(name) : yes(value);
+            }
+        }
+        return on;
+    }
+
+    /** The rc.conf line that starts that script with the system, or stops it from: the form each BSD writes. */
+    public static String rcLine(final String name, final RcStyle style, final boolean on) {
+        return switch (style) {
+            case FREEBSD -> name + "_enable=\"" + (on ? "YES" : "NO") + "\"";
+            case NETBSD -> name + "=" + (on ? "YES" : "NO");
+            case OPENBSD -> throw new IllegalArgumentException("OpenBSD lists its scripts in pkg_scripts");
+        };
+    }
+
+    /**
+     * rc.conf with that script switched on or off: its line put in place of the one there was, or added at the end.
+     */
+    public static String withRcLine(final String rcConf, final String name, final RcStyle style, final boolean on) {
+        final String var = style == RcStyle.FREEBSD ? name + "_enable=" : name + "=";
+        final StringBuilder out = new StringBuilder();
+        boolean put = false;
+        for (final String line : lines(rcConf)) {
+            if (line.strip().startsWith(var)) {
+                if (!put) {
+                    out.append(rcLine(name, style, on)).append('\n');
+                    put = true;
+                }
+                continue;
+            }
+            out.append(line).append('\n');
+        }
+        if (!put) {
+            out.append(rcLine(name, style, on)).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** OpenBSD's rc.conf.local with that script in its {@code pkg_scripts} or out of it. */
+    public static String withPkgScript(final String local, final String name, final boolean on) {
+        final List<String> scripts = new ArrayList<>();
+        final StringBuilder out = new StringBuilder();
+        for (final String line : lines(local)) {
+            if (line.strip().startsWith("pkg_scripts=")) {
+                scripts.addAll(words(unquote(line.strip().substring("pkg_scripts=".length()))));
+                continue;
+            }
+            out.append(line).append('\n');
+        }
+        scripts.remove(name);
+        if (on) {
+            scripts.add(name);
+        }
+        if (!scripts.isEmpty()) {
+            out.append("pkg_scripts=").append(String.join(" ", scripts)).append('\n');
+        }
+        return out.toString();
+    }
+
+    /**
+     * What {@code sc create name binPath= "..." start= auto DisplayName= "..."} makes: the words after the name, each
+     * option's value in the word after it as sc wants (or after its {@code =} in the same word). A service Frames makes
+     * this way is started again a second after it falls, as its recovery is set.
+     */
+    public static Read scCreate(final String name, final List<String> options) {
+        if (!ServiceUnit.validName(name)) {
+            return Read.failed(Problem.BAD_NAME);
+        }
+        final Map<String, String> given = scOptions(options);
+        final String binPath = given.getOrDefault("binpath", "");
+        final List<String> words = words(binPath);
+        if (words.isEmpty()) {
+            return Read.failed(Problem.NO_PROGRAM);
+        }
+        final String program = words.getFirst();
+        if (!(program.length() > 2 && program.charAt(1) == ':')) {
+            return Read.failed(Problem.NOT_ABSOLUTE);
+        }
+        final ServiceUnit.Startup startup = ServiceUnit.Startup.byId(given.getOrDefault("start", "demand"))
+                .orElse(ServiceUnit.Startup.MANUAL);
+        return Read.of(new ServiceUnit(name, given.getOrDefault("displayname", name), program,
+                words.subList(1, words.size()), ServiceUnit.Restart.ON_FAILURE, DAEMON_RESTART_TICKS, startup), true);
+    }
+
+    /** sc's options, by their names in lower case: {@code start= auto} or {@code start=auto} alike. */
+    public static Map<String, String> scOptions(final List<String> options) {
+        final Map<String, String> out = new HashMap<>();
+        for (int i = 0; i < options.size(); i++) {
+            final String word = options.get(i);
+            final int eq = word.indexOf('=');
+            if (eq <= 0) {
+                continue;
+            }
+            final String key = word.substring(0, eq).toLowerCase(Locale.ROOT);
+            String value = word.substring(eq + 1);
+            if (value.isEmpty() && i + 1 < options.size()) {
+                value = options.get(++i);
+            }
+            out.put(key, value);
+        }
+        return out;
+    }
+
+    /**
+     * How long {@code sc failure}'s {@code actions= restart/60000} waits, in ticks; zero for none, -1 when the words
+     * say no restart at all.
+     */
+    public static int scRestartTicks(final String actions) {
+        final String first = actions == null ? "" : actions.split("/", -1)[0].strip().toLowerCase(Locale.ROOT);
+        if (!"restart".equals(first)) {
+            return -1;
+        }
+        final String[] parts = actions.split("/", -1);
+        try {
+            final int ms = parts.length > 1 ? Integer.parseInt(parts[1].strip()) : 0;
+            return Math.max(1, (ms + MS_PER_TICK - 1) / MS_PER_TICK);
+        } catch (final NumberFormatException notMs) {
+            return DAEMON_RESTART_TICKS;
+        }
+    }
+
+    /** The words of a command line, a double-quoted run being one word without its quotes. */
+    public static List<String> words(final String line) {
+        final List<String> out = new ArrayList<>();
+        final StringBuilder word = new StringBuilder();
+        boolean quoted = false;
+        boolean any = false;
+        for (int i = 0; i < line.length(); i++) {
+            final char c = line.charAt(i);
+            if (c == '"') {
+                quoted = !quoted;
+                any = true;
+            } else if (Character.isWhitespace(c) && !quoted) {
+                if (any) {
+                    out.add(word.toString());
+                    word.setLength(0);
+                    any = false;
+                }
+            } else {
+                word.append(c);
+                any = true;
+            }
+        }
+        if (any) {
+            out.add(word.toString());
+        }
+        return out;
+    }
+
+    /**
+     * A systemd time span in ticks: {@code 5}, {@code 5s}, {@code 100ms}, {@code 2min}; what it was when the words make
+     * no time.
+     */
+    static int ticksOf(final String span, final int otherwise) {
+        final String text = span.strip().toLowerCase(Locale.ROOT);
+        int digits = 0;
+        while (digits < text.length() && (Character.isDigit(text.charAt(digits)) || text.charAt(digits) == '.')) {
+            digits++;
+        }
+        if (digits == 0) {
+            return otherwise;
+        }
+        final double amount;
+        try {
+            amount = Double.parseDouble(text.substring(0, digits));
+        } catch (final NumberFormatException notANumber) {
+            return otherwise;
+        }
+        final double seconds = switch (text.substring(digits).strip()) {
+            case "ms", "msec" -> amount / 1000.0;
+            case "min", "m", "minutes" -> amount * 60.0;
+            case "", "s", "sec", "seconds" -> amount;
+            default -> -1;
+        };
+        return seconds < 0 ? otherwise : Math.max(1, (int) Math.ceil(seconds * TICKS_PER_SECOND));
+    }
+
+    private static boolean yes(final String value) {
+        final String word = value.strip().toLowerCase(Locale.ROOT);
+        return "yes".equals(word) || "true".equals(word) || "on".equals(word) || "1".equals(word);
+    }
+
+    private static String unquote(final String value) {
+        if (value.length() >= 2 && (value.startsWith("\"") && value.endsWith("\"")
+                || value.startsWith("'") && value.endsWith("'"))) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
+    }
+
+    /* A shell's ${var} and $var, from what the script set before. */
+    private static String expand(final String value, final Map<String, String> vars) {
+        String out = value;
+        for (final Map.Entry<String, String> var : vars.entrySet()) {
+            out = out.replace("${" + var.getKey() + "}", var.getValue());
+        }
+        return out.replace("$name", vars.getOrDefault("name", ""));
+    }
+
+    /* The file's lines, without the empty one after its last line break. */
+    private static List<String> lines(final String text) {
+        if (text == null || text.isEmpty()) {
+            return List.of();
+        }
+        final List<String> all = List.of(text.split("\r?\n", -1));
+        return all.getLast().isEmpty() ? all.subList(0, all.size() - 1) : all;
+    }
+
+    /** Which BSD's rc.conf a script is switched on in. */
+    public enum RcStyle {
+        FREEBSD,
+        NETBSD,
+        OPENBSD
+    }
+}

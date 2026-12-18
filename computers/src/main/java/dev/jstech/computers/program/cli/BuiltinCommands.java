@@ -97,6 +97,13 @@ public final class BuiltinCommands {
         out.addAll(ZoneCommands.all());
         // Solarix's NFS faces on the computer's shares.
         out.addAll(NfsCommands.all());
+        // The network tools: addresses, ping, the DNS and the way to a computer, in each system's words.
+        out.addAll(InternetCommands.all());
+        out.addAll(PortCommands.all());
+        out.addAll(FirewallCommands.all());
+        out.addAll(WebCommands.all());
+        // The dialers: wvdial, poff and pppd on Linux, ppp and pppctl on the BSDs.
+        out.addAll(DialUpCommands.all());
         // Solaris JumpStart's install server.
         out.addAll(JumpStartCommands.all());
         // Sun Ray Server Software's utwho.

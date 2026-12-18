@@ -130,10 +130,12 @@ public record Snapshot(int format, String listing, HeapShot heap, IdentityShot i
     /**
      * Who the program tells when something is said to it, and the Gateway it chose to reach through; and who it tells
      * of what happens on its network: any Operation that settles, the ones waiting on one Operation by its short id,
-     * the network's event log, and each channel it hears, by its name.
+     * the network's event log, and each channel it hears, by its name; and the ports it listens on for connections and
+     * is bound to for single messages, each by its number written out.
      */
     public record ListenersShot(IValue onMessage, IValue onGatewayMessage, String gateway, IValue onSettled,
-                                Map<String, IValue> settledFor, IValue onEvent, Map<String, IValue> channels) {
+                                Map<String, IValue> settledFor, IValue onEvent, Map<String, IValue> channels,
+                                Map<String, IValue> ports, Map<String, IValue> datagrams, Map<String, IValue> http) {
 
         public ListenersShot {
             onMessage = onMessage == null ? new IValue.Nothing() : onMessage;
@@ -143,11 +145,14 @@ public record Snapshot(int format, String listing, HeapShot heap, IdentityShot i
             settledFor = settledFor == null ? Map.of() : Map.copyOf(settledFor);
             onEvent = onEvent == null ? new IValue.Nothing() : onEvent;
             channels = channels == null ? Map.of() : Map.copyOf(channels);
+            ports = ports == null ? Map.of() : Map.copyOf(ports);
+            datagrams = datagrams == null ? Map.of() : Map.copyOf(datagrams);
+            http = http == null ? Map.of() : Map.copyOf(http);
         }
 
         /** A program that waits on nothing of its network, as every one written before it could did. */
         public ListenersShot(final IValue onMessage, final IValue onGatewayMessage, final String gateway) {
-            this(onMessage, onGatewayMessage, gateway, null, Map.of(), null, Map.of());
+            this(onMessage, onGatewayMessage, gateway, null, Map.of(), null, Map.of(), Map.of(), Map.of(), Map.of());
         }
     }
 

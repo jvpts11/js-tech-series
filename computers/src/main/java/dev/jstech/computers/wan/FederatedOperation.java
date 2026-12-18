@@ -248,7 +248,7 @@ public final class FederatedOperation implements INetworkOperation {
             note = OperationFailure.of(WanTexts.NOT_LOADED, targetName);
             return;
         }
-        final long speed = Math.max(0L, Math.min(path.speed(), throughputBudget));
+        final long speed = Math.max(0L, Math.min(path.speedAt(level.getGameTime()), throughputBudget));
         switch (movement) {
             case TAKE -> take(far, path, speed);
             case SEND -> send(far, path, speed);

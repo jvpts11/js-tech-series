@@ -12,6 +12,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,9 +31,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Chunks kept loaded for somebody: a machine keeps the chunks it works in loaded while nobody is near, under the name
@@ -51,6 +56,8 @@ public final class ChunkLoaders {
     /** The reason of a source saved before sources said theirs. */
     public static final TextKey UNSAID = TextKey.of("jscore.chunks.reason.unsaid", "For a reason it did not say");
     private static final String FILE = "jstech_chunk_loaders";
+    /** How often, in ticks, the quota is held to: once a second. */
+    private static final int ENFORCE_EVERY = 20;
 
     private ChunkLoaders() {
     }
@@ -105,10 +112,11 @@ public final class ChunkLoaders {
         if (held != null && held.chunks.contains(chunk.toLong())) {
             return LoadOutcome.ALREADY;
         }
-        if (loadedBy(level.getServer(), owner) >= ChunkLoadingBalance.limit()) {
+        // Counted only while the server keeps a quota: by default machines keep what they need.
+        if (loadedBy(level.getServer(), owner) >= ChunkLoadingBalance.ownerCap()) {
             return LoadOutcome.LIMIT_REACHED;
         }
-        if (loadedOnServer(level.getServer()) >= ChunkLoadingBalance.serverBudget()) {
+        if (loadedOnServer(level.getServer()) >= ChunkLoadingBalance.serverCap()) {
             return LoadOutcome.SERVER_FULL;
         }
         final Source kept = held != null ? held : new Source(owner, reason, ticking, new LongLinkedOpenHashSet());
@@ -172,6 +180,35 @@ public final class ChunkLoaders {
             }
         }
         return released;
+    }
+
+    /** Holds every owner and the server to the quota once a second, from the Core's constructor. */
+    @ApiStatus.Internal
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
+            if (event.getServer().getTickCount() % ENFORCE_EVERY == 0) {
+                enforce(event.getServer());
+            }
+        });
+    }
+
+    /**
+     * Lets go of the chunks kept past the quota, when the server keeps one: past each owner's number first, then past
+     * the server's budget, the latest taken first in each dimension, so what an owner set up first keeps working. A
+     * machine that wants them back is refused them, and says so where it tells its owner, as when it first asks.
+     *
+     * @return how many chunks were let go of
+     */
+    @ApiStatus.Experimental
+    public static int enforce(final MinecraftServer server) {
+        if (!ChunkLoadingBalance.quota()) {
+            return 0;
+        }
+        int released = 0;
+        for (final Map.Entry<UUID, Integer> owner : loadedPerOwner(server).entrySet()) {
+            released += releaseLatest(server, owner.getKey(), owner.getValue() - ChunkLoadingBalance.limit());
+        }
+        return released + releaseLatest(server, null, loadedOnServer(server) - ChunkLoadingBalance.serverBudget());
     }
 
     /** How many chunks {@code owner} keeps loaded, across every dimension. */
@@ -290,8 +327,39 @@ public final class ChunkLoaders {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Ledger::new, Ledger::load), FILE);
     }
 
+    /*
+     * Lets go of {@code over} chunks of {@code owner}, every owner's for null, the latest taken first: each source
+     * keeps its chunks in the order it took them, and the sources of a dimension in the order they first took one.
+     */
+    private static int releaseLatest(final MinecraftServer server, @Nullable final UUID owner, final int over) {
+        if (over <= 0) {
+            return 0;
+        }
+        final List<Taken> taken = new ArrayList<>();
+        for (final ServerLevel level : server.getAllLevels()) {
+            ledger(level).sources.forEach((pos, source) -> {
+                if (owner == null || source.owner.equals(owner)) {
+                    for (final long chunk : source.chunks) {
+                        taken.add(new Taken(level, pos, chunk));
+                    }
+                }
+            });
+        }
+        int released = 0;
+        for (int i = taken.size() - 1; i >= 0 && released < over; i--) {
+            final Taken one = taken.get(i);
+            release(one.level(), one.source(), new ChunkPos(one.chunk()));
+            released++;
+        }
+        return released;
+    }
+
     /** One source's chunks, whose they are and why it keeps them. */
     private record Source(UUID owner, TextKey reason, boolean ticking, LongSet chunks) {
+    }
+
+    /** A chunk a source took, where. */
+    private record Taken(ServerLevel level, BlockPos source, long chunk) {
     }
 
     /** What every source of one dimension keeps loaded, as its saved data. */

@@ -7,8 +7,12 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.internet.Firewall;
+import dev.jstech.computers.internet.PfRules;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.service.ServiceReport;
+import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -137,7 +141,9 @@ final class OpenBsdCommands {
             }
             final OpenBsdServices.Daemon found = find(ctx.computer(), daemon);
             if (found == null) {
-                ctx.out().error(NO_SUCH.with(daemon));
+                if (!own(ctx, verb, daemon, force)) {
+                    ctx.out().error(NO_SUCH.with(daemon));
+                }
                 return;
             }
             switch (verb) {
@@ -183,6 +189,53 @@ final class OpenBsdCommands {
                     ctx.out().line(daemon.name());
                 }
             }
+            // The scripts the player put in /etc/rc.d, which rcctl lists with the rest.
+            ctx.computer().reloadServices();
+            for (final ServiceReport one : ctx.computer().serviceReports()) {
+                final boolean on = one.unit().startup() == ServiceUnit.Startup.AUTOMATIC;
+                final boolean listed = switch (which) {
+                    case "on" -> on;
+                    case "off" -> !on;
+                    case "started" -> one.run().active();
+                    case "stopped" -> !one.run().active();
+                    default -> true;
+                };
+                if (listed) {
+                    ctx.out().line(one.unit().name());
+                }
+            }
+        }
+
+        /*
+         * rcctl on a script the player put in /etc/rc.d (computers/docs/design/internet.md): enable writes it into
+         * pkg_scripts, start needs it enabled unless forced; false when there is no such script.
+         */
+        private boolean own(final CliContext ctx, final String verb, final String name, final boolean force) {
+            final ICliComputer c = ctx.computer();
+            c.reloadServices();
+            final ServiceReport one = ServiceShows.find(c, name, "");
+            if (one == null) {
+                return false;
+            }
+            final boolean on = one.unit().startup() == ServiceUnit.Startup.AUTOMATIC;
+            switch (verb) {
+                case "enable", "disable" -> c.setServiceStartup(name, verb.equals("enable")
+                        ? ServiceUnit.Startup.AUTOMATIC : ServiceUnit.Startup.MANUAL);
+                case "start" -> {
+                    if (!on && !force) {
+                        ctx.out().error(NEEDS_FORCE.with(name));
+                    } else {
+                        said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.START) == ServiceReport.Outcome.DONE);
+                    }
+                }
+                case "stop" -> said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.STOP)
+                        == ServiceReport.Outcome.DONE);
+                case "restart" -> said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.RESTART)
+                        == ServiceReport.Outcome.DONE);
+                case "check" -> said(ctx, name, one.run().active());
+                default -> ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+            }
+            return true;
         }
 
         @Nullable
@@ -353,8 +406,8 @@ final class OpenBsdCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.openbsd.pfctl.summary",
                 "show the state of pf, the system's firewall, and its rules");
         private static final TextKey ABOUT = TextKey.of("jsc.cli.openbsd.pfctl.about",
-                "pf is always on and keeps the rules in /etc/pf.conf. What they let through and what they stop"
-                        + " comes with the network's security.");
+                "pf keeps its rules in /etc/pf.conf: pass or block, in or out, by protocol and port, the last rule"
+                        + " that matches a packet deciding it. pfctl -f loads them, -sr shows them.");
         private static final TextKey OPTION_INFO = TextKey.of("jsc.cli.openbsd.pfctl.option.info",
                 "how long pf has run and what its state table holds");
         private static final TextKey OPTION_RULES = TextKey.of("jsc.cli.openbsd.pfctl.option.rules",
@@ -366,10 +419,13 @@ final class OpenBsdCommands {
         private static final TextKey STATE_TABLE = TextKey.of("jsc.cli.openbsd.pfctl.state_table", "State Table");
         private static final TextKey TOTAL = TextKey.of("jsc.cli.openbsd.pfctl.total", "Total");
         private static final TextKey RATE = TextKey.of("jsc.cli.openbsd.pfctl.rate", "Rate");
+        /** The file pf reads its rules from at boot. */
+        private static final String PF_CONF = "/etc/pf.conf";
 
+        // FreeBSD runs pf too, from the same file.
         @Override
         public CommandScope scope() {
-            return CommandScope.on(Platform.OPENBSD);
+            return CommandScope.on(Platform.OPENBSD, Platform.FREEBSD);
         }
 
         @Override
@@ -389,7 +445,7 @@ final class OpenBsdCommands {
 
         @Override
         public Text usage() {
-            return Text.literal("-si | -sr");
+            return Text.literal("-si | -sr | -f [file] | -e | -d | -F all");
         }
 
         @Override
@@ -415,11 +471,24 @@ final class OpenBsdCommands {
         @Override
         public void run(final CliContext ctx) {
             final String flag = ctx.hasArgs() ? ctx.arg(0) : "";
+            final ICliComputer computer = ctx.computer();
             switch (flag) {
                 case "-si" -> info(ctx);
-                case "-sr" -> {
-                    ctx.out().line("block return all");
-                    ctx.out().line("pass all flags S/SA");
+                case "-sr" -> PfRules.lines(computer.firewall(), FirewallCommands.ownRange(computer), false)
+                        .forEach(ctx.out()::line);
+                // The rules of /etc/pf.conf, or of the file named, put in place of the ones pf runs by.
+                case "-f" -> FirewallCommands.load(ctx, "pfctl", ctx.argCount() > 1 ? ctx.arg(1) : PF_CONF);
+                case "-e" -> {
+                    computer.setFirewall(computer.firewall().turned(true));
+                    ctx.out().line("pf enabled");
+                }
+                case "-d" -> {
+                    computer.setFirewall(computer.firewall().turned(false));
+                    ctx.out().line("pf disabled");
+                }
+                case "-F" -> {
+                    computer.setFirewall(Firewall.OPEN.turned(computer.firewall().on()));
+                    ctx.out().line("rules cleared");
                 }
                 default -> ctx.out().error(CliTexts.USAGE.with(name(), usage()));
             }
@@ -630,6 +699,8 @@ final class OpenBsdCommands {
             if (all && computer.daemons().stream().anyMatch(d -> d.name().equals("sshd") && d.started())) {
                 ctx.out().line(String.format(Locale.ROOT, ROW, "tcp", 0, 0, "*.ssh", "*.*", "LISTEN"));
             }
+            // What the machine's own programs listen on and hold open, as on the other BSDs.
+            PortCommands.bsdRows(computer.hostBlock(), all).forEach(ctx.out()::line);
         }
     }
 

@@ -97,6 +97,35 @@ class NodeRegistryTest {
     }
 
     @Test
+    void register_tellsTheRosterOnlyOfNodesThatJoin() {
+        final RosterClock rosters = new RosterClock();
+        final NodeRegistry<String, Node> registry = new NodeRegistry<>(rosters);
+        final NetworkUuid network = net();
+        registry.register(network, "a", new Node("a", 1));
+        final long joined = rosters.of(network);
+        assertTrue(joined > 0L, "a node joining moves the stamp");
+        // Every machine re-registers every tick, its snapshot changing as its storage does: no roster change.
+        registry.register(network, "a", new Node("a", 1));
+        registry.register(network, "a", new Node("a", 2));
+        assertEquals(joined, rosters.of(network));
+        registry.register(network, "b", new Node("b", 1));
+        assertTrue(rosters.of(network) > joined, "another node joining moves it again");
+    }
+
+    @Test
+    void unregister_tellsTheRosterOfANodeThatLeaves() {
+        final RosterClock rosters = new RosterClock();
+        final NodeRegistry<String, Node> registry = new NodeRegistry<>(rosters);
+        final NetworkUuid network = net();
+        registry.register(network, "a", new Node("a", 1));
+        final long joined = rosters.of(network);
+        registry.unregister(network, "missing");
+        assertEquals(joined, rosters.of(network), "a node that was never there leaves nothing");
+        registry.unregister(network, "a");
+        assertTrue(rosters.of(network) > joined, "a node leaving moves the stamp");
+    }
+
+    @Test
     void register_rejectsNulls() {
         final NodeRegistry<String, Node> registry = new NodeRegistry<>();
         assertThrows(NullPointerException.class, () -> registry.register(null, "a", new Node("a", 1)));

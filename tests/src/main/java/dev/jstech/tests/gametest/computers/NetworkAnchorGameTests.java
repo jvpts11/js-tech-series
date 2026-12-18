@@ -15,6 +15,7 @@ import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvent;
 import dev.jstech.computers.eventlog.NetworkEventLog;
 import dev.jstech.core.region.ChunkLoaders;
+import dev.jstech.core.region.ChunkLoadingBalance;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
@@ -94,12 +95,19 @@ public final class NetworkAnchorGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 300)
+    /*
+     * A batch of its own, as every test that turns the chunk quota on: it holds every owner on the server to it, and a
+     * test beside it turning it off would leave this one counting nothing.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300, batch = "jsc_anchor_quota_full")
     public static void anchorCard_fullQuotaKeepsWhatFitsAndTellsTheLog(final GameTestHelper helper) {
         final UUID owner = UUID.randomUUID();
         final ServerLevel level = helper.getLevel();
         final BlockPos at = helper.absolutePos(COMPUTER);
         final BlockPos elsewhere = helper.absolutePos(ELSEWHERE);
+        ChunkLoadingBalance.setQuota(true);
+        // Safety net: a timeout would otherwise leave the quota on for every later test.
+        helper.runAfterDelay(290, () -> ChunkLoadingBalance.setQuota(false));
         // The owner keeps all but one chunk of their quota from somewhere else already.
         final ChunkPos centre = new ChunkPos(at);
         int filled = 0;
@@ -128,7 +136,44 @@ public final class NetworkAnchorGameTests {
                 .thenExecute(() -> {
                     ChunkLoaders.releaseAll(level, elsewhere);
                     ChunkLoaders.releaseAll(level, at);
+                    ChunkLoadingBalance.setQuota(false);
                 })
+                .thenSucceed();
+    }
+
+    /*
+     * A number lowered under what a card keeps: the server lets go of the chunks past it, the latest the card took
+     * first, so it keeps the nearest, and the network's log says what it keeps now.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400, batch = "jsc_anchor_quota_lowered")
+    public static void anchorCard_numberLoweredLetsGoOfTheLatestAndTellsTheLog(final GameTestHelper helper) {
+        final UUID owner = UUID.randomUUID();
+        final ServerLevel level = helper.getLevel();
+        final BlockPos at = helper.absolutePos(COMPUTER);
+        final int limit = ChunkLoadingBalance.limit();
+        ChunkLoadingBalance.setQuota(true);
+        final Runnable restore = () -> {
+            ChunkLoaders.releaseAll(level, at);
+            ChunkLoadingBalance.setLimit(limit);
+            ChunkLoadingBalance.setQuota(false);
+        };
+        // Safety net: a timeout would otherwise leave the quota on, and lowered, for every later test.
+        helper.runAfterDelay(390, restore);
+        final ClusterManagementComputerBlockEntity computer = anchored(helper, owner, true);
+        final NetworkUuid[] network = new NetworkUuid[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(computer.networkUuid() != null, "the computer joins"))
+                .thenExecute(() -> network[0] = computer.networkUuid())
+                .thenWaitUntil(() -> helper.assertTrue(ChunkLoaders.loadedFrom(level, at).size() == 9,
+                        "the card keeps its nine chunks"))
+                .thenExecute(() -> ChunkLoadingBalance.setLimit(4))
+                .thenWaitUntil(() -> helper.assertTrue(ChunkLoaders.loadedFrom(level, at).size() == 4,
+                        "the five past the number go; it keeps " + ChunkLoaders.loadedFrom(level, at).size()))
+                .thenExecute(() -> helper.assertTrue(ChunkLoaders.loadedFrom(level, at)
+                                .contains(new ChunkPos(at)), "the first it took, its own chunk, stays"))
+                .thenWaitUntil(() -> helper.assertTrue(logged(level, network[0], "keeps 4 of its 9 chunks") == 1,
+                        "the network's log says what it keeps now"))
+                .thenExecute(restore)
                 .thenSucceed();
     }
 

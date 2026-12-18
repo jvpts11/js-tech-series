@@ -57,6 +57,7 @@ public final class WanTexts {
     private static final TextKey FILL = TextKey.of("jsc.wan.right.fill", "fill its orders there");
     private static final TextKey CRAFT_FOR = TextKey.of("jsc.wan.right.craft_for", "craft there for its orders");
     private static final TextKey STORE = TextKey.of("jsc.wan.right.store", "store its overflow there");
+    private static final TextKey CALL = TextKey.of("jsc.wan.right.call", "call the servers there");
 
     private WanTexts() {
     }
@@ -71,6 +72,7 @@ public final class WanTexts {
             case FILL -> FILL;
             case CRAFT_FOR -> CRAFT_FOR;
             case STORE -> STORE;
+            case CALL -> CALL;
         };
     }
 

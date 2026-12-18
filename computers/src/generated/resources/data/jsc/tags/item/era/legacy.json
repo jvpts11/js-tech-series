@@ -100,6 +100,8 @@
     "jsc:vaultis_cache_pci",
     "jsc:network_anchor_card_legacy",
     "jsc:wifi_card_legacy",
+    "jsc:modem_hayzes_accura_56k",
+    "jsc:modem_hayzes_accura_v92",
     "jsc:t1_card",
     "jsc:cpu_integra_pentix_700",
     "jsc:cpu_integra_pentix_iii_s_1000",

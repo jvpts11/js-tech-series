@@ -18,3 +18,13 @@ id: jsc:command/netbsd/swapctl
 
 > [!DEFINE] CTWM
 > The window manager NetBSD's X starts: its workspaces, its icon manager, and X's own clients, xterm, xedit, xcalc and xman.
+
+NetBSD's firewall is IPFilter: ipf -f loads the rules of a file, as /etc/ipf.conf, and ipfstat -io shows the rules in force, what may come in and what may go out ([](jsc:firewalls)).
+
+```command
+id: jsc:command/netbsd/ipf
+```
+
+```command
+id: jsc:command/netbsd/ipfstat
+```

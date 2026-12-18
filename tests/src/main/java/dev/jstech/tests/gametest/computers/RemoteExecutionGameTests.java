@@ -58,8 +58,11 @@ public final class RemoteExecutionGameTests {
         final PersonalComputerBlockEntity lab = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2));
         world.setBlock(new BlockPos(4, 2, 3), ComputingModule.ETHERNET_CABLE);
         final PersonalComputerBlockEntity desk = world.placeRunningPersonalComputer(new BlockPos(5, 2, 3));
+        // Named and reached by the same word: the network knows a computer by its hostname, not its description.
         lab.console().setComputerName("lab");
+        lab.console().setChosenHostname("lab");
         desk.console().setComputerName("desk");
+        desk.console().setChosenHostname("desk");
         return new Fleet(mainframe, lab, desk);
     }
 

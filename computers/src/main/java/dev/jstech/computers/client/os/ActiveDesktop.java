@@ -293,10 +293,20 @@ public final class ActiveDesktop {
     /** The same, with the UPS's battery under its words when {@code batteryPercent} is not negative. */
     public static void raise(final IHostAddress host, final String title, final String body, final String opens,
                              final int batteryPercent, final long batteryMinutes) {
+        raise(host, title, body, opens, batteryPercent, batteryMinutes, "", "");
+    }
+
+    /**
+     * The same, from {@code from} when it is not empty, and with {@code action} offered as a button beside Later
+     * when it is not empty, a button that opens {@code opens}.
+     */
+    public static void raise(final IHostAddress host, final String title, final String body, final String opens,
+                             final int batteryPercent, final long batteryMinutes, final String from,
+                             final String action) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
-            desktop.notices().showBalloon(title, body, opens, batteryPercent < 0 ? null
-                    : new DesktopNotices.Battery(batteryPercent, batteryMinutes));
+            desktop.notices().showBalloon(new DesktopNotices.Said(from, title, body, opens, action),
+                    batteryPercent < 0 ? null : new DesktopNotices.Battery(batteryPercent, batteryMinutes));
         }
     }
 
@@ -350,13 +360,13 @@ public final class ActiveDesktop {
     }
 
     /**
-     * The machine's kernel ended those windows for their memory: the desktop looking at it closes them and says why,
-     * naming the programs in the order they went.
+     * The machine ended those windows: the desktop looking at it closes them, and when its kernel ended them for their
+     * memory says why, naming the programs in the order they went; a kill at a prompt closes one with nothing said.
      */
-    public static void memoryKilled(final IHostAddress host, final List<String> windows) {
+    public static void memoryKilled(final IHostAddress host, final List<String> windows, final boolean outOfMemory) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
-            desktop.memoryKilled(windows);
+            desktop.memoryKilled(windows, outOfMemory);
         }
     }
 
@@ -410,6 +420,12 @@ public final class ActiveDesktop {
     static String machineName() {
         final DesktopState desktop = DesktopScreen.current();
         return desktop == null ? "" : desktop.accountLabel();
+    }
+
+    /** The name people gave the computer whose desktop is up; empty when nobody named it or with no desktop up. */
+    static String computerName() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop == null ? "" : desktop.computerName();
     }
 
     /** Tells the player something over the whole desktop, in a note they close with OK. */

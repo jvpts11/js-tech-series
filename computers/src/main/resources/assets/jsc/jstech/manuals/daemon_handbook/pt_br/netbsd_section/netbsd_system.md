@@ -18,3 +18,13 @@ id: jsc:command/netbsd/swapctl
 
 > [!DEFINE] CTWM
 > O gerenciador de janelas que o X do NetBSD inicia: as suas áreas de trabalho, o seu gerenciador de ícones, e os próprios clientes do X, xterm, xedit, xcalc e xman.
+
+O firewall do NetBSD é o IPFilter: ipf -f carrega as regras de um arquivo, como /etc/ipf.conf, e ipfstat -io mostra as regras em vigor, o que pode entrar e o que pode sair ([](jsc:firewalls)).
+
+```command
+id: jsc:command/netbsd/ipf
+```
+
+```command
+id: jsc:command/netbsd/ipfstat
+```

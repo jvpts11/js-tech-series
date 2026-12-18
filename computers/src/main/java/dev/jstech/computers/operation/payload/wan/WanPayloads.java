@@ -23,6 +23,7 @@ import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanLink;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -50,7 +51,27 @@ public final class WanPayloads {
                 WanPayloads::handleRequest);
         registrar.playToClient(BorderLinkStatePayload.TYPE, BorderLinkStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(WanPayloads::handleState));
+        ComputerAccess.accept(registrar, BorderLinkLinkPayload.TYPE, BorderLinkLinkPayload.STREAM_CODEC,
+                ComputerAccess.machine(BorderLinkLinkPayload::hostPos), WanPayloads::handleLink);
         FederationPayloads.register(registrar);
+    }
+
+    /* An interdimensional port's Link or Unlink: the address it dials from now, and what BorderLink then shows. */
+    private static void handleLink(final BorderLinkLinkPayload payload, final ServerPlayer player,
+                                   final ServerLevel level) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof WanGatewayBlockEntity gateway)) {
+            return;
+        }
+        if (BorderLink.installed(gateway) && interdimensional(gateway, payload.port())) {
+            gateway.setIciTarget(payload.port(), payload.target());
+        }
+        PacketDistributor.sendToPlayer(player, state(gateway, level));
+    }
+
+    /* Whether port {@code port} of {@code gateway} holds an Interdimensional Communication Interface, 1 to 4. */
+    private static boolean interdimensional(final WanGatewayBlockEntity gateway, final int port) {
+        final List<WanCardSpec> cards = gateway.wanCards();
+        return port >= 1 && port <= cards.size() && cards.get(port - 1).interdimensional();
     }
 
     /** What BorderLink shows of {@code gateway}, in {@code level}. */
@@ -60,13 +81,18 @@ public final class WanPayloads {
         final GatewayLinks links = gateway.links();
         for (int port = 1; port <= WanGatewayStructure.PORTS; port++) {
             final WanLink link = links.link(port);
-            final String line = port > cards.size() ? ""
+            final boolean ici = port <= cards.size() && cards.get(port - 1).interdimensional();
+            final String line = port > cards.size() || ici ? ""
                     : (link != null ? link.line() : cards.get(port - 1).line()).serializedName();
             final NetworkUuid far = links.farNetwork(port);
+            final List<Text> lines = links.iciLines(port);
+            final BorderLinkStatePayload.Ici shown = !ici ? BorderLinkStatePayload.Ici.NONE
+                    : new BorderLinkStatePayload.Ici(true, gateway.iciTarget(port),
+                    lines.isEmpty() ? Text.EMPTY : lines.get(0), lines.size() < 2 ? Text.EMPTY : lines.get(1));
             ports.add(new BorderLinkStatePayload.Port((byte) links.state(port), (byte) links.shownMode(port).id(),
                     line, links.farName(port), far == null ? "" : ShortId.of(far.asString()),
                     far == null ? "" : NetworkNames.of(level.getServer(), far).orElse(""),
-                    gateway.portSettings(port).bits()));
+                    gateway.portSettings(port).bits(), shown));
         }
         // The network the gateway stands on, by the name its players gave it, else its short id.
         final NetworkUuid home = gateway.networkUuid();

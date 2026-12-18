@@ -584,6 +584,9 @@ public final class SeriesManualsGameTests {
                         + " explains it");
             }
         }
+        if (!wrong.isEmpty()) {
+            JsTests.LOGGER.info("Prose faults: {}", String.join(" | ", wrong));
+        }
         helper.assertTrue(wrong.isEmpty(), wrong.size() + " faults: "
                 + String.join("; ", wrong.subList(0, Math.min(FAULTS_NAMED, wrong.size()))));
         helper.succeed();

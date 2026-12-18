@@ -25,6 +25,38 @@ final class ThisPcTexts {
 
     // The machine's card.
     static final TextKey RENAME = TextKey.of("jsc.this_pc.rename", "Rename");
+    /** The card's second line on a network: the full name the computer resolves as, and its address. */
+    static final TextKey NAME_AND_ADDRESS = TextKey.of("jsc.this_pc.name_and_address", "%s · %s");
+    static final TextKey KIND_ERA_SYSTEM = TextKey.of("jsc.this_pc.kind_era_system", "%s · %s era · %s");
+    // The Rename this computer dialog: the name people see and the hostname the network knows.
+    static final TextKey RENAME_TITLE = TextKey.of("jsc.this_pc.rename.title", "Rename this computer");
+    static final TextKey RENAME_NAME = TextKey.of("jsc.this_pc.rename.name", "Name, for people");
+    static final TextKey RENAME_NAME_RULE = TextKey.of("jsc.this_pc.rename.name_rule",
+            "Shown in lists, on the Map and over the block; may repeat.");
+    static final TextKey RENAME_HOST = TextKey.of("jsc.this_pc.rename.host", "Computer name, on the network");
+    static final TextKey RENAME_HOST_RULE = TextKey.of("jsc.this_pc.rename.host_rule",
+            "Letters, digits and hyphens; unique on this network.");
+    static final TextKey RENAME_FULL = TextKey.of("jsc.this_pc.rename.full", "Full name: %s");
+    static final TextKey RENAME_DNS = TextKey.of("jsc.this_pc.rename.dns",
+            "The DNS updates by itself when you click OK.");
+    static final TextKey RENAME_OK = TextKey.of("jsc.this_pc.rename.ok", "OK");
+    static final TextKey RENAME_CANCEL = TextKey.of("jsc.this_pc.rename.cancel", "Cancel");
+    // The same dialog in the Unix desktops' words, as GNOME's About names the two.
+    static final TextKey RENAME_UNIX_NAME_RULE = TextKey.of("jsc.this_pc.rename.unix_name_rule",
+            "what people see: spaces and accents, it may repeat");
+    static final TextKey RENAME_UNIX_HOST_RULE = TextKey.of("jsc.this_pc.rename.unix_host_rule",
+            "letters, digits and hyphens; one per network");
+    static final TextKey RENAME_UNIX_FULL = TextKey.of("jsc.this_pc.rename.unix_full", "On the network as %s");
+    static final TextKey RENAME_UNIX_OK = TextKey.of("jsc.this_pc.rename.unix_ok", "Rename");
+    // Whether the hostname typed is free.
+    static final TextKey HOST_FREE = TextKey.of("jsc.this_pc.rename.free", "%s is free.");
+    static final TextKey HOST_TAKEN = TextKey.of("jsc.this_pc.rename.taken",
+            "%s is another computer's here: both would answer to it.");
+    static final TextKey HOST_BAD = TextKey.of("jsc.this_pc.rename.bad", "%s is not a hostname.");
+    static final TextKey HOST_AUTOMATIC = TextKey.of("jsc.this_pc.rename.automatic",
+            "Left empty, the computer goes by its automatic name.");
+    /** The About page's row under the Device Name: the hostname, the network's domain after it. */
+    static final TextKey HOSTNAME_ROW = TextKey.of("jsc.this_pc.about.hostname", "Hostname");
     static final TextKey ERA = TextKey.of("jsc.this_pc.era", "%s era");
     static final TextKey KIND_AND_ERA = TextKey.of("jsc.this_pc.kind_and_era", "%s · %s era");
     static final TextKey NO_SYSTEM = TextKey.of("jsc.this_pc.no_system", "No system installed");

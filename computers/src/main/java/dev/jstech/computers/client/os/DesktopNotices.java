@@ -63,6 +63,10 @@ final class DesktopNotices {
     private int unread;
     /** Frames 10's Quiet hours: on, a notice goes to the Action Center without popping up or sounding. */
     private boolean quiet;
+    /* The notice whose toast title was last broken into lines, and those lines. */
+    @Nullable
+    private Balloon titled;
+    private List<FormattedCharSequence> titleLines = List.of();
 
     /** How long a balloon stays up before it fades away, in milliseconds. */
     private static final long BALLOON_MS = 9_000L;
@@ -71,13 +75,19 @@ final class DesktopNotices {
     private static final int TOAST_W = 168;
     private static final int HISTORY_MAX = 12;
     private static final Palette<Toast> TOAST = Palettes.declare(JsComputers.MODID, "desktop/toast",
-            new Toast(0xF21F1F1F, 0xFF2B2B2B, 0xFFFFFFFF, 0xFFBBBBBB, 0xFF0078D7, 0xFFF0B23A));
+            new Toast(0xF21F1F1F, 0xFF2B2B2B, 0xFFFFFFFF, 0xFFBBBBBB, 0xFF0078D7, 0xFFF0B23A, 0xFFE81123));
     /** Plasma's notice: the card, its edge, the title, the words, the dim words, the bar's track and its fill. */
     private static final Palette<PlasmaCard> PLASMA = Palettes.declare(JsComputers.MODID, "desktop/plasma_notice",
             new PlasmaCard(0xFFFCFCFC, 0xFFBDC3C7, 0xFF232629, 0xFF31363B, 0xFF7F8C8D, 0xFFD6D9DC, 0xFFF67400));
     /** Plasma's bar under a UPS's notice, and the room it takes with its words. */
     private static final int BAR_H = 3;
     private static final int BAR_ROOM = 4 + BAR_H + 3 + 9;
+    /** The line the toast gives what a notice comes from, over its title. */
+    private static final int FROM_H = 10;
+    /** The two buttons of a notice that asks for something: their height, the gap between them, and the room taken. */
+    private static final int OFFER_BUTTON_H = 12;
+    private static final int OFFER_GAP = 4;
+    private static final int OFFER_ROOM = OFFER_BUTTON_H + 6;
 
     DesktopNotices(final DesktopState desktop) {
         this.desktop = desktop;
@@ -227,7 +237,12 @@ final class DesktopNotices {
 
     /** The same, from the machine's UPS: {@code battery} is shown under the words, as the desktop shows it. */
     void showBalloon(final String title, final String body, final String opens, @Nullable final Battery battery) {
-        history.add(0, new Notice(title, body, opens, desktop.prefs().clockText()));
+        showBalloon(new Said("", title, body, opens, ""), battery);
+    }
+
+    /** The same, for a notice that may say what it comes from and offer its action as a button beside Later. */
+    void showBalloon(final Said said, @Nullable final Battery battery) {
+        history.add(0, new Notice(said.title(), said.body(), said.opens(), desktop.prefs().clockText()));
         if (history.size() > HISTORY_MAX) {
             history.remove(history.size() - 1);
         }
@@ -235,7 +250,8 @@ final class DesktopNotices {
         if (quiet) {
             return;
         }
-        this.balloon = new Balloon(title, body, System.currentTimeMillis() + BALLOON_MS, opens, battery);
+        this.balloon = new Balloon(said.from(), said.title(), said.body(), System.currentTimeMillis() + BALLOON_MS,
+                said.opens(), said.action(), battery);
         this.balloonIn = desktop.motion().start(MotionKinds.NOTICE_SHOW);
         this.leaving = null;
         PacketDistributor.sendToServer(new MachineSoundPayload(desktop.hostPos(), SystemSound.NOTIFY));
@@ -371,6 +387,7 @@ final class DesktopNotices {
             Draw.text(g, font, line, x + 6, ly, c.balloonBody());
             ly += 9;
         }
+        paintOffer(g, shown, r, c.balloonCloseFill(), c.balloonCloseEdge(), c.balloonBody());
         // The close box, the one part of a balloon anyone ever clicked.
         final int bx = x + w - 12;
         g.fill(bx, y + 4, bx + 8, y + 12, c.balloonCloseFill());
@@ -391,16 +408,73 @@ final class DesktopNotices {
         Draw.outline(g, r[0], r[1], r[2], r[3], c.edge());
         if (shown.battery() != null) {
             BatteryGlyph.draw(g, r[0] + 4, r[1] + 7, 14, 8, shown.battery().percent(), c.title(), c.battery());
+        } else if (!shown.action().isEmpty()) {
+            // A notice that asks for something carries Frames 10's alert: a red mark with its "!".
+            g.fill(r[0] + 6, r[1] + 6, r[0] + 16, r[1] + 16, c.alert());
+            g.fill(r[0] + 10, r[1] + 8, r[0] + 12, r[1] + 12, c.title());
+            g.fill(r[0] + 10, r[1] + 13, r[0] + 12, r[1] + 14, c.title());
         } else {
             g.fill(r[0] + 6, r[1] + 6, r[0] + 16, r[1] + 16, c.mark());
         }
-        Draw.text(g, font, font.plainSubstrByWidth(shown.title(), r[2] - 34), r[0] + 22, r[1] + 6, c.title());
-        int ly = r[1] + 18;
+        // What the notice comes from, dim over its title, as Frames 10 names the program a toast is from.
+        final int fromH = shown.from().isEmpty() ? 0 : FROM_H;
+        if (fromH > 0) {
+            Draw.text(g, font, font.plainSubstrByWidth(shown.from(), r[2] - 34), r[0] + 22, r[1] + 6, c.body());
+        }
+        // A title longer than the card is broken over lines, not cut, as Frames 10 wraps a toast's heading.
+        final List<FormattedCharSequence> title = toastTitle(shown);
+        for (int i = 0; i < title.size(); i++) {
+            Draw.text(g, font, title.get(i), r[0] + 22, r[1] + 6 + fromH + i * 9, c.title());
+        }
+        int ly = r[1] + 18 + fromH + (title.size() - 1) * 9;
         for (final FormattedCharSequence line : words(shown, r[2] - 28)) {
             Draw.text(g, font, line, r[0] + 22, ly, c.body());
             ly += 9;
         }
+        paintOffer(g, shown, r, c.edge(), c.body(), c.title());
         Draw.text(g, font, "x", r[0] + r[2] - 9, r[1] + 4, c.body());
+    }
+
+    /* The toast's title as the card's width breaks it: one line for a short one. */
+    private List<FormattedCharSequence> toastTitle(final Balloon shown) {
+        // Broken into lines once for the notice shown, not on every frame that draws or measures it.
+        if (shown != titled) {
+            final List<FormattedCharSequence> lines = desktop.textFont().split(Component.literal(shown.title()),
+                    TOAST_W - 34);
+            titleLines = lines.isEmpty() ? List.of(FormattedCharSequence.EMPTY) : lines;
+            titled = shown;
+        }
+        return titleLines;
+    }
+
+    /*
+     * The buttons under the words of a notice that asks for something: its action, which opens what it is about, and
+     * Later, which only puts it away; nothing for a notice that asks for nothing.
+     */
+    private void paintOffer(final GuiGraphics g, final Balloon shown, final int[] r, final int fill, final int edge,
+                            final int text) {
+        if (shown.action().isEmpty()) {
+            return;
+        }
+        final Font font = desktop.textFont();
+        final List<String> labels = List.of(shown.action(), GameText.resolve(DesktopTexts.LATER));
+        final int[][] boxes = offerButtons(shown, r);
+        for (int i = 0; i < boxes.length; i++) {
+            final int[] b = boxes[i];
+            g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], fill);
+            Draw.outline(g, b[0], b[1], b[2], b[3], edge);
+            final String label = font.plainSubstrByWidth(labels.get(i), b[2] - 4);
+            Draw.text(g, font, label, b[0] + (b[2] - font.width(label)) / 2, b[1] + 2, text);
+        }
+    }
+
+    /* The action's button and Later's, side by side along the foot of the notice's box {@code r}. */
+    private int[][] offerButtons(final Balloon shown, final int[] r) {
+        final int left = desktop.panelStyle() == PanelStyle.FRAMES_10 ? 22 : 6;
+        final int each = (r[2] - left - 6 - OFFER_GAP) / 2;
+        final int y = r[1] + r[3] - OFFER_BUTTON_H - 4;
+        return new int[][] {{r[0] + left, y, each, OFFER_BUTTON_H},
+                {r[0] + left + each + OFFER_GAP, y, each, OFFER_BUTTON_H}};
     }
 
     /**
@@ -428,6 +502,7 @@ final class DesktopNotices {
             Draw.text(g, font, line, x + 6, ly, c.body());
             ly += 9;
         }
+        paintOffer(g, shown, r, c.barTrack(), c.edge(), c.title());
         if (battery == null) {
             return;
         }
@@ -486,26 +561,45 @@ final class DesktopNotices {
             return null;
         }
         final String opens = balloon.opens();
-        final boolean onClose = mx >= r[0] + r[2] - 14;
+        if (!balloon.action().isEmpty()) {
+            // Later only puts the notice away; its action, like the words, takes the offer up.
+            final int[] later = offerButtons(balloon, r)[1];
+            if (mx >= later[0] && mx < later[0] + later[2] && my >= later[1] && my < later[1] + later[3]) {
+                letGo();
+                return "";
+            }
+        }
+        final boolean onClose = mx >= r[0] + r[2] - 14 && my < r[1] + 14;
         letGo();
         return onClose ? "" : opens;
+    }
+
+    /** Where the button of the notice up now is: 0 its action, 1 Later; zeros when no notice with an action is up. */
+    int[] offerButtonCenter(final int index, final int tbY, final int sw) {
+        if (balloon == null || balloon.action().isEmpty()) {
+            return new int[] {0, 0};
+        }
+        final int[] b = offerButtons(balloon, balloonRect(balloon, tbY, sw))[index];
+        return new int[] {b[0] + b[2] / 2, b[1] + b[3] / 2};
     }
 
     /** The balloon's box in desktop-local coordinates, or null when none is up. Draw and hit-test share it. */
     @Nullable
     private int[] balloonRect(final Balloon shown, final int tbY, final int sw) {
+        final int offer = shown.action().isEmpty() ? 0 : OFFER_ROOM;
         if (desktop.panelStyle() == PanelStyle.FRAMES_10) {
             final int lines = words(shown, TOAST_W - 28).size();
-            final int h = 18 + lines * 9 + 5;
+            final int h = 18 + (shown.from().isEmpty() ? 0 : FROM_H) + (toastTitle(shown).size() - 1) * 9
+                    + lines * 9 + 5 + offer;
             return new int[] {Math.max(4, sw - TOAST_W - 4), tbY - h - 4, TOAST_W, h};
         }
         if (plasma()) {
             final int lines = words(shown, TOAST_W - 12).size();
-            final int h = 17 + lines * 9 + (shown.battery() == null ? 0 : BAR_ROOM) + 5;
+            final int h = 17 + lines * 9 + (shown.battery() == null ? 0 : BAR_ROOM) + 5 + offer;
             return new int[] {Math.max(4, sw - TOAST_W - 4), tbY - h - 4, TOAST_W, h};
         }
         final int lines = words(shown, BALLOON_W - 12).size();
-        final int h = 15 + lines * 9 + 5;
+        final int h = 15 + lines * 9 + 5 + offer;
         final int x = Math.max(4, sw - BALLOON_W - 6);
         return new int[] {x, tbY - h - 7, BALLOON_W, h};
     }
@@ -513,9 +607,19 @@ final class DesktopNotices {
     /**
      * A notice from the system itself: it rises over the notification area and goes away on its own.
      *
-     * @param opens the program a click on it opens, or empty when clicking it only puts it away
+     * @param from   what it comes from, shown over the title where the desktop names it, or empty
+     * @param opens  the program a click on it opens, or empty when clicking it only puts it away
+     * @param action the label of its button that opens {@code opens}, beside Later, or empty for no buttons
      */
-    private record Balloon(String title, String body, long until, String opens, @Nullable Battery battery) {
+    private record Balloon(String from, String title, String body, long until, String opens, String action,
+                           @Nullable Battery battery) {
+    }
+
+    /**
+     * What a notice says, as the machine raises it: what it comes from, its title and words, the program it opens and
+     * the label of the button that opens it, each empty when the notice has none.
+     */
+    record Said(String from, String title, String body, String opens, String action) {
     }
 
     /**
@@ -535,10 +639,10 @@ final class DesktopNotices {
     }
 
     /**
-     * Frames 10's toast: its card and edge, the program's mark, the name and the words under it, and the charge of the
-     * battery a UPS's notice carries as its mark.
+     * Frames 10's toast: its card and edge, the program's mark, the name and the words under it, the charge of the
+     * battery a UPS's notice carries as its mark, and the alert's mark of a notice that asks for something.
      */
-    private record Toast(int card, int edge, int title, int body, int mark, int battery) {
+    private record Toast(int card, int edge, int title, int body, int mark, int battery, int alert) {
     }
 
     /** Plasma's notice: its card and edge, the name, the words, the dim words, and the bar's track and fill. */

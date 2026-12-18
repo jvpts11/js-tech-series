@@ -10,6 +10,7 @@ package dev.jstech.computers.os.install;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
@@ -176,13 +177,17 @@ public final class OsInstallRunner {
     }
 
     /**
-     * The name the installer asked for becomes the machine's, and so the name the prompt and the network use. It is
-     * given to the machine and not only to the new system: a machine that already had a name would otherwise give its
-     * old one back to the system the moment the disk is read, and what the player typed would be lost.
+     * The name the installer asked for becomes the machine's description, and, made a hostname, the name its network
+     * knows it by, as a real installer's "computer name" is the hostname ("Steve's desk" is {@code steve-s-desk}). It
+     * is given to the machine and not only to the new system: a machine that already had a name would otherwise give
+     * its old one back to the system the moment the disk is read, and what the player typed would be lost.
      */
     private static void name(final IOsHost machine, final InstallerFlow flow) {
         if (!flow.computerName().isBlank()) {
             machine.setCustomName(flow.computerName());
+            if (machine.console() != null) {
+                machine.console().setChosenHostname(Hostnames.normalize(flow.computerName()));
+            }
         }
     }
 

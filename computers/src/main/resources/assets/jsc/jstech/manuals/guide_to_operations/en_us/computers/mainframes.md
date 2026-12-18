@@ -69,7 +69,7 @@ With the [FAILOVER](jsc:failover) switch off, the Mainframe is an owner: it take
 
 A standby takes over a network that has no owner. After 3 seconds, which is 60 ticks, one standby runs the network itself. The countdown is saved with the world, so reloading does not restart it. If two owners sit on one segment of a network, the network goes into conflict, and the screen shows CONFLICT.
 
-If you break a Mainframe, it drops the Mainframe of its own era, and the items in its inventory spill out. If it was the last Mainframe of its network, the network is orphaned, not deleted, so its storage survives ([](jsc:network_identity)).
+If you break a Mainframe, it drops the Mainframe of its own era, and the items in its inventory spill out. If it was the last Mainframe of its network, the network ends; its storage and the servers' files stay, and a new Mainframe lays down a new network that finds them ([](jsc:network_identity)).
 
 ## The makers' Mainframes
 

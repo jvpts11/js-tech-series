@@ -107,6 +107,18 @@ class ListLambdasTest {
     }
 
     @Test
+    void aLambdaKeepingAVariableOfTheLambdaAroundIt_isRefusedAsNotBuiltYet() {
+        // Each call of the outer lambda has its own s, which one place shared by the method could not hold.
+        final SigmaCompiler.Result built = compiled("", """
+                Action<string> outer = s => { Action inner = () => Console.PrintLine(s); inner(); };
+                outer("caught");
+                """, 3);
+        assertFalse(built.ok(), "the program is refused, rather than run reading nothing");
+        assertTrue(String.join("\n", built.lines()).contains("a lambda inside another one that keeps its variable"),
+                () -> String.join("\n", built.lines()));
+    }
+
+    @Test
     void sort_ordersByTheComparisonAndKeepsEqualOnesInOrder() {
         assertEquals(List.of("1 2 3 5 8", "8 5 3 2 1", "bb:1 aa:2 cc:2"), printed("""
                 List<int> numbers = new List<int>();

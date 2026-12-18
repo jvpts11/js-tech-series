@@ -20,5 +20,7 @@ public enum WanRight {
     CRAFT,
     FILL,
     CRAFT_FOR,
-    STORE
+    STORE,
+    /** The far network's programs call this network's servers by their ports (computers/docs/design/network.md). */
+    CALL
 }

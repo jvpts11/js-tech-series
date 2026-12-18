@@ -17,6 +17,7 @@ import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.sigma.SigmaVersions;
+import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.InputSent;
 import dev.jstech.computers.vm.program.ProgramEntry;
@@ -111,6 +112,9 @@ public final class MachinePrograms {
     /** Who is waiting on a machine with no world to ask: nobody that can be found. */
     private static final Predicate<IProgramParent.Remote> NO_WORLD = parent -> false;
 
+    /* How many of the latest endings are kept for the services to read. */
+    private static final int ENDINGS_KEPT = 32;
+
     private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
@@ -153,6 +157,18 @@ public final class MachinePrograms {
      * at the one it was started from, closed or not, for as long as they run.
      */
     private final Map<Integer, Long> background = new LinkedHashMap<>();
+    /*
+     * How the latest programs to end ended, by number, failed or not, for the services started as them to be told; the
+     * oldest go past the few kept, so programs nobody asks about leave nothing behind.
+     */
+    private final Map<Integer, Boolean> endings = new LinkedHashMap<>(ENDINGS_KEPT, 0.75f, false) {
+        @Override
+        protected boolean removeEldestEntry(final Map.Entry<Integer, Boolean> eldest) {
+            return size() > ENDINGS_KEPT;
+        }
+    };
+    /* The program being stopped as one that fell, while it is told it ended; 0 for none. */
+    private int fellNow;
 
     /** Programs with no machine around them, where nothing on another machine can be told anything. */
     public MachinePrograms() {
@@ -589,6 +605,98 @@ public final class MachinePrograms {
         }
     }
 
+    /**
+     * Whether a program here other than the one numbered {@code program} has {@code port} open, for connections or for
+     * single messages (computers/docs/design/internet.md).
+     */
+    public boolean portTaken(final int port, final boolean datagrams, final int program) {
+        return holderOf(port, datagrams, program) != null;
+    }
+
+    /**
+     * Hands the connection {@code id} made to {@code port} to the program listening there, giving its number, or 0
+     * when no program here listens on it, which refuses the connection.
+     */
+    public int acceptConnection(final int port, final long id, final String remote, final int remotePort) {
+        final ProgramEntry<IMachineRuntime> holder = holderOf(port, false, 0);
+        return holder != null && holder.process().deliverConnection(port, id, remote, remotePort) ? holder.id() : 0;
+    }
+
+    /**
+     * What came of an HTTP request sent to a port here: the number of the program that has the port open, 0 for none,
+     * and what its server did with it.
+     */
+    public record HttpHanded(int program, HttpDelivery delivery) {
+    }
+
+    /** Hands an HTTP request sent to {@code port} to the program serving it (computers/docs/design/internet.md). */
+    public HttpHanded deliverHttpRequest(final int port, final long id, final String method, final String target,
+                                         final List<String> headers, final String body, final String remote,
+                                         final boolean secure) {
+        final ProgramEntry<IMachineRuntime> holder = holderOf(port, false, 0);
+        if (holder == null) {
+            return new HttpHanded(0, new HttpDelivery(HttpDelivery.NOT_SERVED, List.of(), ""));
+        }
+        return new HttpHanded(holder.id(), holder.process().deliverHttpRequest(port, id, method, target, headers, body,
+                remote, secure));
+    }
+
+    /** Hands the program numbered {@code program} the answer to its HTTP request; false when it no longer waits. */
+    public boolean deliverHttpReply(final int program, final long id, final int status, final String body,
+                                    final List<String> headers, final String error) {
+        final IMachineRuntime caller = this.runningProgram(program);
+        return caller != null && caller.deliverHttpReply(id, status, body, headers, error);
+    }
+
+    /** Hands a single message sent to {@code port} to the program bound there; false when none is. */
+    public boolean deliverDatagram(final int port, final String from, final int fromPort, final String value,
+                                   final long tick) {
+        final ProgramEntry<IMachineRuntime> holder = holderOf(port, true, 0);
+        return holder != null && holder.process().deliverDatagram(port, from, fromPort, value, tick);
+    }
+
+    /* The running program that has {@code port} open, for connections or single messages, other than {@code except}. */
+    @Nullable
+    private ProgramEntry<IMachineRuntime> holderOf(final int port, final boolean datagrams, final int except) {
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            if (one.id() != except && one.process().holdsPort(port, datagrams)) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A port a program here has open, as {@code netstat} lists it.
+     *
+     * @param program   the number of the program
+     * @param name      the program's name
+     * @param datagrams whether it takes single messages rather than connections
+     * @param port      the port
+     */
+    public record OpenPort(int program, String name, boolean datagrams, int port) {
+    }
+
+    /** Every port the running programs here have open, connections' first, each program's in the order it opened. */
+    public List<OpenPort> openPorts() {
+        final List<OpenPort> out = new ArrayList<>();
+        for (final boolean datagrams : new boolean[] {false, true}) {
+            for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+                for (final int port : one.process().openPorts(datagrams)) {
+                    out.add(new OpenPort(one.id(), one.process().name(), datagrams, port));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The running program numbered {@code program}, which a connection of its is delivered to; null when gone. */
+    @Nullable
+    public IMachineRuntime runningProgram(final int program) {
+        final ProgramEntry<IMachineRuntime> one = this.byId(program);
+        return one != null && running(one.process()) ? one.process() : null;
+    }
+
     /** The windows a program has open on the machine's desktop; empty for one that has none. */
     public List<Values.Obj> windowsOf(final int id) {
         final ProgramEntry<IMachineRuntime> one = this.byId(id);
@@ -633,6 +741,18 @@ public final class MachinePrograms {
      */
     void ended(final int id) {
         final ProgramEntry<IMachineRuntime> one = this.table.byId(id);
+        // Its connections end with it, and the programs at their other ends are told.
+        if (one != null) {
+            PortTraffic.ended(this, id, one.process().connectionIds());
+            // The requests it was serving are reset under their callers, and its own calls go with it.
+            HttpTraffic.ended(this, id);
+            /*
+             * One halted by an error, killed at once or for memory, or that gave a code other than zero failed, as
+             * systemd counts a service's end; one stopped with its farewell, as SIGTERM stops one, ended well.
+             */
+            this.endings.put(id, id == this.fellNow || one.process().state() == ILanguageProcess.State.HALTED
+                    || one.process().exitCode() != 0);
+        }
         // Being told only wakes a wait, so the table cannot change under this walk.
         for (final ProgramEntry<IMachineRuntime> other : this.table.running()) {
             if (other.id() != id) {
@@ -642,6 +762,16 @@ public final class MachinePrograms {
         if (one != null && one.parent() instanceof IProgramParent.Remote remote) {
             this.remoteEnded.accept(remote, id);
         }
+    }
+
+    /**
+     * Whether program {@code id} failed when it ended, said once: true for one halted by an error, killed at once or
+     * for memory, or ending with a code other than zero; null when it has not ended, or ended too long ago to be
+     * remembered.
+     */
+    @Nullable
+    public Boolean takeEnding(final int id) {
+        return this.endings.remove(id);
     }
 
     /** Tells one program here that a program it started on another machine has ended; nothing when it is gone. */
@@ -668,6 +798,19 @@ public final class MachinePrograms {
      * its finally blocks nor its goodbye run.
      */
     public boolean stop(final int id, final boolean farewell) {
+        return this.stop(id, farewell, !farewell);
+    }
+
+    /**
+     * Stops a program the machine ended for want of memory, as a kernel's out-of-memory killer ends one: with its
+     * farewell, but counted as a program that fell, so a service it was is started again as its unit says.
+     */
+    public boolean stopFallen(final int id) {
+        return this.stop(id, true, true);
+    }
+
+    /* Stops a program; one that fell (killed at once, or for memory) ends as a failure, as systemd counts it. */
+    private boolean stop(final int id, final boolean farewell, final boolean fell) {
         final ProgramEntry<IMachineRuntime> one = this.byId(id);
         if (one == null) {
             return false;
@@ -675,7 +818,9 @@ public final class MachinePrograms {
         if (farewell) {
             this.ticker.farewell(one.process());
         }
+        this.fellNow = fell ? id : 0;
         this.ended(id);
+        this.fellNow = 0;
         this.table.remove(id);
         this.focus.forget(id);
         return true;
@@ -691,6 +836,8 @@ public final class MachinePrograms {
             if (one.parent() instanceof IProgramParent.Remote remote) {
                 this.remoteEnded.accept(remote, one.id());
             }
+            PortTraffic.ended(this, one.id(), one.process().connectionIds());
+            HttpTraffic.ended(this, one.id());
             this.table.remove(one.id());
             this.focus.forget(one.id());
         }

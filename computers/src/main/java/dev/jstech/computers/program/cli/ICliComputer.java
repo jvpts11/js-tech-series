@@ -22,8 +22,8 @@ import java.util.Locale;
  * commands reach. Every effecting call returns an {@link OpResult} describing what happened, never throwing for an
  * ordinary failure (unknown item, no network), so commands can print a clean message.
  */
-public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliWifi, ICliOperations, ICliPackages,
-        ICliInstallation, ICliConfig, ICliRemote, ICliProcesses, ICliSystems, ICliVirtual {
+public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliWifi, ICliModem, ICliOperations,
+        ICliPackages, ICliInstallation, ICliConfig, ICliRemote, ICliProcesses, ICliSystems, ICliVirtual {
 
     /**
      * One server of the network: what it is called, how many items it is holding and how many it could.
@@ -243,9 +243,10 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
      * @param os       the operating system it runs, or {@code ""} when it has none
      * @param type     the kind of machine (Mainframe, Server, Personal Computer, ...)
      * @param running  whether it is powered on right now
+     * @param address  its IPv4 address on the network, or {@code ""} when it holds none
      */
     record RemoteHost(String hostname, String name, String nodeId, String os, String type,
-                      boolean running) {
+                      boolean running, String address) {
     }
 
     /**

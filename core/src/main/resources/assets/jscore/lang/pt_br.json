@@ -3438,5 +3438,9 @@
   "jscore.cable.side.left": "lado esquerdo",
   "jscore.cable.side.right": "lado direito",
   "jscore.cable.side.top": "parte de cima",
-  "jscore.cable.wrong_side": "%s não aceita este cabo deste lado. Encoste-o do lado certo: %s."
+  "jscore.cable.wrong_side": "%s não aceita este cabo deste lado. Encoste-o do lado certo: %s.",
+  "jscore.command.chunks.server_uncounted": "Todos os donos juntos mantêm %s chunks carregados; o servidor não tem cota",
+  "jscore.configuration.world.chunks_quota": "Contar os chunks carregados numa cota",
+  "jscore.configuration.world.chunks_quota.tooltip": "Se os chunks que as máquinas mantêm carregados contam para o número de cada dono e para o orçamento do servidor abaixo. Desligado, as máquinas mantêm o que precisam. Ao ligar ou baixar, os chunks acima dos números são soltos, os últimos tomados primeiro, e as máquinas dizem isso nos seus registros de eventos.",
+  "jscore.health.chunks_uncounted": "%s mantém %s chunks carregados, sem cota"
 }

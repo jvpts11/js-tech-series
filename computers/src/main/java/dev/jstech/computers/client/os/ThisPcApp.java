@@ -21,6 +21,7 @@ import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload.AboutFacts;
 import dev.jstech.computers.operation.payload.ThisPcPayload.WireDisk;
 import dev.jstech.computers.operation.payload.ThisPcPayload.WireMedia;
+import dev.jstech.computers.operation.payload.desktop.MachineAddressPayload;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.MinSpecTooltip;
 import dev.jstech.computers.os.OsDef;
@@ -138,6 +139,11 @@ public final class ThisPcApp implements IDesktopApp {
     private String selectedKey = "";
     /** The volume the inline field renames, or empty while it renames the machine itself. */
     private String volumeRenameKey = "";
+    /** The computer's addresses and the network's names taken, as the server last said; null before it has. */
+    @Nullable
+    private MachineAddressPayload address;
+    /** Whether to open Rename this computer once the addresses come, as a notice's Rename... asked. */
+    private boolean renameWhenReady;
 
     /** Every open This PC window, so a reply reaches every one open for its own host instead of just one of them. */
     private static final List<ThisPcApp> OPEN = new ArrayList<>();
@@ -149,6 +155,8 @@ public final class ThisPcApp implements IDesktopApp {
     private final Label systemLabel;
     private final Button renameButton;
     private final TextField nameField;
+    /** Rename this computer: the name people see and the hostname the network knows, side by side. */
+    private final RenameComputerDialog renamer;
     private final ScrollPanel page = new ScrollPanel().setStep(ThisPcLayout.KV_ROW_H);
     private final SectionHeader drivesHeader;
     private final Label noDrives;
@@ -461,6 +469,7 @@ public final class ThisPcApp implements IDesktopApp {
         // The inline field sits over the card's name; it is added last so it stays in front.
         nameField = root.add(new TextField(NAME_MAX).setOnCommit(this::commitRename));
         nameField.setVisible(false);
+        renamer = new RenameComputerDialog(host, this::request);
 
         OPEN.add(this);
         request();
@@ -476,6 +485,25 @@ public final class ThisPcApp implements IDesktopApp {
         }
     }
 
+    /** Routes a computer's addresses to every This PC window open on it, for its card and its rename. */
+    public static void acceptAddress(final MachineAddressPayload payload) {
+        for (final ThisPcApp app : OPEN) {
+            if (app.host.equals(payload.hostPos())) {
+                app.address = payload;
+                app.renamer.takenNow(payload.zone(), payload.taken());
+                if (app.renameWhenReady) {
+                    app.renameWhenReady = false;
+                    app.startRename();
+                }
+            }
+        }
+    }
+
+    /** Opens Rename this computer as soon as the window knows the computer's names, as a notice's Rename... asks. */
+    void renameWhenReady() {
+        renameWhenReady = true;
+    }
+
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
@@ -483,6 +511,7 @@ public final class ThisPcApp implements IDesktopApp {
 
     private void request() {
         PacketDistributor.sendToServer(new RequestThisPcPayload(host));
+        PacketDistributor.sendToServer(new MachineAddressPayload.Request(host));
     }
 
     @Override
@@ -563,12 +592,24 @@ public final class ThisPcApp implements IDesktopApp {
 
     private String kindLine() {
         final ThisPcPayload.WireMachine m = data.machine();
+        // On a network the card's second line is the name the computer resolves as and its address.
+        if (addressed()) {
+            return GameText.resolve(ThisPcTexts.NAME_AND_ADDRESS.with(address.fqdn(), address.ipv4()));
+        }
         return GameText.resolve(m.name().isEmpty() ? ThisPcTexts.ERA.with(m.era())
                 : ThisPcTexts.KIND_AND_ERA.with(m.kind(), m.era()));
     }
 
+    /* Whether the server has said the computer's address, which it holds while it is on a network. */
+    private boolean addressed() {
+        return address != null && !address.ipv4().isEmpty();
+    }
+
     private String systemLine() {
         final ThisPcPayload.WireMachine m = data.machine();
+        if (addressed() && !m.osLabel().isEmpty()) {
+            return GameText.resolve(ThisPcTexts.KIND_ERA_SYSTEM.with(m.kind(), m.era(), m.osLabel()));
+        }
         final String system = m.osLabel().isEmpty() ? GameText.resolve(ThisPcTexts.NO_SYSTEM)
                 : m.osLabel() + " · " + Branding.houseOf(m.osLabel()).name() + " " + m.osYear();
         final String net = GameText.resolve(m.networkLabel().isEmpty() ? ThisPcTexts.NOT_ON_NETWORK.text()
@@ -820,16 +861,37 @@ public final class ThisPcApp implements IDesktopApp {
 
         final int list1 = ThisPcLayout.GnomeAbout.LIST1_Y;
         gnomeRow(g, font, x, y, list1, 0, ThisPcTexts.DEVICE_NAME, GameText.resolve(about.hostName()));
-        gnomeRow(g, font, x, y, list1, 1, ThisPcTexts.MEMORY,
+        // The Device Name row renames the computer, as its pencil at the end says.
+        final int nameRowY = y + ThisPcLayout.GnomeAbout.rowY(list1, 0);
+        Draw.text(g, font, "/", x + ThisPcLayout.GnomeAbout.W - 14, nameRowY, skin.dim(), skin.fieldBg());
+        gnomeRow(g, font, x, y, list1, 1, ThisPcTexts.HOSTNAME_ROW, "");
+        gnomeHostname(g, font, x, y + ThisPcLayout.GnomeAbout.rowY(list1, 1));
+        gnomeRow(g, font, x, y, list1, 2, ThisPcTexts.MEMORY,
                 GameText.resolve(ThisPcTexts.ABOUT_MEMORY_VALUE.with(about.ramMb())));
-        gnomeRow(g, font, x, y, list1, 2, ThisPcTexts.PROCESSOR, GameText.resolve(about.processor()));
-        gnomeRow(g, font, x, y, list1, 3, ThisPcTexts.GRAPHICS, graphicsLine());
-        gnomeRow(g, font, x, y, list1, 4, ThisPcTexts.DISK_CAPACITY, diskLine(about));
+        gnomeRow(g, font, x, y, list1, 3, ThisPcTexts.PROCESSOR, GameText.resolve(about.processor()));
+        gnomeRow(g, font, x, y, list1, 4, ThisPcTexts.GRAPHICS, graphicsLine());
+        gnomeRow(g, font, x, y, list1, 5, ThisPcTexts.DISK_CAPACITY, diskLine(about));
 
         final int list2 = ThisPcLayout.GnomeAbout.LIST2_Y;
         gnomeRow(g, font, x, y, list2, 0, ThisPcTexts.OS_NAME, osFull);
         gnomeRow(g, font, x, y, list2, 1, ThisPcTexts.OS_TYPE, osType);
         gnomeRow(g, font, x, y, list2, 2, ThisPcTexts.DESKTOP, GameText.resolve(about.desktop()));
+    }
+
+    /* The Hostname row's value: the hostname, and the network's domain after it, dim. */
+    private void gnomeHostname(final GuiGraphics g, final Font font, final int x, final int rowY) {
+        final MachineAddressPayload a = address;
+        if (a == null || a.hostname().isEmpty()) {
+            return;
+        }
+        final int vx = x + ThisPcLayout.GnomeAbout.VALUE_X;
+        final String name = font.plainSubstrByWidth(a.hostname(), ThisPcLayout.GnomeAbout.VALUE_W);
+        Draw.text(g, font, name, vx, rowY, skin.text(), skin.fieldBg());
+        if (!a.zone().isEmpty()) {
+            final int used = font.width(name);
+            Draw.text(g, font, font.plainSubstrByWidth("." + a.zone(), ThisPcLayout.GnomeAbout.VALUE_W - used),
+                    vx + used, rowY, skin.dim(), skin.fieldBg());
+        }
     }
 
     /** One row of a GNOME list: inside the list's outline, its letters shadowed on the list's own white. */
@@ -1108,6 +1170,41 @@ public final class ThisPcApp implements IDesktopApp {
         return about != AboutKind.NONE;
     }
 
+    /** Desktop-local centre of the card's Rename button; zeros on an About page, which has none. */
+    public int[] renameButtonCenter() {
+        return about == AboutKind.NONE ? renameButton.center() : new int[] {0, 0};
+    }
+
+    /** Desktop-local centre of GNOME's About's Device Name row, which renames the computer; zeros elsewhere. */
+    public int[] deviceNameRowCenter() {
+        if (about != AboutKind.GNOME) {
+            return new int[] {0, 0};
+        }
+        final int rowY = lastY + ThisPcLayout.GnomeAbout.rowY(ThisPcLayout.GnomeAbout.LIST1_Y, 0);
+        return new int[] {lastX + ThisPcLayout.GnomeAbout.W / 2, rowY + ThisPcLayout.GnomeAbout.ROW_H / 2};
+    }
+
+    /** Whether Rename this computer is up. */
+    public boolean renaming() {
+        return renamer.isOpen();
+    }
+
+    /** Desktop-local centre of the rename's hostname field, or zeros while it is not up. */
+    public int[] renameHostFieldCenter() {
+        return renamer.hostFieldCenter();
+    }
+
+    /** Desktop-local centre of the rename's OK (Rename on a Unix desktop), or zeros while it is not up. */
+    public int[] renameOkCenter() {
+        return renamer.okCenter();
+    }
+
+    /** The computer's addresses as this window last heard them, null before. */
+    @Nullable
+    public MachineAddressPayload addressShown() {
+        return address;
+    }
+
     /** Content-local centre of the Info Center's tab for its {@code index}-th page, as last drawn. */
     public int[] infoCenterTabCenter(final int index) {
         return new int[] {(infoCenterTabs[index] + infoCenterTabs[index + 1]) / 2, InfoCenterLayout.TABS_H / 2};
@@ -1168,9 +1265,34 @@ public final class ThisPcApp implements IDesktopApp {
     // input
 
     @Override
+    public boolean modalActive() {
+        return renamer.isOpen();
+    }
+
+    @Override
+    public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                            final int height, final int mouseX, final int mouseY) {
+        renamer.popup().renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+        renamer.renderWords(g, font, skin.text(), skin.dim());
+    }
+
+    @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (renamer.isOpen()) {
+            renamer.popup().mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         if (about == AboutKind.KDE) {
             clickedInfoCenter(mouseX, mouseY);
+            return;
+        }
+        // GNOME's About renames the computer from its Device Name row, as the pencil on it says.
+        if (about == AboutKind.GNOME) {
+            final int rowY = lastY + ThisPcLayout.GnomeAbout.rowY(ThisPcLayout.GnomeAbout.LIST1_Y, 0);
+            if (mouseX >= lastX + 4 && mouseX < lastX + ThisPcLayout.GnomeAbout.W - 4 && mouseY >= rowY
+                    && mouseY < rowY + ThisPcLayout.GnomeAbout.ROW_H) {
+                startRename();
+            }
             return;
         }
         // The About-style page draws no widget of its own; the explorer underneath must not take the click either.
@@ -1184,6 +1306,10 @@ public final class ThisPcApp implements IDesktopApp {
 
     @Override
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (renamer.isOpen()) {
+            renamer.popup().mouseReleased(mouseX, mouseY, button);
+            return;
+        }
         if (about != AboutKind.NONE) {
             return;
         }
@@ -1214,10 +1340,12 @@ public final class ThisPcApp implements IDesktopApp {
         request();
     }
 
+    /* The computer's own rename: both its names, in the dialog that says whether the hostname is free. */
     private void startRename() {
         volumeRenameKey = "";
-        nameField.set(data.machine().name());
-        root.focus(nameField);
+        final MachineAddressPayload a = address;
+        renamer.open(skin.frames(), data.machine().name(), a == null ? "" : a.hostname(), a == null ? "" : a.zone(),
+                a == null ? List.of() : a.taken());
     }
 
     /** A disk or medium is relabelled through the same volume rename the explorer uses, typed in the card's field. */
@@ -1261,16 +1389,25 @@ public final class ThisPcApp implements IDesktopApp {
 
     @Override
     public boolean takesTyping() {
+        if (renamer.isOpen()) {
+            return IDesktopApp.typingIn(renamer.popup());
+        }
         return about == AboutKind.NONE && IDesktopApp.typingIn(root);
     }
 
     @Override
     public boolean charTyped(final char c) {
+        if (renamer.isOpen()) {
+            return renamer.popup().charTyped(c);
+        }
         return about == AboutKind.NONE && root.charTyped(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (renamer.isOpen()) {
+            return renamer.popup().keyPressed(key, scanCode, modifiers);
+        }
         if (about != AboutKind.NONE) {
             return false;
         }

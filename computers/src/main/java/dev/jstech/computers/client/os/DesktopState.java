@@ -1057,6 +1057,11 @@ final class DesktopState {
         return os != null && os.bootSplash() == BootSplash.MINT;
     }
 
+    /** The name people gave this computer, whole; empty when nobody named it. */
+    String computerName() {
+        return computerName == null ? "" : computerName;
+    }
+
     /** The name this machine shows for whoever is at it: the computer's name, or a generic label. */
     String accountLabel() {
         return computerName == null || computerName.isBlank() ? GameText.resolve(DesktopTexts.LOCAL_ACCOUNT)
@@ -1320,10 +1325,11 @@ final class DesktopState {
     }
 
     /**
-     * Closes the windows the machine's kernel ended for their memory, the latest of each key once for each time it is
-     * named, and says so in a balloon naming the programs that went. A window already closed here is passed over.
+     * Closes the windows the machine ended, the latest of each key once for each time it is named; when its kernel
+     * ended them for their memory, says so in a balloon naming the programs that went. A window already closed here is
+     * passed over.
      */
-    void memoryKilled(final List<String> keys) {
+    void memoryKilled(final List<String> keys, final boolean outOfMemory) {
         final List<String> names = new ArrayList<>();
         for (final String key : keys) {
             final List<DesktopWindow> all = wm.all();
@@ -1338,7 +1344,7 @@ final class DesktopState {
                 }
             }
         }
-        if (!names.isEmpty()) {
+        if (outOfMemory && !names.isEmpty()) {
             notices.showBalloon(GameText.resolve(DesktopTexts.OUT_OF_MEMORY), GameText.resolve(
                     (names.size() == 1 ? DesktopTexts.OUT_OF_MEMORY_CLOSED : DesktopTexts.OUT_OF_MEMORY_CLOSED_MANY)
                             .with(String.join(", ", names))));

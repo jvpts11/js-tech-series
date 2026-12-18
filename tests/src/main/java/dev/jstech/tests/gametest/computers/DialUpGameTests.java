@@ -1,0 +1,267 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.gametest.computers;
+
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.HardwareItems;
+import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.dialup.DialUpCalls;
+import dev.jstech.computers.dialup.DialUpServer;
+import dev.jstech.computers.dialup.InstalledModem;
+import dev.jstech.computers.dialup.TelephoneNumbers;
+import dev.jstech.computers.hardware.DiskSize;
+import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.wan.FederationPath;
+import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanRight;
+import dev.jstech.core.text.Text;
+import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.NetworkFixtures;
+import dev.jstech.tests.testkit.computers.TerminalAt;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * Dial-up (computers/docs/design/internet.md): a modem is given its number when first put in a computer, dials another
+ * network's modem in the same dimension, and while the call is up the two networks are federated at the slower
+ * modem's pace, the caller's network doing on the other what the Dial-Up Server allows; hanging up, or the answering
+ * computer losing its modem, ends it. wvdial and pppd on Linux, ppp and pppctl on FreeBSD, do the same from a shell.
+ */
+@GameTestHolder(JsTests.MODID)
+@PrefixGameTestTemplate(false)
+public final class DialUpGameTests {
+
+    private static final String ARENA = "empty";
+    private static final ResourceLocation FRAMES_95 = ResourceLocation.fromNamespaceAndPath("jsc", "frames_95");
+    private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath("jsc", "debian");
+    private static final ResourceLocation FREEBSD = ResourceLocation.fromNamespaceAndPath("jsc", "freebsd");
+    /* The rows the two networks stand on, apart so their cables never meet. */
+    private static final int NEAR_ROW = 2;
+    private static final int FAR_ROW = 6;
+    /* The PCI seat of the Legacy board: after its x16 and x1 slots. */
+    private static final int PCI_SEAT = PersonalComputerBlockEntity.GPU_SLOTS_START + 2;
+
+    private DialUpGameTests() {
+    }
+
+    /**
+     * A call with the right password comes up after the modems' handshake and federates the two networks at the
+     * V.92's pace, allowing what the Dial-Up Server allows; a wrong password is refused, and hanging up ends it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void aCall_federatesTheTwoNetworksAtTheModemsPaceUntilHungUp(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity answerer = network(helper, FAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, answerer),
+                        "both computers run on their own networks, their modems numbered"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!caller.modem().number().equals(answerer.modem().number()),
+                            "each modem has a number of its own");
+                    answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true).withPassword("secret"));
+                    final Optional<Text> wrong = DialUpCalls.of(helper.getLevel()).dial(helper.getLevel(), caller,
+                            answerer.modem().number(), "guess");
+                    helper.assertTrue(wrong.map(t -> t.english().contains("did not accept")).orElse(false),
+                            "a wrong password is refused; got " + wrong.map(Text::english).orElse("a call"));
+                    final Optional<Text> right = DialUpCalls.of(helper.getLevel()).dial(helper.getLevel(), caller,
+                            answerer.modem().number(), "secret");
+                    helper.assertTrue(right.isEmpty(), "the right one dials; got "
+                            + right.map(Text::english).orElse(""));
+                    helper.assertTrue(path(helper, caller, answerer).isEmpty(),
+                            "while the modems shake hands the networks are not federated yet");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isPresent(),
+                        "the call comes up and the networks are federated"))
+                .thenExecute(() -> {
+                    final FederationPath way = path(helper, caller, answerer).orElseThrow();
+                    helper.assertValueEqual(way.ticksPerItem(), 5, "an item every five ticks, the V.92's pace");
+                    helper.assertValueEqual(way.lagTicks(), 3, "the V.92's lag on a call");
+                    helper.assertTrue(way.allows(WanRight.CALL) && way.allows(WanRight.TAKE)
+                            && !way.allows(WanRight.CRAFT), "the caller may do what the Dial-Up Server allows");
+                    helper.assertTrue(path(helper, answerer, caller).map(p -> !p.allows(WanRight.SEE)).orElse(false),
+                            "and the answering network nothing on the caller's");
+                    DialUpCalls.of(helper.getLevel()).hangUp(helper.getLevel(), caller.getBlockPos(),
+                            DialUpCalls.hungUp());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty()
+                                && DialUpCalls.of(helper.getLevel()).callOf(caller.getBlockPos()).isEmpty(),
+                        "hung up, the federation ends"))
+                .thenSucceed();
+    }
+
+    /**
+     * Nothing answers a number that is no number, the modem's own, or a modem whose Dial-Up Server takes no calls; and
+     * a call drops when the answering computer loses its modem.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void dialling_refusesWhatCannotAnswerAndACallDropsWithTheModem(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity answerer = network(helper, FAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, answerer),
+                        "both computers run"))
+                .thenExecute(() -> {
+                    final DialUpCalls calls = DialUpCalls.of(helper.getLevel());
+                    helper.assertTrue(said(calls.dial(helper.getLevel(), caller, "12-34", ""), "is no telephone"),
+                            "a number that is none is refused");
+                    helper.assertTrue(said(calls.dial(helper.getLevel(), caller, caller.modem().number(), ""),
+                            "own number"), "and the modem's own");
+                    helper.assertTrue(said(calls.dial(helper.getLevel(), caller, answerer.modem().number(), ""),
+                            "does not take calls"), "a modem that takes no calls does not answer");
+                    answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true));
+                    helper.assertTrue(calls.dial(helper.getLevel(), caller, answerer.modem().number(), "").isEmpty(),
+                            "once it answers, the call starts");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isPresent(), "the call is up"))
+                .thenExecute(() -> answerer.getHardware().setStackInSlot(PCI_SEAT, ItemStack.EMPTY))
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty()
+                                && DialUpCalls.of(helper.getLevel()).callOf(caller.getBlockPos()).isEmpty(),
+                        "the answering modem pulled out, the call drops"))
+                .thenSucceed();
+    }
+
+    /** On Linux, pppd passive answers and wvdial dials what /etc/wvdial.conf says; poff hangs up. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void wvdialAndPoff_dialFromLinuxToAModemPppdAnswers(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, DEBIAN,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity answerer = network(helper, FAR_ROW, DEBIAN,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, answerer),
+                        "both computers run"))
+                .thenExecute(() -> {
+                    final TerminalAt far = new TerminalAt(answerer, helper.getLevel());
+                    final String answering = far.type("pppd passive password secret");
+                    helper.assertTrue(answering.contains("Waiting for a call") && answerer.console().dialUp()
+                            .server().allow(), "pppd passive answers; got " + answering);
+                    final TerminalAt near = new TerminalAt(caller, helper.getLevel());
+                    near.type("echo '[Dialer Defaults]' > /etc/wvdial.conf");
+                    near.type("echo 'Phone = " + answerer.modem().number() + "' >> /etc/wvdial.conf");
+                    near.type("echo 'Username = steve' >> /etc/wvdial.conf");
+                    near.type("echo 'Password = secret' >> /etc/wvdial.conf");
+                    final String dialled = near.type("wvdial");
+                    helper.assertTrue(dialled.contains("--> Waiting for carrier.") && dialled.contains("poff hangs up"),
+                            "wvdial dials and leaves the call to come up; got " + dialled);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isPresent(), "the call is up"))
+                .thenExecute(() -> {
+                    final String hung = new TerminalAt(caller, helper.getLevel()).type("poff");
+                    helper.assertTrue(!hung.contains("No pppd"), "poff hangs up the call; got " + hung);
+                    final String again = new TerminalAt(caller, helper.getLevel()).type("poff");
+                    helper.assertTrue(again.contains("No pppd is running"), "with none, poff says so; got " + again);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty(), "the call is over"))
+                .thenSucceed();
+    }
+
+    /** On FreeBSD, ppp -background dials a label of /etc/ppp/ppp.conf, and pppctl tells of the call and ends it. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void pppAndPppctl_dialFromFreeBsdAndHangUp(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, FREEBSD,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity answerer = network(helper, FAR_ROW, FRAMES_95,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, answerer),
+                        "both computers run"))
+                .thenExecute(() -> {
+                    answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true));
+                    final TerminalAt near = new TerminalAt(caller, helper.getLevel());
+                    helper.assertTrue(near.type("ppp -background ores").contains("ppp.conf"),
+                            "without its file ppp says so");
+                    near.type("echo 'ores:' > /etc/ppp/ppp.conf");
+                    near.type("echo ' set phone " + answerer.modem().number() + "' >> /etc/ppp/ppp.conf");
+                    final String dialled = near.type("ppp -background ores");
+                    helper.assertTrue(dialled.contains("Working in background mode"),
+                            "ppp dials the label; got " + dialled);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isPresent(), "the call is up"))
+                .thenExecute(() -> {
+                    final TerminalAt near = new TerminalAt(caller, helper.getLevel());
+                    final String shown = near.type("pppctl /var/run/ppp show");
+                    helper.assertTrue(shown.contains("opened") && shown.contains("56,000"),
+                            "pppctl show tells of the call; got " + shown);
+                    near.type("pppctl /var/run/ppp quit");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty(),
+                        "pppctl quit hangs up"))
+                .thenSucceed();
+    }
+
+    // helpers
+
+    /*
+     * A network on row {@code z}: a running Mainframe, its cable to a router, and a Legacy Personal Computer with
+     * {@code os} and that modem in its PCI slot.
+     */
+    private static PersonalComputerBlockEntity network(final GameTestHelper helper, final int z,
+                                                       final ResourceLocation os, final Item modem) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        world.placeRunningMainframe(new BlockPos(1, 2, z));
+        world.setBlock(new BlockPos(2, 2, z), ComputingModule.HBW_CABLE);
+        world.setBlock(new BlockPos(3, 2, z), ComputingModule.PERSONAL_ROUTER.get());
+        world.setBlock(new BlockPos(4, 2, z), ComputingModule.ETHERNET_CABLE);
+        final BlockPos at = new BlockPos(5, 2, z);
+        helper.setBlock(at, ComputingModule.LEGACY_PERSONAL_COMPUTER.get());
+        NetworkFixtures.faceRearTowardCable(helper, at);
+        final PersonalComputerBlockEntity pc = helper.getBlockEntity(at);
+        final ItemStackHandler hardware = pc.getHardware();
+        hardware.setStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT,
+                new ItemStack(HardwareItems.MOTHERBOARD_ATX_LEGACY_LGA775.get()));
+        hardware.setStackInSlot(PersonalComputerBlockEntity.CPU_SLOT,
+                new ItemStack(HardwareItems.CPU_INTEGRA_PENTIX_4_560.get()));
+        hardware.setStackInSlot(PersonalComputerBlockEntity.RAM_SLOTS_START,
+                new ItemStack(HardwareItems.RAM_DDR_1024.get()));
+        hardware.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, new ItemStack(HardwareItems.PSU_500B.get()));
+        hardware.setStackInSlot(PersonalComputerBlockEntity.DISK_SLOTS_START,
+                new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
+        hardware.setStackInSlot(PCI_SEAT, new ItemStack(modem));
+        pc.installOs(os);
+        pc.togglePower();
+        return pc;
+    }
+
+    /* Whether {@code pc} runs on a network of its own Mainframe, with its modem given a number. */
+    private static boolean ready(final GameTestHelper helper, final PersonalComputerBlockEntity pc) {
+        final InstalledModem modem = pc.modem();
+        if (!pc.isRunning() || pc.networkUuid() == null || modem == null || !TelephoneNumbers.valid(modem.number())) {
+            return false;
+        }
+        final MainframeBlockEntity mainframe = DataWires.mainframeOf(helper.getLevel(), pc.networkUuid());
+        return mainframe != null && mainframe.ownsANetwork();
+    }
+
+    private static Optional<FederationPath> path(final GameTestHelper helper, final PersonalComputerBlockEntity from,
+                                                 final PersonalComputerBlockEntity to) {
+        if (from.networkUuid() == null || to.networkUuid() == null) {
+            return Optional.empty();
+        }
+        return WanFederation.of(helper.getLevel()).path(from.networkUuid(), to.networkUuid(),
+                helper.getLevel().getGameTime());
+    }
+
+    private static boolean said(final Optional<Text> refusal, final String words) {
+        return refusal.map(text -> text.english().contains(words)).orElse(false);
+    }
+}

@@ -13,6 +13,7 @@ Table: Membros do Json e do JsonValue
 | Membro | O que dá |
 | --- | --- |
 | `Json.Parse(text)` | O documento como um JsonValue. Um texto que não é JSON para o programa com uma FormatException. |
+| `Json.Stringify(value)` | O valor escrito como JSON: um mapa como objeto, uma lista como array, um record pelos seus campos, textos, números, true, false e null. |
 | `JsonValue.Get(name)` | Um membro de um objeto, ou null. Você pode escrever value[name] no lugar. |
 | `JsonValue.At(number)` | Um elemento de um array, contado a partir de 0. Você pode escrever value[number] no lugar. |
 | `JsonValue.Has(name)` | Sim quando o objeto tem esse membro. |
@@ -23,7 +24,7 @@ Table: Membros do Json e do JsonValue
 | `JsonValue.Kind` | object, array, string, number, bool ou null. |
 | `JsonValue.Count` | Quantos membros ou elementos ele tem, ou o comprimento de um texto. |
 
-Um JsonValue é só de leitura. Monte você mesmo o texto de um documento, com um StringBuilder.
+Um JsonValue é só de leitura. Para escrever você mesmo um documento, monte os valores em mapas e listas e entregue-os ao Json.Stringify.
 
 ```sgs Prices.sgs
 JsonValue prices = Json.Parse(File.Read("prices.json"));

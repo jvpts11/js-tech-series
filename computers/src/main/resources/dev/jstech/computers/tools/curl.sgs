@@ -1,0 +1,180 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+namespace Tools;
+
+// curl, as the systems ship it: calls a URL in any method, with a body and headers, and prints the answer.
+class Curl {
+    static void Main() {
+        List<string> args = Program.Args;
+        string method = "";
+        string data = "";
+        string output = "";
+        string url = "";
+        bool include = false;
+        bool headOnly = false;
+        bool verify = true;
+        List<string> headers = new List<string>();
+        int i = 0;
+        while (i < args.Count) {
+            string word = args[i];
+            bool valued = i + 1 < args.Count;
+            if ((word == "-X" || word == "--request") && valued) {
+                method = args[i + 1].ToUpper();
+                i = i + 2;
+            } else if ((word == "-d" || word == "--data" || word == "--data-raw") && valued) {
+                data = args[i + 1];
+                i = i + 2;
+            } else if ((word == "-H" || word == "--header") && valued) {
+                headers.Add(args[i + 1]);
+                i = i + 2;
+            } else if ((word == "-o" || word == "--output") && valued) {
+                output = args[i + 1];
+                i = i + 2;
+            } else if (word == "-i" || word == "--include") {
+                include = true;
+                i = i + 1;
+            } else if (word == "-I" || word == "--head") {
+                headOnly = true;
+                i = i + 1;
+            } else if (word == "-k" || word == "--insecure") {
+                verify = false;
+                i = i + 1;
+            } else if (word == "-s" || word == "--silent" || word == "-L" || word == "--location") {
+                i = i + 1;
+            } else if (word.StartsWith("-")) {
+                Console.PrintLine("curl: option " + word + ": is unknown");
+                Console.PrintLine("curl: try 'curl --help' for more information");
+                Program.Exit(2);
+                return;
+            } else {
+                url = word;
+                i = i + 1;
+            }
+        }
+        if (url == "") {
+            Console.PrintLine("curl: no URL specified");
+            Console.PrintLine("curl: try 'curl --help' for more information");
+            Program.Exit(2);
+            return;
+        }
+        if (method == "") {
+            if (headOnly) {
+                method = "HEAD";
+            } else if (data != "") {
+                method = "POST";
+            } else {
+                method = "GET";
+            }
+        }
+        if (data != "" && !Named(headers, "Content-Type")) {
+            headers.Add("Content-Type: application/x-www-form-urlencoded");
+        }
+        HttpResponse answer = Http.Send(method, url, data, headers, verify);
+        if (answer.Error != "") {
+            int code = Code(answer.Error);
+            Console.PrintLine("curl: (" + code + ") " + answer.Error);
+            Program.Exit(code);
+            return;
+        }
+        if (include || headOnly) {
+            Console.PrintLine("HTTP/1.1 " + answer.Status + " " + Reason(answer.Status));
+            foreach (string header in answer.Headers) {
+                Console.PrintLine(header);
+            }
+            Console.PrintLine("");
+        }
+        if (headOnly) {
+            return;
+        }
+        if (output != "") {
+            File.Write(output, answer.Body);
+        } else if (answer.Body != "") {
+            Console.PrintLine(answer.Body);
+        }
+    }
+
+    // Whether the headers have one of that name.
+    static bool Named(List<string> headers, string name) {
+        foreach (string header in headers) {
+            if (header.ToLower().StartsWith(name.ToLower() + ":")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // curl's exit code for what went wrong, as its manual numbers them.
+    static int Code(string error) {
+        if (error.StartsWith("Could not resolve host")) {
+            return 6;
+        }
+        if (error.StartsWith("Failed to connect")) {
+            return 7;
+        }
+        if (error.StartsWith("URL rejected")) {
+            return 3;
+        }
+        if (error.StartsWith("Operation timed out")) {
+            return 28;
+        }
+        if (error.StartsWith("SSL routines")) {
+            return 35;
+        }
+        if (error.StartsWith("Empty reply")) {
+            return 52;
+        }
+        if (error.StartsWith("Recv failure")) {
+            return 56;
+        }
+        if (error.StartsWith("SSL")) {
+            return 60;
+        }
+        return 7;
+    }
+
+    // The words HTTP gives a status.
+    static string Reason(int status) {
+        if (status == 200) {
+            return "OK";
+        }
+        if (status == 201) {
+            return "Created";
+        }
+        if (status == 204) {
+            return "No Content";
+        }
+        if (status == 301) {
+            return "Moved Permanently";
+        }
+        if (status == 302) {
+            return "Found";
+        }
+        if (status == 304) {
+            return "Not Modified";
+        }
+        if (status == 400) {
+            return "Bad Request";
+        }
+        if (status == 401) {
+            return "Unauthorized";
+        }
+        if (status == 403) {
+            return "Forbidden";
+        }
+        if (status == 404) {
+            return "Not Found";
+        }
+        if (status == 405) {
+            return "Method Not Allowed";
+        }
+        if (status == 500) {
+            return "Internal Server Error";
+        }
+        if (status == 503) {
+            return "Service Unavailable";
+        }
+        return "";
+    }
+}

@@ -33,8 +33,10 @@ import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkManagerPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
 import dev.jstech.computers.operation.payload.SetOperationPriorityPayload;
+import dev.jstech.computers.operation.payload.network.NetworkAddressingPayload;
 import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
 import dev.jstech.computers.operation.payload.network.RenameNetworkPayload;
+import dev.jstech.computers.operation.payload.network.RenameRefusedPayload;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.OperationPalette;
@@ -110,13 +112,14 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final String EXAMPLE_NETWORK = "Workshop";
     private static final String EXAMPLE_PASSWORD = "tin-roof-7";
     private static final int TAB_DEVICES = 0;
-    private static final int TAB_PROCESSES = 1;
-    private static final int TAB_HARDWARE = 2;
-    private static final int TAB_MAP = 3;
-    private static final int TAB_LOG = 4;
-    private static final int TAB_STATS = 5;
-    private static final int TAB_SERVICES = 6;
-    private static final int TAB_WIRELESS = 7;
+    private static final int TAB_ADDRESSING = 1;
+    private static final int TAB_PROCESSES = 2;
+    private static final int TAB_HARDWARE = 3;
+    private static final int TAB_MAP = 4;
+    private static final int TAB_LOG = 5;
+    private static final int TAB_STATS = 6;
+    private static final int TAB_SERVICES = 7;
+    private static final int TAB_WIRELESS = 8;
     private static final int STAT_ROW_H = 12;
     private static final int STATS_REFRESH_FRAMES = 100;
     /* The Stats tab's period buttons at their widest, and the least height its graph keeps. */
@@ -303,6 +306,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     private int hintX;
     private int hintY;
     private int hintW;
+    /* Why the name last asked for was refused, shown in the dialog in place of its hint; null when it was not. */
+    @Nullable
+    private Text renameRefusal;
     private final Label detailType;
     private final Label detailName;
     private final Label detailAmount;
@@ -317,19 +323,22 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final Button detailCancel;
     private final NetworkServicesView services;
     private final NetworkWirelessView wireless;
+    private final NetworkAddressingView addressing;
 
     public NetworkManagerApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
 
-        tabs = root.add(new TabStrip(words(NetworkManagerTexts.DEVICES, NetworkManagerTexts.PROCESSES,
-                NetworkManagerTexts.HARDWARE, NetworkManagerTexts.MAP, NetworkManagerTexts.LOG,
-                NetworkManagerTexts.STATS, NetworkServicesTexts.TAB, NetworkWirelessTexts.TAB)).fitToLabels(14)
-                .setOnSelect(this::selectTab));
+        tabs = root.add(new TabStrip(words(NetworkManagerTexts.DEVICES, NetworkAddressingTexts.TAB,
+                NetworkManagerTexts.PROCESSES, NetworkManagerTexts.HARDWARE, NetworkManagerTexts.MAP,
+                NetworkManagerTexts.LOG, NetworkManagerTexts.STATS, NetworkServicesTexts.TAB, NetworkWirelessTexts.TAB))
+                .fitToLabels(14).setOnSelect(this::selectTab));
         services = new NetworkServicesView(host);
         root.add(services.component());
         wireless = new NetworkWirelessView(host);
         root.add(wireless.component());
+        addressing = new NetworkAddressingView(host);
+        root.add(addressing.component());
         loadingLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.LOADING), Label.Tone.DIM));
         waiting = root.add(new WaitBar());
         nameLabel = root.add(new Label(this::networkName));
@@ -488,6 +497,134 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
+    /** Opens the open window's Rename network dialog again on a name the server refused. */
+    public static void acceptRenameRefused(final RenameRefusedPayload payload) {
+        if (active != null && active.host.equals(payload.hostPos())) {
+            active.reopenRename(payload.name(), payload.reason());
+        }
+    }
+
+    /** Routes what the Addressing tab shows to the open window. */
+    public static void acceptAddressing(final NetworkAddressingPayload payload) {
+        if (active != null) {
+            active.addressing.accept(payload);
+        }
+    }
+
+    /** Whether the Addressing tab has heard from the Mainframe; for tests. */
+    public boolean addressingReady() {
+        return addressing.hasState();
+    }
+
+    /** How many computers the Addressing tab lists; for tests. */
+    public int addressingRows() {
+        return addressing.rows();
+    }
+
+    /** Shows the Addressing tab's DNS page, or its Addresses page; for tests. */
+    public void addressingPage(final boolean dns) {
+        addressing.page(dns);
+    }
+
+    /** Shows the Addressing tab's Port forwarding page; for tests. */
+    public void addressingPorts() {
+        addressing.showPorts();
+    }
+
+    /** The port forwarding rules the Addressing tab shows, each as "name outside protocol inside on"; for tests. */
+    public List<String> forwardingRules() {
+        final NetworkAddressingPayload data = addressing.data();
+        if (data == null) {
+            return List.of();
+        }
+        final List<String> out = new ArrayList<>();
+        for (final NetworkAddressingPayload.Rule rule : data.rules()) {
+            out.add(rule.name() + " " + rule.outside() + " " + rule.protocol() + " " + rule.inside() + ":"
+                    + rule.insidePort() + " " + rule.on());
+        }
+        return out;
+    }
+
+    /** Why the last thing done on the Addressing tab was refused, empty when it was not; for tests. */
+    public String addressingNotice() {
+        return GameText.resolve(addressing.notice());
+    }
+
+    /**
+     * The centre of a button or field of the Port forwarding page ({@code add}, {@code name}, {@code outside},
+     * {@code inside}, {@code insidePort}, {@code protocol}, {@code ok}, {@code remove}), or null while it is hidden.
+     */
+    @Nullable
+    public int[] portsPartCenter(final String part) {
+        final UiComponent found = addressing.ports().part(part);
+        return found == null || !found.visible() ? null : found.center();
+    }
+
+    /** The centre of the Port forwarding page's rule {@code index}, from the last frame drawn; for tests. */
+    public int[] forwardingRulePoint(final int index) {
+        return addressing.rulePoint(index);
+    }
+
+    /** What the window's line says after the network's name; for tests. */
+    public String networkLine() {
+        return networkText();
+    }
+
+    /** Shows the Addressing tab's Certificates page; for tests. */
+    public void addressingCertificates() {
+        addressing.showCertificates();
+    }
+
+    /** The certificates the Certificates page lists, each as "name expires state"; for tests. */
+    public List<String> certificates() {
+        final NetworkAddressingPayload data = addressing.data();
+        if (data == null) {
+            return List.of();
+        }
+        final List<String> out = new ArrayList<>();
+        for (final NetworkAddressingPayload.Cert cert : data.certificates()) {
+            out.add(cert.forName() + " " + cert.expires() + " " + cert.state());
+        }
+        return out;
+    }
+
+    /** The name of the network's certificate authority, empty while it runs none; for tests. */
+    public String certificateAuthority() {
+        final NetworkAddressingPayload data = addressing.data();
+        return data == null ? "" : data.authority().name();
+    }
+
+    /**
+     * The centre of a button, field or choice of the Certificates page or its dialogs ({@code authority},
+     * {@code issue}, {@code renew}, {@code revoke}, {@code for}, {@code also}, {@code issueOk}, {@code picker},
+     * {@code setUp}), or null while it is hidden.
+     */
+    @Nullable
+    public int[] certificatesPartCenter(final String part) {
+        final UiComponent found = addressing.certificates().part(part);
+        return found == null || !found.visible() ? null : found.center();
+    }
+
+    /** The centre of length {@code index} of the Issue dialog: 90 days, 365 days, no limit; for tests. */
+    public int[] certificateValidityPoint(final int index) {
+        return addressing.certificates().validityPoint(index);
+    }
+
+    /** The names the Set up dialog's list offers; for tests. */
+    public List<String> certificateServers() {
+        return addressing.certificates().serverNames();
+    }
+
+    /** The centre of the server called {@code name} in the Set up dialog's open list, or null; for tests. */
+    @Nullable
+    public int[] certificateServerPoint(final String name) {
+        return addressing.certificates().pickerRow(name);
+    }
+
+    /** The centre of the Certificates page's certificate {@code index}, from the last frame drawn; for tests. */
+    public int[] certificatePoint(final int index) {
+        return addressing.certificatePoint(index);
+    }
     /** Where the Wireless tab's {@code "name"} field, {@code "password"} field or {@code "apply"} stands; for tests. */
     public int[] wirelessPoint(final String what) {
         return wireless.point(what);
@@ -553,19 +690,34 @@ public final class NetworkManagerApp implements IDesktopApp {
     }
 
     /**
-     * The centre of the Devices, Processes, Hardware, Map, Log or Stats tab ({@code devices}, {@code processes},
-     * {@code hardware}, {@code map}, {@code log}, {@code stats}); for tests.
+     * The centre of a tab by its name ({@code devices}, {@code addressing}, {@code processes}, {@code hardware},
+     * {@code map}, {@code log}, {@code stats}, {@code wireless}); for tests.
      */
     public int[] tabPoint(final String which) {
-        return tabs.tabCenter(switch (which) {
+        return tabs.tabCenter(tabIndex(which));
+    }
+
+    /**
+     * Opens a tab and brings it into the strip's view, as choosing it does: the tabs scroll when they are too many for
+     * the window, as a Frames tab control's do, so a tab past the arrows is reached through them; for tests.
+     */
+    public void revealTab(final String which) {
+        final int index = tabIndex(which);
+        tabs.setSelected(index);
+        selectTab(index);
+    }
+
+    private static int tabIndex(final String which) {
+        return switch (which) {
             case "processes" -> TAB_PROCESSES;
             case "hardware" -> TAB_HARDWARE;
             case "map" -> TAB_MAP;
             case "log" -> TAB_LOG;
             case "stats" -> TAB_STATS;
             case "wireless" -> TAB_WIRELESS;
+            case "addressing" -> TAB_ADDRESSING;
             default -> TAB_DEVICES;
-        });
+        };
     }
 
     /** The Operations in flight the Processes tab lists now; for tests. */
@@ -864,6 +1016,12 @@ public final class NetworkManagerApp implements IDesktopApp {
         // The Wireless tab counts the network's access points; every other tab its nodes.
         final boolean points = tab == TAB_WIRELESS;
         final int count = points ? wireless.points() : data.nodes().size() - lostCount();
+        // The Certificates page names the server its authority runs on instead.
+        final String certificates = tab == TAB_ADDRESSING && !data.networkName().isEmpty()
+                ? addressing.headerLine(data.networkId()) : "";
+        if (!certificates.isEmpty()) {
+            return certificates;
+        }
         if (!data.networkName().isEmpty()) {
             return GameText.resolve((points ? NetworkWirelessTexts.NAMED_LINE : NetworkManagerTexts.NAMED_LINE)
                     .with(data.networkId(), count));
@@ -883,7 +1041,18 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (data == null || data.networkId().isEmpty()) {
             return;
         }
+        renameRefusal = null;
         renameField.set(data.networkName());
+        renamePopup.open();
+        renamePopup.placeIn(lastX, lastY, lastW, lastH);
+        renamePopup.focus(renameField);
+        renameField.selectAll();
+    }
+
+    /* Opens the dialog again on the name the server refused, saying why, for another to be typed. */
+    private void reopenRename(final String name, final Text reason) {
+        renameRefusal = reason;
+        renameField.set(name);
         renamePopup.open();
         renamePopup.placeIn(lastX, lastY, lastW, lastH);
         renamePopup.focus(renameField);
@@ -908,12 +1077,15 @@ public final class NetworkManagerApp implements IDesktopApp {
         renameOk.setBounds(p.right() - 6 - DIALOG_BUTTON_W * 2 - 4, by, DIALOG_BUTTON_W, RENAME_BUTTON_H);
     }
 
-    /* The dialog's hint, wrapped to its width, under the name typed. */
+    /* The dialog's hint, wrapped to its width, under the name typed; why a name was refused in its place. */
     private void renderRenameHint(final GuiGraphics g, final Font font) {
         int lineY = hintY;
-        for (final FormattedText line : font.getSplitter().splitLines(
-                GameText.resolve(NetworkManagerTexts.RENAME_HINT), hintW, Style.EMPTY)) {
-            Draw.text(g, font, line.getString(), hintX, lineY, skin.dim(), skin.windowBg());
+        final boolean refused = renameRefusal != null;
+        final String said = refused ? GameText.resolve(renameRefusal)
+                : GameText.resolve(NetworkManagerTexts.RENAME_HINT);
+        for (final FormattedText line : font.getSplitter().splitLines(said, hintW, Style.EMPTY)) {
+            Draw.text(g, font, line.getString(), hintX, lineY, refused ? PALETTE.get().bad() : skin.dim(),
+                    skin.windowBg());
             lineY += font.lineHeight;
         }
     }
@@ -1121,6 +1293,9 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (target == TAB_WIRELESS) {
             wireless.request();
         }
+        if (target == TAB_ADDRESSING) {
+            addressing.request();
+        }
         if (target == TAB_LOG && showingEvents) {
             events.request();
         }
@@ -1174,6 +1349,8 @@ public final class NetworkManagerApp implements IDesktopApp {
                 data != null && tab == TAB_SERVICES, skin, font);
         wireless.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
                 data != null && tab == TAB_WIRELESS, skin, font);
+        addressing.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
+                data != null && tab == TAB_ADDRESSING, skin, font);
         root.render(g, ctx);
         if (graphW > 0) {
             renderCapacityGraph(g);
@@ -1711,6 +1888,12 @@ public final class NetworkManagerApp implements IDesktopApp {
                 // The square of a fibre port, on the box's corner.
                 NetworkLinkDrawing.cardSquare(g, nx + tw - 3, ny - 1);
             }
+            if (n.nameConflict()) {
+                // A hostname another computer holds too: a red ring round the box, and the conflict named under it.
+                Draw.outline(g, nx - 2, ny - 2, tw + 4, 17, colours().bad());
+                final String conflict = GameText.resolve(NetworkAddressingTexts.NAME_CONFLICT);
+                Draw.text(g, font, conflict, cx - font.width(conflict) / 2, ny + 16, colours().bad());
+            }
             mapNodes.add(new NodeRect(nx, ny, tw, 13, n));
         }
 
@@ -1975,7 +2158,7 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return renamePopup.isOpen() || detailPopup.isOpen() || services.modalOpen();
+        return renamePopup.isOpen() || detailPopup.isOpen() || services.modalOpen() || addressingDialog() != null;
     }
 
     @Override
@@ -1989,6 +2172,8 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (!detailPopup.isOpen()) {
             if (services.modalOpen()) {
                 services.renderModal(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+            } else if (addressingDialog() != null) {
+                addressing.renderModal(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
             }
             return;
         }
@@ -2098,19 +2283,20 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (dialog != null) {
             return dialog.keyPressed(key, scanCode, modifiers);
         }
-        return tab == TAB_WIRELESS && root.keyPressed(key, scanCode, modifiers);
+        return typingTab() && root.keyPressed(key, scanCode, modifiers);
     }
 
     /*
-     * The network's name is typed in the Rename network dialog, and the Wi-Fi's name and password in the Wireless tab's
-     * fields while that tab shows: a field of a tab that is hidden keeps the keyboard but must not take what is typed.
+     * The network's name is typed in the Rename network dialog, the Wi-Fi's name and password in the Wireless tab's
+     * fields, and addresses, hostnames, domains and names in the Addressing tab's, while their tab shows: a field of a
+     * tab that is hidden keeps the keyboard but must not take what is typed.
      */
     @Override
     public boolean takesTyping() {
-        if (renamePopup.isOpen()) {
+        if (renamePopup.isOpen() || addressingDialog() != null) {
             return true;
         }
-        return openDialog() == null && tab == TAB_WIRELESS && IDesktopApp.typingIn(root);
+        return openDialog() == null && typingTab() && IDesktopApp.typingIn(root);
     }
 
     @Override
@@ -2118,19 +2304,38 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (renamePopup.isOpen()) {
             return renamePopup.charTyped(c);
         }
-        return openDialog() == null && tab == TAB_WIRELESS && root.charTyped(c);
+        final Popup typedIn = addressingDialog();
+        if (typedIn != null) {
+            return typedIn.charTyped(c);
+        }
+        return openDialog() == null && typingTab() && root.charTyped(c);
+    }
+
+    /* The dialog open over the Addressing tab, a certificate's to issue or an authority's to set up; null for none. */
+    @Nullable
+    private Popup addressingDialog() {
+        return tab == TAB_ADDRESSING ? addressing.openDialog() : null;
+    }
+
+    /* Whether the tab showing has fields of its own to type in. */
+    private boolean typingTab() {
+        return tab == TAB_WIRELESS || tab == TAB_ADDRESSING;
     }
 
     /**
      * The dialog that takes the window's clicks and keys while it is open: the Rename network dialog, an Operation's
-     * detail or a service's.
+     * detail, a service's, or a certificate's.
      */
     @Nullable
     private Popup openDialog() {
         if (renamePopup.isOpen()) {
             return renamePopup;
         }
-        return detailPopup.isOpen() ? detailPopup : services.openDialog();
+        if (detailPopup.isOpen()) {
+            return detailPopup;
+        }
+        final Popup service = services.openDialog();
+        return service != null ? service : addressingDialog();
     }
 
     private static Colours colours() {

@@ -64,4 +64,25 @@ public interface IWorldCall {
      */
     default void failed(final String why) {
     }
+
+    /**
+     * Remembers, for the asking program, who to tell when the connection {@code id} it asked for opens or is refused
+     * (computers/docs/design/internet.md).
+     */
+    default void expectConnection(final long id, final Values.DelegateValue onOpen) {
+    }
+
+    /** Tells the asking program it closed the connection it holds as {@code connection}, which reads closed now. */
+    default void closedHere(final Values.Obj connection) {
+    }
+
+    /** Whether the asking program holds the connection {@code connection} open. */
+    default boolean holdsOpen(final Values.Obj connection) {
+        return false;
+    }
+
+    /** The port the asking program's single messages go out from: the first it is bound to, or 0 for none. */
+    default int sendingPort() {
+        return 0;
+    }
 }

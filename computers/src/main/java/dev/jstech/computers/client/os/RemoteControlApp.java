@@ -16,6 +16,7 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -154,13 +155,27 @@ public final class RemoteControlApp implements IDesktopApp {
         if (sel || hovered) {
             g.fill(x, y, x + w, y + h, ctx.skin().listHover());
         }
-        Draw.text(g, font, entry.hostname(), x + 4, y + 3, ctx.skin().listRowText(sel));
-        final String detail = GameText.resolve(entry.os().isEmpty() ? entry.type()
-                : RemoteControlTexts.KIND_AND_SYSTEM.with(entry.type(), entry.os()));
-        Draw.text(g, font, detail, x + 4, y + 12, ctx.skin().dim());
         final String state = GameText.resolve(entry.running() ? RemoteControlTexts.UP : RemoteControlTexts.OFF);
+        final int room = w - 12 - font.width(state);
+        // By the name a player gave it first, its full name and address smaller under it, as every picker shows one.
+        Draw.text(g, font, Texts.trim(font, shownName(entry), room), x + 4, y + 2, ctx.skin().listRowText(sel));
+        Texts.small(g, font, Texts.trim(font, shownDetail(entry), Texts.smallFits(room)), x + 4, y + 12,
+                ctx.skin().dim());
         final Colours c = PALETTE.get();
         Draw.text(g, font, state, x + w - 4 - font.width(state), y + 7, entry.running() ? c.up() : c.down());
+    }
+
+    /* The name a player gave the machine, or its hostname when it has none. */
+    private static String shownName(final RemoteHostsPayload.Entry entry) {
+        return entry.description().isBlank() ? entry.hostname() : entry.description();
+    }
+
+    /* Its full name (its hostname when the network knows no zone), its address and what it is and runs. */
+    private static String shownDetail(final RemoteHostsPayload.Entry entry) {
+        final String kind = GameText.resolve(entry.os().isEmpty() ? entry.type()
+                : RemoteControlTexts.KIND_AND_SYSTEM.with(entry.type(), entry.os()));
+        final String names = entry.fqdn().isEmpty() ? entry.hostname() : entry.fqdn();
+        return entry.address().isEmpty() ? names + "   " + kind : names + "   " + entry.address() + "   " + kind;
     }
 
     @Override
@@ -182,6 +197,16 @@ public final class RemoteControlApp implements IDesktopApp {
     public int[] rowPoint(final long pos) {
         final int index = hostPositions().indexOf(pos);
         return index < 0 ? null : hostList.rowCenter(index);
+    }
+
+    /** The two lines the row of the machine standing at {@code pos} shows, or an empty list when it has none. */
+    public List<String> rowLines(final long pos) {
+        for (final RemoteHostsPayload.Entry entry : hosts) {
+            if (entry.pos() == pos) {
+                return List.of(shownName(entry), shownDetail(entry));
+            }
+        }
+        return List.of();
     }
 
     /** The desktop point in the middle of the Take over button, from the last frame drawn. */

@@ -80,6 +80,8 @@ public final class CoreHealth {
     public static final TextKey CHUNKS = TextKey.of("jscore.health.chunks", "%s keeps %s chunks loaded, of %s");
     public static final TextKey CHUNKS_FULL = TextKey.of("jscore.health.chunks_full",
             "%s keeps all the %s chunks they may loaded");
+    private static final TextKey CHUNKS_UNCOUNTED = TextKey.of("jscore.health.chunks_uncounted",
+            "%s keeps %s chunks loaded, with no quota");
     /* The protections' names. */
     public static final TextKey PROTECTIONS = TextKey.of("jscore.health.protections", "The protections asked: %s");
     /* How many entries, and how many it keeps. */
@@ -217,7 +219,10 @@ public final class CoreHealth {
         final int most = ChunkLoadingBalance.limit();
         for (final Map.Entry<UUID, Integer> owner : ChunkLoaders.loadedPerOwner(server).entrySet()) {
             final String name = CoreTeams.nameOf(server, owner.getKey()).orElse(owner.getKey().toString());
-            if (owner.getValue() >= most) {
+            // A server that keeps no quota has nobody to warn about: each owner keeps what their machines need.
+            if (!ChunkLoadingBalance.quota()) {
+                report.line(CHUNKS_UNCOUNTED.with(name, owner.getValue()));
+            } else if (owner.getValue() >= most) {
                 report.warn(CHUNKS_FULL.with(name, most));
             } else {
                 report.line(CHUNKS.with(name, owner.getValue(), most));

@@ -334,12 +334,18 @@ final class ClientReplication {
     }
 
     static void windowsEnded(final List<ServerPlayer> viewers, final IHostAddress host, final List<String> windows) {
+        windowsEnded(viewers, host, windows, true);
+    }
+
+    /* The windows the machine ended, for their memory, which the desktop tells, or by a kill, which it does not. */
+    static void windowsEnded(final List<ServerPlayer> viewers, final IHostAddress host, final List<String> windows,
+                             final boolean outOfMemory) {
         if (windows.isEmpty()) {
             return;
         }
         for (final ServerPlayer viewer : viewers) {
             if (viewer.containerMenu instanceof DesktopMenu) {
-                PacketDistributor.sendToPlayer(viewer, new MemoryKilledPayload(host, windows));
+                PacketDistributor.sendToPlayer(viewer, new MemoryKilledPayload(host, windows, outOfMemory));
             }
         }
     }

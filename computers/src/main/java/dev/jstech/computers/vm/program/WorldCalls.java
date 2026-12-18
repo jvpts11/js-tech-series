@@ -105,4 +105,26 @@ final class WorldCalls implements IWorldCall {
     public void failed(final String why) {
         this.process.failed(why);
     }
+
+    @Override
+    public void expectConnection(final long id, final Values.DelegateValue onOpen) {
+        this.process.ports().opening(id, onOpen);
+        this.process.tellHostListening();
+    }
+
+    @Override
+    public void closedHere(final Values.Obj connection) {
+        this.process.ports().release(PortObjects.id(connection));
+        connection.set(PortObjects.OPEN, false);
+    }
+
+    @Override
+    public boolean holdsOpen(final Values.Obj connection) {
+        return this.process.connectionOpen(connection);
+    }
+
+    @Override
+    public int sendingPort() {
+        return this.process.ports().firstBound();
+    }
 }

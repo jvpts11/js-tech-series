@@ -21,6 +21,9 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.StorageInsightsApp;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkDns;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.menu.AbstractBusMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -61,12 +64,15 @@ import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.persistence.NetworkNameKey;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -111,6 +117,9 @@ public final class NetworkPayloads {
                 ClientPayloadHandlers.onMainThread(NetworkPayloads::handleNetworkManager));
         ComputerAccess.accept(registrar, RenameNetworkPayload.TYPE, RenameNetworkPayload.STREAM_CODEC,
                 ComputerAccess.machine(RenameNetworkPayload::hostPos), NetworkPayloads::handleRenameNetwork);
+        registrar.playToClient(RenameRefusedPayload.TYPE, RenameRefusedPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) ->
+                        NetworkManagerApp.acceptRenameRefused(payload)));
         ComputerAccess.accept(registrar, RequestStorageInsightsPayload.TYPE, RequestStorageInsightsPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestStorageInsightsPayload::host),
                 NetworkPayloads::handleRequestStorageInsights);
@@ -199,13 +208,34 @@ public final class NetworkPayloads {
                         pc.nodeUuid().asString(), pcLabel(pcBe, pc.nodeUuid()), pcBe.localStore().free()));
             }
         }
-        return new NetworkServersPayload(rows);
+        return new NetworkServersPayload(named(level, net, rows));
     }
 
     private static NetworkServersPayload collectServers(final ServerLevel level, final NetworkUuid net) {
         final List<NetworkServersPayload.ServerEntry> rows = new ArrayList<>();
         addServerRows(level, net, rows);
-        return new NetworkServersPayload(rows);
+        return new NetworkServersPayload(named(level, net, rows));
+    }
+
+    /*
+     * Each computer by the name people gave it, with its full name and its address for a picker to show under it
+     * (computers/docs/design/internet.md); one nobody named keeps what it is as its name.
+     */
+    private static List<NetworkServersPayload.ServerEntry> named(final ServerLevel level, final NetworkUuid net,
+                                                                 final List<NetworkServersPayload.ServerEntry> rows) {
+        final Map<String, NetworkHosts.Host> byNode = new HashMap<>();
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, net)) {
+            byNode.put(host.node().asString(), host);
+        }
+        final String zone = NetworkDns.zone(level.getServer(), net);
+        final List<NetworkServersPayload.ServerEntry> out = new ArrayList<>();
+        for (final NetworkServersPayload.ServerEntry row : rows) {
+            final NetworkHosts.Host host = byNode.get(row.key());
+            out.add(host == null ? row : new NetworkServersPayload.ServerEntry(row.key(),
+                    host.description().isBlank() ? row.name() : host.description(), row.free(),
+                    host.hostname() + "." + zone, host.address(level, net).ipv4().toString()));
+        }
+        return out;
     }
 
     /* One row per server of the network, with its free room, until the list is full. */
@@ -251,7 +281,13 @@ public final class NetworkPayloads {
     private static void handleRenameNetwork(final RenameNetworkPayload payload, final ServerPlayer player,
                                             final ServerLevel level) {
         if (Hosts.at(level, payload.hostPos()) instanceof MainframeBlockEntity mf && mf.networkUuid() != null) {
-            NetworkNames.set(level.getServer(), mf.networkUuid(), payload.name());
+            // A name another network holds is refused (names, and so domains, are unique on the server): the dialog
+            // opens again, saying so.
+            if (NetworkNames.name(level.getServer(), mf.networkUuid(), payload.name()).refused()) {
+                PacketDistributor.sendToPlayer(player, new RenameRefusedPayload(payload.hostPos(), payload.name(),
+                        NetworkAddressingPayloads.NAME_TAKEN.with(NetworkNames.clean(payload.name()),
+                                NetworkNameKey.of(payload.name()))));
+            }
             PacketDistributor.sendToPlayer(player, collectNetworkManager(level, mf));
         }
     }
@@ -393,8 +429,26 @@ public final class NetworkPayloads {
                 nodes.add(portableNode(joined, links));
             }
             lostNodes(level, links, nodes);
+            markNameConflicts(level, net, nodes);
         }
         return nodes;
+    }
+
+    /* Marks the computers holding a hostname another computer of the network holds too: DNS's real conflict. */
+    private static void markNameConflicts(final ServerLevel level, final NetworkUuid net,
+                                          final List<NetworkNodeInfo> nodes) {
+        final Set<String> duplicated = HostIndex.of(level, net).shared();
+        if (duplicated.isEmpty()) {
+            return;
+        }
+        final Set<String> clashing = new HashSet<>();
+        // Servers in their cabinets are computers of their own, each its own node on the Map.
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, net)) {
+            if (duplicated.contains(host.hostname())) {
+                clashing.add(ShortId.of(host.node().asString()));
+            }
+        }
+        nodes.replaceAll(node -> clashing.contains(node.id()) ? node.withNameConflict(true) : node);
     }
 
     /*

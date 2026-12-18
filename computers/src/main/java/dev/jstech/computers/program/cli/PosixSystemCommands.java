@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.Text;
@@ -14,6 +15,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -107,7 +109,11 @@ final class PosixSystemCommands {
     static final class Hostname implements ICliCommand {
 
         private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.system.hostname.summary", "print this computer's host name");
+                TextKey.of("jsc.cli.system.hostname.summary", "print or set this computer's hostname");
+        private static final TextKey BAD = TextKey.of("jsc.cli.system.hostname.bad",
+                "hostname: %s: a hostname is lower case letters, digits and hyphens, at most 63, no hyphen at an end");
+        private static final TextKey FRAMES_SETS = TextKey.of("jsc.cli.system.hostname.frames",
+                "sethostname: Use the System Control Panel to change the computer name.");
         // Every Unix has it, and so does every Frames edition, whose Command Prompt prints the computer's name with it.
         private static final Set<Platform> SYSTEMS = Stream.concat(CommandScope.UNIX_SYSTEMS.stream(),
                 Stream.of(Platform.FRAMES)).collect(Collectors.toUnmodifiableSet());
@@ -122,8 +128,23 @@ final class PosixSystemCommands {
 
         @Override public Text summary() { return SUMMARY.text(); }
 
+        /*
+         * With no word it prints the hostname; on a Unix, {@code hostname NAME} sets it, as root does there. Frames'
+         * hostname only prints: its computer is renamed in its own window, as the real one answers.
+         */
         @Override public void run(final CliContext ctx) {
-            ctx.out().line(ctx.computer().hostname());
+            if (!ctx.hasArgs()) {
+                ctx.out().line(ctx.computer().hostname());
+                return;
+            }
+            if (ctx.computer().platform() == Platform.FRAMES) {
+                ctx.out().error(FRAMES_SETS);
+                return;
+            }
+            final String name = ctx.arg(0).toLowerCase(Locale.ROOT);
+            if (!Hostnames.valid(name) || !ctx.computer().setHostname(name)) {
+                ctx.out().error(BAD.with(ctx.arg(0)));
+            }
         }
     }
 }

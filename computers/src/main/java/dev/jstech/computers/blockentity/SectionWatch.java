@@ -14,6 +14,7 @@ import dev.jstech.computers.datacenter.SectionDiagnostics;
 import dev.jstech.computers.datacenter.SectionReading;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -58,6 +59,8 @@ final class SectionWatch {
             "Router at its budget: %s of its %s racks");
     private static final TextKey LATENCY_HIGH = TextKey.of("jsc.section_alert.latency_high",
             "Latency over twice the base of %s ticks");
+    private static final TextKey NAME_CONFLICT = TextKey.of("jsc.section_alert.name_conflict",
+            "A duplicate name exists on the network: %s");
     /* What the network's log says of an alert raised: the section's name, then the alert. */
     private static final TextKey LOGGED = TextKey.of("jsc.section_alert.logged", "%s: %s");
     private static final int READ_EVERY = 20;
@@ -189,6 +192,10 @@ final class SectionWatch {
         diag.second(now, sample, baseTenths);
         if (diag.latencyOver(baseTenths)) {
             alerts.add(new SectionAlert("latency", EventLevel.WARN, LATENCY_HIGH.with(baseTenths / 10.0)));
+        }
+        // Two computers of the network with one hostname: DNS's real conflict, raised until one is renamed.
+        for (final String hostname : NetworkDns.duplicates(level, network)) {
+            alerts.add(new SectionAlert("name:" + hostname, EventLevel.WARN, NAME_CONFLICT.with(hostname)));
         }
         final Map<String, SectionAlert> byKey = new LinkedHashMap<>();
         alerts.forEach(alert -> byKey.put(alert.key(), alert));

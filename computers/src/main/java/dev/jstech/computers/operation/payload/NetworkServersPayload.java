@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.core.text.TextBounds;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,18 +22,38 @@ import java.util.List;
 public record NetworkServersPayload(List<ServerEntry> servers) implements CustomPacketPayload {
 
     public static final int MAX = 64;
+    /** The longest full name or address an entry carries. */
+    public static final int MOST_NAME = 253;
 
     /**
-     * One Server on the network.
+     * One computer of the network a request can go to.
+     *
+     * @param key     its node
+     * @param name    the name people see: the one a player gave it, else what it is
+     * @param free    the room left in it
+     * @param fqdn    its full name on the network, empty when the network does not know it
+     * @param address its IPv4 address, empty when it holds none
      */
-    public record ServerEntry(String key, String name, long free) {
+    public record ServerEntry(String key, String name, long free, String fqdn, String address) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, ServerEntry> STREAM_CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.STRING_UTF8, ServerEntry::key,
                         ByteBufCodecs.STRING_UTF8, ServerEntry::name,
                         ByteBufCodecs.VAR_LONG, ServerEntry::free,
+                        ByteBufCodecs.stringUtf8(MOST_NAME), ServerEntry::fqdn,
+                        ByteBufCodecs.stringUtf8(MOST_NAME), ServerEntry::address,
                         ServerEntry::new);
+
+        public ServerEntry {
+            fqdn = TextBounds.clip(fqdn, MOST_NAME);
+            address = TextBounds.clip(address, MOST_NAME);
+        }
+
+        /** A computer the network has no names for yet. */
+        public ServerEntry(final String key, final String name, final long free) {
+            this(key, name, free, "", "");
+        }
     }
 
     public static final CustomPacketPayload.Type<NetworkServersPayload> TYPE =

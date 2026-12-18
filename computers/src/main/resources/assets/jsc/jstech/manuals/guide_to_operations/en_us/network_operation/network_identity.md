@@ -3,7 +3,7 @@ section: network_operation
 order: 102
 icon: jsc:mainframe
 ---
-# Network identity, conflicts and orphans
+# Network identity, conflicts and a network's end
 
 Every network has an identity, which tells it apart from every other network. You never type that identity; the network shows a short form of it, over the tabs of the Network Manager on its Mainframe ([](jsc:network_manager)).
 
@@ -27,10 +27,9 @@ When a conflict starts, the chat reads "[J's Computers] NETWORK_CONFLICT: two Ma
 
 Once the second Mainframe is gone from the segment, the one that is left runs the network again, and the conflict clears.
 
-When the last Mainframe of a network is broken, the network is orphaned. An orphaned network keeps its storage, so the storage is still there when somebody plugs a new Mainframe in. Switching a Mainframe off does not orphan its network: the data stops passing through it.
+When the last Mainframe of a network is broken, the network ends: its identity, its name, its addresses and its domains are freed. The storage stays where it is, and the servers keep their files, so when you plug a new Mainframe in, it lays down a new network that finds them. The new network has a name and addresses of its own; rename it to take the old name back. Switching a Mainframe off does not end its network: the data stops passing through it.
 
-> [!DEFINE] Orphaned network
-> A network with no Mainframe left. Its storage is still there.
+A network's name is its own on the whole server: no two networks share one. When you rename a network to a name another network holds, the Rename network dialog says so, and which network holds it.
 
 > [!DEFINE] Failover
 > A Mainframe that backs up the owner of its network, and takes over when that owner is gone.
@@ -43,5 +42,8 @@ When the last Mainframe of a network is broken, the network is orphaned. An orph
 > [!PROBLEM] The screen says CONFLICT, and both Mainframes stop.
 > Two Mainframes share one segment. Remove the cable that joins their segments, so that each network has one Mainframe.
 
-> [!PROBLEM] The network is orphaned after you broke a Mainframe.
-> That Mainframe was the last one of its network, so no Mainframe runs it now. Its storage is kept, as described in the section above.
+> [!PROBLEM] The network is gone after you broke a Mainframe.
+> That Mainframe was the last one of its network, so the network ended. Plug a new Mainframe in: it lays down a new network, which finds the storage and the servers' files. Rename it to take the old name back.
+
+> [!PROBLEM] Renaming the network says the name is taken.
+> Another network of the server holds that name. Choose another, or rename that network first.

@@ -28,6 +28,8 @@ final class AnchorCardTooltip {
     private static final TextKey SQUARE = TextKey.of("jsc.item.anchor_card.square", "Keeps %s x %s chunks loaded");
     private static final TextKey ROUND = TextKey.of("jsc.item.anchor_card.round", "round this computer");
     private static final TextKey QUOTA = TextKey.of("jsc.item.anchor_card.quota", "Your quota: %s of %s chunks");
+    private static final TextKey NO_QUOTA = TextKey.of("jsc.item.anchor_card.no_quota",
+            "You keep %s chunks loaded; this server keeps no quota");
     private static final TextKey DRAWS = TextKey.of("jsc.item.anchor_card.draws", "Draws %s W");
 
     private AnchorCardTooltip() {
@@ -41,8 +43,9 @@ final class AnchorCardTooltip {
             tooltip.add(GameText.component(SQUARE.with(spec.side(), spec.side())).withStyle(ChatFormatting.AQUA));
             tooltip.add(GameText.component(ROUND).withStyle(ChatFormatting.AQUA));
         }
-        tooltip.add(GameText.component(QUOTA.with(ChunkQuotas.held(), ChunkQuotas.limit()))
-                .withStyle(ChatFormatting.GRAY));
+        // A server that keeps no quota lets machines keep what they need: the card says how many are kept, of nothing.
+        tooltip.add(GameText.component(ChunkQuotas.counted() ? QUOTA.with(ChunkQuotas.held(), ChunkQuotas.limit())
+                : NO_QUOTA.with(ChunkQuotas.held())).withStyle(ChatFormatting.GRAY));
         tooltip.add(GameText.component(DRAWS.with(spec.tdpWatts())).withStyle(ChatFormatting.GRAY));
     }
 }

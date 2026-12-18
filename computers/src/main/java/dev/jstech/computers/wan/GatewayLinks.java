@@ -14,8 +14,12 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
+import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
@@ -23,6 +27,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -64,6 +69,17 @@ public final class GatewayLinks {
     private static final TextKey LINE_DOWN = TextKey.of("jsc.event_log.wan_line_down", "Port %s: line down");
     private static final TextKey EXTENSION = TextKey.of("jsc.wan.mode.extension", "Extension");
     private static final TextKey FEDERATION = TextKey.of("jsc.wan.mode.federation", "Federation");
+    private static final TextKey ICI_OFF = TextKey.of("jsc.ici.off",
+            "The port is off, or BorderLink is not running: it links nothing.");
+    private static final TextKey ICI_NO_OWNER = TextKey.of("jsc.ici.no_owner",
+            "A link between dimensions federates two networks: both places need a Mainframe of their own.");
+    private static final TextKey ICI_DOWN = TextKey.of("jsc.event_log.ici_down", "Port %s: link down. %s");
+    /* The line a link between dimensions passes as: the Exa's long-distance line, capped at the link's speed. */
+    private static final DataLink INTERDIMENSIONAL = new DataLink(DataLine.LONG_DISTANCE, HardwareEra.EXA);
+    /* A link between dimensions carries an item a tick, and a call across waits the link's lag. */
+    private static final FederationEdge.Pace ICI_PACE = new FederationEdge.Pace(1, IciLinks.LAG_TICKS);
+    /* How often, in ticks, a gateway with an interdimensional card writes where it stands, for far ones to dial. */
+    private static final int STAND_EVERY = 20;
 
     public GatewayLinks(final WanGatewayBlockEntity gateway) {
         this.gateway = gateway;
@@ -144,12 +160,18 @@ public final class GatewayLinks {
             linksVersion = version;
             docksVersion = docks;
         }
+        // The cards are read once a tick: each read looks every one of them up again.
+        final List<WanCardSpec> cards = gateway.wanCards();
+        // A gateway with a link between dimensions is written down where it stands, for far gateways to dial.
+        if (level.getGameTime() % STAND_EVERY == 0 && cards.stream().anyMatch(WanCardSpec::interdimensional)) {
+            IciLinks.stand(level, gateway);
+        }
         final Set<Long> extend = new HashSet<>();
         for (int port = 1; port <= ports.length; port++) {
             final Port p = ports[port - 1];
             final int before = p.state;
             final WanMode modeBefore = p.mode;
-            settle(level, index, port, p);
+            settle(level, index, port, p, cards);
             if (p.state == WanGatewayBlockEntity.LINE_UP && p.mode == WanMode.EXTENSION) {
                 extend.addAll(p.link.legs());
             }
@@ -167,18 +189,36 @@ public final class GatewayLinks {
         final ConnectivityIndex index = NetworkSystem.get(level).connectivity();
         bridge(level, index, local, Set.of());
         for (int port = 1; port <= ports.length; port++) {
+            endIci(level, port, ports[port - 1]);
             WanFederation.of(level).withdraw(gateway.getBlockPos().asLong(), port);
             ports[port - 1].clear(WanGatewayBlockEntity.LINE_NONE);
         }
     }
 
-    /* Port {@code port}'s state and mode this tick. */
-    private void settle(final ServerLevel level, final ConnectivityIndex index, final int port, final Port p) {
-        final List<WanCardSpec> cards = gateway.wanCards();
+    /** What BorderLink says of port {@code port}'s link between dimensions: two lines, empty for a line card. */
+    public List<Text> iciLines(final int port) {
+        final Port p = ports[port - 1];
+        return p.interdimensional ? List.of(p.first, p.second) : List.of();
+    }
+
+    /* Port {@code port}'s state and mode this tick, by the card in it: none, a link between dimensions, or a line's. */
+    private void settle(final ServerLevel level, final ConnectivityIndex index, final int port, final Port p,
+                        final List<WanCardSpec> cards) {
+        if (port <= cards.size() && cards.get(port - 1).interdimensional()) {
+            settleIci(level, port, p);
+            return;
+        }
+        endIci(level, port, p);
+        p.interdimensional = false;
         if (port > cards.size()) {
             p.clear(WanGatewayBlockEntity.LINE_NONE);
             return;
         }
+        settleLine(level, index, port, p);
+    }
+
+    /* A line card's port this tick: up while both ends answer, held through the far end's moments of silence. */
+    private void settleLine(final ServerLevel level, final ConnectivityIndex index, final int port, final Port p) {
         final WanLink link = p.link;
         final WanGatewayBlockEntity far = link == null ? null
                 : Loaded.blockEntity(level, link.far()) instanceof WanGatewayBlockEntity found ? found : null;
@@ -217,8 +257,140 @@ public final class GatewayLinks {
         p.farNetwork = p.mode == WanMode.FEDERATION ? far.networkUuid() : null;
     }
 
+    /*
+     * An interdimensional port this tick. Dialling, it reaches the far gateway it names, in another dimension; left
+     * empty, it answers whoever dialled it. Either end of a link that is up draws its power.
+     */
+    private void settleIci(final ServerLevel level, final int port, final Port p) {
+        p.interdimensional = true;
+        if (!BorderLink.running(gateway) || !gateway.portSettings(port).on()) {
+            endIci(level, port, p);
+            down(p, WanGatewayBlockEntity.LINE_DOWN, ICI_OFF.text());
+            return;
+        }
+        final String target = gateway.iciTarget(port);
+        if (target.isEmpty()) {
+            endIci(level, port, p);
+            settleAnswering(level, port, p);
+            return;
+        }
+        settleDialling(level, port, p, target);
+    }
+
+    /* An interdimensional port with no address set: up while a far gateway dials it, which keeps both sides. */
+    private void settleAnswering(final ServerLevel level, final int port, final Port p) {
+        final Optional<IciLinks.Dial> dial = IciLinks.dialOf(level, gateway, port);
+        if (dial.isEmpty()) {
+            down(p, WanGatewayBlockEntity.LINE_NO_LINK, IciLinks.resolve(level, gateway, port, "").first());
+            return;
+        }
+        if (!ownerHere) {
+            // Dialled, but a link between dimensions federates two networks, and this place has no Mainframe.
+            down(p, WanGatewayBlockEntity.LINE_NO_LINK, ICI_NO_OWNER.text());
+            return;
+        }
+        up(p, farLabel(level, dial.get().network(), dial.get().gateway()), dial.get().network());
+        p.first = IciLinks.dialledLine(dial.get());
+        p.second = IciLinks.figures(gateway);
+        gateway.oweEnergy(IciLinks.JOULES_PER_TICK);
+    }
+
+    /* An interdimensional port dialling {@code target}: up while the far gateway answers and both own networks. */
+    private void settleDialling(final ServerLevel level, final int port, final Port p, final String target) {
+        final IciLinks.Outcome outcome = IciLinks.resolve(level, gateway, port, target);
+        if (!outcome.linked()) {
+            endIci(level, port, p);
+            down(p, outcome.down() ? WanGatewayBlockEntity.LINE_DOWN : WanGatewayBlockEntity.LINE_NO_LINK,
+                    outcome.first());
+            p.second = outcome.second();
+            return;
+        }
+        if (!ownerHere || !outcome.far().links().ownerHere()) {
+            // A link between dimensions federates two networks: a place with no Mainframe of its own has none.
+            endIci(level, port, p);
+            down(p, WanGatewayBlockEntity.LINE_DOWN, ICI_NO_OWNER.text());
+            return;
+        }
+        IciLinks.dialled(level, gateway, port, outcome.farLevel(), outcome.far(), outcome.farPort());
+        // The far end is named by its network, which BorderLink keeps showing while the link is down.
+        final NetworkUuid farNetwork = outcome.far().networkUuid();
+        up(p, farLabel(level, farNetwork, outcome.far().displayName()), farNetwork);
+        p.first = outcome.first();
+        p.second = outcome.second();
+        p.dialler = true;
+        p.farLevel = outcome.farLevel();
+        p.farPos = outcome.far().getBlockPos().asLong();
+        p.farPort = outcome.farPort();
+        p.farSettings = outcome.far().portSettings(outcome.farPort());
+        gateway.oweEnergy(IciLinks.JOULES_PER_TICK);
+    }
+
+    /* What the far end of a link between dimensions is shown as: its network's name, else what it is called. */
+    private static String farLabel(final ServerLevel level, @Nullable final NetworkUuid network,
+                                   final String otherwise) {
+        return network == null ? otherwise : NetworkNames.of(level.getServer(), network).orElse(otherwise);
+    }
+
+    /* Port {@code p} taken to {@code state}, BorderLink's first line saying why and its second empty. */
+    private static void down(final Port p, final int state, final Text why) {
+        p.clear(state);
+        p.first = why;
+        p.second = Text.EMPTY;
+    }
+
+    /* Port {@code p} up, federating with {@code network} at the gateway called {@code name}. */
+    private static void up(final Port p, final String name, @Nullable final NetworkUuid network) {
+        p.state = WanGatewayBlockEntity.LINE_UP;
+        p.mode = WanMode.FEDERATION;
+        p.lastMode = WanMode.FEDERATION;
+        p.farName = name;
+        p.farNetwork = network;
+        p.unansweredFor = 0;
+        p.otherModeFor = 0;
+    }
+
+    /*
+     * Both sides of a link between dimensions this gateway dials, said again in both dimensions' federations: the far
+     * gateway says nothing of its own, so the two sides stand together and fall together.
+     */
+    private void publishIci(final ServerLevel level, final int port, final Port p) {
+        final NetworkUuid here = gateway.networkUuid();
+        if (!p.dialler || p.state != WanGatewayBlockEntity.LINE_UP || here == null || p.farNetwork == null
+                || p.farLevel == null) {
+            return;
+        }
+        final long capacity = Math.min(gateway.capacity(), WanCardSpec.INTERDIMENSIONAL_ITEMS_PER_TICK);
+        final long mine = gateway.getBlockPos().asLong();
+        final FederationEdge out = new FederationEdge(here, p.farNetwork, mine, port, p.farPos, p.farPort,
+                INTERDIMENSIONAL, capacity, gateway.portSettings(port), ICI_PACE);
+        final FederationEdge in = new FederationEdge(p.farNetwork, here, p.farPos, p.farPort, mine, port,
+                INTERDIMENSIONAL, capacity, p.farSettings, ICI_PACE);
+        // Each side is keyed by the world its gateway stands in: the far one may stand where one of this world does.
+        for (final ServerLevel side : List.of(level, p.farLevel)) {
+            WanFederation.of(side).publish(out, level.dimension(), side.getGameTime());
+            WanFederation.of(side).publish(in, p.farLevel.dimension(), side.getGameTime());
+        }
+    }
+
+    /* Takes down both sides of the link between dimensions this port dialled, if it dialled one. */
+    private void endIci(final ServerLevel level, final int port, final Port p) {
+        if (p.dialler && p.farLevel != null) {
+            final long mine = gateway.getBlockPos().asLong();
+            for (final ServerLevel side : List.of(level, p.farLevel)) {
+                WanFederation.of(side).withdraw(level.dimension(), mine, port);
+                WanFederation.of(side).withdraw(p.farLevel.dimension(), p.farPos, p.farPort);
+            }
+        }
+        p.dialler = false;
+        p.farLevel = null;
+    }
+
     /* The side of a federation this port is, published while it stands and withdrawn when it does not. */
     private void publish(final ServerLevel level, final int port, final Port p) {
+        if (p.interdimensional) {
+            publishIci(level, port, p);
+            return;
+        }
         final WanFederation federation = WanFederation.of(level);
         final NetworkUuid here = gateway.networkUuid();
         if (p.mode != WanMode.FEDERATION || here == null || p.farNetwork == null || here.equals(p.farNetwork)) {
@@ -239,7 +411,8 @@ public final class GatewayLinks {
                 JscEvents.awardOperator(gateway, JscEvents.WAN_JOINED);
             }
         } else if (before == WanGatewayBlockEntity.LINE_UP && p.state != WanGatewayBlockEntity.LINE_UP) {
-            gateway.log(level, EventLevel.WARN, LINE_DOWN.with(port));
+            gateway.log(level, EventLevel.WARN, p.interdimensional ? ICI_DOWN.with(port, p.first)
+                    : LINE_DOWN.with(port));
         }
     }
 
@@ -318,6 +491,17 @@ public final class GatewayLinks {
         /* Ticks in a row the far end has not answered, and that the mode has read otherwise, while the line was up. */
         private int unansweredFor;
         private int otherModeFor;
+        /* Whether its card is the Interdimensional Communication Interface, and what BorderLink says of the link. */
+        private boolean interdimensional;
+        private Text first = Text.EMPTY;
+        private Text second = Text.EMPTY;
+        /* Whether this end dialled the link, and where its far end is: its dimension, gateway, port and switches. */
+        private boolean dialler;
+        @Nullable
+        private ServerLevel farLevel;
+        private long farPos;
+        private int farPort;
+        private PortSettings farSettings = PortSettings.NEW;
 
         /* The line is down, or the port has no card: it does nothing now, and with no card nothing is remembered. */
         private void clear(final int to) {

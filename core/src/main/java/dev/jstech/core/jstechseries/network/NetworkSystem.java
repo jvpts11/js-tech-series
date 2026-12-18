@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,26 +29,29 @@ public final class NetworkSystem {
 
     private final ConnectivityIndex connectivity = new ConnectivityIndex();
 
+    /* When each network's roster last changed, told by every registry of nodes below as a node joins or leaves. */
+    private final RosterClock rosters = new RosterClock();
+
     private final Map<NetworkUuid, MainframeNode> mainframesByNetwork = new HashMap<>();
 
     private final Map<NetworkUuid, Long> mainframePosByNetwork = new HashMap<>();
 
-    private final NodeRegistry<NodeUuid, SubframeNode> subframes = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, SubframeNode> subframes = new NodeRegistry<>(rosters);
 
-    private final NodeRegistry<NodeUuid, ServerNode> servers = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, ServerNode> servers = new NodeRegistry<>(rosters);
 
     private final Map<NodeUuid, ServerLocation> serverLocations = new HashMap<>();
 
-    private final NodeRegistry<NodeUuid, PersonalComputerNode> personalComputers = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, PersonalComputerNode> personalComputers = new NodeRegistry<>(rosters);
 
-    private final NodeRegistry<NodeUuid, CraftingComputerNode> craftingComputers = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, CraftingComputerNode> craftingComputers = new NodeRegistry<>(rosters);
 
-    private final NodeRegistry<NodeUuid, SupercomputerNode> supercomputers = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, SupercomputerNode> supercomputers = new NodeRegistry<>(rosters);
 
     private final NodeRegistry<Long, ServerRouterElement> routers = new NodeRegistry<>();
 
     /* The machines of any mod on a network through the Core, by network, and each by where it stands. */
-    private final NodeRegistry<NodeUuid, MemberNode> members = new NodeRegistry<>();
+    private final NodeRegistry<NodeUuid, MemberNode> members = new NodeRegistry<>(rosters);
 
     private final Map<Long, MemberNode> memberByPos = new HashMap<>();
 
@@ -133,11 +137,17 @@ public final class NetworkSystem {
 
     public void registerMainframe(MainframeNode mainframe) {
         Objects.requireNonNull(mainframe, "mainframe must not be null");
-        mainframesByNetwork.put(mainframe.networkUuid(), mainframe);
+        final MainframeNode before = mainframesByNetwork.put(mainframe.networkUuid(), mainframe);
+        if (before == null || !before.nodeUuid().equals(mainframe.nodeUuid())) {
+            rosters.changed(mainframe.networkUuid());
+        }
     }
 
     public void recordMainframePosition(NetworkUuid network, long pos) {
-        mainframePosByNetwork.put(network, pos);
+        final Long before = mainframePosByNetwork.put(network, pos);
+        if (before == null || before != pos) {
+            rosters.changed(network);
+        }
     }
 
     public Optional<Long> mainframePositionOf(NetworkUuid network) {
@@ -149,7 +159,18 @@ public final class NetworkSystem {
         if (current != null && current.nodeUuid().equals(node)) {
             mainframesByNetwork.remove(network);
             mainframePosByNetwork.remove(network);
+            rosters.changed(network);
         }
+    }
+
+    /**
+     * A stamp of {@code network}'s roster: it stays the same while no node joins or leaves the network (a Mainframe, a
+     * Subframe, a server, a computer, a machine of any mod) and changes as one does. A node re-registering itself, as
+     * every machine does every tick, changes nothing; so what a reader keeps of a network is good while the stamp is.
+     */
+    @ApiStatus.Experimental
+    public long rosterOf(final NetworkUuid network) {
+        return rosters.of(network);
     }
 
     public void registerSubframe(SubframeNode subframe) {
@@ -334,5 +355,6 @@ public final class NetworkSystem {
         connectivity.clear();
         registries.forEach(Map::clear);
         nodeRegistries.forEach(NodeRegistry::clear);
+        rosters.clear();
     }
 }

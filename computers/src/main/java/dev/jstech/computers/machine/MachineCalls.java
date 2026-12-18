@@ -85,6 +85,8 @@ final class MachineCalls {
         MachineStateCalls.bind(bindings);
         SettingsCalls.bind(bindings);
         NetworkMessagingCalls.bind(bindings);
+        PortCalls.bind(bindings);
+        HttpCalls.bind(bindings);
         NavigationCalls.bind(bindings);
         TeracoinCalls.bind(bindings);
         NetworkCalls.bind(bindings);

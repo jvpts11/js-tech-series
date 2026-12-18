@@ -224,7 +224,9 @@ The Core's server settings are in `jstech-balance.toml`, in each world's `server
 | `media.max_file_megabytes` | 32 | The largest recording a player may bring; 0 takes none. |
 | `media.player_quota_megabytes` | 512 | How much one player's recordings may take together; 0 no limit. |
 | `calendar.days_per_season` | 28 | How many days a season lasts; a year is four seasons. |
-| `world.chunks_per_owner` | 25 | How many chunks each owner may keep loaded (0 to 4,096). |
+| `world.chunks_quota` | false | Whether the chunks machines keep loaded count against the numbers below ([World](WORLD.md)). Off, machines keep what they need. |
+| `world.chunks_per_owner` | 25 | With the quota on, how many chunks each owner may keep loaded (0 to 4,096). |
+| `world.chunks_server_budget` | 400 | With the quota on, how many chunks every owner together may keep loaded (0 to 65,536). |
 | `protection.team_damage` | false | Whether players on one team can hurt each other ([Protection](PROTECTION.md#damage-between-players)). |
 | `protection.audit` | false | Whether who used, changed or broke what others own is written down. |
 | `protection.audit_entries` | 10000 | How many entries the audit log keeps (100 to 1,000,000). |

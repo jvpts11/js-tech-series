@@ -116,6 +116,15 @@ final class ProcessValues {
                 OpenFile.position((Values.Obj) target, line));
         onObject(bindings, OpenFile.TYPE, "AtEnd", (process, target, line) ->
                 OpenFile.atEnd((Values.Obj) target, line));
+        // Whether a connection is open is read from what the program holds now, not from what it was handed.
+        onObject(bindings, PortObjects.CONNECTION, PortObjects.OPEN, (process, target, line) ->
+                process.connectionOpen((Values.Obj) process.heap().alive(target, line)));
+        // The rest of what a connection says is what it was handed, kept in the object.
+        for (final String kept : List.of(PortObjects.REMOTE, PortObjects.REMOTE_PORT, PortObjects.LOCAL_PORT,
+                PortObjects.ERROR)) {
+            onObject(bindings, PortObjects.CONNECTION, kept, (process, target, line) ->
+                    ((Values.Obj) process.heap().alive(target, line)).get(kept));
+        }
         // What a window and its widgets hold, which is read for nothing and written at the price of a draw.
         for (final TypeSpec type : SystemApi.types()) {
             if (UI.equals(type.namespace())) {

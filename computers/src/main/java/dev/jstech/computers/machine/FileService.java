@@ -282,15 +282,16 @@ public final class FileService {
         if (projected.isPresent()) {
             return ICliComputer.FsResult.content(projected.get());
         }
-        // So is a file of the system's own, or of an installed program's folder, on the system disk.
+        final Optional<String> content = DiskFilesystem.read(drive.disk(), real);
+        // So is a file of the system's own, or of an installed program's folder, on the system disk, until a player
+        // writes it over, as root edits /etc/pf.conf: then it reads as they wrote it.
         final IOsHost host = this.osHost();
-        if (host != null && drive.drive() == 'C') {
+        if (content.isEmpty() && host != null && drive.drive() == 'C') {
             final Optional<String> system = ProgramFilesProjection.text(host, real);
             if (system.isPresent()) {
                 return ICliComputer.FsResult.content(system.get());
             }
         }
-        final Optional<String> content = DiskFilesystem.read(drive.disk(), real);
         if (content.isEmpty()) {
             // Distinguish a .dat rejection from a plain missing file for a cleaner error.
             final List<DiskFilesystem.FileEntry> all =

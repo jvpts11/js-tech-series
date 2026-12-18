@@ -25,10 +25,13 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class EffectsPages {
 
-    /** The Settings pages a system's effects page is reached from, by the index the window lists them at. */
+    /**
+     * The Settings pages a system's effects page is reached from, by the index the window lists them at: the same
+     * numbers as the window's own page constants, which a client test of each page's way in holds them to.
+     */
     public static final int FROM_PERSONALIZE = 0;
     public static final int FROM_SYSTEM = 1;
-    public static final int FROM_DISPLAY = 4;
+    public static final int FROM_DISPLAY = 5;
 
     /** Frames XP's three presets and the custom choice, the radio buttons over its list. */
     public static final int PRESET_CHOOSE = 0;

@@ -21,7 +21,7 @@ Table: The three categories
 
 The Server Rack is a passive container. It holds the servers, and the servers are the members: each one has its own network identity and receives work ([](jsc:server_racks)).
 
-A member is a block with a network identity, so a block of Category B or C. The network can name it, read it and, for Category C, send it work. You do not need to remember the categories to build a network; the table tells you what each block does.
+A member is a block with a network identity, so a block of Category B or C. The network can name it, read it and, for Category C, send it work. You do not need to remember the categories to build a network; the table tells you what each block does. Every computer among the members, and every virtual machine one runs, also has an address and a hostname on the network ([](jsc:addresses)).
 
 > [!DEFINE] Network category
 > The network's rule for a block: Category A carries the network, Category B is read by it, and Category C carries out its Operations.

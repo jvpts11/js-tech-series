@@ -25,6 +25,22 @@ class BorderLinkLayoutTest {
     }
 
     @Test
+    void layout_isCleanWithAnInterdimensionalPortPicked() {
+        for (final boolean statusBar : new boolean[] {false, true}) {
+            final GuiLayout layout = BorderLinkLayout.layout(statusBar, true);
+            assertTrue(layout.isClean(), statusBar + ": " + layout.overlaps() + " " + layout.outOfBounds());
+        }
+    }
+
+    @Test
+    void height_growsByTheLinkRowsForAnInterdimensionalPort() {
+        assertEquals(BorderLinkLayout.height(false) + BorderLinkLayout.ICI_EXTRA, BorderLinkLayout.height(false, true));
+        assertEquals(BorderLinkLayout.ICI_EXTRA, BorderLinkLayout.shift(true));
+        assertEquals(0, BorderLinkLayout.shift(false));
+        assertTrue(BorderLinkLayout.ICI_SECOND_Y + 11 <= BorderLinkLayout.RIGHTS_Y + BorderLinkLayout.shift(true));
+    }
+
+    @Test
     void layout_hasACheckboxForEveryRight() {
         assertEquals(WanRight.values().length, BorderLinkLayout.RIGHTS);
         assertTrue(BorderLinkLayout.RIGHTS <= BorderLinkLayout.CHECK_Y.length * BorderLinkLayout.CHECK_X.length);

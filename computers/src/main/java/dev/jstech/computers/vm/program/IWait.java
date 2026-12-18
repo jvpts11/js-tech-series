@@ -53,6 +53,13 @@ sealed interface IWait {
     record Child(int program, String host, long until) implements IWait {
     }
 
+    /**
+     * Waiting for the answer to the request numbered {@code request} the thread sent over the network
+     * (computers/docs/design/internet.md), or for the tick {@code until}, when it gives up.
+     */
+    record Reply(long request, long until) implements IWait {
+    }
+
     // the names and numbers a snapshot writes a wait as
 
     /** The name a snapshot writes the wait under. */
@@ -64,6 +71,7 @@ sealed interface IWait {
             case Join join -> "join";
             case Lock lock -> "lock";
             case Child child -> "child";
+            case Reply reply -> "reply";
         };
     }
 
@@ -73,6 +81,7 @@ sealed interface IWait {
             case Sleep sleep -> sleep.until();
             case Join join -> join.until();
             case Child child -> child.until();
+            case Reply reply -> reply.until();
             case None none -> 0L;
             case Input input -> 0L;
             case Lock lock -> 0L;
@@ -85,6 +94,7 @@ sealed interface IWait {
             case Join join -> join.thread();
             case Lock lock -> lock.target();
             case Child child -> child.program();
+            case Reply reply -> reply.request();
             case None none -> null;
             case Input input -> null;
             case Sleep sleep -> null;
@@ -109,6 +119,8 @@ sealed interface IWait {
             case "join" -> new Join(on instanceof Integer thread ? thread : 0, until);
             case "lock" -> new Lock(on);
             case "child" -> new Child(on instanceof Integer program ? program : 0, host == null ? "" : host, until);
+            // An answer does not come back from a save: the request went with the world, and the wait gives up.
+            case "reply" -> new Reply(on instanceof Number request ? request.longValue() : 0L, until);
             default -> throw new IllegalArgumentException("no thread wait is named '" + kind + "'");
         };
     }

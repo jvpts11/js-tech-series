@@ -40,6 +40,16 @@ class ProcessSnapshotReaderTest {
             + "    public void OnTick() { }\n"
             + "    public void OnDestroy() { }\n}\n";
 
+    /** A script that listens on a port and is bound to another from its start. */
+    private static final String PORTS = "using System.*; using System.IO.*; using System.Network.*; "
+            + "namespace Tests; class Server : IScript {\n"
+            + "    public void OnInit() {\n"
+            + "        Port.Listen(7000, c => Console.PrintLine(\"took \" + c.Remote));\n"
+            + "        Port.Bind(5000, d => Console.PrintLine(\"heard \" + d.Value));\n"
+            + "    }\n"
+            + "    public void OnTick() { }\n"
+            + "    public void OnDestroy() { }\n}\n";
+
     private static final ProgramImage PROGRAM = load("Monitor.sgs", SOURCE);
 
     private static ProgramImage load(final String name, final String source) {
@@ -169,5 +179,23 @@ class ProcessSnapshotReaderTest {
         assertTrue(restored.listensToNetwork());
         assertTrue(restored.deliverChannel("door", "Gate", ComponentValues.encode("open"), 5));
         assertFalse(restored.deliverChannel("window", "Gate", ComponentValues.encode("open"), 5));
+    }
+
+    @Test
+    void read_bringsBackThePortsAProgramHasOpenButNoConnection() {
+        final ProgramImage program = load("Server.sgs", PORTS);
+        final Process process = new Process(program, 64L * 1024, IHost.still());
+        process.begin(process.create(program.entryPoint()), "OnInit");
+        process.step(1000);
+        assertTrue(process.deliverConnection(7000, 1L, "10.24.0.20", 49152), "the port takes a connection");
+
+        final Process restored = ProcessSnapshotReader.read(program, ProcessSnapshotWriter.write(process),
+                IHost.still());
+
+        assertTrue(restored.holdsPort(7000, false) && restored.holdsPort(5000, true));
+        assertTrue(restored.connectionIds().isEmpty(), "a connection does not come back, as after a restart");
+        assertTrue(restored.deliverConnection(7000, 2L, "10.24.0.20", 49153));
+        assertTrue(restored.deliverDatagram(5000, "10.24.0.20", 49154, ComponentValues.encode("ping"), 5));
+        assertFalse(restored.deliverDatagram(5001, "10.24.0.20", 49154, ComponentValues.encode("ping"), 5));
     }
 }

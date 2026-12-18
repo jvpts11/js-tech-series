@@ -11,7 +11,10 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.os.OpenWindow;
+import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.crash.CrashPage;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -35,6 +38,8 @@ public final class ProcessListGameTests {
     private static final String ARENA = "empty";
     private static final BlockPos PC = new BlockPos(2, 2, 2);
     private static final BlockPos MAINFRAME = new BlockPos(2, 2, 2);
+    /** The Calculator's window, as the desktop keeps it. */
+    private static final String CALCULATOR = "jsc:calculator";
     /** A program that runs until something stops it. */
     private static final String COUNTER = """
             using System.*;
@@ -185,6 +190,28 @@ public final class ProcessListGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(up(mainframe), "the Mainframe comes back"))
                 .thenExecute(() -> helper.assertTrue(mainframe.runningEngine() != null,
                         "and its engine with it"))
+                .thenSucceed();
+    }
+
+    /**
+     * kill on the number ps gives a window's program closes that window, as the task manager's End task does: it
+     * leaves the desktop's open windows instead of being a quiet nothing.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void kill_closesAWindowsProgram(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = upWith(helper, "debian");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))
+                .thenExecute(() -> {
+                    pc.setOpenWindows(List.of(new OpenWindow(CALCULATOR, 10, 10, 120, 140, false, false, "", 1)));
+                    final RamLedger.Entry window = pc.ramLedger().entries().stream()
+                            .filter(entry -> entry.kind() == RamLedger.Kind.WINDOW).findFirst().orElse(null);
+                    helper.assertTrue(window != null, "the open window holds memory of its own");
+                    final int pid = ProcessTable.windowPid(window.id(), false);
+                    TestShell.shell(helper, pc, "kill " + pid);
+                    helper.assertTrue(pc.openWindows().isEmpty(),
+                            "kill " + pid + " closes the Calculator; still open " + pc.openWindows());
+                })
                 .thenSucceed();
     }
 

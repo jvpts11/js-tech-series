@@ -7,6 +7,11 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.dialup.DialUpState;
+import dev.jstech.computers.internet.Firewall;
+import dev.jstech.computers.internet.FirewallTags;
+import dev.jstech.computers.os.service.ServiceTable;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.defrag.MachineDefrag;
@@ -29,6 +34,7 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -60,6 +66,11 @@ public final class ComputerConsoleState {
     private final MachineJobs jobs = new MachineJobs();
     private final ComputerSettings settings = new ComputerSettings();
     private final ShellLocations locations = new ShellLocations();
+    /*
+     * Told when this system's hostname, guests or zones change, which the network its machine is on keeps an index of;
+     * nobody for a console no machine holds (a disk's tooltip, a manual's picture).
+     */
+    private Runnable identityWatcher = () -> { };
     /*
      * MC-DOS mode: asked for by Frames 95's Shut Down, taken by the next boot, which then comes up at the prompt
      * rather than the desktop until the machine starts again. Kept in memory, as a real one kept it for one start.
@@ -94,6 +105,16 @@ public final class ComputerConsoleState {
      */
     private final Deque<WireLine> glass = new ArrayDeque<>();
     private String computerName = "";
+    /* The hostname set in the system, kept with it on its disk as /etc/hostname is; empty means automatic. */
+    private String chosenHostname = "";
+    /* The system's firewall, kept with it on its disk as its rules files are. */
+    private Firewall firewall = Firewall.OPEN;
+    /* The programs it runs as services, kept with it as its unit files are. */
+    private final ServiceTable services = new ServiceTable();
+    /* The other networks whose certificate authorities it trusts, by their ids, kept as its trust store is. */
+    private final Set<String> trustedAuthorities = new LinkedHashSet<>();
+    /* Its dial-up connections and how its modem answers, kept as its dialer's settings are. */
+    private final DialUpState dialUp = new DialUpState();
     /**
      * Which run of this machine is on the glass, counted up every time the machine starts over.
      *
@@ -138,6 +159,8 @@ public final class ComputerConsoleState {
     private Long sshTarget;
 
     public static final int MAX_HISTORY = 100;
+    /** How many other networks' authorities a trust store holds. */
+    public static final int MOST_TRUSTED = 32;
     /** How many printed lines the glass keeps: a screenful. */
     public static final int GLASS_LINES = 24;
 
@@ -491,6 +514,70 @@ public final class ComputerConsoleState {
                 : given.substring(0, InstallerFlow.MOST_NAME_LETTERS);
     }
 
+    /** The hostname set in this system, {@code ""} while it keeps the automatic one. */
+    public String chosenHostname() {
+        return chosenHostname;
+    }
+
+    /**
+     * Sets this system's hostname; {@code ""} goes back to the automatic one. Refused, and nothing set, unless it is a
+     * hostname as DNS takes it ({@link Hostnames#valid}).
+     */
+    public boolean setChosenHostname(final String name) {
+        if (!name.isEmpty() && !Hostnames.valid(name)) {
+            return false;
+        }
+        if (!name.equals(this.chosenHostname)) {
+            this.chosenHostname = name;
+            identityWatcher.run();
+        }
+        return true;
+    }
+
+    /** Who is told when this system's hostname, guests or zones change: the machine holding it, for its network. */
+    public void watchIdentity(final Runnable watcher) {
+        identityWatcher = watcher;
+        settings.watchIdentity(watcher);
+    }
+
+    /** This system's firewall (computers/docs/design/internet.md). */
+    public Firewall firewall() {
+        return firewall;
+    }
+
+    /** Sets this system's firewall, as its own tools write it. */
+    public void setFirewall(final Firewall now) {
+        this.firewall = now == null ? Firewall.OPEN : now;
+    }
+
+    /** The programs this system runs as services (computers/docs/design/internet.md). */
+    public ServiceTable services() {
+        return services;
+    }
+
+    /**
+     * Whether this system trusts the certificate authority of the network {@code network} (its id), added to its trust
+     * store; its own network's it trusts whatever the store holds (computers/docs/design/internet.md).
+     */
+    public boolean trustsAuthority(final String network) {
+        return trustedAuthorities.contains(network);
+    }
+
+    /** Adds the authority of the network {@code network} to the trust store; false when it was there already. */
+    public boolean trustAuthority(final String network) {
+        return trustedAuthorities.size() < MOST_TRUSTED && trustedAuthorities.add(network);
+    }
+
+    /** The networks whose authorities the trust store holds, in the order they were added. */
+    public List<String> trustedAuthorities() {
+        return List.copyOf(trustedAuthorities);
+    }
+
+    /** This system's dial-up connections and how its modem answers (computers/docs/design/internet.md). */
+    public DialUpState dialUp() {
+        return dialUp;
+    }
+
     /** The packed position of the machine this session is connected to, or null when local. */
     @Nullable
     public Long sshTarget() {
@@ -559,6 +646,17 @@ public final class ComputerConsoleState {
         if (!computerName.isEmpty()) {
             tag.putString("ComputerName", computerName);
         }
+        if (!chosenHostname.isEmpty()) {
+            tag.putString("Hostname", chosenHostname);
+        }
+        FirewallTags.save(firewall, tag);
+        services.save(tag);
+        if (!trustedAuthorities.isEmpty()) {
+            final ListTag trusted = new ListTag();
+            trustedAuthorities.forEach(network -> trusted.add(StringTag.valueOf(network)));
+            tag.put("TrustedCAs", trusted);
+        }
+        dialUp.save(tag);
         SettingsStorage.save(settings, tag);
         SoundfoundryStorage.save(soundfoundry, tag);
     }
@@ -602,6 +700,17 @@ public final class ComputerConsoleState {
         foreground.load(tag.getCompound("Foreground"));
         desktop.load(tag);
         computerName = tag.getString("ComputerName");
+        final String hostname = tag.getString("Hostname");
+        chosenHostname = Hostnames.valid(hostname) ? hostname : "";
+        firewall = FirewallTags.load(tag);
+        services.load(tag);
+        trustedAuthorities.clear();
+        for (final Tag entry : tag.getList("TrustedCAs", Tag.TAG_STRING)) {
+            if (trustedAuthorities.size() < MOST_TRUSTED) {
+                trustedAuthorities.add(entry.getAsString());
+            }
+        }
+        dialUp.load(tag);
         SettingsStorage.load(settings, tag);
         SoundfoundryStorage.load(soundfoundry, tag);
     }

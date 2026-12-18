@@ -24,7 +24,17 @@ import net.minecraft.network.codec.StreamCodec;
 @TextHolder
 public record NetworkNodeInfo(int kind, String id, String name, String detail, boolean online,
                               int cpuMhz, int vramMb, long storageFreeMb, long storageTotalMb,
-                              int publicPermille, String osLabel, NodeLink link, long upTicks) {
+                              int publicPermille, String osLabel, NodeLink link, long upTicks,
+                              boolean nameConflict) {
+
+    /** A node whose hostname no other computer of the network holds. */
+    public NetworkNodeInfo(final int kind, final String id, final String name, final String detail,
+                           final boolean online, final int cpuMhz, final int vramMb, final long storageFreeMb,
+                           final long storageTotalMb, final int publicPermille, final String osLabel,
+                           final NodeLink link, final long upTicks) {
+        this(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb, publicPermille, osLabel,
+                link, upTicks, false);
+    }
 
     /** A node whose uptime is not known: one with no system of its own. */
     public NetworkNodeInfo(final int kind, final String id, final String name, final String detail,
@@ -91,6 +101,7 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
         buf.writeUtf(info.osLabel);
         NodeLink.STREAM_CODEC.encode(buf, info.link);
         buf.writeVarLong(info.upTicks);
+        buf.writeBoolean(info.nameConflict);
     }
 
     private static NetworkNodeInfo decode(final RegistryFriendlyByteBuf buf) {
@@ -107,20 +118,27 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
         final String osLabel = buf.readUtf();
         final NodeLink link = NodeLink.STREAM_CODEC.decode(buf);
         final long upTicks = buf.readVarLong();
+        final boolean nameConflict = buf.readBoolean();
         return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb,
-                storageFreeMb, storageTotalMb, publicPermille, osLabel, link, upTicks);
+                storageFreeMb, storageTotalMb, publicPermille, osLabel, link, upTicks, nameConflict);
     }
 
     /** The same node with its link told. */
     public NetworkNodeInfo withLink(final NodeLink told) {
         return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb,
-                publicPermille, osLabel, told, upTicks);
+                publicPermille, osLabel, told, upTicks, nameConflict);
     }
 
     /** The same node with how long its system has been up. */
     public NetworkNodeInfo withUpTicks(final long ticks) {
         return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb,
-                publicPermille, osLabel, link, ticks);
+                publicPermille, osLabel, link, ticks, nameConflict);
+    }
+
+    /** The same node, marked as holding a hostname another computer of the network holds too. */
+    public NetworkNodeInfo withNameConflict(final boolean conflict) {
+        return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb,
+                publicPermille, osLabel, link, upTicks, conflict);
     }
 
     /** What kind of machine the node is, as a short tag in the player's language. */

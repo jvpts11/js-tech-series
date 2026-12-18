@@ -14,9 +14,10 @@ package dev.jstech.computers.wan;
  * passes requests from that network on to the other networks this one is federated with, and whether the port is on at
  * all (computers/docs/design/network.md).
  *
- * <p>Nine bits a port on the wire. A gateway keeps them in two numbers: the six switches every port had first, six
- * bits a port as they were always kept, and the three for orders and overflow that came after, three bits a port, so a
- * gateway saved before them reads as it was, with the three off.
+ * <p>Ten bits a port on the wire. A gateway keeps them in three numbers: the six switches every port had first, six
+ * bits a port as they were always kept, the three for orders and overflow that came after, three bits a port, and the
+ * one for calling this network's servers that came last, a bit a port, so a gateway saved before any of them reads as
+ * it was, with those off.
  *
  * @param see      the far network sees this one's items
  * @param take     the far network takes items from this one
@@ -27,15 +28,16 @@ package dev.jstech.computers.wan;
  * @param store    the far network keeps here what it has no room for
  * @param relay    requests from the far network pass on through this one to the networks beyond it
  * @param on       the port is on; a port off carries nothing
+ * @param call     the far network's programs call this network's servers, by their ports
  */
 public record PortSettings(boolean see, boolean take, boolean send, boolean craft, boolean fill, boolean craftFor,
-                           boolean store, boolean relay, boolean on) {
+                           boolean store, boolean relay, boolean on, boolean call) {
 
     /** A new port: on, its far network seeing this one's items and doing nothing else, relaying nothing. */
     public static final PortSettings NEW = new PortSettings(true, false, false, false, false, false, false, false,
-            true);
+            true, false);
     /** How many bits a port's switches take on the wire. */
-    public static final int BITS = 9;
+    public static final int BITS = 10;
     private static final int SEE = 1;
     private static final int TAKE = 2;
     private static final int SEND = 4;
@@ -45,6 +47,7 @@ public record PortSettings(boolean see, boolean take, boolean send, boolean craf
     private static final int FILL = 64;
     private static final int CRAFT_FOR = 128;
     private static final int STORE = 256;
+    private static final int CALL = 512;
     /* The six first switches as a gateway keeps them, six bits a port, and the three after, three bits a port. */
     private static final int FIRST_BITS = 6;
     private static final int LATER_BITS = 3;
@@ -55,17 +58,23 @@ public record PortSettings(boolean see, boolean take, boolean send, boolean craf
     public static PortSettings of(final int bits) {
         return new PortSettings((bits & SEE) != 0, (bits & TAKE) != 0, (bits & SEND) != 0, (bits & CRAFT) != 0,
                 (bits & FILL) != 0, (bits & CRAFT_FOR) != 0, (bits & STORE) != 0, (bits & RELAY) != 0,
-                (bits & ON) != 0);
+                (bits & ON) != 0, (bits & CALL) != 0);
     }
 
     /**
-     * The switches of port {@code port}, 1 to 4, out of a gateway's two numbers: {@code first}, every port's first six
-     * switches side by side, and {@code later}, every port's three later ones.
+     * The switches of port {@code port}, 1 to 4, out of a gateway's two first numbers: {@code first}, every port's
+     * first six switches side by side, and {@code later}, every port's three later ones; the last switch off.
      */
     public static PortSettings ofPort(final int first, final int later, final int port) {
+        return ofPort(first, later, 0, port);
+    }
+
+    /** The same, with {@code calls}, every port's last switch, a bit a port. */
+    public static PortSettings ofPort(final int first, final int later, final int calls, final int port) {
         final int low = first >>> (FIRST_BITS * (port - 1)) & FIRST_MASK;
         final int high = later >>> (LATER_BITS * (port - 1)) & LATER_MASK;
-        return of(low | high << FIRST_BITS);
+        final int call = calls >>> (port - 1) & 1;
+        return of(low | high << FIRST_BITS | (call == 0 ? 0 : CALL));
     }
 
     /** The first switches of all the ports of a new gateway; the later ones of a new gateway are all off. */
@@ -89,10 +98,17 @@ public record PortSettings(boolean see, boolean take, boolean send, boolean craf
         return later & ~(LATER_MASK << shift) | (bits() >>> FIRST_BITS & LATER_MASK) << shift;
     }
 
-    /** These switches as nine bits. */
+    /** {@code calls} with port {@code port}'s last switch set to this one's. */
+    public int intoCalls(final int calls, final int port) {
+        final int bit = 1 << (port - 1);
+        return call ? calls | bit : calls & ~bit;
+    }
+
+    /** These switches as ten bits. */
     public int bits() {
         return (see ? SEE : 0) | (take ? TAKE : 0) | (send ? SEND : 0) | (craft ? CRAFT : 0) | (relay ? RELAY : 0)
-                | (on ? ON : 0) | (fill ? FILL : 0) | (craftFor ? CRAFT_FOR : 0) | (store ? STORE : 0);
+                | (on ? ON : 0) | (fill ? FILL : 0) | (craftFor ? CRAFT_FOR : 0) | (store ? STORE : 0)
+                | (call ? CALL : 0);
     }
 
     /** Whether the far network may do {@code right} here. */
@@ -126,6 +142,7 @@ public record PortSettings(boolean see, boolean take, boolean send, boolean craf
             case FILL -> FILL;
             case CRAFT_FOR -> CRAFT_FOR;
             case STORE -> STORE;
+            case CALL -> CALL;
         };
     }
 }

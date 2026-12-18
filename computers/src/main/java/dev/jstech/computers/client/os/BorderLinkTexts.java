@@ -39,6 +39,13 @@ public final class BorderLinkTexts {
     public static final TextKey NO_CARD = TextKey.of("jsc.borderlink.no_card", "no card");
     public static final TextKey UP = TextKey.of("jsc.borderlink.up", "UP");
     public static final TextKey DOWN = TextKey.of("jsc.borderlink.down", "DOWN");
+    public static final TextKey NO_LINK = TextKey.of("jsc.borderlink.no_link", "NO LINK");
+    public static final TextKey ICI = TextKey.of("jsc.borderlink.ici", "ICI");
+    public static final TextKey PORT_ICI = TextKey.of("jsc.borderlink.port_ici",
+            "Port %s: Interdimensional Communication Interface");
+    public static final TextKey LINK_TO = TextKey.of("jsc.borderlink.link_to", "Link to:");
+    public static final TextKey LINK = TextKey.of("jsc.borderlink.link", "Link");
+    public static final TextKey UNLINK = TextKey.of("jsc.borderlink.unlink", "Unlink");
     public static final TextKey PORT_FAR = TextKey.of("jsc.borderlink.port_far", "Port %s: %s");
     public static final TextKey PORT_NO_CARD = TextKey.of("jsc.borderlink.port_no_card", "Port %s: no card");
     public static final TextKey PORT_NOTHING = TextKey.of("jsc.borderlink.port_nothing",
@@ -58,6 +65,7 @@ public final class BorderLinkTexts {
     public static final TextKey FILL = TextKey.of("jsc.borderlink.fill", "Fill its orders");
     public static final TextKey CRAFT_FOR = TextKey.of("jsc.borderlink.craft_for", "Craft for its orders");
     public static final TextKey STORE = TextKey.of("jsc.borderlink.store", "Store its overflow");
+    public static final TextKey CALL = TextKey.of("jsc.borderlink.call", "Call our servers");
     public static final TextKey RELAY = TextKey.of("jsc.borderlink.relay", "Relay for other networks");
     public static final TextKey PORT_ON = TextKey.of("jsc.borderlink.port_on", "Port on");
     public static final TextKey OK = TextKey.of("jsc.borderlink.ok", "OK");
@@ -90,6 +98,9 @@ public final class BorderLinkTexts {
 
     /** The line in a port, by the name the mod gives every data link; its own name when it names none. */
     public static String lineName(final BorderLinkStatePayload.Port port) {
+        if (port.interdimensional()) {
+            return GameText.resolve(ICI);
+        }
         final DataLink link = port.link();
         return link == null ? port.line() : GameText.resolve(DataLinkNames.of(link));
     }
@@ -100,7 +111,9 @@ public final class BorderLinkTexts {
      * a federation, the far gateway otherwise.
      */
     public static String farEnd(final BorderLinkStatePayload.Port port) {
-        return federated(port) ? port.farNetwork() : port.far();
+        final String far = federated(port) ? port.farNetwork() : port.far();
+        // A link between dimensions not up yet is known by the address it dials.
+        return far.isEmpty() && port.interdimensional() ? port.ici().target() : far;
     }
 
     /** Whether the port federates with a network it knows. */
@@ -125,6 +138,7 @@ public final class BorderLinkTexts {
             case FILL -> FILL;
             case CRAFT_FOR -> CRAFT_FOR;
             case STORE -> STORE;
+            case CALL -> CALL;
         };
     }
 

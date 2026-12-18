@@ -36,6 +36,8 @@ import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.datagen.JscDataGenerators;
+import dev.jstech.computers.dialup.DialUpCalls;
+import dev.jstech.computers.dialup.TelephoneDirectory;
 import dev.jstech.computers.eventlog.NetworkProgress;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.guide.ComputersGuide;
@@ -44,12 +46,18 @@ import dev.jstech.computers.integration.ae2.Ae2Computers;
 import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.computers.integration.jei.payload.JeiPayloads;
 import dev.jstech.computers.integration.refined.RefinedComputers;
+import dev.jstech.computers.internet.Addresses;
+import dev.jstech.computers.internet.Domains;
+import dev.jstech.computers.internet.NetworkCertificates;
+import dev.jstech.computers.internet.PortForwards;
 import dev.jstech.computers.item.PartTooltips;
 import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.teracoin.TeracoinCommand;
 import dev.jstech.computers.teracoin.TeracoinMining;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.NetworkListening;
+import dev.jstech.computers.machine.HttpTraffic;
+import dev.jstech.computers.machine.PortTraffic;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.SigmaLanguage;
 import dev.jstech.computers.notebook.NotebookCords;
@@ -81,6 +89,7 @@ import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.computers.scan.ScanKeeper;
 import dev.jstech.computers.scripting.ScriptedHardware;
 import dev.jstech.computers.trace.IsmsTraces;
+import dev.jstech.computers.wan.IciLinks;
 import dev.jstech.core.audio.media.MediaKeepers;
 import dev.jstech.core.jstechseries.operation.RegisterOperationTypesEvent;
 import dev.jstech.core.state.CoreStates;
@@ -187,6 +196,15 @@ public class JsComputers {
         ProgramTravels.register(modEventBus);
         // What each player earned while away, kept with the world until they join.
         CoreStates.register(PendingAwards.WAITING);
+        // Every network's addresses: the server is every network's ISP, each Mainframe its DHCP server.
+        CoreStates.register(Addresses.BOOKS);
+        CoreStates.register(Domains.DOMAINS);
+        CoreStates.register(PortForwards.RULES);
+        CoreStates.register(NetworkCertificates.BOOKS);
+        // The world's telephone directory: every modem's number and where it was last put in.
+        CoreStates.register(TelephoneDirectory.DIRECTORY);
+        // Where each network's interdimensional gateway stands, for gateways in other dimensions to dial.
+        CoreStates.register(IciLinks.PLACES);
         // Songs players bring from their own computers, kept on a computer's disk.
         MusicImports.register();
         // The sound of a disc a Vinyl RW Drive records, brought from the recording player's game.
@@ -221,6 +239,9 @@ public class JsComputers {
         TeracoinCommand.listen();
         DebugPayloads.listen();
         NetworkListening.listen();
+        PortTraffic.listen();
+        HttpTraffic.listen();
+        DialUpCalls.listen();
         CraftingPayloads.listen();
         ScreenSessions.listen();
         IsmsTraces.listen();

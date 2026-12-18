@@ -18,15 +18,19 @@ import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NetworkUuidState;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -42,7 +46,8 @@ import static dev.jstech.tests.testkit.computers.NetworkFixtures.sameNetwork;
 
 /**
  * GameTests for how cables connect and split the data network: severed fragments, extended and rejoined
- * networks, orphaned networks that re-adopt, failover between Mainframes, and which face takes a cable.
+ * networks, a network that disappears with its last Mainframe, unique network names, failover between Mainframes,
+ * and which face takes a cable.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -125,7 +130,7 @@ public final class NetworkConnectivityGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void mainframeDestroyed_orphansNetworkAndReAdopts(final GameTestHelper helper) {
+    public static void mainframeDestroyed_networkDisappearsAndANewOneIsMade(final GameTestHelper helper) {
         final BlockPos m = new BlockPos(1, 2, 2);
         final BlockPos c1 = new BlockPos(2, 2, 2);
         final BlockPos c2 = new BlockPos(3, 2, 2);
@@ -133,6 +138,7 @@ public final class NetworkConnectivityGameTests {
         TestCables.lay(helper, c1, ComputingModule.HBW_CABLE);
         TestCables.lay(helper, c2, ComputingModule.HBW_CABLE);
         final NetworkUuid[] uuid = new NetworkUuid[1];
+        final String name = "Gone Test " + helper.absolutePos(m).asLong();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     final Optional<NetworkUuid> net = networkOf(helper, c1);
@@ -141,24 +147,48 @@ public final class NetworkConnectivityGameTests {
                     uuid[0] = net.get();
                     helper.assertTrue(registryState(helper, uuid[0]) == NetworkUuidState.ACTIVE,
                             "a running network is ACTIVE");
+                    helper.assertFalse(NetworkNames.name(helper.getLevel().getServer(), uuid[0], name).refused(),
+                            "a free name is taken");
                 })
                 .thenExecute(() -> helper.setBlock(m, Blocks.AIR)) // destroy the mainframe
                 .thenExecuteAfter(SETTLE, () -> {
-                    helper.assertTrue(networkOf(helper, c1).equals(Optional.of(uuid[0])),
-                            "an orphaned network keeps its UUID on the cables, not erased");
-                    helper.assertTrue(networkOf(helper, c2).equals(Optional.of(uuid[0])),
-                            "the whole orphaned segment keeps the same UUID");
-                    helper.assertTrue(registryState(helper, uuid[0]) == NetworkUuidState.ORPHANED,
-                            "destroying the only Mainframe marks the network ORPHANED");
+                    helper.assertTrue(networkOf(helper, c1).isEmpty(),
+                            "a network with no Mainframe left disappears from its cables");
+                    helper.assertTrue(networkOf(helper, c2).isEmpty(),
+                            "the whole segment is left with no network");
+                    helper.assertTrue(registryState(helper, uuid[0]) == null,
+                            "the server forgets the network that is gone");
+                    helper.assertTrue(NetworkNames.holder(helper.getLevel().getServer(), name).isEmpty(),
+                            "its name is free again");
                 })
                 .thenExecute(() -> placeRunningMainframe(helper, m)) // a replacement on the same topology
                 .thenExecuteAfter(SETTLE + 2, () -> {
-                    helper.assertTrue(networkOf(helper, c1).equals(Optional.of(uuid[0])),
-                            "a new Mainframe re-adopts the orphaned UUID, not a fresh one");
-                    helper.assertTrue(registryState(helper, uuid[0]) == NetworkUuidState.ACTIVE,
-                            "re-adoption brings the network back to ACTIVE");
+                    final Optional<NetworkUuid> fresh = networkOf(helper, c1);
+                    helper.assertTrue(fresh.isPresent() && !fresh.get().equals(uuid[0]),
+                            "a new Mainframe makes a new network, not the one that is gone");
+                    helper.assertTrue(registryState(helper, fresh.get()) == NetworkUuidState.ACTIVE,
+                            "the new network is ACTIVE");
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void renaming_refusesANameAnotherNetworkHolds(final GameTestHelper helper) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        final NetworkUuid first = new NetworkUuid(UUID.randomUUID());
+        final NetworkUuid second = new NetworkUuid(UUID.randomUUID());
+        final String name = "Mesa Works " + first.asString().substring(0, 6);
+        helper.assertFalse(NetworkNames.name(server, first, name).refused(), "the first network takes the name");
+        final NetworkNames.Naming again = NetworkNames.name(server, second,
+                "  " + name.toLowerCase(Locale.ROOT) + "!");
+        helper.assertTrue(again.refused() && again.takenBy().orElseThrow().equals(first),
+                "a name that reads the same is refused, naming who holds it");
+        helper.assertFalse(NetworkNames.name(server, first, name + " ").refused(),
+                "a network renaming itself to its own name is not refused");
+        NetworkNames.forget(server, first);
+        helper.assertFalse(NetworkNames.name(server, second, name).refused(), "a forgotten name is free");
+        NetworkNames.forget(server, second);
+        helper.succeed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 220)
@@ -222,7 +252,7 @@ public final class NetworkConnectivityGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void failover_lastMemberOutOrphansNotGhostActive(final GameTestHelper helper) {
+    public static void failover_lastMemberOutEndsTheNetworkNotGhostActive(final GameTestHelper helper) {
         final BlockPos primaryPos = new BlockPos(1, 2, 2);
         final BlockPos standbyPos = new BlockPos(5, 2, 2);
         final MainframeBlockEntity primary = placeRunningMainframe(helper, primaryPos);
@@ -242,8 +272,8 @@ public final class NetworkConnectivityGameTests {
                 // ...then the standby too, BEFORE it can promote (well under the 60-tick takeover delay)
                 .thenExecuteAfter(2, () -> helper.setBlock(standbyPos, Blocks.AIR))
                 .thenExecuteAfter(SETTLE, () -> helper.assertTrue(
-                        registryState(helper, uuid[0]) == NetworkUuidState.ORPHANED,
-                        "with the last Mainframe gone the network must be ORPHANED, not a ghost ACTIVE; got "
+                        registryState(helper, uuid[0]) == null,
+                        "with the last Mainframe gone the network is gone, not a ghost ACTIVE; got "
                                 + registryState(helper, uuid[0])))
                 .thenSucceed();
     }

@@ -23,6 +23,7 @@ import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.NetworkServersPayload;
 import dev.jstech.computers.operation.payload.NiDepositPayload;
 import dev.jstech.computers.operation.payload.NiGridClickPayload;
+import dev.jstech.computers.operation.payload.desktop.MachineAddressPayload;
 import dev.jstech.computers.operation.payload.NiSelectPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -195,6 +196,7 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.STORAGE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.STORED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.TAGS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.THIS_COMPUTER;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.THIS_COMPUTER_NAMED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.THIS_NETWORK;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.TOGETHER;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.TO_INVENTORY;
@@ -426,6 +428,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final List<NetworkServersPayload.ServerEntry> servers = new ArrayList<>();
     private final Set<String> popupDeselected = new HashSet<>(); // source server keys turned OFF
     private int popupDestIndex; // 0 = this computer; 1.. = servers.get(i-1)
+    /** This computer's own full name and address, as the destination picker shows them under its first line. */
+    private String ownFqdn = "";
+    private String ownAddress = "";
     private OperationPriority popupPriority = OperationPriority.DEFAULT;
 
     // The craft dialog's state; craftEntry is null while it is closed.
@@ -728,6 +733,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             active.servers.clear();
             active.servers.addAll(list);
             active.requestPopup.rebuildSources();
+        }
+    }
+
+    /** This computer's own full name and address, for the destination picker's first line. */
+    public static void acceptAddress(final MachineAddressPayload payload) {
+        if (active != null && active.host.equals(payload.hostPos())) {
+            active.ownFqdn = payload.fqdn();
+            active.ownAddress = payload.ipv4();
         }
     }
 
@@ -2989,8 +3002,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         requestPopup.open();
         requestPopup.placeIn(lastX, lastY, contentW, contentH);
         if (!storage && tab != TAB_FEDERATED) {
-            // Fetch the network's computers so advanced mode can list sources and destinations.
+            // Fetch the network's computers so advanced mode can list sources and destinations, and this one's names.
             PacketDistributor.sendToServer(new RequestNiServersPayload(host, monitorPos));
+            PacketDistributor.sendToServer(new MachineAddressPayload.Request(host));
         }
     }
 
@@ -3053,14 +3067,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
     }
 
-    private void cycleDest(final int direction) {
-        final int destCount = servers.size() + 1; // index 0 = this computer
-        popupDestIndex = (popupDestIndex + direction + destCount) % destCount;
-    }
-
-    private String destLabel() {
-        return popupDestIndex == 0 || popupDestIndex - 1 >= servers.size() ? GameText.resolve(THIS_COMPUTER)
-                : servers.get(popupDestIndex - 1).name();
+    /*
+     * Where a request can go, as the destination picker lists them: this computer first, then the network's others,
+     * each by its name with its full name and address under it.
+     */
+    private List<ComputerPicker.Choice> destChoices() {
+        final List<ComputerPicker.Choice> out = new ArrayList<>();
+        final String own = ActiveDesktop.computerName();
+        out.add(own.isBlank() ? new ComputerPicker.Choice(GameText.resolve(THIS_COMPUTER), ownFqdn, ownAddress)
+                : new ComputerPicker.Choice(own, ownFqdn, ownAddress,
+                        GameText.resolve(THIS_COMPUTER_NAMED.with(own))));
+        for (final NetworkServersPayload.ServerEntry server : servers) {
+            out.add(new ComputerPicker.Choice(server.name(), server.fqdn(), server.address()));
+        }
+        return out;
     }
 
     private void popupAction(final int mode) {
@@ -3214,16 +3234,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         private final Label noSources = add(new Label(GameText.resolve(ALL_SOURCES), Label.Tone.DIM)
                 .setScale(Texts.SMALL));
         private final Label sendTo = add(new Label(GameText.resolve(SEND_TO), Label.Tone.DIM).setScale(Texts.SMALL));
-        private final Button prevDest = add(new Button("<", () -> cycleDest(-1)).setLabelScale(Texts.SMALL));
-        private final UiComponent destBox = add(new UiComponent() {
-            @Override
-            public void render(final GuiGraphics g, final UiContext ctx) {
-                ctx.skin().field(g, x(), y(), width(), height(), false);
-                Texts.small(g, ctx.font(), Texts.trim(ctx.font(), destLabel(), Texts.smallFits(width() - 6)), x() + 3, y() + 2,
-                        ctx.skin().text());
-            }
-        });
-        private final Button nextDest = add(new Button(">", () -> cycleDest(1)).setLabelScale(Texts.SMALL));
+        private final ComputerPicker dest = add(new ComputerPicker(NetworkInteractorApp.this::destChoices,
+                () -> popupDestIndex, chosen -> popupDestIndex = chosen));
         private final Button action = add(new Button(() -> GameText.resolve(popupDestIndex == 0 ? REQUEST : SEND),
                 NetworkInteractorApp.this::sendAdvancedRequest).setLabelScale(Texts.SMALL));
         private final Button toInventory = add(new Button(GameText.resolve(TO_INVENTORY),
@@ -3301,14 +3313,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             noSources.setVisible(advanced && servers.isEmpty());
             final int destY = listY + ADV_ROWS * 10 + 2;
             sendTo.setBounds(px + 4, destY, 60, 8);
-            prevDest.setBounds(px + 4, destY + 9, 12, 12);
-            destBox.setBounds(px + 18, destY + 9, POPUP_W - 36, 12);
-            nextDest.setBounds(px + POPUP_W - 16, destY + 9, 12, 12);
+            dest.setBounds(px + 4, destY + 9, POPUP_W - 8, 12);
             action.setBounds(px + 4, py + height() - 20, POPUP_W - 8, 16);
             sendTo.setVisible(advanced);
-            prevDest.setVisible(advanced);
-            destBox.setVisible(advanced);
-            nextDest.setVisible(advanced);
+            dest.setVisible(advanced);
             action.setVisible(advanced);
             final int bw = (POPUP_W - 12) / 2;
             toInventory.setBounds(px + 4, py + 76, bw, 18);
@@ -3331,6 +3339,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
         @Override
         public boolean charTyped(final char c) {
+            // An open SEND TO list searches by what is typed; the quantity waits until it closes.
+            if (dest.isOpen()) {
+                return dest.charTyped(c);
+            }
             if (c >= '0' && c <= '9') {
                 final long v = popupQty * 10 + (c - '0');
                 if (v <= MAX_TYPED_QTY) {
@@ -3342,6 +3354,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
         @Override
         public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+            if (dest.isOpen()) {
+                dest.keyPressed(key, scanCode, modifiers);
+                return true;
+            }
             switch (key) {
                 case GLFW.GLFW_KEY_BACKSPACE -> popupQty /= 10;
                 case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> popupAction(popupStorage // Enter = primary action
@@ -3870,6 +3886,46 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** The centre of the request dialog's Request button (the plain, single-tab form). */
     public int[] requestPopupSubmitCenter() {
         return local(requestPopup.request.center());
+    }
+
+    /** The centre of the request dialog's Advanced button, which shows where the items come from and go. */
+    public int[] requestAdvancedCenter() {
+        return local(requestPopup.adv.center());
+    }
+
+    /** The centre of the request dialog's SEND TO picker. */
+    public int[] destPickerCenter() {
+        return local(requestPopup.dest.center());
+    }
+
+    /** Whether the SEND TO picker's list is open. */
+    public boolean destPickerOpen() {
+        return requestPopup.dest.isOpen();
+    }
+
+    /** The names of the computers the open SEND TO list shows, narrowed by what was typed. */
+    public List<String> destNames() {
+        return requestPopup.dest.shownNames();
+    }
+
+    /** The details (full name and address) of every computer SEND TO can choose, in its order. */
+    public List<String> destDetails() {
+        final List<String> out = new ArrayList<>();
+        for (final ComputerPicker.Choice choice : destChoices()) {
+            out.add(choice.detail());
+        }
+        return out;
+    }
+
+    /** The centre of the open SEND TO list's row of the computer named {@code name}. */
+    public int[] destRowCenter(final String name) {
+        return local(requestPopup.dest.rowCenter(name));
+    }
+
+    /** The name of the computer SEND TO has chosen. */
+    public String destChosen() {
+        final List<ComputerPicker.Choice> all = destChoices();
+        return all.get(Math.min(popupDestIndex, all.size() - 1)).name();
     }
 
     /** The names of the selected cells, in the order the active grid tab lists them. */

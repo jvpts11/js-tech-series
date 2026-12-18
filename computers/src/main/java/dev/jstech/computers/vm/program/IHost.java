@@ -9,6 +9,7 @@ package dev.jstech.computers.vm.program;
 
 import dev.jstech.computers.vm.system.MemberId;
 import dev.jstech.core.text.Text;
+import java.util.List;
 
 /**
  * Everything a running program asks of the world outside it.
@@ -107,6 +108,27 @@ public interface IHost {
      * hands it what happens there. A host with no network has nothing to hand on.
      */
     default void listensToNetwork() {
+    }
+
+    /**
+     * Whether another program of this machine than the one numbered {@code program} has {@code port} open, for
+     * connections or, with {@code datagrams}, for single messages: two programs cannot take the same port, as on any
+     * real system. A host with no other programs has none taken.
+     */
+    default boolean portTaken(final int port, final boolean datagrams, final int program) {
+        return false;
+    }
+
+    /**
+     * Sends an HTTP request for the program numbered {@code program} (computers/docs/design/internet.md), whose answer
+     * the machine hands it later, or why there is none. With {@code verify} off, an HTTPS server's certificate is taken
+     * whoever issued it, as {@code curl -k} takes it.
+     *
+     * @return the request's number, which its answer comes back under; 0 for a host on no network, which sends nothing
+     */
+    default long sendHttp(final int program, final String method, final String url, final String body,
+                          final List<String> headers, final boolean verify) {
+        return 0L;
     }
 
     /** A host for a program that has no world around it, whose clock never moves. */

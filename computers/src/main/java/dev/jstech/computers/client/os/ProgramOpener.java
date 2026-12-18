@@ -51,6 +51,8 @@ final class ProgramOpener {
     /** The windows the desktop opens by itself, whatever this desktop calls the programs they belong to. */
     static final String FILES_KEY = WindowKeys.of(Programs.FILES);
     private static final String SETTINGS_KEY = WindowKeys.of(Programs.SETTINGS);
+    /** This PC's window, which on the Unix desktops is the About page that renames the computer. */
+    private static final String THIS_PC_KEY = "jsc:this_pc";
     private static final String EDITOR_KEY =
             WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, FileOpeners.EDITOR));
 
@@ -270,6 +272,27 @@ final class ProgramOpener {
     void openSettingsPage(final int page) {
         if (desktop.memory().allowOpen(SETTINGS_KEY)) {
             desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos).showPage(page));
+        }
+    }
+
+    /**
+     * Opens Rename this computer where this desktop keeps the computer's names (computers/docs/design/internet.md):
+     * Settings' System page on a Frames, as Frames 10 has its Rename this PC there, and the About page elsewhere.
+     */
+    void renameComputer() {
+        if (desktop.prefs().skin().frames()) {
+            if (desktop.memory().allowOpen(SETTINGS_KEY)) {
+                desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos).showPage(SettingsApp.PAGE_SYSTEM)
+                        .renameWhenReady());
+            }
+            return;
+        }
+        final IDesktopApp app = factoryFor(THIS_PC_KEY);
+        if (app instanceof ThisPcApp thisPc) {
+            thisPc.renameWhenReady();
+        }
+        if (app != null) {
+            desktop.wm().open(THIS_PC_KEY, app);
         }
     }
 

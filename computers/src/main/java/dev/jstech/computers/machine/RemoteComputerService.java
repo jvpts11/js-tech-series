@@ -15,6 +15,8 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -110,32 +112,8 @@ public final class RemoteComputerService {
         if (network == null) {
             return out;
         }
-        final NetworkSystem system = NetworkSystem.get(this.level);
-        final List<BlockEntity> candidates = new ArrayList<>();
-        final MainframeBlockEntity mainframe = this.mainframe(network);
-        if (mainframe != null) {
-            candidates.add(mainframe);
-        }
-        // The personal computers, and the mining rigs, which have no screen and are reached from here or a panel.
-        for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(network)) {
-            final BlockEntity be = Loaded.blockEntity(this.level, BlockPos.of(pc.pos()));
-            if (be instanceof PersonalComputerBlockEntity || be instanceof MiningComputerBlockEntity) {
-                candidates.add(be);
-            }
-        }
-        // A rack holds many servers; where each block holding servers stands is collected first, to look it up once.
-        final Set<Long> holderPositions = new LinkedHashSet<>();
-        for (final ServerNode server : system.serversOf(network)) {
-            system.locationOf(server.nodeUuid()).ifPresent(loc -> holderPositions.add(loc.rackPos()));
-        }
-        for (final long holderPos : holderPositions) {
-            final BlockEntity holder = Loaded.blockEntity(this.level, BlockPos.of(holderPos));
-            if (holder instanceof IServerHost) {
-                candidates.add(holder);
-            }
-        }
         final BlockEntity self = (BlockEntity) this.terminal;
-        for (final BlockEntity candidate : candidates) {
+        for (final BlockEntity candidate : on(this.level, network)) {
             if (candidate == self || !(candidate instanceof IComputerTerminalHost host)) {
                 continue;
             }
@@ -145,14 +123,47 @@ public final class RemoteComputerService {
         return out;
     }
 
+    /**
+     * Every loaded machine of {@code network} that answers by a hostname: its Mainframe, its personal computers and
+     * mining rigs, and the blocks holding its servers, each once, with no name set aside even when two share one (which
+     * is how the network's DNS sees a name conflict).
+     */
+    public static List<BlockEntity> on(final ServerLevel level, final NetworkUuid network) {
+        return gather(level, network, null);
+    }
+
+    /**
+     * Every loaded computer of {@code network} that holds an address and a hostname
+     * (computers/docs/design/internet.md): those {@link #on} lists, and the Crafting Computers and the Cluster
+     * Management Computer beside them, which run a system too. What the network's DNS, its addresses and its name
+     * conflicts are made of.
+     */
+    public static List<BlockEntity> addressed(final ServerLevel level, final NetworkUuid network) {
+        final List<BlockEntity> managers = new ArrayList<>();
+        final List<BlockEntity> out = gather(level, network, managers);
+        for (final NetworkSystem.CraftingComputerNode cc : NetworkSystem.get(level).craftingComputersOf(network)) {
+            final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(cc.pos()));
+            if (be instanceof CraftingComputerBlockEntity) {
+                out.add(be);
+            }
+        }
+        out.addAll(managers);
+        return out;
+    }
+
     /** Every machine another computer could reach, with what each is and whether it is on. */
     public List<ICliComputer.RemoteHost> hosts() {
         final List<ICliComputer.RemoteHost> hosts = new ArrayList<>();
+        final NetworkUuid network = this.terminal.networkUuid();
+        final Map<String, NetworkHosts.Host> named = network == null ? Map.of()
+                : HostIndex.of(this.level, network).byHostname();
         this.machines().forEach((hostname, machine) -> {
             final OsDef os = machine instanceof IOsHost computer ? computer.installedOs() : null;
+            final NetworkHosts.Host known = named.get(hostname);
             hosts.add(new ICliComputer.RemoteHost(hostname, nameOf(machine), nodeIdOf(machine),
                     os == null ? "" : os.displayName(), typeOf(machine).english(),
-                    machine instanceof IComputerTerminalHost host && host.computerRunning()));
+                    machine instanceof IComputerTerminalHost host && host.computerRunning(),
+                    known == null ? "" : known.address(this.level, network).ipv4().toString()));
         });
         return hosts;
     }
@@ -168,11 +179,18 @@ public final class RemoteComputerService {
         if (needle.isEmpty()) {
             return matches;
         }
+        // Its full name and its address pick it out too, as they would for a real ssh.
+        final NetworkUuid network = this.terminal.networkUuid();
+        final Map<String, NetworkHosts.Host> named = network == null ? Map.of()
+                : HostIndex.of(this.level, network).byHostname();
         this.machines().forEach((hostname, machine) -> {
             final OsDef os = machine instanceof IOsHost computer ? computer.installedOs() : null;
+            final NetworkHosts.Host known = named.get(hostname);
             final boolean hit = hostname.equalsIgnoreCase(needle)
                     || nameOf(machine).equalsIgnoreCase(needle)
                     || nodeIdOf(machine).equalsIgnoreCase(needle)
+                    || (known != null && (known.fqdn(this.level, network).equalsIgnoreCase(needle)
+                            || known.address(this.level, network).ipv4().toString().equals(needle)))
                     || (os != null && (os.displayName().equalsIgnoreCase(needle)
                             || os.id().getPath().equalsIgnoreCase(needle)));
             if (hit) {
@@ -300,6 +318,41 @@ public final class RemoteComputerService {
         return TYPE_COMPUTER.text();
     }
 
+    /*
+     * The Mainframe, the personal computers and mining rigs, and the blocks holding servers, in that order; with
+     * {@code managers}, the Cluster Management Computers met among the personal ones go there, from the same pass.
+     */
+    private static List<BlockEntity> gather(final ServerLevel level, final NetworkUuid network,
+                                            @Nullable final List<BlockEntity> managers) {
+        final NetworkSystem system = NetworkSystem.get(level);
+        final List<BlockEntity> candidates = new ArrayList<>();
+        system.mainframePositionOf(network)
+                .map(pos -> Loaded.blockEntity(level, BlockPos.of(pos)))
+                .filter(MainframeBlockEntity.class::isInstance)
+                .ifPresent(candidates::add);
+        // The personal computers, and the mining rigs, which have no screen and are reached from here or a panel.
+        for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(network)) {
+            final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(pc.pos()));
+            if (be instanceof PersonalComputerBlockEntity || be instanceof MiningComputerBlockEntity) {
+                candidates.add(be);
+            } else if (managers != null && be instanceof ClusterManagementComputerBlockEntity) {
+                managers.add(be);
+            }
+        }
+        // A rack holds many servers; where each block holding servers stands is collected first, to look it up once.
+        final Set<Long> holderPositions = new LinkedHashSet<>();
+        for (final ServerNode server : system.serversOf(network)) {
+            system.locationOf(server.nodeUuid()).ifPresent(loc -> holderPositions.add(loc.rackPos()));
+        }
+        for (final long holderPos : holderPositions) {
+            final BlockEntity holder = Loaded.blockEntity(level, BlockPos.of(holderPos));
+            if (holder instanceof IServerHost) {
+                candidates.add(holder);
+            }
+        }
+        return candidates;
+    }
+
     /** The name a machine's owner gave it, or {@code ""} when it has none. */
     private static String nameOf(final BlockEntity machine) {
         return machine instanceof IOsHost computer ? computer.customName() : "";
@@ -318,17 +371,6 @@ public final class RemoteComputerService {
         return node == null ? "------" : ShortId.of(node.asString());
     }
 
-    /** The Mainframe of the machine's network, or null when it is on none, or none is running. */
-    @Nullable
-    private MainframeBlockEntity mainframe(@Nullable final NetworkUuid net) {
-        if (net == null) {
-            return null;
-        }
-        return NetworkSystem.get(this.level).mainframePositionOf(net)
-                .map(pos -> Loaded.blockEntity(this.level, BlockPos.of(pos)) instanceof MainframeBlockEntity mf
-                        ? mf : null)
-                .orElse(null);
-    }
 
     /**
      * Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. A

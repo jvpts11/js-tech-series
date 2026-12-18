@@ -38,6 +38,8 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
     public static final int MAX_LANES = 16;
     public static final int MAX_ITEMS = 256;
     public static final int MAX_DESTS = 64;
+    /** The longest full name or address a destination carries. */
+    public static final int MOST_NAME = 253;
 
     public static final int KIND_SUPERCOMPUTER = 0;
     public static final int KIND_DATACENTER = 1;
@@ -335,12 +337,22 @@ public record ClusterManagerStatePayload(Head head, List<WireCluster> clusters, 
         }
     }
 
-    /** A computer a move-out can go to, by its name or, with none, by its kind. */
-    public record WireDest(long pos, Text name) {
+    /**
+     * A computer a move-out can go to, by its name or, with none, by its kind; with its full name and its address,
+     * which the picker shows under its name (empty when the network knows neither).
+     */
+    public record WireDest(long pos, Text name, String fqdn, String address) {
         public static final StreamCodec<RegistryFriendlyByteBuf, WireDest> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, WireDest::pos,
                 TextCodecs.STREAM_CODEC, WireDest::name,
+                ByteBufCodecs.stringUtf8(MOST_NAME), WireDest::fqdn,
+                ByteBufCodecs.stringUtf8(MOST_NAME), WireDest::address,
                 WireDest::new);
+
+        public WireDest {
+            fqdn = TextBounds.clip(fqdn, MOST_NAME);
+            address = TextBounds.clip(address, MOST_NAME);
+        }
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ClusterManagerStatePayload> STREAM_CODEC =

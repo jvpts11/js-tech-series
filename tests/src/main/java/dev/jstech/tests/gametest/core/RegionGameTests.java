@@ -15,6 +15,7 @@ import dev.jstech.core.region.ChunkLoadingBalance;
 import dev.jstech.core.region.RegionIndex;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.JsTests;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -98,12 +99,17 @@ public final class RegionGameTests {
         });
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 200)
+    /*
+     * A batch of its own, as every test that turns the chunk quota on: the quota holds every owner on the server to it,
+     * and a test beside it turning it off again would leave this one counting nothing.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "jscore_chunk_quota_limit")
     public static void chunkLoaders_keepChunksForAnOwnerUpToTheLimit(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
         final UUID owner = UUID.randomUUID();
         final BlockPos source = new BlockPos(FAR, 64, FAR);
         final int limit = ChunkLoadingBalance.limit();
+        ChunkLoadingBalance.setQuota(true);
         ChunkLoadingBalance.setLimit(2);
         try {
             final ChunkPos first = new ChunkPos(source);
@@ -120,6 +126,7 @@ public final class RegionGameTests {
             final Runnable restore = () -> {
                 ChunkLoaders.releaseAll(level, source);
                 ChunkLoadingBalance.setLimit(limit);
+                ChunkLoadingBalance.setQuota(false);
             };
             // Safety net: the wait below retries until the test times out, and a timeout would otherwise leave
             // the lowered limit and the held chunks behind for every later test. The restore is idempotent.
@@ -133,8 +140,55 @@ public final class RegionGameTests {
         } catch (final RuntimeException failed) {
             ChunkLoaders.releaseAll(level, source);
             ChunkLoadingBalance.setLimit(limit);
+            ChunkLoadingBalance.setQuota(false);
             throw failed;
         }
+    }
+
+    /* With no quota, which is how a server starts, an owner keeps every chunk their machines ask for. */
+    @GameTest(template = ARENA)
+    public static void chunkLoaders_keepEveryChunkWithNoQuota(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final UUID owner = UUID.randomUUID();
+        final BlockPos source = new BlockPos(FAR + 96, 64, FAR);
+        final ChunkPos first = new ChunkPos(source);
+        try {
+            helper.assertTrue(!ChunkLoadingBalance.quota(), "a server keeps no quota unless it is set to");
+            for (int i = 0; i <= ChunkLoadingBalance.limit(); i++) {
+                helper.assertTrue(ChunkLoaders.load(level, source, owner, REASON, new ChunkPos(first.x + i, first.z),
+                        false) == ChunkLoaders.LoadOutcome.LOADED, "chunk " + i + " is loaded past the number");
+            }
+        } finally {
+            ChunkLoaders.releaseAll(level, source);
+        }
+        helper.succeed();
+    }
+
+    /* Lowering the number lets go of the chunks past it, the latest taken first, so the first ones keep working. */
+    @GameTest(template = ARENA, batch = "jscore_chunk_quota_lowered")
+    public static void chunkLoaders_letGoOfTheLatestChunksWhenTheNumberIsLowered(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final UUID owner = UUID.randomUUID();
+        final BlockPos source = new BlockPos(FAR + 128, 64, FAR);
+        final ChunkPos first = new ChunkPos(source);
+        final ChunkPos second = new ChunkPos(first.x + 1, first.z);
+        final ChunkPos third = new ChunkPos(first.x + 2, first.z);
+        final int limit = ChunkLoadingBalance.limit();
+        try {
+            ChunkLoadingBalance.setQuota(true);
+            for (final ChunkPos chunk : List.of(first, second, third)) {
+                ChunkLoaders.load(level, source, owner, REASON, chunk, false);
+            }
+            ChunkLoadingBalance.setLimit(2);
+            helper.assertTrue(ChunkLoaders.enforce(level.getServer()) >= 1, "the chunk past the number goes");
+            final Set<ChunkPos> kept = ChunkLoaders.loadedFrom(level, source);
+            helper.assertTrue(kept.equals(Set.of(first, second)), "the latest goes, the first two stay; kept " + kept);
+        } finally {
+            ChunkLoaders.releaseAll(level, source);
+            ChunkLoadingBalance.setLimit(limit);
+            ChunkLoadingBalance.setQuota(false);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)
@@ -166,6 +220,7 @@ public final class RegionGameTests {
         final ChunkPos chunk = new ChunkPos(source);
         final int budget = ChunkLoadingBalance.serverBudget();
         try {
+            ChunkLoadingBalance.setQuota(true);
             ChunkLoadingBalance.setServerBudget(ChunkLoaders.loadedOnServer(level.getServer()));
             helper.assertTrue(ChunkLoaders.load(level, source, UUID.randomUUID(), REASON, chunk, true)
                     == ChunkLoaders.LoadOutcome.SERVER_FULL, "an owner with room is refused by a full server");
@@ -178,6 +233,7 @@ public final class RegionGameTests {
         } finally {
             ChunkLoaders.releaseAll(level, source);
             ChunkLoadingBalance.setServerBudget(budget);
+            ChunkLoadingBalance.setQuota(false);
         }
         helper.succeed();
     }

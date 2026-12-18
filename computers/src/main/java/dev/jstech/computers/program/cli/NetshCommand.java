@@ -22,9 +22,11 @@ import java.util.List;
 final class NetshCommand implements ICliCommand {
 
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.wifi.netsh.summary",
-            "show the Wi-Fi networks in reach and join one the machine knows");
+            "show the Wi-Fi networks in reach and join one the machine knows, and set the firewall");
     private static final TextKey USAGE = TextKey.of("jsc.cli.wifi.netsh.usage",
-            "wlan show networks|profiles|interfaces | wlan connect name=<network>");
+            "wlan show networks|profiles|interfaces | wlan connect name=<network> | advfirewall firewall "
+                    + "add|delete|show rule name=<name> [dir=in|out] [action=allow|block] [protocol=TCP|UDP] "
+                    + "[localport=<n>] | advfirewall set allprofiles state on|off");
     private static final TextKey SHOW = TextKey.of("jsc.cli.wifi.netsh.show", "the Wi-Fi networks in reach");
     private static final TextKey CONNECT = TextKey.of("jsc.cli.wifi.netsh.connect", "join a network the machine knows");
     private static final TextKey NOT_FOUND = TextKey.of("jsc.cli.wifi.netsh.not_found",
@@ -73,7 +75,7 @@ final class NetshCommand implements ICliCommand {
 
     @Override public List<Example> examples() {
         return List.of(new Example("netsh wlan show networks", SHOW),
-                new Example("netsh wlan connect name=Workshop", CONNECT));
+                new Example("netsh wlan connect name=Workshop", CONNECT), FirewallCommands.Advfirewall.example());
     }
 
     @Override public CommandGroup group() {
@@ -86,6 +88,11 @@ final class NetshCommand implements ICliCommand {
 
     @Override public void run(final CliContext ctx) {
         final ICliComputer c = ctx.computer();
+        // The firewall's context, which every edition with netsh has.
+        if (ctx.hasArgs() && "advfirewall".equalsIgnoreCase(ctx.arg(0))) {
+            FirewallCommands.Advfirewall.run(ctx);
+            return;
+        }
         if (!ctx.hasArgs() || !"wlan".equals(ctx.arg(0))) {
             ctx.out().error(CliTexts.USAGE.with(name(), USAGE.text()));
             return;

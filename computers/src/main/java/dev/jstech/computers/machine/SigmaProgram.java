@@ -10,6 +10,7 @@ package dev.jstech.computers.machine;
 import com.mojang.logging.LogUtils;
 import dev.jstech.computers.hardware.IsaFit;
 import dev.jstech.computers.vm.listing.Shape;
+import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.computers.vm.program.InputSent;
 import dev.jstech.computers.vm.program.Process;
 import dev.jstech.computers.vm.program.SettledOperation;
@@ -272,6 +273,61 @@ final class SigmaProgram implements IMachineRuntime {
     @Override
     public boolean deliverChannel(final String channel, final String from, final String value, final long tick) {
         return this.process.deliverChannel(channel, from, value, tick);
+    }
+
+    @Override
+    public boolean holdsPort(final int port, final boolean datagrams) {
+        return this.process.holdsPort(port, datagrams);
+    }
+
+    @Override
+    public List<Long> connectionIds() {
+        return this.process.connectionIds();
+    }
+
+    @Override
+    public List<Integer> openPorts(final boolean datagrams) {
+        return this.process.openPorts(datagrams);
+    }
+
+    @Override
+    public boolean deliverConnection(final int port, final long id, final String remote, final int remotePort) {
+        return this.process.deliverConnection(port, id, remote, remotePort);
+    }
+
+    @Override
+    public boolean deliverOpened(final long id, final String remote, final int remotePort, final int localPort,
+                                 final String refusal) {
+        return this.process.deliverOpened(id, remote, remotePort, localPort, refusal);
+    }
+
+    @Override
+    public boolean deliverReceived(final long id, final String value, final long tick) {
+        return this.process.deliverReceived(id, value, tick);
+    }
+
+    @Override
+    public boolean deliverClosed(final long id) {
+        return this.process.deliverClosed(id);
+    }
+
+    @Override
+    public boolean deliverDatagram(final int port, final String from, final int fromPort, final String value,
+                                   final long tick) {
+        return this.process.deliverDatagram(port, from, fromPort, value, tick);
+    }
+
+    @Override
+    public HttpDelivery deliverHttpRequest(final int port, final long id, final String method, final String target,
+                                           final List<String> headers, final String body, final String remote,
+                                           final boolean secure) {
+        return this.process.deliverHttpRequest(port, id, method, target, headers, body, remote, secure);
+    }
+
+    @Override
+    public boolean deliverHttpReply(final long id, final int status, final String body, final List<String> headers,
+                                    final String error) {
+        return this.process.deliverHttpReply(id, status, body, headers, error);
     }
 
     @Override

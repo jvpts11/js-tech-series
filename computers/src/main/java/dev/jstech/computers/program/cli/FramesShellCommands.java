@@ -39,6 +39,9 @@ final class FramesShellCommands {
     private static final TextKey TASK_MANAGER = TextKey.of("jsc.cli.frames.taskmgr.summary", "open the Task Manager");
     private static final TextKey DISK_MANAGEMENT = TextKey.of("jsc.cli.frames.diskmgmt.summary",
             "open Disk Management");
+    private static final TextKey FIREWALL = TextKey.of("jsc.cli.frames.wf.summary",
+            "open Frames Firewall with Advanced Security");
+    private static final TextKey SERVICES = TextKey.of("jsc.cli.frames.services.summary", "open Services");
     private static final TextKey DEVICE_MANAGER = TextKey.of("jsc.cli.frames.devmgmt.summary",
             "open the Device Manager");
     private static final TextKey CONTROL = TextKey.of("jsc.cli.frames.control.summary", "open the settings");
@@ -59,6 +62,8 @@ final class FramesShellCommands {
         return List.of(new Megashell(), new Win(),
                 new Opens("taskmgr", "task_manager", 2, TASK_MANAGER),
                 new Opens("diskmgmt.msc", "disk_management", 2, DISK_MANAGEMENT),
+                new Opens("wf.msc", "frames_firewall", 3, FIREWALL),
+                new Opens("services.msc", "frames_services", 2, SERVICES), new ScCommand(),
                 new Opens("devmgmt.msc", "device_manager", 2, DEVICE_MANAGER),
                 new Opens("control", "settings", 1, CONTROL),
                 new Opens("explorer", "files", 1, EXPLORER),

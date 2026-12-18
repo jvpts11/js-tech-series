@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.NiDepositPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
@@ -642,7 +643,9 @@ final class DesktopInput {
         if (opens == null) {
             return false;
         }
-        if (!opens.isEmpty()) {
+        if (DesktopBalloonPayload.RENAME_COMPUTER.equals(opens)) {
+            desktop.opener().renameComputer();
+        } else if (!opens.isEmpty()) {
             final IDesktopApp app = desktop.opener().factoryFor(opens);
             if (app != null) {
                 desktop.wm().open(opens, app);

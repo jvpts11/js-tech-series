@@ -88,6 +88,14 @@ final class CardRecipes {
         card(output, a, "optical_transport_card", 2, controller(a), 2, ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(),
                 4, ChainParts.OPTICAL_FIBRE.get(), 4);
         card(output, a, "network_anchor_card_advanced", 2, controller(a), 1, memory(a), 3);
+        // The PC's modems: each its line transformer, the 2400B a ferrite on its line, the later two their
+        // tantalum capacitors.
+        made(output, v, item("modem_hayzes_smartmodem_2400b"), board(v), 1, ChainParts.CERAMIC_CAPACITOR.get(), 6,
+                ChainParts.TRANSFORMER.get(), 1, controller(v), 2, copperFoil(), 2, ChainParts.FERRITE.get(), 1);
+        made(output, l, item("modem_hayzes_accura_56k"), board(l), 1, controller(l), 2, ChainParts.TRANSFORMER.get(),
+                1, ChainParts.CERAMIC_CAPACITOR.get(), 6, ChainParts.TANTALUM_CAPACITOR.get(), 2);
+        made(output, l, item("modem_hayzes_accura_v92"), board(l), 1, controller(l), 1, ChainParts.TRANSFORMER.get(),
+                1, ChainParts.CERAMIC_CAPACITOR.get(), 4, ChainParts.TANTALUM_CAPACITOR.get(), 1, copperFoil(), 2);
     }
 
     /* A card of {@code era}: its etched board, four ceramic capacitors, {@code foils} copper foils and its plating. */

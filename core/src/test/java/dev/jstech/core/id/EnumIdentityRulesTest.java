@@ -44,6 +44,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EnumIdentityRulesTest {
 
     private static final Pattern ENUM = Pattern.compile("\\benum\\s+([A-Z]\\w*)");
+    /** A type that is no enum: a name declared both ways cannot be settled from the text, so it is let through. */
+    private static final Pattern OTHER_TYPE = Pattern.compile("\\b(?:class|record|interface)\\s+([A-Z]\\w*)");
     private static final Pattern TYPE_DECLARATION =
             Pattern.compile("\\b(?:class|record|enum|interface)\\s+([A-Z]\\w*)");
     private static final Pattern RECORD_HEADER = Pattern.compile("\\brecord\\s+([A-Z]\\w*)\\s*(?:<[^>]*>)?\\s*\\(");
@@ -412,6 +414,7 @@ class EnumIdentityRulesTest {
     private static Sources sourcesOf(final Map<String, String> texts) {
         final List<Source> files = new ArrayList<>(texts.size());
         final Set<String> enums = new HashSet<>();
+        final Set<String> others = new HashSet<>();
         final Map<String, List<Member>> members = new HashMap<>();
         for (final Map.Entry<String, String> text : texts.entrySet()) {
             final String code = codeOnly(text.getValue());
@@ -420,8 +423,14 @@ class EnumIdentityRulesTest {
             while (declaredEnum.find()) {
                 enums.add(declaredEnum.group(1));
             }
+            final Matcher declaredOther = OTHER_TYPE.matcher(code);
+            while (declaredOther.find()) {
+                others.add(declaredOther.group(1));
+            }
             collectMembers(code, members);
         }
+        // One mod's enum Rule and another's record Rule read the same by their simple names.
+        enums.removeAll(others);
         return new Sources(files, enums, members);
     }
 

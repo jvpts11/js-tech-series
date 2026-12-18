@@ -13,6 +13,7 @@ Table: Json and JsonValue members
 | Member | What it gives |
 | --- | --- |
 | `Json.Parse(text)` | The document as a JsonValue. A text that is not JSON stops the program with a FormatException. |
+| `Json.Stringify(value)` | The value written as JSON: a map as an object, a list as an array, a record by its fields, texts, numbers, true, false and null. |
 | `JsonValue.Get(name)` | An object's member, or null. You can write value[name] instead. |
 | `JsonValue.At(number)` | An array's element, counted from 0. You can write value[number] instead. |
 | `JsonValue.Has(name)` | Yes when the object has that member. |
@@ -23,7 +24,7 @@ Table: Json and JsonValue members
 | `JsonValue.Kind` | object, array, string, number, bool or null. |
 | `JsonValue.Count` | How many members or elements it holds, or the length of a text. |
 
-A JsonValue is read only. Build the text of a document yourself, with a StringBuilder.
+A JsonValue is read only. To write a document yourself, build its values in maps and lists and give them to Json.Stringify.
 
 ```sgs Prices.sgs
 JsonValue prices = Json.Parse(File.Read("prices.json"));

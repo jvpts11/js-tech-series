@@ -41,12 +41,15 @@ import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.internet.HostIdentities;
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.os.HostScope;
@@ -253,6 +256,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public static final int MOST_TAPE_WORK = 8;
     /* Where a server's Mining Pool rides on its item. */
     private static final String MINING_POOL_TAG = "MiningPool";
+    /** The kind a server's automatic hostname is made of: srv- and six characters of its node. */
+    private static final String SERVER_KIND = "server";
     /* Where what a player's system said while it ran rides on its server's item. */
     private static final String PLAYER_SYSTEM_TAG = "PlayerSystem";
     /** What a Mining Pool's card reads: its miners (0 for no pool), hashrate, fee, blocks and last block's age. */
@@ -715,6 +720,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private UnitState unitState(final int slot) {
         final UnitState unit = unitStates.computeIfAbsent(slot, s -> {
             final UnitState state = new UnitState(new ProgramHost(this));
+            // A hostname, guest or zone changed is the cabinet's network's to know, for the index of its computers.
+            state.console.watchIdentity(() -> HostIdentities.changed(networkUuid()));
             final ItemStack stack = servers.getStackInSlot(s);
             final CompoundTag saved = ServerConsoles.of(stack);
             if (saved != null) {
@@ -804,6 +811,24 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             return console.computerName();
         }
         return ServerItem.customName(servers.getStackInSlot(slot));
+    }
+
+    /**
+     * The hostname of the server mounted at {@code slot}, as every computer has one
+     * (computers/docs/design/internet.md): the one set in its system, else srv- and six characters of its node; empty
+     * for a slot with no server yet a node.
+     */
+    @Override
+    public String hostnameOf(final int slot) {
+        if (slot < 0 || slot >= CAPACITY_U) {
+            return "";
+        }
+        final ComputerConsoleState console = consoleOf(slot);
+        if (console != null && !console.chosenHostname().isEmpty()) {
+            return console.chosenHostname();
+        }
+        final UUID node = ServerItem.nodeUuid(servers.getStackInSlot(slot));
+        return node == null ? "" : Hostnames.auto(SERVER_KIND, node);
     }
 
     /**
@@ -1925,7 +1950,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
              * Its programs run while it does, each server's on its own processors; one that has stopped tells
              * them so, and they end. What the one in front of its terminal printed goes to whoever watches it.
              */
-            final ProgramHost programs = unitState(i).host;
+            // Looked up once for the server's whole tick, not again by each part of it.
+            final UnitState state = unitState(i);
+            final ProgramHost programs = state.host;
             if (asUnit(i, programs::tick)) {
                 terminals.programsRan(level, i);
             }
@@ -1942,15 +1969,15 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
              * it keeps setting a program up while it is a powered node, and it keeps a copy of its own going.
              */
             final IOsHost unit = unitHost(i);
-            BootRunner.tick(unit, unitState(i).phases, level, worldPosition);
+            BootRunner.tick(unit, state.phases, level, worldPosition);
             // Its kernel weighs what its system holds once a second, as every computer's does.
-            final int row = i;
-            asUnit(row, () -> {
-                unitState(row).kernel.tick(this, level);
+            asUnit(i, () -> {
+                state.kernel.tick(this, level);
                 return null;
             });
             SetupRunner.tick(unit, level, hostAddress());
             DefragRunner.tick(unit, level);
+            ServiceRunner.tick(unit, state.phases, level);
             MinerRunner.tick(unit, level, worldPosition, false);
             OsInstallRunner.tick(unit, level, hostAddress());
             // And whatever was left running in front of its terminal goes on running, watched or not.
@@ -2227,7 +2254,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /** The name the terminal gives the server its screen acts on; a server host asks for it by the same name. */
     @Override
     public String hostname() {
-        return IComputerTerminalHost.super.hostname();
+        final String own = hostnameOf(soleComputerSlot());
+        return own.isEmpty() ? IComputerTerminalHost.super.hostname() : own;
     }
 
     /** The kind of cabinet this is: which chassis it seats. Rack units fit every rack. */

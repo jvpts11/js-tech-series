@@ -500,6 +500,8 @@ final class ProcessCalls {
             process.hearChannel(ChannelNames.checked(String.valueOf(arguments[0]), line), null);
             return null;
         }, STRING);
+        PortProcessCalls.bind(bindings);
+        HttpProcessCalls.bind(bindings);
         // A file is watched as an item of the network is, by the tick it last changed in, read by the machine.
         bind(bindings, "File", "Watch", null, (process, target, arguments, line) ->
                 process.watch(Process.WATCHED_FILE + arguments[0], Process.Watching.CHANGE, 0L,

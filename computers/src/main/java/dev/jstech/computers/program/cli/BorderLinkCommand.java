@@ -43,7 +43,8 @@ public final class BorderLinkCommand implements ICliCommand {
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.borderlink.summary",
             "run this gateway's long-distance lines: its ports, what each far side may do here, and its log");
     private static final TextKey USAGE = TextKey.of("jsc.cli.borderlink.usage",
-            "[ports] | port <1-4> | port <1-4> see|take|send|receive|craft|fill|craftfor|store|relay|on on|off | log");
+            "[ports] | port <1-4> | port <1-4> see|take|send|receive|craft|fill|craftfor|store|call|relay|on on|off"
+                    + " | log");
     private static final TextKey EXAMPLE_PORTS = TextKey.of("jsc.cli.borderlink.example_ports",
             "list the four ports and how their lines stand");
     private static final TextKey EXAMPLE_RELAY = TextKey.of("jsc.cli.borderlink.example_relay",
@@ -191,6 +192,7 @@ public final class BorderLinkCommand implements ICliCommand {
             case "fill" -> now.with(WanRight.FILL, on);
             case "craftfor" -> now.with(WanRight.CRAFT_FOR, on);
             case "store" -> now.with(WanRight.STORE, on);
+            case "call" -> now.with(WanRight.CALL, on);
             case "relay" -> now.withRelay(on);
             case "on" -> now.withOn(on);
             default -> null;

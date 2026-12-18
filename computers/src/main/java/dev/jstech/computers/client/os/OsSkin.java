@@ -432,6 +432,14 @@ public final class OsSkin implements ISkin {
     }
 
     /**
+     * Whether this is one of the Frames desktops, the ones standing on neither a Unix family nor Quince: where a
+     * screen of the shared programs belongs to Frames' own way of doing a thing, a program asks here.
+     */
+    public boolean frames() {
+        return !unixLike() && !quince();
+    }
+
+    /**
      * The program-icon set this skin draws with: its own desktop's, the period set for the two Legacy Unix desktops,
      * which have artwork of their own age, and Frames XP's glossy set for the two Transition ones, whose Oxygen and
      * Tango icons stood closest to that treatment.

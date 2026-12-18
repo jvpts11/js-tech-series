@@ -115,6 +115,8 @@ import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.GpuLink;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.Microarchitectures;
+import dev.jstech.computers.hardware.ModemCardSpec;
+import dev.jstech.computers.hardware.ModemModel;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.NetworkCardSpec;
 import dev.jstech.computers.hardware.PcieGeneration;
@@ -1709,6 +1711,20 @@ public final class ComputingModule {
     public static final ItemEntry<Item> WIFI_CARD_ADVANCED = wifiCard("wifi_card_advanced",
             new WifiCardSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0)).named("Advanced Wi-Fi Card").register();
     /*
+     * The PC's modems, by real date (computers/docs/design/peripherals.md): the Smartmodem 2400B on 8-bit ISA, the
+     * Accura 56K on 16-bit ISA, the Accura V.92 on PCI for the late Legacy boards with no ISA. Both ISA cards take the
+     * one ISA slot the boards have. Their draws are estimates.
+     */
+    public static final ItemEntry<Item> HAYZES_SMARTMODEM_2400B = modemCard("modem_hayzes_smartmodem_2400b",
+            new ModemCardSpec(HardwareEra.VINTAGE, PcieGeneration.ISA, 2, ModemModel.SMARTMODEM_2400B))
+            .named("Hayzes Smartmodem 2400B").register();
+    public static final ItemEntry<Item> HAYZES_ACCURA_56K = modemCard("modem_hayzes_accura_56k",
+            new ModemCardSpec(HardwareEra.LEGACY, PcieGeneration.ISA, 2, ModemModel.ACCURA_56K))
+            .named("Hayzes Accura 56K").register();
+    public static final ItemEntry<Item> HAYZES_ACCURA_V92 = modemCard("modem_hayzes_accura_v92",
+            new ModemCardSpec(HardwareEra.LEGACY, PcieGeneration.PCI, 2, ModemModel.ACCURA_V92))
+            .named("Hayzes Accura V.92").register();
+    /*
      * The WAN Interface Cards, one for each era's long-distance line, each in its era's slot and only in a WAN Gateway
      * Computer, a port each. Their draws are estimates.
      */
@@ -1723,6 +1739,14 @@ public final class ComputingModule {
     public static final ItemEntry<Item> OPTICAL_TRANSPORT_CARD = wanCard("optical_transport_card",
             new WanCardSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0, 25)).named("Optical Transport Card")
             .register();
+    /*
+     * The Interdimensional Communication Interface (computers/docs/design/internet.md): an Exa card in a PCI Express
+     * slot, an older gateway taking it with its slot cut; its port links by address to a gateway in another
+     * dimension. Its draw at rest is an estimate; the link itself draws more while it is up.
+     */
+    public static final ItemEntry<Item> ICI_CARD = wanCard("ici_card",
+            new WanCardSpec(HardwareEra.EXA, PcieGeneration.PCIE_5_0, 60, true))
+            .named("Interdimensional Communication Interface").register();
     // The Supercomputer's co-processors, all on the PCIe 3.0 slot of the Standard's boards.
     public static final ItemEntry<Item> PHI_5100 = PartItems.card("phi_5100",
             new PhiCoprocessorSpec(IndustrialTier.T3, 2, 60, 1050, 225), HardwareEra.STANDARD, CARD_STACK)
@@ -2452,6 +2476,11 @@ public final class ComputingModule {
 
     private static ItemBuilder<Item> wifiCard(final String id, final WifiCardSpec spec) {
         return PartItems.card(id, spec, spec.era(), CARD_STACK);
+    }
+
+    /* A modem keeps the telephone number it was given, so each is one of its own and they do not stack. */
+    private static ItemBuilder<Item> modemCard(final String id, final ModemCardSpec spec) {
+        return PartItems.card(id, spec, spec.era(), 1);
     }
 
     private static ItemBuilder<RackUnitItem> rackUnit(final String id, final RackUnitItem.Kind kind,

@@ -128,6 +128,12 @@ Whatever runs the network reads its members through `NetworkSystem`: `membersOf(
 machine as a request its kind's handler is handed, with the machine in it
 ([Operations](OPERATIONS.md#doing-the-work-the-request)).
 
+*Added 2026-12-18.* `NetworkSystem.rosterOf(network)` is a stamp of who is on a network: it stays the same while no
+node joins or leaves it (a Mainframe, a Subframe, a server, a computer, a member of any mod) and changes as one does. A
+node re-registering itself, as every machine does every tick, and a snapshot of it changing (its storage, its
+capacity) are no change. Keep what you build from a network's members (an index of them, a total) with the stamp you
+built it at, and build it again when the stamp moves rather than on a schedule. Experimental.
+
 A machine is called on the network by the name a player gave it on its own screen, when its block entity is a
 vanilla `Nameable` with a custom name; otherwise by its block's name and the first six characters of its identity on
 the network (`Accelerator-3fa2c1`). J's Computers' network language names it that way, or by where it stands.

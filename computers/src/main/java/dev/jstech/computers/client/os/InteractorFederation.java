@@ -82,6 +82,7 @@ public final class InteractorFederation {
     public static final TextKey FILL = TextKey.of("jsc.interactor.federated.fill", "Fill our orders");
     public static final TextKey CRAFT_FOR = TextKey.of("jsc.interactor.federated.craft_for", "Craft for our orders");
     public static final TextKey STORE = TextKey.of("jsc.interactor.federated.store", "Store our overflow");
+    public static final TextKey CALL = TextKey.of("jsc.interactor.federated.call", "Call its servers");
     /* The three for orders and overflow as one word each, where a terminal's pane has room for one line of them. */
     private static final TextKey FILL_WORD = TextKey.of("jsc.interactor.federated.fill_word", "Fill");
     private static final TextKey CRAFT_FOR_WORD = TextKey.of("jsc.interactor.federated.craft_for_word", "Craft for");
@@ -172,6 +173,7 @@ public final class InteractorFederation {
             case FILL -> FILL;
             case CRAFT_FOR -> CRAFT_FOR;
             case STORE -> STORE;
+            case CALL -> CALL;
         };
     }
 

@@ -128,6 +128,8 @@ public final class ComputerSettings {
     private final List<GuestVm> guests = new ArrayList<>();
     /** The zones this Solarix server holds, the global zone not among them. */
     private final List<ZoneDef> zones = new ArrayList<>();
+    /* Told when the guests or zones change: a running one is a computer of the network its machine is on. */
+    private Runnable identityWatcher = () -> { };
     /** The system this Solarix server installs on others over the network with JumpStart, empty for none. */
     private String jumpStartSystem = "";
     /** The machines, by host name, this JumpStart server installs. */
@@ -290,8 +292,12 @@ public final class ComputerSettings {
 
     /** Replaces the virtual machines this server holds, as the hypervisor's commands change them. */
     public void setGuests(final List<GuestVm> held) {
+        if (guests.equals(held)) {
+            return;
+        }
         guests.clear();
         guests.addAll(held);
+        identityWatcher.run();
     }
 
     /** The zones this Solarix server holds, in the order they were made. */
@@ -301,8 +307,17 @@ public final class ComputerSettings {
 
     /** Replaces the zones, as zonecfg and zoneadm change them. */
     public void setZones(final List<ZoneDef> held) {
+        if (zones.equals(held)) {
+            return;
+        }
         zones.clear();
         zones.addAll(held);
+        identityWatcher.run();
+    }
+
+    /** Who is told when the guests or zones change: the machine these settings' system runs on. */
+    void watchIdentity(final Runnable watcher) {
+        identityWatcher = watcher;
     }
 
     /** The system this server installs on others with JumpStart, empty for none. */

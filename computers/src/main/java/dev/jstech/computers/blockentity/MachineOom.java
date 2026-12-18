@@ -181,7 +181,7 @@ final class MachineOom {
                 case PROCESS -> {
                     if (programs != null) {
                         front |= programs.held() == entry.id();
-                        programs.stop(entry.id());
+                        programs.stopFallen(entry.id());
                     }
                 }
                 case SERVICE -> {

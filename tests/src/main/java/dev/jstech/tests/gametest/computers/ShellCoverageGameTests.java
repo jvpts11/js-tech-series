@@ -73,8 +73,9 @@ public final class ShellCoverageGameTests {
         final PersonalComputerBlockEntity lab = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2));
         world.setBlock(new BlockPos(4, 2, 3), ComputingModule.ETHERNET_CABLE);
         final PersonalComputerBlockEntity desk = world.placeRunningPersonalComputer(new BlockPos(5, 2, 3));
-        lab.console().setComputerName("lab");
-        desk.console().setComputerName("desk");
+        // Their systems' hostnames, the names the network knows them by and ssh is typed with.
+        lab.console().setChosenHostname("lab");
+        desk.console().setChosenHostname("desk");
         return new Fleet(mainframe, lab, desk);
     }
 
@@ -180,7 +181,8 @@ public final class ShellCoverageGameTests {
                     helper.assertTrue(says(hosts, "Reachable hosts:") && says(hosts, "desk"),
                             "ssh with no host lists the other machines; got " + hosts);
                     final String hostname = new ServerCliComputer(fleet.lab(), helper.getLevel()).hostname();
-                    helper.assertTrue("lab".equals(hostname), "the host name is the computer's name; got " + hostname);
+                    helper.assertTrue("lab".equals(hostname), "the hostname is the one set in its system; got "
+                            + hostname);
                 })
                 .thenSucceed();
     }

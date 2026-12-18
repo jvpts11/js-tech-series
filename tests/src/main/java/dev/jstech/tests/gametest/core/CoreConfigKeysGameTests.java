@@ -49,7 +49,8 @@ public final class CoreConfigKeysGameTests {
     public static void balance_declaresEverySetting(final GameTestHelper helper) {
         same(helper, List.of("media.download_kilobytes_per_second", "media.upload_kilobytes_per_second",
                         "media.max_file_megabytes", "media.player_quota_megabytes", "calendar.days_per_season",
-                        "world.chunks_per_owner", "world.chunks_server_budget", "world.chunks_while_away",
+                        "world.chunks_quota", "world.chunks_per_owner", "world.chunks_server_budget",
+                        "world.chunks_while_away",
                         "world.chunks_away_hours", "protection.team_damage",
                         "protection.audit",
                         "protection.audit_entries", "protection.robots_per_player",

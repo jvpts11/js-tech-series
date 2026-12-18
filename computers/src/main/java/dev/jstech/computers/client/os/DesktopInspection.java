@@ -572,6 +572,15 @@ interface DesktopInspection {
         return desktop().notices().balloonBody();
     }
 
+    /**
+     * The desktop-local centre of the balloon's button {@code index}, 0 its action and 1 Later, where a test clicks it;
+     * zeros while no balloon offering an action is up.
+     */
+    default int[] balloonButtonCenter(final int index) {
+        final DesktopViewport view = desktop().view();
+        return desktop().notices().offerButtonCenter(index, view.height() - view.panelBand(), view.width());
+    }
+
     /** The labels of the program windows this desktop has open (dialogs aside), back to front. */
     default List<String> openWindowLabels() {
         final List<String> out = new ArrayList<>();

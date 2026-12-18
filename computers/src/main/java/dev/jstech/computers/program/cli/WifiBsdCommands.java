@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.internet.AddressPlan;
+import dev.jstech.computers.internet.Ipv4;
+import dev.jstech.computers.internet.NetTools;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -143,7 +146,22 @@ public final class WifiBsdCommands {
             ctx.out().line(flags(WIRED, true));
             ctx.out().line(Text.literal("\tether " + ether(c.nodeId(), 0)));
             final boolean cabled = c.onNetwork() && c.wifiOn() == null;
+            if (cabled) {
+                addresses(ctx, c);
+            }
             ctx.out().line(STATUS.with(cabled ? ACTIVE.text() : NO_CARRIER.text()));
+        }
+
+        /* The addresses the network gave the machine, on the interface it reaches the network by. */
+        private static void addresses(final CliContext ctx, final ICliComputer c) {
+            NetTools.self(c.hostBlock()).ifPresent(self -> {
+                final Ipv4 base = AddressPlan.privateBase(self.network().value());
+                ctx.out().line(Text.literal("\tinet " + self.address().ipv4() + " netmask 0xffff0000 broadcast "
+                        + base.octet(0) + "." + base.octet(1) + ".255.255"));
+                if (!self.address().ipv6().isEmpty()) {
+                    ctx.out().line(Text.literal("\tinet6 " + self.address().ipv6() + " prefixlen 64"));
+                }
+            });
         }
 
         private static void loopback(final CliContext ctx) {
@@ -159,6 +177,7 @@ public final class WifiBsdCommands {
                 ctx.out().line(NO_SSID);
             } else {
                 ctx.out().line(SSID.with(on.name(), on.channel(), 2407 + 5 * on.channel(), on.bssid()));
+                addresses(ctx, c);
             }
             ctx.out().line(STATUS.with(on == null ? NO_CARRIER.text() : ASSOCIATED.text()));
         }
@@ -185,7 +204,7 @@ public final class WifiBsdCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.wifi.service.summary",
                 "start, stop or restart a system service");
         private static final TextKey USAGE = TextKey.of("jsc.cli.wifi.service.usage",
-                "-l | -e | <script> start|stop|restart [interface]");
+                "-l | -e | <script> start|stop|restart|status|enable|disable|onestart|onestop [interface]");
         private static final TextKey LIST = TextKey.of("jsc.cli.wifi.service.list", "the scripts there are");
         private static final TextKey ENABLED = TextKey.of("jsc.cli.wifi.service.enabled",
                 "the scripts that start with the system");
@@ -236,13 +255,18 @@ public final class WifiBsdCommands {
         }
 
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.NETBSD);
         }
 
         @Override public void run(final CliContext ctx) {
+            final Platform platform = ctx.computer().platform();
             // -l lists every script there is, as FreeBSD's does; -e only those that start, by their paths.
             if (ctx.hasArgs() && "-l".equals(ctx.arg(0))) {
                 for (final String script : SCRIPTS) {
+                    ctx.out().line(Text.literal(script));
+                }
+                // The scripts installed with the services come after the base system's.
+                for (final String script : RcServices.names(ctx.computer())) {
                     ctx.out().line(Text.literal(script));
                 }
                 return;
@@ -256,6 +280,9 @@ public final class WifiBsdCommands {
                         ctx.out().line(Text.literal(RC_D + script));
                     }
                 }
+                for (final String path : RcServices.enabledPaths(c, platform)) {
+                    ctx.out().line(Text.literal(path));
+                }
                 return;
             }
             if (ctx.argCount() < 2) {
@@ -263,7 +290,9 @@ public final class WifiBsdCommands {
                 return;
             }
             if (!NETIF.equals(ctx.arg(0))) {
-                ctx.out().error(MISSING.with(ctx.arg(0)));
+                if (!RcServices.run(ctx, platform, ctx.arg(0), ctx.arg(1))) {
+                    ctx.out().error(MISSING.with(ctx.arg(0)));
+                }
                 return;
             }
             final ICliComputer c = ctx.computer();

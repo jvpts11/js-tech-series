@@ -23,6 +23,7 @@ final class SettingsTexts {
     static final TextKey PERSONALIZE = TextKey.of("jsc.settings.personalize", "Personalize");
     static final TextKey SYSTEM = TextKey.of("jsc.settings.system", "System");
     static final TextKey NETWORK = TextKey.of("jsc.settings.network", "Network");
+    static final TextKey ADDRESS = TextKey.of("jsc.settings.address", "Address");
     static final TextKey STORAGE = TextKey.of("jsc.settings.storage", "Storage");
     static final TextKey DISPLAY = TextKey.of("jsc.settings.display", "Display");
     static final TextKey PROGRAMS = TextKey.of("jsc.settings.programs", "Programs");
@@ -125,6 +126,35 @@ final class SettingsTexts {
     static final TextKey SHARE_FOR_WRITING = TextKey.of("jsc.settings.share_for_writing", "Share for writing");
     static final TextKey REACHED_AS = TextKey.of("jsc.settings.reached_as", "Others reach it as \\\\%s\\<share>,");
     static final TextKey CC_REACHES_AS = TextKey.of("jsc.settings.cc_reaches_as", "CC computers as /jsc/%s/<share>.");
+    // The Address page: the computer's addresses, from the Mainframe or fixed by hand.
+    static final TextKey KNOWN_AS = TextKey.of("jsc.settings.address.known_as", "On the network as");
+    // The System page's names: the full one the network resolves, and the rename of both, as Frames 10 offers it.
+    static final TextKey FULL_DEVICE_NAME = TextKey.of("jsc.settings.full_device_name", "Full device name: %s");
+    static final TextKey RENAME_PC = TextKey.of("jsc.settings.rename_pc", "Rename this PC");
+    static final TextKey NO_ADDRESS = TextKey.of("jsc.settings.address.none", "On no network: no address.");
+    static final TextKey IPV4 = TextKey.of("jsc.settings.address.ipv4", "IPv4");
+    static final TextKey FROM_MAINFRAME = TextKey.of("jsc.settings.address.from_mainframe", "From the Mainframe");
+    static final TextKey FIXED_ADDRESS = TextKey.of("jsc.settings.address.fixed", "Fixed address");
+    static final TextKey IP_ADDRESS = TextKey.of("jsc.settings.address.ip", "Address");
+    static final TextKey PREFIX = TextKey.of("jsc.settings.address.prefix", "Prefix");
+    static final TextKey GATEWAY = TextKey.of("jsc.settings.address.gateway", "Gateway");
+    static final TextKey DNS_SERVER = TextKey.of("jsc.settings.address.dns", "DNS");
+    static final TextKey RENEWS_DAYS = TextKey.of("jsc.settings.address.renews_days",
+            "Leased by the Mainframe, renews in %s days.");
+    static final TextKey RENEWS_DAY = TextKey.of("jsc.settings.address.renews_day",
+            "Leased by the Mainframe, renews in a day.");
+    static final TextKey RENEWS_HOURS = TextKey.of("jsc.settings.address.renews_hours",
+            "Leased by the Mainframe, renews in %s hours.");
+    static final TextKey RENEWS_SOON = TextKey.of("jsc.settings.address.renews_soon",
+            "Leased by the Mainframe, renews within the hour.");
+    static final TextKey FIXED_LINE = TextKey.of("jsc.settings.address.fixed_line",
+            "Fixed: the Mainframe keeps %s for it.");
+    static final TextKey RESERVED_LINE = TextKey.of("jsc.settings.address.reserved", "The network's own address.");
+    static final TextKey IPV6 = TextKey.of("jsc.settings.address.ipv6", "IPv6");
+    static final TextKey IPV6_SELF = TextKey.of("jsc.settings.address.ipv6_self",
+            "made by this computer, reached from anywhere, its firewall permitting");
+    static final TextKey NO_IPV6 = TextKey.of("jsc.settings.address.no_ipv6", "This system has no IPv6.");
+    static final TextKey APPLY = TextKey.of("jsc.settings.address.apply", "Apply");
     static final TextKey REMOTE_PROGRAMS = TextKey.of("jsc.settings.remote_programs", "Remote programs");
     static final TextKey ALLOWED = TextKey.of("jsc.settings.allowed", "Allowed");
     static final TextKey REFUSED = TextKey.of("jsc.settings.refused", "Refused");

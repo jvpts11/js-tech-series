@@ -10,6 +10,35 @@ class ReachCorpus {
         Channel.Listen("door", Heard);
         Channel.Send("door", "open");
         Channel.Close("door");
+        Port.Listen(7000, Taken);
+        Port.Bind(5000, Arrived);
+        Port.Connect("srv-web", 7000, Opened);
+        Port.SendTo("srv-web", 5000, "ping");
+        Port.Close(7000);
+        HttpServer server = Http.Serve(8080);
+        server.Get("/items/{id}", Item);
+        server.Post("/items", Item);
+        server.Put("/items/{id}", Item);
+        server.Patch("/items/{id}", Item);
+        server.Delete("/items/{id}", Item);
+        server.Head("/items", Item);
+        server.Options("/items", Item);
+        server.Route("GET", "/", Item);
+        Console.PrintLine("" + server.Port + server.Secure);
+        server.Stop();
+        HttpServer secure = Http.ServeSecure(8443);
+        secure.Stop();
+        Show(Http.Get("http://srv-web/items/1"));
+        Show(Http.Post("http://srv-web/items", "{}"));
+        Show(Http.Put("http://srv-web/items/1", "{}"));
+        Show(Http.Patch("http://srv-web/items/1", "{}"));
+        Show(Http.Delete("http://srv-web/items/1"));
+        Show(Http.Head("http://srv-web/items"));
+        Show(Http.Options("http://srv-web/items"));
+        List<string> headers = new List<string>();
+        headers.Add("Accept: application/json");
+        Show(Http.Send("GET", "https://srv-web/items", "", headers, true));
+        Console.PrintLine(Json.Stringify(headers));
         EventLog.Write("info", "The corpus ran");
         if (Navigation.Aboard && !Navigation.Piloted) {
             Console.PrintLine("" + Navigation.X + Navigation.Z + Navigation.Altitude + Navigation.Pressure
@@ -47,5 +76,44 @@ class ReachCorpus {
 
     static void Heard(ChannelMessage message) {
         Console.PrintLine(message.Channel + message.From + message.Value + message.Tick);
+    }
+
+    static void Taken(Connection connection) {
+        Console.PrintLine(connection.Remote + connection.RemotePort + connection.LocalPort);
+        connection.OnReceive(Echoed);
+        connection.OnClose(Ended);
+    }
+
+    static void Opened(Connection connection) {
+        if (!connection.Open) {
+            Console.PrintLine(connection.Error);
+            return;
+        }
+        connection.Send("hello");
+    }
+
+    static void Echoed(PortMessage message) {
+        message.Connection.Send("echo " + message.Value + message.Tick);
+    }
+
+    static void Ended(Connection connection) {
+        connection.Close();
+    }
+
+    static void Arrived(Datagram datagram) {
+        Console.PrintLine(datagram.From + datagram.FromPort + datagram.Port + datagram.Value + datagram.Tick);
+    }
+
+    static void Item(HttpRequest request) {
+        Console.PrintLine(request.Method + request.Path + request.Query + request.Body + request.Remote
+                + request.Headers.Count + request.Param("id") + request.QueryValue("q")
+                + request.HeaderValue("Accept"));
+        request.SetHeader("Content-Type", "application/json");
+        request.Respond(200, "{}");
+    }
+
+    static void Show(HttpResponse response) {
+        Console.PrintLine("" + response.Status + response.Body + response.Headers.Count + response.Ok + response.Error
+                + response.HeaderValue("Content-Type"));
     }
 }

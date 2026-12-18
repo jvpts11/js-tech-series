@@ -881,7 +881,7 @@ public final class OsCliGameTests {
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     helper.assertTrue(cli.shellFamily() == dev.jstech.computers.os.ShellFamily.POSIX,
                             "the Linux kernel must give the shell the POSIX family");
-                    helper.assertTrue("player@ubuntu:~$".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + cli.hostname() + ":~$").equals(cli.prompt()),
                             "the bash prompt must start in the home directory; got " + cli.prompt());
                     final var fs = DiskFiles.of(mainframe.systemDisk());
                     helper.assertTrue(fs.hasDir("home/player") && fs.hasDir("etc"),
@@ -898,7 +898,7 @@ public final class OsCliGameTests {
                     shell.run("cd /", cli);
                     helper.assertTrue("/".equals(text(shell.run("pwd", cli)).trim()),
                             "'cd /' must land on the root; pwd printed " + text(shell.run("pwd", cli)));
-                    helper.assertTrue("player@ubuntu:/$".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + cli.hostname() + ":/$").equals(cli.prompt()),
                             "the prompt must follow the directory; got " + cli.prompt());
                     helper.assertTrue(text(shell.run("ls", cli)).contains("home/"),
                             "'ls' at the root must show the Unix tree");
@@ -907,7 +907,7 @@ public final class OsCliGameTests {
                     helper.assertTrue(text(shell.run("df", cli)).contains("/dev/sda1"),
                             "'df' must report the system disk");
                     shell.run("cd", cli);
-                    helper.assertTrue("player@ubuntu:~$".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + cli.hostname() + ":~$").equals(cli.prompt()),
                             "'cd' with no argument must return home; got " + cli.prompt());
                 })
                 .thenSucceed();
@@ -922,11 +922,11 @@ public final class OsCliGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
-                    helper.assertTrue("player@arch ~ %".equals(cli.prompt()),
+                    helper.assertTrue(("player@" + cli.hostname() + " ~ %").equals(cli.prompt()),
                             "Arch must show the zsh prompt; got " + cli.prompt());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.newShell(
                             cli.shellFamily(), 52);
-                    helper.assertTrue(text(shell.run("uname -a", cli)).contains("Linux arch"),
+                    helper.assertTrue(text(shell.run("uname -a", cli)).contains("Linux " + cli.hostname()),
                             "'uname -a' must name the Linux kernel and the host");
                 })
                 .thenSucceed();
@@ -1384,8 +1384,9 @@ public final class OsCliGameTests {
                     helper.assertTrue(mainframe.settleLiveInstall(), "and the machine ends the session itself");
                     helper.assertTrue(mainframe.console().liveInstall() == null,
                             "the live session died with its medium");
-                    helper.assertTrue("player@ubuntu:~$".equals(cliFor(mainframe, helper.getLevel()).prompt()),
-                            "the console is the disk system's shell again");
+                    final ServerCliComputer after = cliFor(mainframe, helper.getLevel());
+                    helper.assertTrue(("player@" + after.hostname() + ":~$").equals(after.prompt()),
+                            "the console is the disk system's shell again; got " + after.prompt());
                 })
                 .thenSucceed();
     }
@@ -1432,7 +1433,7 @@ public final class OsCliGameTests {
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(),
                             helper.absolutePos(pos));
                     final String out = text(shell.run("screenfetch", cli));
-                    helper.assertTrue(out.contains("player@ubuntu"), "the header is user@host; got " + out);
+                    helper.assertTrue(out.contains("player@" + cli.hostname()), "the header is user@host; got " + out);
                     helper.assertTrue(out.contains("OS: Ubuntu"), "the OS line names the distribution");
                     helper.assertTrue(out.contains("Kernel: Linux 6.8-jsc"), "the kernel line is the Linux one");
                     helper.assertTrue(out.contains("Shell: bash"), "the shell line is the distro's shell");

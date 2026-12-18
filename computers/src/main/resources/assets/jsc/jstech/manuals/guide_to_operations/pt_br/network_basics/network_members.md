@@ -21,7 +21,7 @@ Table: As três categorias
 
 O Rack de Servidores é um recipiente passivo. Ele guarda os servidores, e os servidores são os membros: cada um tem a sua própria identidade de rede e recebe trabalho ([](jsc:server_racks)).
 
-Um membro é um bloco com identidade de rede, ou seja, um bloco da Categoria B ou C. A rede consegue dar-lhe um nome, lê-lo e, para a Categoria C, enviar-lhe trabalho. Você não precisa decorar as categorias para montar uma rede; a tabela diz o que cada bloco faz.
+Um membro é um bloco com identidade de rede, ou seja, um bloco da Categoria B ou C. A rede consegue dar-lhe um nome, lê-lo e, para a Categoria C, enviar-lhe trabalho. Você não precisa decorar as categorias para montar uma rede; a tabela diz o que cada bloco faz. Todo computador entre os membros, e toda máquina virtual que um deles roda, também tem um endereço e um hostname na rede ([](jsc:addresses)).
 
 > [!DEFINE] Categoria de rede
 > A regra da rede para um bloco: a Categoria A carrega a rede, a Categoria B é lida por ela, e a Categoria C executa as suas Operações.

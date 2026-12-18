@@ -75,6 +75,11 @@ public final class SystemApi {
     private static final String OPEN_FILE = "FILE";
     private static final String STRING_BUILDER = "StringBuilder";
     private static final String JSON_VALUE = "JsonValue";
+    private static final String HTTP = "Http";
+    private static final String HTTP_SERVER = "HttpServer";
+    private static final String HTTP_REQUEST = "HttpRequest";
+    private static final String HTTP_RESPONSE = "HttpResponse";
+    private static final String HTTP_HANDLER = "Action<HttpRequest>";
     /** The rows of a table of text, each a list of its fields. */
     private static final String TABLE_OF_TEXT = "List<List<string>>";
     /** What a pattern costs: nothing beyond its call but the characters of the text it reads, a block at a time. */
@@ -99,7 +104,9 @@ public final class SystemApi {
             diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(), power(), thermal(), wireless(),
             diskHealth(), settings(), sensorReading(), sensors(), radioInfo(), heardSignal(), signals(), holdingInfo(),
             serverInfo(), stockInfo(), network(),
-            stockEvent(), networkEvent(), eventLog(), channel(), channelMessage(), navigation(), wallet(), chain(),
+            stockEvent(), networkEvent(), eventLog(), channel(), channelMessage(), port(), connection(),
+            portMessage(), datagram(), http(), httpServer(), httpRequest(), httpResponse(), navigation(), wallet(),
+            chain(),
             miner(), pool(), subscription(), remoteComputer(),
             iqlResult(), iql(), workStat(), mainframe(), askResult(), operationInfo(), operations(), ccComputer(),
             ccPeripheral(), gatewayMessage(), gateway(), widget(), window(), box("Row"), box("Column"), label(),
@@ -462,6 +469,8 @@ public final class SystemApi {
     private static TypeSpec json() {
         final Members json = new Members("Json");
         json.pure(JSON_VALUE, "Parse", STRING);
+        // Any value written as JSON: a list as an array, an object's fields as an object, text quoted.
+        json.pure(STRING, "Stringify", OBJECT);
         return new TypeSpec(TEXT, "Json", json.members);
     }
 
@@ -839,6 +848,119 @@ public final class SystemApi {
         message.recordValue(OBJECT, "Value");
         message.recordValue(LONG, "Tick");
         return new TypeSpec(NETWORK, "ChannelMessage", message.members);
+    }
+
+    /**
+     * A program's ports (computers/docs/design/internet.md): one it listens on for connections, or is bound to for
+     * single messages, is opened for nothing, as a channel is heard; connecting to a port and sending a single message
+     * ask the network to carry something, a tick for every hop, as sending on a channel does.
+     */
+    private static TypeSpec port() {
+        final Members port = new Members("Port");
+        port.onType(VOID, "Listen", MemberKind.PROCESS, CallCost.FREE, INT, "Action<Connection>");
+        port.onType(VOID, "Bind", MemberKind.PROCESS, CallCost.FREE, INT, "Action<Datagram>");
+        port.onType(VOID, "Close", MemberKind.PROCESS, CallCost.FREE, INT);
+        port.onType(VOID, "Connect", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, INT,
+                "Action<Connection>");
+        port.onType(VOID, "SendTo", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, INT, OBJECT);
+        return new TypeSpec(NETWORK, "Port", port.members);
+    }
+
+    /** A connection both ways between two programs: sending on it asks the network to carry a copy of the value. */
+    private static TypeSpec connection() {
+        final String self = "Connection";
+        final Members connection = new Members(self);
+        connection.onObject(VOID, "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), OBJECT);
+        connection.onObject(VOID, "Close", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT));
+        connection.onObject(VOID, "OnReceive", MemberKind.PROCESS, CallCost.FREE, "Action<PortMessage>");
+        connection.onObject(VOID, "OnClose", MemberKind.PROCESS, CallCost.FREE, "Action<Connection>");
+        connection.valueOnObject(STRING, "Remote", MemberKind.PROCESS, CallCost.FREE);
+        connection.valueOnObject(INT, "RemotePort", MemberKind.PROCESS, CallCost.FREE);
+        connection.valueOnObject(INT, "LocalPort", MemberKind.PROCESS, CallCost.FREE);
+        connection.valueOnObject(BOOL, "Open", MemberKind.PROCESS, CallCost.FREE);
+        connection.valueOnObject(STRING, "Error", MemberKind.PROCESS, CallCost.FREE);
+        return new TypeSpec(NETWORK, self, connection.members);
+    }
+
+    /**
+     * HTTP (computers/docs/design/internet.md): a server program serves a port with routes, and a client calls a URL in
+     * every method. A call waits for its answer in its own thread, never holding the machine's tick.
+     */
+    private static TypeSpec http() {
+        final Members http = new Members(HTTP);
+        http.onType(HTTP_SERVER, "Serve", MemberKind.PROCESS, CallCost.FREE, INT);
+        http.onType(HTTP_SERVER, "ServeSecure", MemberKind.PROCESS, CallCost.FREE, INT);
+        final CallCost call = CallCost.of(SigmaCosts.SUBMIT);
+        http.onType(HTTP_RESPONSE, "Get", MemberKind.PROCESS, call, STRING);
+        http.onType(HTTP_RESPONSE, "Post", MemberKind.PROCESS, call, STRING, STRING);
+        http.onType(HTTP_RESPONSE, "Put", MemberKind.PROCESS, call, STRING, STRING);
+        http.onType(HTTP_RESPONSE, "Patch", MemberKind.PROCESS, call, STRING, STRING);
+        http.onType(HTTP_RESPONSE, "Delete", MemberKind.PROCESS, call, STRING);
+        http.onType(HTTP_RESPONSE, "Head", MemberKind.PROCESS, call, STRING);
+        http.onType(HTTP_RESPONSE, "Options", MemberKind.PROCESS, call, STRING);
+        http.onType(HTTP_RESPONSE, "Send", MemberKind.PROCESS, call, STRING, STRING, STRING, STRINGS, BOOL);
+        return new TypeSpec(NETWORK, HTTP, http.members);
+    }
+
+    /** A port a program serves HTTP on, its routes each a method and a path with its handler. */
+    private static TypeSpec httpServer() {
+        final Members server = new Members(HTTP_SERVER);
+        for (final String method : List.of("Get", "Post", "Put", "Patch", "Delete", "Head", "Options")) {
+            server.onObject(VOID, method, MemberKind.PROCESS, CallCost.FREE, STRING, HTTP_HANDLER);
+        }
+        server.onObject(VOID, "Route", MemberKind.PROCESS, CallCost.FREE, STRING, STRING, HTTP_HANDLER);
+        server.onObject(VOID, "Stop", MemberKind.PROCESS, CallCost.FREE);
+        server.recordValue(INT, "Port");
+        server.recordValue(BOOL, "Secure");
+        return new TypeSpec(NETWORK, HTTP_SERVER, server.members);
+    }
+
+    /** A request a server was sent: what it asks, and the answer its handler gives with Respond. */
+    private static TypeSpec httpRequest() {
+        final Members request = new Members(HTTP_REQUEST);
+        request.recordValue(STRING, "Method");
+        request.recordValue(STRING, "Path");
+        request.recordValue(STRING, "Query");
+        request.recordValue(STRING, "Body");
+        request.recordValue(STRING, "Remote");
+        request.recordValue(STRINGS, "Headers");
+        request.onObject(STRING, "Param", MemberKind.PROCESS, CallCost.FREE, STRING);
+        request.onObject(STRING, "QueryValue", MemberKind.PROCESS, CallCost.FREE, STRING);
+        request.onObject(STRING, "HeaderValue", MemberKind.PROCESS, CallCost.FREE, STRING);
+        request.onObject(VOID, "SetHeader", MemberKind.PROCESS, CallCost.FREE, STRING, STRING);
+        request.onObject(VOID, "Respond", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), INT, STRING);
+        return new TypeSpec(NETWORK, HTTP_REQUEST, request.members);
+    }
+
+    /** The answer to a call: its status, its body and headers, or why there was none. */
+    private static TypeSpec httpResponse() {
+        final Members response = new Members(HTTP_RESPONSE);
+        response.recordValue(INT, "Status");
+        response.recordValue(STRING, "Body");
+        response.recordValue(STRINGS, "Headers");
+        response.recordValue(BOOL, "Ok");
+        response.recordValue(STRING, "Error");
+        response.onObject(STRING, "HeaderValue", MemberKind.PROCESS, CallCost.FREE, STRING);
+        return new TypeSpec(NETWORK, HTTP_RESPONSE, response.members);
+    }
+
+    /** A value that arrived on a connection, with the connection it came on, so a handler can answer on it. */
+    private static TypeSpec portMessage() {
+        final Members message = new Members("PortMessage");
+        message.recordValue("Connection", "Connection");
+        message.recordValue(OBJECT, "Value");
+        message.recordValue(LONG, "Tick");
+        return new TypeSpec(NETWORK, "PortMessage", message.members);
+    }
+
+    private static TypeSpec datagram() {
+        final Members datagram = new Members("Datagram");
+        datagram.recordValue(STRING, "From");
+        datagram.recordValue(INT, "FromPort");
+        datagram.recordValue(INT, "Port");
+        datagram.recordValue(OBJECT, "Value");
+        datagram.recordValue(LONG, "Tick");
+        return new TypeSpec(NETWORK, "Datagram", datagram.members);
     }
 
     /**

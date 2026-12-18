@@ -14,6 +14,7 @@ import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.PlayerSystemBoot;
+import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
@@ -457,6 +458,8 @@ public final class BootRunner {
         machine.systemCameUp();
         // OpenBSD's rc starts only the services rcctl switched on.
         OpenBsdServices.cameUp(machine);
+        // The programs installed as services and set to start with the system start now.
+        ServiceRunner.cameUp(machine);
         // A player's system starts what it registered, and the desktop it chose.
         PlayerSystemBoot.cameUp(machine);
         machine.systemSound(level, SystemSound.STARTUP);

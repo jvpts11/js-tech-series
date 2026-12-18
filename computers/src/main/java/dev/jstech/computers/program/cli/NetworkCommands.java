@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
+import dev.jstech.core.persistence.NetworkNameKey;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -61,6 +62,8 @@ final class NetworkCommands {
         private static final TextKey NAMED = TextKey.of("jsc.cli.network.net.named", "the network is named %s");
         private static final TextKey UNNAMED = TextKey.of("jsc.cli.network.net.unnamed",
                 "the network has no name now");
+        private static final TextKey TAKEN = TextKey.of("jsc.cli.network.net.taken",
+                "a network on this server is already called %s: names, and so domains (%s.com), are unique");
 
         /** On every machine, since saying "not on a network" is half of what it is for. */
         @Override public CommandScope scope() {
@@ -121,9 +124,13 @@ final class NetworkCommands {
                 ctx.out().error(ONLY_MAINFRAME);
                 return;
             }
-            final String kept = NetworkNames.set(level.getServer(), mainframe.networkUuid(),
-                    unquoted(ctx.typedAfter(1)));
-            ctx.out().line(kept.isEmpty() ? UNNAMED.text() : NAMED.with(kept));
+            final String asked = unquoted(ctx.typedAfter(1));
+            final NetworkNames.Naming naming = NetworkNames.name(level.getServer(), mainframe.networkUuid(), asked);
+            if (naming.refused()) {
+                ctx.out().error(TAKEN.with(NetworkNames.clean(asked), NetworkNameKey.of(asked)));
+                return;
+            }
+            ctx.out().line(naming.name().isEmpty() ? UNNAMED.text() : NAMED.with(naming.name()));
         }
 
         /* The name of the machine's network, if it has one. */
@@ -295,18 +302,23 @@ final class NetworkCommands {
         }
 
         /**
-         * One reachable machine, its host name on the left and the rest pushed to the right edge.
+         * One reachable machine, the name a player gave it on the left (its host name when it has none) and the rest
+         * pushed to the right edge: its host name, its address, its node id, what it is.
          *
-         * <p>It names what the player can actually type: the host name, the machine's own name and its node id all
-         * address it. Put together a run at a time rather than as one sentence, because only two of its words are
-         * words to translate and the rest are the machine's own names.
+         * <p>It names what the player can actually type: the host name, the machine's own name, its address and its
+         * node id all address it. Put together a run at a time rather than as one sentence, because only two of its
+         * words are words to translate and the rest are the machine's own names.
          */
         private static CliLine hostRow(final ICliComputer.RemoteHost host, final int width) {
             final List<CliSpan> spans = new ArrayList<>();
-            spans.add(CliSpan.plain("  " + host.hostname()));
+            final boolean named = !host.name().isEmpty() && !host.name().equalsIgnoreCase(host.hostname());
+            spans.add(CliSpan.plain(named ? "  \"" + host.name() + "\"" : "  " + host.hostname()));
             spans.add(CliSpan.fill(width, true));
-            if (!host.name().isEmpty() && !host.name().equalsIgnoreCase(host.hostname())) {
-                spans.add(CliSpan.plain("\"" + host.name() + "\"  "));
+            if (named) {
+                spans.add(CliSpan.plain(host.hostname() + "  "));
+            }
+            if (!host.address().isEmpty()) {
+                spans.add(CliSpan.plain(host.address() + "  "));
             }
             spans.add(CliSpan.plain(NODE.with(host.nodeId())));
             spans.add(CliSpan.plain("  " + host.type()));

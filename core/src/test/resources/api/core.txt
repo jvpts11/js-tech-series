@@ -2852,6 +2852,7 @@ stable 113
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> ROOMS_PLANTS_NEED_AIR
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> VEINS_ENABLED
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> VEINS_MOVE_OTHERS
+118 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> WORLD_CHUNKS_QUOTA
 12 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> WORLD_CHUNKS_WHILE_AWAY
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Boolean> WORLD_EVENTS_ENABLED
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Double> MOVING_PHYSICS_MILLIS
@@ -6985,6 +6986,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.NetworkSystem  Optional<ServerLocation> locationOf(NodeUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  boolean inSameNetwork(long, long)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  int subframeQueuesOf(NetworkUuid)
+119 dev.jstech.core.jstechseries.network.NetworkSystem  long rosterOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  long totalOrchestrationCapacityOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  long totalStorageItemsOf(NetworkUuid)
 12 dev.jstech.core.jstechseries.network.NetworkSystem  static NetworkSystem get(ServerLevel)
@@ -12464,12 +12466,18 @@ stable 113
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade compound(UnaryOperator<CompoundTag>)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade remove(String)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade rename(String, String)
+117 dev.jstech.core.persistence.NetworkNameKey  type final class
+117 dev.jstech.core.persistence.NetworkNameKey  static String of(String)
 108 dev.jstech.core.persistence.NetworkNames  type final class
+117 dev.jstech.core.persistence.NetworkNames  static Naming name(MinecraftServer, NetworkUuid, String)
+117 dev.jstech.core.persistence.NetworkNames  static Optional<NetworkUuid> holder(MinecraftServer, String)
 108 dev.jstech.core.persistence.NetworkNames  static Optional<String> of(MinecraftServer, NetworkUuid)
 108 dev.jstech.core.persistence.NetworkNames  static String clean(String)
-108 dev.jstech.core.persistence.NetworkNames  static String set(MinecraftServer, NetworkUuid, String)
 108 dev.jstech.core.persistence.NetworkNames  static final ServerState<Map<NetworkUuid, String>> NAMES
 108 dev.jstech.core.persistence.NetworkNames  static final int MOST
+117 dev.jstech.core.persistence.NetworkNames  static void forget(MinecraftServer, NetworkUuid)
+117 dev.jstech.core.persistence.NetworkNames.Naming  type record(String name, Optional<NetworkUuid> takenBy)
+117 dev.jstech.core.persistence.NetworkNames.Naming  boolean refused()
 10 dev.jstech.core.persistence.NetworkRegistry  type final class
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkRegistryState of(ServerLevel)
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkUuidState networkState(ServerLevel, NetworkUuid)
@@ -12699,6 +12707,7 @@ stable 113
 10 dev.jstech.core.region.ChunkLoaders  static Set<ChunkPos> loadedFrom(ServerLevel, BlockPos)
 11 dev.jstech.core.region.ChunkLoaders  static final TextKey UNSAID
 10 dev.jstech.core.region.ChunkLoaders  static final TicketController CONTROLLER
+118 dev.jstech.core.region.ChunkLoaders  static int enforce(MinecraftServer)
 10 dev.jstech.core.region.ChunkLoaders  static int loadedBy(MinecraftServer, UUID)
 10 dev.jstech.core.region.ChunkLoaders  static int loadedOnServer(MinecraftServer)
 10 dev.jstech.core.region.ChunkLoaders  static int releaseOwnedBy(MinecraftServer, UUID)
@@ -12714,17 +12723,23 @@ stable 113
 10 dev.jstech.core.region.ChunkLoadingBalance  type final class
 12 dev.jstech.core.region.ChunkLoadingBalance  static boolean keepWhileAway()
 12 dev.jstech.core.region.ChunkLoadingBalance  static boolean letsGoAfter(long)
+118 dev.jstech.core.region.ChunkLoadingBalance  static boolean quota()
 10 dev.jstech.core.region.ChunkLoadingBalance  static final int DEFAULT_LIMIT
 10 dev.jstech.core.region.ChunkLoadingBalance  static final int DEFAULT_SERVER_BUDGET
 12 dev.jstech.core.region.ChunkLoadingBalance  static final long TICKS_AN_HOUR
 12 dev.jstech.core.region.ChunkLoadingBalance  static int awayHours()
 10 dev.jstech.core.region.ChunkLoadingBalance  static int limit()
+118 dev.jstech.core.region.ChunkLoadingBalance  static int ownerCap()
 10 dev.jstech.core.region.ChunkLoadingBalance  static int serverBudget()
+118 dev.jstech.core.region.ChunkLoadingBalance  static int serverCap()
 12 dev.jstech.core.region.ChunkLoadingBalance  static void setAwayHours(int)
 12 dev.jstech.core.region.ChunkLoadingBalance  static void setKeepWhileAway(boolean)
 10 dev.jstech.core.region.ChunkLoadingBalance  static void setLimit(int)
+118 dev.jstech.core.region.ChunkLoadingBalance  static void setQuota(boolean)
 10 dev.jstech.core.region.ChunkLoadingBalance  static void setServerBudget(int)
 45 dev.jstech.core.region.ChunkQuotas  type final class
+118 dev.jstech.core.region.ChunkQuotas  static boolean counted()
+118 dev.jstech.core.region.ChunkQuotas  static final int NO_QUOTA
 45 dev.jstech.core.region.ChunkQuotas  static int held()
 45 dev.jstech.core.region.ChunkQuotas  static int limit()
 10 dev.jstech.core.region.LoadedChunkMarkers  type final class

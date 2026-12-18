@@ -69,6 +69,11 @@ public final class SigmaVersions {
             Map.entry("JsonValue", 3), Map.entry("Csv", 3), Map.entry("Hash", 3), Map.entry("Base64", 3),
             Map.entry("Queue", 3), Map.entry("Stack", 3), Map.entry("Set", 3), Map.entry("EventLog", 3),
             Map.entry("Channel", 3), Map.entry("ChannelMessage", 3),
+            // Ports came with the network's addresses: connections both ways and single messages.
+            Map.entry("Port", 3), Map.entry("Connection", 3), Map.entry("PortMessage", 3), Map.entry("Datagram", 3),
+            // HTTP came with them: servers with routes, and calls in every method.
+            Map.entry("Http", 3), Map.entry("HttpServer", 3), Map.entry("HttpRequest", 3),
+            Map.entry("HttpResponse", 3),
             // Flying J's Core's moving structures, and Teracoin.
             Map.entry("Navigation", 3), Map.entry("Wallet", 3), Map.entry("Chain", 3), Map.entry("Miner", 3),
             Map.entry("Pool", 3),

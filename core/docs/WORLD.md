@@ -1271,11 +1271,18 @@ ChunkLoaders.releaseAll(level, machinePos);
   an owner and a reason to show for it: an operator who finds the world kept loaded reads both, on the map and in the
   command below. It is saved with its English, so it still reads after the mod that gave it is taken out, and a
   source asking again with another reason keeps the new one. `ChunkLoaders.reasons(level)` gives each source's.
-- Each owner may keep a number of chunks across every dimension: 25 unless the server says otherwise
-  (`world.chunks_per_owner` in `jstech-balance.toml`, 0 to 4,096). Past it, `load` answers `LIMIT_REACHED`.
-- Every owner together may keep only the server's budget: 400 unless the server says otherwise
+- *Changed 2026-12-18.* Chunks count against a quota only when the server turns it on (`world.chunks_quota` in
+  `jstech-balance.toml`, off by default): off, machines keep what they need. `ChunkLoadingBalance.quota()` says
+  whether it is on, and `ChunkLoadingBalance.ownerCap()` and `serverCap()` give the numbers that hold now, which are
+  no end while it is off.
+- With the quota on, each owner may keep a number of chunks across every dimension: 25 unless the server says
+  otherwise (`world.chunks_per_owner`, 0 to 4,096). Past it, `load` answers `LIMIT_REACHED`.
+- With the quota on, every owner together may keep only the server's budget: 400 unless the server says otherwise
   (`world.chunks_server_budget`, 0 to 65,536). Past it, `load` answers `SERVER_FULL`, however much room the owner
   has left. `ChunkLoaders.loadedOnServer(server)` counts them.
+- Turned on or lowered while chunks are held, the numbers are enforced once a second (`ChunkLoaders.enforce(server)`):
+  the chunks past them are let go of, the latest taken first, and the machines that held them say so in their event
+  logs.
 - The Core remembers what each source keeps. A source that holds nothing when the world loads (its block is gone)
   has its chunks let go.
 - The chunks a source keeps are an area on the maps of its owner's team (the layer "Chunks kept loaded",
@@ -1286,7 +1293,8 @@ ChunkLoaders.releaseAll(level, machinePos);
 - *Added 2026-11-08.* A player's own game knows their count: `ChunkQuotas.held()` and `ChunkQuotas.limit()` give how
   many chunks they keep loaded and how many they may, as the server told it when they joined and each time one of
   their machines took or let go of a chunk. It is what a machine's tooltip shows before it is set down ("Your quota: 9
-  of 25 chunks").
+  of 25 chunks"). With no quota the server sends `ChunkQuotas.NO_QUOTA`, and `ChunkQuotas.counted()` is false: the
+  tooltip then says nothing of a quota, and neither does a Persistor (`PersistorReadings.counted()`).
 
 *Added 2026-10-22.* **While the owner is away**, their chunks stay loaded unless the server says otherwise:
 

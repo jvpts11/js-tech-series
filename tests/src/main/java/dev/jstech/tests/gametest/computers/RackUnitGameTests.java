@@ -866,10 +866,8 @@ public final class RackUnitGameTests {
         final ServerRackBlockEntity rack = fixture.rack();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
-                    // Name the server so it has a host name worth typing.
-                    dev.jstech.computers.item.ServerItem.setCustomName(
-                            rack.getServers().getStackInSlot(0), "vault");
-                    rack.console().setComputerName("vault");
+                    // Give the server a hostname worth typing: its own, set in its system, not its description.
+                    rack.console().setChosenHostname("vault");
                 })
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     final var cli = new dev.jstech.computers.program.ServerCliComputer(

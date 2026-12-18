@@ -172,8 +172,8 @@ class HardcodedTextTest {
                     + " with"),
             data(COMPUTERS + "program/cli/SwapCommands.java", 6, "swapctl's columns, in its own words"),
             data(COMPUTERS + "program/cli/SystemPartsBuild.java", 1, FILES),
-            data(COMPUTERS + "program/cli/SystemdCommands.java", 7, "systemctl's columns and the states of a unit,"
-                    + " in its own words"),
+            data(COMPUTERS + "program/cli/SystemdCommands.java", 19, "systemctl's columns, the states of a unit and"
+                    + " the words of its own commands, in its own words"),
             data(COMPUTERS + "sigma/KernelPrelude.java", 2, "the library a kernel is built with, in the language's"
                     + " own code"),
             data(COMPUTERS + "audio/SoundfoundryPlaylists.java", 1,
@@ -245,7 +245,7 @@ class HardcodedTextTest {
                     + " crashed system says it failed: no kernel ever printed them in anything but its own words"),
             data(COMPUTERS + "os/crash/Debugger.java", 5, "the kernel debugger's commands and what it answers: no"
                     + " debugger ever answered in anything but its own words"),
-            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 24, "what OpenBSD's tools print: rc's (ok), the line"
+            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 25, "what OpenBSD's tools print: rc's (ok), the line"
                     + " syspatch fetches with, pf's rules and counters, doas's rule, and netstat's and bioctl's"
                     + " columns: no OpenBSD tool ever printed in anything but its own words"),
             data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"
@@ -421,6 +421,8 @@ class HardcodedTextTest {
                     "what harborer prints, its columns and a container's status, in its own words"),
             data(COMPUTERS + "program/cli/HelmsmanCommands.java", 21,
                     "what helmsman prints, its columns and a node's or a pod's state, in its own words"),
+            data(COMPUTERS + "program/cli/InternetCommands.java", 91, "what ipconfig, ip, ifconfig, ping, nslookup,"
+                    + " dig, tracert and traceroute print, each in its own words"),
             data(COMPUTERS + "program/cli/JumpStartCommands.java", 1, "a JumpStart tool's own usage word"),
             data(COMPUTERS + "program/cli/MdadmCommands.java", 10,
                     "what mdadm --detail prints: no mdadm ever printed in anything but its own words"),
@@ -432,7 +434,28 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/VmCommands.java", 17,
                     "what the hypervisors' tools print, their columns and states, in their own words"),
             data(COMPUTERS + "program/cli/ZoneCommands.java", 8,
-                    "what zoneadm prints, its columns and a zone's state, in its own words"));
+                    "what zoneadm prints, its columns and a zone's state, in its own words"),
+            data(COMPUTERS + "dialup/DialUpConnection.java", 1,
+                    "the name Dial-Up Networking gives a new connection, kept as that connection's name"),
+            data(COMPUTERS + "hardware/ModemModel.java", 3, PRODUCTS),
+            data(COMPUTERS + "internet/HttpHeaders.java", 1, "an HTTP header's own name"),
+            data(COMPUTERS + "internet/NetworkCertificates.java", 1,
+                    "the name a network's root certificate is issued under, as a certificate's subject is written"),
+            data(COMPUTERS + "internet/NftRules.java", 12,
+                    "what nft prints, its rules and its errors: no nft ever printed in anything but its own words"),
+            data(COMPUTERS + "internet/PfRules.java", 5, "pf's rules, as pfctl prints them, in its own words"),
+            data(COMPUTERS + "internet/RootCertificates.java", 2, "the lines a PEM certificate file is framed by"),
+            data(COMPUTERS + "os/service/ServiceRun.java", 3, "the states systemctl gives a unit, in its own words"),
+            data(COMPUTERS + "program/cli/DialUpCommands.java", 9, "the modem's AT commands and answers, a device's"
+                    + " path, and " + COMMANDS),
+            data(COMPUTERS + "program/cli/FirewallCommands.java", 33, "what netsh advfirewall, nft and ipf print, their"
+                    + " fields and messages, each in its own words"),
+            data(COMPUTERS + "program/cli/PortCommands.java", 47, "what netstat and nc print, their columns, states"
+                    + " and messages, each system's in its own words"),
+            data(COMPUTERS + "program/cli/ScCommand.java", 21, "what sc prints, its fields, states and calls, in its"
+                    + " own words"),
+            data(COMPUTERS + "vm/program/HttpEvents.java", 5, "HTTP's own status lines and header, as a server answers"
+                    + " them"));
 
     /** Who a line for the developer is written through. */
     private static final Set<String> LOGGERS = Set.of("LOGGER", "LOG", "logger", "log");

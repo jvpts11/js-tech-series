@@ -9,6 +9,10 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.SystemdUnits;
+import dev.jstech.computers.os.service.ServiceFiles;
+import dev.jstech.computers.os.service.ServiceReport;
+import dev.jstech.computers.os.service.ServiceRun;
+import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -26,17 +30,24 @@ final class SystemdCommands {
         return List.of(new Systemctl());
     }
 
-    /** {@code systemctl}: the units the machine runs, one of them in full, and starting and stopping one now. */
+    /**
+     * {@code systemctl}: the units the machine runs, one of them in full, and starting and stopping one now; and the
+     * programs installed as services from unit files in /etc/systemd/system (computers/docs/design/internet.md),
+     * enabled to start with the system and started again when they fall, as their units say.
+     */
     @TextHolder
     static final class Systemctl implements ICliCommand {
 
-        private static final String ROW = "%-28s %-6s %-8s %-7s %s";
+        private static final String ROW = "%-28s %-6s %-10s %-12s %s";
+        private static final String WANTS = "/etc/systemd/system/multi-user.target.wants/";
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.systemd.systemctl.summary",
                 "list the system's services, and start and stop them");
         private static final TextKey ABOUT = TextKey.of("jsc.cli.systemd.systemctl.about", "Lists the services"
-                + " this system runs: cron, ssh and every service a package installed, which starts with the system"
-                + " from the moment it is installed. status shows one of them, start and stop act on it now, until"
-                + " the machine starts over.");
+                + " this system runs: cron, ssh, every service a package installed, and every unit file written in"
+                + " /etc/systemd/system. status shows one of them, start and stop act on it now, enable and disable"
+                + " set whether it starts with the system (--now does both), and daemon-reload reads the unit files"
+                + " again. A unit's Restart= starts its program again when it falls, after RestartSec=, unless it fell"
+                + " five times in ten seconds.");
         private static final TextKey LISTED = TextKey.of("jsc.cli.systemd.systemctl.listed", "%s loaded units listed.");
         private static final TextKey NOT_FOUND = TextKey.of("jsc.cli.systemd.systemctl.not_found",
                 "Unit %s could not be found.");
@@ -48,6 +59,21 @@ final class SystemdCommands {
                 "     Active: active (running)");
         private static final TextKey INACTIVE = TextKey.of("jsc.cli.systemd.systemctl.inactive",
                 "     Active: inactive (dead)");
+        private static final TextKey OWN_LOADED = TextKey.of("jsc.cli.systemd.systemctl.own_loaded",
+                "     Loaded: loaded (%s; %s; preset: enabled)");
+        private static final TextKey OWN_ACTIVE = TextKey.of("jsc.cli.systemd.systemctl.own_active",
+                "     Active: %s for %s");
+        private static final TextKey MAIN_PID = TextKey.of("jsc.cli.systemd.systemctl.main_pid",
+                "   Main PID: %s (%s)");
+        private static final TextKey MEMORY = TextKey.of("jsc.cli.systemd.systemctl.memory", "     Memory: %s");
+        private static final TextKey JOB_FAILED = TextKey.of("jsc.cli.systemd.systemctl.job_failed",
+                "Job for %s failed because the control process exited with error code. See \"systemctl status %s\""
+                        + " for details.");
+        private static final TextKey MASKED = TextKey.of("jsc.cli.systemd.systemctl.masked",
+                "Failed to start %s: Unit %s is masked.");
+        private static final TextKey SYMLINK = TextKey.of("jsc.cli.systemd.systemctl.symlink",
+                "Created symlink %s -> %s.");
+        private static final TextKey REMOVED = TextKey.of("jsc.cli.systemd.systemctl.removed", "Removed \"%s\".");
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
@@ -66,11 +92,17 @@ final class SystemdCommands {
         }
 
         @Override public Text usage() {
-            return Text.literal("[list-units] | status|start|stop|restart|is-active unit");
+            return Text.literal("[list-units] | daemon-reload | status|start|stop|restart|is-active|is-enabled|cat"
+                    + " unit | enable|disable [--now] unit");
         }
 
         @Override public List<Text> description() {
             return List.of(ABOUT.text());
+        }
+
+        @Override public List<Example> examples() {
+            return List.of(new Example("systemctl enable --now ores-status", ABOUT),
+                    new Example("systemctl status ores-status", ABOUT));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -79,11 +111,24 @@ final class SystemdCommands {
                 list(ctx);
                 return;
             }
-            if (ctx.argCount() != 2) {
+            if (verb.equals("daemon-reload")) {
+                ctx.computer().reloadServices();
+                return;
+            }
+            final boolean now = ctx.argCount() == 3 && "--now".equals(ctx.arg(1));
+            if (ctx.argCount() != 2 && !now) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            final String typed = ctx.arg(1);
+            final String typed = ctx.arg(ctx.argCount() - 1);
+            final boolean asks = verb.equals("status") || verb.equals("is-active") || verb.equals("is-enabled");
+            // A unit file written since systemd last looked is read when something is to be done to it by name.
+            final ServiceReport own = asks ? ServiceShows.find(ctx.computer(), typed, SystemdUnits.SUFFIX)
+                    : ServiceShows.findFresh(ctx.computer(), typed, SystemdUnits.SUFFIX);
+            if (own != null) {
+                runOwn(ctx, verb, own, now);
+                return;
+            }
             final SystemdUnits.Unit unit = find(ctx, typed);
             final String full = unitName(typed);
             switch (verb) {
@@ -97,6 +142,7 @@ final class SystemdCommands {
                     ctx.out().line(unit.active() ? ACTIVE : INACTIVE);
                 }
                 case "is-active" -> ctx.out().line(unit != null && unit.active() ? "active" : "inactive");
+                case "is-enabled" -> ctx.out().line(unit != null ? "enabled" : "not-found");
                 case "start", "stop" -> act(ctx, verb, typed, verb.equals("start"));
                 case "restart" -> {
                     if (act(ctx, verb, typed, false)) {
@@ -107,19 +153,106 @@ final class SystemdCommands {
             }
         }
 
-        /* Every unit, a line each, as list-units shows the services. */
+        /* What is asked of a service the player installed from a unit file. */
+        private static void runOwn(final CliContext ctx, final String verb, final ServiceReport own,
+                                   final boolean now) {
+            final String name = own.unit().name();
+            final String full = name + SystemdUnits.SUFFIX;
+            final ICliComputer c = ctx.computer();
+            switch (verb) {
+                case "status" -> status(ctx, own);
+                case "is-active" -> ctx.out().line(own.run().state().id());
+                case "is-enabled" -> ctx.out().line(enabled(own.unit()) ? "enabled" : "disabled");
+                case "start" -> started(ctx, c.serviceCommand(name, ServiceReport.Verb.START), full);
+                case "stop" -> c.serviceCommand(name, ServiceReport.Verb.STOP);
+                case "restart" -> started(ctx, c.serviceCommand(name, ServiceReport.Verb.RESTART), full);
+                case "enable" -> {
+                    c.setServiceStartup(name, ServiceUnit.Startup.AUTOMATIC);
+                    ctx.out().line(SYMLINK.with(WANTS + full, ServiceFiles.SYSTEMD_DIR + full));
+                    if (now) {
+                        started(ctx, c.serviceCommand(name, ServiceReport.Verb.START), full);
+                    }
+                }
+                case "disable" -> {
+                    c.setServiceStartup(name, ServiceUnit.Startup.MANUAL);
+                    ctx.out().line(REMOVED.with(WANTS + full));
+                    if (now) {
+                        c.serviceCommand(name, ServiceReport.Verb.STOP);
+                    }
+                }
+                case "cat" -> {
+                    final ICliComputer.FsResult file = c.readFile(ServiceFiles.SYSTEMD_DIR + full);
+                    ctx.out().line("# " + ServiceFiles.SYSTEMD_DIR + full);
+                    if (file.ok()) {
+                        for (final String line : file.message().english().split("\r?\n", -1)) {
+                            ctx.out().line(line);
+                        }
+                    }
+                }
+                default -> ctx.out().error(CliTexts.USAGE.with("systemctl", Text.literal(verb)));
+            }
+        }
+
+        /* A unit as systemctl status shows it: its lines, its process, its memory and its journal's last lines. */
+        private static void status(final CliContext ctx, final ServiceReport own) {
+            final ServiceUnit unit = own.unit();
+            final String full = unit.name() + SystemdUnits.SUFFIX;
+            final ServiceRun run = own.run();
+            ctx.out().line((run.active() ? "* " : "o ") + full + " - " + unit.description());
+            ctx.out().line(OWN_LOADED.with(ServiceFiles.SYSTEMD_DIR + full, enabled(unit) ? "enabled" : "disabled"));
+            ctx.out().line(run.state() == ServiceRun.State.INACTIVE && run.since() == 0L ? INACTIVE.text()
+                    : OWN_ACTIVE.with(run.state().shown(), ServiceShows.span(own.forTicks())));
+            if (run.active()) {
+                ctx.out().line(MAIN_PID.with(run.pid(), unit.name()));
+                ctx.out().line(MEMORY.with(ServiceShows.memory(own.memoryMb())));
+            }
+            if (!own.journal().isEmpty()) {
+                ctx.out().line("");
+                for (final Text line : own.journal()) {
+                    ctx.out().line(line);
+                }
+            }
+        }
+
+        /* Says why the unit would not start, as systemctl does, when it would not. */
+        private static void started(final CliContext ctx, final ServiceReport.Outcome outcome, final String full) {
+            switch (outcome) {
+                case DONE -> {
+                }
+                case DISABLED -> ctx.out().error(MASKED.with(full, full));
+                case NO_SUCH -> ctx.out().error(FAILED.with("start", full, full));
+                default -> ctx.out().error(JOB_FAILED.with(full, full));
+            }
+        }
+
+        private static boolean enabled(final ServiceUnit unit) {
+            return unit.startup() == ServiceUnit.Startup.AUTOMATIC;
+        }
+
+        /* Every unit, a line each, as list-units shows the services; the player's after the system's. */
         private static void list(final CliContext ctx) {
             final List<SystemdUnits.Unit> units = ctx.computer().units();
+            final List<ServiceReport> own = ctx.computer().serviceReports();
             ctx.out().line(String.format(Locale.ROOT, ROW, "UNIT", "LOAD", "ACTIVE", "SUB", "DESCRIPTION"));
             for (final SystemdUnits.Unit unit : units) {
-                // Cut to the terminal's width, as systemctl cuts its lines, so a description never folds under UNIT.
-                final String row = String.format(Locale.ROOT, ROW, unit.name() + SystemdUnits.SUFFIX, "loaded",
-                        unit.active() ? "active" : "inactive", unit.active() ? "running" : "dead", unit.description());
-                final int width = ctx.out().width();
-                ctx.out().line(width > 0 && row.length() > width ? row.substring(0, Math.max(0, width - 1)) : row);
+                row(ctx, unit.name(), unit.active() ? "active" : "inactive", unit.active() ? "running" : "dead",
+                        unit.description());
+            }
+            for (final ServiceReport one : own) {
+                final ServiceRun.State state = one.run().state();
+                row(ctx, one.unit().name(), state.id(), state.sub(), one.unit().description());
             }
             ctx.out().line("");
-            ctx.out().line(LISTED.with(units.size()));
+            ctx.out().line(LISTED.with(units.size() + own.size()));
+        }
+
+        private static void row(final CliContext ctx, final String name, final String active, final String sub,
+                                final String description) {
+            // Cut to the terminal's width, as systemctl cuts its lines, so a description never folds under UNIT.
+            final String row = String.format(Locale.ROOT, ROW, name + SystemdUnits.SUFFIX, "loaded", active, sub,
+                    description);
+            final int width = ctx.out().width();
+            ctx.out().line(width > 0 && row.length() > width ? row.substring(0, Math.max(0, width - 1)) : row);
         }
 
         /* Starts or stops the unit, saying so only when the machine has none of that name, as systemctl does. */

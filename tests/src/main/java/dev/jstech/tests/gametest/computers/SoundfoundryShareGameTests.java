@@ -252,6 +252,8 @@ public final class SoundfoundryShareGameTests {
         sharer.console().install(Programs.SOUNDFOUNDRY.toString());
         asker.console().install(Programs.SOUNDFOUNDRY.toString());
         sharer.console().setComputerName(SHARER);
+        // A shared song says it comes from its computer's hostname, the name the network knows it by.
+        sharer.console().setChosenHostname(SHARER);
         return new Base(mainframe, sharer, asker);
     }
 

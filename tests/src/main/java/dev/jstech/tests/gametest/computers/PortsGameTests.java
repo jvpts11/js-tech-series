@@ -90,7 +90,8 @@ public final class PortsGameTests {
                     helper.assertTrue(term.type("make install clean").contains("don't know how to make install"),
                             "away from a port there is nothing to make");
                     term.type("cd /usr/ports/sysutils/screenfetch");
-                    helper.assertTrue("player@freebsd:/usr/ports/sysutils/screenfetch $".equals(term.prompt()),
+                    helper.assertTrue(("player@" + machine.hostname() + ":/usr/ports/sysutils/screenfetch $")
+                                    .equals(term.prompt()),
                             "the port's folder is where the shell stands; got " + term.prompt());
                     helper.assertTrue(term.type("make install clean").contains("License GPLv3 accepted by the user"),
                             "the port opens with its licence");
@@ -106,7 +107,8 @@ public final class PortsGameTests {
                             "and clean took the build away");
                     helper.assertTrue(term.type("make install").contains("is already installed"),
                             "a second install is refused in the ports' words");
-                    helper.assertTrue(term.type("screenfetch").contains("player@freebsd"), "and the program runs");
+                    helper.assertTrue(term.type("screenfetch").contains("player@" + machine.hostname()),
+                            "and the program runs");
                 })
                 .thenSucceed();
     }

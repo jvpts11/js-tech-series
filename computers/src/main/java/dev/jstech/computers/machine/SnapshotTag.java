@@ -116,6 +116,9 @@ public final class SnapshotTag {
     private static final String HANDLER = "handler";
     private static final String ON_EVENT = "onEvent";
     private static final String CHANNELS = "channels";
+    private static final String PORTS = "ports";
+    private static final String DATAGRAMS = "datagrams";
+    private static final String HTTP = "http";
     private static final String NEXT_WINDOW = "nextWindow";
     private static final String NEXT_WIDGET = "nextWidget";
     private static final String END_WITH_WINDOWS = "endWithWindows";
@@ -181,6 +184,9 @@ public final class SnapshotTag {
         tag.put(SETTLED_FOR, writeHandlers(shot.listeners().settledFor()));
         tag.put(ON_EVENT, write(shot.listeners().onEvent()));
         tag.put(CHANNELS, writeHandlers(shot.listeners().channels()));
+        tag.put(PORTS, writeHandlers(shot.listeners().ports()));
+        tag.put(DATAGRAMS, writeHandlers(shot.listeners().datagrams()));
+        tag.put(HTTP, writeHandlers(shot.listeners().http()));
         tag.putLong(NEXT_WINDOW, shot.windows().nextWindow());
         tag.putLong(NEXT_WIDGET, shot.windows().nextWidget());
         tag.putBoolean(END_WITH_WINDOWS, shot.windows().endWithWindows());
@@ -296,7 +302,10 @@ public final class SnapshotTag {
                         tag.contains(ON_SETTLED) ? readValue(tag.getCompound(ON_SETTLED)) : null,
                         readHandlers(tag.getList(SETTLED_FOR, Tag.TAG_COMPOUND)),
                         tag.contains(ON_EVENT) ? readValue(tag.getCompound(ON_EVENT)) : null,
-                        readHandlers(tag.getList(CHANNELS, Tag.TAG_COMPOUND))),
+                        readHandlers(tag.getList(CHANNELS, Tag.TAG_COMPOUND)),
+                        readHandlers(tag.getList(PORTS, Tag.TAG_COMPOUND)),
+                        readHandlers(tag.getList(DATAGRAMS, Tag.TAG_COMPOUND)),
+                        readHandlers(tag.getList(HTTP, Tag.TAG_COMPOUND))),
                 new Snapshot.ThreadsShot(threads, tag.getInt(NEXT_THREAD)),
                 monitors, statics, readValue(tag.getCompound(SCRIPT)),
                 new Snapshot.IntercalShot(readNames(tag.getList(SWITCHED_OFF, Tag.TAG_STRING)), staticsIgnored));

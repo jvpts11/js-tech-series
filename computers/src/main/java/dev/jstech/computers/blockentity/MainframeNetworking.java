@@ -14,6 +14,7 @@ import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.internet.GoneNetworks;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -67,8 +68,8 @@ import org.jetbrains.annotations.Nullable;
  * every one it touches into a single network. Two running Mainframes on one segment are a conflict, and the
  * network collapses until they are pulled apart. Switched to standby, it waits for the one it is backing to
  * disappear and then, after a delay and only if it is the lowest-placed of the standbys, takes that same
- * network over. The last one out leaves the network orphaned rather than deleting it, so that plugging a new
- * Mainframe in finds the storage still there.
+ * network over. The last one out takes the network with it, its name and addresses freed; the servers keep their
+ * files, and the new network a new Mainframe lays down finds them.
  *
  * <p>All of it was written down the side of the block entity among the hardware and the readouts. It is one
  * subject and it is one class now.
@@ -557,16 +558,17 @@ final class MainframeNetworking {
     /**
      * What a Mainframe being broken leaves behind.
      *
-     * <p>The LAST one out orphans the network, whatever its part in it was, so the storage on it is still
-     * there when somebody plugs a new Mainframe in. While another one is still standing, the network is
-     * simply that one's.
+     * <p>While another one is still standing (a Subframe or a standby to take over), the network is simply that
+     * one's. The LAST one out takes the network with it: it disappears, its id, name and addresses freed, and a new
+     * Mainframe makes a new network; the servers keep their files, which the new network finds
+     * (computers/docs/design/computers.md).
      */
     void onBroken(final ServerLevel level) {
         final NetworkSystem system = NetworkSystem.get(level);
         final boolean survivorPresent = !otherRunningMainframesOnSegment(
                 level, system.connectivity(), adjacentCables(level)).isEmpty();
         if (!survivorPresent) {
-            orphanOwnedNetwork(level);
+            endOwnedNetwork(level);
         }
         unregister(system);
         stopLending(system);
@@ -574,7 +576,7 @@ final class MainframeNetworking {
         system.connectivity().unanchor(this.mainframe.getBlockPos().asLong());
     }
 
-    private void orphanOwnedNetwork(final ServerLevel level) {
+    private void endOwnedNetwork(final ServerLevel level) {
         final NetworkSystem system = NetworkSystem.get(level);
         final ConnectivityIndex index = system.connectivity();
         final Set<NetworkUuid> owned = new LinkedHashSet<>();
@@ -586,7 +588,8 @@ final class MainframeNetworking {
             index.joinedNetwork(cable).ifPresent(owned::add);
         }
         for (final NetworkUuid net : owned) {
-            NetworkRegistry.setNetworkState(level, net, NetworkUuidState.ORPHANED);
+            index.clearNetwork(net);
+            GoneNetworks.forget(level, net);
         }
     }
 
@@ -598,7 +601,7 @@ final class MainframeNetworking {
                 mainframe.networkAttachment().network(), mainframe.networkAttachment().registered()))) {
             if (net != null) {
                 index.clearNetwork(net);
-                NetworkRegistry.removeNetwork(level, net);
+                GoneNetworks.forget(level, net);
             }
         }
         mainframe.networkAttachment().attachTo(null);

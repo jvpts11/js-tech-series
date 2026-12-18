@@ -67,12 +67,23 @@ final class CaptureFinder {
         }
         final Map<IBinding.Variable, String> fields = new LinkedHashMap<>();
         boolean holdsThis = false;
+        /*
+         * What each lambda declares itself: its parameters and its locals. A variable declared inside a lambda is a
+         * new one on every call of it, as one a loop declares is on every turn, so a lambda inside it that keeps it
+         * could not share a single place of the method's.
+         */
+        final List<Found> insides = new ArrayList<>();
+        final Set<IBinding.Variable> ofLambdas = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final IExpr.Lambda lambda : method.lambdas) {
             final Found inside = this.inside(lambda);
+            insides.add(inside);
+            ofLambdas.addAll(inside.declared.keySet());
+        }
+        for (final Found inside : insides) {
             holdsThis = holdsThis || inside.thisToo;
             for (final IBinding.Variable variable : inside.used) {
                 final Integer depth = method.declared.get(variable);
-                if (depth == null) {
+                if (depth == null || ofLambdas.contains(variable)) {
                     this.cannotYet(at, NESTED_LAMBDA);
                     return null;
                 }

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.TextWall;
+import dev.jstech.computers.gui.layout.ProcessTableLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.ProcessCommandPayload;
 import dev.jstech.computers.operation.payload.desktop.ProcessTablePayload;
@@ -58,6 +59,8 @@ final class ProcessTableView {
     /* Where each row was drawn last, by its top, and the box of each button, for a click to land where it was drawn. */
     private final List<int[]> rowBoxes = new ArrayList<>();
     private final List<Integer> rowPids = new ArrayList<>();
+    /** The name on each row drawn, for a test to find a process by it. */
+    private final List<String> rowNames = new ArrayList<>();
     @Nullable
     private int[] endBox;
     @Nullable
@@ -76,6 +79,8 @@ final class ProcessTableView {
     private static final int ROW_H = 10;
     private static final int HEAD_H = 18;
     private static final int PERMILLE = 1_000;
+    /* How many tints a busy cell turns through, the palette's heat1 to heat5. */
+    private static final int HEAT_STEPS = 5;
     /** The heat a busy cell is tinted with, and the selection's tint, as the approved pictures draw them. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/task_manager_processes",
             new Colours(0xFFFFF9E5, 0xFFFFF1C4, 0xFFFFE39B, 0xFFFFD280, 0xFFF9B65C, 0xFFE5F3FF, 0xFFE5E5E5,
@@ -190,8 +195,11 @@ final class ProcessTableView {
         if (up == null) {
             return;
         }
-        final int[] col = {x + 2, x + w - 286, x + w - 238, x + w - 196, x + w - 148, x + w - 104, x + w - 70,
-                x + w - 46};
+        // A narrow page gives up its least needed columns rather than the name's room (ProcessTableLayout).
+        final int[] col = ProcessTableLayout.grouped(w);
+        for (int i = 0; i < col.length; i++) {
+            col[i] = col[i] < 0 ? -1 : x + col[i];
+        }
         final Colours c = PALETTE.get();
         final ProcessTablePayload.Totals totals = up.totals();
         header(g, font, skin, col, y, new String[] {GameText.resolve(NAME), GameText.resolve(STATUS),
@@ -219,24 +227,45 @@ final class ProcessTableView {
                     continue;
                 }
                 row(g, skin, x, ry, w, p, mx, my);
-                Texts.small(g, font, "> " + Texts.clip(font, p.name(), col[1] - col[0] - 14), col[0] + 4, ry + 2,
-                        skin.text());
-                heat(g, c, col[2] - 2, ry, col[3] - col[2] - 2, p.cpuPermille());
-                Texts.small(g, font, percent(p.cpuPermille()), col[2], ry + 2, skin.text());
-                Texts.small(g, font, megabytes(p.memKb()), col[3], ry + 2, skin.text());
-                heat(g, c, col[4] - 2, ry, col[5] - col[4] - 2, p.diskKbps());
-                Texts.small(g, font, String.format(Locale.ROOT, "%.1f MB/s", p.diskKbps() / 1_000.0), col[4],
-                        ry + 2, skin.text());
-                Texts.small(g, font, String.format(Locale.ROOT, "%.1f Mbps", p.netKbps() / 1_000.0), col[5],
-                        ry + 2, skin.text());
-                heat(g, c, col[6] - 2, ry, col[7] - col[6] - 2, p.gpuPermille());
-                Texts.small(g, font, percent(p.gpuPermille()), col[6], ry + 2, skin.text());
-                Texts.small(g, font, GameText.resolve(POWER_WORDS.get(p.power())), col[7], ry + 2, skin.text());
+                groupedRow(g, font, skin, c, col, x + w, ry, p);
                 ry += ROW_H;
             }
         }
         renderMenu(g, font, skin, mx, my);
         renderAsk(g, font, skin, x, y, w, h);
+    }
+
+    /* One process on the Processes page: its name, then each column the page's width kept, a load drawn as heat. */
+    private void groupedRow(final GuiGraphics g, final Font font, final OsSkin skin, final Colours c, final int[] col,
+                            final int end, final int ry, final LiveProcess p) {
+        final int textY = ry + 2;
+        Texts.small(g, font, "> " + Texts.clip(font, shownName(p), ProcessTableLayout.next(col, ProcessTableLayout.NAME,
+                end) - col[0] - 14), col[0] + 4, textY, skin.text());
+        heatColumn(g, c, col, end, ProcessTableLayout.CPU, ry, p.cpuPermille());
+        Texts.small(g, font, percent(p.cpuPermille()), col[ProcessTableLayout.CPU], textY, skin.text());
+        Texts.small(g, font, megabytes(p.memKb()), col[ProcessTableLayout.MEMORY], textY, skin.text());
+        if (col[ProcessTableLayout.DISK] >= 0) {
+            heatColumn(g, c, col, end, ProcessTableLayout.DISK, ry, p.diskKbps());
+            Texts.small(g, font, thousandths(p.diskKbps()) + " MB/s", col[ProcessTableLayout.DISK], textY, skin.text());
+        }
+        if (col[ProcessTableLayout.NETWORK] >= 0) {
+            Texts.small(g, font, thousandths(p.netKbps()) + " Mbps", col[ProcessTableLayout.NETWORK], textY,
+                    skin.text());
+        }
+        if (col[ProcessTableLayout.GPU] >= 0) {
+            heatColumn(g, c, col, end, ProcessTableLayout.GPU, ry, p.gpuPermille());
+            Texts.small(g, font, percent(p.gpuPermille()), col[ProcessTableLayout.GPU], textY, skin.text());
+        }
+        if (col[ProcessTableLayout.POWER] >= 0) {
+            Texts.small(g, font, GameText.resolve(POWER_WORDS.get(p.power())), col[ProcessTableLayout.POWER], textY,
+                    skin.text());
+        }
+    }
+
+    /* The heat behind column {@code column} of a row, as wide as the column runs. */
+    private static void heatColumn(final GuiGraphics g, final Colours c, final int[] col, final int end,
+                                   final int column, final int ry, final int load) {
+        heat(g, c, col[column] - 2, ry, ProcessTableLayout.next(col, column, end) - col[column] - 2, load);
     }
 
     /** Frames 10's and 11's Details: every process by its file, with its number, user, CPU, memory and description. */
@@ -349,7 +378,7 @@ final class ProcessTableView {
             final LiveProcess p = ordered.get(i).process();
             row(g, skin, x, ry, w, p, mx, my);
             final int indent = ordered.get(i).depth() * 6;
-            Texts.small(g, font, Texts.clip(font, p.name(), col[1] - col[0] - indent - 4), col[0] + indent, ry + 2,
+            Texts.small(g, font, Texts.clip(font, shownName(p), col[1] - col[0] - indent - 4), col[0] + indent, ry + 2,
                     skin.text());
             Texts.small(g, font, Texts.clip(font, p.user(), col[2] - col[1] - 4), col[1], ry + 2, skin.text());
             Texts.small(g, font, String.valueOf(p.cpuPermille() / 10), col[2], ry + 2, skin.text());
@@ -451,9 +480,17 @@ final class ProcessTableView {
 
     /** Ends the picked process: Frames' End task, or End process tree with its children. */
     void endSelected(final boolean tree) {
-        if (selectedPid != 0) {
-            send(selectedPid, tree ? ProcessCommandPayload.ACTION_END_TREE : ProcessCommandPayload.ACTION_END, "");
+        if (selectedPid == 0) {
+            return;
         }
+        // A window the player opened is the desktop's: it is closed there, as its own close box closes it.
+        final LiveProcess picked = picked();
+        if (picked != null && picked.group() == ProcessDef.Group.APPS && picked.role() == ProcessDef.Role.NONE) {
+            ActiveDesktop.requestClose(picked.name());
+            selectedPid = 0;
+            return;
+        }
+        send(selectedPid, tree ? ProcessCommandPayload.ACTION_END_TREE : ProcessCommandPayload.ACTION_END, "");
     }
 
     /** Whether a process is picked that can be ended. */
@@ -461,10 +498,36 @@ final class ProcessTableView {
         return selectedPid != 0;
     }
 
+    /** Where the row of the process named {@code name} was last drawn, desktop-local; null when it was not drawn. */
+    @Nullable
+    int[] rowPointOf(final String name) {
+        for (int i = 0; i < rowNames.size(); i++) {
+            if (rowNames.get(i).equals(name)) {
+                final int[] box = rowBoxes.get(i);
+                return new int[] {box[0] + 20, box[1] + ROW_H / 2};
+            }
+        }
+        return null;
+    }
+
     /** Turns the wheel over the list. */
     void scrollBy(final int rows) {
         final int total = table == null ? 0 : table.total();
         scroll = Math.max(0, Math.min(Math.max(0, total - 1), scroll + rows));
+    }
+
+    /* The process picked, as the page last listed it; null when it is no longer listed. */
+    @Nullable
+    private LiveProcess picked() {
+        if (table == null) {
+            return null;
+        }
+        for (final LiveProcess process : table.rows()) {
+            if (process.pid() == selectedPid) {
+                return process;
+            }
+        }
+        return null;
     }
 
     private void begin(final int x, final int y, final int w, final int h) {
@@ -474,6 +537,7 @@ final class ProcessTableView {
         lastH = h;
         rowBoxes.clear();
         rowPids.clear();
+        rowNames.clear();
         endBox = null;
         allUsersBox = null;
         tickBox = null;
@@ -500,11 +564,24 @@ final class ProcessTableView {
         }
         rowBoxes.add(new int[] {x, ry, w, ROW_H});
         rowPids.add(p.pid());
+        rowNames.add(shownName(p));
+    }
+
+    /*
+     * The name a process is listed by: a window the player opened is kept under its program's key, and is listed by
+     * the name the desktop gives that program, as the System Monitor lists it.
+     */
+    private static String shownName(final LiveProcess p) {
+        return p.group() == ProcessDef.Group.APPS ? ActiveDesktop.windowName(p.name()) : p.name();
     }
 
     private void header(final GuiGraphics g, final Font font, final OsSkin skin, final int[] col, final int y,
                         final String[] names, final int w) {
         for (int i = 0; i < names.length && i < col.length; i++) {
+            // A column a narrow page gave up has no heading.
+            if (col[i] < 0) {
+                continue;
+            }
             Texts.small(g, font, names[i], col[i], y + 8, skin.dim());
             if (i > 0) {
                 g.fill(col[i] - 3, y, col[i] - 2, y + HEAD_H - 2, PALETTE.get().divider());
@@ -516,9 +593,15 @@ final class ProcessTableView {
     /* A cell tinted by how busy it is, from the lightest step to the strongest. */
     private static void heat(final GuiGraphics g, final Colours c, final int x, final int y, final int w,
                              final int permille) {
-        final int[] steps = {c.heat1(), c.heat2(), c.heat3(), c.heat4(), c.heat5()};
-        final int step = Math.min(steps.length - 1, Math.max(0, permille) * steps.length / (PERMILLE / 2));
-        g.fill(x, y, x + w, y + ROW_H, steps[step]);
+        final int step = Math.min(HEAT_STEPS - 1, Math.max(0, permille) * HEAT_STEPS / (PERMILLE / 2));
+        final int colour = switch (step) {
+            case 0 -> c.heat1();
+            case 1 -> c.heat2();
+            case 2 -> c.heat3();
+            case 3 -> c.heat4();
+            default -> c.heat5();
+        };
+        g.fill(x, y, x + w, y + ROW_H, colour);
     }
 
     private void openMenu(final int mx, final int my) {
@@ -609,11 +692,22 @@ final class ProcessTableView {
     }
 
     private static String percent(final int permille) {
-        return String.format(Locale.ROOT, "%.1f%%", permille / 10.0);
+        return tenths(permille) + "%";
     }
 
     private static String megabytes(final long kb) {
-        return String.format(Locale.ROOT, "%.1f MB", kb / 1_024.0);
+        return tenths(Math.round(kb * 10 / 1_024.0)) + " MB";
+    }
+
+    /* {@code thousandths} in whole units to one place, 1234 as 1.2. */
+    private static String thousandths(final long thousandths) {
+        return tenths(Math.round(thousandths / 100.0));
+    }
+
+    /* {@code tenths} as a figure to one place, 12 as 1.2: written by hand, as every row of every frame needs one. */
+    private static String tenths(final long tenths) {
+        final long kept = Math.max(0L, tenths);
+        return kept / 10 + "." + kept % 10;
     }
 
     private static boolean in(@Nullable final int[] box, final double mx, final double my) {

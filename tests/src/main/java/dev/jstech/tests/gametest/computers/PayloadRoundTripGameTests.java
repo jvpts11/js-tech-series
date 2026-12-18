@@ -43,6 +43,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.OperationsLogPayload;
 import dev.jstech.computers.operation.payload.ProphetActionPayload;
 import dev.jstech.computers.operation.payload.ProphetConsolePayload;
+import dev.jstech.computers.operation.payload.RemoteHostsPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
@@ -385,8 +386,17 @@ public final class PayloadRoundTripGameTests {
     @GameTest(template = ARENA)
     public static void network_serversRoundTrip(final GameTestHelper helper) {
         roundTrip(helper, NetworkServersPayload.STREAM_CODEC, new NetworkServersPayload(List.of(
-                new NetworkServersPayload.ServerEntry("n1", "Vault A", 8192L),
+                new NetworkServersPayload.ServerEntry("n1", "Vault A", 8192L, "srv-1a2b3c.ores.com", "10.24.0.10"),
                 new NetworkServersPayload.ServerEntry("n2", "Vault B", 0L))));
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void remote_hostsRoundTrip(final GameTestHelper helper) {
+        roundTrip(helper, RemoteHostsPayload.STREAM_CODEC, new RemoteHostsPayload(List.of(
+                new RemoteHostsPayload.Entry(123L, "pc-3ee932", Text.literal("Personal Computer"), "Frames 11", true,
+                        "Steve's desk PC", "pc-3ee932.ores.com", "10.24.1.17"),
+                new RemoteHostsPayload.Entry(456L, "srv-1a2b3c", Text.literal("Server"), "", false))));
         helper.succeed();
     }
 
@@ -440,7 +450,8 @@ public final class PayloadRoundTripGameTests {
                 detail, job,
                 List.of(new NetworkItemEntry(logs(), 640L,
                         List.of(new NetworkItemEntry.StorageShare(Text.literal("rack-1"), 640L)))),
-                List.of(new ClusterManagerStatePayload.WireDest(456L, Text.literal("Vault A")))));
+                List.of(new ClusterManagerStatePayload.WireDest(456L, Text.literal("Vault A"), "srv-1a2b3c.ores.com",
+                        "10.24.0.10"))));
         helper.succeed();
     }
 

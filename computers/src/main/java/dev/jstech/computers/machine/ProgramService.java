@@ -23,6 +23,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -187,6 +188,30 @@ public final class ProgramService {
             programs.printsAtTerminal(launch.id());
         }
         return ICliComputer.OpResult.ok(launch.said());
+    }
+
+    /**
+     * Starts one of the system's own tools at the prompt, as {@link #startAtTerminal} starts a program from a file: the
+     * tool's source is the mod's, not the disk's, so it runs on any machine whose system ships it.
+     */
+    public ICliComputer.OpResult startToolAtTerminal(final String name, final List<String> arguments) {
+        final Optional<String> source = SystemTools.source(name);
+        if (source.isEmpty()) {
+            return ICliComputer.OpResult.fail(NO_RUNNER.with(name));
+        }
+        final String file = SystemTools.fileOf(name);
+        final ProgramLauncher.Launch launch = ProgramLauncher.launch(this.block, this.machine, file,
+                path -> ICliComputer.FsResult.ok(source.get()), arguments, IProgramParent.NONE, ProgramPriority.MEDIUM,
+                0);
+        if (!launch.ok()) {
+            return ICliComputer.OpResult.fail(launch.refusal() == ProgramLauncher.Refusal.NO_MEMORY
+                    ? NO_ROOM.with(name, launch.roomMb(), launch.freeMb()) : launch.said());
+        }
+        final MachinePrograms programs = this.machine.programs();
+        if (programs != null) {
+            programs.hold(launch.id());
+        }
+        return ICliComputer.OpResult.ok("");
     }
 
     /**

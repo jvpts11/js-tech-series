@@ -412,8 +412,7 @@ final class ProgramEvents {
      * program too full to hold them would otherwise stop the tick of the machine running it rather than itself. Such a
      * call is turned away like one with no place in the queue.
      */
-    private boolean offer(final Values.DelegateValue handler, final long bytes,
-                          final Supplier<List<Object>> arguments) {
+    boolean offer(final Values.DelegateValue handler, final long bytes, final Supplier<List<Object>> arguments) {
         final List<Frame> queued = this.callsOf(handler);
         if (queued.isEmpty()) {
             return true;

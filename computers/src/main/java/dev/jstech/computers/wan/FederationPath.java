@@ -44,4 +44,34 @@ public record FederationPath(List<NetworkUuid> networks, List<FederationEdge> ou
     public boolean allows(final WanRight right) {
         return grant.allows(right);
     }
+
+    /** How many ticks pass between two items on the way: its slowest side's, 1 when every side is a line. */
+    public int ticksPerItem() {
+        int slowest = 1;
+        for (final FederationEdge side : out) {
+            slowest = Math.max(slowest, side.pace().ticksPerItem());
+        }
+        return slowest;
+    }
+
+    /** How many ticks a call along the way waits beyond its lines': what its telephone calls add. */
+    public int lagTicks() {
+        int lag = 0;
+        for (final FederationEdge side : out) {
+            lag += side.pace().lagTicks();
+        }
+        return lag;
+    }
+
+    /**
+     * The most items that cross the way at game tick {@code now}: its speed, or, on a way slower than an item a tick,
+     * one item on the ticks it passes one and none between.
+     */
+    public long speedAt(final long now) {
+        final int every = ticksPerItem();
+        if (every <= 1) {
+            return speed;
+        }
+        return Math.floorMod(now, every) == 0 ? Math.min(1L, speed) : 0L;
+    }
 }

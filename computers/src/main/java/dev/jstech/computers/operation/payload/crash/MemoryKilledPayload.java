@@ -17,13 +17,16 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client: the machine ran out of memory and its kernel ended windows of its desktop to make room, the latest
- * of each key named once for each window of it that went, heaviest first.
+ * Server to client: the machine ended windows of its desktop, the latest of each key named once for each window of it
+ * that went. Its kernel ends them when it runs out of memory, heaviest first, and the desktop says so; a kill of a
+ * window's program at a prompt ends one too, which closes with nothing said, as its own close box would close it.
  *
- * @param host    the machine
- * @param windows the keys of the windows ended
+ * @param host        the machine
+ * @param windows     the keys of the windows ended
+ * @param outOfMemory whether the kernel ended them for their memory, which the desktop's notice tells
  */
-public record MemoryKilledPayload(IHostAddress host, List<String> windows) implements CustomPacketPayload {
+public record MemoryKilledPayload(IHostAddress host, List<String> windows, boolean outOfMemory)
+        implements CustomPacketPayload {
 
     /** The longest a window's key may be. */
     public static final int MAX_KEY = 128;
@@ -41,6 +44,7 @@ public record MemoryKilledPayload(IHostAddress host, List<String> windows) imple
                 for (final String key : sent) {
                     buf.writeUtf(TextBounds.clip(key, MAX_KEY), MAX_KEY);
                 }
+                buf.writeBoolean(p.outOfMemory());
             },
             buf -> {
                 final IHostAddress host = IHostAddress.read(buf);
@@ -49,11 +53,16 @@ public record MemoryKilledPayload(IHostAddress host, List<String> windows) imple
                 for (int i = 0; i < count; i++) {
                     windows.add(buf.readUtf(MAX_KEY));
                 }
-                return new MemoryKilledPayload(host, windows);
+                return new MemoryKilledPayload(host, windows, buf.readBoolean());
             });
 
     public MemoryKilledPayload {
         windows = List.copyOf(windows);
+    }
+
+    /** Windows the kernel ended for their memory. */
+    public MemoryKilledPayload(final IHostAddress host, final List<String> windows) {
+        this(host, windows, true);
     }
 
     @Override

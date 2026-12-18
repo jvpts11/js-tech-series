@@ -43,6 +43,7 @@ import java.util.concurrent.TimeUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -173,10 +174,13 @@ public final class GatewayBridgeGameTests {
         world.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
         world.setBlock(new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
         final PersonalComputerBlockEntity host = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2));
+        // Named and reached by the same word: the network knows a computer by its hostname, not its description.
         host.console().setComputerName("desk");
+        host.console().setChosenHostname("desk");
         world.setBlock(new BlockPos(4, 2, 3), ComputingModule.ETHERNET_CABLE);
         final PersonalComputerBlockEntity lab = world.placeRunningPersonalComputer(new BlockPos(5, 2, 3));
         lab.console().setComputerName("lab");
+        lab.console().setChosenHostname("lab");
         helper.setBlock(GATEWAY, ComputingModule.NETWORK_GATEWAY.get().defaultBlockState()
                 .setValue(NetworkGatewayBlock.FACING, Direction.EAST));
         return new Fleet(mainframe, host, lab);
@@ -209,7 +213,10 @@ public final class GatewayBridgeGameTests {
         }
     }
 
-    /** Runs a peripheral call, turning its Lua error into a runtime one the assertion can read. */
+    /**
+     * Runs a peripheral call, turning its Lua error into a failed assertion the test can read: an error the test did
+     * not look for fails the test, rather than stopping the whole battery's server.
+     */
     private interface LuaCall {
         void run() throws LuaException;
     }
@@ -219,7 +226,7 @@ public final class GatewayBridgeGameTests {
             try {
                 call.run();
             } catch (final LuaException error) {
-                throw new IllegalStateException(error.getMessage(), error);
+                throw new GameTestAssertException(error.getMessage());
             }
         };
     }

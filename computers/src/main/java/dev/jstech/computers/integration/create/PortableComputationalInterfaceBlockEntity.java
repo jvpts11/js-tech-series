@@ -87,7 +87,8 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
     /* How closely its face must look along a world axis to meet another: within some fifteen degrees. */
     private static final double ALIGNED = 0.96;
     /* The federation two docked networks stand in: everything each may ask of the other, passed on to the rest. */
-    private static final PortSettings DOCKED = new PortSettings(true, true, true, true, true, true, true, true, true);
+    private static final PortSettings DOCKED = new PortSettings(true, true, true, true, true, true, true, true, true,
+            true);
     /* The port number a docked interface publishes its side of a federation under. */
     private static final int PORT = 1;
     /* How quickly the client's connector chases where it should be, a share of the way each tick. */

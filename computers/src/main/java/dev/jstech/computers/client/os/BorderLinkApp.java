@@ -10,11 +10,14 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.gui.layout.BorderLinkLayout;
+import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.wan.BorderLinkLinkPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkRequestPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.wan.BorderLink;
+import dev.jstech.computers.wan.IciLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanMode;
 import dev.jstech.computers.wan.WanRight;
@@ -22,6 +25,7 @@ import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.jstechseries.network.DataLine;
@@ -43,7 +47,10 @@ import java.util.function.UnaryOperator;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,6 +74,12 @@ public final class BorderLinkApp implements IDesktopApp {
     private final Checkbox relay;
     private final Checkbox on;
     private final Button[] buttons = new Button[3];
+    /* An interdimensional port's address field and its Link or Unlink button. */
+    private final TextField linkField;
+    private final Button linkButton;
+    /* The port and address the field last showed, so it follows a newly picked port and not the player's typing. */
+    private int linkShownFor = -1;
+    private String linkShown = "";
     /* The switches changed here and not yet applied, by port; -1 for a port left as the gateway has it. */
     private final int[] pending = new int[PORTS];
     @Nullable
@@ -100,6 +113,9 @@ public final class BorderLinkApp implements IDesktopApp {
     };
     /* How many gateways' answers are kept: more than a player ever has in sight. */
     private static final int KEPT_ANSWERS = 64;
+    /* The Moon, which the examples dial and J's Space marks against links between dimensions. */
+    private static final ResourceKey<Level> MOON = ResourceKey.create(Registries.DIMENSION,
+            ResourceLocation.fromNamespaceAndPath("jsspace", "moon"));
 
     public BorderLinkApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
@@ -122,6 +138,9 @@ public final class BorderLinkApp implements IDesktopApp {
         this.buttons[1] = this.root.add(new Button(GameText.resolve(BorderLinkTexts.CANCEL),
                 () -> this.closing = true));
         this.buttons[2] = this.root.add(new Button(GameText.resolve(BorderLinkTexts.APPLY), this::apply));
+        this.linkField = this.root.add(new TextField(WanGatewayBlockEntity.MOST_ICI_TARGET));
+        this.linkButton = this.root.add(new Button(() -> GameText.resolve(linked() ? BorderLinkTexts.UNLINK
+                : BorderLinkTexts.LINK), this::link));
         // The window asks as it is first drawn, at its screen or on a face, so one made for a face asks from there.
     }
 
@@ -142,6 +161,10 @@ public final class BorderLinkApp implements IDesktopApp {
      */
     @Override
     public void showExample(final String example) {
+        if (example.startsWith("ici_")) {
+            iciExample(example);
+            return;
+        }
         if (!"ports".equals(example)) {
             return;
         }
@@ -175,7 +198,7 @@ public final class BorderLinkApp implements IDesktopApp {
 
     @Override
     public int defaultHeight() {
-        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar));
+        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar, interdimensional()));
     }
 
     @Override
@@ -183,9 +206,10 @@ public final class BorderLinkApp implements IDesktopApp {
         return DesktopWindow.windowWidthFor(BorderLinkLayout.W);
     }
 
+    /* A gateway with an interdimensional port has a taller window, for that port's own rows. */
     @Override
     public int minHeight() {
-        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar));
+        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar, interdimensional()));
     }
 
     @Override
@@ -224,6 +248,8 @@ public final class BorderLinkApp implements IDesktopApp {
         }
         this.relay.setVisible(false);
         this.on.setVisible(false);
+        this.linkField.setVisible(false);
+        this.linkButton.setVisible(false);
         if (!known) {
             text(g, font, BorderLinkTexts.ASKING.text(), x + BorderLinkLayout.HEADER_X, y + BorderLinkLayout.HEADER_Y,
                     this.skin.dim());
@@ -237,8 +263,9 @@ public final class BorderLinkApp implements IDesktopApp {
             detail(g, font, x, y, shown.ports().get(this.selected - 1));
             footer(g, font, x, y, width, shown);
         }
+        final int foot = BorderLinkLayout.shift(interdimensional());
         for (int i = 0; i < this.buttons.length; i++) {
-            this.buttons[i].setBounds(x + BorderLinkLayout.BUTTON_X[i], y + BorderLinkLayout.BUTTONS_Y,
+            this.buttons[i].setBounds(x + BorderLinkLayout.BUTTON_X[i], y + BorderLinkLayout.BUTTONS_Y + foot,
                     BorderLinkLayout.BUTTON_W, BorderLinkLayout.BUTTON_H);
         }
         this.buttons[2].setEnabled(dirty());
@@ -263,6 +290,47 @@ public final class BorderLinkApp implements IDesktopApp {
     @Override
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         this.root.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /* An interdimensional port's address is typed in its field. */
+    @Override
+    public boolean takesTyping() {
+        return this.linkField.visible() && IDesktopApp.typingIn(this.root);
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        return this.linkField.visible() && this.root.charTyped(c);
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        return this.linkField.visible() && this.root.keyPressed(key, scanCode, modifiers);
+    }
+
+    // what the client tests read and click
+
+    /** Picks port {@code port}, as a click on its row does. */
+    public void pickPort(final int port) {
+        this.selected = Math.max(1, Math.min(PORTS, port));
+    }
+
+    /** The centre of the address field of the picked interdimensional port, or null while it is hidden. */
+    @Nullable
+    public int[] linkFieldPoint() {
+        return this.linkField.visible() ? this.linkField.center() : null;
+    }
+
+    /** The centre of its Link or Unlink button, or null while it is hidden. */
+    @Nullable
+    public int[] linkButtonPoint() {
+        return this.linkButton.visible() ? this.linkButton.center() : null;
+    }
+
+    /** The state of port {@code port} as the gateway last said it, or -1 before it has. */
+    public int portState(final int port) {
+        final BorderLinkStatePayload shown = shown();
+        return shown == null || shown.ports().size() != PORTS ? -1 : shown.ports().get(port - 1).state();
     }
 
     /* The list of ports: a heading row, then each port with its line, far end, mode and state. */
@@ -300,8 +368,10 @@ public final class BorderLinkApp implements IDesktopApp {
             // On Frames 95 the picked row is navy, which neither green nor red reads on: its state takes the row's ink.
             final int stateInk = picked && this.skin.form() == OsSkin.Form.BEVEL ? ink
                     : port.up() ? colours.up() : colours.down();
-            text(g, font, (port.up() ? BorderLinkTexts.UP : BorderLinkTexts.DOWN).text(),
-                    x + BorderLinkLayout.COLUMNS[4], ty, stateInk);
+            final TextKey stateWord = port.up() ? BorderLinkTexts.UP
+                    : port.state() == WanGatewayBlockEntity.LINE_NO_LINK ? BorderLinkTexts.NO_LINK
+                    : BorderLinkTexts.DOWN;
+            text(g, font, stateWord.text(), x + BorderLinkLayout.COLUMNS[4], ty, stateInk);
         }
     }
 
@@ -315,39 +385,105 @@ public final class BorderLinkApp implements IDesktopApp {
             text(g, font, BorderLinkTexts.PUT_A_CARD.text(), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
             return;
         }
-        final boolean far = !port.far().isEmpty();
-        // A federated port names the network at its far end, and the gateway it goes through there.
-        final Text head = BorderLinkTexts.federated(port) && far
-                ? BorderLinkTexts.PORT_FAR_VIA.with(this.selected, port.farNetwork(), port.far())
-                : far ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
-                : BorderLinkTexts.PORT_NOTHING.with(this.selected);
-        text(g, font, head, tx, y + BorderLinkLayout.DETAIL_Y, ink);
-        text(g, font, BorderLinkTexts.INFO.with(BorderLinkTexts.lineName(port), port.speed(),
-                BorderLinkTexts.where(port)), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
-        text(g, font, BorderLinkTexts.WHAT_MAY.with(far ? Text.literal(BorderLinkTexts.farEnd(port))
-                : BorderLinkTexts.THE_FAR_SIDE.text()), tx, y + BorderLinkLayout.RIGHTS_Y, ink);
+        final String farEnd = BorderLinkTexts.farEnd(port);
+        final boolean far = !farEnd.isEmpty();
+        final int shift = BorderLinkLayout.shift(port.interdimensional());
+        if (port.interdimensional()) {
+            ici(g, font, x, y, port);
+        } else {
+            // A federated port names the network at its far end, and the gateway it goes through there.
+            final Text head = BorderLinkTexts.federated(port) && !port.far().isEmpty()
+                    ? BorderLinkTexts.PORT_FAR_VIA.with(this.selected, port.farNetwork(), port.far())
+                    : !port.far().isEmpty() ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
+                    : BorderLinkTexts.PORT_NOTHING.with(this.selected);
+            text(g, font, head, tx, y + BorderLinkLayout.DETAIL_Y, ink);
+            text(g, font, BorderLinkTexts.INFO.with(BorderLinkTexts.lineName(port), port.speed(),
+                    BorderLinkTexts.where(port)), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
+        }
+        text(g, font, BorderLinkTexts.WHAT_MAY.with(far ? Text.literal(farEnd)
+                : BorderLinkTexts.THE_FAR_SIDE.text()), tx, y + BorderLinkLayout.RIGHTS_Y + shift, ink);
         for (int i = 0; i < this.rights.size(); i++) {
-            this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2], y + BorderLinkLayout.CHECK_Y[i / 2],
-                    BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
+            this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2],
+                    y + BorderLinkLayout.CHECK_Y[i / 2] + shift, BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
             this.rights.get(i).setVisible(true);
         }
-        this.relay.setBounds(x + BorderLinkLayout.CHECK_X[0], y + BorderLinkLayout.SWITCHES_Y,
+        this.relay.setBounds(x + BorderLinkLayout.CHECK_X[0], y + BorderLinkLayout.SWITCHES_Y + shift,
                 BorderLinkLayout.RELAY_W, BorderLinkLayout.CHECK_H);
         this.relay.setVisible(true);
-        this.on.setBounds(x + BorderLinkLayout.CHECK_X[1], y + BorderLinkLayout.SWITCHES_Y, BorderLinkLayout.ON_W,
-                BorderLinkLayout.CHECK_H);
+        this.on.setBounds(x + BorderLinkLayout.CHECK_X[1], y + BorderLinkLayout.SWITCHES_Y + shift,
+                BorderLinkLayout.ON_W, BorderLinkLayout.CHECK_H);
         this.on.setVisible(true);
+    }
+
+    /*
+     * An interdimensional port: its name, Link to with the address it dials and Link or Unlink, then what the link does
+     * or why it does not, in the down colour while it is not up.
+     */
+    private void ici(final GuiGraphics g, final Font font, final int x, final int y,
+                     final BorderLinkStatePayload.Port port) {
+        final int tx = x + BorderLinkLayout.LIST_X;
+        text(g, font, BorderLinkTexts.PORT_ICI.with(this.selected), tx, y + BorderLinkLayout.DETAIL_Y,
+                this.skin.text());
+        text(g, font, BorderLinkTexts.LINK_TO.text(), tx, y + BorderLinkLayout.LINK_Y + 2, this.skin.text());
+        // The field follows a newly picked port, or a changed address, never the player's own typing.
+        if (this.linkShownFor != this.selected || !this.linkShown.equals(port.ici().target())) {
+            this.linkField.sync(port.ici().target());
+            this.linkShownFor = this.selected;
+            this.linkShown = port.ici().target();
+        }
+        this.linkField.setBounds(tx + BorderLinkLayout.LINK_LABEL_W, y + BorderLinkLayout.LINK_Y,
+                BorderLinkLayout.LINK_FIELD_W, BorderLinkLayout.LINK_FIELD_H);
+        this.linkField.setVisible(true);
+        this.linkButton.setBounds(tx + BorderLinkLayout.LINK_LABEL_W + BorderLinkLayout.LINK_FIELD_W + 6,
+                y + BorderLinkLayout.LINK_Y - 1, BorderLinkLayout.LINK_BUTTON_W, BorderLinkLayout.BUTTON_H);
+        this.linkButton.setVisible(true);
+        final int firstInk = port.up() ? this.skin.text() : PALETTE.get().down();
+        text(g, font, port.ici().first(), tx, y + BorderLinkLayout.ICI_FIRST_Y, firstInk);
+        text(g, font, port.ici().second(), tx, y + BorderLinkLayout.ICI_SECOND_Y, this.skin.dim());
+    }
+
+    /* Whether the picked port is an interdimensional one that dials and is up: its button then unlinks. */
+    private boolean linked() {
+        final BorderLinkStatePayload shown = this.state;
+        if (shown == null || shown.ports().size() != PORTS) {
+            return false;
+        }
+        final BorderLinkStatePayload.Port port = shown.ports().get(this.selected - 1);
+        return port.interdimensional() && port.up() && !port.ici().target().isEmpty();
+    }
+
+    /* Link dials what the field says; Unlink dials nothing, leaving the port to answer. */
+    private void link() {
+        final String target = linked() ? "" : this.linkField.edit().strip();
+        PacketDistributor.sendToServer(new BorderLinkLinkPayload(this.host, this.selected, target));
+        this.askedAt = Util.getMillis();
+    }
+
+    /* Whether the gateway has an interdimensional port, which makes its window taller. */
+    private boolean interdimensional() {
+        final BorderLinkStatePayload shown = shown();
+        if (shown == null) {
+            return false;
+        }
+        for (final BorderLinkStatePayload.Port port : shown.ports()) {
+            if (port.interdimensional()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* How many of the ports with a card have their line up: beside the buttons, or in Frames 7's status bar. */
     private void footer(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                         final BorderLinkStatePayload shown) {
         final Text count = BorderLinkTexts.LINES_UP.with(shown.linesUp(), shown.cards());
+        final int foot = BorderLinkLayout.shift(interdimensional());
         if (this.statusBar) {
-            this.skin.statusBar(g, x, y + BorderLinkLayout.H, width, BorderLinkLayout.STATUS_H);
-            text(g, font, count, x + 4, y + BorderLinkLayout.H + 2, this.skin.text());
+            this.skin.statusBar(g, x, y + BorderLinkLayout.H + foot, width, BorderLinkLayout.STATUS_H);
+            text(g, font, count, x + 4, y + BorderLinkLayout.H + foot + 2, this.skin.text());
         } else {
-            text(g, font, count, x + BorderLinkLayout.FOOTER_X, y + BorderLinkLayout.FOOTER_Y, this.skin.dim());
+            text(g, font, count, x + BorderLinkLayout.FOOTER_X, y + BorderLinkLayout.FOOTER_Y + foot,
+                    this.skin.dim());
         }
     }
 
@@ -409,6 +545,47 @@ public final class BorderLinkApp implements IDesktopApp {
     @Nullable
     private BorderLinkStatePayload shown() {
         return this.example ? this.state : ANSWERS.get(this.host);
+    }
+
+    /*
+     * {@code ici_up}, {@code ici_down}, {@code ici_refused}: Ores Network's gateway with two federations and an
+     * extension up, and on port 4 an Interdimensional Communication Interface linked to Nether Works in the Nether,
+     * down while the far gateway's chunk is not loaded, or refused a dial to the Moon, which is marked against links.
+     */
+    private void iciExample(final String example) {
+        final PortSettings ici = PortSettings.NEW.with(WanRight.TAKE, true).with(WanRight.SEND, true)
+                .with(WanRight.FILL, true).with(WanRight.CALL, true);
+        // The names players gave the example's networks, which read the same in every language.
+        final String nether = Text.literal("Nether Works").english();
+        final String ores = Text.literal("Ores Network").english();
+        final String lighthouse = Text.literal("Lighthouse Base").english();
+        final String quince = Text.literal("Quince Labs").english();
+        final String mesa = Text.literal("Mesa Outpost").english();
+        final BorderLinkStatePayload.Port fourth = switch (example) {
+            case "ici_down" -> new BorderLinkStatePayload.Port((byte) WanGatewayBlockEntity.LINE_DOWN,
+                    (byte) WanMode.FEDERATION.id(), "", nether, "", "", ici.bits(),
+                    new BorderLinkStatePayload.Ici(true, "nether-works.com",
+                            IciLinks.notLoaded("WAN-91a7e2").get(0), IciLinks.notLoaded("WAN-91a7e2").get(1)));
+            case "ici_refused" -> new BorderLinkStatePayload.Port((byte) WanGatewayBlockEntity.LINE_NO_LINK,
+                    (byte) WanMode.FEDERATION.id(), "", "", "", "", ici.bits(),
+                    new BorderLinkStatePayload.Ici(true, "moonbase.com", IciLinks.barred(MOON).get(0),
+                            IciLinks.barred(MOON).get(1)));
+            default -> new BorderLinkStatePayload.Port((byte) WanGatewayBlockEntity.LINE_UP,
+                    (byte) WanMode.FEDERATION.id(), "", "WAN-91a7e2", "91a7", nether, ici.bits(),
+                    new BorderLinkStatePayload.Ici(true, "nether-works.com",
+                            IciLinks.linkedTo("WAN-91a7e2", "203.0.113.57", Level.NETHER),
+                            IciLinks.figures(WanCardSpec.INTERDIMENSIONAL_ITEMS_PER_TICK)));
+        };
+        this.example = true;
+        this.selected = PORTS;
+        this.state = new BorderLinkStatePayload(this.host, "WAN-4f5c30", ores,
+                BorderLink.version(HardwareEra.EXA), List.of(
+                examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.FEDERATION, HardwareEra.STANDARD, "lighthouse-gw",
+                        "5e1b", lighthouse, PortSettings.NEW),
+                examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.FEDERATION, HardwareEra.STANDARD, "quince-gw",
+                        "c3d4", quince, PortSettings.NEW),
+                examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.EXTENSION, HardwareEra.TRANSITION,
+                        mesa, "", "", PortSettings.NEW), fourth), List.of());
     }
 
     /* A port of the example gateway: its line's state and what it does, its era's line, and the far end. */

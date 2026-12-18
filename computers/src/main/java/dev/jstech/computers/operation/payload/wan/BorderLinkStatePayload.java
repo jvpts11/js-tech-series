@@ -14,6 +14,8 @@ import dev.jstech.computers.wan.WanMode;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextCodecs;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -98,12 +100,23 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
      * @param network the far network's short id, in a federation
      * @param networkName the name the far network's players gave it; empty for none, in a federation or not
      * @param bits    the port's switches
+     * @param ici     its link between dimensions, when its card is the Interdimensional Communication Interface
      */
     public record Port(byte state, byte mode, String line, String far, String network, String networkName,
-                       int bits) {
+                       int bits, Ici ici) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Port> STREAM_CODEC = StreamCodec.of(
                 Port::write, Port::read);
+
+        /** A port of a line card. */
+        public Port(final byte state, final byte mode, final String line, final String far, final String network,
+                    final String networkName, final int bits) {
+            this(state, mode, line, far, network, networkName, bits, Ici.NONE);
+        }
+
+        public Port {
+            ici = ici == null ? Ici.NONE : ici;
+        }
 
         /** What the far network is called: the name its players gave it, else its short id. */
         public String farNetwork() {
@@ -118,11 +131,22 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
             buf.writeUtf(port.network(), SHORT);
             buf.writeUtf(port.networkName(), NetworkNames.MOST);
             buf.writeVarInt(port.bits());
+            buf.writeBoolean(port.ici().present());
+            buf.writeUtf(port.ici().target(), WanGatewayBlockEntity.MOST_ICI_TARGET);
+            TextCodecs.STREAM_CODEC.encode(buf, port.ici().first());
+            TextCodecs.STREAM_CODEC.encode(buf, port.ici().second());
         }
 
         private static Port read(final RegistryFriendlyByteBuf buf) {
             return new Port(buf.readByte(), buf.readByte(), buf.readUtf(SHORT), buf.readUtf(NAME), buf.readUtf(SHORT),
-                    buf.readUtf(NetworkNames.MOST), buf.readVarInt());
+                    buf.readUtf(NetworkNames.MOST), buf.readVarInt(), new Ici(buf.readBoolean(),
+                    buf.readUtf(WanGatewayBlockEntity.MOST_ICI_TARGET), TextCodecs.STREAM_CODEC.decode(buf),
+                    TextCodecs.STREAM_CODEC.decode(buf)));
+        }
+
+        /** Whether its card is the Interdimensional Communication Interface. */
+        public boolean interdimensional() {
+            return ici.present();
         }
 
         /** Whether the port has a card. */
@@ -155,6 +179,26 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
         /** The port's switches. */
         public PortSettings settings() {
             return PortSettings.of(bits);
+        }
+    }
+
+    /**
+     * A port's link between dimensions, as BorderLink shows it.
+     *
+     * @param present whether the port's card is the Interdimensional Communication Interface
+     * @param target  the address it dials, empty when it only answers
+     * @param first   what the link does, or why it does not: the first line under the port
+     * @param second  the second line: its figures, or what to do
+     */
+    public record Ici(boolean present, String target, Text first, Text second) {
+
+        /** A port of a line card. */
+        public static final Ici NONE = new Ici(false, "", Text.EMPTY, Text.EMPTY);
+
+        public Ici {
+            target = target == null ? "" : target;
+            first = first == null ? Text.EMPTY : first;
+            second = second == null ? Text.EMPTY : second;
         }
     }
 }

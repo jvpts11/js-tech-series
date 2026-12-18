@@ -152,12 +152,25 @@ public final class ShRunner {
                                              final List<String> text) {
         final String content = String.join("\n", text);
         final ICliComputer.FsResult wrote = line.append()
-                ? computer.appendFile(line.into(), content)
+                ? computer.appendFile(line.into(), onANewLine(computer, line.into(), content))
                 : computer.writeFile(line.into(), content);
         if (!wrote.ok()) {
             out.error(wrote.message());
         }
         return new CliShell.Response(out.lines(), false);
+    }
+
+    /*
+     * What {@code >>} adds to {@code path}: what was printed, on a line of its own. A command's last line ends with a
+     * newline, so what is added after it starts on the next line, never at the end of the file's last one.
+     */
+    private static String onANewLine(final ICliComputer computer, final String path, final String content) {
+        final ICliComputer.FsResult had = computer.readFile(path);
+        if (!had.ok()) {
+            return content;
+        }
+        final String before = had.message().english();
+        return before.isEmpty() || before.endsWith("\n") ? content : "\n" + content;
     }
 
     /** Whether any word on the line holds a per cent sign, the only way a DOS line ever names %PATH%. */

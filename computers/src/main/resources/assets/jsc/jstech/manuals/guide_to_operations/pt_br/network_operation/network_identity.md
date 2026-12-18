@@ -3,7 +3,7 @@ section: network_operation
 order: 102
 icon: jsc:mainframe
 ---
-# Identidade de rede, conflitos e redes órfãs
+# Identidade de rede, conflitos e o fim de uma rede
 
 Toda rede tem uma identidade, que a distingue de todas as outras redes. Você nunca digita essa identidade; a rede mostra uma forma curta dela, acima das abas do Gerenciador de Rede no seu Mainframe ([](jsc:network_manager)).
 
@@ -27,10 +27,9 @@ Quando um conflito começa, o chat mostra "[J's Computers] NETWORK_CONFLICT: doi
 
 Quando o segundo Mainframe sai do segmento, o que restou volta a executar a rede, e o conflito some.
 
-Quando o último Mainframe de uma rede é quebrado, a rede fica órfã. Uma rede órfã mantém o armazenamento, então ele continua lá quando alguém conecta um Mainframe novo. Desligar um Mainframe não torna a rede dele órfã: os dados deixam de passar por ele.
+Quando o último Mainframe de uma rede é quebrado, a rede termina: a identidade, o nome, os endereços e os domínios dela ficam livres. O armazenamento continua onde está, e os servidores mantêm os seus arquivos, então quando você conecta um Mainframe novo, ele cria uma rede nova que os encontra. A rede nova tem nome e endereços próprios; renomeie-a para recuperar o nome antigo. Desligar um Mainframe não termina a rede dele: os dados deixam de passar por ele.
 
-> [!DEFINE] Rede órfã
-> Uma rede sem nenhum Mainframe. O armazenamento dela continua lá.
+O nome de uma rede é só dela no servidor inteiro: duas redes nunca têm o mesmo. Quando você renomeia uma rede para um nome que outra rede já tem, a caixa Rename network avisa, e diz qual rede o tem.
 
 > [!DEFINE] Failover
 > Um Mainframe que faz backup do dono da sua rede e assume quando esse dono some.
@@ -43,5 +42,8 @@ Quando o último Mainframe de uma rede é quebrado, a rede fica órfã. Uma rede
 > [!PROBLEM] A tela diz CONFLICT, e os dois Mainframes param.
 > Dois Mainframes compartilham um mesmo segmento. Remova o cabo que une os segmentos deles, para que cada rede tenha um Mainframe.
 
-> [!PROBLEM] A rede fica órfã depois que você quebrou um Mainframe.
-> Esse Mainframe era o último da sua rede, então nenhum Mainframe a executa agora. O armazenamento dele é mantido, como descrito na seção acima.
+> [!PROBLEM] A rede sumiu depois que você quebrou um Mainframe.
+> Esse Mainframe era o último da sua rede, então a rede terminou. Conecte um Mainframe novo: ele cria uma rede nova, que encontra o armazenamento e os arquivos dos servidores. Renomeie-a para recuperar o nome antigo.
+
+> [!PROBLEM] Renomear a rede diz que o nome já está em uso.
+> Outra rede do servidor tem esse nome. Escolha outro, ou renomeie aquela rede primeiro.

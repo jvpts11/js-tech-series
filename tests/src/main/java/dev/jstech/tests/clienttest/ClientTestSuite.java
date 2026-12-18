@@ -21,6 +21,7 @@ import dev.jstech.tests.clienttest.computers.BackupConsoleClientTests;
 import dev.jstech.tests.clienttest.computers.BookPagesClientTests;
 import dev.jstech.tests.clienttest.computers.BookStylesClientTests;
 import dev.jstech.tests.clienttest.computers.BootSplashClientTests;
+import dev.jstech.tests.clienttest.computers.BorderLinkClientTests;
 import dev.jstech.tests.clienttest.computers.BuilderNetworkClientTests;
 import dev.jstech.tests.clienttest.computers.BusModelClientTests;
 import dev.jstech.tests.clienttest.computers.BusWindowClientTests;
@@ -39,6 +40,7 @@ import dev.jstech.tests.clienttest.computers.DefragClientTests;
 import dev.jstech.tests.clienttest.computers.DesktopMenuClientTests;
 import dev.jstech.tests.clienttest.computers.DeviceIconClientTests;
 import dev.jstech.tests.clienttest.computers.DeviceManagerClientTests;
+import dev.jstech.tests.clienttest.computers.DialUpClientTests;
 import dev.jstech.tests.clienttest.computers.DiskToolsClientTests;
 import dev.jstech.tests.clienttest.computers.DockStationClientTests;
 import dev.jstech.tests.clienttest.computers.EasyDiscCreatorClientTests;
@@ -93,6 +95,10 @@ import dev.jstech.tests.clienttest.computers.ChainFaceClientTests;
 import dev.jstech.tests.clienttest.computers.ChainMachineRendererClientTests;
 import dev.jstech.tests.clienttest.computers.ChainUpgradesClientTests;
 import dev.jstech.tests.clienttest.computers.RecipeFacesClientTests;
+import dev.jstech.tests.clienttest.computers.RenameComputerClientTests;
+import dev.jstech.tests.clienttest.computers.ComputerPickerClientTests;
+import dev.jstech.tests.clienttest.computers.FramesFirewallClientTests;
+import dev.jstech.tests.clienttest.computers.FramesServicesClientTests;
 import dev.jstech.tests.clienttest.computers.LeftoverProgramsClientTests;
 import dev.jstech.tests.clienttest.computers.LinuxServerWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.LiveInstallClientTests;
@@ -111,6 +117,7 @@ import dev.jstech.tests.clienttest.computers.MotionClientTests;
 import dev.jstech.tests.clienttest.computers.MsdClientTests;
 import dev.jstech.tests.clienttest.computers.MultipartModelClientTests;
 import dev.jstech.tests.clienttest.computers.MusicImportClientTests;
+import dev.jstech.tests.clienttest.computers.NameConflictClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkDeviceClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkEventLogClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkInteractorClientTests;
@@ -141,6 +148,7 @@ import dev.jstech.tests.clienttest.computers.RedstoneInterfaceClientTests;
 import dev.jstech.tests.clienttest.computers.ScannerClientTests;
 import dev.jstech.tests.clienttest.computers.ScansFolderClientTests;
 import dev.jstech.tests.clienttest.computers.ServerRouterClientTests;
+import dev.jstech.tests.clienttest.computers.SettingsAddressClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsPersonalizeClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsScreenClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsSharingClientTests;
@@ -598,6 +606,8 @@ public final class ClientTestSuite {
             ServerRouterClientTests.class,
             AnchorCardClientTests.class,
             NetworkManagerClientTests.class,
+            DialUpClientTests.class,
+            BorderLinkClientTests.class,
             MediaPlayerClientTests.class,
             TeracoinWindowsClientTests.class,
             TeracoinMachinesClientTests.class,
@@ -624,6 +634,12 @@ public final class ClientTestSuite {
             SettingsPersonalizeClientTests.class,
             SettingsScreenClientTests.class,
             SettingsSharingClientTests.class,
+            SettingsAddressClientTests.class,
+            NameConflictClientTests.class,
+            RenameComputerClientTests.class,
+            ComputerPickerClientTests.class,
+            FramesFirewallClientTests.class,
+            FramesServicesClientTests.class,
             SourceBuildClientTests.class,
             SystemUiClientTests.class,
             SigmaWidgetsClientTests.class,

@@ -455,24 +455,27 @@ public final class OsBootstrap {
     private static final List<ResourceLocation> FRAMES_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"), rl("help_viewer"),
-            rl("defrag"), rl("disk_management"), rl("media_player"));
+            rl("defrag"), rl("disk_management"), rl("media_player"), rl("frames_services"),
+            rl("dial_up_networking"));
     /** Frames 95's, with its Printers folder. */
     private static final List<ResourceLocation> FRAMES_95_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"), rl("help_viewer"),
-            rl("defrag"), rl("disk_management"), rl("media_player"), rl("printers"));
+            rl("defrag"), rl("disk_management"), rl("media_player"), rl("printers"), rl("dial_up_networking"));
     /** The same, with Megashell beside the Command Prompt, as the Frames have it from Frames 7 on. */
     private static final List<ResourceLocation> MEGASHELL_FRAMES_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("megashell"), rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"),
-            rl("help_viewer"), rl("defrag"), rl("disk_management"), rl("media_player"));
+            rl("help_viewer"), rl("defrag"), rl("disk_management"), rl("media_player"), rl("frames_firewall"),
+            rl("frames_services"));
 
     /**
      * The Frames' system tools and their Media Player, kept under the Start menu with no icon on the wallpaper, as the
      * real ones are.
      */
     private static final Set<ResourceLocation> FRAMES_TOOLS = Set.of(rl("defrag"), rl("disk_management"),
-            rl("media_player"), rl("printers"));
+            rl("media_player"), rl("printers"), rl("frames_firewall"), rl("frames_services"),
+            rl("dial_up_networking"));
 
     /**
      * The Media Player, and the disk tool where a desktop ships one, which every desktop lists in its menu and puts no
@@ -759,6 +762,17 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("disk_management"), "diskmgmt", true, FRAMES_ONLY, 0, ProgramKind.APP, 2, HostScope.ANY)
                     .named("Disk Management").described("The disks and their volumes: format, shrink, extend,"
                             + " delete or make one, and turn an empty disk from MBR to GPT or back."),
+            // Frames' firewall console, from Frames 7 on, as wf.msc opens it (computers/docs/design/internet.md).
+            ProgramSpec.of(rl("frames_firewall"), "wf", true, FRAMES_ONLY, 0, ProgramKind.APP, 3, HostScope.ANY)
+                    .named("Frames Firewall with Advanced Security").described("The firewall's rules for what"
+                            + " comes in and what goes out, by port and profile, and whether it is on.")
+                    .withHouse(SoftwareHouse.MIDSOFT),
+            // Frames' Services console, from Frames XP on, as services.msc opens it.
+            ProgramSpec.of(rl("frames_services"), "services", true, FRAMES_ONLY, 0, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("Services").described("The services the computer runs, the system's and those installed"
+                            + " with sc: start, stop and restart them, and set how each starts.")
+                    .withHouse(SoftwareHouse.MIDSOFT),
             /*
              * CDE's own answer to "what is this machine": who is at it, the system and the hardware. Only CDE
              * bundles it, on every system CDE stands on; the command is named the way CDE named its tools.
@@ -795,6 +809,12 @@ public final class OsBootstrap {
             // Frames 95's Printers folder, every printer cabled to the machine.
             ProgramSpec.of(rl("printers"), "printers", true, FRAMES_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Printers").described("The printers cabled to this computer, and the one it prints on.")
+                    .withHouse(SoftwareHouse.MIDSOFT),
+            // Dial-Up Networking, Frames 95's and XP's, which dials another network's modem and answers calls.
+            ProgramSpec.of(rl("dial_up_networking"), "rasphone", true, FRAMES_ONLY, 0, ProgramKind.APP, 0,
+                            HostScope.PERSONAL_COMPUTER)
+                    .named("Dial-Up Networking").described("Dials another network's modem over the telephone, and"
+                            + " answers the calls of others: the cheap, slow federation before the WAN Gateways.")
                     .withHouse(SoftwareHouse.MIDSOFT),
             // Integrity VM's manager on PK-UX, and a guest's console, which hpvmconsole and virsh console open.
             ProgramSpec.of(rl("integrity_vm_manager"), "vmmgr", true, Set.of(Platform.PK_UX), 24, ProgramKind.APP, 0,

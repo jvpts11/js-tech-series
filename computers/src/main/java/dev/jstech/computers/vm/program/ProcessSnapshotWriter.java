@@ -73,6 +73,14 @@ final class ProcessSnapshotWriter {
         final Snapshot.IValue onEventShot = value(listeners.onEvent(), numbers);
         final Map<String, Snapshot.IValue> channelShots = new TreeMap<>();
         listeners.channels().forEach((channel, handler) -> channelShots.put(channel, value(handler, numbers)));
+        final Map<String, Snapshot.IValue> portShots = new TreeMap<>();
+        process.ports().listening().forEach((port, handler) ->
+                portShots.put(Integer.toString(port), value(handler, numbers)));
+        final Map<String, Snapshot.IValue> datagramShots = new TreeMap<>();
+        process.ports().bound().forEach((port, handler) ->
+                datagramShots.put(Integer.toString(port), value(handler, numbers)));
+        final Map<String, Snapshot.IValue> httpShots = new TreeMap<>();
+        process.http().saved().forEach((route, handler) -> httpShots.put(route, value(handler, numbers)));
         /*
          * The objects are written last: writing anything else down can number a freed thing it still
          * reaches, and so can writing an object, so the numbers are walked while they grow.
@@ -95,7 +103,7 @@ final class ProcessSnapshotWriter {
                         windows.endWithWindows()),
                 watching,
                 new Snapshot.ListenersShot(onMessageShot, onGatewayShot, listeners.gateway(), onSettledShot,
-                        settledForShots, onEventShot, channelShots),
+                        settledForShots, onEventShot, channelShots, portShots, datagramShots, httpShots),
                 new Snapshot.ThreadsShot(running, process.scheduler().nextId()),
                 locked, kept, scriptShot,
                 new Snapshot.IntercalShot(List.copyOf(process.switchedOff()), staticsIgnored));

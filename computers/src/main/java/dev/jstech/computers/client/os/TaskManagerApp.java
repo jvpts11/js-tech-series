@@ -241,6 +241,13 @@ public final class TaskManagerApp implements IDesktopApp {
      */
     @Nullable
     public int[] rowPoint(final String label) {
+        /*
+         * A page that lists the machine's own processes draws them, and a click picks from them, once they have come:
+         * until then there is no row of theirs to point at, only the list that stands in while they are asked for.
+         */
+        if (listsProcesses()) {
+            return procs.ready() ? procs.rowPointOf(label) : null;
+        }
         final int[] list = cw <= 0 ? null : listRect(cx, cy, cw, ch);
         final int index = rowLabels().indexOf(label) - scroll;
         if (list == null || index < 0 || (index + 1) * ROW_H > list[3]) {

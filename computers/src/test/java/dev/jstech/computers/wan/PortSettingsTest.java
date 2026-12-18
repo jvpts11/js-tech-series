@@ -50,6 +50,17 @@ class PortSettingsTest {
     }
 
     @Test
+    void ofPort_keepsTheCallSwitchOfEachPortApartFromTheRest() {
+        final int first = PortSettings.newPorts(4);
+        final PortSettings calling = PortSettings.NEW.with(WanRight.CALL, true);
+        final int calls = calling.intoCalls(0, 2);
+        assertTrue(PortSettings.ofPort(first, 0, calls, 2).allows(WanRight.CALL));
+        assertEquals(PortSettings.NEW, PortSettings.ofPort(first, 0, calls, 1), "its neighbours keep theirs");
+        assertEquals(PortSettings.NEW, PortSettings.ofPort(first, 0, 2), "and a gateway saved before reads it off");
+        assertEquals(0, calling.with(WanRight.CALL, false).intoCalls(calls, 2), "switched off, its bit goes");
+    }
+
+    @Test
     void with_setsEveryRightAloneAndBack() {
         for (final WanRight right : WanRight.values()) {
             final PortSettings granted = PortSettings.NEW.with(right, true);

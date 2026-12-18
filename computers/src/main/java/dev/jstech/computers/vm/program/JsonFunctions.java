@@ -56,6 +56,8 @@ final class JsonFunctions {
     private static final TextKey A_TEXT = TextKey.of("jsc.vm.json.a_text", "a text");
     private static final TextKey A_NUMBER = TextKey.of("jsc.vm.json.a_number", "a number");
     private static final TextKey A_TRUTH = TextKey.of("jsc.vm.json.a_truth", "true or false");
+    private static final TextKey TOO_DEEP = TextKey.of("jsc.vm.json.too_deep",
+            "this value sits more than %s deep, as one that holds itself does, and cannot be written as JSON");
 
     private JsonFunctions() {
     }
@@ -72,6 +74,13 @@ final class JsonFunctions {
                 throw new Halt(Halt.Reason.BAD_CAST, line, NOT_JSON.with(wrong.where()), Halt.Thrown.FORMAT);
             }
         }, WRITTEN_TEXT);
+        registry.onType("Json", "Stringify", WRITTEN_TEXT, (context, target, arguments, line) -> {
+            try {
+                return context.text(JsonWriter.write(arguments[0]), line);
+            } catch (final JsonWriter.TooDeep deep) {
+                throw new Halt(Halt.Reason.BAD_CAST, line, TOO_DEEP.with(JsonWriter.MOST_DEPTH), Halt.Thrown.FORMAT);
+            }
+        }, "object");
         registry.onObject(TYPE, "Get", TYPE, (context, target, arguments, line) ->
                 value(target, line).get(FIELDS) instanceof Values.MapValue fields
                         ? fields.entries().get(String.valueOf(arguments[0])) : null, WRITTEN_TEXT);

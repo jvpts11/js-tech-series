@@ -8,6 +8,7 @@
 package dev.jstech.computers.wan;
 
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -18,7 +19,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The federations of one world as its WAN Gateway Computers say they stand: each gateway, every tick, publishes the
@@ -27,48 +31,74 @@ import net.minecraft.server.level.ServerLevel;
  */
 public final class WanFederation {
 
-    /* Each side published, by its gateway and port, with the tick it was said on. */
+    /* Each side published, by the world its gateway stands in, its gateway and port, with the tick it was said on. */
     private final Map<SideKey, Published> sides = new HashMap<>();
-    /* The graph of this tick, worked out once when first asked for. */
+    /* This world, which a gateway of its own stands in. */
+    private final ResourceKey<Level> here;
+    /*
+     * The graph of the sides standing, worked out when first asked for after they changed: a gateway saying again
+     * the side it said the tick before changes nothing, so a world whose links hold keeps its graph and its searches.
+     */
+    @Nullable
     private FederationGraph graph;
-    private long graphAt = Long.MIN_VALUE;
+    private long sweptAt = Long.MIN_VALUE;
 
     /* Per world, held only as long as the world itself. */
     private static final Map<ServerLevel, WanFederation> BY_LEVEL = new WeakHashMap<>();
     /* A side said this tick or the one before stands: the gateways tick in no set order. */
     private static final long STANDS_FOR = 1L;
 
-    private WanFederation() {
+    private WanFederation(final ResourceKey<Level> here) {
+        this.here = here;
     }
 
     /** The federations of {@code level}. */
     public static WanFederation of(final ServerLevel level) {
-        return BY_LEVEL.computeIfAbsent(level, key -> new WanFederation());
+        return BY_LEVEL.computeIfAbsent(level, key -> new WanFederation(key.dimension()));
     }
 
-    /** {@code edge} stands this tick, {@code now}. */
+    /** {@code edge}, of a gateway of this world, stands this tick, {@code now}. */
     public void publish(final FederationEdge edge, final long now) {
-        sides.put(new SideKey(edge.gateway(), edge.port()), new Published(edge, now));
-        graph = null;
+        publish(edge, here, now);
     }
 
-    /** The side of the gateway at {@code gateway} on port {@code port} is down. */
+    /**
+     * {@code edge}, of a gateway standing in {@code world}, stands this tick, {@code now}: a link between dimensions
+     * publishes its far side here too, and a gateway there may stand where one of this world does.
+     */
+    public void publish(final FederationEdge edge, final ResourceKey<Level> world, final long now) {
+        final Published before = sides.put(new SideKey(world, edge.gateway(), edge.port()), new Published(edge, now));
+        if (before == null || !before.edge().equals(edge)) {
+            graph = null;
+        }
+    }
+
+    /** The side of the gateway of this world at {@code gateway} on port {@code port} is down. */
     public void withdraw(final long gateway, final int port) {
-        if (sides.remove(new SideKey(gateway, port)) != null) {
+        withdraw(here, gateway, port);
+    }
+
+    /** The side of the gateway standing in {@code world} at {@code gateway} on port {@code port} is down. */
+    public void withdraw(final ResourceKey<Level> world, final long gateway, final int port) {
+        if (sides.remove(new SideKey(world, gateway, port)) != null) {
             graph = null;
         }
     }
 
     /** The federations standing at {@code now}. */
     public FederationGraph graph(final long now) {
-        if (graph == null || graphAt != now) {
-            sides.values().removeIf(side -> side.at() < now - STANDS_FOR);
+        if (sweptAt != now) {
+            sweptAt = now;
+            if (sides.values().removeIf(side -> side.at() < now - STANDS_FOR)) {
+                graph = null;
+            }
+        }
+        if (graph == null) {
             final List<FederationEdge> standing = new ArrayList<>(sides.size());
             for (final Published side : sides.values()) {
                 standing.add(side.edge());
             }
             graph = new FederationGraph(standing);
-            graphAt = now;
         }
         return graph;
     }
@@ -110,7 +140,12 @@ public final class WanFederation {
      * the line ends in; empty while that gateway's chunk is not loaded.
      */
     public static String farName(final ServerLevel level, final FederationPath path) {
-        return gatewayName(level, path.out().getLast().farGateway());
+        final FederationEdge last = path.out().getLast();
+        if (last.byTelephone()) {
+            // A call ends in a modem, not a gateway: the network is known by its own name.
+            return NetworkNames.of(level.getServer(), path.target()).orElse("");
+        }
+        return gatewayName(level, last.farGateway());
     }
 
     /** The name of the WAN Gateway Computer at {@code pos}, or empty when none is loaded there. */
@@ -119,8 +154,8 @@ public final class WanFederation {
                 ? gateway.displayName() : "";
     }
 
-    /* A gateway's port. */
-    private record SideKey(long gateway, int port) {
+    /* A gateway's port, and the world the gateway stands in. */
+    private record SideKey(ResourceKey<Level> world, long gateway, int port) {
     }
 
     private record Published(FederationEdge edge, long at) {

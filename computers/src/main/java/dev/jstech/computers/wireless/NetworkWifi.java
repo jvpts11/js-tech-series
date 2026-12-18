@@ -87,6 +87,14 @@ public final class NetworkWifi extends SavedData {
         return now;
     }
 
+    /** Lets {@code network}'s Wi-Fi go, as a network that is gone leaves nothing behind. */
+    public static void forget(final MinecraftServer server, final NetworkUuid network) {
+        final NetworkWifi store = get(server);
+        if (store.settings.remove(network) != null) {
+            store.setDirty();
+        }
+    }
+
     @Override
     public CompoundTag save(final CompoundTag tag, final HolderLookup.Provider registries) {
         final ListTag list = new ListTag();
