@@ -36,7 +36,7 @@ Table: Install media by era
 
 The systems come on the same media, by their era: a Vintage system on a floppy, a Legacy system on a CD, a Transition system on a DVD, and a Standard or Advanced system on a USB stick. Read more about the drives on their own page ([](jsc:drives)).
 
-From the Mirror you install by name, and the computer needs a network whose Mainframe runs the Mirror. The Mirror is the package service of that Mainframe: it keeps the network's packages, and each computer installs from it with its package manager.
+From the Mirror you install by name, and the computer needs a network whose Mainframe runs the Mirror. The Mirror is the package service of that Mainframe: it keeps the network's packages, and each computer installs from it with its package manager. A network can also host its packages on Mirror Servers, filled from what you find in the world ([](jsc:mirror_servers)).
 
 > [!DEFINE] Package
 > A program as the network's repository keeps it, ready to install by name.

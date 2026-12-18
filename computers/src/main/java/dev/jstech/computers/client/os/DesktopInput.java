@@ -40,6 +40,8 @@ import org.lwjgl.glfw.GLFW;
 final class DesktopInput {
 
     /** The screen the events arrive at, which a key nothing on the desktop took goes back to. */
+    /* The screen the desktop fills, null for a remote session's desktop drawn in a window. */
+    @Nullable
     private final DesktopScreen screen;
     private final DesktopState desktop;
     /** The window being moved by its title bar, and where on it the pointer took hold; or null. */
@@ -67,7 +69,7 @@ final class DesktopInput {
     private static final Set<PanelStyle> TASK_MANAGER_KEYS = EnumSet.of(PanelStyle.FRAMES_XP, PanelStyle.FRAMES_7,
             PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
 
-    DesktopInput(final DesktopScreen screen, final DesktopState desktop) {
+    DesktopInput(@Nullable final DesktopScreen screen, final DesktopState desktop) {
         this.screen = screen;
         this.desktop = desktop;
     }
@@ -90,6 +92,12 @@ final class DesktopInput {
         keyboard.reveal();
         // A greeter over the desktop takes every click until it is logged in through.
         if (desktop.greeter().click(atX, atY)) {
+            return Click.TAKEN;
+        }
+        // So does the lock screen of an RDP session holding the computer, but for its Sign in.
+        if (RemoteLockFace.on(desktop.host()) != null) {
+            final DesktopViewport lockView = desktop.view();
+            RemoteLockFace.click(desktop.host(), lockView.width(), lockView.height(), atX, atY);
             return Click.TAKEN;
         }
         if (clickedOverlay(absX, absY, button)) {
@@ -214,7 +222,7 @@ final class DesktopInput {
 
     /** A character typed; returns whether the desktop took it. */
     boolean typed(final char c) {
-        if (desktop.notices().popupUp()) {
+        if (desktop.notices().popupUp() || RemoteLockFace.on(desktop.host()) != null) {
             return true;
         }
         // The Wi-Fi picker takes the typing while it asks a password, or while Plasma's search has it.
@@ -254,7 +262,7 @@ final class DesktopInput {
         if (notices.popupUp() || power.isOpen() || desktop.deskMenu().isOpen() || desktop.taskbar().menu().isOpen()
                 || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()
                 || FramesAutopilot.open(desktop) || desktop.droidixShell().launcherOpen()) {
-            return screen.keyPressed(key, scanCode, modifiers);
+            return screen != null && screen.keyPressed(key, scanCode, modifiers);
         }
         final DesktopWindow w = desktop.wm().focused();
         return w != null && (key != 256 || w.app().wantsEscape()) && w.app().keyPressed(key, scanCode, modifiers);
@@ -264,6 +272,10 @@ final class DesktopInput {
     Click key(final int key, final int scanCode, final int modifiers) {
         // A greeter keeps the keyboard, Escape aside, until it is logged in through.
         if (desktop.greeter().key(key)) {
+            return Click.TAKEN;
+        }
+        // A locked monitor takes no keys but Escape, which leaves it.
+        if (RemoteLockFace.on(desktop.host()) != null && key != GLFW.GLFW_KEY_ESCAPE) {
             return Click.TAKEN;
         }
         // A modal dialog swallows every key; Enter or Escape dismisses it, and nothing leaks behind it.

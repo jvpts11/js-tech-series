@@ -43,6 +43,7 @@ public final class IgnisUxApp implements IDesktopApp {
     private NetInstallPayload view;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("ignis_ux");
 
     private static final int MENU_H = 11;
     private static final int STATUS_H = 11;
@@ -170,9 +171,7 @@ public final class IgnisUxApp implements IDesktopApp {
     /* One client: a monitor, its name and stage, its progress bar and percent. */
     private void drawClient(final GuiGraphics g, final Font font, final Colours c,
                             final NetInstallPayload.Client client, final int x, final int y) {
-        g.fill(x, y, x + 26, y + 18, c.monitor());
-        g.fill(x + 2, y + 2, x + 24, y + 14, c.screen());
-        g.fill(x + 8, y + 18, x + 18, y + 20, c.monitor());
+        icons.draw(g, "client", skin.iconSet(), x + 5, y + 2, 16);
         Draw.text(g, font, client.name(), x + 32, y + 1, skin.text());
         final boolean done = client.stage() == NetInstallPayload.Stage.DONE;
         Draw.text(g, font, GameText.resolve(STAGES.get(client.stage())), x + 32, y + 11, done ? c.done() : c.stage());

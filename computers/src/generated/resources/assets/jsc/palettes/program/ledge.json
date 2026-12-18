@@ -1,0 +1,15 @@
+{
+  "accent": "#FF0F6CBD",
+  "autopilot": "#FF2B7DE9",
+  "autopilotFace": "#FFE4ECFB",
+  "close": "#FFE81123",
+  "dim": "#FF5A5A60",
+  "edge": "#FFD0D0D4",
+  "ground": "#FFF7F7F7",
+  "ink": "#FF1B1B1F",
+  "newTab": "#FFE8F0F8",
+  "red": "#FFC42B1C",
+  "searchEdge": "#FFC8D0DC",
+  "strip": "#FFEAEAEA",
+  "white": "#FFFFFFFF"
+}

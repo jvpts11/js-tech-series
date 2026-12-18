@@ -177,6 +177,27 @@ class InstallerFlowTest {
     }
 
     @Test
+    void startHandsOff_passesThePagesThatAskByItself() {
+        final InstallerFlow flow = framesXp(List.of(EMPTY_500));
+        flow.select(EMPTY_500.slot());
+        flow.startHandsOff();
+        assertTrue(flow.handsOff());
+        int guard = 0;
+        while (flow.page() != InstallerPage.DONE && guard++ < 20) {
+            flow.advance(flow.ticksUnlocked());
+        }
+        assertEquals(InstallerPage.DONE, flow.page(), "nobody answers a JumpStart install, and it still ends");
+    }
+
+    @Test
+    void setOptions_keepsTheJumpStartMark() {
+        final InstallerFlow flow = framesXp(List.of(EMPTY_500));
+        flow.startHandsOff();
+        flow.setOptions(InstallerFlow.NO_MAN);
+        assertTrue(flow.handsOff() && flow.has(InstallerFlow.NO_MAN));
+    }
+
+    @Test
     void advance_theLastPage_staysThere() {
         final InstallerFlow flow = frames11(List.of(EMPTY_500));
         flow.next();

@@ -93,6 +93,17 @@ public final class MobileCanvas {
         Draw.popScissor(graphics);
     }
 
+    /** Draws what {@code drawing} draws cut to the rectangle at {@code (x, y)}, {@code w} by {@code h}: a page. */
+    public void clipped(final float x, final float y, final float w, final float h, final Runnable drawing) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        Draw.pushScissor(graphics, (int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w),
+                (int) Math.ceil(y + h));
+        drawing.run();
+        Draw.popScissor(graphics);
+    }
+
     /** Draws what {@code drawing} draws at {@code opacity}, from 0 (nothing) to 1 (as it is), as one picture. */
     public void faded(final float opacity, final Runnable drawing) {
         FadeLayer.draw(graphics, opacity, drawing);

@@ -11,6 +11,8 @@ import dev.jstech.computers.backup.TapeContents;
 import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
@@ -34,6 +36,11 @@ public final class TapeItem extends Item {
     private static final TextKey HOLDS = TextKey.of("jsc.item.tape.holds", "%s tape: %s items");
     private static final TextKey LABEL = TextKey.of("jsc.item.tape.label", "Label: %s");
     private static final TextKey BLANK = TextKey.of("jsc.item.tape.blank", "Blank");
+    private static final TextKey COMPLETE_MIRROR = TextKey.of("jsc.item.tape.complete_mirror",
+            "Complete mirror: %s");
+    private static final TextKey BACKUP_TAPE = TextKey.of("jsc.item.tape.backup_tape", "Backup tape · %s packages");
+    private static final TextKey RESTORE_HINT = TextKey.of("jsc.item.tape.restore_hint",
+            "Load it in a linked tape library: Mirror Server, Restore from tape.");
     private static final TextKey USED = TextKey.of("jsc.item.tape.used", "%s of %s used, %s backups");
     private static final TextKey USED_ONE = TextKey.of("jsc.item.tape.used_one", "%s of %s used, 1 backup");
     private static final TextKey FOR_LIBRARY = TextKey.of("jsc.item.tape.for_library",
@@ -73,6 +80,17 @@ public final class TapeItem extends Item {
     public void appendHoverText(final ItemStack stack, final TooltipContext context, final List<Component> tooltip,
                                 final TooltipFlag flag) {
         final TapeContents contents = contents(stack);
+        final String mirror = stack.get(ComputingComponents.MIRROR_TAPE.get());
+        final MirrorRepository repository = mirror == null ? null : MirrorRepositories.byId(mirror).orElse(null);
+        if (repository != null) {
+            // A tape a datacenter kept its mirror on: what it holds and what restores it.
+            tooltip.add(GameText.component(COMPLETE_MIRROR.with(repository.name())).withStyle(ChatFormatting.WHITE));
+            tooltip.add(GameText.component(BACKUP_TAPE.with(MirrorRepositories.catalogue(repository).size()))
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(GameText.component(RESTORE_HINT.text()).withStyle(ChatFormatting.GRAY));
+            HardwareTooltip.appendEra(tooltip, format.era());
+            return;
+        }
         tooltip.add(GameText.component(HOLDS.with(DiskSpec.sizeLabel(format.capacityMb()), format.capacityItems()))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(GameText.component(LABEL.with(contents.label().isEmpty() ? BLANK.text()

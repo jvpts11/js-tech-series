@@ -75,6 +75,14 @@ public final class InstallerFlow {
     public static final int NO_X = 8;
     /** xenodm starting the desktop at boot. */
     public static final int XENODM = 16;
+    /**
+     * A hands-off install a JumpStart server answers (computers/docs/design/operating-systems.md): nobody at the
+     * machine answers its pages, which it passes by itself, and its console shows the firmware booting from the
+     * network and the install going.
+     */
+    public static final int JUMPSTART = 32;
+    /* OpenBSD's own answers, the bits a player sets. */
+    private static final int OPENBSD_ANSWERS = NO_BSD_RD | NO_COMP | NO_MAN | NO_X | XENODM;
 
     /** The step a desktop from the Mirror adds to the copy, with the Mirror named when one answers. */
     private static final TextKey INSTALLING_DESKTOP =
@@ -336,7 +344,7 @@ public final class InstallerFlow {
         this.sshdEnabled = enabled;
     }
 
-    /** OpenBSD's own answers, as the bits {@link #NO_BSD_RD} to {@link #XENODM}. */
+    /** OpenBSD's own answers, as the bits {@link #NO_BSD_RD} to {@link #XENODM}, and {@link #JUMPSTART}. */
     public int options() {
         return this.options;
     }
@@ -351,11 +359,22 @@ public final class InstallerFlow {
      * system is no answer the game takes, so only the bits above are kept.
      */
     public void setOptions(final int given) {
-        this.options = given & (NO_BSD_RD | NO_COMP | NO_MAN | NO_X | XENODM);
+        this.options = (given & OPENBSD_ANSWERS) | (this.options & JUMPSTART);
         if (this.has(NO_X)) {
             this.options &= ~XENODM;
         }
         this.rebuildSteps();
+    }
+
+    /** Whether nobody answers this install's pages: a JumpStart server's, which passes them by itself. */
+    public boolean handsOff() {
+        return this.has(JUMPSTART);
+    }
+
+    /** Makes this a JumpStart server's install, which nobody at the machine answers, and starts its work. */
+    public void startHandsOff() {
+        this.options |= JUMPSTART;
+        this.begin();
     }
 
     /** Where on its disk the player put the system, with what they left to the installer at its default. */
@@ -798,7 +817,7 @@ public final class InstallerFlow {
      * <p>A page that asks something stays put: that is the whole point of the steps belonging to the pages.
      */
     public boolean advance(final int ticksDone) {
-        if (this.stage().asks() || this.stageIndex >= this.stages.size() - 1) {
+        if (this.stage().asks() && !this.handsOff() || this.stageIndex >= this.stages.size() - 1) {
             return false;
         }
         if (ticksDone < this.ticksUnlocked()) {

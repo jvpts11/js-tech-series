@@ -11,13 +11,16 @@ import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
 import dev.jstech.computers.operation.payload.portable.PortableMapPayload;
+import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
 import dev.jstech.computers.operation.payload.portable.PortableNetworkPayload;
+import dev.jstech.computers.operation.payload.portable.PortableNotesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableProspectPayload;
 import dev.jstech.computers.operation.payload.portable.PortableWalletPayload;
 import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.Util;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,6 +36,9 @@ public final class PortableApps {
     private static final Map<UUID, PortableProspectPayload> PROSPECT = new HashMap<>();
     private static final Map<UUID, PortableWalletPayload> WALLET = new HashMap<>();
     private static final Map<UUID, PortableWifiPayload> WIFI = new HashMap<>();
+    private static final Map<UUID, PortableNotesPayload> NOTES = new HashMap<>();
+    private static final Map<UUID, PortableMusicPayload> MUSIC = new HashMap<>();
+    private static final Map<UUID, Long> MUSIC_AT = new HashMap<>();
     @Nullable
     private static MessengerStatePayload messenger;
     @Nullable
@@ -112,6 +118,33 @@ public final class PortableApps {
         return WIFI.get(device);
     }
 
+    /** A device's notes came. */
+    public static void take(final PortableNotesPayload view) {
+        NOTES.put(view.device(), view);
+    }
+
+    /** A device's music player came. */
+    public static void take(final PortableMusicPayload view) {
+        MUSIC.put(view.device(), view);
+        MUSIC_AT.put(view.device(), Util.getMillis());
+    }
+
+    /** How long ago, in milliseconds, the device's music player last came. */
+    public static long musicAge(final UUID device) {
+        final Long at = MUSIC_AT.get(device);
+        return at == null ? 0L : Math.max(0L, Util.getMillis() - at);
+    }
+
+    @Nullable
+    public static PortableNotesPayload notes(final UUID device) {
+        return NOTES.get(device);
+    }
+
+    @Nullable
+    public static PortableMusicPayload music(final UUID device) {
+        return MUSIC.get(device);
+    }
+
     @Nullable
     public static MessengerStatePayload messenger() {
         return messenger;
@@ -135,6 +168,10 @@ public final class PortableApps {
         PROSPECT.clear();
         WALLET.clear();
         WIFI.clear();
+        NOTES.clear();
+        MUSIC.clear();
+        MUSIC_AT.clear();
+        PhoneClipboard.clear();
         messenger = null;
         plan = null;
         GalleryTextures.clear();

@@ -111,13 +111,17 @@ public final class PortableGameTests {
                 PortableBattery.capacity(PortableModel.QPHONE), "full");
         final PortableState state = PortableDevices.get(helper.getLevel().getServer()).find(id);
         helper.assertTrue(state != null && state.installed().equals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS,
-                        MobileApp.CAMERA, MobileApp.GALLERY, MobileApp.MAPS)),
-                "a Transition smartphone comes with the network, the alerts, the camera, the gallery and Maps; got "
-                        + (state == null ? null : state.installed()));
+                        MobileApp.BROWSER, MobileApp.CAMERA, MobileApp.GALLERY, MobileApp.MAPS, MobileApp.NOTES,
+                        MobileApp.MUSIC)),
+                "a Transition smartphone comes with the network, the alerts, the browser, the camera, the gallery,"
+                        + " Maps, the notes and the music player; got " + (state == null ? null : state.installed()));
         final ItemStack pda = carry(player, PortableItems.HIGHTIDE_POCKET.get());
         final PortableState pdaState = PortableDevices.get(helper.getLevel().getServer()).find(Portables.id(pda));
         helper.assertTrue(pdaState != null && pdaState.installed().equals(EnumSet.of(MobileApp.NETWORK,
-                MobileApp.ALERTS)), "a Legacy PDA has no camera, no GPS, nothing of later eras");
+                MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.NOTES, MobileApp.MUSIC)),
+                "a Legacy PDA has its browser, its notes and its media player, but no camera, no GPS, nothing of"
+                        + " later eras; got "
+                        + (pdaState == null ? null : pdaState.installed()));
         helper.succeed();
     }
 

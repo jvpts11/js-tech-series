@@ -137,7 +137,7 @@ public final class CrashPages {
                 default -> CrashStyle.FRAMES_11;
             };
             // Droidix's Linux kernel panics as any Linux does, before the machine starts over.
-            case LINUX, FREEBSD, UNIX, NETBSD, SOLARIX, PK_UX, DROIDIX -> CrashStyle.CONSOLE;
+            case LINUX, FREEBSD, UNIX, NETBSD, SOLARIX, PK_UX, DROIDIX, NONSTOP -> CrashStyle.CONSOLE;
             case OPENBSD -> CrashStyle.DDB;
             case QUINCE -> familyRank <= QuinceFamily.QUINCE_SYSTEM ? CrashStyle.QUINCE_BOMB
                     : QuinceFamily.classic(familyRank) ? CrashStyle.QUINCE_OS_9_BOMB : CrashStyle.QUINCE_RESTART;
@@ -165,6 +165,8 @@ public final class CrashPages {
                         LINUX_TICKS, false);
                 case PK_UX -> new CrashPage(style, cause, "", "", facts.part(), UnixPanics.pkUx(cause, facts),
                         DUMPING_TICKS, false);
+                case NONSTOP -> new CrashPage(style, cause, "", "", facts.part(), UnixPanics.nonStop(cause, facts),
+                        LINUX_TICKS, false);
                 default -> new CrashPage(style, cause, "", "", facts.part(), linux(cause, facts), LINUX_TICKS,
                         false);
             };

@@ -96,6 +96,8 @@ final class NetworkAddressingView {
 
     /* How often the tab is asked for again while it shows, for computers that came, went or changed. */
     private static final long REFRESH_MS = 2000L;
+    /* The room a button keeps around its words. */
+    private static final int BUTTON_ROOM = 14;
     private static final int PAGE_ADDRESSES = 0;
     private static final int PAGE_DNS = 1;
     private static final int PAGE_PORTS = 2;
@@ -104,6 +106,12 @@ final class NetworkAddressingView {
     private static final List<TextKey> PAGES = List.of(NetworkAddressingTexts.ADDRESSES, NetworkAddressingTexts.DNS,
             NetworkAddressingTexts.PORTS, NetworkAddressingTexts.CERTIFICATES);
     private static final List<DnsRecord.Type> TYPES = List.of(DnsRecord.Type.values());
+    /* The computers' table and the names' table of a domain. */
+    private static final TableCells.Columns COMPUTER_COLUMNS = new TableCells.Columns(
+            NetworkAddressingLayout::computerColumnX, NetworkAddressingLayout::computerColumns,
+            NetworkAddressingLayout.PAD, 0);
+    private static final TableCells.Columns NAME_COLUMNS = new TableCells.Columns(NetworkAddressingLayout::nameColumnX,
+            width -> NetworkAddressingLayout.nameColumns(), NetworkAddressingLayout.PAD, 0);
     /**
      * A duplicated hostname and the notice of a refusal; a conflict's banner; a forwarding rule in force:
      * app/network_addressing.
@@ -269,10 +277,7 @@ final class NetworkAddressingView {
         if (!shown) {
             return;
         }
-        if (!OffscreenDesktop.drawingFace() && editing == Editing.NONE && !addingDomain && !ports.editing()
-                && certificates.openDialog() == null && refresh.due()) {
-            request();
-        }
+        keepFresh();
         if (data == null) {
             return;
         }
@@ -291,6 +296,17 @@ final class NetworkAddressingView {
         certificates.layout(px, body, measure, page == PAGE_CERTIFICATES, data);
     }
 
+    /*
+     * Asks again now and then while the tab shows, but not while something is being typed or a dialog is up, which an
+     * answer would overwrite, nor for the picture on the monitor's face.
+     */
+    private void keepFresh() {
+        if (!OffscreenDesktop.drawingFace() && editing == Editing.NONE && !addingDomain && !ports.editing()
+                && certificates.openDialog() == null && refresh.due()) {
+            request();
+        }
+    }
+
     /* Shows the page {@code shown}, letting go of the forms of the others. */
     private void show(final int shown) {
         page = shown;
@@ -303,28 +319,19 @@ final class NetworkAddressingView {
     private void layoutAddresses(final int px, final Font measure) {
         final boolean shown = page == PAGE_ADDRESSES;
         final int buttonsY = body.contentY(NetworkAddressingLayout.buttonsY(data.rows().size()));
-        final boolean picked = selectedRow >= 0 && selectedRow < data.rows().size();
+        final NetworkAddressingPayload.Row picked = pickedRow();
         final boolean editingNow = editing != Editing.NONE;
         int right = px + pageW - NetworkAddressingLayout.PAD;
         for (final Button button : List.of(rename, release, fix)) {
-            final int w = measure.width(button.label()) + 14;
+            final int w = fit(button, measure);
             right -= w;
             button.setBounds(right, buttonsY, w, NetworkAddressingLayout.BUTTON_H);
             button.setVisible(shown && !editingNow);
-            button.setEnabled(picked);
+            button.setEnabled(picked != null);
             right -= 4;
         }
-        release.setEnabled(picked && data.rows().get(selectedRow).fixed());
-        final int okW = measure.width(editOk.label()) + 14;
-        final int cancelW = measure.width(editCancel.label()) + 14;
-        final int fieldRight = px + pageW - NetworkAddressingLayout.PAD - okW - cancelW - 8;
-        edit.setBounds(px + NetworkAddressingLayout.PAD, buttonsY, fieldRight - px - NetworkAddressingLayout.PAD,
-                NetworkAddressingLayout.FIELD_H);
-        editOk.setBounds(fieldRight + 4, buttonsY, okW, NetworkAddressingLayout.BUTTON_H);
-        editCancel.setBounds(fieldRight + 8 + okW, buttonsY, cancelW, NetworkAddressingLayout.BUTTON_H);
-        edit.setVisible(shown && editingNow);
-        editOk.setVisible(shown && editingNow);
-        editCancel.setVisible(shown && editingNow);
+        release.setEnabled(picked != null && picked.fixed());
+        placeRow(edit, editOk, editCancel, px, buttonsY, measure, shown && editingNow);
     }
 
     private void layoutDns(final int px, final Font measure) {
@@ -336,18 +343,10 @@ final class NetworkAddressingView {
                 shown && !addingDomain);
         removeDomain.setEnabled(selectedZone > 0);
         final int formY = body.contentY(NetworkAddressingLayout.domainFormY(zones));
-        final int okW = measure.width(domainOk.label()) + 14;
-        final int cancelW = measure.width(domainCancel.label()) + 14;
-        final int fieldRight = px + pageW - NetworkAddressingLayout.PAD - okW - cancelW - 8;
-        domainField.setBounds(px + NetworkAddressingLayout.PAD, formY, fieldRight - px - NetworkAddressingLayout.PAD,
-                NetworkAddressingLayout.FIELD_H);
-        domainOk.setBounds(fieldRight + 4, formY, okW, NetworkAddressingLayout.BUTTON_H);
-        domainCancel.setBounds(fieldRight + 8 + okW, formY, cancelW, NetworkAddressingLayout.BUTTON_H);
+        placeRow(domainField, domainOk, domainCancel, px, formY, measure, shown && addingDomain);
         everyBox.setBounds(px + NetworkAddressingLayout.PAD, formY + NetworkAddressingLayout.FIELD_H + 4,
                 pageW - 2 * NetworkAddressingLayout.PAD, NetworkAddressingLayout.LINE_H);
-        for (final UiComponent part : List.of(domainField, domainOk, domainCancel, everyBox)) {
-            part.setVisible(shown && addingDomain);
-        }
+        everyBox.setVisible(shown && addingDomain);
         final NetworkAddressingPayload.Domain domain = pickedDomain();
         final int headingY = namesHeadingY();
         final int names = domain == null ? 0 : namesShown(domain);
@@ -357,10 +356,10 @@ final class NetworkAddressingView {
         final int nameFormY = body.contentY(NetworkAddressingLayout.nameFormY(headingY, names));
         final int third = (pageW - 2 * NetworkAddressingLayout.PAD) / 3;
         nameField.setBounds(px + NetworkAddressingLayout.PAD, nameFormY, third - 4, NetworkAddressingLayout.FIELD_H);
-        final int typeW = measure.width(DnsRecord.Type.CNAME.id()) + 14;
+        final int typeW = measure.width(DnsRecord.Type.CNAME.id()) + BUTTON_ROOM;
         typeButton.setBounds(px + NetworkAddressingLayout.PAD + third, nameFormY, typeW,
                 NetworkAddressingLayout.BUTTON_H);
-        final int addW = measure.width(addName.label()) + 14;
+        final int addW = fit(addName, measure);
         final int targetX = px + NetworkAddressingLayout.PAD + third + typeW + 4;
         targetField.setBounds(targetX, nameFormY, px + pageW - NetworkAddressingLayout.PAD - addW - 4 - targetX,
                 NetworkAddressingLayout.FIELD_H);
@@ -372,33 +371,61 @@ final class NetworkAddressingView {
     }
 
     private void place(final Button button, final int x, final int y, final Font measure, final boolean visible) {
-        button.setBounds(x, y, measure.width(button.label()) + 14, NetworkAddressingLayout.BUTTON_H);
+        button.setBounds(x, y, fit(button, measure), NetworkAddressingLayout.BUTTON_H);
         button.setVisible(visible);
+    }
+
+    /* A form's row across the page: {@code field} filling it, then {@code ok} and {@code cancel} at its end. */
+    private void placeRow(final TextField field, final Button ok, final Button cancel, final int px, final int y,
+                          final Font measure, final boolean visible) {
+        final int okW = fit(ok, measure);
+        final int cancelW = fit(cancel, measure);
+        final int fieldRight = px + pageW - NetworkAddressingLayout.PAD - okW - cancelW - 8;
+        field.setBounds(px + NetworkAddressingLayout.PAD, y, fieldRight - px - NetworkAddressingLayout.PAD,
+                NetworkAddressingLayout.FIELD_H);
+        ok.setBounds(fieldRight + 4, y, okW, NetworkAddressingLayout.BUTTON_H);
+        cancel.setBounds(fieldRight + 8 + okW, y, cancelW, NetworkAddressingLayout.BUTTON_H);
+        field.setVisible(visible);
+        ok.setVisible(visible);
+        cancel.setVisible(visible);
+    }
+
+    /** How wide {@code button} is drawn: its words and the room around them. */
+    static int fit(final Button button, final Font measure) {
+        return measure.width(button.label()) + BUTTON_ROOM;
     }
 
     // what is done
 
     private void startEdit(final Editing what) {
-        if (data == null || selectedRow < 0 || selectedRow >= data.rows().size()) {
+        final NetworkAddressingPayload.Row row = pickedRow();
+        if (row == null) {
             return;
         }
         editing = what;
-        final NetworkAddressingPayload.Row row = data.rows().get(selectedRow);
         edit.sync(what == Editing.ADDRESS ? row.ipv4() : row.hostname());
     }
 
     private void finishEdit() {
-        if (data != null && selectedRow >= 0 && selectedRow < data.rows().size()) {
-            final NetworkAddressingPayload.Row row = data.rows().get(selectedRow);
+        final NetworkAddressingPayload.Row row = pickedRow();
+        if (row != null) {
             act(editing == Editing.ADDRESS ? "fix" : "rename", row.node(), edit.edit().strip());
         }
         editing = Editing.NONE;
     }
 
     private void release() {
-        if (data != null && selectedRow >= 0 && selectedRow < data.rows().size()) {
-            act("release", data.rows().get(selectedRow).node());
+        final NetworkAddressingPayload.Row row = pickedRow();
+        if (row != null) {
+            act("release", row.node());
         }
+    }
+
+    /* The computer picked on the Addresses page, or null for none. */
+    @Nullable
+    private NetworkAddressingPayload.Row pickedRow() {
+        return data == null || selectedRow < 0 || selectedRow >= data.rows().size() ? null
+                : data.rows().get(selectedRow);
     }
 
     private void addDomain() {
@@ -504,6 +531,15 @@ final class NetworkAddressingView {
         pair(g, f, x, y + NetworkAddressingLayout.lineY(3), w, NetworkAddressingTexts.INSIDE, data.inside());
         band(g, f, x, y + NetworkAddressingLayout.COMPUTERS_HEADING_Y, w,
                 GameText.resolve(NetworkAddressingTexts.COMPUTERS));
+        renderComputers(g, f, x, y, w);
+        final int rows = data.rows().size();
+        renderNotice(g, f, x, y + NetworkAddressingLayout.noticeY(rows), w);
+        note(g, f, x, y + NetworkAddressingLayout.hintY(rows), w, NetworkAddressingTexts.HINT,
+                NetworkAddressingLayout.HINT_LINES);
+    }
+
+    /* The computers' table: its headings, the IPv6 column only where it has room, then a row a computer. */
+    private void renderComputers(final GuiGraphics g, final Font f, final int x, final int y, final int w) {
         final int columnsY = y + NetworkAddressingLayout.COLUMNS_Y;
         g.fill(x, columnsY, x + w, columnsY + NetworkAddressingLayout.COLUMNS_H, skin.panelBg());
         final boolean wide = NetworkAddressingLayout.showsIpv6(w);
@@ -519,18 +555,6 @@ final class NetworkAddressingView {
         for (int i = 0; i < data.rows().size(); i++) {
             renderComputer(g, f, x, w, i, y + NetworkAddressingLayout.ROWS_Y + i * NetworkAddressingLayout.ROW_H,
                     wide);
-        }
-        final int rows = data.rows().size();
-        if (!notice.english().isEmpty()) {
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(notice), w - 2 * NetworkAddressingLayout.PAD),
-                    x + NetworkAddressingLayout.PAD, y + NetworkAddressingLayout.noticeY(rows),
-                    PALETTE.get().conflict());
-        }
-        final List<String> hint = TextWrap.lines(f, GameText.resolve(NetworkAddressingTexts.HINT),
-                w - 2 * NetworkAddressingLayout.PAD);
-        for (int i = 0; i < hint.size() && i < NetworkAddressingLayout.HINT_LINES; i++) {
-            Draw.text(g, f, hint.get(i), x + NetworkAddressingLayout.PAD,
-                    y + NetworkAddressingLayout.hintY(rows) + i * NetworkAddressingLayout.LINE_H, skin.dim());
         }
     }
 
@@ -581,12 +605,7 @@ final class NetworkAddressingView {
         final int headingY = y + namesHeadingY();
         final NetworkAddressingPayload.Domain domain = pickedDomain();
         if (domain == null) {
-            final List<String> pick = TextWrap.lines(f, GameText.resolve(NetworkAddressingTexts.PICK_DOMAIN),
-                    w - 2 * NetworkAddressingLayout.PAD);
-            for (int i = 0; i < pick.size() && i < 2; i++) {
-                Draw.text(g, f, pick.get(i), x + NetworkAddressingLayout.PAD,
-                        headingY + i * NetworkAddressingLayout.LINE_H, skin.dim());
-            }
+            note(g, f, x, headingY, w, NetworkAddressingTexts.PICK_DOMAIN, 2);
             renderNotice(g, f, x, headingY + 2 * NetworkAddressingLayout.LINE_H + 4, w);
             return;
         }
@@ -621,9 +640,24 @@ final class NetworkAddressingView {
     }
 
     private void renderNotice(final GuiGraphics g, final Font f, final int x, final int y, final int w) {
+        noticeLine(g, f, x, y, w, PALETTE.get().conflict());
+    }
+
+    /** Why the last thing done on the tab was refused, on the line at {@code y}; nothing when it was not. */
+    void noticeLine(final GuiGraphics g, final Font f, final int x, final int y, final int w, final int colour) {
         if (!notice.english().isEmpty()) {
             Draw.text(g, f, Texts.clip(f, GameText.resolve(notice), w - 2 * NetworkAddressingLayout.PAD),
-                    x + NetworkAddressingLayout.PAD, y, PALETTE.get().conflict());
+                    x + NetworkAddressingLayout.PAD, y, colour);
+        }
+    }
+
+    /** {@code text} wrapped to the page from {@code y} down, at most {@code most} lines, as a page's note. */
+    void note(final GuiGraphics g, final Font f, final int x, final int y, final int w, final TextKey text,
+              final int most) {
+        final List<String> lines = TextWrap.lines(f, GameText.resolve(text), w - 2 * NetworkAddressingLayout.PAD);
+        for (int i = 0; i < lines.size() && i < most; i++) {
+            Draw.text(g, f, lines.get(i), x + NetworkAddressingLayout.PAD, y + i * NetworkAddressingLayout.LINE_H,
+                    skin.dim());
         }
     }
 
@@ -651,18 +685,12 @@ final class NetworkAddressingView {
 
     private static void computerCell(final GuiGraphics g, final Font f, final int x, final int w, final int column,
                                      final int y, final String text, final int colour) {
-        final int left = NetworkAddressingLayout.computerColumnX(w, column);
-        final int right = column + 1 < NetworkAddressingLayout.computerColumns(w)
-                ? NetworkAddressingLayout.computerColumnX(w, column + 1) - 3 : w - NetworkAddressingLayout.PAD;
-        Draw.text(g, f, Texts.clip(f, text, right - left), x + left, y, colour);
+        TableCells.draw(g, f, COMPUTER_COLUMNS, x, w, column, y, text, colour);
     }
 
     private static void nameCell(final GuiGraphics g, final Font f, final int x, final int w, final int column,
                                  final int y, final String text, final int colour) {
-        final int left = NetworkAddressingLayout.nameColumnX(w, column);
-        final int right = column + 1 < NetworkAddressingLayout.nameColumns()
-                ? NetworkAddressingLayout.nameColumnX(w, column + 1) - 3 : w - NetworkAddressingLayout.PAD;
-        Draw.text(g, f, Texts.clip(f, text, right - left), x + left, y, colour);
+        TableCells.draw(g, f, NAME_COLUMNS, x, w, column, y, text, colour);
     }
 
     /* An IPv6 address by its last groups, as the table has room for: 2001:db8:68:24::31 is ...68:24::31. */
@@ -679,9 +707,11 @@ final class NetworkAddressingView {
         final int localX = (int) Math.floor(mx) - sheet.x();
         final int localY = (int) Math.floor(my) - sheet.y();
         if (localX < NetworkAddressingLayout.SIDE_W) {
-            final int picked = (localY - NetworkAddressingLayout.PAD + 2) / NetworkAddressingLayout.SIDE_ROW_H;
-            if (localY >= 0 && picked < PAGES.size()) {
-                show(picked);
+            // From the top of the first row's highlight: the padding above it picks nothing, as integer division
+            // would round a click there up to the first page.
+            final int offset = localY - NetworkAddressingLayout.PAD + 2;
+            if (offset >= 0 && offset / NetworkAddressingLayout.SIDE_ROW_H < PAGES.size()) {
+                show(offset / NetworkAddressingLayout.SIDE_ROW_H);
                 return true;
             }
             return false;

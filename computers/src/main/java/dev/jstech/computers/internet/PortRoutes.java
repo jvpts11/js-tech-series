@@ -122,6 +122,29 @@ public final class PortRoutes {
         public String refusalText() {
             return route == null && refusal != null ? refusal.english() : "";
         }
+
+        /** Whether the way ended at a federated network's gateway that forwards nothing to the computer asked. */
+        public boolean unforwarded() {
+            return refusal instanceof Text.Translated translated && translated.key() == NO_FORWARD;
+        }
+
+        /**
+         * Why it goes nowhere, as a browser tells the cases apart: no such name, this computer's firewall, a far
+         * firewall that drops it (a wait that runs out), or no way there at all.
+         */
+        public HttpRefusal refusalKind() {
+            if (route != null) {
+                return HttpRefusal.NONE;
+            }
+            if (unknown) {
+                return HttpRefusal.NO_HOST;
+            }
+            final TextKey said = refusal instanceof Text.Translated translated ? translated.key() : null;
+            if (said == TIMED_OUT) {
+                return HttpRefusal.TIMED_OUT;
+            }
+            return said == BLOCKED_HERE ? HttpRefusal.BLOCKED_HERE : HttpRefusal.UNREACHABLE;
+        }
     }
 
     /**

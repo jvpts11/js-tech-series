@@ -167,6 +167,7 @@ public final class BootLines {
             case UNIX -> SysVBootLines.kernel(machine, system);
             case SOLARIX -> SolarixBootLines.kernel(machine, system);
             case PK_UX -> PkUxBootLines.kernel(machine, system);
+            case NONSTOP -> NonStopBootLines.kernel(machine, system);
             case FRAMES, MC_DOS, MC_NET, QUINCE, DROIDIX -> List.of();
         };
     }
@@ -190,6 +191,7 @@ public final class BootLines {
             case UNIX -> SysVBootLines.up(machine, system);
             case SOLARIX -> SolarixBootLines.up(machine, system);
             case PK_UX -> PkUxBootLines.up(machine, system);
+            case NONSTOP -> NonStopBootLines.up(machine, system);
             case FRAMES -> frames(machine, system);
             default -> new BootSequence.Builder().title(Text.literal(system.displayName()))
                     .subtitle(Text.literal(copyright)).build();
@@ -446,6 +448,7 @@ public final class BootLines {
             case UNIX -> SysVBootLines.down(machine, restarting);
             case SOLARIX -> SolarixBootLines.down(restarting);
             case PK_UX -> PkUxBootLines.down(restarting);
+            case NONSTOP -> NonStopBootLines.down(restarting);
             default -> BootSequence.NONE;
         };
     }

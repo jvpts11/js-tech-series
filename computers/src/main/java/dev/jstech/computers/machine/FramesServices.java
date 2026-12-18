@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A Frames computer's services as its Services window lists them (computers/docs/design/internet.md): the system's own,
@@ -55,25 +56,13 @@ public final class FramesServices {
             return out;
         }
         for (final SystemService one : SystemService.values()) {
-            out.add(new ServicesPayload.Service(one.name, one.shown.text(), one.about.text(), "",
-                    one.running.test(console) ? ServicesPayload.Service.RUNNING : ServicesPayload.Service.STOPPED,
-                    ServiceUnit.Startup.AUTOMATIC.id(), false, true, 0));
+            out.add(systemRow(one, console));
         }
         for (final ProgramSpec spec : OpenBsdServices.installedServices(console)) {
-            out.add(new ServicesPayload.Service(spec.commandName(), Text.literal(spec.displayName()),
-                    Text.literal(spec.description()), "", machine.serviceRunning(spec)
-                    ? ServicesPayload.Service.RUNNING : ServicesPayload.Service.STOPPED,
-                    ServiceUnit.Startup.AUTOMATIC.id(), false, true, 0));
+            out.add(packageRow(machine, spec));
         }
         for (final ServiceReport own : ServiceRunner.reports(machine)) {
-            final ServiceUnit unit = own.unit();
-            final ServiceRun run = own.run();
-            final String state = run.active() ? ServicesPayload.Service.RUNNING
-                    : run.state() == ServiceRun.State.WAITING ? ServicesPayload.Service.STARTING
-                    : ServicesPayload.Service.STOPPED;
-            out.add(new ServicesPayload.Service(unit.name(), Text.literal(unit.description()),
-                    Text.literal(unit.description()), unit.commandLine(), state, unit.startup().id(),
-                    unit.restart() != ServiceUnit.Restart.NO, false, run.pid()));
+            out.add(ownRow(own));
         }
         return out;
     }
@@ -88,34 +77,92 @@ public final class FramesServices {
         if (console == null) {
             return;
         }
+        final SystemService system = systemService(name);
+        if (system != null) {
+            switchSystem(system, console, verb);
+            machine.setChanged();
+            return;
+        }
+        final ProgramSpec spec = packageService(console, name);
+        if (spec != null) {
+            switchPackage(machine, spec, verb);
+            machine.setChanged();
+            return;
+        }
+        actOnOwn(machine, verb, name, arg);
+    }
+
+    private static ServicesPayload.Service systemRow(final SystemService one, final ComputerConsoleState console) {
+        return new ServicesPayload.Service(one.name, one.shown.text(), one.about.text(), "",
+                one.running.test(console) ? ServicesPayload.Service.RUNNING : ServicesPayload.Service.STOPPED,
+                ServiceUnit.Startup.AUTOMATIC.id(), false, true, 0);
+    }
+
+    private static ServicesPayload.Service packageRow(final IOsHost machine, final ProgramSpec spec) {
+        return new ServicesPayload.Service(spec.commandName(), Text.literal(spec.displayName()),
+                Text.literal(spec.description()), "", machine.serviceRunning(spec)
+                ? ServicesPayload.Service.RUNNING : ServicesPayload.Service.STOPPED,
+                ServiceUnit.Startup.AUTOMATIC.id(), false, true, 0);
+    }
+
+    private static ServicesPayload.Service ownRow(final ServiceReport own) {
+        final ServiceUnit unit = own.unit();
+        final ServiceRun run = own.run();
+        final String state = run.active() ? ServicesPayload.Service.RUNNING
+                : run.state() == ServiceRun.State.WAITING ? ServicesPayload.Service.STARTING
+                : ServicesPayload.Service.STOPPED;
+        return new ServicesPayload.Service(unit.name(), Text.literal(unit.description()),
+                Text.literal(unit.description()), unit.commandLine(), state, unit.startup().id(),
+                unit.restart() != ServiceUnit.Restart.NO, false, run.pid());
+    }
+
+    @Nullable
+    private static SystemService systemService(final String name) {
         for (final SystemService one : SystemService.values()) {
             if (one.name.equals(name)) {
-                switch (verb) {
-                    case "start" -> one.set.accept(console, true);
-                    case "stop" -> one.set.accept(console, false);
-                    case "restart" -> {
-                        one.set.accept(console, false);
-                        one.set.accept(console, true);
-                    }
-                    default -> {
-                    }
-                }
-                machine.setChanged();
-                return;
+                return one;
             }
         }
+        return null;
+    }
+
+    @Nullable
+    private static ProgramSpec packageService(final ComputerConsoleState console, final String name) {
         for (final ProgramSpec spec : OpenBsdServices.installedServices(console)) {
             if (spec.commandName().equals(name)) {
-                if ("stop".equals(verb) || "restart".equals(verb)) {
-                    machine.endService(spec.id());
-                }
-                if ("start".equals(verb) || "restart".equals(verb)) {
-                    machine.startService(spec.id());
-                }
-                machine.setChanged();
-                return;
+                return spec;
             }
         }
+        return null;
+    }
+
+    /* The system's own services are switches: started, stopped, or both for a restart. */
+    private static void switchSystem(final SystemService one, final ComputerConsoleState console,
+                                     final String verb) {
+        switch (verb) {
+            case "start" -> one.set.accept(console, true);
+            case "stop" -> one.set.accept(console, false);
+            case "restart" -> {
+                one.set.accept(console, false);
+                one.set.accept(console, true);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /* A package's service is ended and started as Server Admin does. */
+    private static void switchPackage(final IOsHost machine, final ProgramSpec spec, final String verb) {
+        if ("stop".equals(verb) || "restart".equals(verb)) {
+            machine.endService(spec.id());
+        }
+        if ("start".equals(verb) || "restart".equals(verb)) {
+            machine.startService(spec.id());
+        }
+    }
+
+    /* A service the player put in goes through the runner, which also sets its startup and recovery. */
+    private static void actOnOwn(final IOsHost machine, final String verb, final String name, final String arg) {
         switch (verb) {
             case "start" -> ServiceRunner.start(machine, name);
             case "stop" -> ServiceRunner.stop(machine, name);

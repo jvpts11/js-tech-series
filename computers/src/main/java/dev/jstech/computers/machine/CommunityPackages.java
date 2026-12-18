@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
@@ -75,8 +74,7 @@ final class CommunityPackages {
     /** Installs the package a player published under that name, or null when the name belongs to something else. */
     @Nullable
     ICliComputer.OpResult install(final String wanted) {
-        final MainframeBlockEntity serving = this.mirror.serving();
-        final String held = serving == null ? null : serving.shelvedPackage(wanted);
+        final String held = this.mirror.playerPackage(wanted);
         if (held == null) {
             return null;
         }
@@ -117,13 +115,13 @@ final class CommunityPackages {
      */
     List<ICliPackages.PackageUpdate> updates() {
         final ComputerConsoleState console = this.terminal.console();
-        final MainframeBlockEntity serving = this.mirror.serving();
-        if (console == null || serving == null) {
+        if (console == null) {
             return List.of();
         }
+        final Map<String, String> reached = this.mirror.playerPackages();
         final List<ICliPackages.PackageUpdate> out = new ArrayList<>();
         for (final ComputerConsoleState.Community installed : console.community()) {
-            final String held = serving.shelvedPackage(installed.name());
+            final String held = reached.get(installed.name());
             final Packed packed = held == null ? null : Packed.read(held);
             if (packed != null && packed.problems().isEmpty() && !Manifest.SYSTEM.equals(packed.manifest().kind())
                     && !packed.manifest().version().equals(installed.version())) {

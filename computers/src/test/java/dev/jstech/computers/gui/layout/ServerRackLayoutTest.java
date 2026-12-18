@@ -80,6 +80,16 @@ class ServerRackLayoutTest {
     }
 
     @Test
+    void pairY_sitsOnTheFaceAboveTheButtonOfATwoUnitServer() {
+        for (int row = 0; row < 7; row++) {
+            final int top = ServerRackLayout.pairY(row);
+            assertTrue(top > ServerRackLayout.rowY(row), "inside the unit's face");
+            assertTrue(top + ServerRackLayout.PAIR_H <= ServerRackLayout.pwrY(row, 2),
+                    "clear of the power button under it");
+        }
+    }
+
+    @Test
     void rowY_advancesByThePitch() {
         assertEquals(ServerRackLayout.ROW_Y0, ServerRackLayout.rowY(0));
         assertEquals(ServerRackLayout.ROW_Y0 + ServerRackLayout.ROW_PITCH, ServerRackLayout.rowY(1));

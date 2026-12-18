@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.internet;
 
+import dev.jstech.core.id.IStableName;
+import dev.jstech.core.id.StableNames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -40,11 +42,13 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
     }
 
     /** Which way a packet goes. */
-    public enum Direction {
+    public enum Direction implements IStableName {
         IN("in"),
         OUT("out");
 
         private final String id;
+
+        private static final StableNames<Direction> NAMES = StableNames.of(Direction.class);
 
         Direction(final String id) {
             this.id = id;
@@ -55,23 +59,25 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
             return id;
         }
 
+        @Override
+        public String serializedName() {
+            return id;
+        }
+
         /** The way {@code typed} names, in any letters. */
         public static Optional<Direction> byId(final String typed) {
-            for (final Direction one : values()) {
-                if (one.id.equalsIgnoreCase(typed)) {
-                    return Optional.of(one);
-                }
-            }
-            return Optional.empty();
+            return Optional.ofNullable(NAMES.find(lower(typed)));
         }
     }
 
     /** What a rule or a policy does with a packet. */
-    public enum Action {
+    public enum Action implements IStableName {
         ALLOW("allow"),
         BLOCK("block");
 
         private final String id;
+
+        private static final StableNames<Action> NAMES = StableNames.of(Action.class);
 
         Action(final String id) {
             this.id = id;
@@ -82,14 +88,14 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
             return id;
         }
 
+        @Override
+        public String serializedName() {
+            return id;
+        }
+
         /** The action {@code typed} names, in any letters. */
         public static Optional<Action> byId(final String typed) {
-            for (final Action one : values()) {
-                if (one.id.equalsIgnoreCase(typed)) {
-                    return Optional.of(one);
-                }
-            }
-            return Optional.empty();
+            return Optional.ofNullable(NAMES.find(lower(typed)));
         }
     }
 
@@ -97,12 +103,14 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
      * Whom a rule is for, as the Frames Firewall calls it: everyone, the computers of this network (private), or those
      * of the networks it is federated with (public).
      */
-    public enum Profile {
+    public enum Profile implements IStableName {
         ALL("all"),
         PRIVATE("private"),
         PUBLIC("public");
 
         private final String id;
+
+        private static final StableNames<Profile> NAMES = StableNames.of(Profile.class);
 
         Profile(final String id) {
             this.id = id;
@@ -113,6 +121,11 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
             return id;
         }
 
+        @Override
+        public String serializedName() {
+            return id;
+        }
+
         /** Whether a rule for this profile is for a packet from this network ({@code own}) or another. */
         public boolean covers(final boolean own) {
             return this == ALL || (this == PRIVATE) == own;
@@ -120,12 +133,7 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
 
         /** The profile {@code typed} names, in any letters. */
         public static Optional<Profile> byId(final String typed) {
-            for (final Profile one : values()) {
-                if (one.id.equalsIgnoreCase(typed)) {
-                    return Optional.of(one);
-                }
-            }
-            return Optional.empty();
+            return Optional.ofNullable(NAMES.find(lower(typed)));
         }
     }
 
@@ -249,5 +257,10 @@ public record Firewall(boolean on, Action inbound, Action outbound, List<Rule> r
     /** A protocol word as the rules write it: tcp, udp, or any for both. */
     public static String protocolWord(final PortProtocol protocol) {
         return protocol == null ? "any" : protocol.id().toLowerCase(Locale.ROOT);
+    }
+
+    /* A word typed in any letters, as the names are kept. */
+    private static String lower(final String typed) {
+        return typed == null ? null : typed.toLowerCase(Locale.ROOT);
     }
 }

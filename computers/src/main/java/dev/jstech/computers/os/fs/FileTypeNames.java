@@ -43,6 +43,7 @@ final class FileTypeNames {
     static final TextKey BOOK = TextKey.of("jsc.file_type.book", "Book");
     static final TextKey ENCH = TextKey.of("jsc.file_type.ench", "Enchanted book");
     static final TextKey MAP = TextKey.of("jsc.file_type.map", "Map");
+    static final TextKey LIC = TextKey.of("jsc.file_type.lic", "Licence");
 
     private FileTypeNames() {
     }

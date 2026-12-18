@@ -180,4 +180,19 @@ class ServiceFilesTest {
         assertEquals(List.of("C:\\Program Files\\Shop\\shop.exe", "-p", "80"),
                 ServiceFiles.words("\"C:\\Program Files\\Shop\\shop.exe\" -p 80"));
     }
+
+    @Test
+    void megabytesOf_readsMemoryMaxAsSystemdWritesIt() {
+        assertEquals(512, ServiceFiles.megabytesOf("512M"));
+        assertEquals(2048, ServiceFiles.megabytesOf("2G"));
+        assertEquals(1, ServiceFiles.megabytesOf("1048576"));
+        assertEquals(0, ServiceFiles.megabytesOf("infinity"));
+    }
+
+    @Test
+    void systemd_takesTheUnitsMemoryLimit() {
+        final ServiceFiles.Read read = ServiceFiles.systemd("shop", "[Service]\nExecStart=/srv/shop/shop\n"
+                + "MemoryMax=256M\n");
+        assertEquals(256, read.unit().memoryMaxMb());
+    }
 }

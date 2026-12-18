@@ -390,6 +390,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      */
     @Nullable
     private IOwnInstallerPage ownPage(final boolean samePage) {
+        // A JumpStart server's install shows the machine's own console booting from the network, whatever installs.
+        if (this.flow.handsOff()) {
+            if (this.own instanceof InstallerOpenBoot) {
+                this.own.accept(this.flow, samePage);
+                return this.own;
+            }
+            return new InstallerOpenBoot(this.flow, () -> InstallerMachine.of(this.state == null
+                    ? FirmwareStatePayload.Machine.NONE : this.state.machine()));
+        }
         final InstallerChrome chrome = this.flow.chrome();
         if (chrome != InstallerChrome.TERMINAL && chrome != InstallerChrome.LIVE_DESKTOP) {
             return null;

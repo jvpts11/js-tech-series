@@ -26,7 +26,7 @@ public final class MobileArt {
     /** The apps' own colours, which their icons are drawn in. */
     private static final Palette<Apps> APPS = Palettes.declare(JsComputers.MODID, "mobile/apps",
             new Apps(0xFF1FA595, 0xFFE8A020, 0xFFE0A020, 0xFF3A8EE6, 0xFF5C6370, 0xFFE0507A, 0xFF42A846,
-                    0xFFA8703A));
+                    0xFFA8703A, 0xFF2D7FE0, 0xFFF2B51C, 0xFFB35BD6));
     /** Droidix's robot, on its start: twelve marks by nine. */
     public static final ResourceLocation DROID = gui("mobile/droid");
     public static final int DROID_WIDTH = 12;
@@ -96,6 +96,9 @@ public final class MobileArt {
             case GALLERY -> "gallery";
             case MAPS -> "maps";
             case PROSPECTING -> "prospect";
+            case BROWSER -> "browser";
+            case NOTES -> "notes";
+            case MUSIC -> "music";
             // The Wi-Fi page is the system's own and has no icon of its own: it wears the network's.
             case WIFI -> "network";
         };
@@ -113,6 +116,9 @@ public final class MobileArt {
             case GALLERY -> apps.gallery();
             case MAPS -> apps.maps();
             case PROSPECTING -> apps.prospecting();
+            case BROWSER -> apps.browser();
+            case NOTES -> apps.notes();
+            case MUSIC -> apps.music();
         };
     }
 
@@ -137,7 +143,7 @@ public final class MobileArt {
 
     /** The apps' colours, as the palette above names them. */
     private record Apps(int network, int alerts, int wallet, int messenger, int camera, int gallery, int maps,
-                        int prospecting) {
+                        int prospecting, int browser, int notes, int music) {
     }
 
     /** The look of an app's icon: Frames Pocket's, each qOS's, each Droidix's. */

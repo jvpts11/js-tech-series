@@ -1,0 +1,9 @@
+{
+  "accent": "#FF0078D4",
+  "bad": "#FFD13438",
+  "code": "#FFFAFAFA",
+  "good": "#FF2E9E44",
+  "number": "#FF9A9A9A",
+  "rule": "#FFE5E5E5",
+  "warn": "#FFC27C0E"
+}

@@ -27,6 +27,7 @@ import dev.jstech.computers.gui.layout.SettingsLayout;
 import dev.jstech.computers.gui.layout.SettingsProgramsLayout;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.DesktopEffects;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Accents;
@@ -59,6 +60,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -82,6 +84,9 @@ public final class SettingsApp implements IDesktopApp {
             SettingsTexts.NETWORK, SettingsTexts.ADDRESS, SettingsTexts.STORAGE, SettingsTexts.DISPLAY,
             SettingsTexts.PROGRAMS, SettingsTexts.SOUND, SettingsTexts.USERS);
     private static final int FIRST_SOON = 8;
+    /* The Frames that came with Remote Desktop: XP and every one after it. */
+    private static final Set<PanelStyle> REMOTE_DESKTOP_STYLES = EnumSet.of(PanelStyle.FRAMES_XP,
+            PanelStyle.FRAMES_7, PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
     /** The most speakers the Sound page lists by name; past that it says how many more there are. */
     private static final int SPEAKER_ROWS = 2;
     private static final int NAV_W = 78;
@@ -1224,7 +1229,15 @@ public final class SettingsApp implements IDesktopApp {
         remoteAllowedButton.setBounds(x, y, allowedW, BTN_H);
         remoteRefusedButton = pagePanel.add(new Button(refused, () -> set("remote", "off"))
                 .setPrimary(!d.remoteAllowed()));
-        remoteRefusedButton.setBounds(x + allowedW + 4, y, font.width(refused) + 12, BTN_H);
+        final int refusedW = font.width(refused) + 12;
+        remoteRefusedButton.setBounds(x + allowedW + 4, y, refusedW, BTN_H);
+        // On the Frames that have Remote Desktop, the link to System Properties' Remote tab, as their Settings keep.
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && REMOTE_DESKTOP_STYLES.contains(desktop.panelStyle())) {
+            final String remoteDesktop = GameText.resolve(SettingsTexts.REMOTE_DESKTOP);
+            pagePanel.add(new Button(remoteDesktop, SystemPropertiesApp::openOnRemote)).setBounds(
+                    x + allowedW + refusedW + 8, y, font.width(remoteDesktop) + 12, BTN_H);
+        }
     }
 
     // what the client tests read and click

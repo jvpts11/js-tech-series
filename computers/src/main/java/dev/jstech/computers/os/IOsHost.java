@@ -29,12 +29,14 @@ import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -100,7 +102,7 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      */
     default boolean installationWaiting() {
         return installer() != null || installing() != null
-                || (console() != null && console().liveInstall() != null);
+                || (console() != null && (console().liveInstall() != null || console().rescue()));
     }
 
     /**
@@ -541,6 +543,14 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     @Nullable
     default SystemRun systemRun() {
         return null;
+    }
+
+    /**
+     * How this machine stands with its Neverstop partner (computers/docs/design/servers-and-racks.md): something only
+     * for a Pakard NS16200 in a rack, empty for every other machine.
+     */
+    default Optional<NeverstopFacts> neverstop() {
+        return Optional.empty();
     }
 
     /**

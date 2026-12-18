@@ -251,6 +251,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Background(this, g, mouseX, mouseY));
         // What programs asked of "the desktop" is carried out by the one in front of the player.
         DesktopRequests.drain(state);
+        DesktopRequests.dropAllBut(EmbeddedDesktops.shownWith(state.host()));
         final DesktopViewport view = state.view();
         /*
          * The game hands render the mouse in whole pixels of its interface, which at a large interface scale are
@@ -278,6 +279,9 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         // The desktop reaches the player through the monitor's tube, over the whole glass once it is drawn.
         TubeFilter.filterScreen(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
                 MonitorTubes.tubeAt(menu.screenAddress().blockPos()));
+        // A remote session shows the far desktop under its connection bar (computers/docs/design/programs.md).
+        RemoteSessionBar.paint(g, font, menu.hostAddress(), view.left(), view.top(), view.glassWidth(),
+                view.glassHeight());
         /*
          * The container pass posts its foreground event with the pose at the gui origin and the depth test off, so a
          * listener draws over the finished screen without fighting the desktop's layered depth.
@@ -294,6 +298,10 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Override
     public boolean mouseClicked(final double mouseXAbs, final double mouseYAbs, final int button) {
         final DesktopViewport view = state.view();
+        if (RemoteSessionBar.click(menu.hostAddress(), view.left(), view.top(), view.glassWidth(), mouseXAbs,
+                mouseYAbs)) {
+            return true;
+        }
         return input.click(mouseXAbs, mouseYAbs, button) != DesktopInput.Click.CONTAINER
                 || super.mouseClicked(view.slotX(mouseXAbs), view.slotY(mouseYAbs), button);
     }
@@ -345,6 +353,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         if (RecipeViewers.typing()) {
             return false;
+        }
+        // A remote session over the whole screen whose clipboard does not cross keeps paste, copy and cut from it.
+        if (RemoteBar.sessionOn(menu.hostAddress()) != null && !RemoteBar.clipboardShared()
+                && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && (key == GLFW.GLFW_KEY_V || key == GLFW.GLFW_KEY_C
+                || key == GLFW.GLFW_KEY_X)) {
+            return true;
         }
         final DesktopInput.Click taken = input.key(key, scanCode, modifiers);
         return taken == DesktopInput.Click.CONTAINER ? super.keyPressed(key, scanCode, modifiers)
@@ -480,6 +494,21 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Nullable
     static DesktopState current() {
         return active;
+    }
+
+    /**
+     * Runs {@code work} with {@code state} as the desktop that is up, then puts back the one that was: a remote
+     * session's desktop drawn in a window (computers/docs/design/programs.md) is up while it paints and is used, so
+     * what its programs ask of "the desktop" is asked of it.
+     */
+    static void withActive(final DesktopState state, final Runnable work) {
+        final DesktopState was = active;
+        active = state;
+        try {
+            work.run();
+        } finally {
+            active = was;
+        }
     }
 
     @Override

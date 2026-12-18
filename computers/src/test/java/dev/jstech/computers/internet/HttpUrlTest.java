@@ -41,4 +41,33 @@ class HttpUrlTest {
         assertEquals("shop", HttpUrl.parse("https://shop/").orElseThrow().hostHeader());
         assertEquals("shop:8080", HttpUrl.parse("http://shop:8080/").orElseThrow().hostHeader());
     }
+
+    @Test
+    void text_writesTheUrlBackAsTheAddressBarShowsIt() {
+        assertEquals("https://shop.oresnetwork.com/items?q=1",
+                HttpUrl.parse("https://shop.oresnetwork.com:443/items?q=1").orElseThrow().text());
+        assertEquals("http://shop:8080/", HttpUrl.parse("shop:8080").orElseThrow().text());
+    }
+
+    @Test
+    void resolve_followsEveryKindOfLink() {
+        final HttpUrl page = HttpUrl.parse("http://wiki.oresnetwork.com/pages/federation/rights?x=1").orElseThrow();
+        assertEquals("http://wiki.oresnetwork.com/pages/federation/names", resolved(page, "names"));
+        assertEquals("http://wiki.oresnetwork.com/pages/main", resolved(page, "../main"));
+        assertEquals("http://wiki.oresnetwork.com/history", resolved(page, "/history"));
+        assertEquals("http://wiki.oresnetwork.com/pages/federation/rights?page=2", resolved(page, "?page=2"));
+        assertEquals("https://shop.oresnetwork.com/", resolved(page, "https://shop.oresnetwork.com"));
+        assertEquals("http://board.oresnetwork.com/index", resolved(page, "//board.oresnetwork.com/index"));
+        assertEquals("http://wiki.oresnetwork.com/pages/federation/names", resolved(page, "names#joining"));
+    }
+
+    @Test
+    void resolve_leadsNowhereForAnotherScheme() {
+        final HttpUrl page = HttpUrl.parse("http://wiki/").orElseThrow();
+        assertTrue(page.resolve("ftp://files/x").isEmpty());
+    }
+
+    private static String resolved(final HttpUrl page, final String href) {
+        return page.resolve(href).orElseThrow().text();
+    }
 }

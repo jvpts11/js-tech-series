@@ -8,6 +8,7 @@
 package dev.jstech.computers.gui.layout;
 
 import dev.jstech.core.gui.layout.GuiLayout;
+import java.util.List;
 
 /**
  * Where everything of the Frames Firewall with Advanced Security window stands (computers/docs/design/internet.md):
@@ -16,17 +17,10 @@ import dev.jstech.core.gui.layout.GuiLayout;
  */
 public final class FramesFirewallLayout {
 
-    public static final int PAD = MmcLayout.PAD;
-    public static final int MENU_H = MmcLayout.MENU_H;
-    public static final int ROW_H = MmcLayout.ROW_H;
-    public static final int HEADER_H = MmcLayout.HEADER_H;
-    public static final int LINK_H = MmcLayout.LINK_H;
     /** The tree of the pages on the left. */
     public static final int TREE_W = 127;
     /** The Actions pane on the right. */
     public static final int ACTIONS_W = 100;
-    /** Where the three panes start, under the menu bar. */
-    public static final int BODY_Y = MmcLayout.BODY_Y;
     /** The pages of the tree, under "Local Computer": inbound, outbound, monitoring. */
     public static final int PAGES = 3;
     /** The page's lines of the Actions pane: its name, then New Rule, the two filters, Refresh and Help. */
@@ -47,10 +41,10 @@ public final class FramesFirewallLayout {
     public static final int LABEL_W = 56;
     public static final int FIELD_H = 12;
     public static final int BUTTON_H = 14;
-    /** A line of text's height. */
-    public static final int LINE_H_TEXT = MmcLayout.LINE_H_TEXT;
     /** The dialog's OK and Cancel buttons. */
     public static final int BUTTONS_W = 50;
+    /** The dialog's rows with a field, top to bottom, by the names its layout gives them. */
+    public static final List<String> DIALOG_FIELDS = List.of("name", "port", "protocol", "action", "profile");
     /* Where each column of the rules' table starts, in thousandths: name, profile, on, action, port. */
     private static final int[] COLUMNS = {0, 427, 618, 709, 880};
 
@@ -104,7 +98,7 @@ public final class FramesFirewallLayout {
 
     /** Where the dialog's row {@code row} stands, under its title bar at {@code top}. */
     public static int dialogRowY(final int top, final int row) {
-        return top + PAD + row * DIALOG_ROW;
+        return top + MmcLayout.PAD + row * DIALOG_ROW;
     }
 
     /** The window laid out {@code width} by {@code height}, with a rule picked or not; for its test. */
@@ -112,20 +106,24 @@ public final class FramesFirewallLayout {
         return MmcLayout.layout(width, height, TREE_W, ACTIONS_W, PAGES + 1, PAGE_LINKS, picked ? RULE_LINKS : 0);
     }
 
-    /** The dialog that makes or changes a rule, laid out alone; for its test. */
+    /**
+     * The dialog that makes or changes a rule, from its top left corner: each row's label (its name with "Label" after)
+     * and field, "enabled", "ok" and "cancel". The window places the dialog's parts from it and its test checks it.
+     */
     public static GuiLayout dialog() {
         final GuiLayout layout = new GuiLayout(DIALOG_W, DIALOG_H);
-        final int top = HEADER_H;
-        final int fieldX = PAD + LABEL_W;
-        final int fieldW = DIALOG_W - fieldX - PAD;
-        final String[] rows = {"name", "port", "protocol", "action", "profile"};
-        for (int row = 0; row < rows.length; row++) {
-            layout.textBox(rows[row] + "Label", PAD, dialogRowY(top, row) + 2, LABEL_W - PAD, LINE_H_TEXT);
-            layout.box(rows[row], fieldX, dialogRowY(top, row), fieldW, row < 2 ? FIELD_H : BUTTON_H);
+        final int top = MmcLayout.DIALOG_TOP;
+        final int pad = MmcLayout.PAD;
+        final int fieldX = pad + LABEL_W;
+        final int fieldW = DIALOG_W - fieldX - pad;
+        for (int row = 0; row < DIALOG_FIELDS.size(); row++) {
+            final String name = DIALOG_FIELDS.get(row);
+            layout.textBox(name + "Label", pad, dialogRowY(top, row) + 2, LABEL_W - pad, MmcLayout.LINE_H_TEXT);
+            layout.box(name, fieldX, dialogRowY(top, row), fieldW, row < 2 ? FIELD_H : BUTTON_H);
         }
-        layout.box("enabled", fieldX, dialogRowY(top, DIALOG_ROWS - 1), fieldW, LINE_H_TEXT);
-        layout.box("ok", DIALOG_W - 2 * PAD - 2 * BUTTONS_W, DIALOG_H - PAD - BUTTON_H, BUTTONS_W, BUTTON_H);
-        layout.box("cancel", DIALOG_W - PAD - BUTTONS_W, DIALOG_H - PAD - BUTTON_H, BUTTONS_W, BUTTON_H);
+        layout.box("enabled", fieldX, dialogRowY(top, DIALOG_ROWS - 1), fieldW, MmcLayout.LINE_H_TEXT);
+        layout.box("ok", DIALOG_W - 2 * pad - 2 * BUTTONS_W, DIALOG_H - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
+        layout.box("cancel", DIALOG_W - pad - BUTTONS_W, DIALOG_H - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
         return layout;
     }
 }

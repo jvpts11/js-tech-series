@@ -46,6 +46,7 @@ import dev.jstech.computers.operation.payload.program.StorePayloads;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.client.NotebookMirrors;
 import dev.jstech.computers.client.os.PlayerPages;
 import dev.jstech.computers.notebook.NotebookMirrorPayload;
@@ -59,6 +60,11 @@ import dev.jstech.computers.operation.payload.interactor.ItemInfoPayloads;
 import dev.jstech.computers.operation.payload.interactor.NetworkInteractorPayloads;
 import dev.jstech.computers.operation.payload.iql.IqlPayloads;
 import dev.jstech.computers.operation.payload.machine.MachinePayloads;
+import dev.jstech.computers.operation.payload.network.BrowsePayloads;
+import dev.jstech.computers.operation.payload.network.SiteInstallPayloads;
+import dev.jstech.computers.operation.payload.network.SiteSetupPayloads;
+import dev.jstech.computers.operation.payload.network.MirrorPayloads;
+import dev.jstech.computers.operation.payload.network.RemotePayloads;
 import dev.jstech.computers.operation.payload.network.ComputerWifiPayloads;
 import dev.jstech.computers.operation.payload.network.DialUpPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkAddressingPayloads;
@@ -147,11 +153,17 @@ public final class ComputingPayloads {
         FirewallPayloads.register(registrar);
         ServicesPayloads.register(registrar);
         DialUpPayloads.register(registrar);
+        BrowsePayloads.register(registrar);
+        SiteInstallPayloads.register(registrar);
+        SiteSetupPayloads.register(registrar);
+        MirrorPayloads.register(registrar);
+        RemotePayloads.register(registrar);
         ComputerWifiPayloads.register(registrar);
         NetworkEventPayloads.register(registrar);
         MachinePayloads.register(registrar);
         FirmwarePayloads.register(registrar);
         NetBootPayloads.register(registrar);
+        RescuePayloads.register(registrar);
         // The systems and desktops the world's players built, which every lookup of a system falls back to.
         registrar.playToClient(PlayerSystemsPayload.TYPE, PlayerSystemsPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PlayerSystems.know(payload)));

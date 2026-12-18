@@ -1311,7 +1311,15 @@ public final class TaskManagerApp implements IDesktopApp {
     private void drawRows(final GuiGraphics g, final Font font, final List<RamUse> list, final int x,
                           final int y, final int w, final int h, @Nullable final int[] at) {
         final boolean detailed = at != null && at.length >= 4;
-        final int fit = Math.max(1, h / ROW_H);
+        // A Blazar site picked opens under the list into what its memory is made of.
+        final RamUse picked = selected >= 0 && selected < list.size() ? list.get(selected) : null;
+        final boolean siteOpen = detailed && picked != null && picked.site().present()
+                && h > SiteWeightPanel.HEIGHT + 2 * ROW_H;
+        final int rowsH = siteOpen ? h - SiteWeightPanel.HEIGHT : h;
+        if (siteOpen) {
+            SiteWeightPanel.draw(g, font, x + 2, y + rowsH + 4, w - 4, picked.site(), skin.text(), skin.dim());
+        }
+        final int fit = Math.max(1, rowsH / ROW_H);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - fit)));
         for (int i = 0; i < fit && scroll + i < list.size(); i++) {
             final int index = scroll + i;
@@ -1325,14 +1333,18 @@ public final class TaskManagerApp implements IDesktopApp {
             final int text = index == selected ? PALETTE.get().selectedInk() : skin.text();
             final int dim = index == selected ? PALETTE.get().selectedInk() : skin.dim();
             if (detailed) {
-                // What it is holding, not what it was promised: the number that moves while a program runs.
-                final String mb = RamLedger.heldLabel(use.heldBytes());
+                // What it is holding, not what it was promised: the number that moves while a program runs. A site
+                // holds its base, its pages and its sessions, and its kind is how many sessions it holds.
+                final boolean site = use.site().present();
+                final String mb = site ? SiteWeightPanel.memory(use.site()) : RamLedger.heldLabel(use.heldBytes());
                 final String cpu = cpuOf(use) + "%";
-                final String kind = kindLabel(use.kind());
+                final String kind = site ? SiteWeightPanel.sessions(use.site()) : kindLabel(use.kind());
                 final int kindX = x + at[1];
                 final int cpuX = x + at[2];
                 final int memX = x + at[3];
-                Texts.small(g, font, Texts.clip(font, shownName(use), kindX - x - 4), x + 1, ry + 2, text);
+                final String name = site ? GameText.resolve(SiteWeightPanel.ROW.with(shownName(use)))
+                        : shownName(use);
+                Texts.small(g, font, Texts.clip(font, name, kindX - x - 4), x + 1, ry + 2, text);
                 Texts.small(g, font, Texts.clip(font, kind, cpuX - kindX - 2), kindX, ry + 2, dim);
                 Texts.small(g, font, cpu, cpuX, ry + 2, dim);
                 Texts.small(g, font, Texts.clip(font, mb, x + w - memX), memX, ry + 2, dim);

@@ -7,11 +7,13 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,11 +27,13 @@ import java.util.List;
  * app. Each {@link WireFile} carries the file path, its extension, its disk-space weight in
  * mB-equivalents, whether it is read-only (a {@code .dat} storage projection or an installer's files),
  * and, for a {@code .dat}, the item it projects and how many are stored. With it, how big the system disk is and
- * how much of it is free, in megabytes, which Quince's Seeker writes over its icons; both nought with no disk.
+ * how much of it is free, in megabytes, which Quince's Seeker writes over its icons; both nought with no disk. It
+ * names the machine listed, so a remote session's desktop in a window and the desktop around it each take only their
+ * own machine's listings.
  */
 @TextHolder
-public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume> volumes, long diskMb,
-                               long freeMb, String network) implements CustomPacketPayload {
+public record DiskFilesPayload(IHostAddress host, String dir, List<WireFile> files, List<WireVolume> volumes,
+                               long diskMb, long freeMb, String network) implements CustomPacketPayload {
 
     /* What a volume is called when nobody has named it, in the player's language. */
     public static final TextKey LOCAL_DISK = TextKey.of("jsc.disk_files.local_disk", "Local Disk");
@@ -49,15 +53,25 @@ public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume
     public static final CustomPacketPayload.Type<DiskFilesPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "disk_files"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, DiskFilesPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    PayloadCodecs.PATH, DiskFilesPayload::dir,
-                    WireFile.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILES)), DiskFilesPayload::files,
-                    WireVolume.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_VOLUMES)), DiskFilesPayload::volumes,
-                    ByteBufCodecs.VAR_LONG, DiskFilesPayload::diskMb,
-                    ByteBufCodecs.VAR_LONG, DiskFilesPayload::freeMb,
-                    ByteBufCodecs.stringUtf8(MOST_NETWORK_NAME), DiskFilesPayload::network,
-                    DiskFilesPayload::new);
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<WireFile>> FILES =
+            WireFile.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILES));
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<WireVolume>> VOLUMES =
+            WireVolume.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_VOLUMES));
+    private static final StreamCodec<ByteBuf, String> NETWORK_NAME = ByteBufCodecs.stringUtf8(MOST_NETWORK_NAME);
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, DiskFilesPayload> STREAM_CODEC = StreamCodec.of(
+            (buf, p) -> {
+                IHostAddress.STREAM_CODEC.encode(buf, p.host());
+                PayloadCodecs.PATH.encode(buf, p.dir());
+                FILES.encode(buf, p.files());
+                VOLUMES.encode(buf, p.volumes());
+                ByteBufCodecs.VAR_LONG.encode(buf, p.diskMb());
+                ByteBufCodecs.VAR_LONG.encode(buf, p.freeMb());
+                NETWORK_NAME.encode(buf, p.network());
+            },
+            buf -> new DiskFilesPayload(IHostAddress.STREAM_CODEC.decode(buf), PayloadCodecs.PATH.decode(buf),
+                    FILES.decode(buf), VOLUMES.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+                    ByteBufCodecs.VAR_LONG.decode(buf), NETWORK_NAME.decode(buf)));
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public DiskFilesPayload {
@@ -67,9 +81,9 @@ public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume
     }
 
     /** A listing with no network to name, as a machine on none has. */
-    public DiskFilesPayload(final String dir, final List<WireFile> files, final List<WireVolume> volumes,
-                            final long diskMb, final long freeMb) {
-        this(dir, files, volumes, diskMb, freeMb, "");
+    public DiskFilesPayload(final IHostAddress host, final String dir, final List<WireFile> files,
+                            final List<WireVolume> volumes, final long diskMb, final long freeMb) {
+        this(host, dir, files, volumes, diskMb, freeMb, "");
     }
 
     @Override

@@ -111,6 +111,10 @@ public final class JumpStart {
         if (failure == null && !machine.keepsInstalls()) {
             machine.setBootDiskSlot(target);
         }
+        // Nobody answers a JumpStart install: the server's profile does, and the machine goes on by itself.
+        if (failure == null && machine.installer() != null) {
+            machine.installer().startHandsOff();
+        }
         return failure;
     }
 }

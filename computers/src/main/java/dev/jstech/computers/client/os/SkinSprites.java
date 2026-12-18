@@ -69,6 +69,15 @@ public final class SkinSprites {
     }
 
     /**
+     * A picture inside a program's window ({@code textures/gui/app/<program>/<thing>/<look>.png}) under a look, as
+     * {@link #find} picks one: each is drawn for the desktops its program opens on.
+     */
+    public static ResourceLocation app(final String program, final String thing, final String skin) {
+        final String name = program + "/" + thing;
+        return find("app", name, name, skin);
+    }
+
+    /**
      * Draws a picture authored {@code size} pixels square, centred in the box and never wider or taller than it.
      * It is drawn 1:1 when the box has room, and shrunk to the box only when it has not.
      */

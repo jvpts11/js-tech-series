@@ -17,6 +17,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.item.HardwareTooltip;
+import dev.jstech.computers.machine.BlazarSites;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
@@ -43,6 +44,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Everything the Settings, System Monitor and Task Manager windows read off a machine at once: the knobs a player
@@ -120,7 +122,8 @@ public final class SettingsSnapshots {
             }
             ramUses.add(new SettingsSnapshotPayload.RamUse(entry.name(), entry.mb(), entry.heldBytes(),
                     entry.kind().serializedName(), entry.id(), swapped == null ? 0 : swapped.inSwapMb(),
-                    swapped == null ? 100 : swapped.speedPercent(), (int) Math.round(share * 100.0)));
+                    swapped == null ? 100 : swapped.speedPercent(), (int) Math.round(share * 100.0),
+                    siteOf(programs, entry)));
         }
         final List<SettingsSnapshotPayload.ShareRow> shares = new ArrayList<>();
         for (final ComputerSettings.Share share : st.shares()) {
@@ -136,6 +139,16 @@ public final class SettingsSnapshots {
                 soundOf(computer, st), gpuOf(computer),
                 MachineEffects.of(computer, st), MachineEffects.indexOf(computer), swapOf(computer, ledger),
                 ramKindOf(computer), ramUses.size(), ProcessTable.altivec(computer));
+    }
+
+    /* What a program's row carries of the Blazar site it serves, opened in the task managers; none for the rest. */
+    private static SettingsSnapshotPayload.SiteUse siteOf(@Nullable final MachinePrograms programs,
+                                                          final RamLedger.Entry entry) {
+        final BlazarSites.Weight site = entry.kind() == RamLedger.Kind.PROCESS && programs != null
+                ? BlazarSites.weight(programs, entry.id()) : null;
+        return site == null ? SettingsSnapshotPayload.SiteUse.NONE : new SettingsSnapshotPayload.SiteUse(
+                site.baseMb(), site.pagesMb(), site.pages(), site.sessionsMb(), site.sessions(),
+                (int) Math.round(site.sessionMb() * 10.0), site.capacity(), site.limitMb());
     }
 
     /* The kind of the machine's memory as its modules' sheets name it ("DDR3"); empty for one with no build. */

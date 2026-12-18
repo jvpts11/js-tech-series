@@ -44,7 +44,9 @@ public final class BootController {
          * An operating system a player wrote with a shell of its own and no desktop; opens its own text screen
          * (computers/docs/design/player-systems.md).
          */
-        SYSTEM_SCREEN
+        SYSTEM_SCREEN,
+        /** The Rescue Stick, started in place of the machine's system: its boot menu, then its tools. */
+        RESCUE
     }
 
     // Pure logic (no MC imports, safe for JUnit)
@@ -104,6 +106,10 @@ public final class BootController {
          */
         if (computer.console() != null && computer.console().liveInstall() != null) {
             return BootTarget.TERMINAL_ONLY;
+        }
+        // Started from the Rescue Stick, the machine runs its tools whatever its disks hold.
+        if (computer.console() != null && computer.console().rescue()) {
+            return BootTarget.RESCUE;
         }
         // Frames 95 restarted in MC-DOS mode is at the prompt until it starts again.
         if (computer.console() != null && computer.console().dosMode()) {

@@ -29,6 +29,7 @@ public final class MobileSession {
 
     private final UUID device;
     private final MobileAppState apps = new MobileAppState();
+    private final MobileBrowser browser;
     private MobilePage page = MobilePage.LOCK;
     @Nullable
     private MobileApp app;
@@ -60,6 +61,7 @@ public final class MobileSession {
 
     MobileSession(final UUID device) {
         this.device = device;
+        this.browser = new MobileBrowser(device);
     }
 
     public MobilePage page() {
@@ -74,6 +76,11 @@ public final class MobileSession {
     /** Where its apps are. */
     public MobileAppState apps() {
         return apps;
+    }
+
+    /** Its browser, and the page it shows. */
+    public MobileBrowser browser() {
+        return browser;
     }
 
     @Nullable
@@ -194,8 +201,8 @@ public final class MobileSession {
                 }
             }
             case BACK -> {
-                // An app goes back inside itself first, and only then to the home.
-                if (page == MobilePage.APP && apps.back()) {
+                // An app goes back inside itself first, the browser through the pages it saw, and only then home.
+                if (page == MobilePage.APP && (app == MobileApp.BROWSER ? browser.engine().back() : apps.back())) {
                     apps.askSoon();
                 } else if (page == MobilePage.AUTO_LOCK) {
                     go(MobilePage.SETTINGS);
@@ -270,6 +277,7 @@ public final class MobileSession {
             send.accept(action(PortableActionPayload.Action.LEAVE, ""));
         }
         apps.typeInto(MobileAppState.Field.NONE);
+        browser.engine().escaped();
         // A Menu left open is shut with the app, so the next one does not open on it and lose a Back to it.
         apps.closeMenu();
     }

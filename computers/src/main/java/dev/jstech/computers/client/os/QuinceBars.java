@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,10 +30,14 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Drawn here and nowhere else, so the desktop and the installer, which runs on the same desktop, draw the same bar.
  */
+@PaletteHolder
 public final class QuinceBars {
 
     /** How tall the menu bar is, its line under it included. */
     public static final int BAR_H = 12;
+    /* The little phone on a Dock icon Continuity handed over: its body, its edge and its screen. */
+    private static final Palette<Handoff> HANDOFF = Palettes.declare(JsComputers.MODID, "quince/handoff",
+            new Handoff(0xFFFFFFFF, 0xFF1D1D1F, 0xFF2F6FD8));
     /** How tall the Dock is, from the foot of the screen. */
     public static final int DOCK_H = 21;
     /** How far apart the Dock's icons are. */
@@ -224,6 +232,18 @@ public final class QuinceBars {
         return twelve + ":" + String.format(Locale.ROOT, "%02d", minutes % 60) + (hour < 12 ? " AM" : " PM");
     }
 
+    /**
+     * The little phone on the corner of the Dock icon at {@code (x, y)} that Continuity handed over from a qPhone
+     * (computers/docs/design/wireless.md), as Handoff's icon wore it.
+     */
+    public static void handoffBadge(final GuiGraphics g, final QuinceLook look, final int x, final int y) {
+        final Handoff c = HANDOFF.get();
+        g.fill(x - 2, y - 2, x + 5, y + 8, c.edge());
+        g.fill(x - 1, y - 1, x + 4, y + 7, c.body());
+        g.fill(x, y, x + 3, y + 4, c.screen());
+        g.fill(x + 1, y + 5, x + 2, y + 6, c.edge());
+    }
+
     /** The index of the Dock icon under {@code (mx, my)}, or -1. */
     public static int dockAt(final QuinceLook look, final int x, final int y, final int w, final int h,
                              final int count, final int mx, final int my) {
@@ -276,5 +296,9 @@ public final class QuinceBars {
         g.fill(gx + 5, y + 7, gx + 6, y + 8, c.dim());
         g.fill(gx + 6, y + 8, gx + 7, y + 9, c.dim());
         Draw.text(g, font, clock, x + w - 22 - font.width(clock), y + TEXT_Y, c.barInk());
+    }
+
+    /** The little Handoff phone's colours: its body, its edge and its screen. */
+    private record Handoff(int body, int edge, int screen) {
     }
 }

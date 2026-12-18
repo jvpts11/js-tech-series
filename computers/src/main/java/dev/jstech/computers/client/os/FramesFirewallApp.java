@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.FramesFirewallLayout;
+import dev.jstech.computers.gui.layout.MmcLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.operation.payload.desktop.FirewallPayload;
@@ -21,10 +22,12 @@ import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
+import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -78,11 +81,14 @@ public final class FramesFirewallApp implements IDesktopApp {
     private List<FirewallPayload.Rule> shown = List.of();
     /* The Actions pane's links as last drawn, which a click falls on. */
     private List<String> drawnLinks = List.of();
+    private final AppIcons icons = new AppIcons("frames_firewall");
     private int lastX;
     private int lastY;
     private int lastW;
     private int lastH;
 
+    /* Where the rule dialog's parts stand, from its pure layout. */
+    private static final GuiLayout DIALOG_PLACES = FramesFirewallLayout.dialog();
     private static final int PAGE_INBOUND = 0;
     private static final int PAGE_OUTBOUND = 1;
     private static final int PAGE_MONITORING = 2;
@@ -107,7 +113,7 @@ public final class FramesFirewallApp implements IDesktopApp {
 
     public FramesFirewallApp(final IHostAddress host) {
         this.host = host;
-        table = root.add(new ListView<FirewallPayload.Rule>(this::shownRules, FramesFirewallLayout.ROW_H,
+        table = root.add(new ListView<FirewallPayload.Rule>(this::shownRules, MmcLayout.ROW_H,
                 this::renderRow).setOnClick((index, button, mx, my) -> pickRow(index)));
         dialog = new Popup(this::dialogTitle, FramesFirewallLayout.DIALOG_W, FramesFirewallLayout.DIALOG_H);
         for (final TextKey label : DIALOG_LABELS) {
@@ -190,17 +196,17 @@ public final class FramesFirewallApp implements IDesktopApp {
         final int tableW = FramesFirewallLayout.tableW(width);
         final boolean rulesPage = page != PAGE_MONITORING;
         if (rulesPage) {
-            renderHeadings(g, font, tableX, y + FramesFirewallLayout.BODY_Y, tableW);
+            renderHeadings(g, font, tableX, y + MmcLayout.BODY_Y, tableW);
             if (shown.isEmpty()) {
                 Draw.text(g, font, Texts.clip(font, GameText.resolve(FramesFirewallTexts.NO_RULES), tableW - 8),
-                        tableX + FramesFirewallLayout.PAD, y + FramesFirewallLayout.rowsY() + 2, skin.dim());
+                        tableX + MmcLayout.PAD, y + FramesFirewallLayout.rowsY() + 2, skin.dim());
             }
         } else {
-            renderMonitoring(g, font, tableX, y + FramesFirewallLayout.BODY_Y, tableW);
+            renderMonitoring(g, font, tableX, y + MmcLayout.BODY_Y, tableW);
         }
         table.setVisible(rulesPage);
         table.setBounds(tableX, y + FramesFirewallLayout.rowsY(), tableW,
-                height - FramesFirewallLayout.rowsY() - FramesFirewallLayout.PAD);
+                height - FramesFirewallLayout.rowsY() - MmcLayout.PAD);
         renderActions(g, font, x + FramesFirewallLayout.actionsX(width), y);
         root.render(g, ctx);
     }
@@ -224,7 +230,7 @@ public final class FramesFirewallApp implements IDesktopApp {
         }
         final int localX = (int) Math.floor(mouseX) - lastX;
         final int localY = (int) Math.floor(mouseY) - lastY;
-        if (button == 0 && localX < FramesFirewallLayout.TREE_W && localY >= FramesFirewallLayout.BODY_Y) {
+        if (button == 0 && localX < FramesFirewallLayout.TREE_W && localY >= MmcLayout.BODY_Y) {
             clickTree(localY);
             return;
         }
@@ -279,13 +285,13 @@ public final class FramesFirewallApp implements IDesktopApp {
     /** The desktop point on the tree's page {@code index}: 0 inbound, 1 outbound, 2 monitoring. */
     public int[] pagePoint(final int index) {
         return new int[] {lastX + FramesFirewallLayout.TREE_W / 2,
-                lastY + FramesFirewallLayout.treeRowY(index + 1) + FramesFirewallLayout.ROW_H / 2};
+                lastY + FramesFirewallLayout.treeRowY(index + 1) + MmcLayout.ROW_H / 2};
     }
 
     /** The desktop point on the Actions pane's link {@code link}, counting the page's name as 0. */
     public int[] linkPoint(final int link) {
         return new int[] {lastX + FramesFirewallLayout.actionsX(lastW) + FramesFirewallLayout.ACTIONS_W / 2,
-                lastY + FramesFirewallLayout.linkY(link) + FramesFirewallLayout.LINK_H / 2};
+                lastY + FramesFirewallLayout.linkY(link) + MmcLayout.LINK_H / 2};
     }
 
     /** The desktop point on the table's row {@code index}. */
@@ -326,11 +332,13 @@ public final class FramesFirewallApp implements IDesktopApp {
         for (final TextKey one : PAGES) {
             rows.add(GameText.resolve(one));
         }
-        MmcPanes.tree(g, font, skin, x, y, height, FramesFirewallLayout.TREE_W, rows, page + 1);
+        final String look = skin.iconSet();
+        MmcPanes.tree(g, font, skin, x, y, height, FramesFirewallLayout.TREE_W, rows, Arrays.asList(null,
+                icons.get("inbound", look), icons.get("outbound", look), icons.get("monitoring", look)), page + 1);
     }
 
     private void renderHeadings(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
-        g.fill(x, y, x + w, y + FramesFirewallLayout.HEADER_H, skin.panelBg());
+        g.fill(x, y, x + w, y + MmcLayout.HEADER_H, skin.panelBg());
         final TextKey[] headings = {FramesFirewallTexts.NAME, FramesFirewallTexts.PROFILE, FramesFirewallTexts.ON,
             FramesFirewallTexts.ACTION_COLUMN, FramesFirewallTexts.PORT};
         for (int c = 0; c < headings.length; c++) {
@@ -347,8 +355,12 @@ public final class FramesFirewallApp implements IDesktopApp {
         } else if (hovered) {
             g.fill(x, y, x + w, y + h, skin.listHover());
         }
-        // The table's own x is where the ListView starts; its cells line up with the headings drawn above it.
-        cell(g, font, x, w, 0, y + 1, rule.name(), skin.text());
+        // The table's own x is where the ListView starts; its cells line up with the headings drawn above it. The
+        // rule's state goes before its name, as the console marks one that allows, one that blocks and one turned off.
+        final int next = FramesFirewallLayout.columns() > 1 ? FramesFirewallLayout.columnX(w, 1) : w;
+        final String state = !rule.on() ? "rule_off" : rule.allows() ? "rule_allow" : "rule_block";
+        MmcPanes.cell(g, font, x, FramesFirewallLayout.columnX(w, 0), next, y + 1, icons.get(state, skin.iconSet()),
+                rule.name(), skin.text());
         cell(g, font, x, w, 1, y + 1, GameText.resolve(profileWord(Firewall.Profile.byId(rule.profile())
                 .orElse(Firewall.Profile.ALL))), skin.text());
         cell(g, font, x, w, 2, y + 1, GameText.resolve(rule.on() ? FramesFirewallTexts.YES : FramesFirewallTexts.NO),
@@ -360,8 +372,8 @@ public final class FramesFirewallApp implements IDesktopApp {
     }
 
     private void renderMonitoring(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
-        g.fill(x, y, x + w, y + FramesFirewallLayout.HEADER_H, skin.panelBg());
-        Draw.text(g, font, GameText.resolve(FramesFirewallTexts.MONITORING), x + FramesFirewallLayout.PAD, y + 2,
+        g.fill(x, y, x + w, y + MmcLayout.HEADER_H, skin.panelBg());
+        Draw.text(g, font, GameText.resolve(FramesFirewallTexts.MONITORING), x + MmcLayout.PAD, y + 2,
                 skin.text());
         if (data == null) {
             return;
@@ -383,13 +395,13 @@ public final class FramesFirewallApp implements IDesktopApp {
                 GameText.resolve(FramesFirewallTexts.OUT_POLICY.with(data.blocksOut() ? FramesFirewallTexts.BLOCKED
                         .text() : FramesFirewallTexts.ALLOWED.text())),
                 GameText.resolve(FramesFirewallTexts.ACTIVE.with(inbound, outbound)));
-        int ly = y + FramesFirewallLayout.HEADER_H + FramesFirewallLayout.PAD;
-        final int wrapW = w - 2 * FramesFirewallLayout.PAD;
+        int ly = y + MmcLayout.HEADER_H + MmcLayout.PAD;
+        final int wrapW = w - 2 * MmcLayout.PAD;
         for (final String line : lines) {
             // A long sentence goes on under itself, as the console's overview wraps it.
             for (final FormattedText part : font.getSplitter().splitLines(line, wrapW, Style.EMPTY)) {
-                Draw.text(g, font, part.getString(), x + FramesFirewallLayout.PAD, ly, skin.text());
-                ly += FramesFirewallLayout.ROW_H;
+                Draw.text(g, font, part.getString(), x + MmcLayout.PAD, ly, skin.text());
+                ly += MmcLayout.ROW_H;
             }
             ly += 2;
         }
@@ -435,7 +447,7 @@ public final class FramesFirewallApp implements IDesktopApp {
     private void cell(final GuiGraphics g, final Font font, final int x, final int w, final int column, final int y,
                       final String text, final int colour) {
         final int next = column + 1 < FramesFirewallLayout.columns()
-                ? FramesFirewallLayout.columnX(w, column + 1) : w - FramesFirewallLayout.PAD + 3;
+                ? FramesFirewallLayout.columnX(w, column + 1) : w - MmcLayout.PAD + 3;
         MmcPanes.cell(g, font, x, FramesFirewallLayout.columnX(w, column), next, y, text, colour);
     }
 
@@ -470,7 +482,7 @@ public final class FramesFirewallApp implements IDesktopApp {
 
     /* Turns to the tree's page under {@code localY}, if one is. */
     private void clickTree(final int localY) {
-        final int row = (localY - FramesFirewallLayout.treeRowY(1)) / FramesFirewallLayout.ROW_H;
+        final int row = (localY - FramesFirewallLayout.treeRowY(1)) / MmcLayout.ROW_H;
         if (localY >= FramesFirewallLayout.treeRowY(1) && row < PAGES.size()) {
             page = row;
             selected = -1;
@@ -590,26 +602,17 @@ public final class FramesFirewallApp implements IDesktopApp {
                 : FramesFirewallTexts.NEW_INBOUND);
     }
 
+    /* The dialog's parts where its layout puts them, the same places its test checks. */
     private void layoutDialog(final Popup p, final Button ok, final Button cancel) {
-        final int top = p.contentTop();
-        final int labelX = p.x() + FramesFirewallLayout.PAD;
-        final int fieldX = labelX + FramesFirewallLayout.LABEL_W;
-        final int fieldW = p.x() + p.width() - FramesFirewallLayout.PAD - fieldX;
         final UiComponent[] fields = {nameField, portField, protocolButton, actionButton, profileButton};
         for (int row = 0; row < fields.length; row++) {
-            final int rowY = FramesFirewallLayout.dialogRowY(top, row);
-            labels.get(row).setBounds(labelX, rowY + 2, FramesFirewallLayout.LABEL_W - FramesFirewallLayout.PAD,
-                    FramesFirewallLayout.LINE_H_TEXT);
-            fields[row].setBounds(fieldX, rowY, fieldW, row < 2 ? FramesFirewallLayout.FIELD_H
-                    : FramesFirewallLayout.BUTTON_H);
+            final String name = FramesFirewallLayout.DIALOG_FIELDS.get(row);
+            DialogPlaces.place(labels.get(row), DIALOG_PLACES, name + "Label", p);
+            DialogPlaces.place(fields[row], DIALOG_PLACES, name, p);
         }
-        enabledBox.setBounds(fieldX, FramesFirewallLayout.dialogRowY(top, FramesFirewallLayout.DIALOG_ROWS - 1),
-                fieldW, FramesFirewallLayout.LINE_H_TEXT);
-        final int buttonsY = p.y() + p.height() - FramesFirewallLayout.PAD - FramesFirewallLayout.BUTTON_H;
-        cancel.setBounds(p.x() + p.width() - FramesFirewallLayout.PAD - FramesFirewallLayout.BUTTONS_W, buttonsY,
-                FramesFirewallLayout.BUTTONS_W, FramesFirewallLayout.BUTTON_H);
-        ok.setBounds(cancel.x() - FramesFirewallLayout.PAD - FramesFirewallLayout.BUTTONS_W, buttonsY,
-                FramesFirewallLayout.BUTTONS_W, FramesFirewallLayout.BUTTON_H);
+        DialogPlaces.place(enabledBox, DIALOG_PLACES, "enabled", p);
+        DialogPlaces.place(ok, DIALOG_PLACES, "ok", p);
+        DialogPlaces.place(cancel, DIALOG_PLACES, "cancel", p);
     }
 
     private static String protocolWord(final String id) {

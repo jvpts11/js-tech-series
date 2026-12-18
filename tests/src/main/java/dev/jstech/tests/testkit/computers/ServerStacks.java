@@ -9,6 +9,7 @@ package dev.jstech.tests.testkit.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
+import dev.jstech.computers.HouseParts;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.registry.ComputingComponents;
 import net.minecraft.core.NonNullList;
@@ -81,6 +82,21 @@ public final class ServerStacks {
     public static void fillDefault(final ItemStack server) {
         server.set(ComputingComponents.SERVER_HARDWARE.get(),
                 built(ComputingModule.SERVER.get(), true, (Item) null).get(ComputingComponents.SERVER_HARDWARE.get()));
+    }
+
+    /**
+     * A Pakard NS16200 built as it runs: Pakard's zx2 board, one Itanium 2 9050, a DDR2 module and a supply of its
+     * era, with no drives, so it runs no system.
+     */
+    public static ItemStack ns16200() {
+        final ItemStack stack = new ItemStack(ComputingModule.PAKARD_NS16200.get());
+        final NonNullList<ItemStack> hardware = NonNullList.withSize(ServerHardwareHandler.SLOTS, ItemStack.EMPTY);
+        hardware.set(ServerHardwareHandler.MOBO, new ItemStack(HouseParts.PAKARD_BOARD_ZX2.get()));
+        hardware.set(ServerHardwareHandler.CPU_START, new ItemStack(HouseParts.CPU_INTEGRA_ITANIC_2_9050.get()));
+        hardware.set(ServerHardwareHandler.RAM_START, new ItemStack(HardwareItems.RAM_DDR2_2048.get()));
+        hardware.set(ServerHardwareHandler.PSU, new ItemStack(HardwareItems.PSU_450B.get()));
+        stack.set(ComputingComponents.SERVER_HARDWARE.get(), ItemContainerContents.fromItems(hardware));
+        return stack;
     }
 
     private static ItemStack built(final Item machine, final boolean withCpu, final boolean withPhi) {

@@ -89,7 +89,14 @@ public enum Platform implements IStableName {
      * What is built for the other families does not run on it, nor its apps on them. Its files hang from one root,
      * and its kernel ends the heaviest app in the background when memory runs short, as Android's does.
      */
-    DROIDIX("droidix", "Droidix", true, false, MemoryShortfall.END_HEAVIEST);
+    DROIDIX("droidix", "Droidix", true, false, MemoryShortfall.END_HEAVIEST),
+
+    /**
+     * NonStop OS, Pakard's fault-tolerant system for its Neverstop servers
+     * (computers/docs/design/servers-and-racks.md): met at TACL, with an open-systems side whose files hang from one
+     * root. It runs on the NS16200 and on nothing else, and nothing built for the other families runs on it.
+     */
+    NONSTOP("nonstop", "NonStop", true, false, MemoryShortfall.END_HEAVIEST);
 
     private final String serializedName;
     private final String label;

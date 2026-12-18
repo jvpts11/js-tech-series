@@ -73,22 +73,9 @@ public final class ServiceRunner {
                 return null;
             }
             final ServiceTable table = console.services();
-            final MachinePrograms programs = machine.programs();
-            // A process of an earlier run is gone with it; one still running (started as the system came up) stays.
-            for (final ServiceUnit unit : table.units()) {
-                final ServiceRun run = table.run(unit.name());
-                final ProgramEntry<IMachineRuntime> entry = run.active() && programs != null
-                        ? programs.byId(run.pid()) : null;
-                if (entry == null || !MachinePrograms.running(entry.process())) {
-                    table.setRun(unit.name(), ServiceRun.DOWN);
-                }
-            }
+            forgetEarlierRuns(table, machine.programs());
             reload(machine);
-            for (final ServiceUnit unit : table.units()) {
-                if (unit.startup() == ServiceUnit.Startup.AUTOMATIC && !table.run(unit.name()).active()) {
-                    launch(machine, table, unit, true);
-                }
-            }
+            startAutomatic(machine, table);
             return null;
         });
     }
@@ -178,7 +165,7 @@ public final class ServiceRunner {
                                      final int ticks) {
         return acting(machine, name, (console, unit) -> {
             console.services().put(new ServiceUnit(unit.name(), unit.description(), unit.path(), unit.args(),
-                    restart, ticks > 0 ? ticks : unit.restartTicks(), unit.startup()));
+                    restart, ticks > 0 ? ticks : unit.restartTicks(), unit.startup(), unit.memoryMaxMb()));
             return Outcome.DONE;
         });
     }
@@ -219,24 +206,55 @@ public final class ServiceRunner {
                 return null;
             }
             final ServiceTable table = console.services();
-            final List<ServiceUnit> read = readAll(os.platform(), files, table);
-            final Set<String> found = new HashSet<>();
-            for (final ServiceUnit unit : read) {
-                found.add(unit.name());
-                table.put(unit);
-            }
-            for (final ServiceUnit unit : table.units()) {
-                if (!found.contains(unit.name())) {
-                    halt(machine, table, unit);
-                    table.remove(unit.name());
-                }
-            }
+            final Set<String> found = takeIn(table, readAll(os.platform(), files, table));
+            dropUnwritten(machine, table, found);
             machine.setChanged();
             return null;
         });
     }
 
     // what happens to them
+
+    /* A process of an earlier run is gone with it; one still running (started as the system came up) stays. */
+    private static void forgetEarlierRuns(final ServiceTable table, @Nullable final MachinePrograms programs) {
+        for (final ServiceUnit unit : table.units()) {
+            final ServiceRun run = table.run(unit.name());
+            final ProgramEntry<IMachineRuntime> entry = run.active() && programs != null
+                    ? programs.byId(run.pid()) : null;
+            if (entry == null || !MachinePrograms.running(entry.process())) {
+                table.setRun(unit.name(), ServiceRun.DOWN);
+            }
+        }
+    }
+
+    /* Starts each service set to start with the system that is not running yet. */
+    private static void startAutomatic(final IOsHost machine, final ServiceTable table) {
+        for (final ServiceUnit unit : table.units()) {
+            if (unit.startup() == ServiceUnit.Startup.AUTOMATIC && !table.run(unit.name()).active()) {
+                launch(machine, table, unit, true);
+            }
+        }
+    }
+
+    /* Puts each unit read in the table; the names read, so those no longer written can go. */
+    private static Set<String> takeIn(final ServiceTable table, final List<ServiceUnit> read) {
+        final Set<String> found = new HashSet<>();
+        for (final ServiceUnit unit : read) {
+            found.add(unit.name());
+            table.put(unit);
+        }
+        return found;
+    }
+
+    /* A service whose file is gone is stopped and goes with it. */
+    private static void dropUnwritten(final IOsHost machine, final ServiceTable table, final Set<String> found) {
+        for (final ServiceUnit unit : table.units()) {
+            if (!found.contains(unit.name())) {
+                halt(machine, table, unit);
+                table.remove(unit.name());
+            }
+        }
+    }
 
     /* On the BSDs, whether the service starts with the system is written where the system reads it at boot. */
     private static void writeStartup(final IOsHost machine, final String name, final boolean on) {
@@ -325,6 +343,10 @@ public final class ServiceRunner {
         final MachinePrograms running = machine.programs();
         if (running != null) {
             running.takeEnding(launch.id());
+            // A site it serves is held to the unit's memory limit, its sessions counted against it.
+            if (unit.memoryMaxMb() > 0) {
+                BlazarSites.limit(running, launch.id(), unit.memoryMaxMb());
+            }
         }
         final boolean again = !byHand && run.state() == ServiceRun.State.WAITING;
         table.setRun(unit.name(), again ? run.startedAgain(launch.id(), now) : run.startedByHand(launch.id(), now));
@@ -355,18 +377,29 @@ public final class ServiceRunner {
         final MachinePrograms programs = machine.programs();
         final ProgramEntry<IMachineRuntime> entry = run.active() && programs != null ? programs.byId(run.pid())
                 : null;
-        final int memory = entry == null ? 0 : entry.heapMb() + MachinePrograms.processMb(machine.displayEra());
-        final List<Integer> ports = new ArrayList<>();
-        if (entry != null) {
-            for (final MachinePrograms.OpenPort open : programs.openPorts()) {
-                if (open.program() == run.pid() && !ports.contains(open.port())) {
-                    ports.add(open.port());
-                }
-            }
-            ports.sort(Integer::compare);
+        final int plain = entry == null ? 0 : entry.heapMb() + MachinePrograms.processMb(machine.displayEra());
+        final List<Integer> ports = entry == null ? List.of() : portsOf(programs, run.pid());
+        // A Blazar site's weight, its status line and its requests' lines join what the unit itself says.
+        final BlazarSites.Weight site = entry == null ? null : BlazarSites.weight(programs, run.pid());
+        final List<Text> journal = new ArrayList<>(table.journal(unit.name()));
+        if (site != null) {
+            journal.addAll(site.journal());
         }
-        return new ServiceReport(unit, run, Math.max(0L, gameTime(machine) - run.since()), memory, ports,
-                table.journal(unit.name()));
+        return new ServiceReport(unit, run, Math.max(0L, gameTime(machine) - run.since()),
+                site == null ? plain : Math.max(plain, site.usedMb()), ports, journal,
+                site == null ? Text.EMPTY : site.status(), site == null ? unit.memoryMaxMb() : site.limitMb());
+    }
+
+    /* The ports that process holds open, each once, in order. */
+    private static List<Integer> portsOf(final MachinePrograms programs, final int pid) {
+        final List<Integer> ports = new ArrayList<>();
+        for (final MachinePrograms.OpenPort open : programs.openPorts()) {
+            if (open.program() == pid && !ports.contains(open.port())) {
+                ports.add(open.port());
+            }
+        }
+        ports.sort(Integer::compare);
+        return ports;
     }
 
     /* Does what was asked of the named service, as the machine itself, saying when there is no such service. */
@@ -395,34 +428,43 @@ public final class ServiceRunner {
 
     private static List<ServiceUnit> readAll(final Platform platform, final FileService files,
                                              final ServiceTable table) {
+        return switch (platform) {
+            case LINUX -> systemdUnits(files, table);
+            case FREEBSD -> rcScripts(files, ServiceFiles.FREEBSD_RC_DIR, ServiceFiles.RC_CONF,
+                    ServiceFiles.RcStyle.FREEBSD);
+            case NETBSD -> rcScripts(files, ServiceFiles.RC_DIR, ServiceFiles.RC_CONF, ServiceFiles.RcStyle.NETBSD);
+            case OPENBSD -> rcScripts(files, ServiceFiles.RC_DIR, ServiceFiles.RC_CONF_LOCAL,
+                    ServiceFiles.RcStyle.OPENBSD);
+            default -> List.of();
+        };
+    }
+
+    /* Linux's unit files in systemd's folder, each enabled or not as systemd recorded it before. */
+    private static List<ServiceUnit> systemdUnits(final FileService files, final ServiceTable table) {
         final List<ServiceUnit> out = new ArrayList<>();
-        switch (platform) {
-            case LINUX -> {
-                for (final String file : names(files, ServiceFiles.SYSTEMD_DIR)) {
-                    if (!file.endsWith(ServiceFiles.UNIT_SUFFIX)) {
-                        continue;
-                    }
-                    final String name = file.substring(0, file.length() - ServiceFiles.UNIT_SUFFIX.length());
-                    final ServiceFiles.Read read = ServiceFiles.systemd(name,
-                            text(files, ServiceFiles.SYSTEMD_DIR + file));
-                    if (read.ok()) {
-                        // Enabled or not is systemd's own record, kept across a reload of the file.
-                        final ServiceUnit before = table.unit(name);
-                        out.add(read.unit().withStartup(before == null ? ServiceUnit.Startup.MANUAL
-                                : before.startup()));
-                    }
-                }
-            }
-            case FREEBSD -> out.addAll(rcScripts(files, ServiceFiles.FREEBSD_RC_DIR, ServiceFiles.RC_CONF,
-                    ServiceFiles.RcStyle.FREEBSD));
-            case NETBSD -> out.addAll(rcScripts(files, ServiceFiles.RC_DIR, ServiceFiles.RC_CONF,
-                    ServiceFiles.RcStyle.NETBSD));
-            case OPENBSD -> out.addAll(rcScripts(files, ServiceFiles.RC_DIR, ServiceFiles.RC_CONF_LOCAL,
-                    ServiceFiles.RcStyle.OPENBSD));
-            default -> {
+        for (final String file : names(files, ServiceFiles.SYSTEMD_DIR)) {
+            final ServiceUnit unit = systemdUnit(files, table, file);
+            if (unit != null) {
+                out.add(unit);
             }
         }
         return out;
+    }
+
+    /* The unit that file describes; null for a file that is not a unit or does not read as one. */
+    @Nullable
+    private static ServiceUnit systemdUnit(final FileService files, final ServiceTable table, final String file) {
+        if (!file.endsWith(ServiceFiles.UNIT_SUFFIX)) {
+            return null;
+        }
+        final String name = file.substring(0, file.length() - ServiceFiles.UNIT_SUFFIX.length());
+        final ServiceFiles.Read read = ServiceFiles.systemd(name, text(files, ServiceFiles.SYSTEMD_DIR + file));
+        if (!read.ok()) {
+            return null;
+        }
+        // Enabled or not is systemd's own record, kept across a reload of the file.
+        final ServiceUnit before = table.unit(name);
+        return read.unit().withStartup(before == null ? ServiceUnit.Startup.MANUAL : before.startup());
     }
 
     /* The rc.d scripts in that folder that run a program, each switched on or off by the rc.conf that says so. */
@@ -480,8 +522,8 @@ public final class ServiceRunner {
 
     /* A line in the service's journal, stamped with the world's day and hour as the machine's clock reads it. */
     private static void log(final IOsHost machine, final ServiceTable table, final String name, final Text line) {
-        final BlockEntity block = machine.block();
-        final long time = block == null || block.getLevel() == null ? 0L : block.getLevel().getDayTime();
+        final Level level = levelOf(machine);
+        final long time = level == null ? 0L : level.getDayTime();
         final long minutes = (time % TICKS_PER_DAY) * 60L / 1000L + MINUTES_FROM;
         table.log(name, STAMPED.with(time / TICKS_PER_DAY, String.format(Locale.ROOT, "%02d:%02d",
                 minutes / 60L % 24L, minutes % 60L), line));
@@ -493,8 +535,14 @@ public final class ServiceRunner {
 
     /* The world's tick, by the level the machine stands in; 0 for one in no world. */
     private static long gameTime(final IOsHost machine) {
+        final Level level = levelOf(machine);
+        return level == null ? 0L : level.getGameTime();
+    }
+
+    @Nullable
+    private static Level levelOf(final IOsHost machine) {
         final BlockEntity block = machine.block();
-        return block == null || block.getLevel() == null ? 0L : block.getLevel().getGameTime();
+        return block == null ? null : block.getLevel();
     }
 
     /* What one of the tools asks of a service the system has. */

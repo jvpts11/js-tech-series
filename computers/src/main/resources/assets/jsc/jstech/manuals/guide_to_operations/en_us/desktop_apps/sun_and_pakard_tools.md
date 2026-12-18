@@ -11,7 +11,7 @@ icon: jsc:monitor
 - StellarOffice Writer writes documents: paragraphs in a style (Default, Heading, Subheading, List), in bold, italic or underlined, aligned left, centred, right or justified, saved as a .sdw file.
 - ZFS Administration, in the Sun Java Web Console, shows the storage pools, their health, their file systems and their snapshots, takes a snapshot and rolls one back. `zfs` and `zpool` do the same at the prompt.
 - `share` shares a folder over NFS: the other computers of the network reach it at /net/<host>/<folder>. `dfshares` and `showmount` say what is shared and who has it mounted; the Solaris Management Console shows it in a window.
-- JumpStart installs this server's Solarix over the network: `setup_install_server` makes the server, `add_install_client <host>` names each machine to install. A named machine started from the network in its firmware is installed with nobody at its keyboard.
+- JumpStart installs this server's Solarix over the network: `setup_install_server` makes the server, `add_install_client <host>` names each machine to install. A named machine started from the network in its firmware is installed with nobody at its keyboard: its screen shows the OpenBoot ok prompt, `boot net - install`, the rules and the profile it found on the install server, then the packages as they go in, and the machine starts from its disk when it is done.
 
 ## On PK-UX
 
@@ -19,7 +19,7 @@ icon: jsc:monitor
 - Ignis-UX installs PK-UX over the network on each client named with `add_new_client`, and shows how far each has got.
 - `glance` prints how busy the processors, the disk and the memory are, and every process; GlancePlus (`gpm`) shows the same as graphs.
 - SAM administers the machine area by area: each area opens its program, or says the command that does its work.
-- A Hyperdome Mainframe runs as two partitions: when one crashes, the standby partition takes over.
+- A Hyperdome Mainframe runs as two partitions: when one crashes, the standby partition takes over. Its card draws a box round each partition's boards, the running one in its accent colour and the standby amber, with the legend under the case, and its service panel names the standby partition where other Mainframes show their failover switch.
 
 ## The windows
 

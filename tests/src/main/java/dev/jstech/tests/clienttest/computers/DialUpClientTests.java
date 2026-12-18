@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DialUpNetworkingApp;
@@ -93,8 +94,12 @@ public final class DialUpClientTests {
                 .thenWaitUntil(() -> app().connectionNames().contains("Ores Network"), SCREEN_WAIT,
                         "the new connection to take the far network's name", () -> "" + app().connectionNames())
                 .thenScreenshot(PAGE_WAIT * 4, "dial-up-connected")
+                // Frames 95's tray lights the modem's two lamps in the network's place while the call is up.
+                .thenWaitUntil(() -> trayCall(ctx) != null, SCREEN_WAIT, "the modem's lamps to light in the tray")
+                .thenScreenshot(SETTLE * 2, "dial-up-tray-lamps")
                 .then(SETTLE, () -> ctx.clickDesktop(app().partCenter("disconnect")))
                 .thenWaitUntil(() -> app().stage() == DialUpPayload.NO_CALL, SCREEN_WAIT, "the call to end")
+                .thenWaitUntil(() -> trayCall(ctx) == null, SCREEN_WAIT, "the modem's lamps to go out")
                 .then(SETTLE, () -> app().openServerDialog())
                 .then(SETTLE, () -> ctx.clickDesktop(app().accessPoint(true)))
                 .then(SETTLE, () -> ctx.clickDesktop(app().serverButtonPoint(0)))
@@ -160,6 +165,13 @@ public final class DialUpClientTests {
     private static PersonalComputerBlockEntity pc(final ClientTestContext ctx, final ServerLevel level,
                                                   final BlockPos at) {
         return TestWorldBuilder.at(level, ctx.origin()).blockEntity(at, PersonalComputerBlockEntity.class);
+    }
+
+    /* The call the near computer's tray hears of, on the player's side; null while it hears of none. */
+    @Nullable
+    private static AbstractComputerBlockEntity.ClientDialUp trayCall(final ClientTestContext ctx) {
+        return ctx.mc().level != null && ctx.mc().level.getBlockEntity(ctx.abs(NEAR))
+                instanceof AbstractComputerBlockEntity computer ? computer.clientDialUp() : null;
     }
 
     private static boolean ready(final ClientTestContext ctx, final ServerLevel level, final BlockPos at) {

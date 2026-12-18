@@ -20,9 +20,11 @@ import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Mainframe's assembly screen: its cabinet with its cards in two I/O cages and its disks at the front, the
@@ -30,6 +32,14 @@ import net.minecraft.world.inventory.Slot;
  * queues (each queue's speed in the tooltip), its RAM buffer and its network; its switches are auto start and failover.
  */
 public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
+
+    private static final int PARTITIONS = 2;
+    private static final int LEGEND_PAD = 4;
+    private static final int LEGEND_LAMP = 3;
+    private static final int LEGEND_LAMP_Y = 6;
+    private static final int LEGEND_TEXT_Y = 5;
+    private static final int LEGEND_GAP = 3;
+    private static final int LEGEND_SPACE = 10;
 
     public MainframeScreen(final MainframeMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
@@ -59,9 +69,69 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
      */
     @Override
     protected String machineTitle() {
-        final String picture = menu.cabinetPicture();
-        return GameText.resolve(picture != null && picture.contains("hyperdome") ? AssemblyTexts.TITLE_HYPERDOME
-                : AssemblyTexts.TITLE_MAINFRAME);
+        return GameText.resolve(hyperdome() ? AssemblyTexts.TITLE_HYPERDOME : AssemblyTexts.TITLE_MAINFRAME);
+    }
+
+    /**
+     * A Hyperdome's partitions: a frame round each one's sockets and banks on the board, partition 0 in the accent and
+     * partition 1, the standby, in amber (computers/docs/design/computers.md).
+     */
+    @Override
+    protected void drawOnCase(final GuiGraphics g, final int x, final int y) {
+        if (!hyperdome()) {
+            return;
+        }
+        for (int partition = 0; partition < PARTITIONS; partition++) {
+            final int colour = partitionColour(partition);
+            for (final Box frame : MainframeLayout.partitionFrames(geometry(), partition)) {
+                final int x0 = x + frame.x();
+                final int y0 = y + frame.y();
+                final int x1 = x0 + frame.w();
+                final int y1 = y0 + frame.h();
+                g.fill(x0, y0, x1, y0 + 1, colour);
+                g.fill(x0, y1 - 1, x1, y1, colour);
+                g.fill(x0, y0, x0 + 1, y1, colour);
+                g.fill(x1 - 1, y0, x1, y1, colour);
+            }
+        }
+    }
+
+    /**
+     * A Hyperdome's strip under its case says its partitions, each beside its colour, and its service panel says the
+     * partition that takes over in place of a failover switch: the standby is built into its cabinet.
+     */
+    @Override
+    protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
+        super.renderBg(g, partialTick, mouseX, mouseY);
+        if (!hyperdome()) {
+            return;
+        }
+        final Box strip = geometry().operations();
+        if (strip != null) {
+            final int left = leftPos + strip.x();
+            final int top = topPos + strip.y();
+            JsTechTheme.panel(g, left, top, strip.w(), strip.h());
+            final String[] roles = {GameText.resolve(AssemblyTexts.PARTITION_MAINFRAME),
+                GameText.resolve(AssemblyTexts.STANDBY)};
+            int cx = left + LEGEND_PAD;
+            for (int partition = 0; partition < PARTITIONS; partition++) {
+                final int colour = partitionColour(partition);
+                g.fill(cx, top + LEGEND_LAMP_Y, cx + LEGEND_LAMP, top + LEGEND_LAMP_Y + LEGEND_LAMP, colour);
+                cx += LEGEND_LAMP + LEGEND_GAP;
+                final String name = GameText.resolve(AssemblyTexts.PARTITION.with(partition));
+                JsTechTheme.textS(g, font, name, cx, top + LEGEND_TEXT_Y, colour);
+                cx += JsTechTheme.widthS(font, name) + LEGEND_GAP;
+                JsTechTheme.textS(g, font, roles[partition], cx, top + LEGEND_TEXT_Y, JsTechTheme.text());
+                cx += JsTechTheme.widthS(font, roles[partition]) + LEGEND_SPACE;
+            }
+        }
+        final Box row = geometry().serviceSwitch(1);
+        final int rx = leftPos + row.x();
+        final int ry = topPos + row.y();
+        JsTechTheme.panel(g, rx, ry, row.w(), row.h());
+        JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.FAILOVER), rx + 3, ry + 3, JsTechTheme.dim());
+        JsTechTheme.textSRight(g, font, GameText.resolve(AssemblyTexts.NPAR.with(1)), rx + row.w() - 3, ry + 3,
+                partitionColour(1));
     }
 
     @Override
@@ -115,14 +185,19 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
                 drawReadout(menu.powerShown(), menu.psu()), tempReadout(menu.thermal()));
     }
 
+    /* A Hyperdome's strip says its partitions instead; its operations read in the Operations log. */
     @Override
+    @Nullable
     protected Operations operations() {
-        return new Operations(String.valueOf(menu.pendingOps()), String.valueOf(menu.runningOps()),
+        return hyperdome() ? null : new Operations(String.valueOf(menu.pendingOps()), String.valueOf(menu.runningOps()),
                 JsTechTheme.fmt(menu.completedOps()));
     }
 
     @Override
     protected List<ServiceSwitch> serviceSwitches() {
+        if (hyperdome()) {
+            return List.of(autoStartSwitch());
+        }
         return List.of(autoStartSwitch(),
                 new ServiceSwitch(GameText.resolve(AssemblyTexts.FAILOVER), menu.failoverEnabled(),
                         MainframeMenu.BUTTON_FAILOVER));
@@ -159,6 +234,16 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
             lines.add(GameText.component(AssemblyTexts.QUEUE_HELD).withStyle(ChatFormatting.GRAY));
         }
         return lines;
+    }
+
+    /* Whether this is a Pakard Hyperdome, whose cabinet's pictures say so. */
+    private boolean hyperdome() {
+        final String picture = menu.cabinetPicture();
+        return picture != null && picture.contains("hyperdome");
+    }
+
+    private static int partitionColour(final int partition) {
+        return partition == 0 ? JsTechTheme.accent() : JsTechTheme.amber();
     }
 
     /* Whether a card holds any queue below the processor's speed. */

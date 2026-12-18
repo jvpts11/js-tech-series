@@ -386,32 +386,41 @@ public final class BorderLinkApp implements IDesktopApp {
             return;
         }
         final String farEnd = BorderLinkTexts.farEnd(port);
-        final boolean far = !farEnd.isEmpty();
         final int shift = BorderLinkLayout.shift(port.interdimensional());
         if (port.interdimensional()) {
             ici(g, font, x, y, port);
         } else {
-            // A federated port names the network at its far end, and the gateway it goes through there.
-            final Text head = BorderLinkTexts.federated(port) && !port.far().isEmpty()
-                    ? BorderLinkTexts.PORT_FAR_VIA.with(this.selected, port.farNetwork(), port.far())
-                    : !port.far().isEmpty() ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
-                    : BorderLinkTexts.PORT_NOTHING.with(this.selected);
-            text(g, font, head, tx, y + BorderLinkLayout.DETAIL_Y, ink);
-            text(g, font, BorderLinkTexts.INFO.with(BorderLinkTexts.lineName(port), port.speed(),
-                    BorderLinkTexts.where(port)), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
+            federatedHead(g, font, tx, y, port);
         }
-        text(g, font, BorderLinkTexts.WHAT_MAY.with(far ? Text.literal(farEnd)
-                : BorderLinkTexts.THE_FAR_SIDE.text()), tx, y + BorderLinkLayout.RIGHTS_Y + shift, ink);
+        text(g, font, BorderLinkTexts.WHAT_MAY.with(farEnd.isEmpty() ? BorderLinkTexts.THE_FAR_SIDE.text()
+                : Text.literal(farEnd)), tx, y + BorderLinkLayout.RIGHTS_Y + shift, ink);
+        placeSwitches(x, y + shift);
+    }
+
+    /* A port on a line: the network at its far end and the gateway there, then the line, its speed and where. */
+    private void federatedHead(final GuiGraphics g, final Font font, final int tx, final int y,
+                               final BorderLinkStatePayload.Port port) {
+        final Text head = BorderLinkTexts.federated(port) && !port.far().isEmpty()
+                ? BorderLinkTexts.PORT_FAR_VIA.with(this.selected, port.farNetwork(), port.far())
+                : !port.far().isEmpty() ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
+                : BorderLinkTexts.PORT_NOTHING.with(this.selected);
+        text(g, font, head, tx, y + BorderLinkLayout.DETAIL_Y, this.skin.text());
+        text(g, font, BorderLinkTexts.INFO.with(BorderLinkTexts.lineName(port), port.speed(),
+                BorderLinkTexts.where(port)), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
+    }
+
+    /* The picked port's switches, its rights in two columns and then Relay and On, from {@code y} down. */
+    private void placeSwitches(final int x, final int y) {
         for (int i = 0; i < this.rights.size(); i++) {
-            this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2],
-                    y + BorderLinkLayout.CHECK_Y[i / 2] + shift, BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
+            this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2], y + BorderLinkLayout.CHECK_Y[i / 2],
+                    BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
             this.rights.get(i).setVisible(true);
         }
-        this.relay.setBounds(x + BorderLinkLayout.CHECK_X[0], y + BorderLinkLayout.SWITCHES_Y + shift,
+        this.relay.setBounds(x + BorderLinkLayout.CHECK_X[0], y + BorderLinkLayout.SWITCHES_Y,
                 BorderLinkLayout.RELAY_W, BorderLinkLayout.CHECK_H);
         this.relay.setVisible(true);
-        this.on.setBounds(x + BorderLinkLayout.CHECK_X[1], y + BorderLinkLayout.SWITCHES_Y + shift,
-                BorderLinkLayout.ON_W, BorderLinkLayout.CHECK_H);
+        this.on.setBounds(x + BorderLinkLayout.CHECK_X[1], y + BorderLinkLayout.SWITCHES_Y, BorderLinkLayout.ON_W,
+                BorderLinkLayout.CHECK_H);
         this.on.setVisible(true);
     }
 

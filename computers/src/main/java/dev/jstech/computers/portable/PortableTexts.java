@@ -36,12 +36,24 @@ public final class PortableTexts {
     public static final TextKey CLOCK_CORES = TextKey.of("jsc.portable.clock_cores", "%s x %s GHz");
     public static final TextKey APP_NETWORK = TextKey.of("jsc.portable.app.network", "Network");
     public static final TextKey APP_ALERTS = TextKey.of("jsc.portable.app.alerts", "Alerts");
+    public static final TextKey APP_BROWSER = TextKey.of("jsc.portable.app.browser", "Browser");
+    /** Each family's own browser, by its name. */
+    public static final TextKey BROWSER_FRAMES_POCKET = TextKey.of("jsc.portable.app.browser.frames_pocket",
+            "Expedition");
+    public static final TextKey BROWSER_QOS = TextKey.of("jsc.portable.app.browser.qos", "Safaro");
+    public static final TextKey BROWSER_DROIDIX = TextKey.of("jsc.portable.app.browser.droidix", "Chromo");
     public static final TextKey APP_CRYPTO_WALLET = TextKey.of("jsc.portable.app.crypto_wallet", "Crypto Wallet");
     public static final TextKey APP_MESSENGER = TextKey.of("jsc.portable.app.messenger", "Messenger");
     public static final TextKey APP_CAMERA = TextKey.of("jsc.portable.app.camera", "Camera");
     public static final TextKey APP_GALLERY = TextKey.of("jsc.portable.app.gallery", "Gallery");
     public static final TextKey APP_MAPS = TextKey.of("jsc.portable.app.maps", "Maps");
     public static final TextKey APP_PROSPECTING = TextKey.of("jsc.portable.app.prospecting", "Prospecting");
+    public static final TextKey APP_NOTES = TextKey.of("jsc.portable.app.notes", "Notes");
+    public static final TextKey APP_MUSIC = TextKey.of("jsc.portable.app.music", "Music");
+    public static final TextKey MUSIC_FRAMES_POCKET = TextKey.of("jsc.portable.app.music.frames_pocket",
+            "Media Player");
+    public static final TextKey MUSIC_QOS = TextKey.of("jsc.portable.app.music.qos", "qTunes");
+    public static final TextKey MUSIC_DROIDIX = TextKey.of("jsc.portable.app.music.droidix", "Soundfoundry");
     public static final TextKey APP_WIFI = TextKey.of("jsc.portable.app.wifi", "Wi-Fi");
     public static final TextKey LABEL_WALLET = TextKey.of("jsc.portable.app.wallet_label", "Wallet");
     public static final TextKey LABEL_PROSPECT = TextKey.of("jsc.portable.app.prospect_label", "Prospect");

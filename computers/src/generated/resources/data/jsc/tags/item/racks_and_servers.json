@@ -31,6 +31,8 @@
     "jsc:transition_server",
     "jsc:qserve_transition_case",
     "jsc:qserve_transition",
+    "jsc:pakard_ns16200_case",
+    "jsc:pakard_ns16200",
     "jsc:transition_storage_server_case",
     "jsc:transition_storage_server",
     "jsc:transition_compute_server_case",

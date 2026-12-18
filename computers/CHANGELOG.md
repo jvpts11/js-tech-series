@@ -10,7 +10,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 29. The entries below say what versions 24 to 29 brought.
+- Versions: J's Computers' API is at version 30. The entries below say what versions 24 to 30 brought.
+- Neverstop (version 30): `RackChassis.NS16200`, the Pakard NS16200's chassis, and
+  `RackChassis.neverstop()`, whether two servers of a chassis run as a pair in one rack. Experimental.
 - Modems (version 29): `ExpansionCardKind.MODEM`, the PC's modem cards, experimental.
 - Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
   one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
@@ -317,8 +319,73 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Portables: a Lock button on a strip beside the held-up screen, and an auto-lock time in each system's
   settings, as a real one's: qOS's Auto-Lock, Droidix's Screen timeout and Frames Pocket's Power. A player holding a
   portable up lifts it before the chest, a tablet in both hands.
+- The web: seven browsers, each with the systems of its day: Mosaik, Netscope Navigator, Internet
+  Expedition, Fireferret, Chromo, Safaro and Ledge. They open the pages of the network's sites and of the federated
+  networks', with an address bar, links, forms, Back and Forward, cookies and a start page each, and each has its own
+  pages for a name not found, a connection refused or timed out, and a certificate not trusted, with its way to go on
+  anyway and Not secure after it; a trusted HTTPS page shows a padlock. Every portable has its family's browser:
+  Safaro on qOS, Chromo on Droidix and Expedition on Frames Pocket.
+- Midsoft Blazar: websites written as .blz components of HTML and Sigma# (`@page`, `@inject Network`,
+  `@foreach`, `@if`, `@onclick`, `@bind`, `@code` and components inside components), from Virtual Studio's Blazar Web
+  App and Blazar Component Library templates, put on a Linux or Frames server with Project, Install as Service...
+  (port, https with the network's certificate, memory limit, start and restart). A site keeps a session for each
+  browser; its program, cached pages and sessions weigh on the server's memory, past its limit a browser gets 503, the
+  Task Manager and `systemctl status` show its weight, and its own network opens its status at `/_blazar`.
+- Ready-made websites, on media of their era found in the world: Mining Log, Miners Board, Steve's Home
+  Page, Mirror Front Page, Ores Portal, Factory Status, Ores Supply and OresWiki. Each is put on a server by its Setup
+  (address, port, folder, as a service, with or without its sample content); the shop, the dashboard and the mirror's
+  page read the network live.
+- Postie: sends a request to a server by hand (method, address, query, headers, body, bearer token) and
+  shows the answer's status, time, size, body, headers and cookies, keeping each request sent to send again.
+- Mirror Servers: a server program, on Linux, Frames and the BSDs from the Legacy, that hosts the network's
+  repositories (a system's packages, updates, stores, boot images and players' repositories), each as complete as what
+  was brought to it: uploaded from the disc in its drive or from what a computer installed from media, synced from
+  another mirror of the network or of a federated one, or restored whole from the backup tape of a complete mirror
+  found in abandoned datacenters. Each missing package says where to get it, and a players' repository takes what
+  Virtual Studio publishes into it. Computers install from the network's Mirror Servers or from the sources their
+  system lists: apt's sources.list, pacman.conf, pkg's repositories, `pckmgr source` on Frames, and Linux Mint's
+  Software Sources, which lists the mirrors fastest first.
+- Remote desktop: another computer's desktop on your screen, full screen under a connection bar or in a
+  window, its picture by the way between (60 frames a second over fibre, a grey 2 over a telephone line): Remote
+  Desktop Connection on Frames (recent computers; display, the clipboard both ways and your disk C seen there), PC
+  Elsewhere (to a host waiting for calls, over the network or a modem), GNOME's Connections, KDE's KRDC, the UNIX VNC
+  Viewer with its F8 menu, and Quince's Screen Sharing. A computer lets others in from System Properties' Remote tab
+  (anyone of its network or listed players, and VNC sharing), a server from the start; RDP locks the far monitor,
+  which says who is connected, from where and since when, and signing in there ends the session. A computer of a
+  federated network is reached through a gateway forwarding port 3389 or 5900.
+- TeamPeeker: a partner's computer by its name and a one-time code, on the network or a federated one with
+  no port to forward, for remote control or file transfer. Free for personal use, it suspects commercial use after a
+  few minutes, or at a server farm, and ends the session, until a licence file found on sticks in abandoned buildings
+  is loaded.
+- Remote access controllers: every rack server answers at its name with -mgmt, in a browser of its
+  network, even switched off: its system, power, hardware and health, Power on, Power off, Reset, and a Virtual
+  Console showing its power-on self-test and its system starting.
+- Neverstop: the Pakard NS16200, a 2U rack server of the Transition on Pakard's zx2 board, and NonStop OS
+  J06.14, which runs on it alone. Two in one rack run in step, each process with its backup on the partner, and when
+  one goes down the other takes every process over with no transaction lost, the failover in the rack's event log;
+  the rack's card and a PAIR lamp show the pair. At TACL's prompt, STATUS lists the process pairs, STATUS PAIR says how
+  the pair stands and PEEK gives a processor's figures.
+- The Rescue Stick: a bootable USB stick found in abandoned computer shops, hacker dens, Midsoft offices
+  and startups, which starts any computer of the Standard or later on a small system of its own: a menu (start, start
+  into memory, safe graphics, the memory test, the first disk) and tools to repair a file system, recover deleted
+  files, mend the start-up, check a disk's health and wipe a disk, installing nothing.
+- Notes and a music player on every portable, from the factory: notes kept on the device, a line copied,
+  cut and pasted, and a saved note shared to a computer as a text file; songs copied from a computer's music folder
+  and played out of the portable as its carrier walks, silent once it is put down: qTunes on qOS, Soundfoundry on
+  Droidix and the Media Player on Frames Pocket.
+- Continuity: a qPhone switched on in the inventory hands a Quince computer of Quince OS X or later its
+  open note, offered in the Dock to take up in TextPad, and its song, which plays on in the computer's qTunes from
+  where it was. What a qPhone copies is on the computer's clipboard too, and pasting it says where it came from.
+- The modem's lights in the taskbar while a dial-up call is up: Frames 95's two lights, Frames XP's two
+  screens with the call's speed and length, and GNOME 2's Modem Lights applet.
+- A JumpStart install shows the OpenBoot ok prompt and the install going on; a Hyperdome's card boxes each
+  partition's boards, the running one and the standby, and its service panel shows the standby partition.
 
 ### Changed
+- Quince's Expedition, a browser waiting for a web the world had yet to build, is gone: Quince's systems
+  browse with Mosaik, Netscope Navigator and Safaro.
+- A network can host its packages on Mirror Servers, filled from what is found in the world; the
+  Mainframe's Mirror still serves a network whole.
 - Transfers: a server serves as many transfers at once as it has cores, each beyond them sharing its pace;
   a server running FreeBSD serves twice as many at the full pace.
 - Linux on a 64-bit ARM processor names it aarch64, as uname -m does.

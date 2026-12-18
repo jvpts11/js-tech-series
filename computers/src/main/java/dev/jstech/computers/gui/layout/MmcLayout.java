@@ -19,12 +19,19 @@ public final class MmcLayout {
     public static final int PAD = 4;
     public static final int MENU_H = 12;
     public static final int ROW_H = 11;
+    /** A tree node's or a row's picture, square: a row's height with a pixel above and below. */
+    public static final int ICON = 9;
     public static final int HEADER_H = 12;
     public static final int LINK_H = 11;
     /** A line of text's height. */
     public static final int LINE_H_TEXT = 9;
     /** Where the three panes start, under the menu bar. */
     public static final int BODY_Y = MENU_H + 2;
+    /**
+     * Where a console's dialog's content starts down from its top: under the title band the desktop draws a dialog's
+     * title in, four pixels down and a line tall.
+     */
+    public static final int DIALOG_TOP = 14;
 
     private MmcLayout() {
     }

@@ -1,0 +1,168 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.blockentity;
+
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.Optional;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * The Neverstop pair of a rack (computers/docs/design/servers-and-racks.md): the first two Pakard NS16200 from its
+ * top run as one, every process a primary in one and its backup in the other, checkpointed as it works. When one of
+ * the two goes down while the other runs, its partner takes every process over as the primary and the failover is
+ * written down, its time and which went down, for the rack's card and for the system's own words.
+ */
+@TextHolder
+public final class NeverstopPair {
+
+    private final AbstractServerHostBlockEntity rack;
+    /* The game tick of the last failover, -1 for none since the pair met. */
+    private long failoverTick = -1L;
+    /* The top row of the server that went down then, -1 for none. */
+    private int downRow = -1;
+    /* Whether both ran at the last look, so a fall from that is a failover. */
+    private boolean inStep;
+
+    private static final TextKey FAILED_OVER = TextKey.of("jsc.event_log.neverstop_failover",
+            "Neverstop: the NS16200 at %sU went down; its partner at %sU took its processes over, none lost");
+    /* How often, in ticks, the pair is looked at. */
+    private static final long LOOK_EVERY = 20L;
+    /* A checkpoint every this many ticks a pair runs in step. */
+    private static final long CHECKPOINT_TICKS = 10L;
+    private static final long TICKS_A_DAY = 24_000L;
+    private static final long TICKS_AN_HOUR = 1_000L;
+    /* The game's day starts at six in the morning. */
+    private static final long MORNING = 6L;
+    /** The card's figures of a Neverstop server, in their order. */
+    public static final int PARTNER_U = 0;
+    public static final int STATE = 1;
+    public static final int FAILOVER_DAY = 2;
+    public static final int FAILOVER_MINUTE = 3;
+    public static final int DOWN_U = 4;
+    static final int FIGURES = 5;
+
+    NeverstopPair(final AbstractServerHostBlockEntity rack) {
+        this.rack = rack;
+    }
+
+    /**
+     * Looks at the pair once a second: a server down while the other runs, after the two ran in step, is a failover.
+     *
+     * @return whether anything the card shows changed
+     */
+    boolean tick(final ServerLevel level) {
+        if (level.getGameTime() % LOOK_EVERY != 0L) {
+            return false;
+        }
+        final int[] pair = pair();
+        if (pair == null) {
+            final boolean changed = inStep;
+            inStep = false;
+            return changed;
+        }
+        final boolean first = rack.unitRunning(pair[0]);
+        final boolean second = rack.unitRunning(pair[1]);
+        final boolean both = first && second;
+        if (inStep && !both && (first || second)) {
+            failoverTick = level.getDayTime();
+            downRow = first ? pair[1] : pair[0];
+            final int survivor = first ? pair[0] : pair[1];
+            rack.logBay(level, survivor, EventLevel.WARN, FAILED_OVER.with(downRow + 1, survivor + 1));
+            inStep = false;
+            return true;
+        }
+        final boolean changed = inStep != both;
+        inStep = both;
+        return changed;
+    }
+
+    /** How the server topped at {@code row} stands with its partner, when it is a Neverstop server. */
+    Optional<NeverstopFacts> factsOf(final int row, final long now) {
+        if (!neverstopAt(row)) {
+            return Optional.empty();
+        }
+        final int[] pair = pair();
+        if (pair == null || pair[0] != row && pair[1] != row) {
+            return Optional.of(new NeverstopFacts(row + 1, 0, NeverstopFacts.State.ALONE, -1L, 0, 0, 0L));
+        }
+        final int partner = pair[0] == row ? pair[1] : pair[0];
+        final boolean self = rack.unitRunning(row);
+        final boolean other = rack.unitRunning(partner);
+        final NeverstopFacts.State state = self && other ? NeverstopFacts.State.IN_STEP
+                : NeverstopFacts.State.RUNNING_ALONE;
+        final long checkpoints = state == NeverstopFacts.State.IN_STEP
+                ? Math.min(rack.upTicks(row, now), rack.upTicks(partner, now)) / CHECKPOINT_TICKS : 0L;
+        return Optional.of(new NeverstopFacts(row + 1, partner + 1, state,
+                failoverTick < 0L ? -1L : failoverTick / TICKS_A_DAY + 1, minuteOf(failoverTick), downRow + 1,
+                checkpoints));
+    }
+
+    /** One of the card's figures of the server topped at {@code row}; 0 for every one of any other server. */
+    int figure(final int row, final int which, final long now) {
+        final NeverstopFacts facts = factsOf(row, now).orElse(null);
+        if (facts == null) {
+            return 0;
+        }
+        return switch (which) {
+            case PARTNER_U -> facts.partnerU();
+            case STATE -> facts.state().id();
+            case FAILOVER_DAY -> (int) Math.min(Integer.MAX_VALUE, facts.failoverDay() + 1);
+            case FAILOVER_MINUTE -> facts.failoverMinute();
+            case DOWN_U -> facts.downU();
+            default -> 0;
+        };
+    }
+
+    void save(final CompoundTag tag) {
+        tag.putLong("FailoverTick", failoverTick);
+        tag.putInt("DownRow", downRow);
+        tag.putBoolean("InStep", inStep);
+    }
+
+    void load(final CompoundTag tag) {
+        failoverTick = tag.contains("FailoverTick") ? tag.getLong("FailoverTick") : -1L;
+        downRow = tag.contains("DownRow") ? tag.getInt("DownRow") : -1;
+        inStep = tag.getBoolean("InStep");
+    }
+
+    /* The top rows of the rack's first two Neverstop servers from the top, or null with fewer than two. */
+    private int[] pair() {
+        int first = -1;
+        for (int row = 0; row < AbstractServerHostBlockEntity.CAPACITY_U; row++) {
+            if (neverstopAt(row)) {
+                if (first < 0) {
+                    first = row;
+                } else {
+                    return new int[] {first, row};
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean neverstopAt(final int row) {
+        final RackChassis chassis = ServerItem.chassisOf(rack.getServers().getStackInSlot(row));
+        return chassis != null && chassis.neverstop();
+    }
+
+    /* The minute of its day the game tick {@code tick} fell at, by the game's clock; 0 for none. */
+    private static int minuteOf(final long tick) {
+        if (tick < 0L) {
+            return 0;
+        }
+        final long inDay = Math.floorMod(tick, TICKS_A_DAY);
+        final long hours = (inDay / TICKS_AN_HOUR + MORNING) % 24L;
+        return (int) (hours * 60L + inDay % TICKS_AN_HOUR * 60L / TICKS_AN_HOUR);
+    }
+}

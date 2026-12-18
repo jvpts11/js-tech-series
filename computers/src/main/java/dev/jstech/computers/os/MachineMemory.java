@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.computers.machine.BlazarSites;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.fs.SystemTree;
@@ -95,7 +96,9 @@ public final class MachineMemory {
             // Each holds its heap and what a process of this era takes besides (MachinePrograms.processMb).
             final int perProcess = MachinePrograms.processMb(era);
             for (final var one : scripts.view()) {
-                ledger.add(one.name(), one.heapMb() + perProcess, one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
+                // A Blazar site holds its base, its cached pages and its browsers' sessions instead.
+                ledger.add(one.name(), BlazarSites.memoryMb(scripts, one.id(), one.heapMb() + perProcess),
+                        one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
             }
         }
         if (host instanceof BlockEntity be && be.getLevel() instanceof ServerLevel level) {

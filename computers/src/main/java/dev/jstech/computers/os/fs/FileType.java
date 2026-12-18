@@ -165,6 +165,11 @@ public enum FileType {
      * prints back as that map and nothing else (see {@link ScanFile}).
      */
     MAP("map", false, false, FileTypeNames.MAP),
+    /**
+     * A program's licence, as TeamPeeker's is (computers/docs/design/programs.md): who it is licensed to and on what
+     * terms, sealed by its maker, so it is read by the program it is for and never edited by hand.
+     */
+    LIC("lic", false, false, FileTypeNames.LIC),
 
     /**
      * A file of a kind the machines do not know: whatever a player or a program chose to call it, such as

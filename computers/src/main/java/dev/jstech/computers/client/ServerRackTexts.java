@@ -51,6 +51,15 @@ final class ServerRackTexts {
     static final TextKey CARD_RESERVE = TextKey.of("jsc.rack.card_reserve", "RESERVE");
     static final TextKey MEMORY_POOLED = TextKey.of("jsc.rack.memory_pooled", "%s + %s");
     static final TextKey RESERVE_OF = TextKey.of("jsc.rack.reserve_of", "%s, %s GPU");
+    static final TextKey CARD_NEVERSTOP = TextKey.of("jsc.rack.card_neverstop", "NEVERSTOP");
+    static final TextKey CARD_PAIR = TextKey.of("jsc.rack.card_pair", "PAIR");
+    static final TextKey CARD_LAST_FAILOVER = TextKey.of("jsc.rack.card_last_failover", "LAST FAILOVER");
+    static final TextKey PAIRED_WITH = TextKey.of("jsc.rack.paired_with", "paired with %sU");
+    static final TextKey NO_PARTNER = TextKey.of("jsc.rack.no_partner", "no partner");
+    static final TextKey IN_STEP = TextKey.of("jsc.rack.in_step", "in step");
+    static final TextKey RUNNING_ALONE = TextKey.of("jsc.rack.running_alone", "running alone");
+    static final TextKey FAILOVER_AT = TextKey.of("jsc.rack.failover_at", "day %s %s");
+    static final TextKey PAIR_LAMP = TextKey.of("jsc.rack.pair_lamp", "PAIR");
     static final TextKey RESERVE_TIP = TextKey.of("jsc.rack.reserve_tip",
             "Pinned for this server whatever its demand. Click for more memory, shift-click for less; "
                     + "right-click for one more GPU, shift-right-click for one less. "

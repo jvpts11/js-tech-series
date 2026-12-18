@@ -15,8 +15,9 @@ import org.jetbrains.annotations.Nullable;
  * The inside of one of the portables' apps (computers/docs/design/wireless.md): what it draws on its page, with its
  * family's kit, and what it asks the server for while it is open, so what it shows stays fresh.
  */
-public sealed interface IMobileAppView permits NetworkAppView, AlertsAppView, MessengerAppView, CameraAppView,
-        GalleryAppView, MapsAppView, ProspectingAppView, WalletAppView, WifiAppView {
+public sealed interface IMobileAppView permits NetworkAppView, AlertsAppView, BrowserAppView, MessengerAppView,
+        CameraAppView, GalleryAppView, MapsAppView, ProspectingAppView, WalletAppView, WifiAppView, NotesAppView,
+        MusicAppView {
 
     /** Draws the app on {@code page}. */
     void paint(AppPage page);

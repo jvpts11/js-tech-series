@@ -87,6 +87,9 @@ import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.remote.RemoteLocks;
+import dev.jstech.computers.remote.RemoteSessions;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -319,7 +322,24 @@ public final class DesktopPayloads {
                 shown == null ? List.of() : shown.openWindows(), shown == null ? 0 : shown.desktopWorkspace()));
         final IComputerTerminalHost terminal =
                 Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host ? host : null;
-        PacketDistributor.sendToPlayer(player, DesktopListings.of(shown, terminal));
+        sendListing(player, payload.hostPos(), shown, terminal);
+        // A desktop opening at a monitor an RDP session holds comes up behind Frames' lock screen.
+        RemoteLocks.tell(player, payload.hostPos());
+    }
+
+    /*
+     * The desktop listing of the machine at {@code host} to {@code player}, carrying its machine when it is for a
+     * remote session's desktop in a window (computers/docs/design/programs.md), which the desktop around it must not
+     * take for its own.
+     */
+    private static void sendListing(final ServerPlayer player, final IHostAddress host, @Nullable final IOsHost shown,
+                                    @Nullable final IComputerTerminalHost terminal) {
+        final DesktopFilesPayload listing = DesktopListings.of(shown, terminal);
+        if (RemoteSessions.windowedTo(player, host)) {
+            PacketDistributor.sendToPlayer(player, new RemotePayload.Listing(host, listing));
+        } else {
+            PacketDistributor.sendToPlayer(player, listing);
+        }
     }
 
     /*
@@ -338,6 +358,7 @@ public final class DesktopPayloads {
         final IComputerTerminalHost terminal = shown instanceof IComputerTerminalHost host ? host : null;
         PacketDistributor.sendToPlayer(player,
                 new FaceListingPayload(payload.monitor(), DesktopListings.of(shown, terminal)));
+        RemoteLocks.tell(player, owner);
     }
 
     private static void handleFaceListing(final FaceListingPayload payload, final Player player) {
@@ -410,7 +431,7 @@ public final class DesktopPayloads {
             PacketDistributor.sendToPlayer(player, SettingsSnapshots.of(machine, payload.hostPos()));
         }
         if (asking && payload.confirmed()) {
-            PacketDistributor.sendToPlayer(player, DesktopListings.of(machine, terminal));
+            sendListing(player, payload.hostPos(), machine, terminal);
         }
     }
 

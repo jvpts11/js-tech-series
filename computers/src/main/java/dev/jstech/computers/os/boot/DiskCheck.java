@@ -287,6 +287,8 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
                 case PK_UX -> PK_UX;
                 // Quince's start and Droidix's show their own picture and no check of their disk.
                 case MC_DOS, MC_NET, QUINCE, DROIDIX -> NONE;
+                // NonStop's $SYSTEM is a mirrored pair of disks, kept whole by its own disk process, not checked.
+                case NONSTOP -> NONE;
             };
         }
 

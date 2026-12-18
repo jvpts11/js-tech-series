@@ -45,9 +45,12 @@ public final class OverViewApp implements IDesktopApp {
     private long seenAt;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("overview");
 
     private static final int MENU_H = 11;
     private static final int NODE = 18;
+    /* What a node is, in ink on its square. */
+    private static final int GLYPH = 12;
     private static final int ROW_H = 10;
     private static final long ASK_EVERY_TICKS = 40L;
     /** OverView's colours: the map's ground, the backbone, each status, the node's inner face. */
@@ -217,8 +220,11 @@ public final class OverViewApp implements IDesktopApp {
 
     private void drawNode(final GuiGraphics g, final Font font, final Colours c, final NetworkViewPayload.Node node,
                           final int x, final int y) {
+        // The square takes the node's state colour, as the map paints it; on it, what the node is: the backbone's
+        // switch at the core, a computer elsewhere.
         g.fill(x, y, x + NODE, y + NODE, colour(c, node.status()));
-        g.fill(x + 5, y + 4, x + NODE - 5, y + NODE - 4, c.inner());
+        icons.draw(g, node.core() ? "switch" : "computer", skin.iconSet(), x + (NODE - GLYPH) / 2,
+                y + (NODE - GLYPH) / 2, GLYPH);
         final String name = Texts.clip(font, node.name(), 60);
         Draw.text(g, font, name, x + NODE / 2 - font.width(name) / 2, y + NODE + 2, skin.text());
     }

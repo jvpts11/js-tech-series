@@ -46,6 +46,7 @@ public final class ServiceTable {
     private static final String RESTART = "Restart";
     private static final String RESTART_TICKS = "RestartTicks";
     private static final String STARTUP = "Startup";
+    private static final String MEMORY_MAX = "MemoryMax";
     private static final String STATE = "State";
     private static final String PID = "Pid";
     private static final String SINCE = "Since";
@@ -154,6 +155,7 @@ public final class ServiceTable {
             one.putString(RESTART, unit.restart().id());
             one.putInt(RESTART_TICKS, unit.restartTicks());
             one.putString(STARTUP, unit.startup().id());
+            one.putInt(MEMORY_MAX, unit.memoryMaxMb());
             final ServiceRun run = run(unit.name());
             one.putString(STATE, run.state().id());
             one.putInt(PID, run.pid());
@@ -182,7 +184,8 @@ public final class ServiceTable {
                     readStrings(one.getList(ARGS, Tag.TAG_STRING)),
                     ServiceUnit.Restart.byId(one.getString(RESTART)).orElse(ServiceUnit.Restart.NO),
                     one.getInt(RESTART_TICKS),
-                    ServiceUnit.Startup.byId(one.getString(STARTUP)).orElse(ServiceUnit.Startup.MANUAL));
+                    ServiceUnit.Startup.byId(one.getString(STARTUP)).orElse(ServiceUnit.Startup.MANUAL),
+                    one.getInt(MEMORY_MAX));
             units.put(name, unit);
             final List<Long> starts = new ArrayList<>();
             for (final long tick : one.getLongArray(STARTS)) {

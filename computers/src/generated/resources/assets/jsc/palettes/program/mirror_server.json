@@ -1,0 +1,12 @@
+{
+  "bar": "#FF26A0DA",
+  "complete": "#FF2E9E44",
+  "frame": "#FFBCBCBC",
+  "head": "#FFF0F0F0",
+  "ink": "#FF202020",
+  "link": "#FF0066CC",
+  "list": "#FFFFFFFF",
+  "rule": "#FFD9D9D9",
+  "selected": "#FFCCE8FF",
+  "track": "#FFE6E6E6"
+}

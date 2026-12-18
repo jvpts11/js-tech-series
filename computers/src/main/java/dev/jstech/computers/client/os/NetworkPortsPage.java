@@ -53,10 +53,15 @@ final class NetworkPortsPage {
     private boolean on = true;
     /* Whether the tab scrolls the form into sight at the next layout, as it has just opened. */
     private boolean reveal;
+    /* The gateway's labels in the language they were last read in, and the widest of them. */
+    private List<String> gatewayLabels = List.of();
+    private int gatewayLabelsW;
 
     private static final int NOT_EDITING = -2;
     private static final int NEW = -1;
     private static final int MOST_PORT_DIGITS = 5;
+    private static final TableCells.Columns COLUMNS = new TableCells.Columns(NetworkAddressingLayout::ruleColumnX,
+            width -> NetworkAddressingLayout.ruleColumns(), NetworkAddressingLayout.PAD, 0);
     /** The gateway's lines: its address in the federation, its IPv6 prefix and the networks it reaches. */
     private static final List<TextKey> GATEWAY_LABELS = List.of(NetworkAddressingTexts.FEDERATION_ADDRESS,
             NetworkAddressingTexts.IPV6_GLOBAL, NetworkAddressingTexts.FEDERATED);
@@ -114,7 +119,7 @@ final class NetworkPortsPage {
         final int buttonsY = body.contentY(NetworkAddressingLayout.ruleButtonsY(rules));
         int x = px + NetworkAddressingLayout.PAD;
         for (final Button button : List.of(addRule, editRule, removeRule)) {
-            final int w = measure.width(button.label()) + 14;
+            final int w = NetworkAddressingView.fit(button, measure);
             button.setBounds(x, buttonsY, w, NetworkAddressingLayout.BUTTON_H);
             button.setVisible(shown);
             x += w + 4;
@@ -134,8 +139,8 @@ final class NetworkPortsPage {
         insideField.setBounds(left + quarter + 4, formY + step, 2 * quarter, NetworkAddressingLayout.FIELD_H);
         insidePortField.setBounds(left + 3 * quarter + 8, formY + step, width - 3 * quarter - 8,
                 NetworkAddressingLayout.FIELD_H);
-        final int okW = measure.width(ok.label()) + 14;
-        final int cancelW = measure.width(cancel.label()) + 14;
+        final int okW = NetworkAddressingView.fit(ok, measure);
+        final int cancelW = NetworkAddressingView.fit(cancel, measure);
         ok.setBounds(left + width - okW - cancelW - 4, formY + 2 * step, okW, NetworkAddressingLayout.BUTTON_H);
         cancel.setBounds(left + width - cancelW, formY + 2 * step, cancelW, NetworkAddressingLayout.BUTTON_H);
         onBox.setBounds(left, formY + 2 * step, width - okW - cancelW - 12, NetworkAddressingLayout.LINE_H);
@@ -148,25 +153,7 @@ final class NetworkPortsPage {
     /** Draws the page at {@code x}, {@code y}, {@code w} wide. */
     void render(final GuiGraphics g, final Font f, final int x, final int y, final int w,
                 final NetworkAddressingPayload data, final OsSkin skin, final int onColour, final int noticeColour) {
-        view.band(g, f, x, y + NetworkAddressingLayout.NETWORK_HEADING_Y, w, data.gateway().isEmpty()
-                ? GameText.resolve(NetworkAddressingTexts.NO_GATEWAY)
-                : GameText.resolve(NetworkAddressingTexts.THE_GATEWAY.with(data.gateway())));
-        final String none = GameText.resolve(NetworkAddressingTexts.NONE_YET);
-        // The gateway's labels are longer than the network's: their values start past the longest, up to half way.
-        int labels = 0;
-        for (final TextKey label : GATEWAY_LABELS) {
-            labels = Math.max(labels, f.width(GameText.resolve(label)));
-        }
-        final int valueX = Math.min(w / 2, NetworkAddressingLayout.PAD + labels + 8);
-        final List<String> values = List.of(data.publicIpv4().isEmpty() ? none : data.publicIpv4(), data.prefix(),
-                data.federated().isEmpty() ? none : String.join(", ", data.federated()));
-        for (int i = 0; i < GATEWAY_LABELS.size(); i++) {
-            final int lineY = y + NetworkAddressingLayout.lineY(i);
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(GATEWAY_LABELS.get(i)),
-                    valueX - NetworkAddressingLayout.PAD - 4), x + NetworkAddressingLayout.PAD, lineY, skin.dim());
-            Draw.text(g, f, Texts.clip(f, values.get(i), w - valueX - NetworkAddressingLayout.PAD), x + valueX, lineY,
-                    skin.text());
-        }
+        renderGateway(g, f, x, y, w, data, skin);
         view.band(g, f, x, y + NetworkAddressingLayout.RULES_HEADING_Y, w,
                 GameText.resolve(NetworkAddressingTexts.RULES_HEADING));
         final int columnsY = y + NetworkAddressingLayout.RULE_COLUMNS_Y;
@@ -198,18 +185,9 @@ final class NetworkPortsPage {
             cell(g, f, x, w, 4, rowY + 2, GameText.resolve(rule.on() ? NetworkAddressingTexts.YES
                     : NetworkAddressingTexts.NO), rule.on() ? onColour : skin.dim());
         }
-        final int noticeY = y + NetworkAddressingLayout.portsNoticeY(rules.size(), editing());
-        if (!view.notice().english().isEmpty()) {
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(view.notice()), w - 2 * NetworkAddressingLayout.PAD),
-                    x + NetworkAddressingLayout.PAD, noticeY, noticeColour);
-        }
-        final List<String> note = TextWrap.lines(f, GameText.resolve(NetworkAddressingTexts.PORTS_NOTE),
-                w - 2 * NetworkAddressingLayout.PAD);
-        final int noteY = y + NetworkAddressingLayout.portsNoteY(rules.size(), editing());
-        for (int i = 0; i < note.size() && i < NetworkAddressingLayout.NOTE_LINES; i++) {
-            Draw.text(g, f, note.get(i), x + NetworkAddressingLayout.PAD, noteY + i * NetworkAddressingLayout.LINE_H,
-                    skin.dim());
-        }
+        view.noticeLine(g, f, x, y + NetworkAddressingLayout.portsNoticeY(rules.size(), editing()), w, noticeColour);
+        view.note(g, f, x, y + NetworkAddressingLayout.portsNoteY(rules.size(), editing()), w,
+                NetworkAddressingTexts.PORTS_NOTE, NetworkAddressingLayout.NOTE_LINES);
     }
 
     /** A click on the page at {@code localY} down it: picks the rule it falls on; false when it falls on none. */
@@ -292,11 +270,38 @@ final class NetworkPortsPage {
         protocol = protocol.other();
     }
 
+    /* The network's gateway: its public address, its IPv6 prefix and the networks it is federated with. */
+    private void renderGateway(final GuiGraphics g, final Font f, final int x, final int y, final int w,
+                               final NetworkAddressingPayload data, final OsSkin skin) {
+        view.band(g, f, x, y + NetworkAddressingLayout.NETWORK_HEADING_Y, w, data.gateway().isEmpty()
+                ? GameText.resolve(NetworkAddressingTexts.NO_GATEWAY)
+                : GameText.resolve(NetworkAddressingTexts.THE_GATEWAY.with(data.gateway())));
+        final String none = GameText.resolve(NetworkAddressingTexts.NONE_YET);
+        // The gateway's labels are longer than the network's: their values start past the longest, up to half way.
+        final int valueX = Math.min(w / 2, NetworkAddressingLayout.PAD + gatewayLabelsWidth(f) + 8);
+        final List<String> values = List.of(data.publicIpv4().isEmpty() ? none : data.publicIpv4(), data.prefix(),
+                data.federated().isEmpty() ? none : String.join(", ", data.federated()));
+        for (int i = 0; i < GATEWAY_LABELS.size(); i++) {
+            final int lineY = y + NetworkAddressingLayout.lineY(i);
+            Draw.text(g, f, Texts.clip(f, gatewayLabels.get(i), valueX - NetworkAddressingLayout.PAD - 4),
+                    x + NetworkAddressingLayout.PAD, lineY, skin.dim());
+            Draw.text(g, f, Texts.clip(f, values.get(i), w - valueX - NetworkAddressingLayout.PAD), x + valueX, lineY,
+                    skin.text());
+        }
+    }
+
+    /* The widest of the gateway's labels, measured again only when their words change, as with the language. */
+    private int gatewayLabelsWidth(final Font f) {
+        final String first = GameText.resolve(GATEWAY_LABELS.getFirst());
+        if (gatewayLabels.isEmpty() || !gatewayLabels.getFirst().equals(first)) {
+            gatewayLabels = GATEWAY_LABELS.stream().map(label -> GameText.resolve(label)).toList();
+            gatewayLabelsW = gatewayLabels.stream().mapToInt(f::width).max().orElse(0);
+        }
+        return gatewayLabelsW;
+    }
+
     private static void cell(final GuiGraphics g, final Font f, final int x, final int w, final int column,
                              final int y, final String text, final int colour) {
-        final int left = NetworkAddressingLayout.ruleColumnX(w, column);
-        final int right = column + 1 < NetworkAddressingLayout.ruleColumns()
-                ? NetworkAddressingLayout.ruleColumnX(w, column + 1) - 3 : w - NetworkAddressingLayout.PAD;
-        Draw.text(g, f, Texts.clip(f, text, right - left), x + left, y, colour);
+        TableCells.draw(g, f, COLUMNS, x, w, column, y, text, colour);
     }
 }

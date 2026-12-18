@@ -31,6 +31,8 @@ On Frames 95 and XP, Dial-Up Networking dials. Make New Connection adds a connec
 
 On Linux, `wvdial` dials what `/etc/wvdial.conf` says (a `[Dialer Defaults]` section with `Phone = `, `Username = ` and `Password = ` lines), and `poff` hangs up. On the BSDs, `ppp -background label` dials a label of `/etc/ppp/ppp.conf` (`set phone`, `set authname`, `set authkey`), and `pppctl /var/run/ppp quit` hangs up.
 
+While a call is up, the modem's lights stand in the corner of the taskbar. Frames 95 shows two small lights in the network's place, which flicker as the call carries; Frames XP shows two little screens, and holding the pointer over them tells the speed and how long the call has lasted. On a Linux desktop with GNOME 2, the Modem Lights applet in the panel says the line is up, its speed and the time online.
+
 ## Answering
 
 A modem answers only when its computer lets it. On Frames, the Connections menu of Dial-Up Networking opens the Dial-Up Server: choose Allow caller access, set a password with Change Password..., and tick what a caller's network may do here: see our items, take and send items, craft here, call our servers, and relay for other networks. Its status line names the caller and the call's speed, and Disconnect User ends it. On Linux, `pppd passive password word` answers, and `poff -a` stops it.

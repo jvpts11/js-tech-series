@@ -1,0 +1,14 @@
+{
+  "appletEdge": "#FFA8A59F",
+  "appletFace": "#FFF4F3F1",
+  "appletInk": "#FF000000",
+  "frame": "#FF404040",
+  "lampOff": "#FF808080",
+  "lampOn": "#FF40D040",
+  "off": "#FF2A4A2A",
+  "receive": "#FFE0E040",
+  "screen": "#FF3B6FB7",
+  "screenEdge": "#FF0B2A6B",
+  "screenLit": "#FF7FE27F",
+  "send": "#FF40E040"
+}

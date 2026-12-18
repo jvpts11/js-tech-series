@@ -130,6 +130,8 @@ final class VirtualStudioProperties {
             "Program  (%s)");
     private static final TextKey OUTPUT_LIBRARY = TextKey.of("jsc.virtual_studio.properties.output.library",
             "Nothing of its own: it compiles into the projects that use it");
+    private static final TextKey OUTPUT_SITE = TextKey.of("jsc.virtual_studio.properties.output.site",
+            "A site, %s, which a server runs as a service");
     private static final TextKey OUTPUT_PACKAGE = TextKey.of("jsc.virtual_studio.properties.output.package",
             "A package of each project it wraps");
     private static final TextKey OUTPUT_SYSTEM = TextKey.of("jsc.virtual_studio.properties.output.system",
@@ -429,6 +431,7 @@ final class VirtualStudioProperties {
                     default -> OUTPUT_PROGRAM.with(named);
                 };
             }
+            case WEB_APP -> OUTPUT_SITE.with(MachineListing.builtSite(project.name()));
             case LIBRARY -> OUTPUT_LIBRARY.text();
             case PACKAGE -> OUTPUT_PACKAGE.text();
             case SYSTEM -> OUTPUT_SYSTEM.text();

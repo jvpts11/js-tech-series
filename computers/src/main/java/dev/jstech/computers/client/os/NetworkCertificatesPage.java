@@ -62,6 +62,8 @@ final class NetworkCertificatesPage {
     private static final List<Certificate.Validity> VALIDITIES = List.of(Certificate.Validity.DAYS_90,
             Certificate.Validity.DAYS_365, Certificate.Validity.NO_LIMIT);
     private static final int NO_LIMIT = 2;
+    private static final TableCells.Columns COLUMNS = new TableCells.Columns(NetworkAddressingLayout::certColumnX,
+            width -> NetworkAddressingLayout.certColumns(), NetworkAddressingLayout.PAD, 0);
     /* What the page calls each state. */
     private static final Map<String, TextKey> STATE_WORDS = Map.of(Certificate.State.VALID.id(),
             NetworkAddressingTexts.VALID, Certificate.State.EXPIRED.id(), NetworkAddressingTexts.EXPIRED,
@@ -170,7 +172,7 @@ final class NetworkCertificatesPage {
         final int buttonsY = body.contentY(NetworkAddressingLayout.certButtonsY(data.certificates().size()));
         int x = left;
         for (final Button button : List.of(issueButton, renewButton, revokeButton)) {
-            final int w = measure.width(button.label()) + 14;
+            final int w = NetworkAddressingView.fit(button, measure);
             button.setBounds(x, buttonsY, w, NetworkAddressingLayout.BUTTON_H);
             button.setVisible(shown);
             x += w + 4;
@@ -191,27 +193,7 @@ final class NetworkCertificatesPage {
     /** Draws the page at {@code x}, {@code y}, {@code w} wide. */
     void render(final GuiGraphics g, final Font f, final int x, final int y, final int w,
                 final NetworkAddressingPayload data, final OsSkin skin, final int validColour, final int badColour) {
-        view.band(g, f, x, y + NetworkAddressingLayout.NETWORK_HEADING_Y, w,
-                GameText.resolve(NetworkAddressingTexts.AUTHORITY_HEADING));
-        final NetworkAddressingPayload.Authority authority = data.authority();
-        if (authority.present()) {
-            final List<String> values = List.of(authority.name(), authority.runsOn(),
-                    GameText.resolve(NetworkAddressingTexts.TRUSTED_VALUE));
-            for (int i = 0; i < AUTHORITY_LABELS.size(); i++) {
-                view.pair(g, f, x, y + NetworkAddressingLayout.lineY(i), w, AUTHORITY_LABELS.get(i), values.get(i),
-                        NetworkAddressingLayout.AUTHORITY_VALUE_X);
-            }
-        } else {
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(NetworkAddressingTexts.NO_AUTHORITY),
-                    w - 2 * NetworkAddressingLayout.PAD), x + NetworkAddressingLayout.PAD,
-                    y + NetworkAddressingLayout.lineY(0), skin.text());
-            final List<String> how = TextWrap.lines(f, GameText.resolve(
-                    NetworkAddressingTexts.NO_AUTHORITY_HOW), w - 2 * NetworkAddressingLayout.PAD);
-            for (int i = 0; i < how.size() && i < NetworkAddressingLayout.AUTHORITY_LINES - 1; i++) {
-                Draw.text(g, f, how.get(i), x + NetworkAddressingLayout.PAD, y + NetworkAddressingLayout.lineY(i + 1),
-                        skin.dim());
-            }
-        }
+        renderAuthority(g, f, x, y, w, data.authority(), skin);
         view.band(g, f, x, y + NetworkAddressingLayout.CERTS_HEADING_Y, w,
                 GameText.resolve(NetworkAddressingTexts.CERTS_HEADING));
         final int columnsY = y + NetworkAddressingLayout.CERT_COLUMNS_Y;
@@ -243,18 +225,9 @@ final class NetworkCertificatesPage {
             cell(g, f, x, w, 3, rowY + 2, GameText.resolve(STATE_WORDS.getOrDefault(cert.state(),
                     NetworkAddressingTexts.VALID)), valid ? validColour : expired ? badColour : skin.dim());
         }
-        final int noticeY = y + NetworkAddressingLayout.certsNoticeY(certs.size());
-        if (!view.notice().english().isEmpty()) {
-            Draw.text(g, f, Texts.clip(f, GameText.resolve(view.notice()), w - 2 * NetworkAddressingLayout.PAD),
-                    x + NetworkAddressingLayout.PAD, noticeY, skin.text());
-        }
-        final List<String> note = TextWrap.lines(f, GameText.resolve(NetworkAddressingTexts.CERTS_NOTE),
-                w - 2 * NetworkAddressingLayout.PAD);
-        final int noteY = y + NetworkAddressingLayout.certsNoteY(certs.size());
-        for (int i = 0; i < note.size() && i < NetworkAddressingLayout.CERT_NOTE_LINES; i++) {
-            Draw.text(g, f, note.get(i), x + NetworkAddressingLayout.PAD, noteY + i * NetworkAddressingLayout.LINE_H,
-                    skin.dim());
-        }
+        view.noticeLine(g, f, x, y + NetworkAddressingLayout.certsNoticeY(certs.size()), w, skin.text());
+        view.note(g, f, x, y + NetworkAddressingLayout.certsNoteY(certs.size()), w, NetworkAddressingTexts.CERTS_NOTE,
+                NetworkAddressingLayout.CERT_NOTE_LINES);
     }
 
     /** A click on the page at {@code localY} down it: picks the certificate it falls on; false for none. */
@@ -408,11 +381,33 @@ final class NetworkCertificatesPage {
         setupOk.setEnabled(chosenServer >= 0);
     }
 
+    /* The network's certificate authority: its name, where it runs and that it is trusted, or how to set one up. */
+    private void renderAuthority(final GuiGraphics g, final Font f, final int x, final int y, final int w,
+                                 final NetworkAddressingPayload.Authority authority, final OsSkin skin) {
+        view.band(g, f, x, y + NetworkAddressingLayout.NETWORK_HEADING_Y, w,
+                GameText.resolve(NetworkAddressingTexts.AUTHORITY_HEADING));
+        if (authority.present()) {
+            final List<String> values = List.of(authority.name(), authority.runsOn(),
+                    GameText.resolve(NetworkAddressingTexts.TRUSTED_VALUE));
+            for (int i = 0; i < AUTHORITY_LABELS.size(); i++) {
+                view.pair(g, f, x, y + NetworkAddressingLayout.lineY(i), w, AUTHORITY_LABELS.get(i), values.get(i),
+                        NetworkAddressingLayout.AUTHORITY_VALUE_X);
+            }
+            return;
+        }
+        Draw.text(g, f, Texts.clip(f, GameText.resolve(NetworkAddressingTexts.NO_AUTHORITY),
+                w - 2 * NetworkAddressingLayout.PAD), x + NetworkAddressingLayout.PAD,
+                y + NetworkAddressingLayout.lineY(0), skin.text());
+        final List<String> how = TextWrap.lines(f, GameText.resolve(NetworkAddressingTexts.NO_AUTHORITY_HOW),
+                w - 2 * NetworkAddressingLayout.PAD);
+        for (int i = 0; i < how.size() && i < NetworkAddressingLayout.AUTHORITY_LINES - 1; i++) {
+            Draw.text(g, f, how.get(i), x + NetworkAddressingLayout.PAD, y + NetworkAddressingLayout.lineY(i + 1),
+                    skin.dim());
+        }
+    }
+
     private static void cell(final GuiGraphics g, final Font f, final int x, final int w, final int column,
                              final int y, final String text, final int colour) {
-        final int left = NetworkAddressingLayout.certColumnX(w, column);
-        final int right = column + 1 < NetworkAddressingLayout.certColumns()
-                ? NetworkAddressingLayout.certColumnX(w, column + 1) - 3 : w - NetworkAddressingLayout.PAD;
-        Draw.text(g, f, Texts.clip(f, text, right - left), x + left, y, colour);
+        TableCells.draw(g, f, COLUMNS, x, w, column, y, text, colour);
     }
 }

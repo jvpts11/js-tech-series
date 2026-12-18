@@ -206,7 +206,7 @@ public final class PortsService {
         if (refusal != null) {
             return refused(refusal);
         }
-        final List<ProgramSpec> ports = this.packages.offered();
+        final List<ProgramSpec> ports = this.packages.platformPrograms();
         final Map<String, String> files = PortsTree.files(ports,
                 this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND, layout);
         final TtyScript.Builder script = TtyScript.script();
@@ -248,7 +248,7 @@ public final class PortsService {
         if (update && !DiskFilesystem.exists(system.disk(), layout.index())) {
             return refused(CVS_NOT_CHECKED_OUT.with(layout.shown(), layout.module()));
         }
-        final List<ProgramSpec> ports = this.packages.offered();
+        final List<ProgramSpec> ports = this.packages.platformPrograms();
         final Map<String, String> files = PortsTree.files(ports,
                 this.level.getGameTime() / SetupTiming.TICKS_PER_SECOND, layout);
         final List<String> origins = new ArrayList<>();
@@ -276,7 +276,7 @@ public final class PortsService {
     public ICliPackages.Installing make(final DosPath.Location where, final String shown, final List<String> targets) {
         final DriveTable.Drive system = this.systemDrive();
         final PortsTree.Layout layout = this.layout();
-        final ProgramSpec port = system == null ? null : PortsTree.at(this.packages.offered(), where, layout);
+        final ProgramSpec port = system == null ? null : PortsTree.at(this.packages.platformPrograms(), where, layout);
         final String first = targets.isEmpty() ? "" : targets.getFirst();
         if (port == null || !DiskFilesystem.exists(system.disk(), PortsTree.dir(port, layout) + "/Makefile")) {
             return refused(STOPPED_IN.with(first.isEmpty() ? ICliPackages.NO_TARGET : DONT_KNOW.with(first), shown));

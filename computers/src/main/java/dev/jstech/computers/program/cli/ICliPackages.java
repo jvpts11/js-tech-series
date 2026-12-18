@@ -198,6 +198,26 @@ public interface ICliPackages {
         return false;
     }
 
+    /**
+     * Each source this computer's package manager asks, as it answered (computers/docs/design/internet.md): the name
+     * its list gives the mirror, the repository asked, how much of it the mirror holds, and whether it answered.
+     */
+    default List<SourceState> mirrorSources() {
+        return List.of();
+    }
+
+    /**
+     * One source as it answered.
+     *
+     * @param host       the mirror, as the list names it
+     * @param repository the repository's name
+     * @param held       how many packages it holds of the repository
+     * @param total      how many the repository holds complete
+     * @param up         whether a running Mirror Server answered
+     */
+    record SourceState(String host, String repository, int held, int total, boolean up) {
+    }
+
     /** Controls the Mirror service on the network's Mainframe: {@code install|status}. */
     default ICliComputer.OpResult mirrorControl(final String action) {
         return ICliComputer.OpResult.fail(NO_MAINFRAME);

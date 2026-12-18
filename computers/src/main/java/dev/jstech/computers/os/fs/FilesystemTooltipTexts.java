@@ -22,6 +22,8 @@ final class FilesystemTooltipTexts {
     static final TextKey AND_MORE = TextKey.of("jsc.filesystem_tooltip.and_more", "  ...and %s more");
     static final TextKey BY_KIND = TextKey.of("jsc.filesystem_tooltip.by_kind", "%s files: %s");
     static final TextKey HOLD_SHIFT = TextKey.of("jsc.filesystem_tooltip.hold_shift", "Hold Shift to list");
+    static final TextKey LICENCE_HINT = TextKey.of("jsc.filesystem_tooltip.licence_hint",
+            "  Copy it to a computer, then TeamPeeker, Licence, Load licence.");
 
     private FilesystemTooltipTexts() {
     }

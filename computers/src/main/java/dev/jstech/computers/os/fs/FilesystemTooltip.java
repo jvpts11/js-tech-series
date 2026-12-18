@@ -9,6 +9,7 @@ package dev.jstech.computers.os.fs;
 
 import dev.jstech.core.text.GameText;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,6 +46,11 @@ public final class FilesystemTooltip {
                     : FilesystemTooltipTexts.FILES.with(total)).withStyle(ChatFormatting.AQUA));
             for (final String name : files.names()) {
                 tooltip.add(Component.literal("  " + name).withStyle(ChatFormatting.GRAY));
+                // A licence file is for its program, which loads it once it is copied to a computer.
+                if (name.toLowerCase(Locale.ROOT).endsWith("." + FileType.LIC.extension())) {
+                    tooltip.add(GameText.component(FilesystemTooltipTexts.LICENCE_HINT)
+                            .withStyle(ChatFormatting.DARK_GRAY));
+                }
             }
             if (total > files.names().size()) {
                 tooltip.add(GameText.component(FilesystemTooltipTexts.AND_MORE.with(total - files.names().size()))

@@ -41,7 +41,10 @@ public enum ShellKind implements IStableName {
     KSH("ksh", "", "$"),
 
     /** fish, which CachyOS ships: a space before the path and an arrow after it. */
-    FISH("fish", " ", ">");
+    FISH("fish", " ", ">"),
+
+    /** TACL, NonStop OS's command interpreter: its own name and an arrow, no machine and no path. */
+    TACL("tacl", "", ">");
 
     private final String serializedName;
     /** What stands between the machine's name and the path. */
@@ -64,6 +67,9 @@ public enum ShellKind implements IStableName {
     public String prompt(final String hostname, final String cwd) {
         if (this == KSH) {
             return hostname + this.end;
+        }
+        if (this == TACL) {
+            return "TACL" + this.end;
         }
         return "player@" + hostname + this.beforePath + cwd + this.end;
     }

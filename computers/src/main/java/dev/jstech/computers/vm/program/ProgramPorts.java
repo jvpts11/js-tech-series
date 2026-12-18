@@ -127,22 +127,20 @@ final class ProgramPorts {
 
     /** Who to tell of what arrives on the connection {@code id}; false when the program holds none by that id. */
     boolean onReceive(final long id, final Values.DelegateValue handler) {
-        final Held held = this.connections.get(id);
-        if (held == null) {
-            return false;
+        final Held held = held(id);
+        if (held != null) {
+            held.onReceive = handler;
         }
-        held.onReceive = handler;
-        return true;
+        return held != null;
     }
 
     /** Who to tell when the connection {@code id} ends; false when the program holds none by that id. */
     boolean onClose(final long id, final Values.DelegateValue handler) {
-        final Held held = this.connections.get(id);
-        if (held == null) {
-            return false;
+        final Held held = held(id);
+        if (held != null) {
+            held.onClose = handler;
         }
-        held.onClose = handler;
-        return true;
+        return held != null;
     }
 
     /** The ids of every connection the program holds or is opening, for its machine to end with it. */

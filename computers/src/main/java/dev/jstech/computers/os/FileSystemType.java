@@ -103,7 +103,8 @@ public enum FileSystemType implements IStableName {
                 }
                 yield legacy ? EXT3 : EXT4;
             }
-            case FREEBSD, OPENBSD, NETBSD, UNIX -> UFS;
+            // NonStop's open-systems side keeps a Unix tree, laid out on its disks as the Unixes' own.
+            case FREEBSD, OPENBSD, NETBSD, UNIX, NONSTOP -> UFS;
             case DROIDIX -> EXT4;
             // Solarix 10 brought ZFS, and every one after it keeps its root on a pool.
             case SOLARIX -> SolarixFamily.zfsRoot(familyRank) ? ZFS : UFS;
@@ -185,7 +186,7 @@ public enum FileSystemType implements IStableName {
             // Droidix's Linux kernel reads the ext family as any Linux does.
             case LINUX -> platform == Platform.LINUX || platform == Platform.DROIDIX;
             case UNIXES -> platform == Platform.UNIX || platform.bsd() || platform == Platform.SOLARIX
-                    || platform == Platform.PK_UX;
+                    || platform == Platform.PK_UX || platform == Platform.NONSTOP;
             // ZFS is Sun's, and FreeBSD took it in.
             case ZFS_SYSTEMS -> platform == Platform.FREEBSD || platform == Platform.SOLARIX;
             case PK_UX -> platform == Platform.PK_UX;
@@ -211,6 +212,7 @@ public enum FileSystemType implements IStableName {
             case FREEBSD, OPENBSD, NETBSD, UNIX, SOLARIX -> this == UFS || this == ZFS;
             case PK_UX -> this == VXFS;
             case QUINCE -> this.readers == Readers.QUINCE;
+            case NONSTOP -> this == UFS;
         };
     }
 

@@ -85,7 +85,11 @@ class LayoutAuditTest {
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
             "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
-            "Printer3DLayout");
+            "Printer3DLayout",
+            "BrowserLayout", "PostieLayout", "SiteSetupLayout", "StudioInstallLayout", "MirrorServerLayout",
+            "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
+            "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
+            "RescueLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -590,6 +594,47 @@ class LayoutAuditTest {
             c.add(new AuditCase("TrashLayout.cde(" + size[0] + ")", TrashLayout.cdeLayout(size[0], size[1]),
                     false));
         }
+        // The web: each browser's chrome, Postie, a ready-made site's Setup and Virtual Studio's Install.
+        for (final BrowserLayout.Look look : BrowserLayout.Look.values()) {
+            c.add(new AuditCase("BrowserLayout(" + look + ")", BrowserLayout.check(BrowserLayout.of(look, 512, 320,
+                    words -> words.length() * 6), 512, 320), false));
+        }
+        c.add(new AuditCase("PostieLayout(smallest)", PostieLayout.layout(PostieLayout.MIN_WIDTH,
+                PostieLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("SiteSetupLayout(first)", SiteSetupLayout.first(), false));
+        c.add(new AuditCase("SiteSetupLayout(last)", SiteSetupLayout.last(), false));
+        c.add(new AuditCase("StudioInstallLayout", StudioInstallLayout.layout(), false));
+        // The Mirror: its server's window, every row and a popup open, and Software Sources.
+        c.add(new AuditCase("MirrorServerLayout(open)", MirrorServerLayout.layout(14, true), false));
+        c.add(new AuditCase("MirrorServerLayout(closed)", MirrorServerLayout.layout(14, false), false));
+        c.add(new AuditCase("SoftwareSourcesLayout", SoftwareSourcesLayout.layout(), false));
+        // The remote control: the bar, Remote Desktop Connection, the far monitor's lock, the Remote tab, the viewers.
+        c.add(new AuditCase("RemoteBarLayout(narrowest)", RemoteBarLayout.layout(RemoteBarLayout.MIN_WIDTH), false));
+        c.add(new AuditCase("RdcLayout", RdcLayout.layout(), false));
+        for (int tab = 0; tab < RdcLayout.TABS - 1; tab++) {
+            c.add(new AuditCase("RdcLayout(options " + tab + ")", RdcLayout.optionsLayout(tab), false));
+        }
+        c.add(new AuditCase("RdcLayout(dialog)", RdcLayout.dialogLayout(), false));
+        c.add(new AuditCase("RescueLayout(boot)", RescueLayout.bootLayout(), false));
+        c.add(new AuditCase("RescueLayout(tools)", RescueLayout.toolsLayout(), false));
+        c.add(new AuditCase("RemoteLockLayout(smallest)", RemoteLockLayout.layout(RemoteLockLayout.MIN_WIDTH,
+                RemoteLockLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("RemoteTabLayout(smallest)", RemoteTabLayout.layout(RemoteTabLayout.MIN_WIDTH,
+                RemoteTabLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("KrdcLayout(smallest)", KrdcLayout.layout(KrdcLayout.MIN_WIDTH, KrdcLayout.MIN_HEIGHT),
+                false));
+        c.add(new AuditCase("ConnectionsLayout(list)", ConnectionsLayout.listLayout(ConnectionsLayout.MIN_WIDTH,
+                ConnectionsLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("ConnectionsLayout(session)", ConnectionsLayout.sessionLayout(
+                ConnectionsLayout.MIN_WIDTH, ConnectionsLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("RemotePromptLayout(smallest)", RemotePromptLayout.promptLayout(
+                RemotePromptLayout.MIN_WIDTH, RemotePromptLayout.MIN_HEIGHT), false));
+        c.add(new AuditCase("RemotePromptLayout(menu)", RemotePromptLayout.menuLayout(), false));
+        c.add(new AuditCase("PcElsewhereLayout", PcElsewhereLayout.layout(), false));
+        c.add(new AuditCase("TeamPeekerLayout", TeamPeekerLayout.layout(), false));
+        c.add(new AuditCase("TeamPeekerLayout(dialog)", TeamPeekerLayout.dialogLayout(), false));
+        c.add(new AuditCase("TeamPeekerLayout(licence)", TeamPeekerLayout.licenceLayout(), false));
+        c.add(new AuditCase("TeamPeekerLayout(files)", TeamPeekerLayout.filesLayout(), false));
         return c;
     }
 

@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.portable.PortableNotebook;
 import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.id.IStableName;
@@ -40,6 +41,8 @@ public record PortableActionPayload(UUID device, Action action, String named, St
 
     /** The longest a name runs on the wire. */
     public static final int MOST_NAMED = 64;
+    /** The longest a text runs on the wire: a note's whole text, the longest thing a device sends. */
+    public static final int MOST_TEXT = Math.max(MessengerLog.MAX_TEXT, PortableNotebook.MOST_TEXT);
     private static final int MOST_ACTION_NAME = 16;
 
     public static final CustomPacketPayload.Type<PortableActionPayload> TYPE =
@@ -51,7 +54,7 @@ public record PortableActionPayload(UUID device, Action action, String named, St
                     ByteBufCodecs.stringUtf8(MOST_ACTION_NAME).map(Action::byName, Action::serializedName),
                     PortableActionPayload::action,
                     ByteBufCodecs.stringUtf8(MOST_NAMED), PortableActionPayload::named,
-                    ByteBufCodecs.stringUtf8(MessengerLog.MAX_TEXT), PortableActionPayload::text,
+                    ByteBufCodecs.stringUtf8(MOST_TEXT), PortableActionPayload::text,
                     ByteBufCodecs.optional(StorageKey.STREAM_CODEC), PortableActionPayload::key,
                     ByteBufCodecs.VAR_LONG, PortableActionPayload::amount,
                     PortableActionPayload::new);
@@ -76,6 +79,12 @@ public record PortableActionPayload(UUID device, Action action, String named, St
     public static PortableActionPayload numbered(final UUID device, final Action action, final String named,
                                                  final long amount) {
         return new PortableActionPayload(device, action, named, "", Optional.empty(), amount);
+    }
+
+    /** An action with words: a note's title and its text, the text copied. */
+    public static PortableActionPayload texted(final UUID device, final Action action, final String named,
+                                               final String text, final long amount) {
+        return new PortableActionPayload(device, action, named, text, Optional.empty(), amount);
     }
 
     @Override
@@ -150,7 +159,33 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         /** Says its screen was closed, which its auto-lock counts from. */
         PUT_DOWN("put_down"),
         /** Sets its auto-lock time to {@code amount} seconds, or never. */
-        AUTO_LOCK("auto_lock");
+        AUTO_LOCK("auto_lock"),
+        /** Asks for the notes app: its notes, its clipboard and the computers a note is shared to. */
+        NOTES("notes"),
+        /** Writes the note numbered {@code amount}, or a new one for -1: its title named, its text in {@code text}. */
+        NOTE_SAVE("note_save"),
+        /** Deletes the note numbered {@code amount}. */
+        NOTE_DELETE("note_delete"),
+        /** Says the note numbered {@code amount} is open, or none for -1, which Continuity hands to a computer. */
+        NOTE_OPEN("note_open"),
+        /** Copies {@code text} to the device's clipboard. */
+        COPY("copy"),
+        /** Shares the note numbered {@code amount} to the computer named, by its node, as a text file. */
+        NOTE_SHARE("note_share"),
+        /** Asks for the music player: the songs on the device, the one playing, the computers to copy from. */
+        MUSIC("music"),
+        /** Plays the song at {@code amount}, or takes the paused one up again for -1. */
+        MUSIC_PLAY("music_play"),
+        /** Pauses the song playing. */
+        MUSIC_PAUSE("music_pause"),
+        /** Goes to the next song. */
+        MUSIC_NEXT("music_next"),
+        /** Goes to the song before, or the start of this one. */
+        MUSIC_PREVIOUS("music_previous"),
+        /** Copies the songs of the music folder of the computer named, by its node, onto the device. */
+        MUSIC_FETCH("music_fetch"),
+        /** Deletes the song at {@code amount}. */
+        MUSIC_DELETE("music_delete");
 
         private final String serializedName;
 

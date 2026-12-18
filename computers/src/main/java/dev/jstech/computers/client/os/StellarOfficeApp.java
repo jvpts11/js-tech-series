@@ -54,6 +54,7 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     private String status = "";
     private int sizeAt = 1;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("stellaroffice");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -61,6 +62,11 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
 
     private static final int MENU_H = 11;
     private static final int TOOLBAR_H = 14;
+    /* The standard bar's buttons, by their pictures, and a button's width and its picture's size. */
+    private static final List<String> STANDARD_TOOLS = List.of("new", "open", "save", "print", "cut", "copy",
+            "paste");
+    private static final int TOOL_W = 13;
+    private static final int TOOL_ICON = 12;
     private static final int FORMAT_H = 14;
     private static final int RULER_H = 7;
     private static final int STATUS_H = 11;
@@ -342,9 +348,10 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
      */
     private void renderToolbars(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
         int bx = x + 4;
-        for (final String glyph : List.of("N", "O", "S", "P", "X", "C", "V")) {
-            skin.button(g, font, bx, y + 1, 13, 12, glyph, false, false, false);
-            bx += glyph.equals("P") || glyph.equals("V") ? 19 : 14;
+        for (final String tool : STANDARD_TOOLS) {
+            toolButton(g, font, bx, y + 1, tool, false);
+            // A gap after Print and after Paste, as the bar groups its buttons.
+            bx += tool.equals("print") || tool.equals("paste") ? 19 : 14;
         }
         final int fy = y + TOOLBAR_H;
         combo(g, font, x + 4, fy + 1, 70, GameText.resolve(current().style.label));
@@ -352,16 +359,21 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         combo(g, font, x + 148, fy + 1, 26, String.valueOf(SIZES[sizeAt]));
         final Paragraph p = current();
         int ax = x + 180;
-        for (final String glyph : List.of("B", "I", "U")) {
-            final boolean on = glyph.equals("B") ? p.bold : glyph.equals("I") ? p.italic : p.underline;
-            skin.button(g, font, ax, fy + 1, 13, 12, glyph, false, on, false);
-            ax += 14;
-        }
-        ax += 6;
+        toolButton(g, font, ax, fy + 1, "bold", p.bold);
+        toolButton(g, font, ax + 14, fy + 1, "italic", p.italic);
+        toolButton(g, font, ax + 28, fy + 1, "underline", p.underline);
+        ax += 48;
         for (final Align align : Align.values()) {
-            skin.button(g, font, ax, fy + 1, 13, 12, align.glyph, false, p.align == align, false);
+            toolButton(g, font, ax, fy + 1, align.picture, p.align == align);
             ax += 14;
         }
+    }
+
+    /* A toolbar button with its picture on it, pressed in while {@code on}. */
+    private void toolButton(final GuiGraphics g, final Font font, final int x, final int y, final String tool,
+                            final boolean on) {
+        skin.button(g, font, x, y, TOOL_W, TOOL_ICON, "", false, on, false);
+        icons.draw(g, tool, skin.iconSet(), x + (TOOL_W - TOOL_ICON) / 2, y, TOOL_ICON);
     }
 
     private void combo(final GuiGraphics g, final Font font, final int x, final int y, final int w,
@@ -597,15 +609,16 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
 
     /* Where a paragraph's lines stand on the page. */
     private enum Align {
-        LEFT("left", "<"), CENTRE("centre", "="), RIGHT("right", ">"), JUSTIFY("justify", "#");
+        LEFT("left", "align_left"), CENTRE("centre", "align_center"), RIGHT("right", "align_right"),
+        JUSTIFY("justify", "align_justify");
 
-        /* What a .sdw keeps the alignment as. */
+        /* What a .sdw keeps the alignment as, and its button's picture. */
         private final String id;
-        private final String glyph;
+        private final String picture;
 
-        Align(final String id, final String glyph) {
+        Align(final String id, final String picture) {
             this.id = id;
-            this.glyph = glyph;
+            this.picture = picture;
         }
 
         int place(final int x, final int w, final int lineW) {

@@ -23,9 +23,10 @@ import java.util.Optional;
  * @param restart      when it is started again after it ends
  * @param restartTicks how long after it ends it is started again, in ticks
  * @param startup      whether it starts with the system
+ * @param memoryMaxMb  the memory it is held to, as systemd's MemoryMax sets it; 0 when nothing holds it
  */
 public record ServiceUnit(String name, String description, String path, List<String> args, Restart restart,
-                          int restartTicks, Startup startup) {
+                          int restartTicks, Startup startup, int memoryMaxMb) {
 
     /** The longest name a service is given. */
     public static final int MOST_NAME = 32;
@@ -44,6 +45,13 @@ public record ServiceUnit(String name, String description, String path, List<Str
         restart = restart == null ? Restart.NO : restart;
         restartTicks = Math.clamp(restartTicks, 1, MOST_RESTART_TICKS);
         startup = startup == null ? Startup.MANUAL : startup;
+        memoryMaxMb = Math.max(0, memoryMaxMb);
+    }
+
+    /** A service nothing holds to a memory limit. */
+    public ServiceUnit(final String name, final String description, final String path, final List<String> args,
+                       final Restart restart, final int restartTicks, final Startup startup) {
+        this(name, description, path, args, restart, restartTicks, startup, 0);
     }
 
     /** Whether {@code typed} can name a service: letters, digits, dots, dashes and underscores, not too long. */
@@ -62,12 +70,12 @@ public record ServiceUnit(String name, String description, String path, List<Str
 
     /** The same service, starting with the system or not. */
     public ServiceUnit withStartup(final Startup now) {
-        return new ServiceUnit(name, description, path, args, restart, restartTicks, now);
+        return new ServiceUnit(name, description, path, args, restart, restartTicks, now, memoryMaxMb);
     }
 
     /** The same service, started again when it falls or not. */
     public ServiceUnit withRestart(final Restart now) {
-        return new ServiceUnit(name, description, path, args, now, restartTicks, startup);
+        return new ServiceUnit(name, description, path, args, now, restartTicks, startup, memoryMaxMb);
     }
 
     /** The program and what it is given, as one line. */

@@ -72,6 +72,10 @@ public class ServerItem extends Item
     private static final TextKey FLOOR_BAYS = TextKey.of("item.jsc.server.floor_bays",
             "%s drive bays in its Floor Server's front");
     private static final TextKey NODE = TextKey.of("item.jsc.server.node", "Node %s");
+    private static final TextKey NEVERSTOP = TextKey.of("item.jsc.server.neverstop",
+            "Neverstop: two of them in one rack run as one, in step");
+    private static final TextKey NONSTOP_SYSTEM = TextKey.of("item.jsc.server.nonstop_system",
+            "System: NonStop OS");
     private static final TextKey CARRIED_DRIVES = TextKey.of("item.jsc.server.carried_drives",
             "%s drives inside, back into its bays when mounted");
 
@@ -310,6 +314,10 @@ public class ServerItem extends Item
         tooltip.add(GameText.component(floor ? FLOOR_TOOLTIP : chassis.isSupercomputerNode() ? NODE_TOOLTIP : TOOLTIP)
                 .withStyle(ChatFormatting.GRAY));
         HardwareTooltip.appendEra(tooltip, chassis.era());
+        if (chassis.neverstop()) {
+            tooltip.add(GameText.component(NEVERSTOP).withStyle(ChatFormatting.GRAY));
+            tooltip.add(GameText.component(NONSTOP_SYSTEM).withStyle(ChatFormatting.GOLD));
+        }
         // Its drives sit in the bays of the block holding it, and travel inside this item when it is pulled out.
         tooltip.add(GameText.component(floor ? FLOOR_BAYS.with(chassis.driveSlots())
                 : BAYS.with(chassis.heightU(), chassis.driveSlots())).withStyle(ChatFormatting.DARK_GRAY));

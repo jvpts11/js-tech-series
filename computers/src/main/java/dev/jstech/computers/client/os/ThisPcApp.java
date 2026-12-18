@@ -16,7 +16,6 @@ import dev.jstech.computers.operation.payload.EjectMediaPayload;
 import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.operation.payload.RenameVolumePayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
-import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload.AboutFacts;
 import dev.jstech.computers.operation.payload.ThisPcPayload.WireDisk;
@@ -467,7 +466,7 @@ public final class ThisPcApp implements IDesktopApp {
                 .setTooltip(this::programTooltip)
                 .setOnClick((index, button, shift) -> selectedKey = "program:" + data.installedPrograms().get(index)));
         // The inline field sits over the card's name; it is added last so it stays in front.
-        nameField = root.add(new TextField(NAME_MAX).setOnCommit(this::commitRename));
+        nameField = root.add(new TextField(NAME_MAX).setOnCommit(this::commitVolumeRename));
         nameField.setVisible(false);
         renamer = new RenameComputerDialog(host, this::request);
 
@@ -1180,8 +1179,8 @@ public final class ThisPcApp implements IDesktopApp {
         if (about != AboutKind.GNOME) {
             return new int[] {0, 0};
         }
-        final int rowY = lastY + ThisPcLayout.GnomeAbout.rowY(ThisPcLayout.GnomeAbout.LIST1_Y, 0);
-        return new int[] {lastX + ThisPcLayout.GnomeAbout.W / 2, rowY + ThisPcLayout.GnomeAbout.ROW_H / 2};
+        final int[] row = deviceNameRow();
+        return new int[] {row[0] + row[2] / 2, row[1] + row[3] / 2};
     }
 
     /** Whether Rename this computer is up. */
@@ -1288,9 +1287,8 @@ public final class ThisPcApp implements IDesktopApp {
         }
         // GNOME's About renames the computer from its Device Name row, as the pencil on it says.
         if (about == AboutKind.GNOME) {
-            final int rowY = lastY + ThisPcLayout.GnomeAbout.rowY(ThisPcLayout.GnomeAbout.LIST1_Y, 0);
-            if (mouseX >= lastX + 4 && mouseX < lastX + ThisPcLayout.GnomeAbout.W - 4 && mouseY >= rowY
-                    && mouseY < rowY + ThisPcLayout.GnomeAbout.ROW_H) {
+            final int[] row = deviceNameRow();
+            if (mouseX >= row[0] && mouseX < row[0] + row[2] && mouseY >= row[1] && mouseY < row[1] + row[3]) {
                 startRename();
             }
             return;
@@ -1340,6 +1338,12 @@ public final class ThisPcApp implements IDesktopApp {
         request();
     }
 
+    /* GNOME's About's Device Name row as last drawn, inside its list's frame: x, y, width, height. */
+    private int[] deviceNameRow() {
+        final int rowY = lastY + ThisPcLayout.GnomeAbout.rowY(ThisPcLayout.GnomeAbout.LIST1_Y, 0);
+        return new int[] {lastX + 4, rowY, ThisPcLayout.GnomeAbout.W - 8, ThisPcLayout.GnomeAbout.ROW_H};
+    }
+
     /* The computer's own rename: both its names, in the dialog that says whether the hostname is free. */
     private void startRename() {
         volumeRenameKey = "";
@@ -1370,21 +1374,14 @@ public final class ThisPcApp implements IDesktopApp {
         root.focus(nameField);
     }
 
-    private void commitRename(final String typed) {
+    /* The card's field only ever relabels a volume: the computer's own names go through Rename this computer. */
+    private void commitVolumeRename(final String typed) {
         final String name = typed.trim();
-        if (!volumeRenameKey.isEmpty()) {
-            if (!name.isEmpty()) {
-                PacketDistributor.sendToServer(new RenameVolumePayload(host, volumeRenameKey, name));
-            }
-            volumeRenameKey = "";
-            request();
-            return;
+        if (!volumeRenameKey.isEmpty() && !name.isEmpty()) {
+            PacketDistributor.sendToServer(new RenameVolumePayload(host, volumeRenameKey, name));
         }
-        if (!name.equals(data.machine().name())) {
-            // The machine's own name, the same setting the Settings app writes.
-            PacketDistributor.sendToServer(new SetSettingPayload(host, "name", name));
-            request();
-        }
+        volumeRenameKey = "";
+        request();
     }
 
     @Override

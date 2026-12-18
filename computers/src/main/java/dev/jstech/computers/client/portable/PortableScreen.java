@@ -312,9 +312,11 @@ public final class PortableScreen extends Screen {
         if (session == null || scrollY == 0) {
             return true;
         }
-        // The wheel brings the map nearer or takes it further; elsewhere it scrolls the page's list.
+        // The wheel brings the map nearer or takes it further, moves the browser's page, and elsewhere scrolls a list.
         if (session.page() == MobilePage.APP && session.app() == MobileApp.MAPS) {
             session.apps().zoom(scrollY > 0);
+        } else if (session.page() == MobilePage.APP && session.app() == MobileApp.BROWSER) {
+            session.browser().scroll(scrollY < 0);
         } else {
             session.scrollBy(scrollY > 0 ? -1 : 1);
         }
@@ -326,7 +328,7 @@ public final class PortableScreen extends Screen {
         final MobileSession session = session(held());
         if (session != null && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             // Rubs out what is being typed, and only when nothing is goes back.
-            if (session.page() != MobilePage.APP || !session.apps().erase()) {
+            if (!MobileApps.erased(session)) {
                 session.tap(MobileTap.BACK, PacketDistributor::sendToServer);
             }
             return true;

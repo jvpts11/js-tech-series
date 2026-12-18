@@ -106,50 +106,26 @@ public final class DialUpCalls {
      */
     public Optional<Text> dial(final ServerLevel level, final AbstractComputerBlockEntity caller, final String number,
                                final String password) {
-        final InstalledModem mine = caller.modem();
-        if (mine == null) {
-            return Optional.of(NO_MODEM.text());
-        }
-        if (!TelephoneNumbers.valid(number)) {
-            return Optional.of(BAD_NUMBER.with(number));
+        final Text cannot = callerRefusal(level, caller, number);
+        if (cannot != null) {
+            return Optional.of(cannot);
         }
         final String shown = shown(number);
-        if (TelephoneNumbers.same(number, mine.number())) {
-            return Optional.of(OWN_NUMBER.with(shown));
-        }
-        if (callOf(caller.getBlockPos()).isPresent()) {
-            return Optional.of(IN_CALL.text());
-        }
-        final NetworkUuid home = caller.networkUuid();
-        if (home == null || !owned(level, home)) {
-            return Optional.of(NO_NETWORK.text());
-        }
         final Optional<AbstractComputerBlockEntity> found = answering(level, number);
         if (found.isEmpty()) {
             return Optional.of(NO_ANSWER.with(shown));
         }
         final AbstractComputerBlockEntity answerer = found.get();
-        if (callOf(answerer.getBlockPos()).isPresent()) {
-            return Optional.of(BUSY.with(shown));
+        final NetworkUuid home = caller.networkUuid();
+        final Text refused = answererRefusal(level, answerer, home, shown, password);
+        if (refused != null) {
+            return Optional.of(refused);
         }
-        final DialUpServer server = answerer.console().dialUp().server();
-        if (!server.allow() || !answerer.isRunning()) {
-            return Optional.of(NOT_ANSWERING.with(shown));
-        }
-        final NetworkUuid far = answerer.networkUuid();
-        if (far == null || !owned(level, far)) {
-            return Optional.of(FAR_NO_NETWORK.with(shown));
-        }
-        if (far.equals(home)) {
-            return Optional.of(SAME_NETWORK.with(shown));
-        }
-        if (!server.admits(password)) {
-            return Optional.of(WRONG_PASSWORD.with(shown));
-        }
+        final InstalledModem mine = caller.modem();
         final InstalledModem theirs = answerer.modem();
-        calls.add(new DialUpCall(caller.getBlockPos(), answerer.getBlockPos(), home, far, mine.number(),
-                theirs == null ? shown : theirs.number(), ModemModel.agreed(mine.model(), theirs == null
-                ? mine.model() : theirs.model()), level.getGameTime()));
+        calls.add(new DialUpCall(caller.getBlockPos(), answerer.getBlockPos(), home, answerer.networkUuid(),
+                mine.number(), theirs == null ? shown : theirs.number(), ModemModel.agreed(mine.model(),
+                theirs == null ? mine.model() : theirs.model()), level.getGameTime()));
         return Optional.empty();
     }
 
@@ -195,6 +171,55 @@ public final class DialUpCalls {
     public static String shown(final String number) {
         final String digits = TelephoneNumbers.digits(number);
         return digits.isEmpty() ? number : digits.substring(0, 3) + "-" + digits.substring(3);
+    }
+
+    /*
+     * Why {@code caller} cannot dial {@code number} at all, before anything answers: no modem, a number that is no
+     * number or its own, a call under way, no network of its own; null when it may.
+     */
+    @Nullable
+    private Text callerRefusal(final ServerLevel level, final AbstractComputerBlockEntity caller,
+                               final String number) {
+        final InstalledModem mine = caller.modem();
+        if (mine == null) {
+            return NO_MODEM.text();
+        }
+        if (!TelephoneNumbers.valid(number)) {
+            return BAD_NUMBER.with(number);
+        }
+        if (TelephoneNumbers.same(number, mine.number())) {
+            return OWN_NUMBER.with(shown(number));
+        }
+        if (callOf(caller.getBlockPos()).isPresent()) {
+            return IN_CALL.text();
+        }
+        final NetworkUuid home = caller.networkUuid();
+        return home == null || !owned(level, home) ? NO_NETWORK.text() : null;
+    }
+
+    /*
+     * Why {@code answerer}, found at the number {@code shown}, does not take a call from the network {@code home}
+     * signing in with {@code password}: in a call, not answering, no network or the caller's own, a wrong password;
+     * null when it takes it.
+     */
+    @Nullable
+    private Text answererRefusal(final ServerLevel level, final AbstractComputerBlockEntity answerer,
+                                 final NetworkUuid home, final String shown, final String password) {
+        if (callOf(answerer.getBlockPos()).isPresent()) {
+            return BUSY.with(shown);
+        }
+        final DialUpServer server = answerer.console().dialUp().server();
+        if (!server.allow() || !answerer.isRunning()) {
+            return NOT_ANSWERING.with(shown);
+        }
+        final NetworkUuid far = answerer.networkUuid();
+        if (far == null || !owned(level, far)) {
+            return FAR_NO_NETWORK.with(shown);
+        }
+        if (far.equals(home)) {
+            return SAME_NETWORK.with(shown);
+        }
+        return server.admits(password) ? null : WRONG_PASSWORD.with(shown);
     }
 
     private static void tickAll(final MinecraftServer server) {
@@ -243,6 +268,8 @@ public final class DialUpCalls {
         answerer.logCall(level, EventLevel.INFO, CALL_IN.with(farName(level, call, call.answerer()),
                 call.callerNumber(), bps));
         nameConnection(caller, call.answerNumber(), reached);
+        caller.callChanged();
+        answerer.callChanged();
     }
 
     /* Both sides of the federation the call makes, said again this tick so it stands one more. */
@@ -265,6 +292,13 @@ public final class DialUpCalls {
         tell(level, call.caller(), call.callerNetwork(), CALL_ENDED.with(farName(level, call, call.caller()), why));
         tell(level, call.answerer(), call.answerNetwork(), CALL_ENDED.with(farName(level, call, call.answerer()),
                 why));
+        // Both ends' modem lights go out, those whose computers are still there.
+        for (final BlockPos end : List.of(call.caller(), call.answerer())) {
+            final AbstractComputerBlockEntity computer = computer(level, end);
+            if (computer != null) {
+                computer.callChanged();
+            }
+        }
     }
 
     /* Writes a line in the log of the network {@code network}, through its computer when that is still there. */

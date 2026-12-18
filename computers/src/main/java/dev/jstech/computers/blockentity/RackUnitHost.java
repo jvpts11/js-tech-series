@@ -10,12 +10,14 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.boot.BootSequence;
 import dev.jstech.computers.os.boot.DiskCheck;
@@ -26,6 +28,8 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
@@ -39,6 +43,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -340,6 +345,25 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     @Override
     public boolean runsPlayerSystems() {
         return true;
+    }
+
+    @Override
+    public Optional<NeverstopFacts> neverstop() {
+        return rack.neverstopFacts(row);
+    }
+
+    /*
+     * NonStop OS runs on Pakard's Neverstop server alone, and that server runs nothing else, as the real pair was sold
+     * (computers/docs/design/servers-and-racks.md).
+     */
+    @Override
+    public boolean runsSystem(final OsDef os) {
+        final RackChassis chassis = ServerItem.chassisOf(rack.getServers().getStackInSlot(row));
+        final boolean neverstop = chassis != null && chassis.neverstop();
+        if (neverstop != (os.platform() == Platform.NONSTOP)) {
+            return false;
+        }
+        return IOsHost.super.runsSystem(os);
     }
 
     @Override

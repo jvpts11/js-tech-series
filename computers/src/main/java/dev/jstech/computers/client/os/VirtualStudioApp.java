@@ -200,6 +200,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private String askTitle = "";
     private Consumer<String> askAction = value -> { };
     private final VirtualStudioProperties properties;
+    /** Install as Service, for a Blazar Web App. */
+    private final VirtualStudioInstall installer;
     /** The Empty Project Start found with nothing to start, which the bar over the editor names; empty for none. */
     private String emptyBar = "";
     private final Button makeConsole;
@@ -255,6 +257,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.askAction.accept(this.askField.edit().trim());
         }).setPrimary(true));
         this.properties = new VirtualStudioProperties(this.loader, this.debugging::release);
+        this.installer = new VirtualStudioInstall(host, this.build);
         // The bar Start raises over an Empty Project with a Main: make it a program, or look at its Properties.
         this.makeConsole = this.root.add(new Button(GameText.resolve(VirtualStudioTexts.MAKE_CONSOLE_APP),
                 this::makeEmptyAConsoleApp).setPrimary(true));
@@ -1010,7 +1013,22 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 item(VirtualStudioTexts.ADD_NEW_PROJECT, hasSolution(), () -> this.wizard.open(true)),
                 ContextMenu.Item.separator(),
                 item(VirtualStudioTexts.SET_STARTUP, has, this::setStartup),
-                item(VirtualStudioTexts.PROPERTIES, has, () -> showProperties(currentProject())));
+                item(VirtualStudioTexts.PROPERTIES, has, () -> showProperties(currentProject())),
+                item(VirtualStudioInstall.MENU, has && isSite(currentProject()), this::installSite));
+    }
+
+    /* Whether the project {@code name} is a Blazar Web App, which a server serves. */
+    private boolean isSite(final String name) {
+        final ProjectFile project = this.loader.projects().get(name);
+        return project != null && project.kind() == ProjectFile.Kind.WEB_APP;
+    }
+
+    /* Opens Install as Service for the current project, as last built. */
+    private void installSite() {
+        final ProjectFile project = this.loader.projects().get(currentProject());
+        if (project != null) {
+            this.installer.show(project.name(), this.build.builtPath(project), this.build.siteBytes(project.name()));
+        }
     }
 
     private List<ContextMenu.Item> buildMenu() {
@@ -1493,8 +1511,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     public boolean modalActive() {
         // The file window is a window of its own over this one; the desktop holds this one while it is up.
         return this.wizard.isOpen() || this.ask.isOpen()
-                || this.properties.isOpen() || this.options.isOpen() || this.askClose.isOpen()
-                || this.askDelete.isOpen();
+                || this.properties.isOpen() || this.installer.isOpen() || this.options.isOpen()
+                || this.askClose.isOpen() || this.askDelete.isOpen();
     }
 
     @Override
@@ -1815,7 +1833,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /** Every popup the window can show, in the order they are drawn. */
     private List<Popup> popups() {
         return List.of(this.wizard.templates(), this.wizard.configure(), this.ask, this.properties.popup(),
-                this.options,
+                this.installer.popup(), this.options,
                 this.askClose, this.askDelete);
     }
 

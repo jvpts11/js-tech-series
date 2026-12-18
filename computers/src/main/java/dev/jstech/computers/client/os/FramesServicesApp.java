@@ -21,6 +21,7 @@ import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
+import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,9 +71,12 @@ public final class FramesServicesApp implements IDesktopApp {
     private int lastY;
     private int lastW;
     private int lastH;
+    private final AppIcons icons = new AppIcons("frames_services");
 
     /* How often the list is asked for again while the window is open: a service starting, or changed elsewhere. */
     private static final long REFRESH_MS = 2000L;
+    /* Where the properties dialog's parts stand, from its pure layout. */
+    private static final GuiLayout DIALOG_PLACES = FramesServicesLayout.dialog();
     /** The startup types the dialog turns through. */
     private static final List<ServiceUnit.Startup> STARTUPS = List.of(ServiceUnit.Startup.AUTOMATIC,
             ServiceUnit.Startup.MANUAL, ServiceUnit.Startup.DISABLED);
@@ -172,7 +177,7 @@ public final class FramesServicesApp implements IDesktopApp {
         g.fill(x, y, x + width, y + height, skin.fieldBg());
         MmcPanes.menu(g, font, skin, x, y, width);
         MmcPanes.tree(g, font, skin, x, y, height, FramesServicesLayout.TREE_W,
-                List.of(GameText.resolve(FramesServicesTexts.LOCAL)), 0);
+                List.of(GameText.resolve(FramesServicesTexts.LOCAL)), List.of(gear()), 0);
         final int tableX = x + MmcLayout.tableX(FramesServicesLayout.TREE_W);
         final int tableW = MmcLayout.tableW(width, FramesServicesLayout.TREE_W, FramesServicesLayout.ACTIONS_W);
         renderHeadings(g, font, tableX, y + MmcLayout.BODY_Y, tableW);
@@ -316,7 +321,9 @@ public final class FramesServicesApp implements IDesktopApp {
         } else if (hovered) {
             g.fill(x, y, x + w, y + h, skin.listHover());
         }
-        cell(g, font, x, w, 0, y + 1, GameText.resolve(one.shown()), skin.text());
+        // Each service carries the console's gear before its name.
+        MmcPanes.cell(g, font, x, FramesServicesLayout.columnX(w, 0), FramesServicesLayout.columnX(w, 1), y + 1,
+                gear(), GameText.resolve(one.shown()), skin.text());
         // A running service in green, a stopped one dim, as the mock of the window has them.
         cell(g, font, x, w, 1, y + 1, GameText.resolve(stateWord(one.state())), one.running()
                 ? MmcPanes.PALETTE.get().running() : skin.dim());
@@ -386,6 +393,11 @@ public final class FramesServicesApp implements IDesktopApp {
         }
     }
 
+    /* The service gear, in the desktop's look. */
+    private ResourceLocation gear() {
+        return icons.get("service", skin.iconSet());
+    }
+
     /* What Frames calls {@code state}; a state it does not know reads as stopped, as a service that does not run. */
     private static TextKey stateWord(final String state) {
         return STATE_WORDS.getOrDefault(state, FramesServicesTexts.STOPPED);
@@ -441,35 +453,20 @@ public final class FramesServicesApp implements IDesktopApp {
                 : GameText.resolve(one.shown())));
     }
 
+    /* The dialog's parts where its layout puts them, the same places its test checks. */
     private void layoutDialog(final Popup p, final Button cancel) {
-        final int top = p.contentTop();
-        final int pad = MmcLayout.PAD;
-        final int labelX = p.x() + pad;
-        final int valueX = labelX + FramesServicesLayout.LABEL_W;
-        final int valueW = p.x() + p.width() - pad - valueX;
         for (int row = 0; row < labels.size(); row++) {
-            labels.get(row).setBounds(labelX, FramesServicesLayout.dialogRowY(top, row) + 2,
-                    FramesServicesLayout.LABEL_W - pad, MmcLayout.LINE_H_TEXT);
+            DialogPlaces.place(labels.get(row), DIALOG_PLACES, "label" + row, p);
         }
         for (int row = 0; row < values.size(); row++) {
-            values.get(row).setBounds(valueX, FramesServicesLayout.dialogRowY(top, row) + 2, valueW,
-                    MmcLayout.LINE_H_TEXT);
+            DialogPlaces.place(values.get(row), DIALOG_PLACES, "value" + row, p);
         }
-        final int statusRow = FramesServicesLayout.STATUS_ROW;
-        startupButton.setBounds(valueX, FramesServicesLayout.dialogRowY(top, statusRow - 1), valueW,
-                FramesServicesLayout.BUTTON_H);
-        final int buttonsW = FramesServicesLayout.BUTTONS_W;
-        final int statusW = valueW - 2 * buttonsW - 2 * pad;
-        statusValue.setBounds(valueX, FramesServicesLayout.dialogRowY(top, statusRow) + 2, statusW,
-                MmcLayout.LINE_H_TEXT);
-        startButton.setBounds(valueX + statusW + pad, FramesServicesLayout.dialogRowY(top, statusRow), buttonsW,
-                FramesServicesLayout.BUTTON_H);
-        stopButton.setBounds(valueX + statusW + 2 * pad + buttonsW, FramesServicesLayout.dialogRowY(top, statusRow),
-                buttonsW, FramesServicesLayout.BUTTON_H);
-        recoveryBox.setBounds(valueX, FramesServicesLayout.dialogRowY(top, FramesServicesLayout.DIALOG_ROWS - 1),
-                valueW, MmcLayout.LINE_H_TEXT);
-        final int buttonsY = p.y() + p.height() - pad - FramesServicesLayout.BUTTON_H;
-        cancel.setBounds(p.x() + p.width() - pad - buttonsW, buttonsY, buttonsW, FramesServicesLayout.BUTTON_H);
-        okButton.setBounds(cancel.x() - pad - buttonsW, buttonsY, buttonsW, FramesServicesLayout.BUTTON_H);
+        DialogPlaces.place(startupButton, DIALOG_PLACES, "startup", p);
+        DialogPlaces.place(statusValue, DIALOG_PLACES, "status", p);
+        DialogPlaces.place(startButton, DIALOG_PLACES, "start", p);
+        DialogPlaces.place(stopButton, DIALOG_PLACES, "stop", p);
+        DialogPlaces.place(recoveryBox, DIALOG_PLACES, "recovery", p);
+        DialogPlaces.place(okButton, DIALOG_PLACES, "ok", p);
+        DialogPlaces.place(cancel, DIALOG_PLACES, "cancel", p);
     }
 }

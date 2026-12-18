@@ -91,10 +91,11 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
 
     public static final int MAX_FILES = 256;
     /*
-     * Room for every program there is. It was sixteen, and a list is refused whole when it is longer than its
-     * cap, so the seventeenth installed program took the machine's desktop away from it.
+     * Room for every program there is, with room to grow. It was sixteen, and a list is refused whole when it is
+     * longer than its cap, so the seventeenth installed program took the machine's desktop away from it; then 128,
+     * which the catalogue outgrew once the ready-made websites came.
      */
-    public static final int MAX_PROGRAMS = 128;
+    public static final int MAX_PROGRAMS = 256;
     public static final int MAX_ICON_CELLS = DesktopLayout.MOST_ICON_CELLS;
     public static final int MAX_PINNED = ComputerSettings.MAX_PINNED;
     public static final int MAX_TILES = StartTiles.MAX;

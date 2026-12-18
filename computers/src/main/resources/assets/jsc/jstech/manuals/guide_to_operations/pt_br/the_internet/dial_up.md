@@ -31,6 +31,8 @@ No Frames 95 e no XP, quem disca é o Dial-Up Networking. Make New Connection ac
 
 No Linux, `wvdial` disca o que `/etc/wvdial.conf` diz (uma seção `[Dialer Defaults]` com as linhas `Phone = `, `Username = ` e `Password = `), e `poff` desliga. Nos BSDs, `ppp -background rótulo` disca um rótulo de `/etc/ppp/ppp.conf` (`set phone`, `set authname`, `set authkey`), e `pppctl /var/run/ppp quit` desliga.
 
+Enquanto uma chamada está de pé, as luzes do modem ficam no canto da barra de tarefas. O Frames 95 mostra duas luzinhas no lugar da rede, que piscam conforme a chamada trafega; o Frames XP mostra duas telinhas, e segurar o ponteiro sobre elas diz a velocidade e há quanto tempo dura a chamada. Num desktop Linux com o GNOME 2, o applet Modem Lights no painel diz que a linha está ativa, a velocidade e o tempo conectado.
+
 ## Atendendo
 
 Um modem só atende quando o computador deixa. No Frames, o menu Connections do Dial-Up Networking abre o Dial-Up Server: escolha Allow caller access, defina uma senha com Change Password..., e marque o que a rede de quem liga pode fazer aqui: ver os nossos itens, pegar e enviar itens, fabricar aqui, chamar os nossos servidores e retransmitir para outras redes. A linha de status mostra quem ligou e a velocidade da ligação, e Disconnect User a encerra. No Linux, `pppd passive password palavra` atende, e `poff -a` para.

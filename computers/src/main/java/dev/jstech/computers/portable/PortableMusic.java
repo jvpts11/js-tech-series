@@ -1,0 +1,272 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.portable;
+
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.fs.RecordingFile;
+import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.core.audio.FrequencyResponse;
+import dev.jstech.core.audio.StereoSide;
+import dev.jstech.core.audio.media.MediaPlace;
+import dev.jstech.core.audio.media.MediaSessions;
+import dev.jstech.core.audio.media.MediaStore;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The music player of every portable (computers/docs/design/wireless.md): qTunes on qOS, Soundfoundry on Droidix, the
+ * Media Player on Frames Pocket. It plays the songs copied onto the device from a computer's music folder, out of the
+ * device's own speaker where its carrier stands, and stops when the device is put away from its carrier.
+ */
+@TextHolder
+public final class PortableMusic {
+
+    static final TextKey FETCHED = TextKey.of("jsc.portable.music.fetched", "%s songs copied from %s");
+    static final TextKey NONE_NEW = TextKey.of("jsc.portable.music.none_new", "No new songs on %s");
+    static final TextKey NO_ROOM = TextKey.of("jsc.portable.music.no_room",
+            "%s songs copied from %s; the rest did not fit");
+    static final TextKey NOT_KEPT = TextKey.of("jsc.portable.music.not_kept", "This song's recording is gone");
+
+    /* The devices playing now: each one's world, and the game time its carrier last had it. */
+    private static final Map<UUID, Playing> PLAYING = new HashMap<>();
+    private static final String KEY = JsComputers.MODID + ":portable_music/";
+    /* How often a song playing follows its carrier, in ticks. */
+    private static final int FOLLOW_EVERY = 10;
+    /* How long a song plays on with nobody carrying its device, in ticks: a moment, for a device changing hands. */
+    private static final long PUT_DOWN_TICKS = 40L;
+    /* How loud a phone's speaker plays, next to a computer's. */
+    private static final float VOLUME = 0.6F;
+    /* How far into a song "previous" goes back to its start rather than to the song before, in milliseconds. */
+    private static final long RESTART_AFTER = 3_000L;
+
+    private PortableMusic() {
+    }
+
+    /** What the music of the device {@code device} plays under. */
+    public static String keyOf(final UUID device) {
+        return KEY + device;
+    }
+
+    /** Tells the player what the music player shows, with what the last thing done came to. */
+    public static void view(final ServerPlayer player, final ServerLevel level, final UUID device,
+                            final PortableState state, final Text note) {
+        final List<PortableMusicPayload.Song> songs = new ArrayList<>();
+        for (final PortableSongs.Song song : state.songs().songs()) {
+            final RecordingFile file = song.file();
+            final String title = file == null || file.info().tags().title().isEmpty()
+                    ? SongFiles.nameOf(song.fileName()) : file.info().tags().title();
+            songs.add(new PortableMusicPayload.Song(title, file == null ? "" : file.info().tags().artist(),
+                    file == null ? 0L : file.info().millis()));
+        }
+        final String key = keyOf(device);
+        final boolean playing = MediaSessions.has(level, key) && !MediaSessions.paused(level, key);
+        PacketDistributor.sendToPlayer(player, new PortableMusicPayload(device, songs, state.songs().current(),
+                playing, Math.max(0L, MediaSessions.position(level, key)), PortableGallery.targets(level, device),
+                note));
+    }
+
+    /**
+     * Plays the song at {@code index} from its start for {@code player}, who carries the device; given -1 it takes a
+     * paused song up again, or plays the one it is on, or the first.
+     */
+    public static void play(final ServerPlayer player, final ServerLevel level, final UUID device,
+                            final PortableState state, final int index) {
+        final String key = keyOf(device);
+        if (index < 0 && MediaSessions.paused(level, key)) {
+            MediaSessions.resume(level, key);
+            remember(device, level);
+            return;
+        }
+        final int at = index >= 0 ? index : Math.max(0, state.songs().current());
+        start(player, level, device, state, at, 0L);
+    }
+
+    /** Pauses the song playing. */
+    public static void pause(final ServerLevel level, final UUID device) {
+        final String key = keyOf(device);
+        if (MediaSessions.has(level, key) && !MediaSessions.paused(level, key)) {
+            MediaSessions.pause(level, key);
+        }
+    }
+
+    /** Goes to the next song, or stops after the last. */
+    public static void next(final ServerPlayer player, final ServerLevel level, final UUID device,
+                            final PortableState state) {
+        final int next = state.songs().current() + 1;
+        if (next >= state.songs().songs().size()) {
+            stop(level, device);
+            return;
+        }
+        start(player, level, device, state, next, 0L);
+    }
+
+    /** Goes back to the start of the song, or to the song before when it has only begun. */
+    public static void previous(final ServerPlayer player, final ServerLevel level, final UUID device,
+                                final PortableState state) {
+        final int current = Math.max(0, state.songs().current());
+        final boolean began = MediaSessions.position(level, keyOf(device)) > RESTART_AFTER;
+        start(player, level, device, state, began ? current : Math.max(0, current - 1), 0L);
+    }
+
+    /** Stops the device's music. */
+    public static void stop(final ServerLevel level, final UUID device) {
+        MediaSessions.stop(level, keyOf(device));
+        PLAYING.remove(device);
+    }
+
+    /** How far into the song playing the device is, and which song, or null when it plays none. */
+    @Nullable
+    public static Position position(final ServerLevel level, final UUID device, final PortableState state) {
+        final String key = keyOf(device);
+        final int current = state.songs().current();
+        if (!MediaSessions.has(level, key) || current < 0) {
+            return null;
+        }
+        return new Position(current, MediaSessions.position(level, key), MediaSessions.paused(level, key));
+    }
+
+    /** Copies onto the device the songs of the music folder of the computer of node {@code node}, as many as fit. */
+    public static void fetch(final ServerPlayer player, final ServerLevel level, final UUID device,
+                             final PortableState state, final String node) {
+        final PortableGallery.Named from = PortableGallery.computerNamed(level, device, node);
+        if (from == null) {
+            view(player, level, device, state, PortableGallery.GONE.text());
+            return;
+        }
+        final IOsHost computer = from.computer();
+        final OsDef os = computer.installedOs();
+        final String folder = SystemLayout.musicDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
+        final PortableDevices devices = PortableDevices.get(level.getServer());
+        int copied = 0;
+        boolean full = false;
+        for (final String path : SongFiles.under(level, computer, folder)) {
+            final RecordingFile file = SongFiles.read(level, computer, path);
+            if (file == null || state.songs().holds(file)) {
+                continue;
+            }
+            if (devices.addSong(device, SongFiles.nameOf(path), file)) {
+                copied++;
+                MediaStore.current().ifPresent(store -> store.used(file.media()));
+            } else {
+                full = true;
+            }
+        }
+        view(player, level, device, state, full ? NO_ROOM.with(copied, from.name())
+                : copied == 0 ? NONE_NEW.with(from.name()) : FETCHED.with(copied, from.name()));
+    }
+
+    /** Deletes the song at {@code index}, stopping it when it is the one playing. */
+    public static void delete(final ServerLevel level, final UUID device, final PortableState state,
+                              final int index) {
+        if (index == state.songs().current()) {
+            stop(level, device);
+        }
+        PortableDevices.get(level.getServer()).deleteSong(device, index);
+    }
+
+    /** The device is in {@code player}'s inventory this tick: its song follows them. */
+    public static void carried(final ServerPlayer player, final UUID device) {
+        final Playing playing = PLAYING.get(device);
+        if (playing == null) {
+            return;
+        }
+        final ServerLevel level = player.serverLevel();
+        PLAYING.put(device, new Playing(level, level.getGameTime()));
+        if (level.getGameTime() % FOLLOW_EVERY == 0 && MediaSessions.has(level, keyOf(device))) {
+            MediaSessions.replace(level, keyOf(device), places(player), VOLUME);
+        }
+    }
+
+    /** Once a tick: a song whose device nobody has carried for a moment stops, as a phone put down would. */
+    public static void tick(final MinecraftServer server) {
+        final Iterator<Map.Entry<UUID, Playing>> it = PLAYING.entrySet().iterator();
+        while (it.hasNext()) {
+            final Map.Entry<UUID, Playing> entry = it.next();
+            final ServerLevel level = entry.getValue().level();
+            final String key = keyOf(entry.getKey());
+            if (!MediaSessions.has(level, key)) {
+                it.remove();
+            } else if (level.getGameTime() - entry.getValue().carriedAt() > PUT_DOWN_TICKS) {
+                MediaSessions.stop(level, key);
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * Where a device's song is.
+     *
+     * @param index    the song it is on
+     * @param millis   how far into it
+     * @param paused   whether it is paused
+     */
+    public record Position(int index, long millis, boolean paused) {
+    }
+
+    /* The song at {@code index} played from {@code fromMillis}, out of the device in {@code player}'s inventory. */
+    private static void start(final ServerPlayer player, final ServerLevel level, final UUID device,
+                              final PortableState state, final int index, final long fromMillis) {
+        if (index < 0 || index >= state.songs().songs().size()) {
+            return;
+        }
+        PortableDevices.get(level.getServer()).selectSong(device, index);
+        final RecordingFile file = state.songs().songs().get(index).file();
+        if (file == null || MediaStore.current().map(store -> !store.has(file.media())).orElse(true)) {
+            stop(level, device);
+            view(player, level, device, state, NOT_KEPT.text());
+            return;
+        }
+        MediaSessions.play(level, keyOf(device), ComputingSounds.MUSIC, file.media(), places(player), VOLUME,
+                fromMillis, () -> ended(level, device));
+        remember(device, level);
+    }
+
+    /* A song played to its end: the next one, for the device's carrier, or silence after the last. */
+    private static void ended(final ServerLevel level, final UUID device) {
+        final PortableState state = PortableDevices.get(level.getServer()).find(device);
+        final UUID carrier = state == null ? null : state.carrier();
+        final ServerPlayer player = carrier == null ? null : level.getServer().getPlayerList().getPlayer(carrier);
+        if (state == null || player == null) {
+            PLAYING.remove(device);
+            return;
+        }
+        next(player, level, device, state);
+    }
+
+    private static void remember(final UUID device, final ServerLevel level) {
+        PLAYING.put(device, new Playing(level, level.getGameTime()));
+    }
+
+    /* The device's speaker, where its carrier stands, playing both sides of a song through its small cone. */
+    private static List<MediaPlace> places(final ServerPlayer player) {
+        return List.of(new MediaPlace(player.getX(), player.getEyeY() - 0.4, player.getZ(), StereoSide.BOTH,
+                FrequencyResponse.FULL));
+    }
+
+    /** A device playing: its world, and the game time its carrier last had it. */
+    private record Playing(ServerLevel level, long carriedAt) {
+    }
+}

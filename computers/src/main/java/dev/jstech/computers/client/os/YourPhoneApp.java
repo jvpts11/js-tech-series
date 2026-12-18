@@ -44,12 +44,16 @@ public final class YourPhoneApp implements IDesktopApp {
     private String said = "";
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("your_phone");
     private int lastX;
     private int lastY;
 
     private static final long ASK_EVERY_TICKS = 40L;
     private static final int TILE = 22;
     private static final int TILE_GAP = 46;
+    /* The apps' signs, in the tiles' order, and their size. */
+    private static final List<String> APP_PICTURES = List.of("messenger", "wallet", "maps", "camera");
+    private static final int APP_ICON = 12;
     /** Your Phone's colours: the phone, its screen, each app's tile, the ink on a tile. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/your_phone",
             new Colours(0xFF2A2E36, 0xFF101820, 0xFF1F6FE0, 0xFFF0A800, 0xFF2EA050, 0xFF4A4E58, 0xFFFFFFFF,
@@ -143,7 +147,9 @@ public final class YourPhoneApp implements IDesktopApp {
         for (int i = 0; i < apps.length; i++) {
             final int tx = x + 14 + i * TILE_GAP;
             g.fill(tx, y + 60, tx + TILE, y + 60 + TILE, colours[i]);
-            g.fill(tx + 8, y + 68, tx + 14, y + 74, c.ink());
+            // Each app's sign in white on its tile's colour.
+            final int inset = (TILE - APP_ICON) / 2;
+            icons.draw(g, APP_PICTURES.get(i), skin.iconSet(), tx + inset, y + 60 + inset, APP_ICON);
             final String name = GameText.resolve(apps[i]);
             Texts.small(g, font, name, tx + TILE / 2 - Texts.smallWidth(font, name) / 2, y + 85, skin.text());
         }

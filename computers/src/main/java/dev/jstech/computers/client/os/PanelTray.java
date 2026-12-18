@@ -19,6 +19,8 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -58,14 +60,6 @@ final class PanelTray {
     private static final int BADGE = 4;
     private static final int RAM_BAR_W = 26;
     private static final int RAM_BAR_H = 6;
-    /** A program's tray picture, drawn at its own size. */
-    private static final int PROGRAM_ICON = 16;
-    private static final String FURNACE_CARD = "furnace_card";
-    /** The Update Manager's shield, and how big it is drawn. */
-    private static final ResourceLocation UPDATE_SHIELD =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/tray/update_shield.png");
-    private static final int SHIELD_W = 16;
-    private static final int SHIELD_H = 18;
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "panel/tray",
             new Colours(0xFF101318, 0xFFF2F4F8, 0xFF202430, 0xFF505868, 0xFF2A2F3A, 0xFF11151E, 0xFF5FE07A,
@@ -78,28 +72,41 @@ final class PanelTray {
     private static final int MUTE_MARK = 4;
 
     private final DesktopState desktop;
+    /* The pictures of the status group, in their order: the system's own, then the programs'. */
+    private final List<ITrayIcon> icons;
 
     PanelTray(final DesktopState desktop) {
         this.desktop = desktop;
+        final List<ITrayIcon> all = new ArrayList<>(List.of(NetworkIcon.INSTANCE, SpeakerIcon.INSTANCE,
+                MemoryIcon.INSTANCE));
+        all.addAll(TrayIcons.programs());
+        this.icons = List.copyOf(all);
     }
 
     /**
      * How wide the status group runs: the battery of the machine's UPS while it has one, the network icon, the speaker
-     * and the memory bar, and after them the Furnace Card's own picture while it is smelting.
+     * and the memory bar, and after them the programs' pictures that have something to show.
      */
     int statusWidth() {
-        return batteryRoom() + ICON + GAP + ICON + GAP + RAM_BAR_W
-                + (desktop.furnaceSmelting() ? GAP + PROGRAM_ICON : 0)
-                + (desktop.showsUpdateShield() ? GAP + SHIELD_W : 0);
+        int width = batteryRoom();
+        boolean first = true;
+        for (final ITrayIcon icon : icons) {
+            if (icon.shown(desktop)) {
+                width += (first ? 0 : GAP) + icon.width(desktop);
+                first = false;
+            }
+        }
+        return width;
     }
 
     /** Whether a desktop-local point is on the Update Manager's shield, which opens it. */
     boolean onUpdateShield(final double mx, final double my, final int sw, final int panelY) {
-        if (!desktop.showsUpdateShield()) {
+        if (!UpdateShieldTray.INSTANCE.shown(desktop)) {
             return false;
         }
-        final int x = left(sw) + PAD + lead() + statusWidth() - SHIELD_W;
-        return mx >= x && mx < x + SHIELD_W && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
+        final int x = left(sw) + PAD + lead() + offsetOf(UpdateShieldTray.INSTANCE);
+        return mx >= x && mx < x + UpdateShieldTray.INSTANCE.width(desktop) && my >= panelY
+                && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
     /** How wide the whole notification area runs: the status group, the clock, and the padding around them. */
@@ -222,32 +229,27 @@ final class PanelTray {
         if (ups.present()) {
             drawBattery(g, x, iconY, ups, textColor);
         }
-        final int at = x + batteryRoom();
-        if (desktop.hasWifiCard() && (desktop.wifiSignal() >= 0 || !desktop.onNetwork())) {
-            drawWifiIcon(g, at, iconY, desktop.wifiSignal(), textColor);
-        } else {
-            drawNetworkIcon(g, at, iconY, desktop.onNetwork(), textColor);
-        }
-        speaker(g, at + ICON + GAP, iconY, textColor, desktop.soundMuted());
-        drawRamBar(g, at + 2 * (ICON + GAP), panelY + (DesktopScreen.TASKBAR_H - RAM_BAR_H) / 2);
-        int next = at + 2 * (ICON + GAP) + RAM_BAR_W + GAP;
-        if (desktop.furnaceSmelting()) {
-            // A program's picture rather than a status mask: the card at work, in its own colours.
-            final ResourceLocation furnace = SkinSprites.find("device", FURNACE_CARD, FURNACE_CARD,
-                    desktop.iconSet());
-            if (SkinSprites.exists(furnace)) {
-                SkinSprites.draw(g, furnace, next, panelY + (DesktopScreen.TASKBAR_H - PROGRAM_ICON) / 2,
-                        PROGRAM_ICON, PROGRAM_ICON, PROGRAM_ICON);
+        int at = x + batteryRoom();
+        for (final ITrayIcon icon : icons) {
+            if (icon.shown(desktop)) {
+                icon.draw(g, desktop, at, panelY, textColor);
+                at += icon.width(desktop) + GAP;
             }
-            next += PROGRAM_ICON + GAP;
         }
-        if (desktop.showsUpdateShield()) {
-            // Linux Mint's Update Manager, only while there are updates: its shield with the orange dot.
-            final int shieldX = next;
-            final int shieldY = panelY + (DesktopScreen.TASKBAR_H - SHIELD_H) / 2;
-            Draw.blended(() -> g.blit(UPDATE_SHIELD, shieldX, shieldY, 0.0F, 0.0F, SHIELD_W, SHIELD_H, SHIELD_W,
-                    SHIELD_H));
+    }
+
+    /* How far into the status group {@code wanted} stands: after the battery and every picture shown before it. */
+    private int offsetOf(final ITrayIcon wanted) {
+        int at = batteryRoom();
+        for (final ITrayIcon icon : icons) {
+            if (icon == wanted) {
+                return at;
+            }
+            if (icon.shown(desktop)) {
+                at += icon.width(desktop) + GAP;
+            }
         }
+        return at;
     }
 
     /*
@@ -291,12 +293,12 @@ final class PanelTray {
 
     /** How far into the status group the speaker stands, for a panel that places the group itself. */
     int speakerOffset() {
-        return batteryRoom() + ICON + GAP;
+        return offsetOf(SpeakerIcon.INSTANCE);
     }
 
     /** How far into the status group the network icon stands: after the UPS's battery, when there is one. */
     int networkOffset() {
-        return batteryRoom();
+        return offsetOf(NetworkIcon.INSTANCE);
     }
 
     /** How wide the speaker is. */
@@ -323,7 +325,8 @@ final class PanelTray {
     /** Whether a desktop-local point is on the network icon of the panel whose band starts at {@code panelY}. */
     boolean onNetwork(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
         final int x = networkX(sw, topBar);
-        return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
+        return mx >= x - 2 && mx < x + NetworkIcon.INSTANCE.width(desktop) + 2 && my >= panelY
+                && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
     /** The figures behind the tray, shown while the cursor rests on it: the link, the memory and the UPS. */
@@ -343,6 +346,16 @@ final class PanelTray {
             Draw.text(g, desktop.textFont(), volume, x + 4, y + 3, c.tipInk());
             return;
         }
+        // A picture with its own words says them alone: the modem's lights, their call.
+        final int groupX = left(sw) + PAD + lead();
+        for (final ITrayIcon icon : icons) {
+            final List<String> lines = icon.shown(desktop) ? icon.tip(desktop) : List.of();
+            if (!lines.isEmpty() && desktop.hoverIn(groupX + offsetOf(icon) - 2, panelY, icon.width(desktop) + 4,
+                    DesktopScreen.TASKBAR_H)) {
+                drawLines(g, lines, panelY, sw);
+                return;
+            }
+        }
         final String link =
                 GameText.resolve(desktop.onNetwork() ? PanelTexts.NETWORK_CONNECTED : PanelTexts.NO_NETWORK);
         final String mem = GameText.resolve(PanelTexts.RAM.with(desktop.memory().meterText()));
@@ -361,6 +374,24 @@ final class PanelTray {
         Draw.text(g, desktop.textFont(), mem, x + 4, y + 12, c.tipDim());
         if (ups.present()) {
             Draw.text(g, desktop.textFont(), battery, x + 4, y + 21, c.tipDim());
+        }
+    }
+
+    /* A tip of its own lines, over the panel at its right end, the first line in ink and the rest dimmer. */
+    private void drawLines(final GuiGraphics g, final List<String> lines, final int panelY, final int sw) {
+        int w = 0;
+        for (final String line : lines) {
+            w = Math.max(w, desktop.textFont().width(line));
+        }
+        w += 8;
+        final int h = 4 + lines.size() * 9;
+        final int x = Math.max(2, sw - w - 2);
+        final int y = panelY - h - 2;
+        final Colours c = PALETTE.get();
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, c.tipBorder());
+        g.fill(x, y, x + w, y + h, c.tip());
+        for (int i = 0; i < lines.size(); i++) {
+            Draw.text(g, desktop.textFont(), lines.get(i), x + 4, y + 3 + i * 9, i == 0 ? c.tipInk() : c.tipDim());
         }
     }
 
@@ -416,7 +447,7 @@ final class PanelTray {
     }
 
     /** The memory bar: a dark trough filled green shading to amber, and red once the machine is nearly full. */
-    private void drawRamBar(final GuiGraphics g, final int x, final int y) {
+    private static void drawRamBar(final GuiGraphics g, final DesktopState desktop, final int x, final int y) {
         final Colours c = PALETTE.get();
         g.fill(x, y, x + RAM_BAR_W, y + RAM_BAR_H, c.barEdge());
         g.fill(x + 1, y + 1, x + RAM_BAR_W - 1, y + RAM_BAR_H - 1, c.barTrough());
@@ -441,6 +472,87 @@ final class PanelTray {
         final int gr = (int) (((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
         final int b = (int) ((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
         return 0xFF << 24 | (r << 16) | (gr << 8) | b;
+    }
+
+    /*
+     * The network: two linked machines, or the Wi-Fi's bars on a machine off a cable with a card; on Frames 95, the
+     * modem's two lamps in its place while a telephone call is up.
+     */
+    private static final class NetworkIcon implements ITrayIcon {
+
+        private static final NetworkIcon INSTANCE = new NetworkIcon();
+
+        @Override
+        public boolean shown(final DesktopState desktop) {
+            return true;
+        }
+
+        @Override
+        public int width(final DesktopState desktop) {
+            return ModemLights.inNetworksPlace(desktop) ? ModemLights.pairWidth() : ICON;
+        }
+
+        @Override
+        public void draw(final GuiGraphics g, final DesktopState desktop, final int x, final int panelY,
+                         final int textColor) {
+            final int y = panelY + (DesktopScreen.TASKBAR_H - ICON) / 2;
+            if (ModemLights.inNetworksPlace(desktop)) {
+                ModemLights.pair(g, x, y + 1);
+            } else if (desktop.hasWifiCard() && (desktop.wifiSignal() >= 0 || !desktop.onNetwork())) {
+                drawWifiIcon(g, x, y, desktop.wifiSignal(), textColor);
+            } else {
+                drawNetworkIcon(g, x, y, desktop.onNetwork(), textColor);
+            }
+        }
+
+        @Override
+        public List<String> tip(final DesktopState desktop) {
+            return ModemLights.inNetworksPlace(desktop) ? ModemLights.pairTip(desktop) : List.of();
+        }
+    }
+
+    /* The speaker, which opens the system's volume control. */
+    private static final class SpeakerIcon implements ITrayIcon {
+
+        private static final SpeakerIcon INSTANCE = new SpeakerIcon();
+
+        @Override
+        public boolean shown(final DesktopState desktop) {
+            return true;
+        }
+
+        @Override
+        public int width(final DesktopState desktop) {
+            return ICON;
+        }
+
+        @Override
+        public void draw(final GuiGraphics g, final DesktopState desktop, final int x, final int panelY,
+                         final int textColor) {
+            speaker(g, x, panelY + (DesktopScreen.TASKBAR_H - ICON) / 2, textColor, desktop.soundMuted());
+        }
+    }
+
+    /* The memory bar. */
+    private static final class MemoryIcon implements ITrayIcon {
+
+        private static final MemoryIcon INSTANCE = new MemoryIcon();
+
+        @Override
+        public boolean shown(final DesktopState desktop) {
+            return true;
+        }
+
+        @Override
+        public int width(final DesktopState desktop) {
+            return RAM_BAR_W;
+        }
+
+        @Override
+        public void draw(final GuiGraphics g, final DesktopState desktop, final int x, final int panelY,
+                         final int textColor) {
+            drawRamBar(g, desktop, x, panelY + (DesktopScreen.TASKBAR_H - RAM_BAR_H) / 2);
+        }
     }
 
     /**

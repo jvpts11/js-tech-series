@@ -1,0 +1,15 @@
+{
+  "blue": "#FF1A73E8",
+  "close": "#FFE81123",
+  "dim": "#FF5F6368",
+  "edge": "#FFDADCE0",
+  "grey": "#FFC0C0C0",
+  "ink": "#FF202124",
+  "logo": "#FF4285F4",
+  "omnibox": "#FFF1F3F4",
+  "red": "#FFC5221F",
+  "strip": "#FFDEE1E6",
+  "tile": "#FFF8F9FA",
+  "tileGround": "#FFF1F3F4",
+  "white": "#FFFFFFFF"
+}

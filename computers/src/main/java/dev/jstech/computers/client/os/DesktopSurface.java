@@ -33,6 +33,14 @@ interface DesktopSurface {
     void leave();
 
     /**
+     * Whether the desktop fills the whole surface with no monitor round it: a remote session's desktop drawn in a
+     * window of another's (computers/docs/design/programs.md) is the far screen itself, framed by the window.
+     */
+    default boolean bareGlass() {
+        return false;
+    }
+
+    /**
      * Whether what happens on this desktop moves on the way: on the player's screen it does; a monitor's face in the
      * world shows each thing where it ends, since nobody is there to watch it go.
      */

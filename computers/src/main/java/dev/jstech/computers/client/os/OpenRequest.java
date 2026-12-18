@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Something another screen or a running program asked the desktop to open. Most are a program, but a few carry what
@@ -46,5 +47,9 @@ sealed interface OpenRequest {
 
     /** The Properties window of a file on the desktop, which the file manager shows. */
     record Properties(String path) implements OpenRequest {
+    }
+
+    /** A window made by something outside the desktop, such as a remote session shown in one, under its key. */
+    record Window(String key, Supplier<IDesktopApp> app) implements OpenRequest {
     }
 }

@@ -1,0 +1,257 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.gametest.computers;
+
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.machine.BlazarLanguage;
+import dev.jstech.computers.machine.BlazarSites;
+import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.ReadySiteSetup;
+import dev.jstech.computers.machine.ServiceRunner;
+import dev.jstech.computers.machine.SiteInstaller;
+import dev.jstech.computers.operation.payload.network.BrowsePayload;
+import dev.jstech.computers.operation.payload.network.BrowsePayloads;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.sigma.blazar.ReadySite;
+import dev.jstech.computers.sigma.blazar.SiteWeight;
+import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * A Blazar site (computers/docs/design/internet.md): a component built into a site that serves itself on port 80, its
+ * page rendered from its fields, a click sent back as a form that sets a bound field and runs a handler, each browser
+ * kept apart by its own session's cookie, a browser past what its memory limit holds answered 503, and its status page
+ * read from its own network.
+ */
+@GameTestHolder(JsTests.MODID)
+@PrefixGameTestTemplate(false)
+public final class BlazarGameTests {
+
+    private static final String ARENA = "empty";
+    private static final int SETTLE = 10;
+    private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath("jsc", "ubuntu");
+    private static final String COUNTER = """
+            @page "/counter"
+            <title>Counter</title>
+            <h1>Count: @count</h1>
+            <input @bind="step">
+            <button @onclick="Add">Add</button>
+            @code {
+                int count = 0;
+                int step = 1;
+                void Add() { count = count + step; }
+            }
+            """;
+
+    private BlazarGameTests() {
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void site_rendersTakesAClickAndKeepsEachBrowserApart(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
+        final List<BrowsePayload> pages = new ArrayList<>();
+        final String[] address = new String[1];
+        final int[] site = new int[2];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IProgrammingLanguage.CompileResult built = start(helper, server, site);
+                    site[1] = built.binary().length();
+                    address[0] = "http://" + server.hostname() + "/counter";
+                })
+                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET", address[0], "", List.of(), pages))
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the page comes"))
+                .thenExecute(() -> {
+                    final BrowsePayload first = pages.getFirst();
+                    helper.assertTrue(first.status() == 200 && first.body().contains("Count: 0"),
+                            "the page renders from its fields; got " + first.status() + " " + first.body());
+                    helper.assertTrue(first.body().contains("name=\"_e0\"") && first.body().contains("name=\"_b0\""),
+                            "the button and the input carry the names a form sends; got " + first.body());
+                    final String cookie = cookieOf(first);
+                    helper.assertTrue(cookie.startsWith("blazar="), "the site gives the browser a session; got "
+                            + first.headers());
+                    visit(helper, mainframe, 2, "POST", address[0], "_b0=5&_e0=Add",
+                            List.of("Cookie: " + cookie, "Content-Type: application/x-www-form-urlencoded"), pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 2, "the click's page comes"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pages.get(1).body().contains("Count: 5"),
+                            "the bound field is set, then the handler runs; got " + pages.get(1).body());
+                    visit(helper, mainframe, 3, "GET", address[0], "", List.of(), pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 3, "the other browser's page comes"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pages.get(2).body().contains("Count: 0"),
+                            "a browser with no cookie has a session of its own; got " + pages.get(2).body());
+                    // A limit that holds the two sessions there are and no more: the next browser is turned away.
+                    final SiteWeight weight = SiteWeight.of(site[1]);
+                    BlazarSites.limit(server.programs(), site[0],
+                            weight.baseMb() + (int) Math.ceil(3 * weight.sessionMb()));
+                    visit(helper, mainframe, 4, "GET", address[0], "", List.of(), pages);
+                    visit(helper, mainframe, 5, "GET", address[0].replace("/counter", BlazarSites.STATUS_PATH), "",
+                            List.of(), pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 5, "the full site's answers come"))
+                .thenExecute(() -> {
+                    helper.assertTrue(byWindow(pages, 4).status() == 503,
+                            "a browser past the sessions the limit holds is answered 503; got "
+                                    + byWindow(pages, 4).status());
+                    helper.assertTrue(byWindow(pages, 5).status() == 200
+                                    && byWindow(pages, 5).body().contains("Blazar status"),
+                            "the site's own network reads its status page; got " + byWindow(pages, 5).body());
+                    final BlazarSites.Weight weighed = BlazarSites.weight(server.programs(), site[0]);
+                    helper.assertTrue(weighed != null && weighed.sessions() == 2
+                                    && weighed.usedMb() > weighed.baseMb(),
+                            "the site weighs its base and its two sessions; got " + weighed);
+                })
+                .thenSucceed();
+    }
+
+    /*
+     * Install as Service: the site built and written on the studio's computer is copied to a Linux server of its
+     * network, here the same machine, set up as a systemd unit held to its memory limit, started, and answering.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void install_putsTheSiteOnAServerAsAService(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
+        final List<BrowsePayload> pages = new ArrayList<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IProgrammingLanguage.CompileResult built = BlazarLanguage.INSTANCE.compile(List.of(
+                            new IProgrammingLanguage.SourceText("Counter.blz", COUNTER)));
+                    helper.assertTrue(built.ok(), "the site builds: " + built.complaints());
+                    final ServerCliComputer shell = new ServerCliComputer(server, helper.getLevel());
+                    shell.makeDir("/home/shop");
+                    helper.assertTrue(shell.writeMade("/home/shop/shop.blzapp", built.binary()).ok(),
+                            "the built site is on the studio's disk");
+                    final SiteInstaller.Installed done = SiteInstaller.install(helper.getLevel(), server,
+                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "ores-shop",
+                                    "Ores Shop", 8080, false, 256, true, true));
+                    helper.assertTrue(done.ok(), "the site is installed and started; said " + done.lines());
+                    final String unit = shell.readFile("/etc/systemd/system/ores-shop.service").message().english();
+                    helper.assertTrue(unit.contains("MemoryMax=256M") && unit.contains("--port 8080"),
+                            "the unit holds the site to its limit and its port; got " + unit);
+                    helper.assertTrue(ServiceRunner.report(server, "ores-shop").run().active(),
+                            "the service runs");
+                })
+                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET",
+                        "http://" + server.hostname() + ":8080/counter", "", List.of(), pages))
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the installed site's page comes"))
+                .thenExecute(() -> helper.assertTrue(pages.getFirst().status() == 200
+                                && pages.getFirst().body().contains("Count: 0"),
+                        "the installed site answers on its port; got " + pages.getFirst().status()))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void readySite_setupWritesBuildsAndServesItWithItsSampleContent(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
+        final List<BrowsePayload> pages = new ArrayList<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ReadySiteSetup.Done portal = ReadySiteSetup.install(helper.getLevel(), server,
+                            new ReadySiteSetup.Request(ReadySite.PORTAL, "Ores Portal", 80, "/srv/ores-portal",
+                                    true, true));
+                    helper.assertTrue(portal.ok(), "the portal is set up and started; said " + portal.lines());
+                    helper.assertTrue(portal.address().equals(server.hostname().toLowerCase(Locale.ROOT)),
+                            "with no name of the network's DNS the site answers at the server's name; got "
+                                    + portal.address());
+                    final ServerCliComputer shell = new ServerCliComputer(server, helper.getLevel());
+                    helper.assertTrue(shell.readFile("/srv/ores-portal/Pages/Index.blz").ok()
+                                    && shell.readFile("/srv/ores-portal/ores-portal.blzapp").ok(),
+                            "the pages are there to edit, beside the built site");
+                    helper.assertTrue(ServiceRunner.report(server, "ores-portal").run().active(),
+                            "the portal runs as a service");
+                    final ReadySiteSetup.Done board = ReadySiteSetup.install(helper.getLevel(), server,
+                            new ReadySiteSetup.Request(ReadySite.BOARD, "Miners Board", 8081, "/srv/ores-board",
+                                    false, true));
+                    helper.assertTrue(board.ok(), "the board is set up and started once; said " + board.lines());
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    visit(helper, mainframe, 1, "GET", "http://" + server.hostname() + "/", "", List.of(), pages);
+                    visit(helper, mainframe, 2, "GET", "http://" + server.hostname() + ":8081/thread?t=0", "",
+                            List.of(), pages);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 2, "both sites answer"))
+                .thenExecute(() -> {
+                    final BrowsePayload portal = byWindow(pages, 1);
+                    helper.assertTrue(portal.status() == 200 && portal.body().contains("Ores Portal")
+                                    && portal.body().contains("The east mine opened its third level."),
+                            "the portal shows its sample news; got " + portal.status() + " " + portal.body());
+                    final BrowsePayload thread = byWindow(pages, 2);
+                    helper.assertTrue(thread.status() == 200
+                                    && thread.body().contains("Who reached level three first?")
+                                    && thread.body().contains("steve: I did, on Tuesday."),
+                            "the board reads the thread its address names; got " + thread.body());
+                })
+                .thenSucceed();
+    }
+
+    private static IProgrammingLanguage.CompileResult start(final GameTestHelper helper,
+                                                            final AbstractComputerBlockEntity computer,
+                                                            final int[] site) {
+        final IProgrammingLanguage.CompileResult built = BlazarLanguage.INSTANCE.compile(List.of(
+                new IProgrammingLanguage.SourceText("Counter.blz", COUNTER)));
+        helper.assertTrue(built.ok(), "the site builds: " + built.complaints());
+        final MachinePrograms.Started started = computer.programs().start("site.asm", built.binary(), 1, computer);
+        helper.assertTrue(started.ok(), "the site starts: " + started.message());
+        site[0] = started.id();
+        return built;
+    }
+
+    private static BrowsePayload byWindow(final List<BrowsePayload> pages, final int window) {
+        return pages.stream().filter(p -> p.window() == window).findFirst().orElseThrow();
+    }
+
+    private static void visit(final GameTestHelper helper, final AbstractComputerBlockEntity computer,
+                              final int window, final String method, final String url, final String body,
+                              final List<String> headers, final List<BrowsePayload> pages) {
+        final BrowsePayload.Fetch fetch = new BrowsePayload.Fetch(Hosts.addressOf(computer), window, method, url,
+                body, headers, true);
+        BrowsePayloads.visit(computer.services().http(), helper.getLevel().getServer(), fetch, pages::add);
+    }
+
+    /* The session the page's answer gives, as the browser sends it back. */
+    private static String cookieOf(final BrowsePayload page) {
+        for (final String header : page.headers()) {
+            if (header.toLowerCase(Locale.ROOT).startsWith("set-cookie:")) {
+                return header.substring(header.indexOf(':') + 1).split(";")[0].trim();
+            }
+        }
+        return "";
+    }
+}

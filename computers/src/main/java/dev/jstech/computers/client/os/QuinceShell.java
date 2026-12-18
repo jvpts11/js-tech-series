@@ -57,6 +57,8 @@ final class QuinceShell {
      */
     @Nullable
     private DiskToolClient disks;
+    /* Where in the Dock the note a qPhone handed over stands, by Continuity; -1 for none. */
+    private int handoffAt = -1;
 
     private static final TextKey ABOUT = TextKey.of("jsc.quince.menu.about", "About This Computer");
     private static final TextKey ABOUT_APP = TextKey.of("jsc.quince.menu.about_app", "About %s");
@@ -100,7 +102,7 @@ final class QuinceShell {
     private static final int RULE = 5;
     private static final int PAD = 10;
     /** The Dock's programs, in its order; the Quince Store goes in before System Preferences from the Standard on. */
-    private static final List<String> DOCK = List.of("files", "expedition", "qtunes", "editor", "preview",
+    private static final List<String> DOCK = List.of("files", "safaro", "qtunes", "editor", "preview",
             "media_player", "settings", "command_prompt");
     /* The folders the menus open, as the explorer names them: from the disk's root, which itself has no path. */
     private static final String DISK_ROOT = "";
@@ -202,7 +204,13 @@ final class QuinceShell {
             QuinceBars.dock(g, look, 0, 0, sw, sh, icons, running, desktop.icons(),
                     QuinceBars.dockAt(look, 0, 0, sw, sh, icons.size(), lmx, lmy), leaping,
                     leaping < 0 ? 0 : leap());
+            if (handoffAt >= 0) {
+                final int[] origin = QuinceBars.dockOrigin(look, 0, 0, sw, sh, icons.size());
+                QuinceBars.handoffBadge(g, look, origin[0] + handoffAt * QuinceBars.DOCK_PITCH, origin[1]);
+            }
         }
+        // A song Continuity moved here is said once the desktop is up to say it.
+        ContinuityHandoff.sayMove(desktop);
     }
 
     /** The menu that is down, over everything on the desktop. */
@@ -304,6 +312,10 @@ final class QuinceShell {
             final List<ResourceLocation> icons = new ArrayList<>();
             dockItems(icons, new ArrayList<>());
             final int at = QuinceBars.dockAt(look, 0, 0, sw, sh, icons.size(), (int) mx, (int) my);
+            if (at >= 0 && at == handoffAt) {
+                ContinuityHandoff.pickUp(desktop);
+                return true;
+            }
             if (at >= 0 && icons.get(at) != null) {
                 launch(icons.get(at));
                 return true;
@@ -356,6 +368,13 @@ final class QuinceShell {
         }
         icons.add(null);
         running.add(false);
+        // A note a qPhone left open stands after the divider, as Handoff's icon did, until it is taken up.
+        handoffAt = -1;
+        if (ContinuityHandoff.offered(desktop.host()) != null) {
+            handoffAt = icons.size();
+            icons.add(program("editor"));
+            running.add(false);
+        }
         icons.add(program(desktop.trashFull() ? "trash_full" : "trash"));
         running.add(false);
     }
@@ -411,7 +430,7 @@ final class QuinceShell {
             if (look == QuinceLook.PLATINUM && desktop.wifi().offered()) {
                 items.add(Item.of(GameText.resolve(WifiTexts.AIRPORT), () -> desktop.wifi().toggle(0)));
             }
-            for (final String path : List.of("calculator", "settings", "qtunes", "expedition")) {
+            for (final String path : List.of("calculator", "settings", "qtunes", "mosaik", "netscope")) {
                 if (bundled(path)) {
                     items.add(Item.of(nameOf(path), () -> open(path)));
                 }

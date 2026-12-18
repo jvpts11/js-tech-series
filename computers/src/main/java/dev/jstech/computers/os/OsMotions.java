@@ -350,7 +350,7 @@ public final class OsMotions {
         return switch (platform) {
             // OpenBSD's and NetBSD's wscons draw on the VGA card's own text mode, so their cursor blinks as the card's
             // does; Solarix's and PK-UX's consoles blink as the firmware's text console does.
-            case MC_DOS, MC_NET, UNIX, OPENBSD, NETBSD, SOLARIX, PK_UX -> CONSOLE_VGA;
+            case MC_DOS, MC_NET, UNIX, OPENBSD, NETBSD, SOLARIX, PK_UX, NONSTOP -> CONSOLE_VGA;
             case LINUX -> CONSOLE_FBCON;
             case FREEBSD -> CONSOLE_SYSCONS;
             // Quince's Terminal is a window on its desktop, as a Frames prompt is.

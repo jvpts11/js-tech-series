@@ -61,6 +61,7 @@ public final class ChimeApp implements IDesktopApp {
     private boolean kernelOpen;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("chime");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -71,6 +72,8 @@ public final class ChimeApp implements IDesktopApp {
     private static final int STATUS_H = 11;
     private static final int TREE_W = 104;
     private static final int ROW_H = 10;
+    /* A probe folder's picture in the tree: a row's height less a pixel and a half. */
+    private static final int FOLDER_ICON = 8;
     private static final int SHOWN = 5;
     private static final int SAMPLES = 60;
     private static final long ASK_EVERY_TICKS = 20L;
@@ -305,7 +308,7 @@ public final class ChimeApp implements IDesktopApp {
         if (!open) {
             g.fill(x + 6, y + 3, x + 7, y + 6, skin.text());
         }
-        g.fill(x + 13, y + 1, x + 21, y + 8, PALETTE.get().folder());
+        icons.draw(g, "folder", skin.iconSet(), x + 13, y, FOLDER_ICON);
         Draw.text(g, font, GameText.resolve(name), x + 24, y, skin.text());
         return y + ROW_H;
     }

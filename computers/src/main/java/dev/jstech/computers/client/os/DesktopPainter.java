@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.MonitorFrame;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
@@ -17,6 +18,7 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.motion.FadeLayer;
 import dev.jstech.core.client.motion.GenieLayer;
 import dev.jstech.core.gui.layout.DesktopZ;
+import dev.jstech.core.gui.layout.WindowGeometry;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionStyles;
@@ -27,6 +29,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 /**
  * Paints the desktop, back to front: the monitor's frame around the glass, the wallpaper, the icons, the windows and
@@ -84,12 +87,21 @@ final class DesktopPainter {
         final int oy = view.top();
         desktop.taskPopup().update(lmx, lmy, sw, sh - view.panelBand());
         // The monitor's frame wraps the glass, and the desktop draws inside it in its own coordinates and scale.
-        MonitorFrame.renderBody(g, ox, oy, view.glassWidth(), view.glassHeight(), prefs.era(), desktop.textFont(),
-                desktop.monitorPos());
+        if (!desktop.surface().bareGlass()) {
+            MonitorFrame.renderBody(g, ox, oy, view.glassWidth(), view.glassHeight(), prefs.era(), desktop.textFont(),
+                    desktop.monitorPos());
+        }
+        /*
+         * enableScissor ignores the pose in 1.21.1, so the glass is clipped where it lands on the screen: where it is
+         * drawn, for a desktop filling the screen; inside the window, for a remote session's desktop drawn in one.
+         */
+        final Matrix4f at = g.pose().last().pose();
+        final WindowGeometry.Rect glass = WindowGeometry.scissor(at.m30(), at.m31(), at.m00(), at.m11(), ox, oy,
+                ox + view.glassWidth(), oy + view.glassHeight());
         g.pose().pushPose();
         g.pose().translate(ox, oy, 0);
         g.pose().scale((float) view.scale(), (float) view.scale(), 1);
-        g.enableScissor(ox, oy, ox + view.glassWidth(), oy + view.glassHeight());
+        g.enableScissor(glass.x(), glass.y(), glass.x() + glass.w(), glass.y() + glass.h());
         renderWallpaper(g, sw, sh);
         // Without its shell the system comes up to its background alone: no icons, no taskbar, no menus.
         final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
@@ -142,6 +154,14 @@ final class DesktopPainter {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.POPUP + DesktopZ.DECORATION_LIFT + DesktopZ.ITEM_DEPTH);
             desktop.greeter().render(g, sw, sh, lmx, lmy);
+            g.pose().popPose();
+        }
+        // While an RDP session holds the computer, its own monitor shows Frames' lock screen over everything.
+        final RemotePayload.Lock lock = RemoteLockFace.on(desktop.host());
+        if (lock != null) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.POPUP + DesktopZ.DECORATION_LIFT + DesktopZ.ITEM_DEPTH);
+            RemoteLockFace.paint(g, desktop.textFont(), lock, sw, sh, prefs.dayOfWorld(), lmx, lmy);
             g.pose().popPose();
         }
         // The player's pointer in the system's own cursors, over everything on the glass and kept to it.

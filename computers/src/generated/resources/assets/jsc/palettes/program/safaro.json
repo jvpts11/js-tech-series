@@ -1,0 +1,19 @@
+{
+  "accent": "#FF0A66D0",
+  "bar": "#FFECECEC",
+  "buttonEdge": "#FFC8C8CC",
+  "dim": "#FF6E6E73",
+  "edge": "#FFD0D0D0",
+  "favourites": "#FFF5F5F7",
+  "glass": "#FFF4F0FA",
+  "glassPill": "#FFFFFFFF",
+  "green": "#FF28C840",
+  "ink": "#FF1D1D1F",
+  "lockGrey": "#FF8A8A8E",
+  "pageGround": "#FFF2F2F2",
+  "pill": "#FFDCDCDC",
+  "red": "#FFFF5F57",
+  "rule": "#FFDCDCE0",
+  "white": "#FFFFFFFF",
+  "yellow": "#FFFEBC2E"
+}

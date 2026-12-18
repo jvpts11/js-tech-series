@@ -120,6 +120,9 @@ public final class SystemTree {
                     "usr/lib", "usr/sbin", "var", "var/adm", "var/adm/syslog");
             case DROIDIX -> List.of("data", "data/app", "sdcard", "sdcard/Download", "sdcard/Pictures", "system",
                     "system/app", "system/bin", "system/etc", "system/framework", "system/media");
+            // NonStop's open-systems side: a Unix tree, with the Guardian volumes under /G as $SYSTEM.SYSTEM is.
+            case NONSTOP -> List.of("bin", "dev", "etc", "G", "G/system", "G/system/system", "G/system/zsysconf",
+                    "G/system/ztcpip", "home", "tmp", "usr", "usr/bin", "usr/lib", "var", "var/log");
             case MC_DOS -> List.of("DOS", "TEMP");
             case QUINCE -> classicQuince ? List.of(CLASSIC, CLASSIC + "/Extensions", CLASSIC + "/Control Panels",
                     CLASSIC + "/Fonts", CLASSIC + "/Preferences", CLASSIC + "/Startup Items")
@@ -154,6 +157,7 @@ public final class SystemTree {
             case NETBSD -> netbsd(out);
             case SOLARIX -> solarix(out);
             case PK_UX -> pkUx(out);
+            case NONSTOP -> nonStop(out);
             case DROIDIX -> droidix(out);
             case MC_DOS -> dos(out);
             case QUINCE -> {
@@ -386,6 +390,19 @@ public final class SystemTree {
         add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
         add(out, "usr/bin/sh", FileType.BIN, 384, Role.NONE);
         add(out, "var/adm/syslog/syslog.log", FileType.LOG, 32, Role.LOG);
+    }
+
+    /* NonStop OS: the system image, TACL and the node's configuration on $SYSTEM, then its open-systems side. */
+    private static void nonStop(final List<SystemFile> out) {
+        add(out, "G/system/system/osimage", FileType.SYS, 49_152, Role.ESSENTIAL);
+        add(out, "G/system/system/tacl", FileType.BIN, 512, Role.ESSENTIAL);
+        add(out, "G/system/zsysconf/config", FileType.CFG, 2, Role.ESSENTIAL);
+        add(out, "G/system/ztcpip/profile", FileType.CFG, 1, Role.NETWORK);
+        add(out, "etc/hosts", FileType.CFG, 1, Role.NONE);
+        add(out, "etc/passwd", FileType.CFG, 2, Role.NONE);
+        add(out, "etc/motd", FileType.TXT, 1, Role.NONE);
+        add(out, "bin/sh", FileType.BIN, 384, Role.NONE);
+        add(out, "var/log/ems.log", FileType.LOG, 32, Role.LOG);
     }
 
     private static void droidix(final List<SystemFile> out) {

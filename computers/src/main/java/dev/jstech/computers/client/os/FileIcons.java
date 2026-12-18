@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -29,7 +30,7 @@ public final class FileIcons {
 
     /** What an icon stands for. Its name, in lower case, is the folder its pictures are in. */
     public enum Kind { UP, FOLDER, HOME, IQL, DOC, DAT, EXE, PKG, INF, BIN, CFG, LOG, CRAFT, SOURCE, PROGRAM,
-        BUNDLE, IMAGE, AUDIO, BOOK, ENCH, MAP }
+        BUNDLE, IMAGE, AUDIO, BOOK, ENCH, MAP, BLZ }
 
     private FileIcons() {
     }
@@ -43,6 +44,10 @@ public final class FileIcons {
         if (MachineListing.claims(lower)) {
             return Kind.PROGRAM;
         }
+        // A Blazar component wears its own page: markup and code together.
+        if (BlazarBuild.EXTENSION.equals(lower)) {
+            return Kind.BLZ;
+        }
         final var language = JsComputersApi.languages().byExtension(lower);
         if (language != null) {
             return language.sourceExtensions().contains(lower) ? Kind.SOURCE : Kind.PROGRAM;
@@ -55,7 +60,8 @@ public final class FileIcons {
             case PKG -> Kind.PKG;
             case INF, INI -> Kind.INF;
             case BIN, SYS, FON, DLL -> Kind.BIN;
-            case CFG -> Kind.CFG;
+            // A licence is a program's settings its maker sealed.
+            case CFG, LIC -> Kind.CFG;
             case LOG -> Kind.LOG;
             case CRAFT -> Kind.CRAFT;
             // An archive, or a backup, is a thing with other things inside it, which is what the parcel stands for.

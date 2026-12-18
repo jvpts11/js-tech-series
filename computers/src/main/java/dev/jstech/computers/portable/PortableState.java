@@ -57,6 +57,9 @@ public final class PortableState {
     /* The Crypto Wallet's one wallet: the address and the key that spends from it, kept on the device itself. */
     private String walletAddress = "";
     private String walletKey = "";
+    /* The notes app's notes, the device's clipboard and the note open; the songs its music player plays. */
+    private final PortableNotebook notebook = new PortableNotebook();
+    private final PortableSongs songs = new PortableSongs();
 
     /** The alerts a device keeps; an older one goes when a new one comes past them. */
     public static final int MOST_ALERTS = 20;
@@ -125,6 +128,26 @@ public final class PortableState {
         return Collections.unmodifiableList(pictures);
     }
 
+    /** Its notes, its clipboard and the note open on it. */
+    public PortableNotebook notebook() {
+        return notebook;
+    }
+
+    /** The songs on it. */
+    public PortableSongs songs() {
+        return songs;
+    }
+
+    /** Whether a song of {@code bytes} still fits in its storage. */
+    public boolean fitsSong(final long bytes) {
+        return PortableStorage.pictureWeight(model, bytes) <= free();
+    }
+
+    /** Marks a change its system shows, made to its notebook or its songs. */
+    void changed() {
+        version++;
+    }
+
     /** How much of its room is taken, in thousandths of an item: its items and its pictures. */
     public long used() {
         long weight = 0L;
@@ -134,6 +157,8 @@ public final class PortableState {
         for (final PortablePicture picture : pictures) {
             weight += PortableStorage.pictureWeight(model, picture.media().bytes());
         }
+        // A song weighs on the device's storage as a file of its size does.
+        weight += PortableStorage.pictureWeight(model, songs.bytes());
         return weight;
     }
 
@@ -217,6 +242,8 @@ public final class PortableState {
         state.carrier = tag.hasUUID("Carrier") ? tag.getUUID("Carrier") : null;
         state.walletAddress = tag.getString("WalletAddress");
         state.walletKey = tag.getString("WalletKey");
+        state.notebook.load(tag.getCompound("Notebook"));
+        state.songs.load(tag.getCompound("Music"));
         return state;
     }
 
@@ -441,6 +468,12 @@ public final class PortableState {
             tag.putString("WalletAddress", walletAddress);
             tag.putString("WalletKey", walletKey);
         }
+        final CompoundTag notes = new CompoundTag();
+        notebook.save(notes);
+        tag.put("Notebook", notes);
+        final CompoundTag music = new CompoundTag();
+        songs.save(music);
+        tag.put("Music", music);
         return tag;
     }
 

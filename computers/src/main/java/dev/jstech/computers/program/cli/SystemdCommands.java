@@ -66,6 +66,9 @@ final class SystemdCommands {
         private static final TextKey MAIN_PID = TextKey.of("jsc.cli.systemd.systemctl.main_pid",
                 "   Main PID: %s (%s)");
         private static final TextKey MEMORY = TextKey.of("jsc.cli.systemd.systemctl.memory", "     Memory: %s");
+        private static final TextKey MEMORY_MAX = TextKey.of("jsc.cli.systemd.systemctl.memory_max",
+                "     Memory: %s (max: %s)");
+        private static final TextKey STATUS = TextKey.of("jsc.cli.systemd.systemctl.status", "     Status: \"%s\"");
         private static final TextKey JOB_FAILED = TextKey.of("jsc.cli.systemd.systemctl.job_failed",
                 "Job for %s failed because the control process exited with error code. See \"systemctl status %s\""
                         + " for details.");
@@ -203,8 +206,14 @@ final class SystemdCommands {
             ctx.out().line(run.state() == ServiceRun.State.INACTIVE && run.since() == 0L ? INACTIVE.text()
                     : OWN_ACTIVE.with(run.state().shown(), ServiceShows.span(own.forTicks())));
             if (run.active()) {
+                // What the service says of itself first, as systemd puts sd_notify's STATUS under Active.
+                if (!own.status().english().isEmpty()) {
+                    ctx.out().line(STATUS.with(own.status()));
+                }
                 ctx.out().line(MAIN_PID.with(run.pid(), unit.name()));
-                ctx.out().line(MEMORY.with(ServiceShows.memory(own.memoryMb())));
+                ctx.out().line(own.limitMb() > 0
+                        ? MEMORY_MAX.with(ServiceShows.memory(own.memoryMb()), ServiceShows.memory(own.limitMb()))
+                        : MEMORY.with(ServiceShows.memory(own.memoryMb())));
             }
             if (!own.journal().isEmpty()) {
                 ctx.out().line("");

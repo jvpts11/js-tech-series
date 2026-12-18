@@ -385,6 +385,13 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<TapeContents>>
             TAPE_CONTENTS = saved("tape_contents", TapeContents.CODEC, TapeContents.STREAM_CODEC);
 
+    /*
+     * The repository a tape found in the world holds complete (computers/docs/design/internet.md), by its id: a
+     * datacenter kept its mirror on tape, and a tape library restores it onto a Mirror Server at once.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            MIRROR_TAPE = saved("mirror_tape", Codec.STRING, ByteBufCodecs.STRING_UTF8);
+
     private ComputingComponents() {
     }
 

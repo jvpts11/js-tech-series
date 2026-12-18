@@ -30,8 +30,8 @@ public final class ProcessTableLayout {
     public static final int NAME_MIN = 72;
     /* How wide each column right of the name is, by its place. */
     private static final int[] WIDTHS = {0, 48, 42, 48, 44, 34, 24, 46};
-    /** All the columns right of the name together. */
-    public static final int RIGHT_W = 286;
+    /** All the columns right of the name together, summed from their widths so the two never disagree. */
+    public static final int RIGHT_W = Arrays.stream(WIDTHS).sum();
     /* The order the columns go in on a narrow page: power usage, GPU, network, status, disk. */
     private static final int[] GIVEN_UP = {POWER, GPU, NETWORK, STATUS, DISK};
     private static final int NAME_X = 2;

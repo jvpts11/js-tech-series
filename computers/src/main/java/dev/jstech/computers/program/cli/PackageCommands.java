@@ -109,6 +109,14 @@ final class PackageCommands {
                 ":: Synchronizing package databases (mirror://mainframe) ... done");
         private static final TextKey READING_LISTS = TextKey.of("jsc.cli.package.reading_lists",
                 "Reading package lists from mirror://mainframe ... Done");
+        private static final TextKey SOURCE_HIT = TextKey.of("jsc.cli.package.source_hit",
+                "Hit:%s http://%s InRelease");
+        private static final TextKey SOURCE_ERR = TextKey.of("jsc.cli.package.source_err",
+                "Err:%s http://%s  Could not resolve the name");
+        private static final TextKey SOURCE_HOLDS = TextKey.of("jsc.cli.package.source_holds",
+                "N: %s holds %s of %s packages;");
+        private static final TextKey SOURCE_REST = TextKey.of("jsc.cli.package.source_rest",
+                "N: the rest come from %s.");
         private static final TextKey UPDATING_CATALOGUE = TextKey.of("jsc.cli.package.pkg.updating_catalogue",
                 "Updating Mirror repository catalogue...");
         private static final TextKey CATALOGUE_UP_TO_DATE = TextKey.of("jsc.cli.package.pkg.catalogue_up_to_date",
@@ -386,7 +394,23 @@ final class PackageCommands {
                 ctx.out().line(ALL_UP_TO_DATE);
                 return;
             }
+            final List<ICliPackages.SourceState> sources = ctx.computer().mirrorSources();
+            if (kind == PackageManagerKind.APT) {
+                // apt reads each source of its list in turn, numbered, and says the one that did not answer.
+                for (int i = 0; i < sources.size(); i++) {
+                    final ICliPackages.SourceState source = sources.get(i);
+                    ctx.out().dim((source.up() ? SOURCE_HIT : SOURCE_ERR).with(i + 1, source.host()));
+                }
+            }
             ctx.out().dim(kind == PackageManagerKind.PACMAN ? SYNCHRONIZING : READING_LISTS);
+            // What the first mirror lacks, and where the rest come from (computers/docs/design/internet.md).
+            final ICliPackages.SourceState first = sources.isEmpty() ? null : sources.getFirst();
+            if (first != null && first.up() && first.held() < first.total()) {
+                ctx.out().dim(SOURCE_HOLDS.with(first.host(), first.held(), first.total()));
+                if (sources.size() > 1) {
+                    ctx.out().dim(SOURCE_REST.with(sources.get(1).host()));
+                }
+            }
         }
 
         /**

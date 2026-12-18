@@ -21,6 +21,7 @@ import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.Locale;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -59,6 +60,9 @@ public final class SystemIntegrity {
     private static final String CLASSIC_SYSTEM_FOLDER = "System Folder";
     private static final String CLASSIC_SYSTEM_FILE = "System";
     private static final String QUINCE_LOADER = "boot.efi";
+    /* NonStop OS's system image on $SYSTEM, and what its processor says without it. */
+    private static final String NONSTOP_LOADER = "G/system/system/osimage";
+    private static final String NONSTOP_NO_IMAGE = "System load failed: $SYSTEM.SYSTEM.OSIMAGE not found";
 
     private SystemIntegrity() {
     }
@@ -181,6 +185,9 @@ public final class SystemIntegrity {
             case PK_UX -> gone.path().startsWith("stand/")
                     ? Text.literal("PK-UX Boot Loader: cannot open /stand/vmunix")
                     : Text.literal("panic: no init");
+            case NONSTOP -> NONSTOP_LOADER.equals(gone.path()) ? Text.literal(NONSTOP_NO_IMAGE)
+                    : Text.literal("System load failed: $SYSTEM." + gone.name().toUpperCase(Locale.ROOT)
+                            + " missing");
             case QUINCE, MC_NET -> FILE_MISSING.with(gone.name());
             case DROIDIX -> DROIDIX_CORRUPT.text();
         };
@@ -198,6 +205,7 @@ public final class SystemIntegrity {
             case LINUX, UNIX, FREEBSD -> "boot";
             case SOLARIX -> "platform";
             case PK_UX -> "stand";
+            case NONSTOP -> "G/system/system";
             case DROIDIX -> "system";
             // OpenBSD and NetBSD keep their kernel at the root, with no folder of their own to lose.
             case MC_NET, OPENBSD, NETBSD -> "";
@@ -220,6 +228,7 @@ public final class SystemIntegrity {
             case NETBSD -> "netbsd";
             case SOLARIX -> "platform/kernel/unix";
             case PK_UX -> "stand/vmunix";
+            case NONSTOP -> NONSTOP_LOADER;
             case DROIDIX -> "system/framework/framework.jar";
             case MC_NET -> "netstart.sys";
             case QUINCE -> classicQuince(os) ? CLASSIC_SYSTEM_FOLDER + "/" + CLASSIC_SYSTEM_FILE
@@ -238,6 +247,7 @@ public final class SystemIntegrity {
             case NETBSD -> Text.literal("open netbsd: No such file or directory");
             case SOLARIX -> Text.literal("boot: cannot open kernel/unix");
             case PK_UX -> Text.literal("PK-UX Boot Loader: cannot open /stand/vmunix");
+            case NONSTOP -> Text.literal(NONSTOP_NO_IMAGE);
             case DROIDIX -> DROIDIX_CORRUPT.text();
             case MC_NET -> FILE_MISSING.with("netstart.sys");
             case QUINCE -> FILE_MISSING.with(classicQuince(os) ? CLASSIC_SYSTEM_FILE : QUINCE_LOADER);

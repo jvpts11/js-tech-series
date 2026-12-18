@@ -50,6 +50,7 @@ import dev.jstech.computers.os.devices.DeviceMaps;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.IKeptConversations;
+import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -69,6 +70,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -419,6 +421,11 @@ abstract class ServerCliShell implements ICliComputer {
             return null;
         }
         return KeptConversations.at(level, new ServerServices.Host(holder, holder.soleComputerSlot()));
+    }
+
+    @Override
+    public Optional<NeverstopFacts> neverstop() {
+        return hostBlock instanceof IOsHost computer ? computer.neverstop() : Optional.empty();
     }
 
     @Override

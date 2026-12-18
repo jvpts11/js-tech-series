@@ -57,7 +57,9 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         /** Other projects wrapped into one package the package manager installs. */
         PACKAGE,
         /** A system of the player's own, built into a system image and the files that install it. */
-        SYSTEM;
+        SYSTEM,
+        /** A Blazar site: pages a server serves to the browsers on its network, installed on it as a service. */
+        WEB_APP;
 
         /** The kind as the file writes it. */
         public String key() {
@@ -66,7 +68,7 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
 
         /** Whether Build makes a program of this kind that starts: not a library, a package, a system or nothing. */
         public boolean buildsAProgram() {
-            return this == CONSOLE || this == SCRIPT || this == DESKTOP || this == SERVICE;
+            return this == CONSOLE || this == SCRIPT || this == DESKTOP || this == SERVICE || this == WEB_APP;
         }
 
         /** The kind a file names, or {@link #EMPTY} for a word nobody knows. */
@@ -247,7 +249,10 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
      * the machine's system runs programs by ({@code name.exe} on the Frames).
      */
     public String output(final Platform system, final boolean release) {
-        return "bin/" + (release ? "Release" : "Debug") + "/" + MachineListing.builtName(this.name, system);
+        // A Blazar site is a site on every system, the server running it as a program.
+        final String built = this.kind == Kind.WEB_APP ? MachineListing.builtSite(this.name)
+                : MachineListing.builtName(this.name, system);
+        return "bin/" + (release ? "Release" : "Debug") + "/" + built;
     }
 
     /** The file's text. */

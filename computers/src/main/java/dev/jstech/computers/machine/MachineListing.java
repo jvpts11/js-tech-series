@@ -52,6 +52,8 @@ public final class MachineListing {
     /** What a program built for the Frames ends in, and one built for Quince. */
     public static final String EXECUTABLE = "exe";
     public static final String APPLICATION = "app";
+    /** What a Blazar site is built to, on every system: the server runs it as it runs a program. */
+    public static final String SITE = "blzapp";
     /* How every listing begins, whoever names the file. */
     private static final String HEADER = ".asm";
     /** The memory a boot sector runs in: a real one has the 64 KB below where it was loaded. */
@@ -79,10 +81,18 @@ public final class MachineListing {
         return text != null && text.startsWith(HEADER);
     }
 
-    /** Whether files with that extension may be a built program: an {@code .exe}, an {@code .app}, or none at all. */
+    /**
+     * Whether files with that extension may be a built program: an {@code .exe}, an {@code .app}, a site's
+     * {@code .blzapp}, or none at all.
+     */
     public static boolean mayBeBuilt(final String extension) {
         final String lower = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
-        return lower.isEmpty() || EXECUTABLE.equals(lower) || APPLICATION.equals(lower);
+        return lower.isEmpty() || EXECUTABLE.equals(lower) || APPLICATION.equals(lower) || SITE.equals(lower);
+    }
+
+    /** What a Blazar site called {@code name} is built to: {@code name.blzapp}, whatever the system. */
+    public static String builtSite(final String name) {
+        return name + "." + SITE;
     }
 
     /**

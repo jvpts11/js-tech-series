@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableModel;
@@ -170,6 +171,16 @@ final class MobileParts {
     /** {@code app}'s name under its icon, where there is little room. */
     static String label(final MobileApp app) {
         return MobileTexts.say(app.label());
+    }
+
+    /** {@code app}'s name on {@code system}: the browser goes by its family's own. */
+    static String name(final MobileApp app, final MobileSystem system) {
+        return MobileTexts.say(app.word(system.family()));
+    }
+
+    /** {@code app}'s name under its icon on {@code system}. */
+    static String label(final MobileApp app, final MobileSystem system) {
+        return MobileTexts.say(app.label(system.family()));
     }
 
     /** The first {@code most} of {@code alerts}. */

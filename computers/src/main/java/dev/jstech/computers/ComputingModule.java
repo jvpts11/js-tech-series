@@ -1363,6 +1363,11 @@ public final class ComputingModule {
             RackChassis.QSERVE_ADVANCED).named("qServe Case (Advanced)").register();
     public static final ItemEntry<ServerItem> QSERVE_ADVANCED =
             server("qserve_advanced", RackChassis.QSERVE_ADVANCED).named("qServe (Advanced)").register();
+    // Pakard's Neverstop server, two of which in one rack run as one, with its case.
+    public static final ItemEntry<ServerCaseItem> PAKARD_NS16200_CASE = serverCase("pakard_ns16200_case",
+            RackChassis.NS16200).named("Pakard NS16200 Case").register();
+    public static final ItemEntry<ServerItem> PAKARD_NS16200 =
+            server("pakard_ns16200", RackChassis.NS16200).named("Pakard NS16200").register();
     // Every era has a 2U storage server and a 2U compute server, with their cases.
     public static final ItemEntry<ServerCaseItem> VINTAGE_STORAGE_SERVER_CASE = serverCase(
             "vintage_storage_server_case", RackChassis.VINTAGE_STORAGE_SERVER).named("Vintage Storage Server Case")

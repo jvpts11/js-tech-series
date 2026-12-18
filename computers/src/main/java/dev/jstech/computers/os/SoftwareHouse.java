@@ -83,6 +83,25 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse PAKARD = new SoftwareHouse("Pakard", "Pakard Development Company, L.P.");
     /** Droidix's house, and the Chromo browser's, TensorStream's and TensorServe's. */
     public static final SoftwareHouse DOODLE = new SoftwareHouse("Doodle", "Doodle LLC");
+    /** Mosaik's house, a university's centre for supercomputing, where the first graphical browser was written. */
+    public static final SoftwareHouse SUPERCRAFTING_CENTER = new SoftwareHouse("Supercrafting Center",
+            "National Center for Supercrafting Applications");
+    /** Netscope Navigator's house, the browser of the Legacy's first years. */
+    public static final SoftwareHouse NETSCOPE = new SoftwareHouse("Netscope", "Netscope Communications Corp.");
+    /** The ready-made websites' house, which sold sites on a disc to whoever had a server to put one on. */
+    public static final SoftwareHouse NETSMITH = new SoftwareHouse("Netsmith", "Netsmith Web Works");
+    /** Postie's house, the makers of the API explorer every web team keeps open. */
+    public static final SoftwareHouse POSTIE_LABS = new SoftwareHouse("Postie Labs", "Postie Labs, Inc.");
+    /** PC Elsewhere's, the remote-control program of the Frames 95 days. */
+    public static final SoftwareHouse SEMANTIC = new SoftwareHouse("Semantic", "Semantic Corp.");
+    /** TeamPeeker's, the remote control anyone can use. */
+    public static final SoftwareHouse TEAMPEEKER = new SoftwareHouse("TeamPeeker", "TeamPeeker GmbH");
+    /** The VNC viewer's, the research lab that gave VNC away. */
+    public static final SoftwareHouse OLIVINE_LAB = new SoftwareHouse("Olivine Research Lab",
+            "the Olivine Research Lab");
+    /** Fireferret's house, the foundation that carried Navigator's code on. */
+    public static final SoftwareHouse FIREFERRET_FOUNDATION = new SoftwareHouse("Fireferret Foundation",
+            "Fireferret Foundation");
     /** PyLantern's house. */
     public static final SoftwareHouse METTA = new SoftwareHouse("Metta", "");
     /** A university lab, the house of the AI frameworks of the Vintage to the Standard: NeuroSim to Espresso. */

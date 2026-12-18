@@ -402,6 +402,14 @@ final class ComputerRecipes {
                     bays(era, qserveDrives[index(era)])));
             made(output, era, item("qserve_" + era.path()), chassis, 1, caseFan(era), 2, rod, 2);
         }
+        // Pakard's NS16200 is made as a qServe is, its 2U chassis in aluminium with its two drives' ports, and a
+        // second etched board: the logic that runs in step with its partner is there twice. That board is also what
+        // keeps its chassis out of the qServe's, which would otherwise take its whole list and a drive's port more.
+        final Era t = HardwareEra.TRANSITION;
+        final Item ns16200Case = item("pakard_ns16200_case");
+        made(output, t, ns16200Case, join(new Object[] {aluminiumPlate(), 3, board(t), 2, copperWire(), 2,
+                bezelPlastic(t), 1}, bays(t, 2)));
+        made(output, t, item("pakard_ns16200"), ns16200Case, 1, caseFan(t), 2, rod, 2);
     }
 
     /* The desk cases' front: the era's etched board, two copper wires and {@code product}'s own bezel. */

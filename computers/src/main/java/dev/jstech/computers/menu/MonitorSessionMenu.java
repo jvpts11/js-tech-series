@@ -185,7 +185,10 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
          * The text screen of an operating system a player wrote with a shell of its own and no desktop
          * (computers/docs/design/player-systems.md), which the system writes on and hears the keys of.
          */
-        PLAYER_SCREEN(8);
+        PLAYER_SCREEN(8),
+
+        /** The Rescue Stick's boot menu and tools, started in place of the machine's system. */
+        RESCUE(9);
 
         private static final StableIds<Phase> IDS = StableIds.of(Phase.class);
 

@@ -184,6 +184,12 @@ final class VirtualStudioTexts {
             TextKey.of("jsc.virtual_studio.no_language_called", "%s: no language called %s");
     static final TextKey NO_SOURCES = TextKey.of("jsc.virtual_studio.no_sources", "%s: no sources to build");
     static final TextKey BUILT_LISTING = TextKey.of("jsc.virtual_studio.built_listing", "%s -> %s  (%s lines)");
+    static final TextKey SITE_COMPONENTS = TextKey.of("jsc.virtual_studio.site_components",
+            "%s components read into the site.");
+    static final TextKey SITE_SESSION = TextKey.of("jsc.virtual_studio.site_session",
+            "A session of it takes %s MB of the server's memory.");
+    static final TextKey SITE_INSTALL = TextKey.of("jsc.virtual_studio.site_install",
+            "Project > Install as Service... puts it on a server.");
     static final TextKey BUILD_SUCCEEDED_NAMED =
             TextKey.of("jsc.virtual_studio.build_succeeded_named", "Build succeeded: %s");
     static final TextKey BUILD_SUCCEEDED = TextKey.of("jsc.virtual_studio.build_succeeded", "Build succeeded");

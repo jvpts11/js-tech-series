@@ -19,6 +19,7 @@ import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -27,6 +28,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -63,6 +65,14 @@ public interface ICliMachine {
     @Nullable
     default MinerConsole miner() {
         return null;
+    }
+
+    /**
+     * How the machine stands with its Neverstop partner (computers/docs/design/servers-and-racks.md); empty for every
+     * machine but a Pakard NS16200 in a rack.
+     */
+    default Optional<NeverstopFacts> neverstop() {
+        return Optional.empty();
     }
 
     /** The KnotHub the machine reaches, on its network or across a federation, or null where it reaches none. */

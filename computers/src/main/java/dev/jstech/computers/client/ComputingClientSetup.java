@@ -65,6 +65,7 @@ import dev.jstech.computers.client.bus.CraftingInterfaceScreen;
 import dev.jstech.computers.client.bus.CraftingRouterScreen;
 import dev.jstech.computers.client.bus.ReceivingBusScreen;
 import dev.jstech.computers.client.os.ActiveDesktop;
+import dev.jstech.computers.client.os.ContinuityHandoff;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
@@ -137,6 +138,7 @@ public final class ComputingClientSetup {
         SigmaImages.clear();
         PortableViews.clear();
         PortableApps.clear();
+        ContinuityHandoff.clear();
         NetworkCraftables.clear();
         NotebookMachines.clearClient();
     }
@@ -225,6 +227,7 @@ public final class ComputingClientSetup {
                             case KVM -> new KvmChannelScreen(menu, inv, title);
                             case SYSTEM_CRASH -> new CrashScreen(menu, inv, title);
                             case PLAYER_SCREEN -> new PlayerTextScreen(menu, inv, title);
+                            case RESCUE -> new RescueScreen(menu, inv, title);
                             default -> new SystemBootScreen(menu, inv, title);
                         });
         event.register(ComputingMenus.DESKTOP_MENU.get(), DesktopScreen::new);

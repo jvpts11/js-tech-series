@@ -106,6 +106,12 @@ public final class PortableGallery implements IMediaUploadHandler {
         for (final PortablePicture picture : state.pictures()) {
             pictures.add(PortableGalleryPayload.Picture.of(picture));
         }
+        PacketDistributor.sendToPlayer(player, new PortableGalleryPayload(device, pictures, targets(level, device),
+                note, sentTo));
+    }
+
+    /** The personal computers of the device's network, as its apps list them to send to or take from. */
+    static List<PortableGalleryPayload.Target> targets(final ServerLevel level, final UUID device) {
         final List<PortableGalleryPayload.Target> targets = new ArrayList<>();
         final NetworkUuid network = networkOf(level, device);
         if (network != null) {
@@ -116,7 +122,29 @@ public final class PortableGallery implements IMediaUploadHandler {
                         : pc.getValue().link().link()));
             }
         }
-        PacketDistributor.sendToPlayer(player, new PortableGalleryPayload(device, pictures, targets, note, sentTo));
+        return targets;
+    }
+
+    /** The personal computer of node {@code node} on the device's network, with the name its list shows; or null. */
+    @Nullable
+    static Named computerNamed(final ServerLevel level, final UUID device, final String node) {
+        final NetworkUuid network = networkOf(level, device);
+        if (network == null) {
+            return null;
+        }
+        final IOsHost computer = computerOf(level, network, node);
+        final NetworkNodeInfo info;
+        try {
+            info = computer == null ? null
+                    : NetworkPayloads.personalComputers(level, network).get(new NodeUuid(UUID.fromString(node)));
+        } catch (final IllegalArgumentException malformed) {
+            return null;
+        }
+        return info == null ? null : new Named(computer, nameOf(new NodeUuid(UUID.fromString(node)), info));
+    }
+
+    /** A computer of the device's network and the name its apps list it by. */
+    record Named(IOsHost computer, String name) {
     }
 
     /** Sends the picture numbered {@code number} to the personal computer of node {@code node}, as a PNG file. */

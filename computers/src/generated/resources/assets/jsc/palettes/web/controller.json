@@ -1,0 +1,16 @@
+{
+  "amber": "#FFC27C0E",
+  "blue": "#FF0B6BCB",
+  "consoleEdge": "#FF3A6AE0",
+  "consoleInk": "#FFC0C0C0",
+  "dim": "#FF6E6E6E",
+  "ground": "#FFF3F4F6",
+  "header": "#FF1D2733",
+  "headerDim": "#FF9FB0C4",
+  "headerInk": "#FFFFFFFF",
+  "ink": "#FF1C1C1C",
+  "nav": "#FFE4E7EB",
+  "navOpen": "#FFCFD6DE",
+  "red": "#FFC42B1C",
+  "screen": "#FF000000"
+}

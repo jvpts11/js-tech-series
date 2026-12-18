@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.IWatchedConsole;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
+import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
@@ -288,7 +289,15 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
      */
     private static Predicate<Player> validity(final Level level, final IHostAddress screen,
                                               final IHostAddress host) {
-        return IMonitorMenu.atScreen(level, screen, host, REACH)
+        /*
+         * A remote session (computers/docs/design/programs.md) shows the far desktop on the screen of the computer it
+         * was connected from: the screen shows that one, and the session is what joins the two.
+         */
+        final Predicate<Player> remote = player -> RemoteSessions.of(player.getUUID())
+                .filter(session -> session.far().equals(host))
+                .map(session -> IMonitorMenu.atScreen(level, screen, session.via(), REACH).test(player))
+                .orElse(false);
+        return IMonitorMenu.atScreen(level, screen, host, REACH).or(remote)
                 .and(player -> CommandPromptMenu.sessionAlive(level, host));
     }
 }

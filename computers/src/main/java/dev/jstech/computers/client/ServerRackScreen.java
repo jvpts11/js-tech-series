@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.NeverstopPair;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.teracoin.TeracoinHashrate;
@@ -37,6 +38,7 @@ import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.rack.IMountableRackUnit;
+import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.client.gui.component.Texts;
@@ -424,9 +426,23 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             AssemblyPainter.drawLamp(g, px + ServerRackLayout.PWR_LAMP_DX, py + 4, state.lamp(), on);
             JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.POWER), px + ServerRackLayout.PWR_LABEL_DX,
                     py + 3, JsTechTheme.text());
+            if (menu.neverstopFigure(row, NeverstopPair.PARTNER_U) > 0) {
+                drawPairLamp(g, px, y + ServerRackLayout.pairY(row), row);
+            }
         } else if (kind != null) {
             drawEquipment(g, x, y, row, heightU, kind, face);
         }
+    }
+
+    /* A Neverstop server's PAIR lamp: green while the pair runs in step, amber while one runs alone. */
+    private void drawPairLamp(final GuiGraphics g, final int px, final int py, final int row) {
+        final boolean inStep = menu.neverstopFigure(row, NeverstopPair.STATE) == NeverstopFacts.State.IN_STEP.id();
+        final int colour = inStep ? JsTechTheme.green() : JsTechTheme.amber();
+        g.fill(px, py, px + ServerRackLayout.PWR_W, py + ServerRackLayout.PAIR_H, JsTechTheme.track());
+        AssemblyPainter.frame(g, px, py, px + ServerRackLayout.PWR_W, py + ServerRackLayout.PAIR_H,
+                AssemblyPainter.mix(colour, JsTechTheme.screen(), 0.5f));
+        g.fill(px + 2, py + 2, px + 4, py + 4, colour);
+        JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.PAIR_LAMP), px + 6, py + 1, colour);
     }
 
     /* Where a unit's vents end: before its readout or its cells, or before a computer's power button. */
@@ -654,6 +670,9 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         if (menu.cxlFigure(top, ServerRackBlockEntity.CXL_SWITCH) > 0) {
             return cxlLines(top);
         }
+        if (menu.neverstopFigure(top, NeverstopPair.STATE) > 0) {
+            return neverstopLines(top);
+        }
         final UnitState state = stateOf(top);
         final int disk = menu.bootDisk(top);
         final OsDef system = menu.system(top);
@@ -672,6 +691,34 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 raidLine(top),
                 // A hot cabinet's temperature is what its machines most need said: it takes the KVM's line.
                 menu.temperature() >= ThermalModel.FULL_UP_TO ? tempLine() : kvmLine(top));
+    }
+
+    /*
+     * A Neverstop server (computers/docs/design/servers-and-racks.md): its state, the partner it pairs with, whether
+     * the two run in step, the last failover, and its system.
+     */
+    private List<CardLine> neverstopLines(final int top) {
+        final UnitState state = stateOf(top);
+        final OsDef system = menu.system(top);
+        final int partner = menu.neverstopFigure(top, NeverstopPair.PARTNER_U);
+        final boolean inStep = menu.neverstopFigure(top, NeverstopPair.STATE) == NeverstopFacts.State.IN_STEP.id();
+        final int day = menu.neverstopFigure(top, NeverstopPair.FAILOVER_DAY) - 1;
+        final int minute = menu.neverstopFigure(top, NeverstopPair.FAILOVER_MINUTE);
+        final String failover = day < 0 ? GameText.resolve(ServerRackTexts.NONE)
+                : GameText.resolve(ServerRackTexts.FAILOVER_AT.with(day, String.format(Locale.ROOT, "%02d:%02d",
+                        minute / 60, minute % 60)));
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(state.word()), state.colour()),
+                new CardLine(ServerRackTexts.CARD_NEVERSTOP, GameText.resolve(partner > 0
+                        ? ServerRackTexts.PAIRED_WITH.with(partner) : ServerRackTexts.NO_PARTNER.text()),
+                        partner > 0 ? JsTechTheme.accent2() : JsTechTheme.dim()),
+                new CardLine(ServerRackTexts.CARD_PAIR, partner == 0 ? "--" : GameText.resolve(inStep
+                        ? ServerRackTexts.IN_STEP : ServerRackTexts.RUNNING_ALONE),
+                        partner == 0 ? JsTechTheme.dim() : inStep ? JsTechTheme.green() : JsTechTheme.amber()),
+                new CardLine(ServerRackTexts.CARD_LAST_FAILOVER, failover, day < 0 ? JsTechTheme.dim()
+                        : JsTechTheme.amber()),
+                new CardLine(ServerRackTexts.CARD_SYSTEM, system == null ? GameText.resolve(ServerRackTexts.NONE)
+                        : system.displayName(), system == null ? JsTechTheme.dim() : JsTechTheme.text()));
     }
 
     /*

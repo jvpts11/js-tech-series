@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.internet.HttpRefusal;
 import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.computers.vm.program.Process;
 import dev.jstech.core.text.TextHolder;
@@ -41,6 +42,8 @@ public final class HttpTraffic {
     private static final TextKey WRONG_VERSION = TextKey.of("jsc.http.wrong_version",
             "SSL routines::wrong version number: %s port %s serves plain HTTP, not HTTPS");
     private static final TextKey RESET = TextKey.of("jsc.http.reset", "Recv failure: Connection reset by peer");
+    private static final TextKey TIMED_OUT = TextKey.of("jsc.http.timed_out",
+            "Failed to connect to %s port %s: Connection timed out");
     private static final String HEAD = "HEAD";
     /* When a request is forgotten: after its caller's wait, and a second more for an answer already on its way. */
     private static final int FORGOTTEN_AFTER = Process.HTTP_TIMEOUT_TICKS + 20;
@@ -54,8 +57,12 @@ public final class HttpTraffic {
     /** A request on its way, and the answer once it is given: who called, who serves, and how far apart they are. */
     private static final class Exchange {
 
+        /* No programs for a caller that has none, a portable's browser. */
+        @Nullable
         private final MachinePrograms client;
         private final int clientProgram;
+        @Nullable
+        private final HttpAnswer.IReceiver receiver;
         private final int ticks;
         private final String method;
         private final String serverAddress;
@@ -64,11 +71,16 @@ public final class HttpTraffic {
         private MachinePrograms server;
         private int serverProgram;
         private boolean answered;
+        /* What was asked for, and the tick its server took it, which a site's journal reads off its answer. */
+        private String target = "";
+        private int servedAt;
 
-        Exchange(final MachinePrograms client, final int clientProgram, final int ticks, final String method,
-                 final String serverAddress, final int port) {
+        Exchange(@Nullable final MachinePrograms client, final int clientProgram,
+                 @Nullable final HttpAnswer.IReceiver receiver,
+                 final int ticks, final String method, final String serverAddress, final int port) {
             this.client = client;
             this.clientProgram = clientProgram;
+            this.receiver = receiver;
             this.ticks = ticks;
             this.method = method;
             this.serverAddress = serverAddress;
@@ -99,10 +111,13 @@ public final class HttpTraffic {
         FORGET
     }
 
-    /* Something on its way: a request to a machine's programs, an answer to the program that called, or its end. */
+    /*
+     * Something on its way: a request to a machine's programs, an answer to the program that called, or its end. A
+     * request says whether it comes from the server's own network, which a site's status page answers alone.
+     */
     private record Packet(Kind kind, long id, @Nullable MachinePrograms to, int port, String method, String target,
                           List<String> headers, String body, String remote, boolean secure, int status,
-                          String error) {
+                          String error, HttpRefusal refusal, boolean own) {
     }
 
     /** Hands the game's bus what this answers, once, from the mod's constructor. */
@@ -112,35 +127,49 @@ public final class HttpTraffic {
             POSTS.clear();
             EXCHANGES.clear();
             BY_PROGRAM.clear();
+            BlazarSites.clear();
         });
     }
 
     /**
      * Sends a request from the program numbered {@code program} of {@code from} to {@code port} of {@code to}'s
      * programs, taking {@code ticks} to get there; or, with a {@code refusal}, answers at once that it could not go.
+     * A request made for a window has a {@code receiver} in place of a program, told what comes back; it is never
+     * left without an answer, a wait that runs out being one. A caller with no programs, a portable's browser, has
+     * no {@code from} and always a receiver.
      *
      * @param remote the address the server sees the caller by
      * @param server the address the caller asked for, which its errors name
+     * @param own    whether the caller is on the server's own network
      * @return the number the answer comes back under
      */
-    public static long request(final MinecraftServer minecraft, final MachinePrograms from, final int program,
-                               @Nullable final MachinePrograms to, final int port, final int ticks,
-                               final String method, final String target, final List<String> headers,
-                               final String body, final String remote, final String server, final boolean secure,
-                               final String refusal) {
+    public static long request(final MinecraftServer minecraft, @Nullable final MachinePrograms from,
+                               final int program,
+                               @Nullable final HttpAnswer.IReceiver receiver, @Nullable final MachinePrograms to,
+                               final int port, final int ticks, final String method, final String target,
+                               final List<String> headers, final String body, final String remote,
+                               final String server, final boolean secure, final boolean own, final String refusal,
+                               final HttpRefusal refusalKind) {
         final long id = nextId++;
         final int now = minecraft.getTickCount();
         final int far = Math.max(1, ticks);
-        final Exchange exchange = new Exchange(from, program, far, method, server, port);
+        final Exchange exchange = new Exchange(from, program, receiver, far, method, server, port);
         EXCHANGES.put(id, exchange);
-        index(from, program, id);
+        if (from != null) {
+            index(from, program, id);
+        }
         if (!refusal.isEmpty() || to == null) {
             exchange.answered = true;
-            POSTS.add(error(id, refusal.isEmpty() ? REFUSED.with(server, port).english() : refusal), now + 1);
+            POSTS.add(refusal.isEmpty() ? error(id, REFUSED.with(server, port).english(), HttpRefusal.REFUSED)
+                    : error(id, refusal, refusalKind), now + 1);
             return id;
         }
-        POSTS.add(new Packet(Kind.REQUEST, id, to, port, method, target, headers, body, remote, secure, 0, ""),
-                now + far);
+        POSTS.add(new Packet(Kind.REQUEST, id, to, port, method, target, headers, body, remote, secure, 0, "",
+                HttpRefusal.NONE, own), now + far);
+        if (receiver != null) {
+            // a far machine that goes away with the request still owes the window an answer
+            POSTS.add(forgetting(id), now + far + FORGOTTEN_AFTER);
+        }
         return id;
     }
 
@@ -157,11 +186,14 @@ public final class HttpTraffic {
         }
         exchange.answered = true;
         POSTS.add(reply(id, status, headers, exchange.bodyOf(body)), minecraft.getTickCount() + exchange.ticks);
+        BlazarSites.answered(minecraft, from, program, exchange.port, exchange.method, exchange.target, status,
+                headers, minecraft.getTickCount() - exchange.servedAt);
         return true;
     }
 
     /** Program {@code program} of {@code programs} ended: what it served is reset, what it called dropped. */
     static void ended(final MachinePrograms programs, final int program) {
+        BlazarSites.ended(programs, program);
         final Set<Long> held = BY_PROGRAM.remove(new ProgramKey(programs, program));
         if (held == null) {
             return;
@@ -175,7 +207,7 @@ public final class HttpTraffic {
                 forget(id, exchange);
             } else if (exchange.servedBy(programs, program) && !exchange.answered) {
                 exchange.answered = true;
-                POSTS.add(error(id, RESET.english()), NEXT_TICK);
+                POSTS.add(error(id, RESET.english(), HttpRefusal.RESET), NEXT_TICK);
             }
         }
     }
@@ -183,29 +215,59 @@ public final class HttpTraffic {
     /* Hands everything that arrives this tick to the programs it is for. */
     private static void arrive(final MinecraftServer minecraft) {
         final int now = minecraft.getTickCount();
-        POSTS.drain(now, packet -> arrive(packet, now));
+        POSTS.drain(now, packet -> arrive(minecraft, packet, now));
     }
 
-    private static void arrive(final Packet packet, final int now) {
+    private static void arrive(final MinecraftServer minecraft, final Packet packet, final int now) {
         final Exchange exchange = EXCHANGES.get(packet.id());
         if (exchange == null) {
             return;
         }
         switch (packet.kind()) {
-            case REQUEST -> serve(packet, exchange, now);
+            case REQUEST -> serve(minecraft, packet, exchange, now);
             case REPLY -> {
                 forget(packet.id(), exchange);
-                exchange.client.deliverHttpReply(exchange.clientProgram, packet.id(), packet.status(), packet.body(),
-                        packet.headers(), packet.error());
+                deliver(exchange, packet);
             }
-            case FORGET -> forget(packet.id(), exchange);
+            case FORGET -> {
+                forget(packet.id(), exchange);
+                if (exchange.receiver != null && !exchange.answered) {
+                    exchange.receiver.take(HttpAnswer.refused(HttpRefusal.TIMED_OUT,
+                            TIMED_OUT.with(exchange.serverAddress, exchange.port).english()));
+                }
+            }
         }
     }
 
-    /* The request arrives: the program serving the port takes it, its server answers it at once, or nothing serves. */
-    private static void serve(final Packet packet, final Exchange exchange, final int now) {
+    /* The answer to whoever asked: the window's receiver, or the program that called. */
+    private static void deliver(final Exchange exchange, final Packet packet) {
+        if (exchange.receiver != null) {
+            exchange.receiver.take(new HttpAnswer(packet.status(), packet.headers(), packet.body(), packet.refusal(),
+                    packet.error()));
+            return;
+        }
+        if (exchange.client != null) {
+            exchange.client.deliverHttpReply(exchange.clientProgram, packet.id(), packet.status(), packet.body(),
+                    packet.headers(), packet.error());
+        }
+    }
+
+    /*
+     * The request arrives: a Blazar site answers it by itself (its status page, or a 503 when its sessions are full),
+     * the program serving the port takes it, its server answers it at once, or nothing serves.
+     */
+    private static void serve(final MinecraftServer minecraft, final Packet packet, final Exchange exchange,
+                              final int now) {
         final MachinePrograms there = packet.to();
         if (there == null) {
+            return;
+        }
+        final HttpDelivery site = BlazarSites.before(minecraft, there, packet.port(), packet.target(),
+                packet.headers(), packet.remote(), packet.own());
+        if (site != null) {
+            exchange.answered = true;
+            POSTS.add(reply(packet.id(), site.status(), site.headers(), exchange.bodyOf(site.body())),
+                    now + exchange.ticks);
             return;
         }
         final MachinePrograms.HttpHanded handed = there.deliverHttpRequest(packet.port(), packet.id(),
@@ -213,6 +275,8 @@ public final class HttpTraffic {
         if (handed.delivery().status() == HttpDelivery.HANDED) {
             exchange.server = there;
             exchange.serverProgram = handed.program();
+            exchange.target = packet.target();
+            exchange.servedAt = now;
             index(there, handed.program(), packet.id());
             // Its handler may never answer: the exchange is let go once its caller can no longer be waiting.
             POSTS.add(forgetting(packet.id()), now + FORGOTTEN_AFTER);
@@ -229,17 +293,20 @@ public final class HttpTraffic {
             return reply(id, delivery.status(), delivery.headers(), exchange.bodyOf(delivery.body()));
         }
         if (delivery.status() == HttpDelivery.WRONG_VERSION) {
-            return error(id, WRONG_VERSION.with(exchange.serverAddress, exchange.port).english());
+            return error(id, WRONG_VERSION.with(exchange.serverAddress, exchange.port).english(),
+                    HttpRefusal.WRONG_VERSION);
         }
         // A port held by a program that takes connections but serves no HTTP answers nothing a caller can read.
-        return error(id, handed.program() != 0 ? EMPTY.english()
-                : REFUSED.with(exchange.serverAddress, exchange.port).english());
+        return handed.program() != 0 ? error(id, EMPTY.english(), HttpRefusal.EMPTY)
+                : error(id, REFUSED.with(exchange.serverAddress, exchange.port).english(), HttpRefusal.REFUSED);
     }
 
     /* Drops the exchange {@code id}, and its place under its caller and its server. */
     private static void forget(final long id, final Exchange exchange) {
         EXCHANGES.remove(id);
-        unindex(exchange.client, exchange.clientProgram, id);
+        if (exchange.client != null) {
+            unindex(exchange.client, exchange.clientProgram, id);
+        }
         if (exchange.server != null) {
             unindex(exchange.server, exchange.serverProgram, id);
         }
@@ -258,14 +325,16 @@ public final class HttpTraffic {
     }
 
     private static Packet reply(final long id, final int status, final List<String> headers, final String body) {
-        return new Packet(Kind.REPLY, id, null, 0, "", "", headers, body, "", false, status, "");
+        return new Packet(Kind.REPLY, id, null, 0, "", "", headers, body, "", false, status, "", HttpRefusal.NONE,
+                false);
     }
 
-    private static Packet error(final long id, final String error) {
-        return new Packet(Kind.REPLY, id, null, 0, "", "", List.of(), "", "", false, 0, error);
+    private static Packet error(final long id, final String error, final HttpRefusal refusal) {
+        return new Packet(Kind.REPLY, id, null, 0, "", "", List.of(), "", "", false, 0, error, refusal, false);
     }
 
     private static Packet forgetting(final long id) {
-        return new Packet(Kind.FORGET, id, null, 0, "", "", List.of(), "", "", false, 0, "");
+        return new Packet(Kind.FORGET, id, null, 0, "", "", List.of(), "", "", false, 0, "", HttpRefusal.NONE,
+                false);
     }
 }

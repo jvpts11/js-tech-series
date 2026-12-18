@@ -36,7 +36,7 @@ Table: Mídia de instalação por era
 
 Os sistemas vêm nas mesmas mídias, de acordo com a era: um sistema Vintage em disquete, um sistema Legacy em CD, um sistema Transition em DVD, e um sistema Standard ou Advanced em pen drive USB. Leia mais sobre as unidades na página própria delas ([](jsc:drives)).
 
-Pelo Mirror você instala pelo nome, e o computador precisa de uma rede cujo Mainframe rode o Mirror. O Mirror é o serviço de pacotes desse Mainframe: ele guarda os pacotes da rede, e cada computador instala a partir dele com o seu gerenciador de pacotes.
+Pelo Mirror você instala pelo nome, e o computador precisa de uma rede cujo Mainframe rode o Mirror. O Mirror é o serviço de pacotes desse Mainframe: ele guarda os pacotes da rede, e cada computador instala a partir dele com o seu gerenciador de pacotes. Uma rede também pode hospedar os seus pacotes em Mirror Servers, enchidos com o que você acha no mundo ([](jsc:mirror_servers)).
 
 > [!DEFINE] Pacote
 > Um programa como o repositório da rede o guarda, pronto para instalar pelo nome.

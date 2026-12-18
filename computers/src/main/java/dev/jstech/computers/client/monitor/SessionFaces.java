@@ -14,6 +14,8 @@ import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.client.InstallerScreen;
 import dev.jstech.computers.client.OsInstallScreen;
 import dev.jstech.computers.client.CrashScreen;
+import dev.jstech.computers.client.RescueScreen;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.client.SystemBootScreen;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.host.IHostAddress;
@@ -181,6 +183,12 @@ public final class SessionFaces {
                         GameText.resolve(done.targetLabel()), done.targetSlot());
                 yield AbstractComputerScreen.face(() -> new OsInstallScreen(
                         menu(inventory, monitor, done.host(), picture, MonitorSessionMenu.Phase.INSTALL_PROGRESS),
+                        inventory, Component.empty()), AROUND_X, AROUND_Y);
+            }
+            case RescuePayloads.State rescue -> {
+                RescueScreen.accept(rescue);
+                yield AbstractComputerScreen.face(() -> new RescueScreen(
+                        menu(inventory, monitor, rescue.host(), picture, MonitorSessionMenu.Phase.RESCUE),
                         inventory, Component.empty()), AROUND_X, AROUND_Y);
             }
             case OpenComputerUiPayload firmware -> {

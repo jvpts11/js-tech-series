@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.portable.PhoneClipboard;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
@@ -20,6 +21,8 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,6 +52,9 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final int TOOLBAR_H = 15;
     private static final int TAB_H = 13;
     private static final int STATUS_H = 10;
+    /* The band over a page taken up from a phone, and how long the tip of a paste from one shows. */
+    private static final int HANDOFF_H = 12;
+    private static final long PASTED_MS = 2_500L;
     private static final int GUTTER_MIN = 14;
     private static final int MARGIN = 3;
     private static final int MAX_TABS = 8;
@@ -107,6 +113,11 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     private String status = GameText.resolve(EditorTexts.CTRL_S_TO_SAVE);
     /** Where the tab strip was last drawn, so a click on it reads the same numbers. */
     private int tabStripY;
+    /* The phone a page was taken up from by Continuity, its band shown until the page is saved; empty for none. */
+    private String pickedUpFrom = "";
+    /* The qPhone what was just pasted was copied on, and until when the tip saying so shows. */
+    private String pastedFrom = "";
+    private long pastedUntil;
     private int tabStripX;
     private final List<Integer> tabEnds = new ArrayList<>();
 
@@ -243,6 +254,25 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         CodeFileReplies.expectContent(this, path);
         PacketDistributor.sendToServer(new RequestFileContentPayload(host, path));
+    }
+
+    /**
+     * Takes up a note left open on a phone, as Continuity hands it over (computers/docs/design/wireless.md): a new page
+     * named {@code name} with its words, unsaved, and the band over it saying the phone {@code from} it came from.
+     */
+    public void pickUp(final String name, final String text, final String from) {
+        final Tab blank = current();
+        final boolean untouched = blank.path.isEmpty() && !blank.dirty && body.text().isEmpty();
+        if (!untouched && !newTab("", name)) {
+            return;
+        }
+        current().name = name;
+        current().path = "";
+        body.setText(text);
+        current().dirty = true;
+        pickedUpFrom = from;
+        this.status = GameText.resolve(EditorTexts.PICKED_UP.with(from));
+        root.focus(body);
     }
 
     @Override
@@ -423,12 +453,26 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
         drawTabs(g, font, x, y + TOOLBAR_H, width);
 
         final int gutter = gutterWidth(font);
-        final int bodyTop = y + TOOLBAR_H + TAB_H;
+        int bodyTop = y + TOOLBAR_H + TAB_H;
+        // A page taken up from a phone says so in a band over it, as Handoff's did.
+        if (!pickedUpFrom.isEmpty() && current().path.isEmpty()) {
+            g.fill(x, bodyTop, x + width, bodyTop + HANDOFF_H, skin.listHover());
+            Draw.text(g, font, GameText.resolve(EditorTexts.PICKED_UP_BAND.with(pickedUpFrom)), x + MARGIN + 2,
+                    bodyTop + 2, skin.accent());
+            bodyTop += HANDOFF_H;
+        }
         final int barH = find.isOpen() ? EditorFindBar.HEIGHT : 0;
         final int bodyBottom = y + height - STATUS_H - barH;
         body.setBounds(x + gutter, bodyTop, width - gutter, Math.max(20, bodyBottom - bodyTop));
         root.render(g, ctx);
         drawGutter(g, font, x, bodyTop, gutter, Math.max(20, bodyBottom - bodyTop));
+        if (Util.getMillis() < pastedUntil) {
+            final String said = GameText.resolve(EditorTexts.PASTED_FROM.with(pastedFrom));
+            final int tx = x + gutter + 8;
+            final int ty = bodyTop + 4;
+            g.fill(tx - 3, ty - 2, tx + font.width(said) + 3, ty + 9, skin.text());
+            Draw.text(g, font, said, tx, ty, skin.windowBg());
+        }
         find.render(g, ctx, font, x, bodyBottom, width);
         drawStatus(g, font, x, y + height - STATUS_H, width);
     }
@@ -621,6 +665,14 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
                 return true;
             }
             return find.keyPressed(key, scanCode, modifiers);
+        }
+        // What a qPhone copied, pasted here, says where it came from, as Continuity's shared clipboard did.
+        if (key == GLFW.GLFW_KEY_V && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
+            final String from = PhoneClipboard.pastedFrom(Minecraft.getInstance().keyboardHandler.getClipboard());
+            if (!from.isEmpty()) {
+                pastedFrom = from;
+                pastedUntil = Util.getMillis() + PASTED_MS;
+            }
         }
         return root.keyPressed(key, scanCode, modifiers);
     }

@@ -62,6 +62,11 @@ public final class AppPage {
         return session.device();
     }
 
+    /** The device's browser, and the page it shows. */
+    public MobileBrowser browser() {
+        return session.browser();
+    }
+
     /** Where the page starts, under the status bar. */
     public float top() {
         return top;

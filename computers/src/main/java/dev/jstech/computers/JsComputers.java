@@ -51,7 +51,11 @@ import dev.jstech.computers.internet.Domains;
 import dev.jstech.computers.internet.NetworkCertificates;
 import dev.jstech.computers.internet.PortForwards;
 import dev.jstech.computers.item.PartTooltips;
+import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.DiscCopies;
+import dev.jstech.computers.mirror.MirrorJobs;
+import dev.jstech.computers.remote.RemoteSessions;
+import dev.jstech.computers.remote.TeamPeekerNags;
 import dev.jstech.computers.teracoin.TeracoinCommand;
 import dev.jstech.computers.teracoin.TeracoinMining;
 import dev.jstech.computers.machine.FileCopyJobs;
@@ -242,6 +246,9 @@ public class JsComputers {
         PortTraffic.listen();
         HttpTraffic.listen();
         DialUpCalls.listen();
+        MirrorJobs.listen();
+        RemoteSessions.listen();
+        TeamPeekerNags.listen();
         CraftingPayloads.listen();
         ScreenSessions.listen();
         IsmsTraces.listen();
@@ -275,6 +282,7 @@ public class JsComputers {
         event.languages().reserve(MachineListing.EXTENSION);
         event.languages().register(SigmaLanguage.SIGMA_SHARP);
         event.languages().register(SigmaLanguage.SIGMA);
+        event.languages().register(BlazarLanguage.INSTANCE);
     }
 
     /* Opens the registries for every mod, once: the register event, on the main thread. */

@@ -297,6 +297,11 @@ public class ServerRackMenu extends CoreMenu {
         return rack.cxlShown(topRow, figure);
     }
 
+    /** One figure of the Neverstop pair of the server topped at {@code topRow}, as the rack last told the screen. */
+    public int neverstopFigure(final int topRow, final int figure) {
+        return rack.neverstopShown(topRow, figure);
+    }
+
     /** The tapes in the slots of the Tape Library topped at {@code topRow}, in slot order, empty for a free slot. */
     public List<ItemStack> tapesIn(final int topRow) {
         final List<RackLayout.Unit> mounted = mountedUnits();

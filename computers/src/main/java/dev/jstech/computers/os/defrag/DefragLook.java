@@ -83,7 +83,8 @@ public enum DefragLook implements IStableName {
             case FREEBSD -> FREEBSD;
             case OPENBSD -> OPENBSD;
             case NETBSD -> NETBSD;
-            case UNIX -> UNIX;
+            // NonStop's open-systems side keeps a UFS tree and checks it as System V's.
+            case UNIX, NONSTOP -> UNIX;
             case SOLARIX -> SOLARIX;
             case PK_UX -> PK_UX;
             case QUINCE -> QUINCE;

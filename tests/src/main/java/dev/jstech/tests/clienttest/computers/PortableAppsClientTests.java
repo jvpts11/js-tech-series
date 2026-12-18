@@ -21,6 +21,7 @@ import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableNetworkPayload;
+import dev.jstech.computers.operation.payload.portable.PortableNotesPayload;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableBoot;
 import dev.jstech.computers.portable.PortableDevices;
@@ -42,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -128,6 +130,52 @@ public final class PortableAppsClientTests {
                 .then(DATA, () -> apps(ctx).networkTab(MobileAppState.CRAFT))
                 .thenScreenshot(SETTLE, "qpad_pro_network_craft");
         put(ctx);
+    }
+
+    /*
+     * Notes and the music player of each family: a note kept, the list, the note open with a line picked, and the
+     * player with no songs yet, which names its family's player.
+     */
+    @ClientTest(timeoutTicks = 4800)
+    public static void notesAndMusic_ofEachFamily(final ClientTestContext ctx) {
+        ctx.thenBuild(0, PortableAppsClientTests::build)
+                .thenTeleport(SETTLE, PLAYER, Direction.NORTH)
+                .then(0, () -> {
+                    ctx.give(0, new ItemStack(PortableItems.QPHONE_X.get()));
+                    ctx.give(1, new ItemStack(PortableItems.SUNSUNG_NEBULA_S10.get()));
+                    ctx.give(2, new ItemStack(PortableItems.HIGHTIDE_POCKET_PRO.get()));
+                })
+                .thenWaitUntilServer(level -> TestWifi.pickInReachForAll(ctx.serverPlayer()), WAIT,
+                        "every device to know the Wi-Fi in reach", level -> "the access point gives no network");
+        ctx.afterTest(() -> MotionClock.setReduced(true));
+        ctx.then(0, () -> MotionClock.setReduced(true));
+        notesAndMusic(ctx, 0, "qphone_x");
+        notesAndMusic(ctx, 1, "s10");
+        notesAndMusic(ctx, 2, "pocket_pro");
+    }
+
+    /* The device in slot {@code slot}: a note saved, Notes' list and the note open, then its music player. */
+    private static void notesAndMusic(final ClientTestContext ctx, final int slot, final String label) {
+        raise(ctx, slot);
+        ctx.then(0, () -> PacketDistributor.sendToServer(PortableActionPayload.texted(device(ctx), Action.NOTE_SAVE,
+                "Quarry report", "Cobblestone 512\nRedstone 256", -1L)));
+        open(ctx, MobileApp.NOTES)
+                .thenWaitUntil(() -> notes(ctx) != null && !notes(ctx).notes().isEmpty(), WAIT, "the note kept")
+                .thenScreenshot(SETTLE, label + "_notes_list")
+                .then(0, () -> {
+                    final PortableNotesPayload.Note note = notes(ctx).notes().getFirst();
+                    apps(ctx).openNote(note.number(), note.title(), note.text());
+                    apps(ctx).pickLine(1);
+                })
+                .thenScreenshot(SETTLE, label + "_note_open")
+                .then(0, () -> apps(ctx).closeNote());
+        open(ctx, MobileApp.MUSIC).thenScreenshot(DATA, label + "_music");
+        put(ctx);
+    }
+
+    @Nullable
+    private static PortableNotesPayload notes(final ClientTestContext ctx) {
+        return PortableApps.notes(device(ctx));
     }
 
     /* A running Mainframe, a server stocked beside its cable, a router, the access line and an access point. */

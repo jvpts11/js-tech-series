@@ -50,6 +50,7 @@ public final class SmcSharesApp implements IDesktopApp {
     private boolean dialogWritable = true;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("smc");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -59,6 +60,8 @@ public final class SmcSharesApp implements IDesktopApp {
     private static final int MENU_H = 11;
     private static final int STATUS_H = 11;
     private static final int ROW_H = 11;
+    /* A tree node's, a share's and a host's picture: a row's height with a pixel above and below. */
+    private static final int NODE_ICON = 9;
     /* How many shares the list draws, and so how many a click can choose. */
     private static final int SHOWN = 4;
     private static final int NAV_W = 118;
@@ -276,7 +279,6 @@ public final class SmcSharesApp implements IDesktopApp {
     private void renderTree(final GuiGraphics g, final Font font, final int x, final int top, final int bottom) {
         Draw.text(g, font, GameText.resolve(NAVIGATION), x + 2, top, skin.text());
         skin.field(g, x, top + 10, NAV_W, bottom - top - 12, false);
-        final Colours c = PALETTE.get();
         final String hostName = shares == null ? "" : shares.host();
         final Object[][] rows = {{0, GameText.resolve(MANAGEMENT_TOOLS), true}, {1,
             GameText.resolve(THIS_COMPUTER.with(hostName)), true}, {2, GameText.resolve(SYSTEM_STATUS), false},
@@ -295,8 +297,8 @@ public final class SmcSharesApp implements IDesktopApp {
                 if (!(boolean) rows[i][2]) {
                     g.fill(rx + 2, ry + 2, rx + 3, ry + 6, skin.text());
                 }
-                g.fill(rx + 9, ry + 1, rx + 15, ry + 7, depth == 1 ? c.computer() : c.folder());
-                Draw.text(g, font, words, rx + 18, ry, skin.text());
+                icons.draw(g, depth == 1 ? "computer" : "folder", skin.iconSet(), rx + 8, ry - 1, NODE_ICON);
+                Draw.text(g, font, words, rx + 19, ry, skin.text());
             } else {
                 final boolean here = (i == 7) == mountsPage;
                 if (here) {
@@ -325,8 +327,8 @@ public final class SmcSharesApp implements IDesktopApp {
             final int ry = top + 10 + ROW_H * (i + 1);
             skin.listRow(g, x + 1, ry, w - 2, ROW_H, false, i == chosen);
             final int ink = skin.listRowText(i == chosen);
-            g.fill(cols[0], ry + 2, cols[0] + 7, ry + 8, PALETTE.get().folder());
-            Draw.text(g, font, Texts.clip(font, row.path(), cols[1] - cols[0] - 14), cols[0] + 10, ry + 2, ink);
+            icons.draw(g, "share", skin.iconSet(), cols[0], ry + 1, NODE_ICON);
+            Draw.text(g, font, Texts.clip(font, row.path(), cols[1] - cols[0] - 15), cols[0] + 11, ry + 2, ink);
             Draw.text(g, font, GameText.resolve(row.writable() ? READ_WRITE : READ_ONLY), cols[1], ry + 2, ink);
         }
         final int infoY = top + 14 + listH;
@@ -349,7 +351,7 @@ public final class SmcSharesApp implements IDesktopApp {
                 if (ly > buttonsY - 12) {
                     break;
                 }
-                g.fill(x + 6, ly + 1, x + 12, ly + 7, PALETTE.get().computer());
+                icons.draw(g, "computer", skin.iconSet(), x + 5, ly, NODE_ICON);
                 Draw.text(g, font, mount.host(), x + 16, ly, skin.text());
                 Draw.text(g, font, GameText.resolve(SINCE.with(clock(mount.since()))), x + w * 40 / 100, ly,
                         skin.text());

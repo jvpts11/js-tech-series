@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.core.gui.layout.GuiLayout;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class MainframeLayoutTest {
@@ -43,6 +44,37 @@ class MainframeLayoutTest {
         final AssemblyGeometry.Box ops = geo.operations();
         assertTrue(ops != null && ops.y() >= geo.caseBox().y() + geo.caseBox().h(), "the strip sits under the case");
         assertTrue(ops.y() + ops.h() <= geo.inventoryY(), "the strip ends above the inventory");
+    }
+
+    @Test
+    void partitionFrames_splitTheSocketsAndBanksInHalvesThatNeverCross() {
+        final AssemblyGeometry geo = MainframeLayout.geometry("hyperdome");
+        final List<AssemblyGeometry.Box> mainframe = MainframeLayout.partitionFrames(geo, 0);
+        final List<AssemblyGeometry.Box> standby = MainframeLayout.partitionFrames(geo, 1);
+        assertEquals(2, mainframe.size(), "a frame round the sockets and one round the banks");
+        assertEquals(2, standby.size());
+        int inside = 0;
+        for (final SeatKind kind : new SeatKind[] {SeatKind.CPU, SeatKind.RAM}) {
+            for (final Seat seat : geo.seats(kind)) {
+                final boolean inFirst = mainframe.stream().anyMatch(box -> holds(box, seat));
+                final boolean inSecond = standby.stream().anyMatch(box -> holds(box, seat));
+                assertTrue(inFirst != inSecond, "each seat belongs to one partition: " + seat);
+                inside += inFirst ? 1 : 0;
+            }
+        }
+        assertEquals((geo.seats(SeatKind.CPU).size() + geo.seats(SeatKind.RAM).size()) / 2, inside,
+                "the partitions halve the board");
+        for (final AssemblyGeometry.Box a : mainframe) {
+            for (final AssemblyGeometry.Box b : standby) {
+                assertTrue(a.x() + a.w() <= b.x() || b.x() + b.w() <= a.x() || a.y() + a.h() <= b.y()
+                        || b.y() + b.h() <= a.y(), "the frames meet without crossing: " + a + " " + b);
+            }
+        }
+    }
+
+    private static boolean holds(final AssemblyGeometry.Box box, final Seat seat) {
+        return seat.x() >= box.x() && seat.y() >= box.y() && seat.x() + 16 <= box.x() + box.w()
+                && seat.y() + 16 <= box.y() + box.h();
     }
 
     private static GuiLayout.SlotPosition at(final Seat seat) {

@@ -50,10 +50,17 @@ import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.UiEventPayload;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
+import dev.jstech.computers.operation.payload.portable.ContinuityPayload;
+import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
+import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
+import dev.jstech.computers.operation.payload.portable.PortableNotesPayload;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TraceEvent;
@@ -177,12 +184,82 @@ public final class PayloadRoundTripGameTests {
 
     @GameTest(template = ARENA)
     public static void files_diskFilesRoundTrips(final GameTestHelper helper) {
-        roundTrip(helper, DiskFilesPayload.STREAM_CODEC, new DiskFilesPayload("C:\\Users",
+        roundTrip(helper, DiskFilesPayload.STREAM_CODEC, new DiskFilesPayload(IHostAddress.of(HOST), "C:\\Users",
                 List.of(new DiskFilesPayload.WireFile("C:\\notes.txt", "txt", 4L, false, false),
                         new DiskFilesPayload.WireFile("C:\\Data", "", 0L, false, true, "minecraft:oak_log", 640L)),
                 List.of(new DiskFilesPayload.WireVolume("c", Text.literal("System")),
                         new DiskFilesPayload.WireVolume("media:1", DiskFilesPayload.SETUP.with("Frames 11"))),
                 8_192L, 5_120L));
+        helper.succeed();
+    }
+
+    /** A remote session's traffic: starting in a window, the far monitor's lock, and the Remote tab both ways. */
+    @GameTest(template = ARENA)
+    public static void remote_sessionLockAndAccessRoundTrip(final GameTestHelper helper) {
+        final IHostAddress far = IHostAddress.of(HOST);
+        final IHostAddress near = IHostAddress.of(MONITOR);
+        roundTrip(helper, RemotePayload.Connect.STREAM_CODEC, new RemotePayload.Connect(near, "srv-web", 0, true,
+                true));
+        roundTrip(helper, RemotePayload.Targets.STREAM_CODEC, new RemotePayload.Targets(near, "pc-3ee932",
+                List.of(new RemotePayload.Target("Mesa Works' office", "depot.mesa.net", "", true, false,
+                        "555-0142"))));
+        roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "Web server",
+                "srv-web.ores.com", 0, 1, near, true, "jsc:frames_10", "jsc:frames_10", 4096, 512,
+                HardwareEra.STANDARD));
+        roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "", "srv-web.ores.com",
+                1, 3, near, false, "", "", 0, 0, null));
+        roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, new RemotePayload.Lock(far, true, "steve",
+                "Steve's desk PC", "pc-3ee932.ores.com", 9_680L));
+        roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, RemotePayload.Lock.free(far));
+        roundTrip(helper, RemotePayload.Access.STREAM_CODEC, new RemotePayload.Access(far, true,
+                List.of("steve", "alex"), false, "Ores Network",
+                List.of(new RemotePayload.SessionLine("steve", "Steve's desk PC", 9_680L))));
+        roundTrip(helper, RemotePayload.SetAccess.STREAM_CODEC, new RemotePayload.SetAccess(far, false, List.of(),
+                true));
+        helper.succeed();
+    }
+
+    /** TeamPeeker's traffic: its code, a peek, a File transfer, the nag and a licence loaded or refused. */
+    @GameTest(template = ARENA)
+    public static void teamPeeker_codePeekNagAndLicenceRoundTrip(final GameTestHelper helper) {
+        final IHostAddress far = IHostAddress.of(HOST);
+        final IHostAddress near = IHostAddress.of(MONITOR);
+        roundTrip(helper, RemotePayload.PeekCodeAsk.STREAM_CODEC, new RemotePayload.PeekCodeAsk(near, true));
+        roundTrip(helper, RemotePayload.PeekCode.STREAM_CODEC, new RemotePayload.PeekCode(near, "Steve's desk PC",
+                "pc-3ee932.ores.com", "7 41 29", "", "Ores Network"));
+        roundTrip(helper, RemotePayload.Peek.STREAM_CODEC, new RemotePayload.Peek(near, "Kai's rig", "741 29", true));
+        roundTrip(helper, RemotePayload.PeekFiles.STREAM_CODEC, new RemotePayload.PeekFiles(far, near, "Kai's rig",
+                "kai-rig", "C"));
+        roundTrip(helper, RemotePayload.Nag.STREAM_CODEC, new RemotePayload.Nag(far, near, 10, true));
+        roundTrip(helper, RemotePayload.LicenceLoaded.STREAM_CODEC, new RemotePayload.LicenceLoaded(near,
+                "Northbank Data Systems", "Corporate, commercial use", "no end date", Text.EMPTY));
+        roundTrip(helper, RemotePayload.ControllerAsk.STREAM_CODEC, new RemotePayload.ControllerAsk(near,
+                "srv-web-mgmt"));
+        roundTrip(helper, RemotePayload.ControllerAct.STREAM_CODEC, new RemotePayload.ControllerAct(near,
+                "srv-web-mgmt", 2));
+        roundTrip(helper, RemotePayload.ControllerState.STREAM_CODEC, new RemotePayload.ControllerState(near,
+                "srv-web-mgmt", true, "Web server", "srv-web", "srv-web-mgmt.ores.com", "10.24.9.10", true, false,
+                "Frames Server", 2, 3200, 524_288, 10));
+        roundTrip(helper, RemotePayload.ControllerState.STREAM_CODEC, RemotePayload.ControllerState.none(near,
+                "nobody-mgmt"));
+        roundTrip(helper, RescuePayloads.Act.STREAM_CODEC, new RescuePayloads.Act(near, far,
+                RescuePayloads.RUN_TOOL, RescueStick.Tool.MEND_STARTUP.id(), 0));
+        roundTrip(helper, RescuePayloads.State.STREAM_CODEC, new RescuePayloads.State(near, RescueStick.NAME,
+                16_384, true, List.of(new RescueStick.Found(0, "/dev/sda", 512_000L, List.of(
+                        new RescueStick.Part("sda1", "EFI", 512L, true),
+                        new RescueStick.Part("sda2", "ext4", 491_520L, false)), true)),
+                Text.literal("/dev/sda: 1 file systems checked and marked clean.")));
+        final UUID device = UUID.randomUUID();
+        final List<PortableGalleryPayload.Target> targets = List.of(new PortableGalleryPayload.Target(
+                UUID.randomUUID().toString(), "Kai's rig", "Wi-Fi"));
+        roundTrip(helper, PortableNotesPayload.STREAM_CODEC, new PortableNotesPayload(device, List.of(
+                new PortableNotesPayload.Note(3, "Quarry report", "Cobblestone 512\nRedstone 256", 41L)),
+                "Redstone 256", targets, Text.literal("Saved")));
+        roundTrip(helper, PortableMusicPayload.STREAM_CODEC, new PortableMusicPayload(device, List.of(
+                new PortableMusicPayload.Song("Night Mobs", "Overworld Ensemble", 238_000L)), 0, true, 61_500L,
+                targets, Text.EMPTY));
+        roundTrip(helper, ContinuityPayload.STREAM_CODEC, new ContinuityPayload(near, "Kai's qPhone",
+                "Quarry report", "Cobblestone 512", "Night Mobs"));
         helper.succeed();
     }
 

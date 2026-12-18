@@ -12,6 +12,8 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.IMainframeService;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.mirror.MirrorIndex;
+import dev.jstech.computers.mirror.MirrorReach;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -38,6 +40,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
@@ -130,13 +133,37 @@ public final class PackageService {
     }
 
     /**
-     * The packages a manager on THIS machine can offer: everything installable that runs on the platform it is
-     * running. Reading the platform (rather than assuming Linux) is what lets the Frames manager see the
-     * Frames-only software the Mirror serves.
+     * Every package that could be installed on the platform THIS machine runs. Reading the platform (rather than
+     * assuming Linux) is what lets the Frames manager see the Frames-only software.
      */
-    public List<ProgramSpec> offered() {
+    public List<ProgramSpec> platformPrograms() {
         final OsDef os = this.installedOs();
         return offeredFor(os == null ? Platform.LINUX : os.platform());
+    }
+
+    /**
+     * The packages a manager on THIS machine can offer: what the mirrors its sources list reaches hold of its
+     * system's repository (computers/docs/design/internet.md), or everything for its platform when the network's
+     * Mainframe keeps the complete Mirror of older networks.
+     */
+    public List<ProgramSpec> offered() {
+        final List<ProgramSpec> all = this.platformPrograms();
+        if (this.mirror.serving() != null) {
+            return all;
+        }
+        final Map<String, MirrorIndex.Entry> held = this.reach().held();
+        final List<ProgramSpec> out = new ArrayList<>();
+        for (final ProgramSpec spec : all) {
+            if (held.containsKey(spec.commandName())) {
+                out.add(spec);
+            }
+        }
+        return out;
+    }
+
+    /** What this machine's package manager reaches through its sources list. */
+    public MirrorReach.Reach reach() {
+        return this.mirror.reach();
     }
 
     /**
@@ -209,7 +236,7 @@ public final class PackageService {
      */
     public List<ICliComputer.PackageInfo> installed() {
         final List<ICliComputer.PackageInfo> out = new ArrayList<>();
-        for (final ProgramSpec spec : this.offered()) {
+        for (final ProgramSpec spec : this.platformPrograms()) {
             if (this.has(spec)) {
                 out.add(new ICliComputer.PackageInfo(spec.commandName(), spec.displayName()
                         + (spec.kind().runsInBackground() ? " (service)" : ""), true));

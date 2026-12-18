@@ -226,7 +226,7 @@ public final class DroidixLook implements IMobileLook {
         c.rect(0, top, c.width(), c.height() - top, dark ? k.dimGround() : k.lightBar());
         final List<Tile> tiles = new ArrayList<>();
         for (final MobileApp app : f.apps()) {
-            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app), MobileTap.open(app),
+            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
                     app == MobileApp.ALERTS));
         }
         tiles.add(new Tile("store", MobileParts.say(MobileFamily.DROIDIX.store().text()), MobileTap.STORE, false));
@@ -392,7 +392,7 @@ public final class DroidixLook implements IMobileLook {
     private List<Tile> homeTiles(final MobileFrame f) {
         final List<Tile> tiles = new ArrayList<>();
         for (final MobileApp app : f.apps()) {
-            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app), MobileTap.open(app),
+            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
                     app == MobileApp.ALERTS));
         }
         if (system != MobileSystem.DROIDIX_2014) {

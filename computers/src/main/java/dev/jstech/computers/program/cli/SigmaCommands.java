@@ -21,6 +21,7 @@ import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.computers.sigma.Diagnostic;
+import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
@@ -781,8 +782,24 @@ public final class SigmaCommands {
             return sourcesIn(computer.fileNames(SOURCE_FOLDER), SOURCE_FOLDER + separator);
         }
 
-        /* The Σ# sources among those names, else the Σ ones, each with {@code prefix} before it. */
+        /*
+         * The Σ# sources among those names, else the Σ ones, each with {@code prefix} before it; a Blazar site's
+         * components first, its Σ# after them, so the site is built as Blazar.
+         */
         private static List<String> sourcesIn(final List<String> names, final String prefix) {
+            final List<String> components = new ArrayList<>();
+            final List<String> sharp = new ArrayList<>();
+            for (final String name : names) {
+                if (!name.endsWith("/") && BlazarBuild.isComponent(name)) {
+                    components.add(prefix + name);
+                } else if (!name.endsWith("/") && name.toLowerCase(Locale.ROOT).endsWith(".sgs")) {
+                    sharp.add(prefix + name);
+                }
+            }
+            if (!components.isEmpty()) {
+                components.addAll(sharp);
+                return components;
+            }
             for (final String extension : List.of(".sgs", ".sg")) {
                 final List<String> found = new ArrayList<>();
                 for (final String name : names) {

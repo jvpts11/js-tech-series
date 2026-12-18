@@ -8,14 +8,17 @@
 package dev.jstech.computers.program.cli;
 
 
+import dev.jstech.computers.mirror.SourcesLists;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -51,7 +54,27 @@ final class SoftwareCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.software.pckmgr.summary",
                 "install, remove, search and update packages from the network mirror");
         private static final TextKey USAGE = TextKey.of("jsc.cli.software.pckmgr.usage",
-                "install|remove|search|list|update [name]");
+                "install|remove|search|list|update|source [name]");
+        private static final TextKey VERB_SOURCE = TextKey.of("jsc.cli.software.pckmgr.verb.source",
+                "  source list|add <name> <address>|remove <name>  the mirrors it asks, in order");
+        private static final TextKey SOURCE_SUMMARY = TextKey.of("jsc.cli.software.pckmgr.source_summary",
+                "%s, %s%%");
+        private static final TextKey SOURCE_DOWN = TextKey.of("jsc.cli.software.pckmgr.source_down",
+                "no Mirror Server answers");
+        private static final TextKey SOURCE_DEFAULT = TextKey.of("jsc.cli.software.pckmgr.source_default",
+                "No sources listed: this computer asks the Mirror Servers of its network.");
+        private static final TextKey SOURCE_ADDED = TextKey.of("jsc.cli.software.pckmgr.source_added",
+                "Source %s added: what %s lacks comes from it.");
+        private static final TextKey SOURCE_ADDED_FIRST = TextKey.of("jsc.cli.software.pckmgr.source_added_first",
+                "Source %s added.");
+        private static final TextKey SOURCE_REMOVED = TextKey.of("jsc.cli.software.pckmgr.source_removed",
+                "Source %s removed.");
+        private static final TextKey SOURCE_NO_SUCH = TextKey.of("jsc.cli.software.pckmgr.source_no_such",
+                "No source is named %s.");
+        private static final TextKey SOURCE_USAGE = TextKey.of("jsc.cli.software.pckmgr.source_usage",
+                "source list|add <name> <address>|remove <name>");
+        private static final TextKey SOURCE_NOT_WRITTEN = TextKey.of("jsc.cli.software.pckmgr.source_not_written",
+                "Could not write the sources: %s");
         private static final TextKey UNKNOWN_OPTION = TextKey.of("jsc.cli.software.pckmgr.unknown_option",
                 "%s list: unknown option %s (did you mean --available?)");
         /* The verbs as the usage lists them, each with what it does; the spacing keeps the second column straight. */
@@ -123,6 +146,7 @@ final class SoftwareCommands {
                  * --available asks for everything the mirror offers.
                  */
                 case "search" -> listPackages(ctx, ctx.argCount() > 1 ? ctx.arg(1) : "", false);
+                case "source", "sources" -> source(ctx);
                 case "list" -> {
                     final String flag = ctx.argCount() > 1 ? ctx.arg(1) : "";
                     /*
@@ -142,8 +166,90 @@ final class SoftwareCommands {
                     ctx.out().line(VERB_SEARCH);
                     ctx.out().line(VERB_LIST);
                     ctx.out().line(VERB_UPDATE);
+                    ctx.out().line(VERB_SOURCE);
                 }
             }
+        }
+
+        /*
+         * The Frames' sources (computers/docs/design/internet.md): the mirrors pckmgr asks, in order, a name and an
+         * address on each line of its sources file; listed with how much each holds of what it is asked for.
+         */
+        private void source(final CliContext ctx) {
+            final ICliComputer computer = ctx.computer();
+            final String sub = ctx.argCount() > 1 ? ctx.arg(1).toLowerCase(Locale.ROOT) : "list";
+            final ICliComputer.FsResult read = computer.readFile(SourcesLists.PCKMGR);
+            final List<String> lines = new ArrayList<>();
+            if (read.ok()) {
+                for (final String line : read.message().english().split("\n")) {
+                    if (!line.isBlank()) {
+                        lines.add(line.trim());
+                    }
+                }
+            }
+            switch (sub) {
+                case "list" -> listSources(ctx, lines);
+                case "add" -> {
+                    if (ctx.argCount() < 4) {
+                        ctx.out().error(CliTexts.USAGE.with(this.name, SOURCE_USAGE));
+                        return;
+                    }
+                    final String typed = ctx.arg(3);
+                    final String address = typed.contains("://") ? typed : "http://" + typed;
+                    final String first = lines.isEmpty() ? "" : lines.getFirst().split("\\s+")[0];
+                    lines.removeIf(line -> line.split("\\s+")[0].equalsIgnoreCase(ctx.arg(2)));
+                    lines.add(ctx.arg(2) + " " + address);
+                    if (write(ctx, lines)) {
+                        ctx.out().line(first.isEmpty() || first.equalsIgnoreCase(ctx.arg(2))
+                                ? SOURCE_ADDED_FIRST.with(ctx.arg(2)) : SOURCE_ADDED.with(ctx.arg(2), first));
+                    }
+                }
+                case "remove", "rm" -> {
+                    if (ctx.argCount() < 3) {
+                        ctx.out().error(CliTexts.USAGE.with(this.name, SOURCE_USAGE));
+                        return;
+                    }
+                    if (!lines.removeIf(line -> line.split("\\s+")[0].equalsIgnoreCase(ctx.arg(2)))) {
+                        ctx.out().error(SOURCE_NO_SUCH.with(ctx.arg(2)));
+                    } else if (write(ctx, lines)) {
+                        ctx.out().line(SOURCE_REMOVED.with(ctx.arg(2)));
+                    }
+                }
+                default -> ctx.out().error(CliTexts.USAGE.with(this.name, SOURCE_USAGE));
+            }
+        }
+
+        private static void listSources(final CliContext ctx, final List<String> lines) {
+            if (lines.isEmpty()) {
+                ctx.out().line(SOURCE_DEFAULT);
+                return;
+            }
+            final List<ICliPackages.SourceState> states = ctx.computer().mirrorSources();
+            for (final String line : lines) {
+                final String[] parts = line.split("\\s+", 2);
+                final String address = parts.length > 1 ? parts[1] : "";
+                final List<SourcesLists.Source> source = SourcesLists.read(address);
+                String summary = GameText.resolve(SOURCE_DOWN);
+                for (final ICliPackages.SourceState state : states) {
+                    if (!source.isEmpty() && state.host().equalsIgnoreCase(source.getFirst().host()) && state.up()) {
+                        summary = GameText.resolve(SOURCE_SUMMARY.with(state.repository(),
+                                state.total() <= 0 ? 0 : Math.round(100.0 * state.held() / state.total())));
+                    }
+                }
+                ctx.out().line(Text.literal(String.format(Locale.ROOT, "  %-12s%-44s%s", parts[0], address,
+                        summary)));
+            }
+        }
+
+        private boolean write(final CliContext ctx, final List<String> lines) {
+            ctx.computer().makeDir("C:\\ProgramData");
+            ctx.computer().makeDir("C:\\ProgramData\\pckmgr");
+            final ICliComputer.FsResult written = ctx.computer().writeFile(SourcesLists.PCKMGR,
+                    String.join("\n", lines) + "\n");
+            if (!written.ok()) {
+                ctx.out().error(SOURCE_NOT_WRITTEN.with(written.message()));
+            }
+            return written.ok();
         }
 
         private void requireName(final CliContext ctx,

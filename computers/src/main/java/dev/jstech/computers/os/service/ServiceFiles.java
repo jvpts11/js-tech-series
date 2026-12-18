@@ -84,53 +84,16 @@ public final class ServiceFiles {
         if (!ServiceUnit.validName(name)) {
             return Read.failed(Problem.BAD_NAME);
         }
-        String section = "";
-        String description = "";
-        String exec = null;
-        ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
-        int restartTicks = SYSTEMD_RESTART_TICKS;
-        boolean installable = false;
-        for (final String raw : lines(text)) {
-            final String line = raw.strip();
-            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) {
-                continue;
-            }
-            if (line.startsWith("[") && line.endsWith("]")) {
-                section = line.substring(1, line.length() - 1).strip().toLowerCase(Locale.ROOT);
-                continue;
-            }
-            final int eq = line.indexOf('=');
-            if (eq <= 0) {
-                continue;
-            }
-            final String key = line.substring(0, eq).strip();
-            final String value = line.substring(eq + 1).strip();
-            switch (section + "." + key) {
-                case "unit.Description" -> description = value;
-                case "service.ExecStart" -> exec = value;
-                case "service.Restart" -> restart = ServiceUnit.Restart.byId(value).orElse(restart);
-                case "service.RestartSec" -> restartTicks = ticksOf(value, restartTicks);
-                case "install.WantedBy", "install.RequiredBy", "install.Alias" -> installable = !value.isEmpty();
-                default -> {
-                }
-            }
-        }
-        if (exec == null || exec.isEmpty()) {
-            return Read.failed(Problem.NO_PROGRAM);
-        }
-        // Its prefixes say how the line is run, not what runs: a dash takes a failure as a success, and so on.
-        while (!exec.isEmpty() && "-@:+!".indexOf(exec.charAt(0)) >= 0) {
-            exec = exec.substring(1);
-        }
-        final List<String> words = words(exec);
+        final SystemdKeys keys = systemdKeys(text);
+        final List<String> words = execWords(keys.exec);
         if (words.isEmpty()) {
             return Read.failed(Problem.NO_PROGRAM);
         }
         if (!words.getFirst().startsWith("/")) {
             return Read.failed(Problem.NOT_ABSOLUTE);
         }
-        return Read.of(new ServiceUnit(name, description, words.getFirst(), words.subList(1, words.size()), restart,
-                restartTicks, ServiceUnit.Startup.MANUAL), installable);
+        return Read.of(new ServiceUnit(name, keys.description, words.getFirst(), words.subList(1, words.size()),
+                keys.restart, keys.restartTicks, ServiceUnit.Startup.MANUAL, keys.memoryMaxMb), keys.installable);
     }
 
     /**
@@ -142,50 +105,22 @@ public final class ServiceFiles {
         if (!ServiceUnit.validName(name)) {
             return Read.failed(Problem.BAD_NAME);
         }
-        final Map<String, String> vars = new HashMap<>();
-        vars.put("name", name);
-        for (final String raw : lines(text)) {
-            final String line = raw.strip();
-            final int eq = line.indexOf('=');
-            if (line.startsWith("#") || eq <= 0 || line.substring(0, eq).contains(" ")) {
-                continue;
-            }
-            final String key = line.substring(0, eq);
-            vars.put(key, expand(unquote(line.substring(eq + 1).strip()), vars));
-        }
+        final Map<String, String> vars = rcVars(name, text);
         final String command = vars.getOrDefault("command", vars.getOrDefault("daemon", ""));
-        final String given = vars.getOrDefault("command_args", vars.getOrDefault("daemon_flags", ""));
         if (command.isEmpty()) {
             return Read.failed(Problem.NO_PROGRAM);
         }
-        List<String> words = new ArrayList<>(words(given));
-        String program = command;
-        ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
-        int restartTicks = DAEMON_RESTART_TICKS;
-        if (DAEMON.equals(command)) {
-            // daemon(8) runs the program its flags end at, and starts it again with -r (after a second) or -R n.
-            int i = 0;
-            while (i < words.size() && words.get(i).startsWith("-")) {
-                final String flag = words.get(i);
-                if ("-r".equals(flag)) {
-                    restart = ServiceUnit.Restart.ON_FAILURE;
-                } else if ("-R".equals(flag) && i + 1 < words.size()) {
-                    restart = ServiceUnit.Restart.ON_FAILURE;
-                    restartTicks = ticksOf(words.get(i + 1) + "s", DAEMON_RESTART_TICKS);
-                }
-                i += DAEMON_VALUED.contains(flag) ? 2 : 1;
-            }
-            if (i >= words.size()) {
-                return Read.failed(Problem.NO_PROGRAM);
-            }
-            program = words.get(i);
-            words = words.subList(i + 1, words.size());
+        final List<String> given = words(vars.getOrDefault("command_args", vars.getOrDefault("daemon_flags", "")));
+        final Launch launch = DAEMON.equals(command) ? throughDaemon(given)
+                : new Launch(command, given, ServiceUnit.Restart.NO, DAEMON_RESTART_TICKS);
+        if (launch == null) {
+            return Read.failed(Problem.NO_PROGRAM);
         }
-        if (!program.startsWith("/")) {
+        if (!launch.program().startsWith("/")) {
             return Read.failed(Problem.NOT_ABSOLUTE);
         }
-        return Read.of(new ServiceUnit(name, vars.getOrDefault("desc", name), program, words, restart, restartTicks,
-                ServiceUnit.Startup.MANUAL), true);
+        return Read.of(new ServiceUnit(name, vars.getOrDefault("desc", name), launch.program(), launch.words(),
+                launch.restart(), launch.restartTicks(), ServiceUnit.Startup.MANUAL), true);
     }
 
     /**
@@ -381,6 +316,79 @@ public final class ServiceFiles {
         return seconds < 0 ? otherwise : Math.max(1, (int) Math.ceil(seconds * TICKS_PER_SECOND));
     }
 
+    /* A unit file's keys, section by section, past its comments and blank lines. */
+    private static SystemdKeys systemdKeys(final String text) {
+        final SystemdKeys keys = new SystemdKeys();
+        String section = "";
+        for (final String raw : lines(text)) {
+            final String line = raw.strip();
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) {
+                continue;
+            }
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length() - 1).strip().toLowerCase(Locale.ROOT);
+                continue;
+            }
+            final int eq = line.indexOf('=');
+            if (eq > 0) {
+                keys.take(section, line.substring(0, eq).strip(), line.substring(eq + 1).strip());
+            }
+        }
+        return keys;
+    }
+
+    /* ExecStart's words. Its prefixes say how the line is run, not what runs: a dash takes a failure as a success. */
+    private static List<String> execWords(@Nullable final String exec) {
+        if (exec == null) {
+            return List.of();
+        }
+        int start = 0;
+        while (start < exec.length() && "-@:+!".indexOf(exec.charAt(start)) >= 0) {
+            start++;
+        }
+        return words(exec.substring(start));
+    }
+
+    /* The variables an rc.d script sets, each line's value expanded with those set before it, as the shell does. */
+    private static Map<String, String> rcVars(final String name, final String text) {
+        final Map<String, String> vars = new HashMap<>();
+        vars.put("name", name);
+        for (final String raw : lines(text)) {
+            final String line = raw.strip();
+            final int eq = line.indexOf('=');
+            if (line.startsWith("#") || eq <= 0 || line.substring(0, eq).contains(" ")) {
+                continue;
+            }
+            vars.put(line.substring(0, eq), expand(unquote(line.substring(eq + 1).strip()), vars));
+        }
+        return vars;
+    }
+
+    /*
+     * daemon(8) runs the program its flags end at, and starts it again with -r (after a second) or -R n; null when
+     * its flags name no program.
+     */
+    @Nullable
+    private static Launch throughDaemon(final List<String> words) {
+        ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
+        int restartTicks = DAEMON_RESTART_TICKS;
+        int i = 0;
+        while (i < words.size() && words.get(i).startsWith("-")) {
+            final String flag = words.get(i);
+            if ("-r".equals(flag)) {
+                restart = ServiceUnit.Restart.ON_FAILURE;
+            } else if ("-R".equals(flag) && i + 1 < words.size()) {
+                restart = ServiceUnit.Restart.ON_FAILURE;
+                restartTicks = ticksOf(words.get(i + 1) + "s", DAEMON_RESTART_TICKS);
+            }
+            i += DAEMON_VALUED.contains(flag) ? 2 : 1;
+        }
+        if (i >= words.size()) {
+            return null;
+        }
+        return new Launch(words.get(i), words.subList(i + 1, words.size()), restart, restartTicks);
+    }
+
     private static boolean yes(final String value) {
         final String word = value.strip().toLowerCase(Locale.ROOT);
         return "yes".equals(word) || "true".equals(word) || "on".equals(word) || "1".equals(word);
@@ -417,5 +425,61 @@ public final class ServiceFiles {
         FREEBSD,
         NETBSD,
         OPENBSD
+    }
+
+    /* What a script runs: its program, the words after it, and whether it is started again when it falls. */
+    private record Launch(String program, List<String> words, ServiceUnit.Restart restart, int restartTicks) {
+    }
+
+    /* What systemd reads of a unit file; a key written twice keeps its last line, as systemd's does. */
+    private static final class SystemdKeys {
+
+        private String description = "";
+        @Nullable
+        private String exec;
+        private ServiceUnit.Restart restart = ServiceUnit.Restart.NO;
+        private int restartTicks = SYSTEMD_RESTART_TICKS;
+        private boolean installable;
+        private int memoryMaxMb;
+
+        private void take(final String section, final String key, final String value) {
+            switch (section + "." + key) {
+                case "unit.Description" -> description = value;
+                case "service.ExecStart" -> exec = value;
+                case "service.Restart" -> restart = ServiceUnit.Restart.byId(value).orElse(restart);
+                case "service.RestartSec" -> restartTicks = ticksOf(value, restartTicks);
+                case "service.MemoryMax" -> memoryMaxMb = megabytesOf(value);
+                case "install.WantedBy", "install.RequiredBy", "install.Alias" -> installable = !value.isEmpty();
+                default -> {
+                }
+            }
+        }
+    }
+
+    /*
+     * The megabytes a systemd size gives, as MemoryMax takes it: a number with K, M, G or T after it, bytes with none;
+     * 0 for "infinity" and anything it cannot read, which holds nothing.
+     */
+    static int megabytesOf(final String value) {
+        final String plain = value.strip().toUpperCase(Locale.ROOT);
+        if (plain.isEmpty()) {
+            return 0;
+        }
+        final char last = plain.charAt(plain.length() - 1);
+        final String digits = Character.isDigit(last) ? plain : plain.substring(0, plain.length() - 1);
+        final double amount;
+        try {
+            amount = Double.parseDouble(digits);
+        } catch (final NumberFormatException notANumber) {
+            return 0;
+        }
+        final double mb = switch (last) {
+            case 'K' -> amount / 1024.0;
+            case 'M' -> amount;
+            case 'G' -> amount * 1024.0;
+            case 'T' -> amount * 1024.0 * 1024.0;
+            default -> Character.isDigit(last) ? amount / (1024.0 * 1024.0) : 0.0;
+        };
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, Math.round(mb)));
     }
 }

@@ -339,7 +339,7 @@ public final class FramesPocketLook implements IMobileLook {
         final List<MobileApp> apps = f.apps();
         final Entry[] items = new Entry[apps.size()];
         for (int n = 0; n < items.length; n++) {
-            items[n] = new Entry(MobileArt.glyph(apps.get(n)), MobileParts.label(apps.get(n)),
+            items[n] = new Entry(MobileArt.glyph(apps.get(n)), MobileParts.label(apps.get(n), f.model().system()),
                     MobileTap.open(apps.get(n)));
         }
         grid(c, items, TITLE_H + 8, legacy ? k.black() : k.white());
@@ -355,7 +355,7 @@ public final class FramesPocketLook implements IMobileLook {
         final MobileApp app = f.app() == null ? MobileApp.NETWORK : f.app();
         if (MobileApps.of(app) != null) {
             kit.ground(c, app);
-            title(c, f, MobileParts.name(app), false);
+            title(c, f, MobileParts.name(app, f.model().system()), false);
             MobileApps.paint(c, f, kit, TITLE_H);
             return;
         }

@@ -39,6 +39,8 @@ import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.operation.payload.desktop.GreeterPayload;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
+import dev.jstech.computers.portable.Continuity;
 import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.IOsHost;
@@ -646,6 +648,13 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                     openCommandPrompt(player, level, monitorPos, owner);
                 }
             }
+            // The Rescue Stick: its boot menu and tools, with the machine's disks as they stand.
+            case RESCUE -> {
+                if (ownerBe instanceof IOsHost machine) {
+                    PacketDistributor.sendToPlayer(player, RescuePayloads.stateOf(owner, machine));
+                    openSession(player, level, monitorPos, owner, machine, MonitorSessionMenu.Phase.RESCUE);
+                }
+            }
             // A player's system with a shell of its own: its own screen, as it stands now.
             case SYSTEM_SCREEN -> {
                 if (ownerBe instanceof IOsHost machine && machine.systemRun() != null) {
@@ -729,6 +738,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             final GreeterPayload greeter = GreeterPayload.dueAt(c, owner, name);
             if (greeter != null) {
                 PacketDistributor.sendToPlayer(player, greeter);
+            }
+            // A qPhone in the player's pocket hands a quinceOS computer its open note and its music by Continuity.
+            if (level instanceof ServerLevel serverLevel) {
+                Continuity.sat(player, serverLevel, owner, c);
             }
         }
     }

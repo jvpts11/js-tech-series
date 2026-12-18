@@ -47,11 +47,14 @@ public final class ContainerManagerApp implements IDesktopApp {
     private int chosen;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("container_manager");
     private int lastX;
     private int lastY;
     private int lastW;
 
     private static final int ROW_H = 12;
+    /* A zone's picture in the tree. */
+    private static final int ZONE_ICON = 10;
     private static final int TREE_W = 76;
     private static final int SAMPLES = 50;
     private static final long ASK_EVERY_TICKS = 20L;
@@ -226,7 +229,7 @@ public final class ContainerManagerApp implements IDesktopApp {
             if (i == chosen) {
                 g.fill(x + 6, ry - 1, x + TREE_W - 3, ry + ROW_H - 1, web.chosenTab());
             }
-            Draw.outline(g, x + 12, ry + 1, 7, 7, web.edge());
+            icons.draw(g, "zone", skin.iconSet(), x + 10, ry - 1, ZONE_ICON);
             Draw.text(g, font, Texts.clip(font, table.rows().get(i).name(), TREE_W - 28), x + 22, ry, skin.text());
         }
         final int px = x + TREE_W + 6;

@@ -7,9 +7,11 @@
  */
 package dev.jstech.computers.operation.payload.portable;
 
+import dev.jstech.computers.client.os.ContinuityHandoff;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.client.portable.PortableViews;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
+import dev.jstech.computers.portable.PortableBrowser;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.IPayloadGate;
@@ -39,10 +41,20 @@ public final class PortablePayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
         registrar.playToClient(PortableWifiPayload.TYPE, PortableWifiPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
+        registrar.playToClient(PortableNotesPayload.TYPE, PortableNotesPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
+        registrar.playToClient(PortableMusicPayload.TYPE, PortableMusicPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
+        registrar.playToClient(ContinuityPayload.TYPE, ContinuityPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> ContinuityHandoff.accept(payload)));
         // Only from a device in one of the sender's hands: nobody works a device they are not holding.
         final IPayloadGate<PortableActionPayload> holding = (player, payload) ->
                 !Portables.held(player, payload.device()).isEmpty();
         ClientPayloads.accept(registrar, PortableActionPayload.TYPE, PortableActionPayload.STREAM_CODEC, holding,
                 Portables::act);
+        final IPayloadGate<PortableBrowsePayload> browsing = (player, payload) ->
+                !Portables.held(player, payload.device()).isEmpty();
+        ClientPayloads.accept(registrar, PortableBrowsePayload.TYPE, PortableBrowsePayload.STREAM_CODEC, browsing,
+                PortableBrowser::visit);
     }
 }

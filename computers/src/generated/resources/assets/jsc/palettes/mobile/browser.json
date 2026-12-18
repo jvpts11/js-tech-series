@@ -1,0 +1,23 @@
+{
+  "button": "#FFE8E8EC",
+  "dBar": "#FFFFFFFF",
+  "dField": "#FFF1F3F4",
+  "dInk": "#FF202124",
+  "dLine": "#FFDADCE0",
+  "dLink": "#FF1A73E8",
+  "dSoft": "#FF5F6368",
+  "dim": "#FF6E6E73",
+  "header": "#FFF4F4F6",
+  "pFrame": "#FF7F9DB9",
+  "pGo": "#FF3C9A3C",
+  "pLink": "#FF0000CC",
+  "pStrip": "#FFDCDCDC",
+  "qBar": "#FFF7F7F7",
+  "qBlue": "#FF007AFF",
+  "qField": "#FFE4E4E8",
+  "qInk": "#FF1D1D1F",
+  "qLine": "#FFD0D0D4",
+  "qLock": "#FF5A5A60",
+  "qOff": "#FFC0C0C8",
+  "warn": "#FFD93025"
+}

@@ -22,6 +22,7 @@ import dev.jstech.tests.clienttest.computers.BookPagesClientTests;
 import dev.jstech.tests.clienttest.computers.BookStylesClientTests;
 import dev.jstech.tests.clienttest.computers.BootSplashClientTests;
 import dev.jstech.tests.clienttest.computers.BorderLinkClientTests;
+import dev.jstech.tests.clienttest.computers.BrowserClientTests;
 import dev.jstech.tests.clienttest.computers.BuilderNetworkClientTests;
 import dev.jstech.tests.clienttest.computers.BusModelClientTests;
 import dev.jstech.tests.clienttest.computers.BusWindowClientTests;
@@ -145,6 +146,7 @@ import dev.jstech.tests.clienttest.computers.QuinceClientTests;
 import dev.jstech.tests.clienttest.computers.RackClientTests;
 import dev.jstech.tests.clienttest.computers.RackCrashClientTests;
 import dev.jstech.tests.clienttest.computers.RedstoneInterfaceClientTests;
+import dev.jstech.tests.clienttest.computers.RemoteWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.ScannerClientTests;
 import dev.jstech.tests.clienttest.computers.ScansFolderClientTests;
 import dev.jstech.tests.clienttest.computers.ServerRouterClientTests;
@@ -624,6 +626,8 @@ public final class ClientTestSuite {
             CraftPlannerClientTests.class,
             UpdateBadgeClientTests.class,
             QuinceClientTests.class,
+            BrowserClientTests.class,
+            RemoteWindowsClientTests.class,
             BuilderNetworkClientTests.class,
             AdvancementTabsClientTests.class,
             WorkshopClientTests.class,

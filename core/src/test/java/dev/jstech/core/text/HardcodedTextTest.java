@@ -124,6 +124,10 @@ class HardcodedTextTest {
             + "structures' dump, which whoever wrote the datapack reads";
     private static final String PARSER_WANTS = "what a model file's parser wanted where the file does not read, the "
             + "message of the exception its helper makes, for whoever reads the log";
+    private static final String HTTP_WORDS = "HTTP's own words, its status lines and headers, which every server and"
+            + " browser sends in English as the protocol is written";
+    private static final String BLAZAR_SOURCE = "the library and the classes a Blazar site is built with, in the"
+            + " programming language's own words";
 
     /**
      * The files whose fixed text is data, not words to translate, and how many pieces each holds. The count is exact,
@@ -263,9 +267,9 @@ class HardcodedTextTest {
                     + " fsck ever printed in anything but its own words"),
             data(COMPUTERS + "os/KernelNames.java", 8, "kernel names as a system reports them, and the files a"
                     + " system starts from"),
-            data(COMPUTERS + "os/OsBootstrap.java", 22, PRODUCTS),
+            data(COMPUTERS + "os/OsBootstrap.java", 23, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 52, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 64, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
             data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),
@@ -276,13 +280,14 @@ class HardcodedTextTest {
                     + " writes one whatever the language"),
             data(COMPUTERS + "teracoin/Printer3DModel.java", 1, PRODUCTS),
             data(COMPUTERS + "teracoin/WalletFiles.java", 1, FILES),
-            data(COMPUTERS + "os/boot/SystemIntegrity.java", 1, FILES),
+            data(COMPUTERS + "os/boot/SystemIntegrity.java", 2, FILES + ", and what NonStop's loader prints when its"
+                    + " image is gone"),
             data(COMPUTERS + "os/install/InstallerStyle.java", 1, FILES),
             data(COMPUTERS + "client/os/QuinceArt.java", 10, "small pictures drawn in characters"),
             data(COMPUTERS + "wireless/WirelessStandard.java", 2,
                     "the names of the Wi-Fi standards, which are names in every language"),
             data(COMPUTERS + "os/edit/NanoWords.java", 1, "an editor's name and version on its title row"),
-            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 11, "the source files a new project starts with"),
+            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 13, "the source files a new project starts with"),
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
@@ -402,7 +407,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/boot/PkUxBootLines.java", 18, KERNEL_LOG),
             data(COMPUTERS + "os/boot/SolarixBootLines.java", 8, KERNEL_LOG),
             data(COMPUTERS + "os/courier/Courier.java", 3, "the headings of a play's output, in Courier's own words"),
-            data(COMPUTERS + "os/crash/UnixPanics.java", 56,
+            data(COMPUTERS + "os/crash/UnixPanics.java", 68,
                     "what a kernel prints as it panics: no kernel ever printed them in anything but its own words"),
             data(COMPUTERS + "os/framer/FramerPrograms.java", 1, PRODUCTS),
             data(COMPUTERS + "os/harbor/HarborImages.java", 14,
@@ -455,7 +460,28 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/ScCommand.java", 21, "what sc prints, its fields, states and calls, in its"
                     + " own words"),
             data(COMPUTERS + "vm/program/HttpEvents.java", 5, "HTTP's own status lines and header, as a server answers"
-                    + " them"));
+                    + " them"),
+            data(COMPUTERS + "machine/BlazarSites.java", 3, HTTP_WORDS),
+            data(COMPUTERS + "internet/HttpReasons.java", 12, HTTP_WORDS + ": the reason phrases of its status codes"),
+            data(COMPUTERS + "client/os/PostieApp.java", 2, HTTP_WORDS + ": the headers a request is sent with"),
+            data(COMPUTERS + "client/os/web/BrowserEngine.java", 1, HTTP_WORDS + ": the header a form is sent with"),
+            data(COMPUTERS + "client/os/MirrorServerApp.java", 1, HTTP_WORDS + ": the scheme of a mirror's address"),
+            data(COMPUTERS + "operation/payload/network/BrowsePayloads.java", 2,
+                    HTTP_WORDS + ": a server controller's page as it serves it, its maker's name its title"),
+            data(COMPUTERS + "sigma/blazar/ReadySite.java", 87, "the ready-made sites' source files and sample content,"
+                    + " which a player reads and edits as files"),
+            data(COMPUTERS + "sigma/blazar/BlazarBuild.java", 10, BLAZAR_SOURCE),
+            data(COMPUTERS + "sigma/blazar/BlazarRuntime.java", 1, BLAZAR_SOURCE),
+            data(COMPUTERS + "sigma/blazar/BlazarTranspiler.java", 7, BLAZAR_SOURCE),
+            data(COMPUTERS + "mirror/MirrorRepositories.java", 11, PRODUCTS + ": the repositories a mirror hosts"),
+            data(COMPUTERS + "mirror/MirrorChoices.java", 3, FILES + ": the lines of a sources list"),
+            data(COMPUTERS + "mirror/SourcesLists.java", 3, FILES + ": the lines of a sources list"),
+            data(COMPUTERS + "os/boot/NonStopBootLines.java", 2, KERNEL_LOG),
+            data(COMPUTERS + "os/rescue/RescueStick.java", 1, PRODUCTS + ": the rescue system's name and version"),
+            data(COMPUTERS + "program/cli/TaclCommands.java", 1, "the columns of TACL's process list, as NonStop"
+                    + " prints them in its own words"),
+            data(COMPUTERS + "remote/TeamPeeker.java", 9, FILES + ": a TeamPeeker licence file's fields and the"
+                    + " companies the licences are made out to"));
 
     /** Who a line for the developer is written through. */
     private static final Set<String> LOGGERS = Set.of("LOGGER", "LOG", "logger", "log");

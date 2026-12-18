@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
+import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
@@ -178,7 +179,13 @@ public final class ComputerAccess {
     public static <P> IPayloadGate<P> machine(final Function<P, IHostAddress> host) {
         return (player, payload) -> {
             final IHostAddress shown = shownBy(player.containerMenu);
-            return shown != null && shown.equals(host.apply(payload)) && player.containerMenu.stillValid(player);
+            final IHostAddress asked = host.apply(payload);
+            /*
+             * A remote session in a window (computers/docs/design/programs.md) shows the far machine's desktop inside
+             * the near one's, so the player acts on the far machine from the near one's screen.
+             */
+            return shown != null && (shown.equals(asked) || RemoteSessions.windowedOn(player, shown, asked))
+                    && player.containerMenu.stillValid(player);
         };
     }
 
@@ -227,6 +234,14 @@ public final class ComputerAccess {
         return (player, payload) -> atMachine.admits(player, payload)
                 || player.containerMenu instanceof MonitorSessionMenu session
                 && session.hostAddress().equals(host.apply(payload)) && session.stillValid(player);
+    }
+
+    /**
+     * In a remote session to that machine (computers/docs/design/programs.md): the session itself is what lets a player
+     * reach it, as for the session's own Disconnect, which must work whatever screen the player has open.
+     */
+    public static <P> IPayloadGate<P> remoteSession(final Function<P, IHostAddress> host) {
+        return (player, payload) -> RemoteSessions.allows(player, host.apply(payload));
     }
 
     /**

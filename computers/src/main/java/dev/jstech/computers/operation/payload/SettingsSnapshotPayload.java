@@ -201,14 +201,47 @@ public record SettingsSnapshotPayload(
      * number tells them apart, so the number travels for those and is 0 for everything else.
      *
      * <p>{@code cpuPercent} is its share of the processors about the last second: a program's by the instructions it
-     * spent, the system's the rest of the machine's load, nothing for a window or a service.
+     * spent, the system's the rest of the machine's load, nothing for a window or a service. A program that serves a
+     * Blazar site carries what the site weighs in {@code site}.
      */
     public record RamUse(String label, int mb, long heldBytes, String kind, int id, int inSwapMb, int speedPercent,
-                         int cpuPercent) {
+                         int cpuPercent, SiteUse site) {
+
+        public RamUse {
+            site = site == null ? SiteUse.NONE : site;
+        }
+
+        /** Something that serves no site. */
+        public RamUse(final String label, final int mb, final long heldBytes, final String kind, final int id,
+                      final int inSwapMb, final int speedPercent, final int cpuPercent) {
+            this(label, mb, heldBytes, kind, id, inSwapMb, speedPercent, cpuPercent, SiteUse.NONE);
+        }
 
         /** Something with none of itself in swap and no share of the processors. */
         public RamUse(final String label, final int mb, final long heldBytes, final String kind, final int id) {
-            this(label, mb, heldBytes, kind, id, 0, 100, 0);
+            this(label, mb, heldBytes, kind, id, 0, 100, 0, SiteUse.NONE);
+        }
+    }
+
+    /**
+     * What a Blazar site weighs, as the task managers open its row: its base, its cached pages and its sessions in
+     * megabytes, how many pages and sessions, a session's size in tenths of a megabyte, and the sessions its limit
+     * holds under the limit itself.
+     */
+    public record SiteUse(int baseMb, int pagesMb, int pages, int sessionsMb, int sessions, int sessionTenths,
+                          int capacity, int limitMb) {
+
+        /** No site. */
+        public static final SiteUse NONE = new SiteUse(0, 0, 0, 0, 0, 0, 0, 0);
+
+        /** Whether it is a site at all. */
+        public boolean present() {
+            return limitMb > 0;
+        }
+
+        /** What it holds in all. */
+        public int usedMb() {
+            return baseMb + pagesMb + sessionsMb;
         }
     }
 
@@ -300,6 +333,14 @@ public record SettingsSnapshotPayload(
             buf.writeVarInt(r.inSwapMb());
             buf.writeVarInt(r.speedPercent());
             buf.writeVarInt(Math.max(0, Math.min(100, r.cpuPercent())));
+            final SiteUse s = r.site();
+            buf.writeBoolean(s.present());
+            if (s.present()) {
+                for (final int figure : new int[] {s.baseMb(), s.pagesMb(), s.pages(), s.sessionsMb(), s.sessions(),
+                    s.sessionTenths(), s.capacity(), s.limitMb()}) {
+                    buf.writeVarInt(Math.max(0, figure));
+                }
+            }
         }
         buf.writeVarInt(Math.min(p.shares.size(), MAX));
         for (int i = 0; i < p.shares.size() && i < MAX; i++) {
@@ -374,8 +415,18 @@ public record SettingsSnapshotPayload(
         final int ramUseCount = Math.min(buf.readVarInt(), MAX);
         final List<RamUse> ramUses = new ArrayList<>(ramUseCount);
         for (int i = 0; i < ramUseCount; i++) {
-            ramUses.add(new RamUse(buf.readUtf(48), buf.readVarInt(), buf.readVarLong(), buf.readUtf(16),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+            final String label = buf.readUtf(48);
+            final int mb = buf.readVarInt();
+            final long held = buf.readVarLong();
+            final String kind = buf.readUtf(16);
+            final int id = buf.readVarInt();
+            final int inSwap = buf.readVarInt();
+            final int speed = buf.readVarInt();
+            final int cpu = buf.readVarInt();
+            final SiteUse site = buf.readBoolean() ? new SiteUse(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt())
+                    : SiteUse.NONE;
+            ramUses.add(new RamUse(label, mb, held, kind, id, inSwap, speed, cpu, site));
         }
         final int shareCount = Math.min(buf.readVarInt(), MAX);
         final List<ShareRow> shares = new ArrayList<>(shareCount);

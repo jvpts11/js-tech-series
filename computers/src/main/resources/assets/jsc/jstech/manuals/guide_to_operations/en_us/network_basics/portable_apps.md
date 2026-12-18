@@ -54,6 +54,40 @@ The gallery says No personal computer on this network when the network has none.
 
 Prospecting shows a compass with north up. It has a needle for each vein within 64 blocks of you: the longer the needle, the stronger the vein shows, and its colour is that of what the vein is made of. Under the compass, a card for each vein says what it is, how strongly it shows (strong, fair or faint) and which way it lies, from N round to NW. It gives directions, never places: walk the way it points and look again.
 
+## The browser
+
+Every portable comes with its family's browser: Safaro on qOS, Chromo on Droidix and Expedition on Frames Pocket. Type an address in its bar and press Enter, as on a computer's browser ([](jsc:browsers)). The portable reaches the web through the access point it joined, so it sees the sites of its network and of the networks federated with it. A page it cannot open says why: no computer answers to the name, the server refused, it took too long, or a firewall blocked the way. A site whose certificate is not trusted shows a warning first, with Visit anyway under it.
+
+## Notes
+
+Every portable comes with Notes. Press New to start a note, type, and press Done: the first line is its title. Notes saves a note you change as you type once it has been saved once. A portable keeps up to 32 notes, each up to 2,000 letters.
+
+Press a line of a note to pick it, and a small bar offers Copy, Cut, Paste and Select all. What you copy goes to the portable's own clipboard. A copy made on a qPhone also goes to the clipboard of the computer you sit at, as Quince's shared clipboard does, and a text editor says Pasted from it when you paste it there.
+
+Share sends a saved note to a personal computer of the network, as a text file in its documents folder, named after the note's title.
+
+> [!DEFINE] Notes
+> The portable's app that keeps short notes, copies their lines and sends them to a computer as text files.
+
+## Music
+
+Every portable comes with a music player: qTunes on qOS, Soundfoundry on Droidix and the Media Player on Frames Pocket. Its songs are copied from a computer: under the list, Copy songs from a computer lists the network's personal computers, and a press on one copies the songs of that computer's music folder that the portable does not have yet. A song takes room by its bytes, and when the portable's storage is full the copy stops and says how many came.
+
+Press a song to play it. Play, Pause, Previous and Next work as on any player, and the next song starts when one ends. The music comes out of the portable where you stand and follows you as you walk. Put the portable down, or drop it, and it falls silent a moment later.
+
+> [!DEFINE] qTunes
+> The music player of qOS, which plays the songs copied onto the portable.
+
+## Continuity with a Quince computer
+
+A qPhone in your inventory, switched on, hands what you were doing to a Quince computer running Quince OS X or a later system, when you sit at it:
+
+1. The note left open on the qPhone shows in the computer's Dock, after the divider, as TextPad's icon with a small phone on it. Click it, and TextPad opens the note as a new page, with a band that says which phone it came from. Save it to keep it on the computer.
+2. The song the qPhone is playing moves to the computer's qTunes. The computer keeps the song in its music folder, adds it to its list and plays it on from where the phone was, and the phone stops. A notice in the corner says so.
+
+> [!DEFINE] Continuity
+> What a qPhone hands a Quince computer when you sit at it: its open note and the song it plays.
+
 ## Gestures
 
 Table: What your hand does on each system
@@ -84,4 +118,16 @@ The first qOS, the 2007 release, shows its alerts on the lock alone and has no N
 > [!PROBLEM] Prospecting says No veins near.
 > No vein lies within 64 blocks of you. Walk on and look again.
 
-> [!SEE] jsc:portables, jsc:messenger, jsc:wireless
+> [!PROBLEM] Notes says the portable holds 32 notes.
+> That is its most. Delete a note you no longer need, then press New.
+
+> [!PROBLEM] The music player says No new songs on a computer.
+> Every song of that computer's music folder is on the portable already. Put more songs in the folder, with Soundfoundry on the computer, and copy again.
+
+> [!PROBLEM] The music stopped by itself.
+> The portable left your inventory, or its battery went flat. Pick it up and press Play.
+
+> [!PROBLEM] Nothing shows in the Quince computer's Dock.
+> Continuity needs a qPhone switched on in your inventory, a note left open on it and a computer running Quince OS X or later. Older Quince systems have no Continuity.
+
+> [!SEE] jsc:portables, jsc:messenger, jsc:wireless, jsc:browsers

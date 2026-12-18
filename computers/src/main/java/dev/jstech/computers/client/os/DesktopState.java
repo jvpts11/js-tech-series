@@ -1469,6 +1469,13 @@ final class DesktopState {
         PacketDistributor.sendToServer(new MachinePowerPayload(host, monitorPos, action));
     }
 
+    /** The telephone call the computer is in, up, which the tray's modem lights show; null for none. */
+    @Nullable
+    AbstractComputerBlockEntity.ClientDialUp dialUp() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer == null ? null : computer.clientDialUp();
+    }
+
     /* The host's block entity on the client, or null when it is not a computer or not loaded. */
     @Nullable
     private AbstractComputerBlockEntity hostComputer() {

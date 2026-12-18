@@ -54,25 +54,32 @@ public final class DialUpNetworkingApp implements IDesktopApp {
 
     private final IHostAddress host;
     private final ContextMenu context = new ContextMenu(120, 11);
-    private final Popup connectDialog;
-    private final TextField userField;
-    private final TextField passwordField;
-    private final TextField numberField;
-    private final TextField fromField;
-    private final Button connectButton;
-    private final Popup callDialog;
-    private final Button disconnectButton;
-    private final Popup serverDialog;
+    private final Popup connectDialog = new Popup(() -> GameText.resolve(DialUpTexts.CONNECT_TO),
+            DialUpLayout.CONNECT_W, DialUpLayout.CONNECT_H);
+    private final TextField userField = new TextField(DialUpPayload.MOST_TEXT);
+    private final TextField passwordField = new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true);
+    private final TextField numberField = new TextField(DialUpPayload.MOST_TEXT);
+    private final TextField fromField = new TextField(DialUpPayload.MOST_TEXT);
+    private final Button connectButton = new Button(GameText.resolve(DialUpTexts.CONNECT), this::dial)
+            .setPrimary(true);
+    private final Popup callDialog = new Popup(this::callTitle, DialUpLayout.CONNECTED_W, DialUpLayout.CONNECTED_H);
+    private final Button disconnectButton = new Button(() -> GameText.resolve(stage() == DialUpPayload.UP
+            ? DialUpTexts.DISCONNECT : DialUpTexts.CANCEL), this::hangUp);
+    private final Popup serverDialog = new Popup(() -> GameText.resolve(DialUpTexts.SERVER_TITLE),
+            DialUpLayout.SERVER_W, DialUpLayout.SERVER_H);
     private final List<Checkbox> rightBoxes = new ArrayList<>();
-    private final Button dropButton;
-    private final Popup passwordDialog;
-    private final TextField newField;
-    private final TextField confirmField;
+    private final Button dropButton = new Button(GameText.resolve(DialUpTexts.DISCONNECT_USER), () -> act("drop"));
+    private final Popup passwordDialog = new Popup(() -> GameText.resolve(DialUpTexts.PASSWORD_TITLE),
+            DialUpLayout.PASSWORD_W, DialUpLayout.PASSWORD_H);
+    private final TextField newField = new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true);
+    private final TextField confirmField = new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true);
     @Nullable
     private DialUpPayload data;
     private long receivedAt;
     @Nullable
     private DesktopPopup error;
+    /* What the error box open says, so a different refusal replaces it. */
+    private String errorText = "";
     private OsSkin skin = OsSkin.fallback();
     /* The chosen icon: -1 none, 0 Make New Connection, then the connections; and when it was last clicked. */
     private int chosen = -1;
@@ -88,7 +95,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     private PortSettings rightsDraft = DialUpServer.OFF.rights();
     private final Every refresh = new Every(REFRESH_MS);
     /* The dialogs that take the window's clicks and keys under the password one, in the order they are asked. */
-    private final List<Popup> dialogs;
+    private final List<Popup> dialogs = List.of(connectDialog, callDialog, serverDialog);
     /* The icon set the pictures below were looked up for: the window is handed its skin on every frame. */
     @Nullable
     private String spritesFor;
@@ -107,6 +114,8 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     /** The folder's menu bar, as Frames 95 named its menus. */
     private static final List<TextKey> MENUS = List.of(DialUpTexts.FILE, DialUpTexts.EDIT, DialUpTexts.VIEW,
             DialUpTexts.CONNECTIONS, DialUpTexts.HELP);
+    /* The room between one menu's word and the next. */
+    private static final int MENU_GAP = 10;
     private static final long MS_PER_TICK = 50L;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 3600;
@@ -127,64 +136,10 @@ public final class DialUpNetworkingApp implements IDesktopApp {
 
     public DialUpNetworkingApp(final IHostAddress host) {
         this.host = host;
-        connectDialog = new Popup(() -> GameText.resolve(DialUpTexts.CONNECT_TO), DialUpLayout.CONNECT_W,
-                DialUpLayout.CONNECT_H);
-        userField = connectDialog.add(new TextField(DialUpPayload.MOST_TEXT));
-        passwordField = connectDialog.add(new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true));
-        final Checkbox saveBox = connectDialog.add(new Checkbox(() -> GameText.resolve(DialUpTexts.SAVE_PASSWORD),
-                () -> savePassword, () -> savePassword = !savePassword));
-        numberField = connectDialog.add(new TextField(DialUpPayload.MOST_TEXT));
-        fromField = connectDialog.add(new TextField(DialUpPayload.MOST_TEXT));
-        fromField.sync(GameText.resolve(DialUpTexts.DEFAULT_LOCATION));
-        fromField.setEnabled(false);
-        final Button properties = connectDialog.add(new Button(GameText.resolve(DialUpTexts.DIAL_PROPERTIES),
-                () -> { }));
-        properties.setEnabled(false);
-        connectButton = connectDialog.add(new Button(GameText.resolve(DialUpTexts.CONNECT), this::dial)
-                .setPrimary(true));
-        final Button connectCancel = connectDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
-                connectDialog::close));
-        connectDialog.setLayouter(p -> layoutConnect(p, saveBox, properties, connectCancel));
-        callDialog = new Popup(this::callTitle, DialUpLayout.CONNECTED_W, DialUpLayout.CONNECTED_H);
-        final Button callOk = callDialog.add(new Button(GameText.resolve(DialUpTexts.OK), callDialog::close));
-        disconnectButton = callDialog.add(new Button(() -> GameText.resolve(stage() == DialUpPayload.UP
-                ? DialUpTexts.DISCONNECT : DialUpTexts.CANCEL), this::hangUp));
-        callDialog.setLayouter(p -> layoutCall(p, callOk));
-        serverDialog = new Popup(() -> GameText.resolve(DialUpTexts.SERVER_TITLE), DialUpLayout.SERVER_W,
-                DialUpLayout.SERVER_H);
-        final List<Supplier<String>> access = List.of(() -> GameText.resolve(DialUpTexts.NO_ACCESS),
-                () -> GameText.resolve(DialUpTexts.ALLOW_ACCESS));
-        final RadioGroup accessGroup = serverDialog.add(new RadioGroup(access, () -> allowDraft ? 1 : 0,
-                chosenAccess -> allowDraft = chosenAccess == 1));
-        final Button change = serverDialog.add(new Button(GameText.resolve(DialUpTexts.CHANGE_PASSWORD),
-                this::openPassword));
-        for (final WanRight right : RIGHTS) {
-            rightBoxes.add(serverDialog.add(new Checkbox(() -> GameText.resolve(RIGHT_WORDS.get(right)),
-                    () -> rightsDraft.allows(right), () -> rightsDraft = rightsDraft.with(right,
-                    !rightsDraft.allows(right)))));
-        }
-        rightBoxes.add(serverDialog.add(new Checkbox(() -> GameText.resolve(DialUpTexts.RELAY),
-                () -> rightsDraft.relay(), () -> rightsDraft = rightsDraft.withRelay(!rightsDraft.relay()))));
-        dropButton = serverDialog.add(new Button(GameText.resolve(DialUpTexts.DISCONNECT_USER),
-                () -> act("drop")));
-        final Button serverOk = serverDialog.add(new Button(GameText.resolve(DialUpTexts.OK), () -> {
-            applyServer();
-            serverDialog.close();
-        }).setPrimary(true));
-        final Button serverCancel = serverDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
-                serverDialog::close));
-        final Button apply = serverDialog.add(new Button(GameText.resolve(DialUpTexts.APPLY), this::applyServer));
-        serverDialog.setLayouter(p -> layoutServer(p, accessGroup, change, List.of(serverOk, serverCancel, apply)));
-        passwordDialog = new Popup(() -> GameText.resolve(DialUpTexts.PASSWORD_TITLE), DialUpLayout.PASSWORD_W,
-                DialUpLayout.PASSWORD_H);
-        newField = passwordDialog.add(new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true));
-        confirmField = passwordDialog.add(new TextField(DialUpPayload.MOST_TEXT).setMasked(() -> true));
-        final Button passwordOk = passwordDialog.add(new Button(GameText.resolve(DialUpTexts.OK),
-                this::changePassword).setPrimary(true));
-        final Button passwordCancel = passwordDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
-                passwordDialog::close));
-        passwordDialog.setLayouter(p -> layoutPassword(p, passwordOk, passwordCancel));
-        dialogs = List.of(connectDialog, callDialog, serverDialog);
+        buildConnect();
+        buildCall();
+        buildServer();
+        buildPassword();
         // Frames 95's dialogs stand over the folder without darkening it, as the approved pictures show them.
         for (final Popup dialog : List.of(connectDialog, callDialog, serverDialog, passwordDialog)) {
             dialog.setDim(PALETTE.get().dialogDim());
@@ -231,7 +186,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         this.skin = osSkin;
         if (spritesFor == null || !spritesFor.equals(osSkin.iconSet())) {
             spritesFor = osSkin.iconSet();
-            makeNewSprite = SkinSprites.find("program", "settings", "generic", spritesFor);
+            makeNewSprite = SkinSprites.app("dial_up_networking", "new_connection", spritesFor);
             networkSprite = SkinSprites.find("program", "dial_up_networking", "network", spritesFor);
         }
     }
@@ -248,11 +203,9 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         lastH = height;
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : MENUS) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
+        final int[] spans = menuSpans(font);
+        for (int i = 0; i < MENUS.size(); i++) {
+            Draw.text(g, font, GameText.resolve(MENUS.get(i)), x + spans[i], y + 2, skin.text());
         }
         final int top = y + DialUpLayout.MENU_H;
         final int bottom = y + height - DialUpLayout.STATUS_H;
@@ -315,6 +268,14 @@ public final class DialUpNetworkingApp implements IDesktopApp {
             openMenuBar(mouseX);
             return;
         }
+        clickIcons(mouseX, mouseY, button);
+    }
+
+    /*
+     * A click among the folder's icons: picks the one under it; a second click on it opens Make New Connection or
+     * Connect To, a right click on a connection its menu.
+     */
+    private void clickIcons(final double mouseX, final double mouseY, final int button) {
         final int index = DialUpLayout.iconAt(lastW, icons(), (int) Math.floor(mouseX) - lastX,
                 (int) Math.floor(mouseY) - lastY);
         final int was = chosen;
@@ -459,6 +420,71 @@ public final class DialUpNetworkingApp implements IDesktopApp {
                 / 2, serverDialog.contentTop() + DialUpLayout.SERVER_BUTTONS_Y + DialUpLayout.BUTTON_H / 2};
     }
 
+    // the dialogs, each put together once, its parts added in the order they are drawn and tabbed through
+
+    /* Connect To: user name, password, keep it, the number and where it is dialled from; Connect or Cancel. */
+    private void buildConnect() {
+        connectDialog.add(userField);
+        connectDialog.add(passwordField);
+        final Checkbox saveBox = connectDialog.add(new Checkbox(() -> GameText.resolve(DialUpTexts.SAVE_PASSWORD),
+                () -> savePassword, () -> savePassword = !savePassword));
+        connectDialog.add(numberField);
+        connectDialog.add(fromField);
+        fromField.sync(GameText.resolve(DialUpTexts.DEFAULT_LOCATION));
+        fromField.setEnabled(false);
+        final Button properties = connectDialog.add(new Button(GameText.resolve(DialUpTexts.DIAL_PROPERTIES),
+                () -> { }));
+        properties.setEnabled(false);
+        connectDialog.add(connectButton);
+        final Button connectCancel = connectDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
+                connectDialog::close));
+        connectDialog.setLayouter(p -> layoutConnect(p, saveBox, properties, connectCancel));
+    }
+
+    /* Connected to: OK, and Disconnect, which is Cancel while the call is still being made. */
+    private void buildCall() {
+        final Button callOk = callDialog.add(new Button(GameText.resolve(DialUpTexts.OK), callDialog::close));
+        callDialog.add(disconnectButton);
+        callDialog.setLayouter(p -> layoutCall(p, callOk));
+    }
+
+    /* The Dial-Up Server: answering or not, the password, what a caller's network may do, and its caller. */
+    private void buildServer() {
+        final List<Supplier<String>> access = List.of(() -> GameText.resolve(DialUpTexts.NO_ACCESS),
+                () -> GameText.resolve(DialUpTexts.ALLOW_ACCESS));
+        final RadioGroup accessGroup = serverDialog.add(new RadioGroup(access, () -> allowDraft ? 1 : 0,
+                chosenAccess -> allowDraft = chosenAccess == 1));
+        final Button change = serverDialog.add(new Button(GameText.resolve(DialUpTexts.CHANGE_PASSWORD),
+                this::openPassword));
+        for (final WanRight right : RIGHTS) {
+            rightBoxes.add(serverDialog.add(new Checkbox(() -> GameText.resolve(RIGHT_WORDS.get(right)),
+                    () -> rightsDraft.allows(right), () -> rightsDraft = rightsDraft.with(right,
+                    !rightsDraft.allows(right)))));
+        }
+        rightBoxes.add(serverDialog.add(new Checkbox(() -> GameText.resolve(DialUpTexts.RELAY),
+                () -> rightsDraft.relay(), () -> rightsDraft = rightsDraft.withRelay(!rightsDraft.relay()))));
+        serverDialog.add(dropButton);
+        final Button serverOk = serverDialog.add(new Button(GameText.resolve(DialUpTexts.OK), () -> {
+            applyServer();
+            serverDialog.close();
+        }).setPrimary(true));
+        final Button serverCancel = serverDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
+                serverDialog::close));
+        final Button apply = serverDialog.add(new Button(GameText.resolve(DialUpTexts.APPLY), this::applyServer));
+        serverDialog.setLayouter(p -> layoutServer(p, accessGroup, change, List.of(serverOk, serverCancel, apply)));
+    }
+
+    /* Change Password: the new one twice; OK or Cancel. */
+    private void buildPassword() {
+        passwordDialog.add(newField);
+        passwordDialog.add(confirmField);
+        final Button passwordOk = passwordDialog.add(new Button(GameText.resolve(DialUpTexts.OK),
+                this::changePassword).setPrimary(true));
+        final Button passwordCancel = passwordDialog.add(new Button(GameText.resolve(DialUpTexts.CANCEL),
+                passwordDialog::close));
+        passwordDialog.setLayouter(p -> layoutPassword(p, passwordOk, passwordCancel));
+    }
+
     // what is done
 
     private void onData(final DialUpPayload payload) {
@@ -480,8 +506,10 @@ public final class DialUpNetworkingApp implements IDesktopApp {
                 callDialog.open();
             }
         }
-        if (!notice.isEmpty() && (error == null || !error.isOpen())) {
+        // A refusal that says something else takes the place of one still open, which would otherwise hide it.
+        if (!notice.isEmpty() && (error == null || !error.isOpen() || !notice.equals(errorText))) {
             error = new DesktopPopup(GameText.resolve(DialUpTexts.TITLE), notice, Minecraft.getInstance().font);
+            errorText = notice;
         }
         if (callDialog.isOpen() && payload.call().stage() == DialUpPayload.NO_CALL) {
             callDialog.close();
@@ -551,8 +579,9 @@ public final class DialUpNetworkingApp implements IDesktopApp {
 
     private void changePassword() {
         if (!newField.edit().equals(confirmField.edit())) {
-            error = new DesktopPopup(GameText.resolve(DialUpTexts.PASSWORD_TITLE),
-                    GameText.resolve(DialUpTexts.NO_MATCH), Minecraft.getInstance().font);
+            errorText = GameText.resolve(DialUpTexts.NO_MATCH);
+            error = new DesktopPopup(GameText.resolve(DialUpTexts.PASSWORD_TITLE), errorText,
+                    Minecraft.getInstance().font);
             return;
         }
         act("password", newField.edit());
@@ -613,16 +642,30 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     }
 
     private void openMenuBar(final double mouseX) {
-        final Font font = Minecraft.getInstance().font;
-        int mx = lastX + 4;
-        for (final TextKey menu : MENUS) {
-            final int w = font.width(GameText.resolve(menu));
-            if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                context.open(menuItems(menu), mx - 2, lastY + DialUpLayout.MENU_H, lastX, lastY, lastW, lastH);
+        final int[] spans = menuSpans(Minecraft.getInstance().font);
+        for (int i = 0; i < MENUS.size(); i++) {
+            // A menu's word with a little room each side, short of the gap before the next one.
+            final int from = lastX + spans[i] - 2;
+            if (mouseX >= from && mouseX < lastX + spans[i + 1] - MENU_GAP + 4) {
+                context.open(menuItems(MENUS.get(i)), from, lastY + DialUpLayout.MENU_H, lastX, lastY, lastW, lastH);
                 return;
             }
-            mx += w + 10;
         }
+    }
+
+    /*
+     * Where each menu of the bar starts, from the window's left, then where one after the last would: what the bar is
+     * drawn by and clicked by.
+     */
+    private static int[] menuSpans(final Font font) {
+        final int[] at = new int[MENUS.size() + 1];
+        int mx = 4;
+        for (int i = 0; i < MENUS.size(); i++) {
+            at[i] = mx;
+            mx += font.width(GameText.resolve(MENUS.get(i))) + MENU_GAP;
+        }
+        at[MENUS.size()] = mx;
+        return at;
     }
 
     private List<ContextMenu.Item> menuItems(final TextKey menu) {

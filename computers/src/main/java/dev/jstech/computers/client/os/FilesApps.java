@@ -53,6 +53,10 @@ public final class FilesApps {
      */
     public static void accept(final DiskFilesPayload payload) {
         for (final FilesApp app : List.copyOf(OPEN)) {
+            // Another machine's listing, as a remote session's desktop in a window brings, is not this explorer's.
+            if (!app.host().equals(payload.host())) {
+                continue;
+            }
             if (app.askedDir().equals(payload.dir())) {
                 app.accept(payload);
             }

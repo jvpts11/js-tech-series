@@ -63,6 +63,245 @@
             }
           ],
           "name": "jsc:peripheral_cable"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Northbank Data Systems\nKind: Corporate, commercial use\nValid: no end date\nSeal: c04a188\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Mesa Works\nKind: Corporate, commercial use\nValid: no end date\nSeal: 9f2259c3\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Harbour Freight Lines\nKind: Corporate, commercial use\nValid: no end date\nSeal: 97423c52\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Cobalt Ridge Hosting\nKind: Corporate, commercial use\nValid: no end date\nSeal: 7a54dff3\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Ashford & Lyle Accounting\nKind: Corporate, commercial use\nValid: no end date\nSeal: ee2cb413\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "os_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:rescue_stick"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_found": {
+                  "SaveVersion": 1,
+                  "Value": {}
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive",
+          "weight": 2
         }
       ],
       "rolls": {
@@ -259,6 +498,78 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:nextgre_studio"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:ores_mirror_page"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:ores_status"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:ores_supply"
                 }
               },
               "function": "minecraft:set_components"

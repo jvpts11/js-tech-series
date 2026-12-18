@@ -66,6 +66,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private int paper;
     private int binding;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("quartzpress");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -83,7 +84,10 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private static final int MOST_COPIES = 99;
     private static final String KEY = "jsc:quartzpress";
     private static final String UNTITLED = "Untitled.qxd";
-    private static final String[] TOOL_GLYPHS = {"+", "A", "@", "Q", "T", "X", "O", "/", "8", "~"};
+    /* The tools' pictures, in the palette's order. */
+    private static final List<String> TOOL_PICTURES = List.of("item", "content", "rotate", "zoom", "text_box",
+            "picture_box", "oval", "line", "linking", "bezier");
+    private static final int TOOL_ICON = 11;
     private static final String[] PAPERS = {"A4, 80 g", "A4, 100 g", "Letter, 80 g"};
     /** The page layout's colours: the desk round the page, the page, its ink, the guides, the pictures' colours. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/quartzpress",
@@ -415,12 +419,12 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         skin.panel(g, x, y, TOOLS_W, TOOLS * TOOL_H + 6);
         for (int i = 0; i < TOOLS; i++) {
             final int ty = y + 3 + i * TOOL_H;
+            // The tool in hand is pressed in, its picture on the page's colour inside a frame.
             if (i == tool) {
-                g.fill(x + 1, ty, x + TOOLS_W - 1, ty + TOOL_H - 1, c.select());
+                g.fill(x + 1, ty, x + TOOLS_W - 1, ty + TOOL_H - 1, c.page());
+                Draw.outline(g, x + 1, ty, TOOLS_W - 2, TOOL_H - 1, c.select());
             }
-            final String glyph = TOOL_GLYPHS[i];
-            Draw.text(g, font, glyph, x + (TOOLS_W - font.width(glyph)) / 2, ty + 2,
-                    i == tool ? c.page() : skin.text());
+            icons.draw(g, TOOL_PICTURES.get(i), skin.iconSet(), x + (TOOLS_W - TOOL_ICON) / 2, ty + 1, TOOL_ICON);
         }
     }
 

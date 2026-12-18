@@ -93,9 +93,10 @@ Disk and memory in MB, estimates, as for every system ([Operating systems](opera
   Advanced. Unlike the rest of the mod, these looks keep the rounded corners and the gel buttons of the systems they
   parody. The Dock holds the system's programs, the Quince Store from the Standard, and the Trash at its end. Emptying
   the Trash asks first only on Quince OS 9.
-- **Its programs:** the Seeker, TextPad, Preview, **qTunes** (the music player), **Expedition** (the browser, which
-  waits for the web of the world), the Terminal (from Quince OS X), System Preferences and the **QuinceTime Player**,
-  Quince's name for the Media Player ([Programs](programs.md)).
+- **Its programs:** the Seeker, TextPad, Preview, **qTunes** (the music player), the browser of its day (**Mosaik**
+  on Quince System, **Netscope Navigator** on Quince OS 9, **Safaro** from Quince OS X), the Terminal (from Quince
+  OS X), System Preferences and the **QuinceTime Player**, Quince's name for the Media Player
+  ([Programs](programs.md)).
 - **System Preferences** has the panels of its real one, with Memory and Mirror among them. quinceOS starts into its
   **recovery** from the start-up choices: Startup Disk, Reinstall quinceOS and Disk Utility. **Quince OS X Server**
   runs its services from **Server Admin**: the Mainframe's, which are the Mirror, the IQL Engine and the Automation

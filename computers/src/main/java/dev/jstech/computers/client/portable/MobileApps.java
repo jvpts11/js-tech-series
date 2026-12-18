@@ -20,6 +20,7 @@ public final class MobileApps {
 
     private static final NetworkAppView NETWORK = new NetworkAppView();
     private static final AlertsAppView ALERTS = new AlertsAppView();
+    private static final BrowserAppView BROWSER = new BrowserAppView();
     private static final MessengerAppView MESSENGER = new MessengerAppView();
     private static final CameraAppView CAMERA = new CameraAppView();
     private static final GalleryAppView GALLERY = new GalleryAppView();
@@ -27,6 +28,8 @@ public final class MobileApps {
     private static final ProspectingAppView PROSPECTING = new ProspectingAppView();
     private static final WalletAppView WALLET = new WalletAppView();
     private static final WifiAppView WIFI = new WifiAppView();
+    private static final NotesAppView NOTES = new NotesAppView();
+    private static final MusicAppView MUSIC = new MusicAppView();
 
     private MobileApps() {
     }
@@ -37,6 +40,7 @@ public final class MobileApps {
         return switch (app) {
             case NETWORK -> NETWORK;
             case ALERTS -> ALERTS;
+            case BROWSER -> BROWSER;
             case MESSENGER -> MESSENGER;
             case CAMERA -> CAMERA;
             case GALLERY -> GALLERY;
@@ -44,6 +48,8 @@ public final class MobileApps {
             case PROSPECTING -> PROSPECTING;
             case CRYPTO_WALLET -> WALLET;
             case WIFI -> WIFI;
+            case NOTES -> NOTES;
+            case MUSIC -> MUSIC;
         };
     }
 
@@ -65,6 +71,8 @@ public final class MobileApps {
 
     /** Asks the server again for what the open app shows, when it is due, at the game time {@code now}. */
     public static void tick(final MobileSession session, final long now) {
+        // A note closed with changes goes to the device whatever the screen shows now.
+        NotesAppView.flush(session.device(), session.apps());
         if (session.page() != MobilePage.APP || session.app() == null) {
             return;
         }
@@ -79,12 +87,34 @@ public final class MobileApps {
 
     /** Types {@code letter} into the open app's field; false when none takes it. */
     public static boolean typed(final MobileSession session, final char letter) {
-        return session.page() == MobilePage.APP && session.apps().type(letter);
+        if (session.page() != MobilePage.APP) {
+            return false;
+        }
+        return session.app() == MobileApp.BROWSER ? session.browser().engine().typed(letter)
+                : session.apps().type(letter);
+    }
+
+    /** Takes the last letter of what the open app is typing; false when it types nothing. */
+    public static boolean erased(final MobileSession session) {
+        if (session.page() != MobilePage.APP) {
+            return false;
+        }
+        return session.app() == MobileApp.BROWSER ? session.browser().engine().erased() : session.apps().erase();
     }
 
     /** The open app's Enter: sends what was typed, where a field sends; false when none does. */
     public static boolean entered(final MobileSession session) {
-        if (session.page() != MobilePage.APP || session.app() != MobileApp.MESSENGER) {
+        if (session.page() != MobilePage.APP) {
+            return false;
+        }
+        if (session.app() == MobileApp.BROWSER) {
+            return session.browser().engine().entered();
+        }
+        // In a note, Enter starts a new line, as a phone's keyboard does there.
+        if (session.app() == MobileApp.NOTES) {
+            return session.apps().newLine();
+        }
+        if (session.app() != MobileApp.MESSENGER) {
             return false;
         }
         MESSENGER.send(session.device(), session.apps());

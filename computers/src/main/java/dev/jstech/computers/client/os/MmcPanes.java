@@ -19,6 +19,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * How a Frames management console draws its panes (computers/docs/design/internet.md), shared by the Firewall and
@@ -58,15 +59,29 @@ final class MmcPanes {
      */
     static void tree(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
                      final int height, final int treeW, final List<String> rows, final int picked) {
+        tree(g, font, skin, x, y, height, treeW, rows, List.of(), picked);
+    }
+
+    /**
+     * The same, each row with its picture before its name ({@link MmcLayout#ICON} square, null for none), as the
+     * console's tree draws a node's icon.
+     */
+    static void tree(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
+                     final int height, final int treeW, final List<String> rows, final List<ResourceLocation> icons,
+                     final int picked) {
         g.fill(x + treeW, y + MmcLayout.BODY_Y, x + treeW + 1, y + height, skin.edge());
         for (int i = 0; i < rows.size(); i++) {
             final int rowY = y + MmcLayout.treeRowY(i);
-            final int indent = i == 0 ? 0 : 8;
+            int textX = x + MmcLayout.PAD + (i == 0 ? 0 : 8);
             if (i == picked) {
                 g.fill(x + 1, rowY - 1, x + treeW - 1, rowY + MmcLayout.ROW_H - 1, skin.listSelect());
             }
-            Draw.text(g, font, Texts.clip(font, rows.get(i), treeW - 8 - indent), x + MmcLayout.PAD + indent,
-                    rowY + 1, skin.text());
+            final ResourceLocation icon = i < icons.size() ? icons.get(i) : null;
+            if (icon != null) {
+                SkinSprites.draw(g, icon, textX, rowY, MmcLayout.ICON, MmcLayout.ICON, MmcLayout.ICON);
+                textX += MmcLayout.ICON + 2;
+            }
+            Draw.text(g, font, Texts.clip(font, rows.get(i), x + treeW - 4 - textX), textX, rowY + 1, skin.text());
         }
     }
 
@@ -110,6 +125,14 @@ final class MmcPanes {
     static void cell(final GuiGraphics g, final Font font, final int x, final int left, final int nextX, final int y,
                      final String text, final int colour) {
         Draw.text(g, font, Texts.clip(font, text, nextX - left - 3), x + left, y, colour);
+    }
+
+    /** The same, its text after {@code icon}, as a console's list draws a row's picture before its name. */
+    static void cell(final GuiGraphics g, final Font font, final int x, final int left, final int nextX, final int y,
+                     final ResourceLocation icon, final String text, final int colour) {
+        SkinSprites.draw(g, icon, x + left, y - 1, MmcLayout.ICON, MmcLayout.ICON, MmcLayout.ICON);
+        final int shift = MmcLayout.ICON + 2;
+        Draw.text(g, font, Texts.clip(font, text, nextX - left - shift - 3), x + left + shift, y, colour);
     }
 
     /** The consoles' colours: their links, a rule that blocks, and a service that runs. */

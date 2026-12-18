@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.internet;
 
+import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -87,6 +88,68 @@ public record HttpUrl(boolean secure, String host, int port, String target) {
         final boolean usual = this.port == (this.secure ? HTTPS_PORT : HTTP_PORT);
         final String shown = this.host.contains(":") ? "[" + this.host + "]" : this.host;
         return usual ? shown : shown + ":" + this.port;
+    }
+
+    /** The URL written out, as an address bar shows it. */
+    public String text() {
+        return (this.secure ? "https://" : "http://") + hostHeader() + this.target;
+    }
+
+    /**
+     * Where a link on this page leads, as a browser resolves its {@code href}: a whole URL, one without its scheme, a
+     * path from the root, a query on this path, or a path beside this page's; its fragment dropped, since a page is
+     * fetched whole. Empty when the link leads nowhere a browser fetches (another scheme, a bad port).
+     */
+    public Optional<HttpUrl> resolve(final String href) {
+        final String link = withoutFragment(href == null ? "" : href.strip());
+        if (link.contains("://")) {
+            return parse(link);
+        }
+        if (link.startsWith("//")) {
+            return parse((this.secure ? "https:" : "http:") + link);
+        }
+        if (link.isEmpty()) {
+            return Optional.of(this);
+        }
+        final String path = pathOf(this.target);
+        final String target;
+        if (link.startsWith("/")) {
+            target = link;
+        } else if (link.startsWith("?")) {
+            target = path + link;
+        } else {
+            target = normalized(path.substring(0, path.lastIndexOf('/') + 1) + link);
+        }
+        return Optional.of(new HttpUrl(this.secure, this.host, this.port, target));
+    }
+
+    private static String withoutFragment(final String link) {
+        final int hash = link.indexOf('#');
+        return hash < 0 ? link : link.substring(0, hash);
+    }
+
+    private static String pathOf(final String target) {
+        final int query = target.indexOf('?');
+        return query < 0 ? target : target.substring(0, query);
+    }
+
+    /* A path with its "." and ".." steps walked, as the browser does before it asks; its query kept as it is. */
+    private static String normalized(final String target) {
+        final int query = target.indexOf('?');
+        final String path = query < 0 ? target : target.substring(0, query);
+        final ArrayDeque<String> steps = new ArrayDeque<>();
+        final String[] parts = path.split("/", -1);
+        for (int i = 1; i < parts.length; i++) {
+            final String part = parts[i];
+            if ("..".equals(part)) {
+                steps.pollLast();
+            } else if (!".".equals(part)) {
+                steps.addLast(part);
+            }
+        }
+        final boolean folder = path.endsWith("/.") || path.endsWith("/..");
+        final String walked = "/" + String.join("/", steps) + (folder && !steps.isEmpty() ? "/" : "");
+        return query < 0 ? walked : walked + target.substring(query);
     }
 
     private static int indexOfAny(final String text) {

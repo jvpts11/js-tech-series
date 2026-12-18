@@ -60,9 +60,7 @@ final class HttpProcessCalls {
         ProcessCalls.bind(bindings, HttpObjects.REQUEST, "QueryValue", null, (process, target, arguments, line) ->
                 process.heap0().text(HttpRoutes.queryValue(String.valueOf(((Values.Obj) target)
                         .get(HttpObjects.QUERY)), String.valueOf(arguments[0])), line), STRING);
-        ProcessCalls.bind(bindings, HttpObjects.REQUEST, "HeaderValue", null, (process, target, arguments, line) ->
-                process.heap0().text(HttpRoutes.headerValue(HttpObjects.texts(((Values.Obj) target)
-                        .get(HttpObjects.HEADERS)), String.valueOf(arguments[0])), line), STRING);
+        ProcessCalls.bind(bindings, HttpObjects.REQUEST, "HeaderValue", null, HttpProcessCalls::headerValue, STRING);
         ProcessCalls.bind(bindings, HttpObjects.REQUEST, "SetHeader", null, (process, target, arguments, line) -> {
             if (((Values.Obj) target).get(HttpObjects.REPLY_HEADERS) instanceof Values.ListValue headers) {
                 final String name = String.valueOf(arguments[0]).strip();
@@ -72,9 +70,7 @@ final class HttpProcessCalls {
             }
             return null;
         }, STRING, STRING);
-        ProcessCalls.bind(bindings, HttpObjects.RESPONSE, "HeaderValue", null, (process, target, arguments, line) ->
-                process.heap0().text(HttpRoutes.headerValue(HttpObjects.texts(((Values.Obj) target)
-                        .get(HttpObjects.HEADERS)), String.valueOf(arguments[0])), line), STRING);
+        ProcessCalls.bind(bindings, HttpObjects.RESPONSE, "HeaderValue", null, HttpProcessCalls::headerValue, STRING);
         call(bindings, "Get", STRING);
         call(bindings, "Post", STRING, STRING);
         call(bindings, "Put", STRING, STRING);
@@ -123,6 +119,13 @@ final class HttpProcessCalls {
             throw new Halt(Halt.Reason.USE_AFTER_DISPOSE, line, NOT_SERVED.with(port));
         }
         return null;
+    }
+
+    /* A request's or a response's header by its name, as both read it; empty when it has none. */
+    private static Object headerValue(final Process process, final Object target, final Object[] arguments,
+                                      final int line) {
+        return process.heap0().text(HttpRoutes.headerValue(HttpObjects.texts(((Values.Obj) target)
+                .get(HttpObjects.HEADERS)), String.valueOf(arguments[0])), line);
     }
 
     private static int port(final Values.Obj server) {

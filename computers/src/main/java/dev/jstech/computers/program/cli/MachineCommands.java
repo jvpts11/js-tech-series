@@ -8,9 +8,11 @@
 package dev.jstech.computers.program.cli;
 
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -35,8 +37,9 @@ final class MachineCommands {
         private static final TextKey NETWORK = TextKey.of("jsc.cli.machine.status.network", "network");
         private static final TextKey LINKED = TextKey.of("jsc.cli.machine.status.linked", "linked (%s)");
 
+        // Every system but NonStop OS, where STATUS is TACL's own word, listing the process pairs.
         @Override public CommandScope scope() {
-            return CommandScope.everywhere();
+            return CommandScope.on(EnumSet.complementOf(EnumSet.of(Platform.NONSTOP)));
         }
 
         @Override public String name() {

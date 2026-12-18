@@ -15,14 +15,18 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.ProgramPriority;
@@ -76,6 +80,9 @@ public final class RemoteComputerService {
 
     /** The commands that open and close a session, whose names its messages begin with. */
     private static final String SSH = "ssh";
+    /** The share a remote session's drives are seen under: a Frames' Disk C, and a Unix's homes. */
+    public static final String SESSION_DRIVE_DOS = "C";
+    public static final String SESSION_DRIVE_UNIX = "home";
     private static final String EXIT = "exit";
 
     /*
@@ -276,6 +283,28 @@ public final class RemoteComputerService {
                 out.add(new ICliComputer.NetworkShare(hostname, share));
             }
         });
+        out.addAll(sessionDrives());
+        return out;
+    }
+
+    /*
+     * The disks of the computers a remote session with drives on comes from, and of the one a File transfer from
+     * here reaches, which this computer sees as shares for as long as the session lasts
+     * (computers/docs/design/programs.md): Disk C of a Frames as C, a Unix's homes as home, read and written.
+     */
+    private List<ICliComputer.NetworkShare> sessionDrives() {
+        if (!(this.terminal instanceof AbstractComputerBlockEntity self)) {
+            return List.of();
+        }
+        final List<ICliComputer.NetworkShare> out = new ArrayList<>();
+        for (final IHostAddress seen : RemoteSessions.disksSeenBy(Hosts.addressOf(self))) {
+            if (Hosts.at(this.level, seen) instanceof IComputerTerminalHost other && other.computerRunning()) {
+                final boolean dos = new ServerCliComputer(other, this.level).shellFamily() == ShellFamily.DOS;
+                out.add(new ICliComputer.NetworkShare(other.hostname(), dos
+                        ? new ICliComputer.ShareInfo(SESSION_DRIVE_DOS, "C:\\", true)
+                        : new ICliComputer.ShareInfo(SESSION_DRIVE_UNIX, "/home", true)));
+            }
+        }
         return out;
     }
 

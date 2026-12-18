@@ -8,6 +8,9 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.web.BrowserApp;
+import dev.jstech.computers.client.os.web.BrowserKind;
+import dev.jstech.computers.sigma.blazar.ReadySite;
 import dev.jstech.computers.gui.help.HelpForm;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.LiveInstallPayload;
@@ -83,9 +86,12 @@ public final class ProgramClient {
         // Built-in Frames apps.
         register(rl("network"), (host, mon, os) -> new NetworkInteractorApp(host, mon));
         // Quince calls it About This Computer, and it is its own window: the memory, or the machine in brief.
-        // Frames XP's and 95's System Properties, where those systems kept the machine's facts.
+        // The Frames' System Properties, where those systems kept the machine's facts, each Frames' own tabs.
         register(rl("system_properties"), (host, mon, os) -> new SystemPropertiesApp(host, mon,
-                onStyle(os, PanelStyle.FRAMES_XP)));
+                onStyle(os, PanelStyle.FRAMES_XP) ? SystemPropertiesApp.Look.XP
+                        : onStyle(os, PanelStyle.FRAMES_7) || onStyle(os, PanelStyle.FRAMES_10)
+                        || onStyle(os, PanelStyle.FRAMES_11) ? SystemPropertiesApp.Look.MODERN
+                        : SystemPropertiesApp.Look.NINETY_FIVE));
         // On the Frames This PC is the explorer's own place; the machine's facts are on Settings' System page.
         register(rl("this_pc"), (host, mon, os) -> QuinceLook.of(os, null) != null ? new QuinceAboutApp(host, os)
                 : onFrames(os) ? new FilesApp(host, os.getPath(), ExplorerHome.COMPUTER, mon)
@@ -97,8 +103,26 @@ public final class ProgramClient {
         register(rl("preview"), (host, mon, os) -> new PreviewApp(host));
         register(rl("qtunes"), (host, mon, os) -> new QTunesApp(host));
         register(rl("system_profiler"), (host, mon, os) -> new QuinceSystemProfilerApp(host, os));
-        register(rl("expedition"), (host, mon, os) -> new ExpeditionApp());
         register(rl("quince_store"), (host, mon, os) -> new QuinceStoreApp(host, os));
+        // The browsers of the eras, one engine under each one's chrome (computers/docs/design/internet.md).
+        for (final BrowserKind browser : BrowserKind.values()) {
+            register(rl(browser.program()), (host, mon, os) -> new BrowserApp(host, browser));
+        }
+        register(rl("postie"), (host, mon, os) -> new PostieApp(host));
+        register(rl("mirror_server"), (host, mon, os) -> new MirrorServerApp(host));
+        register(rl("software_sources"), (host, mon, os) -> new SoftwareSourcesApp(host));
+        register(rl("remote_desktop_connection"), (host, mon, os) -> new RdcApp(host));
+        // The other systems' ways to another computer's screen, each showing the session in its own window.
+        register(rl("pc_elsewhere"), (host, mon, os) -> new PcElsewhereApp(host));
+        register(rl("connections"), (host, mon, os) -> new ConnectionsApp(host));
+        register(rl("krdc"), (host, mon, os) -> new KrdcApp(host));
+        register(rl("vnc_viewer"), (host, mon, os) -> new VncViewerApp(host));
+        register(rl("screen_sharing"), (host, mon, os) -> new ScreenSharingApp(host));
+        register(rl("teampeeker"), (host, mon, os) -> new TeamPeekerApp(host));
+        // The ready-made websites: each one's Setup puts it on the server it runs on.
+        for (final ReadySite site : ReadySite.values()) {
+            register(rl(site.program()), (host, mon, os) -> new SiteSetupApp(host, site));
+        }
         register(rl("server_admin"), (host, mon, os) -> new ServerAdminApp(host, os));
         // Linux Mint's own programs (computers/docs/design/operating-systems.md).
         register(rl("software_manager"), (host, mon, os) -> new SoftwareManagerApp(host));

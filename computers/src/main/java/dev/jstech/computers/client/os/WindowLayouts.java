@@ -319,7 +319,7 @@ final class WindowLayouts {
         final DesktopWindows wm = desktop.wm();
         final StringBuilder signature = new StringBuilder().append(wm.workspace()).append('|');
         for (final DesktopWindow w : wm.all()) {
-            if (!w.dialog() && !(w.app() instanceof CopyProgressApp)) {
+            if (kept(w)) {
                 signature.append(w.appKey()).append(w.minimized() ? '-' : '+').append(w.workspaces()).append(';');
             }
         }
@@ -348,9 +348,10 @@ final class WindowLayouts {
         }
         final Map<String, List<IDesktopApp>> apps = new LinkedHashMap<>();
         for (final DesktopWindow w : wm.all()) {
-            if (w.dialog()) {
+            // A remote session in a window is the player's, not the machine's: it ends with the desktop around it.
+            if (w.dialog() || w.app() instanceof RemoteSessionApp) {
                 w.app().onClosed();
-            } else if (!(w.app() instanceof SigmaWindowApp) && !(w.app() instanceof CopyProgressApp)) {
+            } else if (kept(w) && !(w.app() instanceof SigmaWindowApp)) {
                 apps.computeIfAbsent(w.appKey(), key -> new ArrayList<>()).add(w.app());
             }
         }
@@ -369,8 +370,7 @@ final class WindowLayouts {
     private List<OpenWindow> snapshot() {
         final List<DesktopWindow> kept = new ArrayList<>();
         for (final DesktopWindow w : desktop.wm().all()) {
-            // A copy window is the desktop's own, shown while a copy runs, and never part of the machine's layout.
-            if (!w.dialog() && !(w.app() instanceof SigmaWindowApp) && !(w.app() instanceof CopyProgressApp)) {
+            if (kept(w) && !(w.app() instanceof SigmaWindowApp)) {
                 kept.add(w);
             }
         }
@@ -386,5 +386,13 @@ final class WindowLayouts {
                     w.maximized(), w.app().saveState(), w.workspaces(), opened.indexOf(w.openedOrder())));
         }
         return out;
+    }
+
+    /*
+     * Whether a window is one the machine has open: not a dialog, a question in flight; not a copy window, the
+     * desktop's own while a copy runs; and not a remote session in a window, the player's way to another computer.
+     */
+    private static boolean kept(final DesktopWindow w) {
+        return !w.dialog() && !(w.app() instanceof CopyProgressApp) && !(w.app() instanceof RemoteSessionApp);
     }
 }

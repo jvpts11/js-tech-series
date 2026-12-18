@@ -7,14 +7,10 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.VmCommandPayload;
 import dev.jstech.computers.operation.payload.desktop.VmTablePayload;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.palette.Palette;
-import dev.jstech.core.palette.PaletteHolder;
-import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -32,7 +28,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Integrity VM Manager, Networking the Network Manager) and otherwise tells what the area does and the command that
  * does it at the prompt. The status bar counts the areas and the guests running.
  */
-@PaletteHolder
 @TextHolder
 public final class SamApp implements IDesktopApp {
 
@@ -43,6 +38,7 @@ public final class SamApp implements IDesktopApp {
     private int running;
     private Area told;
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("sam");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -53,10 +49,8 @@ public final class SamApp implements IDesktopApp {
     private static final int CELL_W = 78;
     private static final int CELL_H = 54;
     private static final long DOUBLE_CLICK_MS = 400L;
-    /** SAM's icon colours: skin, shirts, metal, board, screen, ink. */
-    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/sam",
-            new Colours(0xFFD8A878, 0xFF3C6EB0, 0xFF4E9A4A, 0xFF9A9AA6, 0xFF3E7A4A, 0xFF3A7ED8, 0xFF3A3A44,
-                    0xFFE0A030));
+    /* An area's picture, on the top of its cell. */
+    private static final int AREA_ICON = 16;
 
     private static final TextKey TITLE = TextKey.of("jsc.sam.title", "System Administration Manager");
     private static final TextKey FILE = TextKey.of("jsc.sam.file", "File");
@@ -203,9 +197,7 @@ public final class SamApp implements IDesktopApp {
 
     private void drawArea(final GuiGraphics g, final Font font, final Area area, final int x, final int y,
                           final boolean picked) {
-        final Colours c = PALETTE.get();
-        final int ix = x + CELL_W / 2 - 10;
-        area.icon.draw(g, c, ix, y);
+        icons.draw(g, area.icon.picture, skin.iconSet(), x + (CELL_W - AREA_ICON) / 2, y + 2, AREA_ICON);
         int ly = y + 24;
         for (final FormattedCharSequence line : font.split(GameText.component(area.name.text()), CELL_W - 6)) {
             final int lw = font.width(line);
@@ -243,91 +235,23 @@ public final class SamApp implements IDesktopApp {
         }
     }
 
-    /* SAM's icons, each a small drawing in the palette's colours. */
+    /* SAM's area icons, each by its picture (textures/gui/app/sam). */
     private enum Icon {
-        PEOPLE {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 3, y + 2, x + 8, y + 7, c.skinTone());
-                g.fill(x + 1, y + 8, x + 10, y + 18, c.shirt());
-                g.fill(x + 12, y + 4, x + 17, y + 9, c.skinTone());
-                g.fill(x + 10, y + 10, x + 19, y + 18, c.shirtTwo());
-            }
-        },
-        DISK {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 2, y + 1, x + 18, y + 19, c.metal());
-                g.fill(x + 6, y + 5, x + 14, y + 13, c.ink());
-                g.fill(x + 9, y + 8, x + 11, y + 10, c.metal());
-            }
-        },
-        CHIP {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 3, y + 3, x + 17, y + 17, c.amber());
-                g.fill(x + 5, y + 5, x + 15, y + 15, c.metal());
-                g.fill(x + 8, y + 8, x + 12, y + 12, c.ink());
-            }
-        },
-        JACK {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 2, y + 2, x + 18, y + 18, c.metal());
-                g.fill(x + 5, y + 5, x + 15, y + 15, c.ink());
-                g.fill(x + 7, y + 6, x + 13, y + 8, c.amber());
-            }
-        },
-        BOARD {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 1, y + 2, x + 19, y + 18, c.board());
-                g.fill(x + 3, y + 4, x + 9, y + 8, c.metal());
-                g.fill(x + 12, y + 4, x + 16, y + 6, c.amber());
-                g.fill(x + 3, y + 11, x + 17, y + 12, c.ink());
-                g.fill(x + 3, y + 14, x + 17, y + 15, c.ink());
-            }
-        },
-        PRINTER {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 2, y + 6, x + 18, y + 16, c.ink());
-                g.fill(x + 5, y + 2, x + 15, y + 6, c.metal());
-                g.fill(x + 6, y + 11, x + 14, y + 12, c.metal());
-            }
-        },
-        CHART {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 1, y + 1, x + 19, y + 19, c.ink());
-                g.fill(x + 3, y + 3, x + 17, y + 17, c.metal());
-                g.fill(x + 5, y + 11, x + 7, y + 16, c.shirt());
-                g.fill(x + 9, y + 8, x + 11, y + 16, c.shirt());
-                g.fill(x + 13, y + 5, x + 15, y + 16, c.shirt());
-            }
-        },
-        CLOCK {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 3, y + 1, x + 17, y + 19, c.ink());
-                g.fill(x + 4, y + 2, x + 16, y + 18, c.metal());
-                g.fill(x + 9, y + 5, x + 11, y + 11, c.ink());
-                g.fill(x + 10, y + 9, x + 14, y + 11, c.ink());
-            }
-        },
-        PACKAGE {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 2, y + 5, x + 18, y + 19, c.shirt());
-                g.fill(x + 6, y + 2, x + 14, y + 5, c.metal());
-                g.fill(x + 6, y + 10, x + 14, y + 13, c.metal());
-            }
-        },
-        MONITOR {
-            @Override void draw(final GuiGraphics g, final Colours c, final int x, final int y) {
-                g.fill(x + 1, y + 2, x + 19, y + 14, c.ink());
-                g.fill(x + 3, y + 4, x + 17, y + 12, c.screen());
-                g.fill(x + 8, y + 14, x + 12, y + 17, c.ink());
-                g.fill(x + 5, y + 17, x + 15, y + 18, c.ink());
-            }
-        };
+        PEOPLE("accounts"),
+        DISK("disks"),
+        CHIP("kernel"),
+        JACK("networking"),
+        BOARD("peripherals"),
+        PRINTER("printers"),
+        CHART("processes"),
+        CLOCK("routine"),
+        PACKAGE("software"),
+        MONITOR("virtual");
 
-        abstract void draw(GuiGraphics g, Colours c, int x, int y);
-    }
+        private final String picture;
 
-    /** SAM's icon colours. */
-    public record Colours(int skinTone, int shirt, int shirtTwo, int metal, int board, int screen, int ink,
-                          int amber) {
+        Icon(final String picture) {
+            this.picture = picture;
+        }
     }
 }

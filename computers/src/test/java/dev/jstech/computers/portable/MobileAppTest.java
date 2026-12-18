@@ -28,11 +28,12 @@ class MobileAppTest {
     }
 
     @Test
-    void factory_isTheNetworkTheAlertsAndTheHardwaresApps() {
-        assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS), MobileApp.factory(
-                PortableModel.HIGHTIDE_POCKET_PRO));
-        assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS, MobileApp.CAMERA, MobileApp.GALLERY,
-                MobileApp.MAPS), MobileApp.factory(PortableModel.QPAD_PRO));
+    void factory_isTheNetworkTheAlertsTheEverydayAppsAndTheHardwaresApps() {
+        assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.NOTES,
+                MobileApp.MUSIC), MobileApp.factory(PortableModel.HIGHTIDE_POCKET_PRO));
+        assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.CAMERA,
+                MobileApp.GALLERY, MobileApp.MAPS, MobileApp.NOTES, MobileApp.MUSIC),
+                MobileApp.factory(PortableModel.QPAD_PRO));
     }
 
     @Test

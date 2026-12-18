@@ -23,6 +23,8 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.dialup.DialUpCall;
+import dev.jstech.computers.dialup.DialUpCalls;
 import dev.jstech.computers.dialup.InstalledModem;
 import dev.jstech.computers.dialup.TelephoneDirectory;
 import dev.jstech.computers.eventlog.EventLevel;
@@ -232,6 +234,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final MachineKernel kernel = new MachineKernel(power.phases());
     /** Where this computer stands on the data network: its node, its network, and the cable it reads. */
     private final NetworkAttachment attachment = new NetworkAttachment(this);
+    /** On the client: the telephone call it is in, up, as the tray's modem lights show it; null for none. */
+    @Nullable
+    private ClientDialUp clientDialUp;
     /** What is on the far end of its peripheral cables. */
     private final PeripheralEndpoints peripherals = new PeripheralEndpoints();
     /** The system it boots and the session it runs: disks, desktop, windows, installing and formatting. */
@@ -394,6 +399,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         fields().part("LegacyConsole", IFieldPart.of((tag, registries) -> { },
                 (tag, registries) -> diskConsole.loadLegacy(tag))).save();
         fields().part("Sounds", new SoundsPart()).save().toClient();
+        fields().part("DialUp", new DialUpPart()).toClient();
     }
 
     /* The parts installed have changed: the build is worked out again and the power reconsidered. */
@@ -981,6 +987,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         power.setPowered(on);
         if (wasOn && !on) {
             showShutdown(false);
+        }
+        // The Rescue Stick's system lived in the machine's memory, which switching it off empties.
+        if (!on && console() != null && console().rescue()) {
+            console().endRescue();
         }
         if (!wasSwitchedOn) {
             testedInvalidBuild();
@@ -1949,6 +1959,24 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     /** Writes {@code message} about a telephone call into its network's event log. */
     public void logCall(final ServerLevel server, final EventLevel what, final Text message) {
         logEvent(server, what, message);
+    }
+
+    /** A call of its came up or ended: the players who see it are told, for the modem lights in its tray. */
+    public void callChanged() {
+        fields().syncToClients();
+    }
+
+    /** On the client: the telephone call it is in, up; null when it is in none. */
+    @Nullable
+    public ClientDialUp clientDialUp() {
+        return clientDialUp;
+    }
+
+    /**
+     * A telephone call up, as the client is told it: who is on the far end, the speed the modems agreed on in bits a
+     * second, and the game tick it came up at.
+     */
+    public record ClientDialUp(String farEnd, int bitsPerSecond, long upAt) {
     }
 
     /**
@@ -3155,6 +3183,40 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         @Override
         public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             attachment.loadFromClient(tag);
+        }
+    }
+
+    /** The telephone call it is in, sent to the players while it is up and never saved: the call itself is not. */
+    private final class DialUpPart implements IFieldPart {
+
+        private static final String FAR_END = "FarEnd";
+        private static final String BPS = "Bps";
+        private static final String UP_AT = "UpAt";
+
+        @Override
+        public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
+        }
+
+        @Override
+        public void load(final CompoundTag tag, final HolderLookup.Provider registries) {
+        }
+
+        @Override
+        public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
+            if (!(level instanceof ServerLevel server)) {
+                return;
+            }
+            DialUpCalls.of(server).callOf(worldPosition).filter(DialUpCall::up).ifPresent(call -> {
+                tag.putString(FAR_END, DialUpCalls.farName(server, call, worldPosition));
+                tag.putInt(BPS, call.model().bitsPerSecond());
+                tag.putLong(UP_AT, call.upAt());
+            });
+        }
+
+        @Override
+        public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
+            clientDialUp = tag.contains(UP_AT) ? new ClientDialUp(tag.getString(FAR_END), tag.getInt(BPS),
+                    tag.getLong(UP_AT)) : null;
         }
     }
 

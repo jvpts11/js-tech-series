@@ -81,6 +81,7 @@ import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.rack.RaidMode;
@@ -264,6 +265,15 @@ public final class FirmwarePayloads {
             if (media.isEmpty()) {
                 entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_MEDIA, endpoint, "",
                         EMPTY_DRIVE.text(), drive, "", Text.EMPTY, false, -1, bay));
+                continue;
+            }
+            // The Rescue Stick starts its own system, which installs nothing, on a machine of its era or newer.
+            if (RescueStick.holds(reader)) {
+                final boolean starts = RescueStick.startsOn(computer);
+                entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_MEDIA, endpoint,
+                        RescueStick.ID.toString(), LIVE.with(RescueStick.NAME), drive, "",
+                        starts ? Text.EMPTY : ERA_OR_NEWER.with(RescueStick.MIN_ERA.text()), starts,
+                        InstallMode.LIVE_MANUAL.id(), bay));
                 continue;
             }
             final OsDef os = reader.installs(MediaKind.OS_INSTALL) ? OsRegistry.getOs(reader.payload()) : null;
@@ -561,6 +571,17 @@ public final class FirmwarePayloads {
                 // The reader comes from the player's screen, so it is only one of the machine's own drives.
                 final IMediaDrive reader = MachineMedia.of(computer, level)
                         .find(new MediaVolume(payload.ref(), payload.bay()));
+                /*
+                 * The Rescue Stick: the machine starts from it as from a live medium, restarting through its
+                 * self-test, and comes up at the stick's own menu rather than its system.
+                 */
+                if (reader != null && RescueStick.holds(reader) && RescueStick.startsOn(computer)) {
+                    computer.setNeedsPost(true);
+                    computer.console().startRescue();
+                    computer.setChanged();
+                    MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
+                    return;
+                }
                 if (reader != null && reader.installs(MediaKind.OS_INSTALL)) {
                     final OsDef os = OsRegistry.getOs(reader.payload());
                     /*

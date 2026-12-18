@@ -81,7 +81,7 @@ public final class ByNameProgram {
         // to its name with .app on Quince, as each system ran what it had built.
         final String path = switch (computer.platform()) {
             case MC_DOS, MC_NET, FRAMES -> dosCandidate(word, computer);
-            case UNIX, LINUX, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX -> posixCandidate(word, computer);
+            case UNIX, LINUX, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, NONSTOP -> posixCandidate(word, computer);
             case QUINCE, DROIDIX -> posixCandidate(word, computer);
         };
         if (path == null) {

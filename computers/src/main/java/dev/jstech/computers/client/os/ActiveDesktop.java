@@ -16,11 +16,13 @@ import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.GameText;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The desktop in front of the player, as the rest of the client reaches it: what programs, other screens and the
@@ -218,6 +220,8 @@ public final class ActiveDesktop {
         WindowLayouts.forgetAll();
         KeptConsoles.forgetAll();
         DesktopRequests.forgetAll();
+        EmbeddedDesktops.forgetAll();
+        RemoteBar.forgetAll();
         ClientDeviceMaps.forgetAll();
     }
 
@@ -303,11 +307,9 @@ public final class ActiveDesktop {
     public static void raise(final IHostAddress host, final String title, final String body, final String opens,
                              final int batteryPercent, final long batteryMinutes, final String from,
                              final String action) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(host)) {
-            desktop.notices().showBalloon(new DesktopNotices.Said(from, title, body, opens, action),
-                    batteryPercent < 0 ? null : new DesktopNotices.Battery(batteryPercent, batteryMinutes));
-        }
+        toDesktopOf(host, desktop -> desktop.notices().showBalloon(new DesktopNotices.Said(from, title, body,
+                opens, action), batteryPercent < 0 ? null : new DesktopNotices.Battery(batteryPercent,
+                batteryMinutes)));
     }
 
     /**
@@ -322,28 +324,24 @@ public final class ActiveDesktop {
         }
     }
 
+    /** The desktop listing of a remote session's far machine, for its desktop drawn in a window. */
+    public static void acceptRemoteListing(final RemotePayload.Listing payload) {
+        EmbeddedDesktops.deliver(payload.far(), desktop -> desktop.takeDesktop(payload.listing()));
+    }
+
     /** Takes the removable media a listing names, which are the machine's whichever folder was listed. */
     public static void acceptVolumes(final DiskFilesPayload payload) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null) {
-            desktop.takeVolumes(payload);
-        }
+        toDesktopOf(payload.host(), desktop -> desktop.takeVolumes(payload));
     }
 
     /** Routes what the machine's Wi-Fi card has in reach to the open desktop's Wi-Fi picker. */
     public static void acceptWifi(final ComputerWifiPayload payload) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(payload.hostPos())) {
-            desktop.wifi().accept(payload);
-        }
+        toDesktopOf(payload.hostPos(), desktop -> desktop.wifi().accept(payload));
     }
 
     /** Routes the machine's settings to the open desktop, whose panel shows its sound. */
     public static void acceptSettings(final SettingsSnapshotPayload payload) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(payload.hostPos())) {
-            desktop.volume().accept(payload.sound());
-        }
+        toDesktopOf(payload.hostPos(), desktop -> desktop.volume().accept(payload.sound()));
     }
 
     /**
@@ -353,10 +351,7 @@ public final class ActiveDesktop {
     public static void acceptUpdates(final UpdatePayloads.Listing payload) {
         UpdateManagerApp.accept(payload);
         SettingsApp.acceptUpdates(payload);
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(payload.host())) {
-            desktop.takeUpdates(payload);
-        }
+        toDesktopOf(payload.host(), desktop -> desktop.takeUpdates(payload));
     }
 
     /**
@@ -364,10 +359,7 @@ public final class ActiveDesktop {
      * memory says why, naming the programs in the order they went; a kill at a prompt closes one with nothing said.
      */
     public static void memoryKilled(final IHostAddress host, final List<String> windows, final boolean outOfMemory) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(host)) {
-            desktop.memoryKilled(windows, outOfMemory);
-        }
+        toDesktopOf(host, desktop -> desktop.memoryKilled(windows, outOfMemory));
     }
 
     /**
@@ -375,25 +367,30 @@ public final class ActiveDesktop {
      * question down.
      */
     public static void memoryAsked(final IHostAddress host, final List<MemoryAskPayload.Asked> programs) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(host)) {
-            desktop.memoryAsked(programs);
-        }
+        toDesktopOf(host, desktop -> desktop.memoryAsked(programs));
     }
 
     /** Restores the windows the machine has open, when the server hands them over. */
     public static void applyWindows(final DesktopWindowsPayload payload) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(payload.host())) {
-            desktop.takeWindows(payload);
-        }
+        toDesktopOf(payload.host(), desktop -> desktop.takeWindows(payload));
     }
 
     /** A machine saying how the program it is setting up is going, which its Setup window shows. */
     public static void acceptSetup(final SetupProgressPayload payload) {
+        toDesktopOf(payload.hostPos(), desktop -> desktop.takeSetup(payload));
+    }
+
+    /*
+     * Hands {@code delivery} the desktop showing the machine at {@code host}: a remote session's in a window, with it
+     * up (computers/docs/design/programs.md), else the one in front of the player; nothing when neither shows it.
+     */
+    private static void toDesktopOf(final IHostAddress host, final Consumer<DesktopState> delivery) {
+        if (EmbeddedDesktops.deliver(host, delivery)) {
+            return;
+        }
         final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null && desktop.host().equals(payload.hostPos())) {
-            desktop.takeSetup(payload);
+        if (desktop != null && desktop.host().equals(host)) {
+            delivery.accept(desktop);
         }
     }
 

@@ -406,16 +406,7 @@ final class DesktopNotices {
         final Toast c = TOAST.get();
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], c.card());
         Draw.outline(g, r[0], r[1], r[2], r[3], c.edge());
-        if (shown.battery() != null) {
-            BatteryGlyph.draw(g, r[0] + 4, r[1] + 7, 14, 8, shown.battery().percent(), c.title(), c.battery());
-        } else if (!shown.action().isEmpty()) {
-            // A notice that asks for something carries Frames 10's alert: a red mark with its "!".
-            g.fill(r[0] + 6, r[1] + 6, r[0] + 16, r[1] + 16, c.alert());
-            g.fill(r[0] + 10, r[1] + 8, r[0] + 12, r[1] + 12, c.title());
-            g.fill(r[0] + 10, r[1] + 13, r[0] + 12, r[1] + 14, c.title());
-        } else {
-            g.fill(r[0] + 6, r[1] + 6, r[0] + 16, r[1] + 16, c.mark());
-        }
+        paintToastMark(g, shown, r[0], r[1], c);
         // What the notice comes from, dim over its title, as Frames 10 names the program a toast is from.
         final int fromH = shown.from().isEmpty() ? 0 : FROM_H;
         if (fromH > 0) {
@@ -433,6 +424,21 @@ final class DesktopNotices {
         }
         paintOffer(g, shown, r, c.edge(), c.body(), c.title());
         Draw.text(g, font, "x", r[0] + r[2] - 9, r[1] + 4, c.body());
+    }
+
+    /* The toast's mark at its top left: the UPS's battery, Frames 10's alert for a notice that asks, or a mark. */
+    private static void paintToastMark(final GuiGraphics g, final Balloon shown, final int x, final int y,
+                                       final Toast c) {
+        if (shown.battery() != null) {
+            BatteryGlyph.draw(g, x + 4, y + 7, 14, 8, shown.battery().percent(), c.title(), c.battery());
+        } else if (!shown.action().isEmpty()) {
+            // A notice that asks for something carries Frames 10's alert: a red mark with its "!".
+            g.fill(x + 6, y + 6, x + 16, y + 16, c.alert());
+            g.fill(x + 10, y + 8, x + 12, y + 12, c.title());
+            g.fill(x + 10, y + 13, x + 12, y + 14, c.title());
+        } else {
+            g.fill(x + 6, y + 6, x + 16, y + 16, c.mark());
+        }
     }
 
     /* The toast's title as the card's width breaks it: one line for a short one. */

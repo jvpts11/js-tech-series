@@ -8,6 +8,7 @@
 package dev.jstech.computers.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.persistence.SaveLayout;
@@ -226,6 +227,65 @@ public final class PortableDevices extends SavedData {
             }
         }
         return store;
+    }
+
+    /**
+     * Writes the note numbered {@code number} of the device {@code id}, or a new one for -1; the number it is kept
+     * under, or -1 when the device holds no more or there is no such device.
+     */
+    public int saveNote(final UUID id, final int number, final String title, final String text, final long day) {
+        final PortableState state = devices.get(id);
+        final int kept = state == null ? -1 : state.notebook().save(number, title, text, day);
+        if (kept >= 0) {
+            state.changed();
+            setDirty();
+        }
+        return kept;
+    }
+
+    /** Deletes the note numbered {@code number} of the device {@code id}. */
+    public boolean deleteNote(final UUID id, final int number) {
+        final PortableState state = devices.get(id);
+        return state != null && notebookChanged(state, state.notebook().delete(number));
+    }
+
+    /** The note numbered {@code number} is open on the device {@code id}, or none for -1, at {@code now}. */
+    public boolean openNote(final UUID id, final int number, final long now) {
+        final PortableState state = devices.get(id);
+        return state != null && notebookChanged(state, state.notebook().open(number, now));
+    }
+
+    /** Copies {@code text} to the clipboard of the device {@code id} at {@code now}. */
+    public boolean copy(final UUID id, final String text, final long now) {
+        final PortableState state = devices.get(id);
+        return state != null && notebookChanged(state, state.notebook().copy(text, now));
+    }
+
+    /** Puts a song on the device {@code id}, as long as its storage takes it; false when it does not. */
+    public boolean addSong(final UUID id, final String fileName, final RecordingFile file) {
+        final PortableState state = devices.get(id);
+        return state != null && state.fitsSong(file.bytes())
+                && notebookChanged(state, state.songs().add(fileName, file));
+    }
+
+    /** Deletes the song at {@code index} of the device {@code id}. */
+    public boolean deleteSong(final UUID id, final int index) {
+        final PortableState state = devices.get(id);
+        return state != null && notebookChanged(state, state.songs().delete(index));
+    }
+
+    /** The music player of the device {@code id} is on the song at {@code index}, or none for -1. */
+    public boolean selectSong(final UUID id, final int index) {
+        final PortableState state = devices.get(id);
+        return state != null && notebookChanged(state, state.songs().select(index));
+    }
+
+    /* A change to a device's notebook or songs: its system is told and the store saved, when there was one. */
+    private boolean notebookChanged(final PortableState state, final boolean changed) {
+        if (changed) {
+            state.changed();
+        }
+        return changed(changed);
     }
 
     /* Marks the store to be saved when {@code changed}, and says so. */

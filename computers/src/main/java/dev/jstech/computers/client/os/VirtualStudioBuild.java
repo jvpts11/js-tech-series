@@ -21,11 +21,14 @@ import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
+import dev.jstech.computers.sigma.blazar.BlazarBuild;
+import dev.jstech.computers.sigma.blazar.SiteWeight;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -67,6 +70,8 @@ final class VirtualStudioBuild {
     private final Map<String, String> sourceTexts = new LinkedHashMap<>();
     private final Map<String, List<IProgrammingLanguage.Complaint>> buildErrors = new LinkedHashMap<>();
     private final List<OutputLine> output = new ArrayList<>();
+    /* Each site's last build, by its project, in bytes: Install as Service weighs its sessions by it. */
+    private final Map<String, Integer> sites = new HashMap<>();
     private String building = "";
     private boolean runAfterBuild;
     /** Whether the build that ends starts the startup project under the debugger, as Start Debugging asks. */
@@ -401,8 +406,27 @@ final class VirtualStudioBuild {
         buildNext();
     }
 
+    /** How long the site {@code project} came out the last time it was built, in bytes; 0 before it was. */
+    int siteBytes(final String project) {
+        return this.sites.getOrDefault(project, 0);
+    }
+
+    /* A site built: how many components it read, what a browser's session of it weighs, and how it goes on. */
+    private void siteBuilt(final ProjectFile project, final String listing) {
+        this.sites.put(project.name(), listing.length());
+        int components = 0;
+        for (final String source : project.sources()) {
+            if (BlazarBuild.isComponent(source)) {
+                components++;
+            }
+        }
+        print(VirtualStudioTexts.SITE_COMPONENTS.with(components));
+        print(VirtualStudioTexts.SITE_SESSION.with(SiteWeight.of(listing.length()).sessionMb()));
+        print(VirtualStudioTexts.SITE_INSTALL.text());
+    }
+
     /* Where the project's program goes: bin\Debug or bin\Release, by the configuration chosen. */
-    private String builtPath(final ProjectFile project) {
+    String builtPath(final ProjectFile project) {
         return join(this.loader.projectDir(project.name()),
                 project.output(ActiveDesktop.platform(), !this.forDebugger.getAsBoolean()));
     }
@@ -461,6 +485,9 @@ final class VirtualStudioBuild {
             final int lines = result.binary().split("\n", -1).length;
             // Said as Frames says a path, its drive first and its folders apart with backslashes.
             print(VirtualStudioTexts.BUILT_LISTING.with(what, "C:\\" + outputPath.replace('/', '\\'), lines));
+            if (project != null && project.kind() == ProjectFile.Kind.WEB_APP) {
+                siteBuilt(project, result.binary());
+            }
             print(VirtualStudioTexts.BUILD_SUCCEEDED_NAMED.with(what), Tone.SUCCEEDED);
             FilesApps.diskChanged();
             this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_SUCCEEDED));

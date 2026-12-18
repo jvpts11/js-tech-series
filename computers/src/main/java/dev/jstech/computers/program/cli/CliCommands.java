@@ -62,6 +62,8 @@ public final class CliCommands {
             commands.addAll(PosixCommands.all());
             // Each of these says for itself which family it belongs to, as the package managers do.
             commands.addAll(SystemVCommands.all());
+            // NonStop's TACL words, which only NonStop OS has; its STATUS stands in for the machine's own there.
+            commands.addAll(TaclCommands.all());
             commands.addAll(EXTRA);
             return commands;
         }

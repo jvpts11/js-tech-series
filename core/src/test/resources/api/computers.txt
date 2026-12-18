@@ -669,6 +669,7 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis  type record(ComputerDef computer, int heightU, RackType rackType, Look look)
 8 dev.jstech.computers.rack.RackChassis  Era era()
 8 dev.jstech.computers.rack.RackChassis  boolean isSupercomputerNode()
+30 dev.jstech.computers.rack.RackChassis  boolean neverstop()
 8 dev.jstech.computers.rack.RackChassis  int driveSlots()
 8 dev.jstech.computers.rack.RackChassis  int maxCpus()
 8 dev.jstech.computers.rack.RackChassis  int maxPcie()
@@ -687,6 +688,7 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_COMPUTE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis LEGACY_STORAGE_SERVER
+30 dev.jstech.computers.rack.RackChassis  static final RackChassis NS16200
 14 dev.jstech.computers.rack.RackChassis  static final RackChassis QSERVE_ADVANCED
 14 dev.jstech.computers.rack.RackChassis  static final RackChassis QSERVE_LEGACY
 14 dev.jstech.computers.rack.RackChassis  static final RackChassis QSERVE_STANDARD

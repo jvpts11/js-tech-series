@@ -31,6 +31,7 @@ public final class PortableEvents {
         MediaUploads.handle(PortableGallery.PURPOSE, new PortableGallery());
         BuildSources.declare(PortableBuildSource.ID, new PortableBuildSource());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> PortableAlerts.tick(event.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> PortableMusic.tick(event.getServer()));
         // Last of all, so a mod that gives the item longer to lie there is heard first.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ItemExpireEvent.class, PortableEvents::expired);
     }

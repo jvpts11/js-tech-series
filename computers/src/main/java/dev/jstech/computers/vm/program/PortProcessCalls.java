@@ -40,18 +40,19 @@ final class PortProcessCalls {
             process.openPort(port, true, null);
             return null;
         }, INT);
-        ProcessCalls.bind(bindings, PortObjects.CONNECTION, "OnReceive", null, (process, target, arguments, line) -> {
-            if (!process.onReceive((Values.Obj) target, handler(arguments[0]))) {
-                throw new Halt(Halt.Reason.USE_AFTER_DISPOSE, line, CLOSED.text());
-            }
-            return null;
-        }, "Action<PortMessage>");
-        ProcessCalls.bind(bindings, PortObjects.CONNECTION, "OnClose", null, (process, target, arguments, line) -> {
-            if (!process.onClose((Values.Obj) target, handler(arguments[0]))) {
-                throw new Halt(Halt.Reason.USE_AFTER_DISPOSE, line, CLOSED.text());
-            }
-            return null;
-        }, CONNECTION_HANDLER);
+        ProcessCalls.bind(bindings, PortObjects.CONNECTION, "OnReceive", null, (process, target, arguments, line) ->
+                stillOpen(process.onReceive((Values.Obj) target, handler(arguments[0])), line),
+                "Action<PortMessage>");
+        ProcessCalls.bind(bindings, PortObjects.CONNECTION, "OnClose", null, (process, target, arguments, line) ->
+                stillOpen(process.onClose((Values.Obj) target, handler(arguments[0])), line), CONNECTION_HANDLER);
+    }
+
+    /* A handler set on a connection that has ended stops the program, as using a closed one does. */
+    private static Object stillOpen(final boolean held, final int line) {
+        if (!held) {
+            throw new Halt(Halt.Reason.USE_AFTER_DISPOSE, line, CLOSED.text());
+        }
+        return null;
     }
 
     /* Opens the port the call names for its handler, or stops the program when another of the machine has it. */

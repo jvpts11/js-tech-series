@@ -170,4 +170,26 @@ final class UnixPanics {
         out.add("Dump complete.  Rebooting...");
         return out;
     }
+
+    /**
+     * NonStop OS losing a processor: the halt and its code, then the word that the backups in the partner took every
+     * process over, which is what a Neverstop pair is for, and the processor's reload.
+     */
+    static List<String> nonStop(final CrashCause cause, final CrashPages.Facts facts) {
+        final String why = switch (cause) {
+            case HARDWARE -> "memory fault";
+            case THERMAL_TRIP -> "processor over temperature";
+            case POWER_SUPPLY -> "power supply failure (" + facts.part() + ")";
+            case UNSTABLE_POWER -> "power unstable";
+            case INIT_KILLED -> "system monitor stopped";
+            case MEMORY -> "out of memory";
+        };
+        final List<String> out = new ArrayList<>();
+        out.add("CPU 0 halted: " + why + ".  Halt code %11017");
+        out.add("Backups in the partner processor take over as primaries.");
+        out.add("");
+        out.add("Saving the processor's memory... " + facts.ramBytes() / 1_048_576 + " MB to $SYSTEM.ZSYSDUMP");
+        out.add("Reloading CPU 0...");
+        return out;
+    }
 }

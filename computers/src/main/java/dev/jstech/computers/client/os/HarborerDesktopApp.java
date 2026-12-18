@@ -63,11 +63,16 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private int lastY;
     private int lastW;
     private int lastH;
+    private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("harborer_desktop");
 
     private static final Set<HarborerDesktopApp> OPEN = new HashSet<>();
     private static final int HEAD_H = 18;
     private static final int SIDE_W = 74;
     private static final int ROW_H = 18;
+    /* A container's picture at the head of its row, and the row's buttons. */
+    private static final int ICON = 16;
+    private static final int BUTTON = 9;
     private static final int CARD_H = 24;
     private static final int HISTORY = 24;
     private static final long ASK_EVERY = 20L;
@@ -144,6 +149,11 @@ public final class HarborerDesktopApp implements IDesktopApp {
     @Override
     public int defaultHeight() {
         return 270;
+    }
+
+    @Override
+    public void applySkin(final OsSkin osSkin) {
+        this.skin = osSkin;
     }
 
     @Override
@@ -356,11 +366,14 @@ public final class HarborerDesktopApp implements IDesktopApp {
             g.fill(x, y, x + w, y + ROW_H - 1, c.chosen());
         }
         g.fill(x, y + ROW_H - 1, x + w, y + ROW_H, c.line());
-        final int[] faces = {c.accent(), c.good(), c.bad(), c.head(), c.logNew()};
-        final int face = row.running() ? faces[Math.floorMod(row.name().hashCode(), faces.length)] : c.dim();
-        g.fill(x + 3, y + 4, x + 12, y + 13, face);
-        Draw.text(g, font, Texts.clip(font, row.name(), w * 36 / 100 - 16), x + 16, y + 1, c.ink());
-        Draw.text(g, font, Texts.clip(font, row.image(), w * 36 / 100 - 16), x + 16, y + 9, c.dim());
+        // The container, greyed out once it has stopped, as the desktop app shows one that exited.
+        final String look = skin.iconSet();
+        icons.draw(g, "container", look, x, y + 1, ICON);
+        if (!row.running()) {
+            Draw.disabled(g, x, y + 1, ICON, ICON);
+        }
+        Draw.text(g, font, Texts.clip(font, row.name(), w * 36 / 100 - ICON - 2), x + ICON + 2, y + 1, c.ink());
+        Draw.text(g, font, Texts.clip(font, row.image(), w * 36 / 100 - ICON - 2), x + ICON + 2, y + 9, c.dim());
         final String status = row.running() ? GameText.resolve(RUNNING) : GameText.resolve(EXITED)
                 + " (" + row.exitCode() + ")";
         final int sx = x + w * 38 / 100;
@@ -384,15 +397,9 @@ public final class HarborerDesktopApp implements IDesktopApp {
         } else {
             Draw.text(g, font, "-", cx, y + 5, c.dim());
         }
-        final int bx = x + w - 26;
-        if (row.running()) {
-            g.fill(bx, y + 5, bx + 7, y + 12, c.ink());
-        } else {
-            for (int k = 0; k < 4; k++) {
-                g.fill(bx + k, y + 5 + k, bx + k + 1, y + 12 - k, c.good());
-            }
-        }
-        g.fill(x + w - 12, y + 4, x + w - 4, y + 13, c.bad());
+        // The row's buttons: stop while it runs, start once it has stopped, and remove.
+        icons.draw(g, row.running() ? "stop" : "start", look, x + w - 26, y + 4, BUTTON);
+        icons.draw(g, "remove", look, x + w - 13, y + 4, BUTTON);
     }
 
     private void clickContainers(final double mouseX, final double mouseY) {

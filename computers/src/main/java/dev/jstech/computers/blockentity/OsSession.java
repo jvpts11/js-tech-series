@@ -36,6 +36,7 @@ import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.storage.DriveVolumes;
@@ -583,6 +584,10 @@ final class OsSession {
      * still be in a linked drive, and anything else needs a system on the boot disk.
      */
     boolean validateOsSession() {
+        // The Rescue Stick stands whatever is on the disks: it was started to mend them.
+        if (this.machine.console() != null && this.machine.console().rescue()) {
+            return true;
+        }
         final LiveInstallState live = liveInstall();
         if (live != null && LiveMedium.holding(this.machine.getLevel(), this.machine,
                 live) != LiveMedium.Answer.GONE) {
@@ -605,6 +610,14 @@ final class OsSession {
      * screen to say why is the worst thing a machine in this mod can do.
      */
     boolean settleLiveInstall() {
+        final ComputerConsoleState console = this.machine.console();
+        // The Rescue Stick ends as a live medium does when it is taken out, unless its system was copied into memory.
+        if (console != null && console.rescue() && !console.rescueInMemory()
+                && RescueStick.present(this.machine.getLevel(), this.machine) == LiveMedium.Answer.GONE) {
+            console.endRescue();
+            this.machine.setChanged();
+            return true;
+        }
         final LiveInstallState live = liveInstall();
         if (live == null) {
             return false;

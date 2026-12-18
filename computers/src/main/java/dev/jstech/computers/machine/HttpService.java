@@ -9,8 +9,10 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.internet.CertificateBook;
 import dev.jstech.computers.internet.HttpHeaders;
+import dev.jstech.computers.internet.HttpRefusal;
 import dev.jstech.computers.internet.HttpUrl;
 import dev.jstech.computers.internet.NetworkCertificates;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.internet.PortProtocol;
 import dev.jstech.computers.internet.PortRoutes;
 import dev.jstech.computers.os.IOsHost;
@@ -21,8 +23,10 @@ import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A machine's programs calling and answering HTTP (computers/docs/design/internet.md): a call goes the way
@@ -31,7 +35,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  * is carried by {@link HttpTraffic}.
  */
 @TextHolder
-public final class HttpService {
+public final class HttpService implements IHttpRequester {
 
     private final IOsHost machine;
     private final BlockEntity block;
@@ -40,6 +44,8 @@ public final class HttpService {
     private static final TextKey BAD_URL = TextKey.of("jsc.http.bad_url",
             "URL rejected: Malformed input to a URL function");
     private static final TextKey UNRESOLVED = TextKey.of("jsc.http.unresolved", "Could not resolve host: %s");
+    private static final TextKey NO_NETWORK = TextKey.of("jsc.http.no_network",
+            "Could not connect: this computer is on no network");
     private static final TextKey SELF_SIGNED = TextKey.of("jsc.http.self_signed",
             "SSL certificate problem: self-signed certificate");
     private static final TextKey NO_NAME = TextKey.of("jsc.http.no_name",
@@ -62,28 +68,38 @@ public final class HttpService {
     }
 
     /**
+     * What a device with no programs of its own asks through, a portable on {@code network} that stands there as
+     * {@code self}, on Wi-Fi; it trusts only its own network's authority, having no store to add others to.
+     */
+    public static IHttpRequester forDevice(final ServerLevel level, final NetworkUuid network,
+                                           final NetworkHosts.Host self) {
+        return (receiver, method, url, body, headers, verify) -> send(level, new Caller(network, self, true, null,
+                authority -> false), 0, receiver, method, url, body, headers, verify);
+    }
+
+    /**
      * Sends {@code method} of {@code url} for the program numbered {@code program}, whose answer comes back later; 0
      * when the machine is on no network.
      */
     public long request(final int program, final String method, final String url, final String body,
                         final List<String> headers, final boolean verify) {
-        final NetworkStanding here = NetworkStanding.of(this.machine, this.block, this.level);
-        if (here == null) {
-            return 0L;
+        final Caller caller = caller();
+        return caller == null ? 0L : send(level, caller, program, null, method, url, body, headers, verify);
+    }
+
+    /**
+     * Sends {@code method} of {@code url} for a window of the machine (a browser, Postie), whose {@code receiver} is
+     * told what comes back; told at once when the machine is on no network.
+     */
+    @Override
+    public void requestFor(final HttpAnswer.IReceiver receiver, final String method, final String url,
+                           final String body, final List<String> headers, final boolean verify) {
+        final Caller caller = caller();
+        if (caller == null) {
+            receiver.take(HttpAnswer.refused(HttpRefusal.NO_NETWORK, NO_NETWORK.english()));
+            return;
         }
-        final Optional<HttpUrl> parsed = HttpUrl.parse(url);
-        if (parsed.isEmpty()) {
-            return HttpTraffic.request(this.level.getServer(), here.programs(), program, null, 0, 1, method, "/",
-                    headers, body, "", url, false, BAD_URL.english());
-        }
-        final HttpUrl to = parsed.get();
-        final PortRoutes.Found found = here.route(this.level, to.host(), to.port(), PortProtocol.TCP);
-        final PortRoutes.Route route = found.route();
-        final MachinePrograms there = route == null ? null : PortService.programsOf(route.host());
-        final List<String> sent = HttpHeaders.withHost(headers, to.hostHeader(), body);
-        return HttpTraffic.request(this.level.getServer(), here.programs(), program, there, found.portOr(to.port()),
-                found.ticks(), method, to.target(), sent, body, found.from(), to.host(), to.secure(),
-                refusalOf(found, to, verify, here.network()));
+        send(level, caller, 0, receiver, method, url, body, headers, verify);
     }
 
     /** Sends the answer the program numbered {@code program} gives to the request {@code id}; false when it cannot. */
@@ -94,33 +110,80 @@ public final class HttpService {
                 HttpHeaders.withLength(headers, body), body);
     }
 
-    /*
-     * Why the call goes nowhere, in curl's words, or nothing: a name nobody answers to, no way there, or, over HTTPS
-     * when the caller checks, a server this machine does not trust for that name.
-     */
-    private String refusalOf(final PortRoutes.Found found, final HttpUrl to, final boolean verify,
-                             final NetworkUuid own) {
-        final PortRoutes.Route route = found.route();
-        if (route == null) {
-            return found.unknown() ? UNRESOLVED.with(to.host()).english() : found.refusalText();
+    /* The machine as a caller; null when it is on no network. */
+    @Nullable
+    private Caller caller() {
+        final NetworkStanding here = NetworkStanding.of(this.machine, this.block, this.level);
+        if (here == null) {
+            return null;
         }
-        return to.secure() && verify ? this.trustProblem(route.network(), to.host(), own) : "";
+        final ComputerConsoleState console = this.machine.console();
+        return new Caller(here.network(), here.self(), here.wireless(), here.programs(),
+                authority -> console != null && console.trustsAuthority(authority));
+    }
+
+    /* The request on its way, for a program or a window. */
+    private static long send(final ServerLevel level, final Caller caller, final int program,
+                             @Nullable final HttpAnswer.IReceiver receiver, final String method, final String url,
+                             final String body, final List<String> headers, final boolean verify) {
+        final Optional<HttpUrl> parsed = HttpUrl.parse(url);
+        if (parsed.isEmpty()) {
+            return HttpTraffic.request(level.getServer(), caller.programs(), program, receiver, null, 0, 1, method,
+                    "/", headers, body, "", url, false, false, BAD_URL.english(), HttpRefusal.BAD_URL);
+        }
+        final HttpUrl to = parsed.get();
+        final PortRoutes.Found found = PortRoutes.route(level, caller.network(), caller.self(), caller.wireless(),
+                to.host(), to.port(), PortProtocol.TCP);
+        final PortRoutes.Route route = found.route();
+        final MachinePrograms there = route == null ? null : PortService.programsOf(route.host());
+        final List<String> sent = HttpHeaders.withHost(headers, to.hostHeader(), body);
+        final Refusal refusal = refusalOf(level, caller, found, to, verify);
+        final boolean own = route != null && route.network().equals(caller.network());
+        return HttpTraffic.request(level.getServer(), caller.programs(), program, receiver, there,
+                found.portOr(to.port()), found.ticks(), method, to.target(), sent, body, found.from(), to.host(),
+                to.secure(), own, refusal.text(), refusal.kind());
     }
 
     /*
-     * Why a server of {@code serverNetwork} answering {@code name} is not to be trusted by this machine, or nothing:
-     * its certificate must be valid for the name, and issued by this machine's own network's authority or one its
-     * trust store holds.
+     * Why the call goes nowhere, in curl's words, or nothing: a name nobody answers to, no way there, or, over HTTPS
+     * when the caller checks, a server the caller does not trust for that name.
      */
-    private String trustProblem(final NetworkUuid serverNetwork, final String name, final NetworkUuid own) {
-        final CertificateBook.Verdict verdict = NetworkCertificates.check(this.level.getServer(), serverNetwork,
-                name);
-        if (verdict != CertificateBook.Verdict.VALID) {
-            return PROBLEMS.get(verdict).with(name).english();
+    private static Refusal refusalOf(final ServerLevel level, final Caller caller, final PortRoutes.Found found,
+                                     final HttpUrl to, final boolean verify) {
+        final PortRoutes.Route route = found.route();
+        if (route == null) {
+            return found.unknown() ? new Refusal(UNRESOLVED.with(to.host()).english(), HttpRefusal.NO_HOST)
+                    : new Refusal(found.refusalText(), found.refusalKind());
         }
-        final ComputerConsoleState console = this.machine.console();
-        final boolean trusted = serverNetwork.equals(own)
-                || console != null && console.trustsAuthority(serverNetwork.value().toString());
-        return trusted ? "" : UNTRUSTED.english();
+        return to.secure() && verify ? trustProblem(level, caller, route.network(), to.host()) : Refusal.NONE;
+    }
+
+    /*
+     * Why a server of {@code serverNetwork} answering {@code name} is not to be trusted by the caller, or nothing: its
+     * certificate must be valid for the name, and issued by the caller's own network's authority or one it trusts.
+     */
+    private static Refusal trustProblem(final ServerLevel level, final Caller caller, final NetworkUuid serverNetwork,
+                                        final String name) {
+        final CertificateBook.Verdict verdict = NetworkCertificates.check(level.getServer(), serverNetwork, name);
+        if (verdict != CertificateBook.Verdict.VALID) {
+            return new Refusal(PROBLEMS.get(verdict).with(name).english(), HttpRefusal.of(verdict));
+        }
+        final boolean trusted = serverNetwork.equals(caller.network())
+                || caller.trusts().test(serverNetwork.value().toString());
+        return trusted ? Refusal.NONE : new Refusal(UNTRUSTED.english(), HttpRefusal.CERT_UNTRUSTED);
+    }
+
+    /*
+     * Who calls: its network, itself as the network knows it, whether on Wi-Fi, its programs (none for a portable),
+     * and which other networks' authorities it trusts, by id.
+     */
+    private record Caller(NetworkUuid network, NetworkHosts.Host self, boolean wireless,
+                          @Nullable MachinePrograms programs, Predicate<String> trusts) {
+    }
+
+    /* Why a request goes nowhere: in curl's words for a program, by its kind for a window. */
+    private record Refusal(String text, HttpRefusal kind) {
+
+        private static final Refusal NONE = new Refusal("", HttpRefusal.NONE);
     }
 }

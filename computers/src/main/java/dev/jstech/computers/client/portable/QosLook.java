@@ -233,7 +233,7 @@ public final class QosLook implements IMobileLook {
         final List<Tile> dock = new ArrayList<>();
         final List<String> docked = system == MobileSystem.QOS_2007 ? DOCK_2007 : DOCK;
         for (final MobileApp app : f.apps()) {
-            final Tile tile = new Tile(MobileArt.glyph(app), MobileParts.label(app), MobileTap.open(app),
+            final Tile tile = new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
                     app == MobileApp.ALERTS);
             if (docked.contains(tile.glyph())) {
                 dock.add(tile);

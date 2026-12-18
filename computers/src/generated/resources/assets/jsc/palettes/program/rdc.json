@@ -1,0 +1,13 @@
+{
+  "band": "#FF1F4F8F",
+  "bandDim": "#FFCFE2F7",
+  "bandInk": "#FFFFFFFF",
+  "dim": "#80000000",
+  "fair": "#FFC27C0E",
+  "frame": "#FF7A7A7A",
+  "good": "#FF2E9E44",
+  "icon": "#FF9CC6F0",
+  "list": "#FFFFFFFF",
+  "refused": "#FFC42B1C",
+  "selected": "#FFCCE8FF"
+}

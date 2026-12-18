@@ -1,10 +1,13 @@
 {
   "alerts": "#FFE8A020",
+  "browser": "#FF2D7FE0",
   "camera": "#FF5C6370",
   "gallery": "#FFE0507A",
   "maps": "#FF42A846",
   "messenger": "#FF3A8EE6",
+  "music": "#FFB35BD6",
   "network": "#FF1FA595",
+  "notes": "#FFF2B51C",
   "prospecting": "#FFA8703A",
   "wallet": "#FFE0A020"
 }

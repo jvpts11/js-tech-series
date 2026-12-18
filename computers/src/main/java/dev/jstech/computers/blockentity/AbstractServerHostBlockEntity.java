@@ -94,6 +94,7 @@ import dev.jstech.computers.program.SoundfoundryListeners;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.rack.CxlLending;
 import dev.jstech.computers.rack.IMountableRackUnit;
+import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
@@ -504,6 +505,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /* What the card of a server running the Mining Pool reads, by figure and by the row it is topped at. */
     private final DerivedInt[][] poolShown = new DerivedInt[POOL_FIGURES][CAPACITY_U];
     private final DerivedInt[][] cxlShown = new DerivedInt[CXL_FIGURES][CAPACITY_U];
+    private final DerivedInt[][] neverstopShown = new DerivedInt[NeverstopPair.FIGURES][CAPACITY_U];
     /*
      * What the Backup Service queued at each Tape Library's drive, by the row it is topped at, the first at the drive;
      * kept only while the world runs, as the service writes down a job cut short. The count spares the tick a look.
@@ -1040,6 +1042,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** The rack's CXL lending: who of its servers borrows which of its pools' modules and cards. */
     private final RackCxl cxl = new RackCxl(this);
+    /** The rack's Neverstop pair: its first two NS16200, run as one. */
+    private final NeverstopPair neverstop = new NeverstopPair(this);
     // Five hotswap slots per rack unit, owned by the rack: index = uRow * SLOTS_PER_U + column.
     private final ItemStackHandler frontSlots = new ItemStackHandler(CAPACITY_U * RackLayout.SLOTS_PER_U) {
         @Override
@@ -1465,6 +1469,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         fields().part("Heat", IFieldPart.of((tag, registries) -> heat.save(tag),
                 (tag, registries) -> heat.load(tag))).save();
         fields().part("Coolant", IFieldPart.of(coolant::save, coolant::load)).save();
+        fields().part("Neverstop", IFieldPart.of((tag, registries) -> neverstop.save(tag),
+                (tag, registries) -> neverstop.load(tag))).save();
         fields().part("Cabinet", new CabinetPart()).toClient();
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final int row = slot;
@@ -1483,7 +1489,33 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 cxlShown[figure][slot] = fields().derived("Cxl" + which + "_" + row, () -> cxlFigure(row, which))
                         .toMenu();
             }
+            for (int figure = 0; figure < NeverstopPair.FIGURES; figure++) {
+                final int which = figure;
+                neverstopShown[figure][slot] = fields().derived("Pair" + which + "_" + row,
+                        () -> neverstop.figure(row, which, level == null ? 0L : level.getGameTime())).toMenu();
+            }
         }
+    }
+
+    /**
+     * What the card of the Neverstop server topped at {@code row} reads of its pair: its partner's rack unit (0 for
+     * none), how the pair stands (0 for no Neverstop server, else its state's place from 1), the last failover's day
+     * (0 for none) and minute, and the rack unit of the server that went down then.
+     */
+    public int neverstopShown(final int row, final int figure) {
+        return row >= 0 && row < CAPACITY_U && figure >= 0 && figure < NeverstopPair.FIGURES
+                ? neverstopShown[figure][row].getAsInt() : 0;
+    }
+
+    /** How the server topped at {@code row} stands with its Neverstop partner, when it is a Neverstop server. */
+    public Optional<NeverstopFacts> neverstopFacts(final int row) {
+        return row < 0 || row >= CAPACITY_U ? Optional.empty()
+                : neverstop.factsOf(row, level == null ? 0L : level.getGameTime());
+    }
+
+    @Override
+    public Optional<NeverstopFacts> neverstop() {
+        return neverstopFacts(soleComputerSlot());
     }
 
     /**
@@ -1910,6 +1942,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private void tick(final ServerLevel level) {
         tickHost(level);
         // Who borrows what of the CXL pools, each second; a server's memory follows its loans.
+        if (neverstop.tick(level)) {
+            setChanged();
+        }
         if (cxl.tick(level)) {
             // The lent cards are part of each borrower's build: worked out again with the new loans.
             for (int slot = 0; slot < CAPACITY_U; slot++) {

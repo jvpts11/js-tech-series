@@ -117,6 +117,12 @@ public final class NetworkPathResolver {
                 return new Reached(remote, share, net.remotePath(share.path()), null);
             }
         }
+        // A share only the asking machine sees, such as a remote session's drives, is among the network's for it.
+        for (final ICliComputer.NetworkShare offered : this.networkShares.get()) {
+            if (net.onHost(offered.hostname()) && offered.share().name().equalsIgnoreCase(net.share())) {
+                return new Reached(remote, offered.share(), net.remotePath(offered.share().path()), null);
+            }
+        }
         return Reached.failed(NO_SUCH_SHARE.with(net.host(), net.share()));
     }
 

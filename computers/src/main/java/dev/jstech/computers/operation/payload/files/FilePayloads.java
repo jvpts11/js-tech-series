@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.files;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.CodeFileReplies;
 import dev.jstech.computers.client.os.FilesApps;
+import dev.jstech.computers.client.os.TeamPeekerFilesApp;
 import dev.jstech.computers.gui.help.HelpViews;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
@@ -184,8 +185,8 @@ public final class FilePayloads {
         // The packet's list codec refuses more than MAX_FILES rows, so a crowded folder is clipped.
         final List<DiskFilesPayload.WireFile> sent = wire.size() > DiskFilesPayload.MAX_FILES
                 ? wire.subList(0, DiskFilesPayload.MAX_FILES) : wire;
-        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes, diskMb, freeMb,
-                networkName(level, Hosts.at(level, payload.hostPos()))));
+        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.hostPos(), payload.dir(), sent, volumes,
+                diskMb, freeMb, networkName(level, Hosts.at(level, payload.hostPos()))));
     }
 
     /* The machine's network by the name it was given, or its short id while it has none; empty off any network. */
@@ -371,6 +372,7 @@ public final class FilePayloads {
         ActiveDesktop.acceptVolumes(payload);
         if (!CodeFileReplies.listing(payload)) {
             FilesApps.accept(payload);
+            TeamPeekerFilesApp.accept(payload);
         }
     }
 

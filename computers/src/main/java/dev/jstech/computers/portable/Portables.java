@@ -193,6 +193,8 @@ public final class Portables {
         }
         putDownOutOfHand(player, stack, now);
         autoLock(stack, model, now);
+        // A song playing on it follows it about in its carrier's pocket.
+        PortableMusic.carried(player, id);
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final PortableState state = devices.of(id, model);
         // In an inventory, on or flat, it is not lost.
@@ -311,6 +313,38 @@ public final class Portables {
             case PROSPECT -> PortableMaps.prospect(player, level, device);
             case WALLET, WALLET_CREATE, WALLET_SEND -> PortableWallet.act(player, level, devices, state, joined != null,
                     payload);
+            case NOTES -> PortableNotes.view(player, level, device, state, Text.EMPTY);
+            case NOTE_SAVE -> PortableNotes.save(player, level, device, state, place(amount), payload.named(),
+                    payload.text());
+            case NOTE_DELETE -> {
+                devices.deleteNote(device, place(amount));
+                PortableNotes.view(player, level, device, state, Text.EMPTY);
+            }
+            case NOTE_OPEN -> devices.openNote(device, place(amount), level.getGameTime());
+            case COPY -> PortableNotes.copy(player, level, device, state, payload.text());
+            case NOTE_SHARE -> PortableNotes.share(player, level, device, state, place(amount), payload.named());
+            case MUSIC -> PortableMusic.view(player, level, device, state, Text.EMPTY);
+            case MUSIC_PLAY -> {
+                PortableMusic.play(player, level, device, state, place(amount));
+                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            }
+            case MUSIC_PAUSE -> {
+                PortableMusic.pause(level, device);
+                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            }
+            case MUSIC_NEXT -> {
+                PortableMusic.next(player, level, device, state);
+                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            }
+            case MUSIC_PREVIOUS -> {
+                PortableMusic.previous(player, level, device, state);
+                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            }
+            case MUSIC_FETCH -> PortableMusic.fetch(player, level, device, state, payload.named());
+            case MUSIC_DELETE -> {
+                PortableMusic.delete(level, device, state, place(amount));
+                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            }
             case SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> {
                 held.set(ComputingComponents.PORTABLE_SHOWN.get(), screen(shown(held), item.model(), payload,
                         level.getGameTime()));
@@ -404,6 +438,9 @@ public final class Portables {
             case MAP -> MobileApp.MAPS;
             case PROSPECT -> MobileApp.PROSPECTING;
             case WALLET, WALLET_CREATE, WALLET_SEND -> MobileApp.CRYPTO_WALLET;
+            case NOTES, NOTE_SAVE, NOTE_DELETE, NOTE_OPEN, COPY, NOTE_SHARE -> MobileApp.NOTES;
+            case MUSIC, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_FETCH, MUSIC_DELETE ->
+                    MobileApp.MUSIC;
             // The system's own Wi-Fi page, which every device has, and its screen and its lock.
             case WIFI, WIFI_JOIN, SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> null;
         };

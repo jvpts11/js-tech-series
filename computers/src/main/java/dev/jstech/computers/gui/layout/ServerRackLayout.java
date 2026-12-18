@@ -65,6 +65,8 @@ public final class ServerRackLayout {
     public static final int PWR_H = 12;
     public static final int PWR_LAMP_DX = 3;
     public static final int PWR_LABEL_DX = 8;
+    /** A Neverstop server's PAIR lamp, as wide as the power button over it. */
+    public static final int PAIR_H = 8;
     /**
      * The readout at the right end of a Rack UPS's or a PDU's faceplate: the UPS's charge, the PDU's draw. A drive
      * shelf's badge, which says whose bays it extends, stands where a computer's power button does.
@@ -126,6 +128,11 @@ public final class ServerRackLayout {
     /** The top of a unit's power button, centred on a unit {@code heightU} rack units tall topped at {@code row}. */
     public static int pwrY(final int row, final int heightU) {
         return rowY(row) + (heightU * ROW_PITCH - PWR_H) / 2;
+    }
+
+    /** The top of a Neverstop server's PAIR lamp, over its power button at the right end of its 2U face. */
+    public static int pairY(final int row) {
+        return rowY(row) + 2;
     }
 
     /** The top of the card's line {@code index}: its label, with its value under it. */

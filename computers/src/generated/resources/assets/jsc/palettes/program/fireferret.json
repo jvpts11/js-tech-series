@@ -1,0 +1,23 @@
+{
+  "amber": "#FFC08000",
+  "bar": "#FFF0F0F4",
+  "body": "#FF333333",
+  "button": "#FFE8E8E2",
+  "buttonEdge": "#FFA0A098",
+  "dim": "#FF5B5B66",
+  "edge": "#FFD0D0D8",
+  "fieldEdge": "#FF8EA4C2",
+  "globe": "#FF5A7AA8",
+  "green": "#FF2F8A2F",
+  "ink": "#FF15141A",
+  "link": "#FF0000EE",
+  "menu": "#FFDFE8F3",
+  "panel": "#FFF6F6F2",
+  "panelEdge": "#FFC4C4BB",
+  "round": "#FF3F7AD0",
+  "star": "#FFE0B020",
+  "tab": "#FFE3E3E8",
+  "tabStrip": "#FFC7D4E6",
+  "toolbar": "#FFEEF3FA",
+  "white": "#FFFFFFFF"
+}

@@ -13,11 +13,21 @@ import dev.jstech.computers.abandoned.AbandonedLoadouts;
 import dev.jstech.computers.abandoned.AbandonedLoot;
 import dev.jstech.computers.abandoned.AbandonedSoftware;
 import dev.jstech.computers.abandoned.HardwareBoxKind;
+import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.DiskFiles;
+import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.remote.TeamPeeker;
 import dev.jstech.computers.os.media.InstallMedia;
 import dev.jstech.computers.os.media.InstallerStacks;
+import dev.jstech.computers.os.rescue.RescueStick;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -73,6 +83,11 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
             HardwareEra.LEGACY, "personal_router", HardwareEra.TRANSITION, "transition_router",
             HardwareEra.STANDARD, "standard_router", HardwareEra.ADVANCED, "advanced_router");
     private static final List<String> PHI = List.of("phi_5100", "phi_7120", "phi_7290", "phi_9000");
+    /* The repositories a datacenter's tapes hold complete, the ones most networks run. */
+    private static final List<MirrorRepository> MIRROR_TAPES = List.of(MirrorRepositories.DEBIAN,
+            MirrorRepositories.MIDSOFT, MirrorRepositories.FREEBSD);
+    /* The name the licence a company left on a stick goes by. */
+    private static final String LICENCE_FILE = "teampeeker.lic";
 
     @Override
     public void generate(final BiConsumer<ResourceKey<LootTable>, LootTable.Builder> out) {
@@ -136,7 +151,17 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 things.add(LootItem.lootTableItem(item(ROUTER.get(parts))).setWeight(PART_WEIGHT));
                 things.add(counted(item(NETWORK_CABLE.get(parts)), CABLES_MIN, CABLES_MAX).setWeight(PART_WEIGHT));
                 things.add(LootItem.lootTableItem(AbandonedLoadouts.server(parts).getItem()));
+                if (building == AbandonedBuilding.DATACENTER) {
+                    mirrorTapes(things, parts);
+                    licenceSticks(things, parts);
+                }
             }
+            case BANK, SOFTWARE_HOUSE -> licenceSticks(things, parts);
+            case MIDSOFT_OFFICE, STARTUP -> {
+                licenceSticks(things, parts);
+                rescueStick(things, parts);
+            }
+            case COMPUTER_SHOP, HACKER_DEN -> rescueStick(things, parts);
             case GAME_STUDIO, MINING_FARM -> things.add(LootItem.lootTableItem(topCard(parts))
                     .setWeight(PART_WEIGHT));
             case ELECTRONICS_FACTORY -> {
@@ -152,6 +177,50 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
             default -> {
                 // The era's parts, media and cables are what it holds.
             }
+        }
+    }
+
+    /*
+     * A datacenter kept its mirrors on tape (computers/docs/design/internet.md): now and then one is left, the tape
+     * of its era holding a whole repository, so the hunt for the programs is never forced to be endless.
+     */
+    private static void mirrorTapes(final LootPool.Builder things, final Era parts) {
+        final Item tape = parts.equals(HardwareEra.TRANSITION) ? ComputingModule.LTO3_TAPE.get()
+                : parts.year() >= HardwareEra.STANDARD.year() ? ComputingModule.LTO6_TAPE.get() : null;
+        if (tape == null) {
+            return;
+        }
+        for (final MirrorRepository repository : MIRROR_TAPES) {
+            final ItemStack stack = new ItemStack(tape);
+            stack.set(ComputingComponents.MIRROR_TAPE.get(), repository.id());
+            things.add(stack(stack).setWeight(1));
+        }
+    }
+
+    /*
+     * A company that kept TeamPeeker licensed left its licence behind on a stick (computers/docs/design/programs.md):
+     * now and then one is found, the file on it loading on as many computers as it is copied to. Sticks came with the
+     * Standard.
+     */
+    private static void licenceSticks(final LootPool.Builder things, final Era parts) {
+        if (parts.year() < HardwareEra.STANDARD.year()) {
+            return;
+        }
+        for (final String licensee : TeamPeeker.LICENSEES) {
+            final ItemStack stick = new ItemStack(ComputingModule.USB_FLASH_DRIVE_8G.get());
+            DiskFiles.set(stick, new FilesystemContents(Map.of(LICENCE_FILE, new StoredFile(LICENCE_FILE,
+                    FileType.LIC, TeamPeeker.licenceFile(licensee)))));
+            things.add(stack(stick).setWeight(1));
+        }
+    }
+
+    /*
+     * The Rescue Stick (computers/docs/design/storage-devices.md), kept in a drawer where machines were mended: a
+     * computer shop, an IT office, a hacker's den. It boots machines of the Standard era on, so it is found from then.
+     */
+    private static void rescueStick(final LootPool.Builder things, final Era parts) {
+        if (parts.year() >= RescueStick.MIN_ERA.year()) {
+            things.add(stack(InstallerStacks.found(RescueStick.stick())).setWeight(2));
         }
     }
 

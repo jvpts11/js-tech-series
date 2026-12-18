@@ -1,0 +1,15 @@
+{
+  "amber": "#FFF0B23A",
+  "bar": "#FFF3F3F3",
+  "blue": "#FF0E6FD8",
+  "dark": "#FF0A3F7A",
+  "dim": "#FF6E6E6E",
+  "green": "#FF2E9E44",
+  "ground": "#FFFFFFFF",
+  "ink": "#FF1C1C1C",
+  "light": "#FFEAF3FD",
+  "okEdge": "#FFA8D5A8",
+  "okGround": "#FFF0F8F0",
+  "red": "#FFC42B1C",
+  "veil": "#80000000"
+}

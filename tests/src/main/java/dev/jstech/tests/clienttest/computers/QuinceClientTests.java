@@ -9,6 +9,7 @@ package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.QuinceItems;
 import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -16,23 +17,33 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.PersonalComputerScreen;
 import dev.jstech.computers.client.BootSequenceScreen;
 import dev.jstech.computers.client.CrashScreen;
+import dev.jstech.computers.client.os.ContinuityHandoff;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
+import dev.jstech.computers.client.os.web.BrowserApp;
+import dev.jstech.computers.client.os.web.BrowserView;
 import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.HttpRefusal;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
+import dev.jstech.computers.portable.PortableBoot;
+import dev.jstech.computers.portable.PortableItem;
+import dev.jstech.computers.portable.Portables;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -44,6 +55,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -78,7 +90,9 @@ public final class QuinceClientTests {
     private static final String TEXTPAD = "jsc:editor";
     private static final String CALCULATOR = "jsc:calculator";
     private static final String QTUNES = "jsc:qtunes";
-    private static final String EXPEDITION = "jsc:expedition";
+    private static final String NETSCOPE = "jsc:netscope";
+    private static final String SAFARO = "jsc:safaro";
+    private static final String MOSAIK = "jsc:mosaik";
     private static final String PREVIEW = "jsc:preview";
     private static final String MEDIA_PLAYER = "jsc:media_player";
     private static final String STORE = "jsc:quince_store";
@@ -98,8 +112,9 @@ public final class QuinceClientTests {
     private static final String SERVER_ADMIN = "jsc:server_admin";
     private static final String FORCE_QUIT = "quince_memory";
     /* What was running when a system went down, and the part pulled from the Russet 128K. */
-    private static final String EXPEDITION_NAME = "Expedition";
-    private static final int EXPEDITION_PID = 12;
+    private static final String NETSCOPE_NAME = "Netscope Navigator";
+    private static final String SAFARO_NAME = "Safaro";
+    private static final int BROWSER_PID = 12;
     private static final String PULLED_PART = "memory";
     private static final String THIS_COMPUTER = "jsc:this_pc";
     /* The bar's titles: the fruit's menu first, then the File menu on the classic systems. */
@@ -239,6 +254,25 @@ public final class QuinceClientTests {
                 .thenScreenshot(SETTLE, "qos-desktop");
     }
 
+    /*
+     * Continuity: a qPhone carried with a note left open on it, and the player sitting at a quinceOS computer, whose
+     * Dock then offers the note after its divider, a little phone on TextPad's icon.
+     */
+    @ClientTest(timeoutTicks = 3200)
+    public static void quinceOs_offersTheNoteAQPhoneLeftOpen(final ClientTestContext ctx) {
+        ctx.then(0, () -> ctx.give(0, new ItemStack(PortableItems.QPHONE_X.get())))
+                .then(0, () -> ctx.selectHotbar(0))
+                .thenWaitUntil(() -> phoneReady(ctx), BOOT_WAIT, "the qPhone to finish its start")
+                .then(SETTLE, () -> PacketDistributor.sendToServer(PortableActionPayload.texted(
+                        Objects.requireNonNull(Portables.id(ctx.player().getMainHandItem()), "the qPhone"),
+                        PortableActionPayload.Action.NOTE_SAVE, "Shopping", "Shopping\nGlass, redstone", -1L)));
+        atDesktop(ctx, ComputingModule.QRUSSET_COLOURS.getFirst().get(), QuinceItems.BOARD_QRUSSET_COLOUR.get(),
+                "quinceos")
+                .thenWaitUntil(() -> ContinuityHandoff.offered(IHostAddress.of(ctx.abs(MACHINE))) != null,
+                        WINDOW_WAIT, "the note offered in the Dock")
+                .thenScreenshot(SETTLE, "qos-continuity-dock");
+    }
+
     /* The Seeker opens a folder in its own window, titles it with the folder's name and lights it in its sidebar. */
     @ClientTest(timeoutTicks = 2400)
     public static void quinceOsX_seekerTitlesItsWindowWithTheFolder(final ClientTestContext ctx) {
@@ -279,11 +313,11 @@ public final class QuinceClientTests {
                 "quince_system"), ctx, CALCULATOR, TEXTPAD, "qs");
     }
 
-    /* The same on Quince OS 9, with qTunes and Expedition open, then Expedition's Get Info. */
+    /* The same on Quince OS 9, with qTunes and Netscope open, then Netscope's Get Info. */
     @ClientTest(timeoutTicks = 3000)
     public static void quinceOs9_showsItsMemoryInAboutAndGetInfo(final ClientTestContext ctx) {
         memory(atDesktop(ctx, ComputingModule.QRUSSET_G3.getFirst().get(), QuinceItems.BOARD_QRUSSET_G3.get(),
-                "quince_os_9"), ctx, QTUNES, EXPEDITION, "os9");
+                "quince_os_9"), ctx, QTUNES, NETSCOPE, "os9");
     }
 
     /* The Quince System's bomb, a part pulled from the running machine, waiting for Restart. */
@@ -293,13 +327,13 @@ public final class QuinceClientTests {
                 "quince_system"), ctx, CrashCause.HARDWARE, CrashPages.Moment.hardware(PULLED_PART), "qs-bomb");
     }
 
-    /* Quince OS 9's bomb, naming Expedition, which was running when it went down. */
+    /* Quince OS 9's bomb, naming Netscope, which was running when it went down. */
     @ClientTest(timeoutTicks = 3000)
     public static void quinceOs9_bombsNamingTheProgram(final ClientTestContext ctx) {
         final ClientTestContext steps = atDesktop(ctx, ComputingModule.QRUSSET_G3.getFirst().get(),
                 QuinceItems.BOARD_QRUSSET_G3.get(), "quince_os_9");
-        opened(steps, ctx, EXPEDITION);
-        crashed(steps, ctx, CrashCause.MEMORY, CrashPages.Moment.memory(EXPEDITION_NAME, EXPEDITION_PID, List.of()),
+        opened(steps, ctx, NETSCOPE);
+        crashed(steps, ctx, CrashCause.MEMORY, CrashPages.Moment.memory(NETSCOPE_NAME, BROWSER_PID, List.of()),
                 "os9-bomb");
     }
 
@@ -307,29 +341,54 @@ public final class QuinceClientTests {
     @ClientTest(timeoutTicks = 3000)
     public static void quinceOsX_fallsToTheGreyPage(final ClientTestContext ctx) {
         crashed(atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(),
-                "quince_os_x"), ctx, CrashCause.MEMORY, CrashPages.Moment.memory(EXPEDITION_NAME, EXPEDITION_PID,
+                "quince_os_x"), ctx, CrashCause.MEMORY, CrashPages.Moment.memory(SAFARO_NAME, BROWSER_PID,
                 List.of()), "osx-restart");
     }
 
     /*
-     * Quince OS X out of application memory with Expedition, qTunes, Preview and TextPad open: it ends nothing and asks
-     * in Force Quit Applications what to quit, the programs paused until the player chooses.
+     * Quince OS X out of application memory with Safaro, qTunes, Preview and TextPad open: it ends nothing and asks in
+     * Force Quit Applications what to quit, the programs paused until the player chooses.
      */
     @ClientTest(timeoutTicks = 3000)
     public static void quinceOsX_asksWhatToForceQuit(final ClientTestContext ctx) {
         final ClientTestContext steps = atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(),
                 QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x");
-        for (final String program : List.of(TEXTPAD, PREVIEW, QTUNES, EXPEDITION)) {
+        for (final String program : List.of(TEXTPAD, PREVIEW, QTUNES, SAFARO)) {
             opened(steps, ctx, program);
         }
         steps.thenServer(SETTLE, level -> {
                     final PersonalComputerBlockEntity machine = machine(ctx, level);
-                    ctx.assertTrue(!machine.memoryShort(EXPEDITION_NAME, machine.ramLedger().freeMb() + 1),
+                    ctx.assertTrue(!machine.memoryShort(SAFARO_NAME, machine.ramLedger().freeMb() + 1),
                             "a program asking for more than is free gets no room");
                 })
                 .thenWaitUntil(() -> desktop(ctx).windowFor(FORCE_QUIT) != null, WINDOW_WAIT,
                         "Force Quit Applications")
                 .thenScreenshot(SETTLE * 4, "osx-memory");
+    }
+
+    /* Safaro on Quince OS X: its favourites, then its own page for an address that brings no page. */
+    @ClientTest(timeoutTicks = 3000)
+    public static void safaro_onQuinceOsX_showsItsFavouritesAndWhyNoPageCame(final ClientTestContext ctx) {
+        final ClientTestContext steps = atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(),
+                QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x");
+        opened(steps, ctx, SAFARO);
+        steps.thenScreenshot(SETTLE * 6, "osx-safaro-favourites")
+                .then(SETTLE, () -> browse(ctx, SAFARO, "nobody-here"))
+                .thenWaitUntil(() -> refused(ctx, SAFARO) != null, WINDOW_WAIT, "Safaro's page for no page")
+                .thenScreenshot(2, "osx-safaro-refused");
+    }
+
+    /* Mosaik on the Quince System: its home, and the protocol it is too old to know. */
+    @ClientTest(timeoutTicks = 3000)
+    public static void mosaik_onQuinceSystem_knowsNoHttps(final ClientTestContext ctx) {
+        final ClientTestContext steps = atDesktop(ctx, ComputingModule.RUSSET_128K.get(),
+                QuinceItems.BOARD_RUSSET_128K.get(), "quince_system");
+        opened(steps, ctx, MOSAIK);
+        steps.thenScreenshot(SETTLE * 6, "qs-mosaik-home")
+                .then(SETTLE, () -> browse(ctx, MOSAIK, "https://shop/"))
+                .thenWaitUntil(() -> refused(ctx, MOSAIK) == HttpRefusal.BAD_URL, WINDOW_WAIT,
+                        "Mosaik's word that it knows no HTTPS", () -> "refused " + refused(ctx, MOSAIK))
+                .thenScreenshot(2, "qs-mosaik-no-https");
     }
 
     /* qTunes on Quince OS X, with the songs the machine has. */
@@ -504,6 +563,23 @@ public final class QuinceClientTests {
                 .thenWaitUntil(() -> desktop(ctx).windowFor(program) != null, WINDOW_WAIT, program + " to open");
     }
 
+    /* Types {@code address} into the browser {@code program}'s address, emptied first, and presses Enter. */
+    private static void browse(final ClientTestContext ctx, final String program, final String address) {
+        if (desktop(ctx).windowFor(program).app() instanceof BrowserApp browser) {
+            browser.engine().retypeAddress();
+        }
+        ctx.type(address);
+        ctx.key(GLFW.GLFW_KEY_ENTER);
+    }
+
+    /* Why the browser {@code program} shows no page, or null while it shows one or is still asking. */
+    @Nullable
+    private static HttpRefusal refused(final ClientTestContext ctx, final String program) {
+        final DesktopWindow window = desktop(ctx).windowFor(program);
+        return window != null && window.app() instanceof BrowserApp browser
+                && browser.engine().phase() == BrowserView.Phase.REFUSED ? browser.engine().refusal() : null;
+    }
+
     /* Brings the running machine down for that cause and shoots the page it falls to. */
     private static void crashed(final ClientTestContext steps, final ClientTestContext ctx, final CrashCause cause,
                                 final CrashPages.Moment moment, final String label) {
@@ -570,6 +646,13 @@ public final class QuinceClientTests {
     private static FilesApp seeker(final ClientTestContext ctx) {
         final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(FILES);
         return window != null && window.app() instanceof FilesApp files ? files : null;
+    }
+
+    /* Whether the device in the player's hand has finished its start. */
+    private static boolean phoneReady(final ClientTestContext ctx) {
+        final ItemStack held = ctx.player().getMainHandItem();
+        return held.getItem() instanceof PortableItem && PortableBoot.stage(Portables.onSince(held),
+                ctx.mc().level.getGameTime()) == PortableBoot.Stage.READY;
     }
 
     /*

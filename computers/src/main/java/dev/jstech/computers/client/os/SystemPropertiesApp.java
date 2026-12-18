@@ -12,6 +12,7 @@ import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestThisPcPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
@@ -33,9 +34,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Frames XP's and Frames 95's System Properties, where those systems kept the machine's facts: General with the system,
- * who it is registered to and the computer's parts, and the other tabs of the time, each doing what it did there
- * with what this machine has. Frames XP carries its seven tabs in two rows, Frames 95 its four in one.
+ * The Frames' System Properties, where those systems kept the machine's facts: General with the system, who it is
+ * registered to and the computer's parts, and the other tabs of the time, each doing what it did there with what this
+ * machine has. Frames XP carries its seven tabs in two rows, Frames 95 its four in one, and the later Frames the four
+ * their dialog kept: Computer Name, Hardware, Advanced and Remote, where remote connections are allowed
+ * (computers/docs/design/programs.md).
  */
 @TextHolder
 public final class SystemPropertiesApp implements IDesktopApp {
@@ -43,15 +46,17 @@ public final class SystemPropertiesApp implements IDesktopApp {
     private final IHostAddress host;
     @Nullable
     private final IHostAddress monitorPos;
-    private final boolean xp;
+    private final Look look;
     private final Panel root = new Panel();
     private final Panel page = new Panel();
     private final List<TabSpan> tabSpans = new ArrayList<>();
+    private final RemoteTabPage remote;
     private OsSkin skin = OsSkin.fallback();
     private ThisPcPayload.WireMachine machine = ThisPcPayload.WireMachine.EMPTY;
-    private Tab tab = Tab.GENERAL;
+    private Tab tab;
     /* What the page was last built for, so it is built again only when the tab or the machine changed. */
     private String builtFor = "";
+    private boolean closing;
 
     static final TextKey TITLE = TextKey.of("jsc.system_properties.title", "System Properties");
     static final TextKey SYSTEM = TextKey.of("jsc.system_properties.system", "System:");
@@ -82,9 +87,6 @@ public final class SystemPropertiesApp implements IDesktopApp {
     static final TextKey UPDATES = TextKey.of("jsc.system_properties.updates",
             "What the Mirror has newer for this computer is listed with its programs.");
     static final TextKey OPEN_UPDATES = TextKey.of("jsc.system_properties.open_updates", "Programs...");
-    static final TextKey REMOTE = TextKey.of("jsc.system_properties.remote",
-            "Who may reach this computer over the network is set with its shares.");
-    static final TextKey OPEN_NETWORK = TextKey.of("jsc.system_properties.open_network", "Network...");
     static final TextKey NONE = TextKey.of("jsc.system_properties.none", "none");
     static final TextKey TAB_RESTORE = TextKey.of("jsc.system_properties.tab.restore", "System Restore");
     static final TextKey TAB_UPDATES = TextKey.of("jsc.system_properties.tab.updates", "Automatic Updates");
@@ -104,17 +106,64 @@ public final class SystemPropertiesApp implements IDesktopApp {
     private static final int LINE = 10;
     private static final int NAME_MAX = 24;
     private static final int BUTTON_H = 12;
+    /* The tab the next window opens on, when something asked for one; null for the system's own first. */
+    @Nullable
+    private static Tab next;
 
     /**
-     * @param xp whether the window is Frames XP's, with its seven tabs in two rows, rather than Frames 95's four
+     * @param look which Frames' dialog the window is: Frames 95's four tabs, Frames XP's seven in two rows, or the
+     *             later Frames' four
      */
-    public SystemPropertiesApp(final IHostAddress host, @Nullable final IHostAddress monitorPos, final boolean xp) {
+    public SystemPropertiesApp(final IHostAddress host, @Nullable final IHostAddress monitorPos, final Look look) {
         this.host = host;
         this.monitorPos = monitorPos;
-        this.xp = xp;
+        this.look = look;
+        this.remote = new RemoteTabPage(host, () -> closing = true);
+        final Tab asked = next;
+        next = null;
+        this.tab = asked != null && (tabsOf(true).contains(asked) || tabsOf(false).contains(asked)) ? asked
+                : look == Look.MODERN ? Tab.NAME : Tab.GENERAL;
         root.add(page);
         OPEN.add(this);
         PacketDistributor.sendToServer(new RequestThisPcPayload(host));
+        remote.ask();
+    }
+
+    /** Which Frames' System Properties a window is. */
+    public enum Look {
+        /** Frames 95's: General, Device Manager, Hardware Profiles and Performance. */
+        NINETY_FIVE,
+        /** Frames XP's seven, in two rows. */
+        XP,
+        /** The later Frames': Computer Name, Hardware, Advanced and Remote. */
+        MODERN
+    }
+
+    /** Opens System Properties on its Remote tab, as the Settings' Remote Desktop link does. */
+    public static void openOnRemote() {
+        next = Tab.REMOTE;
+        DesktopScreen.requestOpen("jsc:system_properties");
+    }
+
+    /** How a computer lets others reach its screen, for the Remote tab of every window open on it. */
+    public static void acceptRemote(final RemotePayload.Access payload) {
+        for (final SystemPropertiesApp open : List.copyOf(OPEN)) {
+            open.remote.accept(payload);
+        }
+    }
+
+    /** The tab in front, for the client tests. */
+    public String tabShown() {
+        return tab.name();
+    }
+
+    /** Ticks Allow on the Remote tab and OKs, once the computer answered; whether it could, for the client tests. */
+    public boolean allowRemoteAndConfirm() {
+        if (!remote.answered()) {
+            return false;
+        }
+        remote.allowAndConfirm();
+        return true;
     }
 
     /** The tabs, by the row they sit on: Frames XP's back row first; Frames 95 has only the front one. */
@@ -164,7 +213,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
 
     @Override
     public int defaultHeight() {
-        return 190;
+        return 236;
     }
 
     @Override
@@ -181,6 +230,13 @@ public final class SystemPropertiesApp implements IDesktopApp {
     public void onRestored() {
         OPEN.add(this);
         PacketDistributor.sendToServer(new RequestThisPcPayload(host));
+        remote.ask();
+    }
+
+    /** The Remote tab's OK and Cancel close the window, as the dialog's do. */
+    @Override
+    public boolean wantsToClose() {
+        return closing;
     }
 
     @Override
@@ -189,7 +245,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
         g.fill(x, y, x + width, y + height, skin.windowBg());
         tabSpans.clear();
         int ty = y + PAD;
-        if (xp) {
+        if (look == Look.XP) {
             drawTabRow(g, font, x + PAD + 6, ty, true);
             ty += TAB_H;
         }
@@ -204,7 +260,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
         final String key = tab + "|" + machine.hashCode() + "|" + px + "," + ty + "," + pw + "," + ph;
         if (!key.equals(builtFor)) {
             builtFor = key;
-            build(font, px + PAD, ty + PAD, pw - PAD * 2);
+            build(font, px + PAD, ty + PAD, pw - PAD * 2, ph - PAD * 2);
         }
         drawFacts(g, font, px + PAD, ty + PAD, pw - PAD * 2);
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
@@ -219,7 +275,9 @@ public final class SystemPropertiesApp implements IDesktopApp {
                 return;
             }
         }
-        root.mouseClicked(mouseX, mouseY, button);
+        if (!root.mouseClicked(mouseX, mouseY, button) && tab == Tab.REMOTE) {
+            remote.click(mouseX, mouseY);
+        }
     }
 
     @Override
@@ -255,10 +313,13 @@ public final class SystemPropertiesApp implements IDesktopApp {
         }
     }
 
-    /* The tabs on a row: Frames XP's back three and front four, or Frames 95's four. */
+    /* The tabs on a row: Frames XP's back three and front four, Frames 95's four, or the later Frames' four. */
     private List<Tab> tabsOf(final boolean back) {
-        if (!xp) {
-            return List.of(Tab.GENERAL, Tab.DEVICES, Tab.PROFILES, Tab.PERFORMANCE);
+        if (look == Look.MODERN) {
+            return back ? List.of() : List.of(Tab.NAME, Tab.HARDWARE, Tab.ADVANCED, Tab.REMOTE);
+        }
+        if (look == Look.NINETY_FIVE) {
+            return back ? List.of() : List.of(Tab.GENERAL, Tab.DEVICES, Tab.PROFILES, Tab.PERFORMANCE);
         }
         final List<Tab> out = new ArrayList<>();
         for (final Tab t : List.of(Tab.RESTORE, Tab.UPDATES, Tab.REMOTE, Tab.GENERAL, Tab.NAME, Tab.HARDWARE,
@@ -271,7 +332,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
     }
 
     /* The page's fields and buttons, for the tabs that have some. */
-    private void build(final Font font, final int x, final int y, final int w) {
+    private void build(final Font font, final int x, final int y, final int w, final int h) {
         page.clear();
         switch (tab) {
             case NAME -> {
@@ -294,8 +355,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
                     () -> DesktopScreen.requestOpen("jsc:backup_console"));
             case UPDATES -> button(font, OPEN_UPDATES, x, y + LINE * 3,
                     () -> ActiveDesktop.openSettingsPage(SettingsApp.PAGE_PROGRAMS));
-            case REMOTE -> button(font, OPEN_NETWORK, x, y + LINE * 3,
-                    () -> ActiveDesktop.openSettingsPage(SettingsApp.PAGE_NETWORK));
+            case REMOTE -> remote.build(page, x, y, w, h);
             default -> {
             }
         }
@@ -356,7 +416,7 @@ public final class SystemPropertiesApp implements IDesktopApp {
             }
             case RESTORE -> Draw.text(g, font, Texts.clip(font, GameText.resolve(RESTORE), w), x, ty, skin.text());
             case UPDATES -> Draw.text(g, font, Texts.clip(font, GameText.resolve(UPDATES), w), x, ty, skin.text());
-            case REMOTE -> Draw.text(g, font, Texts.clip(font, GameText.resolve(REMOTE), w), x, ty, skin.text());
+            case REMOTE -> remote.draw(g, font, skin, x, ty, w);
         }
     }
 

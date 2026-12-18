@@ -9,6 +9,7 @@ package dev.jstech.computers.os.edit.project;
 
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.sigma.LanguageLevel;
+import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.sigma.lex.TokenKind;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -55,6 +56,15 @@ public enum ProjectTemplate {
             TextKey.of("jsc.project.class_library.description",
                     "Classes shared by other projects. Has no entry point of its own and compiles into theirs."),
             TextKey.of("jsc.project.kind.library", "Library")),
+    BLAZAR_WEB_APP(TextKey.of("jsc.project.blazar_web_app", "Blazar Web App"), ProjectFile.Kind.WEB_APP,
+            TextKey.of("jsc.project.blazar_web_app.description",
+                    "A site this computer serves, made of Σ# components."),
+            TextKey.of("jsc.project.kind.web", "Web")),
+    BLAZAR_COMPONENT_LIBRARY(TextKey.of("jsc.project.blazar_component_library", "Blazar Component Library"),
+            ProjectFile.Kind.LIBRARY,
+            TextKey.of("jsc.project.blazar_component_library.description",
+                    "Components shared by Blazar sites."),
+            CLASS_LIBRARY.kindWord),
     PACKAGE(TextKey.of("jsc.project.package", "Package"), ProjectFile.Kind.PACKAGE,
             TextKey.of("jsc.project.package.description",
                     "Wraps other projects into one package that the package manager installs, with its icon and "
@@ -86,6 +96,10 @@ public enum ProjectTemplate {
                     + "and is gone when main returns.");
     /* The types a script's starter stands on, in the smaller language and in the full one. */
     private static final Set<String> SCRIPT_BASES = Set.of("Script", "IScript");
+    /* Where a Blazar Web App's first page, its entry and a library's first component go. */
+    private static final String BLAZAR_FIRST_PAGE = "Pages/Index.blz";
+    private static final String BLAZAR_ENTRY = "Site.sgs";
+    private static final String BLAZAR_FIRST_COMPONENT = "Components/Counter.blz";
 
     ProjectTemplate(final TextKey title, final ProjectFile.Kind kind, final TextKey description,
                     final @Nullable TextKey kindWord) {
@@ -108,7 +122,10 @@ public enum ProjectTemplate {
             final List<Offer> out = new ArrayList<>();
             for (final LanguageLevel language : List.of(LanguageLevel.SIGMA_SHARP, LanguageLevel.SIGMA)) {
                 for (final ProjectTemplate template : values()) {
-                    out.add(new Offer(template, language));
+                    // A Blazar site is written in Sigma# and HTML, so it is offered once, among Sigma#'s.
+                    if (!template.blazar() || language.full()) {
+                        out.add(new Offer(template, language));
+                    }
                 }
             }
             return out;
@@ -177,6 +194,10 @@ public enum ProjectTemplate {
         final List<String> out = new ArrayList<>();
         out.add(language.mark());
         out.addAll(PLATFORMS);
+        // A Blazar library is a web project too, and is found under Web as the site is.
+        if (this == BLAZAR_COMPONENT_LIBRARY) {
+            out.add(BLAZAR_WEB_APP.kindWord.english());
+        }
         if (this.kindWord != null) {
             out.add(this.kindWord.english());
         }
@@ -189,6 +210,9 @@ public enum ProjectTemplate {
         out.add(Text.literal(language.mark()));
         for (final String platform : PLATFORMS) {
             out.add(Text.literal(platform));
+        }
+        if (this == BLAZAR_COMPONENT_LIBRARY) {
+            out.add(BLAZAR_WEB_APP.kindWord.text());
         }
         if (this.kindWord != null) {
             out.add(this.kindWord.text());
@@ -247,10 +271,21 @@ public enum ProjectTemplate {
         return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
     }
 
+    /** Whether this shape is a Blazar project, its pages written in components. */
+    public boolean blazar() {
+        return this == BLAZAR_WEB_APP || this == BLAZAR_COMPONENT_LIBRARY;
+    }
+
     /** The name of the first source a project of this template starts with, or empty for none. */
     public String firstSource(final String projectName, final LanguageLevel language) {
         if (this.inParts(language)) {
             return SystemPartsTemplate.FIRST;
+        }
+        if (this == BLAZAR_WEB_APP) {
+            return BLAZAR_FIRST_PAGE;
+        }
+        if (this == BLAZAR_COMPONENT_LIBRARY) {
+            return BLAZAR_FIRST_COMPONENT;
         }
         return this == EMPTY_PROJECT || this == PACKAGE ? "" : projectName + "." + language.sourceExtension();
     }
@@ -271,7 +306,9 @@ public enum ProjectTemplate {
                 sources.add(path);
             }
         }
-        return new ProjectFile(projectName, this.kind, language.id(), sources, List.of(),
+        // A Blazar project names Blazar, which reads its components and hands the site to Sigma#.
+        final String languageId = this.blazar() ? BlazarBuild.LANGUAGE : language.id();
+        return new ProjectFile(projectName, this.kind, languageId, sources, List.of(),
                 this.kind.buildsAProgram() ? ProjectFile.defaultEntry(projectName) : "",
                 Isas.oldestFor(language).id());
     }
@@ -292,6 +329,10 @@ public enum ProjectTemplate {
      * written in Σ is built of parts, each in a folder of its own (computers/docs/design/player-systems.md).
      */
     public Map<String, String> moreFiles(final String projectName, final LanguageLevel language) {
+        if (this == BLAZAR_WEB_APP) {
+            // The site's entry, which serves it on the port it is given as a service, or on 80.
+            return Map.of(BLAZAR_ENTRY, BlazarBuild.TEMPLATE_ENTRY.formatted(projectName));
+        }
         if (!this.inParts(language)) {
             return Map.of();
         }
@@ -407,6 +448,26 @@ public enum ProjectTemplate {
                         }
                     }
                     """.formatted(projectName, projectName);
+            case BLAZAR_WEB_APP -> """
+                    @page "/"
+                    <title>%s</title>
+                    <h1>%s</h1>
+                    <p>The network holds @Network.Stock().Count kinds of item.</p>
+                    <p>Visits: @visits</p>
+                    <button @onclick="Visit">Visit</button>
+                    @code {
+                        int visits = 0;
+                        void Visit() { visits++; }
+                    }
+                    """.formatted(projectName, projectName);
+            case BLAZAR_COMPONENT_LIBRARY -> """
+                    <p>Count: @Start</p>
+                    <button @onclick="Up">Up</button>
+                    @code {
+                        public int Start = 0;
+                        void Up() { Start++; }
+                    }
+                    """;
             case EMPTY_PROJECT, PACKAGE -> "";
         };
     }
@@ -461,7 +522,8 @@ public enum ProjectTemplate {
                         return 42;
                     }
                     """;
-            case EMPTY_PROJECT, PACKAGE -> "";
+            // A Blazar site is never offered in the smaller language.
+            case EMPTY_PROJECT, PACKAGE, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY -> "";
         };
     }
 }

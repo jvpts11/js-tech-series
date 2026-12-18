@@ -1026,6 +1026,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         return atHome() ? "" : dir;
     }
 
+    /** The machine whose disk this explorer shows. */
+    public IHostAddress host() {
+        return host;
+    }
+
     /* At This PC, File Explorer's window wears This PC's icon, as the real one does. */
     @Override
     @Nullable

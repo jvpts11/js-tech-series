@@ -150,6 +150,8 @@ public final class ComputerConsoleState {
      */
     @Nullable
     private LiveInstallState liveInstall;
+    /* Whether the machine runs the Rescue Stick, and whether from the stick or from memory; persisted with it. */
+    private int rescue;
     /*
      * The machine this session is currently ssh'd into, as a packed block position, or null when the
      * shell is local. In memory like the rest of the session: closing the terminal drops the remote
@@ -159,6 +161,10 @@ public final class ComputerConsoleState {
     private Long sshTarget;
 
     public static final int MAX_HISTORY = 100;
+    /* The Rescue Stick not running, running from the stick, and running from memory. */
+    private static final int RESCUE_OFF = 0;
+    private static final int RESCUE_FROM_STICK = 1;
+    private static final int RESCUE_IN_MEMORY = 2;
     /** How many other networks' authorities a trust store holds. */
     public static final int MOST_TRUSTED = 32;
     /** How many printed lines the glass keeps: a screenful. */
@@ -444,6 +450,37 @@ public final class ComputerConsoleState {
         this.liveInstall = null;
     }
 
+    /**
+     * Whether the machine runs the Rescue Stick (computers/docs/design/storage-devices.md): started from the stick, it
+     * runs the rescue tools in place of its own system, until it is turned off, started from its disk, or the stick is
+     * taken out without its system copied into memory.
+     */
+    public boolean rescue() {
+        return this.rescue != RESCUE_OFF;
+    }
+
+    /** Whether the Rescue Stick's system was copied into memory, so the stick may come out. */
+    public boolean rescueInMemory() {
+        return this.rescue == RESCUE_IN_MEMORY;
+    }
+
+    /** Starts the machine from the Rescue Stick, its system read from the stick as it runs. */
+    public void startRescue() {
+        this.rescue = RESCUE_FROM_STICK;
+    }
+
+    /** The Rescue Stick's system is copied into memory: the stick can come out now. */
+    public void rescueToMemory() {
+        if (rescue()) {
+            this.rescue = RESCUE_IN_MEMORY;
+        }
+    }
+
+    /** Ends the rescue: the machine was turned off, started from its disk, or the stick was taken out. */
+    public void endRescue() {
+        this.rescue = RESCUE_OFF;
+    }
+
     /** What is running in front of the terminal, which may be nothing. */
     public TerminalForeground foreground() {
         return this.foreground;
@@ -634,6 +671,9 @@ public final class ComputerConsoleState {
         defrag.save(tag);
         TeracoinNbt.save(miner, tag);
         TeracoinNbt.save(autoPrints, tag);
+        if (rescue != RESCUE_OFF) {
+            tag.putInt("Rescue", rescue);
+        }
         if (liveInstall != null) {
             LongText.put(tag, "LiveInstall", liveInstall.serialize());
         }
@@ -697,6 +737,7 @@ public final class ComputerConsoleState {
         liveInstall = LongText.has(tag, "LiveInstall")
                 ? LiveInstallState.deserialize(LongText.get(tag, "LiveInstall"))
                 : null;
+        rescue = Math.max(RESCUE_OFF, Math.min(RESCUE_IN_MEMORY, tag.getInt("Rescue")));
         foreground.load(tag.getCompound("Foreground"));
         desktop.load(tag);
         computerName = tag.getString("ComputerName");

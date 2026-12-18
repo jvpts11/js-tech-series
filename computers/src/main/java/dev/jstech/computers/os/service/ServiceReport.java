@@ -17,13 +17,17 @@ import java.util.List;
  * @param forTicks how long it has stood where it stands, in ticks
  * @param memoryMb what its process holds, 0 while it does not run
  * @param ports    the ports its process listens on, lowest first
+ * @param status   what the service says of itself, as systemd's Status line shows it (a Blazar site's sessions,
+ *                 pages and requests); empty for one that says nothing
+ * @param limitMb  the memory it is held to, 0 when nothing holds it
  */
 public record ServiceReport(ServiceUnit unit, ServiceRun run, long forTicks, int memoryMb, List<Integer> ports,
-                            List<Text> journal) {
+                            List<Text> journal, Text status, int limitMb) {
 
     public ServiceReport {
         ports = ports == null ? List.of() : List.copyOf(ports);
         journal = journal == null ? List.of() : List.copyOf(journal);
+        status = status == null ? Text.EMPTY : status;
     }
 
     /** What the tools ask of a service. */

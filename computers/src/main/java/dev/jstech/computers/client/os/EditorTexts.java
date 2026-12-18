@@ -29,6 +29,10 @@ final class EditorTexts {
     static final TextKey CTRL_S_TO_SAVE = TextKey.of("jsc.editor.ctrl_s_to_save", "Ctrl+S to save");
     static final TextKey NEW_FILE = TextKey.of("jsc.editor.new_file", "New file");
     static final TextKey NEW_FILE_NAMED = TextKey.of("jsc.editor.new_file_named", "New file %s");
+    static final TextKey PICKED_UP = TextKey.of("jsc.editor.picked_up", "Picked up from %s");
+    static final TextKey PICKED_UP_BAND = TextKey.of("jsc.editor.picked_up_band",
+            "Picked up from %s, where you left off");
+    static final TextKey PASTED_FROM = TextKey.of("jsc.editor.pasted_from", "Pasted from %s");
     static final TextKey OPENED = TextKey.of("jsc.editor.opened", "Opened %s");
     static final TextKey ONLY_SO_MANY = TextKey.of("jsc.editor.only_so_many", "Only %s files at once");
     static final TextKey UNSAVED =

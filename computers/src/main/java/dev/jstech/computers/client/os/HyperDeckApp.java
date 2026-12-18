@@ -55,6 +55,7 @@ public final class HyperDeckApp implements IDesktopApp {
     private boolean finding;
     private String findText = "";
     private OsSkin skin = OsSkin.fallback();
+    private final AppIcons icons = new AppIcons("hyperdeck");
     private int lastX;
     private int lastY;
     private int lastW;
@@ -318,7 +319,7 @@ public final class HyperDeckApp implements IDesktopApp {
         final TextKey[] stacks = {ITEM_CATALOG, HELP};
         for (int i = 0; i < stacks.length; i++) {
             final int sx = x + 18 + i * 80;
-            stackIcon(g, c, sx + 14, y + 40);
+            icons.draw(g, "stack", skin.iconSet(), sx + 19, y + 42, 16);
             final String name = GameText.resolve(stacks[i]);
             Draw.text(g, font, name, sx + 24 - font.width(name) / 2, y + 66, c.ink());
         }
@@ -544,16 +545,6 @@ public final class HyperDeckApp implements IDesktopApp {
         g.fill(x + 2, y + 1, x + w - 2, y + 11, c.paper());
         g.fill(x + 1, y + 2, x + w - 1, y + 10, c.paper());
         Draw.text(g, font, label, x + w / 2 - font.width(label) / 2, y + 2, c.ink());
-    }
-
-    private static void stackIcon(final GuiGraphics g, final Colours c, final int x, final int y) {
-        for (int i = 2; i >= 0; i--) {
-            final int ox = x + i * 3;
-            final int oy = y + i * 2;
-            g.fill(ox, oy, ox + 20, oy + 16, c.paper());
-            Draw.outline(g, ox, oy, 20, 16, c.ink());
-        }
-        g.fill(x + 6, y + 5, x + 14, y + 11, c.ink());
     }
 
     /** HyperDeck's colours. */

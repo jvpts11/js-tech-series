@@ -41,7 +41,11 @@ final class AssemblyTexts {
     static final TextKey TITLE_CLUSTER_MANAGEMENT = TextKey.of("jsc.assembly.title_cluster_management", "CMC");
     static final TextKey TITLE_MAINFRAME = TextKey.of("jsc.assembly.title_mainframe", "MAINFRAME");
     /** A Pakard Hyperdome, whose cabinet holds the Mainframe and its standby in two partitions. */
-    static final TextKey TITLE_HYPERDOME = TextKey.of("jsc.assembly.hyperdome_partitions", "Hyperdome, 2 partitions");
+    static final TextKey TITLE_HYPERDOME = TextKey.of("jsc.assembly.hyperdome_partitions", "PAKARD HYPERDOME");
+    /* The Hyperdome's two partitions under its board, each in its colour, and which one takes over. */
+    static final TextKey PARTITION = TextKey.of("jsc.assembly.partition", "PARTITION %s");
+    static final TextKey PARTITION_MAINFRAME = TextKey.of("jsc.assembly.partition_mainframe", "MAINFRAME");
+    static final TextKey NPAR = TextKey.of("jsc.assembly.npar", "nPar %s");
     static final TextKey TITLE_WAN_GATEWAY = TextKey.of("jsc.assembly.title_wan_gateway", "WAN GATEWAY");
     static final TextKey TITLE_SERVER = TextKey.of("jsc.assembly.title_server", "SERVER");
     static final TextKey TITLE_RIG = TextKey.of("jsc.assembly.title_rig", "RIG");

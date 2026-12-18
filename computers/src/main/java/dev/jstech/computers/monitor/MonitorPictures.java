@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
 import dev.jstech.computers.operation.payload.WireLine;
@@ -96,6 +97,7 @@ public final class MonitorPictures {
                 case FULL_DESKTOP -> desktop(owner, host);
                 case TERMINAL_ONLY, NETWORK_GUI -> console(level, host, be);
                 case SYSTEM_SCREEN -> playerScreen(host);
+                case RESCUE -> new IMonitorPicture.Session(era, RescuePayloads.stateOf(owner, host), null, 0L);
             };
         };
     }

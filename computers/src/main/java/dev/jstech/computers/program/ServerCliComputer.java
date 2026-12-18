@@ -24,6 +24,8 @@ import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PackageService;
+import dev.jstech.computers.mirror.MirrorReach;
+import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.machine.PlayerBuilds;
 import dev.jstech.computers.sigma.DesktopFacts;
 import dev.jstech.computers.sigma.SystemFacts;
@@ -254,6 +256,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public boolean mirrorReachable() {
         return packages().mirror().reachable();
+    }
+
+    @Override
+    public List<SourceState> mirrorSources() {
+        final List<SourceState> out = new ArrayList<>();
+        for (final MirrorReach.Answered source : packages().reach().sources()) {
+            out.add(new SourceState(source.host(), source.repository().name(), source.held().size(),
+                    MirrorRepositories.catalogue(source.repository()).size(), source.up()));
+        }
+        return out;
     }
 
     @Override

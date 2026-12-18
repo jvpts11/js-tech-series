@@ -97,6 +97,7 @@ final class ProgramOpener {
                 }
             }
             case OpenRequest.ChooseOpener choose -> chooseOpener(choose.path());
+            case OpenRequest.Window window -> desktop.wm().open(window.key(), window.app().get());
             case OpenRequest.Properties properties -> {
                 // A desktop icon's Properties: the file manager on the desktop's folder shows the window.
                 if (desktop.memory().allowOpen(FILES_KEY)) {

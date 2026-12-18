@@ -10,6 +10,7 @@ package dev.jstech.computers.rack;
 import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.HouseBoards;
 import dev.jstech.computers.hardware.QuinceBoards;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -127,6 +128,15 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     /** The Advanced qServe: five drives behind its lattice. */
     public static final RackChassis QSERVE_ADVANCED = qServe(QuinceBoards.QSERVE_ADVANCED, 5,
             HardwareEra.ADVANCED);
+    /**
+     * Pakard's NS16200 (computers/docs/design/servers-and-racks.md), the Neverstop server of the Transition: 2U, two
+     * drives, two Itanium sockets on Pakard's zx2 board and nothing else, two cards. Two of them in one rack run as
+     * one, in step, so either can fail while the other goes on.
+     */
+    @ApiStatus.Experimental
+    public static final RackChassis NS16200 = new RackChassis(new ComputerDef(HardwareEra.TRANSITION,
+            Set.of(HouseBoards.PAKARD_ZX2), HostScope.SERVER, new CaseParts(2, MEMORY, 2, 2, 0, 0)), 2,
+            RackType.SERVER, Look.COMPUTE);
     /*
      * The Exa's units (computers/docs/design/servers-and-racks.md), in its titanium rack: the 1U server, the storage
      * server, the compute server and the 2U supercomputer node. Their drives are counted in the rack's bays, five to a
@@ -208,6 +218,12 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     @ApiStatus.Experimental
     public static Set<FormFactor> serverBoards() {
         return SERVER_BOARDS;
+    }
+
+    /** Whether this is a Neverstop server, which pairs with the other one in its rack. */
+    @ApiStatus.Experimental
+    public boolean neverstop() {
+        return this == NS16200;
     }
 
     /** Whether this is a supercomputer's node: the chassis the fabric surveys and the co-processor goes in. */

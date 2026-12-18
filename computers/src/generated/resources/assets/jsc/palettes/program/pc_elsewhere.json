@@ -1,0 +1,10 @@
+{
+  "dimInk": "#FF404040",
+  "frame": "#FF808080",
+  "icon": "#FF008080",
+  "ink": "#FF000000",
+  "list": "#FFFFFFFF",
+  "pick": "#FF000080",
+  "pickDim": "#FFC0C0FF",
+  "pickInk": "#FFFFFFFF"
+}

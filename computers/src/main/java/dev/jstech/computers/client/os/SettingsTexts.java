@@ -158,6 +158,7 @@ final class SettingsTexts {
     static final TextKey REMOTE_PROGRAMS = TextKey.of("jsc.settings.remote_programs", "Remote programs");
     static final TextKey ALLOWED = TextKey.of("jsc.settings.allowed", "Allowed");
     static final TextKey REFUSED = TextKey.of("jsc.settings.refused", "Refused");
+    static final TextKey REMOTE_DESKTOP = TextKey.of("jsc.settings.remote_desktop", "Remote Desktop...");
 
     // Storage, Display and Programs.
     static final TextKey SYSTEM_DISK = TextKey.of("jsc.settings.system_disk", "%s  [sys]");

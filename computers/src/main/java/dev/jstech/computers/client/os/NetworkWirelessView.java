@@ -65,6 +65,9 @@ final class NetworkWirelessView {
     private int frame;
 
     private static final int REFRESH_FRAMES = 100;
+    /* The access points' table: the name's column starts after the square drawn before it. */
+    private static final TableCells.Columns COLUMNS = new TableCells.Columns(NetworkWirelessLayout::columnX,
+            width -> NetworkWirelessLayout.columns(), NetworkWirelessLayout.PAD, NetworkWirelessLayout.SQUARE + 4);
     /** The square before an access point and the word of one that is on: app/network_wireless. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/network_wireless",
             new Colours(0xFF1AA39A, 0xFF2EA043));
@@ -247,11 +250,7 @@ final class NetworkWirelessView {
     /* A cell of the table, clipped to its column; the name's column starts after the square. */
     private static void cell(final GuiGraphics g, final Font f, final int x, final int w, final int column,
                              final int y, final String text, final int colour) {
-        final int left = NetworkWirelessLayout.columnX(w, column) + (column == 0 ? NetworkWirelessLayout.SQUARE + 4
-                : 0);
-        final int right = column + 1 < NetworkWirelessLayout.columns()
-                ? NetworkWirelessLayout.columnX(w, column + 1) - 3 : w - NetworkWirelessLayout.PAD;
-        Draw.text(g, f, Texts.clip(f, text, right - left), x + left, y, colour);
+        TableCells.draw(g, f, COLUMNS, x, w, column, y, text, colour);
     }
 
     /* The era's name by its place among the eras; empty for a place no era holds. */

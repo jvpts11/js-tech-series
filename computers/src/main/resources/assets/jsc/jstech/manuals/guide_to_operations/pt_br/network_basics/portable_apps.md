@@ -54,6 +54,40 @@ A galeria diz Nenhum computador pessoal nesta rede quando a rede não tem nenhum
 
 A prospecção mostra uma bússola com o norte para cima. Ela tem uma agulha para cada veio a até 64 blocos de você: quanto mais longa a agulha, mais forte o veio aparece, e a cor dela é a do material de que o veio é feito. Embaixo da bússola, um cartão para cada veio diz o que ele é, com que força aparece (forte, razoável ou fraco) e para que lado fica, de N até NW. Ela dá direções, nunca lugares: ande para onde ela aponta e olhe de novo.
 
+## O navegador
+
+Todo portátil vem com o navegador da sua família: o Safaro no qOS, o Chromo no Droidix e o Expedition no Frames Pocket. Digite um endereço na barra e aperte Enter, como no navegador de um computador ([](jsc:browsers)). O portátil chega à web pelo ponto de acesso em que entrou, então vê os sites da sua rede e das redes federadas com ela. Uma página que ele não consegue abrir diz por quê: nenhum computador responde pelo nome, o servidor recusou, demorou demais, ou um firewall bloqueou o caminho. Um site cujo certificado não é confiável mostra antes um aviso, com Visitar mesmo assim embaixo.
+
+## Notas
+
+Todo portátil vem com o Notas. Aperte Nova para começar uma nota, digite e aperte OK: a primeira linha é o título. Depois que uma nota foi salva uma vez, o Notas salva as mudanças enquanto você digita. Um portátil guarda até 32 notas, cada uma com até 2.000 letras.
+
+Aperte uma linha de uma nota para escolhê-la, e uma barrinha oferece Copiar, Recortar, Colar e Selecionar tudo. O que você copia vai para a área de transferência do próprio portátil. Uma cópia feita num qPhone também vai para a área de transferência do computador em que você está sentado, como faz a área de transferência compartilhada do Quince, e um editor de texto diz Colado do aparelho quando você cola lá.
+
+Compartilhar envia uma nota salva para um computador pessoal da rede, como um arquivo de texto na pasta de documentos dele, com o título da nota como nome.
+
+> [!DEFINE] Notas
+> O app do portátil que guarda notas curtas, copia as linhas delas e as envia a um computador como arquivos de texto.
+
+## Música
+
+Todo portátil vem com um tocador de música: o qTunes no qOS, o Soundfoundry no Droidix e o Media Player no Frames Pocket. As músicas são copiadas de um computador: embaixo da lista, Copiar músicas de um computador lista os computadores pessoais da rede, e um toque num deles copia as músicas da pasta de música desse computador que o portátil ainda não tem. Uma música ocupa espaço pelos seus bytes, e quando o armazenamento do portátil enche a cópia para e diz quantas vieram.
+
+Aperte uma música para tocá-la. Tocar, Pausar, Anterior e Próxima funcionam como em qualquer tocador, e a próxima música começa quando uma termina. A música sai do portátil onde você está e acompanha você enquanto anda. Largue o portátil, ou jogue-o no chão, e ele se cala um instante depois.
+
+> [!DEFINE] qTunes
+> O tocador de música do qOS, que toca as músicas copiadas para o portátil.
+
+## Continuidade com um computador Quince
+
+Um qPhone no seu inventário, ligado, passa o que você estava fazendo para um computador Quince com o Quince OS X ou um sistema mais novo, quando você se senta nele:
+
+1. A nota deixada aberta no qPhone aparece no Dock do computador, depois do divisor, como o ícone do TextPad com um telefoninho em cima. Clique nele, e o TextPad abre a nota como uma página nova, com uma faixa que diz de qual aparelho ela veio. Salve para guardá-la no computador.
+2. A música que o qPhone está tocando passa para o qTunes do computador. O computador guarda a música na sua pasta de música, põe na lista dele e continua tocando de onde o aparelho estava, e o aparelho para. Um aviso no canto diz isso.
+
+> [!DEFINE] Continuidade
+> O que um qPhone passa para um computador Quince quando você se senta nele: a nota aberta e a música que toca.
+
 ## Gestos
 
 Table: O que a sua mão faz em cada sistema
@@ -84,4 +118,16 @@ O primeiro qOS, o lançamento de 2007, mostra os alertas só no bloqueio e não 
 > [!PROBLEM] A prospecção diz Nenhum veio por perto.
 > Nenhum veio fica a até 64 blocos de você. Ande mais e olhe de novo.
 
-> [!SEE] jsc:portables, jsc:messenger, jsc:wireless
+> [!PROBLEM] O Notas diz que o portátil guarda 32 notas.
+> É o máximo dele. Apague uma nota de que não precisa mais, e então aperte Nova.
+
+> [!PROBLEM] O tocador diz Nenhuma música nova num computador.
+> Toda música da pasta de música desse computador já está no portátil. Ponha mais músicas na pasta, com o Soundfoundry do computador, e copie de novo.
+
+> [!PROBLEM] A música parou sozinha.
+> O portátil saiu do seu inventário, ou a bateria acabou. Pegue-o e aperte Tocar.
+
+> [!PROBLEM] Nada aparece no Dock do computador Quince.
+> A Continuidade precisa de um qPhone ligado no seu inventário, de uma nota deixada aberta nele e de um computador com o Quince OS X ou mais novo. Os sistemas Quince mais antigos não têm Continuidade.
+
+> [!SEE] jsc:portables, jsc:messenger, jsc:wireless, jsc:browsers

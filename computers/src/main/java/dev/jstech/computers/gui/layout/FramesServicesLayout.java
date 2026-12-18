@@ -65,10 +65,13 @@ public final class FramesServicesLayout {
         return MmcLayout.layout(width, height, TREE_W, ACTIONS_W, 1, MOST_LINES, 0);
     }
 
-    /** The properties dialog laid out alone; for its test. */
+    /**
+     * The properties dialog, from its top left corner: "label0" on, "value0" on, "startup", "status", "start", "stop",
+     * "recovery", "ok" and "cancel". The window places the dialog's parts from it and its test checks it.
+     */
     public static GuiLayout dialog() {
         final GuiLayout layout = new GuiLayout(DIALOG_W, DIALOG_H);
-        final int top = MmcLayout.HEADER_H;
+        final int top = MmcLayout.DIALOG_TOP;
         final int pad = MmcLayout.PAD;
         final int valueX = pad + LABEL_W;
         final int valueW = DIALOG_W - valueX - pad;

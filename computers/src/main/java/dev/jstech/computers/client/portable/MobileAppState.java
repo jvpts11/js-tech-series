@@ -7,9 +7,12 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.portable.PortableNotebook;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.core.text.Text;
+import java.util.ArrayList;
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,6 +48,18 @@ public final class MobileAppState {
     /* The Wi-Fi network whose password is asked, by its id, and what has been typed of it. */
     private String wifiAsked = "";
     private String wifiPassword = "";
+    /* The note open in the notes app: its number (NEW_NOTE for one not saved yet, NO_NOTE for none), its words. */
+    private int noteNumber = NO_NOTE;
+    private String noteText = "";
+    private boolean noteChanged;
+    /* The line of the note picked, for the bubble that copies it; -1 for none, ALL_LINES for the whole note. */
+    private int noteLine = -1;
+    private boolean sharing;
+    /* A note closed with changes not yet sent to the device, which the app sends at its next tick. */
+    @Nullable
+    private NoteDraft unsaved;
+    /* The song row picked in the music player, which its soft key or a second tap plays. */
+    private int song = -1;
 
     /** The tabs of the network app. */
     public static final int STOCK = 0;
@@ -65,6 +80,10 @@ public final class MobileAppState {
     /** The longest a search or a message runs. */
     public static final int MOST_TYPED = 200;
     private static final int MOST_ZOOM = 4;
+    /** The notes app's note numbers for a note not saved yet and for none open, and the line pick of all of it. */
+    public static final int NEW_NOTE = -1;
+    public static final int NO_NOTE = -2;
+    public static final int ALL_LINES = -2;
 
     public int networkTab() {
         return networkTab;
@@ -260,6 +279,11 @@ public final class MobileAppState {
                     ? walletAmount + letter : walletAmount;
             case WIFI_PASSWORD -> wifiPassword = wifiPassword.length() < NetworkWifi.MOST_PASSWORD
                     ? wifiPassword + letter : wifiPassword;
+            case NOTE -> {
+                noteText = clipNote(noteText + letter);
+                noteChanged = true;
+                noteLine = -1;
+            }
             case NONE -> {
                 return false;
             }
@@ -301,6 +325,11 @@ public final class MobileAppState {
                     : walletAmount.substring(0, walletAmount.length() - 1);
             case WIFI_PASSWORD -> wifiPassword = wifiPassword.isEmpty() ? wifiPassword
                     : wifiPassword.substring(0, wifiPassword.length() - 1);
+            case NOTE -> {
+                noteText = noteText.isEmpty() ? noteText : noteText.substring(0, noteText.length() - 1);
+                noteChanged = true;
+                noteLine = -1;
+            }
             case NONE -> {
                 return false;
             }
@@ -341,7 +370,172 @@ public final class MobileAppState {
             closeWifi();
             return true;
         }
+        if (sharing) {
+            sharing = false;
+            return true;
+        }
+        if (noteOpen()) {
+            closeNote();
+            return true;
+        }
         return false;
+    }
+
+    /** Opens the note numbered {@code number}, its title the first line of what the editor shows. */
+    public void openNote(final int number, final String title, final String text) {
+        noteNumber = number;
+        noteText = text.isEmpty() ? title : title + "\n" + text;
+        noteChanged = false;
+        noteLine = -1;
+        sharing = false;
+        typing = Field.NOTE;
+    }
+
+    /** Starts a new note. */
+    public void newNote() {
+        openNote(NEW_NOTE, "", "");
+    }
+
+    /** Whether a note is open. */
+    public boolean noteOpen() {
+        return noteNumber != NO_NOTE;
+    }
+
+    /** The open note's number, NEW_NOTE for one not saved yet. */
+    public int noteNumber() {
+        return noteNumber;
+    }
+
+    /** What the open note says, its title the first line. */
+    public String noteText() {
+        return noteText;
+    }
+
+    /** The line picked, -1 for none, ALL_LINES for all. */
+    public int noteLine() {
+        return noteLine;
+    }
+
+    /** Picks the line {@code line} of the note, or none for -1, or all of it for ALL_LINES. */
+    public void pickLine(final int line) {
+        noteLine = line;
+    }
+
+    /** What the line picked says, the whole note for ALL_LINES; empty for none. */
+    public String pickedText() {
+        if (noteLine == ALL_LINES) {
+            return noteText;
+        }
+        final String[] lines = noteText.split("\n", -1);
+        return noteLine >= 0 && noteLine < lines.length ? lines[noteLine] : "";
+    }
+
+    /** Takes the line picked out of the note, as Cut does once it has copied it. */
+    public void cutPicked() {
+        if (noteLine == ALL_LINES) {
+            noteText = "";
+        } else {
+            final List<String> lines = new ArrayList<>(List.of(noteText.split("\n", -1)));
+            if (noteLine < 0 || noteLine >= lines.size()) {
+                return;
+            }
+            lines.remove(noteLine);
+            noteText = String.join("\n", lines);
+        }
+        noteLine = -1;
+        noteChanged = true;
+    }
+
+    /** Pastes {@code text} at the end of the note. */
+    public void paste(final String text) {
+        if (text.isEmpty()) {
+            return;
+        }
+        noteText = clipNote(noteText + text);
+        noteLine = -1;
+        noteChanged = true;
+    }
+
+    /** Starts a new line in the note, as Enter does in it. */
+    public boolean newLine() {
+        if (typing != Field.NOTE || !noteOpen()) {
+            return false;
+        }
+        noteText = clipNote(noteText + "\n");
+        noteChanged = true;
+        return true;
+    }
+
+    /** Whether the list of computers a note is shared to is open. */
+    public boolean sharing() {
+        return sharing;
+    }
+
+    /** Opens or closes the list of computers a note is shared to. */
+    public void share(final boolean open) {
+        sharing = open;
+    }
+
+    /** Closes the note open, keeping what changed to be sent to the device. */
+    public void closeNote() {
+        if (noteOpen() && noteChanged && !noteText.isBlank()) {
+            final int end = noteText.indexOf('\n');
+            unsaved = new NoteDraft(noteNumber, end < 0 ? noteText : noteText.substring(0, end),
+                    end < 0 ? "" : noteText.substring(end + 1));
+        }
+        noteNumber = NO_NOTE;
+        noteText = "";
+        noteChanged = false;
+        noteLine = -1;
+        sharing = false;
+        typing = Field.NONE;
+    }
+
+    /** The note closed with changes, to be sent to the device, once; null for none. */
+    @Nullable
+    public NoteDraft takeUnsaved() {
+        final NoteDraft taken = unsaved;
+        unsaved = null;
+        return taken;
+    }
+
+    /** The open note as it would be saved now, or null when nothing changed. */
+    @Nullable
+    public NoteDraft draftIfChanged() {
+        if (!noteOpen() || !noteChanged || noteText.isBlank()) {
+            return null;
+        }
+        final int end = noteText.indexOf('\n');
+        return new NoteDraft(noteNumber, end < 0 ? noteText : noteText.substring(0, end),
+                end < 0 ? "" : noteText.substring(end + 1));
+    }
+
+    /** The open note was saved under {@code number}: it is that note now, with nothing left to send. */
+    public void saved(final int number) {
+        if (noteOpen()) {
+            noteNumber = number;
+            noteChanged = false;
+        }
+    }
+
+    /** The song row picked in the music player, -1 for none. */
+    public int song() {
+        return song;
+    }
+
+    /** Picks the song row {@code index}. */
+    public void pickSong(final int index) {
+        song = index;
+    }
+
+    /**
+     * A note to be written on the device.
+     *
+     * @param number its number, NEW_NOTE for a new one
+     * @param title  its first line
+     * @param text   the rest
+     */
+    public record NoteDraft(int number, String title, String text) {
     }
 
     /** Whether it is time to ask again what the open app shows, every {@code every} ticks, at {@code now}. */
@@ -364,6 +558,12 @@ public final class MobileAppState {
         return typed.length() > MOST_TYPED ? typed.substring(0, MOST_TYPED) : typed;
     }
 
+    /* A note's words cut to what a note may hold, its title line and its text. */
+    private static String clipNote(final String typed) {
+        final int most = PortableNotebook.MOST_TITLE + 1 + PortableNotebook.MOST_TEXT;
+        return typed.length() > most ? typed.substring(0, most) : typed;
+    }
+
     /** What the keys type into. */
     public enum Field {
         NONE,
@@ -371,6 +571,7 @@ public final class MobileAppState {
         MESSAGE,
         WALLET_TO,
         WALLET_AMOUNT,
-        WIFI_PASSWORD
+        WIFI_PASSWORD,
+        NOTE
     }
 }

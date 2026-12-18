@@ -61,11 +61,13 @@ final class DesktopViewport {
      * centred window rather than the whole game's, which leaves room for the monitor's frame around it and its chin.
      */
     int glassWidth() {
-        return MonitorGlass.width(desktop.surface().surfaceWidth());
+        final DesktopSurface surface = desktop.surface();
+        return surface.bareGlass() ? surface.surfaceWidth() : MonitorGlass.width(surface.surfaceWidth());
     }
 
     int glassHeight() {
-        return MonitorGlass.height(desktop.surface().surfaceHeight());
+        final DesktopSurface surface = desktop.surface();
+        return surface.bareGlass() ? surface.surfaceHeight() : MonitorGlass.height(surface.surfaceHeight());
     }
 
     /**

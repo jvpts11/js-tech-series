@@ -40,7 +40,8 @@ public final class HelpShelf {
             // Solarix, PK-UX and NetBSD have theirs in the same book of the Unixes.
             case UNIX, FREEBSD, NETBSD, SOLARIX, PK_UX, QUINCE -> ComputersGuide.DAEMON_HANDBOOK;
             case OPENBSD -> ComputersGuide.SECURE_BY_DEFAULT;
-            case MC_NET -> ComputersGuide.GUIDE_TO_OPERATIONS;
+            // NonStop runs servers, and its chapter sits with the servers' in the Guide to Operations.
+            case MC_NET, NONSTOP -> ComputersGuide.GUIDE_TO_OPERATIONS;
         };
     }
 

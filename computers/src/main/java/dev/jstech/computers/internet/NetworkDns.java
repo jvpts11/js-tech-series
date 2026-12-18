@@ -94,8 +94,8 @@ public final class NetworkDns {
                         AddressPlan.ipv6(Addresses.prefixOf(server, network), AddressPlan.MAINFRAME)));
     }
 
-    /* The networks {@code network} reaches by federation, through any network between that relays for it. */
-    private static Set<NetworkUuid> reached(final ServerLevel level, final NetworkUuid network) {
+    /** The networks {@code network} reaches by federation, through any network between that relays for it. */
+    public static Set<NetworkUuid> reached(final ServerLevel level, final NetworkUuid network) {
         final Set<NetworkUuid> out = new LinkedHashSet<>();
         for (final FederationPath path : WanFederation.of(level).reachable(network, level.getGameTime())) {
             out.add(path.target());
