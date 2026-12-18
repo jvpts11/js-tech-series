@@ -10,7 +10,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 28. The entries below say what versions 24 to 28 brought.
+- Versions: J's Computers' API is at version 29. The entries below say what versions 24 to 29 brought.
+- Modems (version 29): `ExpansionCardKind.MODEM`, the PC's modem cards, experimental.
 - Slots (version 24): a board's expansion slots come in `ExpansionSlotGroup`s, each a count of slots of
   one bus, their physical `SlotWidth` (x1, x4, x8, x16), the lanes they are wired with, the pair of slots they share
   their lanes with and whether they take a card on a riser; `MotherboardSpec.grouped(...)` declares a board by them and
@@ -54,6 +55,65 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `EXA_COMPUTE_SERVER` and `EXA_SUPERCOMPUTER_NODE`, experimental.
 
 ### Added
+- Addresses: every network has a private IPv4 range of its own (10.x.0.0/16), with the gateway at .1, the
+  Mainframe at .2 and the other computers on leases from .10 that last four days and renew at half. An address can be
+  fixed from the Network Manager's Addressing tab or the computer's own Settings (Address page), and is refused when
+  another computer holds it. A WAN Gateway gives its network a public IPv4, which every gateway of the network shares,
+  and each network has an IPv6 prefix its computers make their own address from; MC-DOS, Frames 95, 98 and 2000, the
+  classic Quince systems, Unix and Solarix 2 have IPv4 only, as their originals had.
+- Hostnames: every computer has a hostname of its own, kept with its system (as /etc/hostname on Unix
+  systems) and apart from the name players give the machine; until one is given it is pc-, srv- or mainframe- and six
+  characters of the computer's id. `hostname NAME` sets it on Unix systems, Frames' This PC and GNOME's About rename
+  both names, and installers set it from the computer name typed. Two computers of one network with one hostname are
+  a conflict: the Map rings them with NAME CONFLICT, the Cluster Manager raises an alert, and both computers say "A
+  duplicate name exists on the network" with a Rename... button.
+- Names and domains: each network answers to its own `<name>.com` and can add domains of its own, naming
+  every computer in one or setting A, AAAA and CNAME names in it. Short names reach the network's own computers, full
+  names reach those of federated networks, and a domain two federated networks both claim is skipped and logged.
+- The Network Manager's Addressing tab: the network's addresses and every computer's (fix one, or let it
+  go back to a lease), its domains and names, port forwarding, and its certificates.
+- Ports: Sigma# programs listen and connect on ports, with connections that answer both ways, and send
+  datagrams (the Port, Connection and Datagram types). A network's IPv4 addresses are its own, so its gateway
+  translates them on the way out, and a port forwarding rule lets callers from outside reach a server; IPv6 addresses
+  are reached directly. BorderLink has a new right, Call, for a federated network's programs to call this network's
+  servers.
+- Firewalls: each system has its own, as in its time: Frames Firewall with Advanced Security (its window,
+  wf.msc, and `netsh advfirewall`) from Frames XP, iptables until the Transition era and nftables from the Standard on
+  Linux, pf on the BSDs and Quince OS X, and IP Filter on Solarix 10 on and PK-UX. A connection in or out passes only
+  what the firewall lets through.
+- Services: a player's program becomes a service that starts with the system and starts again when it
+  falls: a systemd unit file with Restart= on Linux, an rc.d script on FreeBSD and NetBSD, rcctl on OpenBSD, and `sc`
+  with the Services window on Frames. A service that falls five times in ten seconds is left down, and `systemctl
+  status` shows its last lines.
+- HTTP: Sigma# programs serve HTTP and HTTPS, with routes by method and path, and call URLs in every
+  method (the Http, HttpServer, HttpRequest and HttpResponse types); `Json.Stringify` writes any value as JSON. curl
+  and wget are programs of their own that hold the terminal until the answer comes, and say what went wrong in the
+  real tools' words.
+- Certificates: a network sets up its certificate authority on one of its servers from the Network
+  Manager's Certificates page, issues certificates for 90 days, a year or with no limit, renews and revokes them, and
+  exports its root certificate. Another network's computers trust it with update-ca-certificates, `certutil
+  -addstore Root` or `certctl trust`. HTTPS to a server whose certificate is untrusted, expired, revoked or for another
+  name is refused.
+- Internet tools: ipconfig, ip, ping, nslookup, dig, tracert and traceroute, netstat and nc, each in the
+  systems that have them. Each system's book prints a page for every internet command it runs, and the Book of Sigma
+  has pages for Port and Connection and for Http.
+- Dial-up: the PC's modems, Hayzes' Smartmodem 2400B, Accura 56K and Accura V.92, each given a telephone
+  number the first time it is put in a computer. A modem dials any other modem in the same dimension, with no cable,
+  and while the call lasts the two networks are federated at the slower modem's speed, with a modem's lag on every
+  call across. Frames 95 and XP dial with Dial-Up Networking (Connect To, Connected to) and answer with its Dial-Up
+  Server, which sets a password and what a caller's network may do; Linux dials with wvdial and answers with pppd,
+  the BSDs dial with ppp and pppctl. Calls start and end in both networks' event logs.
+- Links between dimensions: the Interdimensional Communication Interface, an Exa card for the WAN Gateway
+  Computer, links its port by address (another network's public IPv4, its domain or its name) to a gateway in another
+  dimension, and the two networks are federated there and here, at 512 items a tick, 20 ticks on every call across and
+  1.6 kW at each end while linked. BorderLink sets it with Link to, and says when the far gateway's chunk is not
+  loaded. No link reaches a dimension marked against them, as J's Space marks its own.
+- Virtual machines and Solarix zones are computers of their network while they run: each has an address
+  and a hostname of its own and a name in the network's DNS, described as a guest or a zone of its machine.
+- The Addressing tab says when a network's public address is shared by several WAN Gateways, as CARP
+  shares it.
+- Pickers list computers by the name players gave them, with the hostname and the address under it: ssh's
+  list, Remote Control, a Request's SEND TO and the Cluster Manager.
 - New systems: Solarix (Sun's Unix, from Solarix 2 with OpenWindows to Prophet Solarix 11.4), PK-UX
   (Pakard's Unix on the Itanic, 11i v1.5 to v3, with CDE in Pakard's colours), NetBSD (on every machine its ports
   reach, with CTWM), NixOS (the whole machine in one file, each change a generation kept at boot), CachyOS (packages
@@ -323,8 +383,29 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Mobile Device Charging Docks: a portable stays on in its dock and is used where it stands with an empty
   hand, still charging; sneaking takes it out. On and idle, its lock shows how full it is, with a bolt while it
   charges.
+- Networks: a network whose last Mainframe is broken ends, with its name, addresses and domains, rather
+  than staying behind orphaned; the next Mainframe lays down a new network. Network names are unique on the server,
+  and the Rename network dialog says so, and who holds the name, when a name is taken.
+- A computer's hostname no longer follows the name players give the machine: the two are set apart, the
+  hostname with the system and the name with the machine.
 
 ### Fixed
+- Task Manager: on Frames 10 and 11 its Processes page drew its columns at fixed places, so the names
+  vanished and the headings ran over its side at the window's usual width; the columns now start from the right, and
+  a narrow page leaves out Power, GPU, Network, Status and Disk before the name. Its Apps rows named the programs by
+  their keys rather than by their windows, and End task on a window's program closed nothing; it now closes the window,
+  from the Task Manager and from `taskkill` alike.
+- Sigma#: a lambda inside another that kept the outer lambda's variable compiled and then read nothing
+  there; it is now refused when compiling, saying so.
+- Files: a system file a player had edited (as /etc/pf.conf or /etc/rc.conf.local) was read as the system
+  first wrote it, so the edit did nothing; what the player wrote is what is read.
+- Crafting Computers and the Cluster Management Computer had addresses but no name in the network's DNS,
+  and servers in racks and floor cabinets had neither an address nor a name of their own; each now has both.
+- A program killed at once, or for running out of memory, counted as one that ended well; it counts as
+  fallen, so a service set to start again when it falls does.
+- Shells: `echo words >> file` added the words to the end of the file's last line; they go on a line of
+  their own, as each echo's line ends.
+- BorderLink's window drew seven rights' switches; with Call it draws all eight.
 - Kubiki: its tune never played while the game was open on a monitor rather than at the computer's own
   screen.
 - The BSDs: after signing in, FreeBSD's prompt named root and ended in #, and OpenBSD's ended in #, though

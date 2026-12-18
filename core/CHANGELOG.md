@@ -7,7 +7,22 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 116. The entries below say what versions 115 and 116 brought.
+- Versions: J's Core's API is at version 119. The entries below say what versions 115 to 119 brought.
+- Network rosters (version 119): `NetworkSystem.rosterOf(network)` is a stamp of who is on a network. It stays
+  the same while no node joins or leaves it (a Mainframe, a Subframe, a server, a computer, a machine of any mod) and
+  changes as one does; a node re-registering itself, as every machine does every tick, changes nothing. What a mod
+  keeps of a network is good while the stamp is, so it is built again when a machine comes or goes, never on a
+  schedule. Experimental.
+- Chunk quota (version 118): the quota is off by default. `ChunkLoadingBalance.quota()`/`setQuota(boolean)`
+  say whether chunks count at all; `ownerCap()` and `serverCap()` are the numbers that hold now (no end without the
+  quota), and `ChunkLoaders.load` counts by them. `ChunkLoaders.enforce(server)` lets go of the chunks past the
+  numbers, the latest taken first, and runs once a second. `ChunkQuotas.NO_QUOTA` is the limit a server with no quota
+  sends, `ChunkQuotas.counted()` says whether one is kept, and `PersistorReadings.counted()` the same on a Persistor.
+- Network names (version 117): names are unique on the server. `NetworkNames.name(server, network, name)`
+  takes the place of `set` (gone) and refuses a name another network holds, answering a `NetworkNames.Naming` that
+  says the name kept and, when refused, `takenBy`; `holder(server, name)` finds who holds a name, and
+  `forget(server, network)` lets a network's name go. `NetworkNameKey.of(name)` is how names are told apart: lower
+  case, accents dropped, every run of anything but letters and digits one hyphen ("Mesa Works" is `mesa-works`).
 - Sound (version 115): `LoopRequest` carries `startedAt`, the game tick its loop began, and `begunAt(long)`
   gives the same request begun at that tick: a loop heard again after a player came back plays on from where it has
   got to, never from the top. `FROM_THE_TOP` is a loop that always starts at its beginning.
@@ -26,6 +41,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
 
 ### Added
+- Dimension types can be tagged `jscore:no_interdimensional_link`, marking a dimension against links between
+  dimensions.
+- Chunk loading: the chunk quota is off by default. Turned on, the chunks per owner and the server's budget under
+  it hold, and lowering them lets go of the chunks taken last, said in the event log.
 - The Exa's data cables, one for every line: the Cat 8 Cable (access, 1,024 items a tick over 48
   cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
   Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
