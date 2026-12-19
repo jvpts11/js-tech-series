@@ -11,6 +11,7 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.client.multiblock.MultiblockPreview;
+import dev.jstech.core.jstechseries.projector.ProjectedDrawing;
 import dev.jstech.core.jstechseries.projector.ProjectorSettings;
 import dev.jstech.core.jstechseries.projector.ProjectorTexts;
 import dev.jstech.core.jstechseries.projector.ProjectorView;
@@ -18,7 +19,6 @@ import dev.jstech.core.jstechseries.projector.StructureProjector;
 import dev.jstech.core.jstechseries.projector.StructureProjectorBlockEntity;
 import dev.jstech.core.jstechseries.projector.StructureProjectorLayout;
 import dev.jstech.core.jstechseries.projector.StructureProjectorMenu;
-import dev.jstech.core.multiblock.MultiblockPattern;
 import dev.jstech.core.multiblock.Projectables;
 import dev.jstech.core.multiblock.ShapePreview;
 import dev.jstech.core.text.GameText;
@@ -226,7 +226,7 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
         final List<Row> rows = new ArrayList<>();
         for (int i = this.scroll; i < Math.min(ids.size(), this.scroll + StructureProjectorLayout.ROWS); i++) {
             final boolean shown = settings.chosen().filter(ids.get(i)::equals).isPresent();
-            rows.add(new Row(cut((shown ? "> " : "  ") + GameText.resolve(Projectables.name(ids.get(i))),
+            rows.add(new Row(cut((shown ? "> " : "  ") + GameText.resolve(this.nameOf(ids.get(i))),
                     StructureProjectorLayout.LIST_WIDTH - 6), shown));
         }
         display(g, c, StructureProjectorLayout.LIST_X, StructureProjectorLayout.LIST_Y,
@@ -265,8 +265,7 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
         MachineArt.knob(g, this.font, x0 + StructureProjectorLayout.KNOB_X, y0 + StructureProjectorLayout.KNOB_Y,
                 StructureProjectorLayout.KNOB_RADIUS, TURN_ANGLES[settings.turn()], labels,
                 upper(ProjectorTexts.TURN.text()));
-        final boolean mirrors = projector().shape().filter(shape -> shape instanceof MultiblockPattern pattern
-                && pattern.mirrors()).isPresent();
+        final boolean mirrors = projector().mirrors();
         MachineArt.toggle(g, x0 + StructureProjectorLayout.TOGGLE_X, y0 + StructureProjectorLayout.MIRROR_Y,
                 settings.mirrored());
         final String mirror = upper(ProjectorTexts.MIRROR.text());
@@ -310,8 +309,8 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
             return;
         }
         final ResourceLocation id = settings.chosen().get();
-        final String status = upper(ProjectorTexts.STATUS.with(Projectables.name(id), preview.get().sizeX(),
-                preview.get().sizeY(), preview.get().sizeZ(), ScreenWords.modName(id)));
+        final String status = upper(ProjectorTexts.STATUS.with(this.nameOf(id), preview.get().sizeX(),
+                preview.get().sizeY(), preview.get().sizeZ(), this.ownerOf(id)));
         final int room = (int) ((StructureProjectorLayout.LAMP_X - STATUS_GAP - StructureProjectorLayout.STATUS_X)
                 / StructureProjectorLayout.SMALL);
         MachineArt.engrave(g, this.font, this.font.plainSubstrByWidth(status, room),
@@ -359,8 +358,26 @@ public final class StructureProjectorScreen extends CoreContainerScreen<Structur
         return this.menu.projector();
     }
 
-    private static List<ResourceLocation> ids() {
-        return List.copyOf(Projectables.all().keySet());
+    /* What the list offers: the drawing a computer sent first, while one is held, then the installed multiblocks. */
+    private List<ResourceLocation> ids() {
+        final List<ResourceLocation> ids = new ArrayList<>();
+        if (projector().sentDrawing().isPresent()) {
+            ids.add(ProjectedDrawing.CHOSEN);
+        }
+        ids.addAll(Projectables.all().keySet());
+        return ids;
+    }
+
+    /* What a row of the list or the status names: a sent drawing by its own name, a multiblock by its mod's. */
+    private Text nameOf(final ResourceLocation id) {
+        return ProjectedDrawing.CHOSEN.equals(id) ? projector().sentDrawing().map(sent -> Text.literal(sent.name()))
+                .orElse(Text.literal("")) : Projectables.name(id);
+    }
+
+    /* Whose a row is: the program that drew a sent drawing, the mod of a multiblock. */
+    private Text ownerOf(final ResourceLocation id) {
+        return ProjectedDrawing.CHOSEN.equals(id) ? projector().sentDrawing().map(sent -> Text.literal(sent.origin()))
+                .orElse(Text.literal("")) : ScreenWords.modName(id);
     }
 
     private static String upper(final Text text) {

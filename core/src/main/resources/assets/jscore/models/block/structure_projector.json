@@ -3,6 +3,7 @@
   "textures": {
     "particle": "jscore:block/structure_projector/side",
     "side": "jscore:block/structure_projector/side",
+    "side_port": "jscore:block/structure_projector/side_port",
     "top": "jscore:block/structure_projector/top",
     "lens": "jscore:block/structure_projector/lens"
   },
@@ -13,8 +14,8 @@
       "faces": {
         "north": {"uv": [0, 0, 16, 10], "texture": "#side"},
         "south": {"uv": [0, 0, 16, 10], "texture": "#side"},
-        "east": {"uv": [0, 0, 16, 10], "texture": "#side"},
-        "west": {"uv": [0, 0, 16, 10], "texture": "#side"},
+        "east": {"uv": [0, 3, 16, 13], "texture": "#side_port"},
+        "west": {"uv": [0, 3, 16, 13], "texture": "#side_port"},
         "up": {"uv": [0, 0, 16, 16], "texture": "#top"},
         "down": {"uv": [0, 0, 16, 16], "texture": "#top", "cullface": "down"}
       }

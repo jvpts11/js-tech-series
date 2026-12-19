@@ -15,6 +15,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.PrinterBlock;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.client.audio.MachineSoundSources;
+import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrintedDocuments;
 import dev.jstech.computers.printer.PrinterModel;
@@ -92,6 +93,9 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     public static final int QUEUE_MAX = 16;
     /** How many printed documents the output holds before the printer waits for one to be taken. */
     public static final int OUTPUT_SLOTS = 3;
+    /** What a Create schematic is printed on, by id, so the printer names Create's item without needing Create. */
+    public static final ResourceLocation EMPTY_SCHEMATIC = ResourceLocation.fromNamespaceAndPath("create",
+            "empty_schematic");
 
     public PrinterBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.PRINTER_BE.get(), pos, state);
@@ -119,7 +123,17 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      */
     @Nullable
     public PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time) {
-        return submit(document, copies, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM);
+        return submit(document, copies, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC);
+    }
+
+    /**
+     * Puts a Create schematic in the queue, the file {@code schematic} kept for {@code user}, printed on an Empty
+     * Schematic from the tray, as Create's own table writes one; the job, or null when the queue is full.
+     */
+    @Nullable
+    public PrintJob submitSchematic(final PrintedDocument document, final String schematic, final String user,
+                                    final long time) {
+        return submit(document, 1, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, schematic);
     }
 
     /**
@@ -128,7 +142,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      */
     @Nullable
     public PrintJob submitFilm(final PrintedDocument document, final Item film, final String user, final long time) {
-        return submit(document, 1, user, time, PrintJob.NO_MAP, BuiltInRegistries.ITEM.getKey(film));
+        return submit(document, 1, user, time, PrintJob.NO_MAP, BuiltInRegistries.ITEM.getKey(film),
+                PrintJob.NO_SCHEMATIC);
     }
 
     /**
@@ -138,7 +153,7 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     @Nullable
     public PrintJob submitMap(final PrintedDocument document, final int map, final int copies, final String user,
                               final long time) {
-        return submit(document, copies, user, time, Math.max(0, map), PrintJob.NO_FILM);
+        return submit(document, copies, user, time, Math.max(0, map), PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC);
     }
 
     /** The jobs waiting, the one printing first. */
@@ -306,12 +321,12 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     /* A job in the queue; the map it copies, or {@link PrintJob#NO_MAP} for a document on paper. */
     @Nullable
     private PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time,
-                            final int map, final ResourceLocation film) {
+                            final int map, final ResourceLocation film, final String schematic) {
         if (queue.get().size() >= QUEUE_MAX) {
             return null;
         }
         final PrintJob job = new PrintJob(nextId.get(), document.printedBy(model()), Math.max(1, Math.min(99, copies)),
-                user, time, map, film);
+                user, time, map, film, schematic);
         nextId.set(nextId.get() + 1);
         final List<PrintJob> now = new ArrayList<>(queue.get());
         now.add(job);
@@ -334,8 +349,10 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         final PrintJob job = now.getFirst();
         final int sheets = job.document().sheets();
         final ItemStack tray = paper.getStackInSlot(0);
-        final Wait lacking = job.printsFilm() ? Wait.NO_FILM : job.copiesMap() ? Wait.NO_MAP : Wait.NO_PAPER;
-        final Item takes = job.printsFilm() ? ChainChips.BLANK_FILM.get() : job.copiesMap() ? Items.MAP : Items.PAPER;
+        final Wait lacking = job.printsSchematic() ? Wait.NO_SCHEMATIC : job.printsFilm() ? Wait.NO_FILM
+                : job.copiesMap() ? Wait.NO_MAP : Wait.NO_PAPER;
+        final Item takes = job.printsSchematic() ? BuiltInRegistries.ITEM.get(EMPTY_SCHEMATIC)
+                : job.printsFilm() ? ChainChips.BLANK_FILM.get() : job.copiesMap() ? Items.MAP : Items.PAPER;
         if (!tray.is(takes)) {
             stall(lacking);
             return;
@@ -387,6 +404,13 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
             output.setStackInSlot(slot, new ItemStack(BuiltInRegistries.ITEM.get(job.film())));
             return;
         }
+        if (job.printsSchematic()) {
+            // The schematic as Create writes one, its file kept for the player who sent it; an empty one without
+            // Create.
+            output.setStackInSlot(slot, level == null ? ItemStack.EMPTY
+                    : CreateComputers.schematics().item(level, job.schematic(), job.user()));
+            return;
+        }
         final ItemStack sheet = new ItemStack(ComputingModule.PRINTED_PAPER.get());
         sheet.set(ComputingComponents.PRINTED_DOCUMENT.get(), job.document());
         output.setStackInSlot(slot, sheet);
@@ -419,7 +443,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         NO_PAPER(2),
         OUTPUT_FULL(3),
         NO_MAP(4),
-        NO_FILM(5);
+        NO_FILM(5),
+        NO_SCHEMATIC(6);
 
         private final int id;
 
@@ -447,14 +472,17 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      * @param submitted the world's time when it was sent
      * @param map       the map it copies onto empty maps, or {@link #NO_MAP} for a document on paper
      * @param film      the film it prints on a Blank Film, by its item, or {@link #NO_FILM} for one on paper
+     * @param schematic the Create schematic's file it prints on an Empty Schematic, or {@link #NO_SCHEMATIC}
      */
     public record PrintJob(int id, PrintedDocument document, int copies, String user, long submitted, int map,
-                           ResourceLocation film) {
+                           ResourceLocation film, String schematic) {
 
         /** What a job on paper copies: no map. */
         public static final int NO_MAP = -1;
         /** What a job on paper or onto maps prints: no film. */
         public static final ResourceLocation NO_FILM = ResourceLocation.withDefaultNamespace("air");
+        /** What a job that is no Create schematic prints: no schematic's file. */
+        public static final String NO_SCHEMATIC = "";
         public static final Codec<PrintJob> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("id").forGetter(PrintJob::id),
                 PrintedDocuments.CODEC.fieldOf("document").forGetter(PrintJob::document),
@@ -462,7 +490,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
                 Codec.STRING.optionalFieldOf("user", "").forGetter(PrintJob::user),
                 Codec.LONG.optionalFieldOf("submitted", 0L).forGetter(PrintJob::submitted),
                 Codec.INT.optionalFieldOf("map", NO_MAP).forGetter(PrintJob::map),
-                ResourceLocation.CODEC.optionalFieldOf("film", NO_FILM).forGetter(PrintJob::film)
+                ResourceLocation.CODEC.optionalFieldOf("film", NO_FILM).forGetter(PrintJob::film),
+                Codec.STRING.optionalFieldOf("schematic", NO_SCHEMATIC).forGetter(PrintJob::schematic)
         ).apply(i, PrintJob::new));
 
         /** Whether it copies a map rather than printing on paper. */
@@ -473,6 +502,11 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         /** Whether it prints a film on a Blank Film rather than on paper. */
         public boolean printsFilm() {
             return !NO_FILM.equals(film);
+        }
+
+        /** Whether it prints a Create schematic on an Empty Schematic rather than on paper. */
+        public boolean printsSchematic() {
+            return !NO_SCHEMATIC.equals(schematic);
         }
     }
 

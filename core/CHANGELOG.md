@@ -7,7 +7,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 119. The entries below say what versions 115 to 119 brought.
+- Versions: J's Core's API is at version 120. The entries below say what versions 115 to 120 brought.
+- 3D views (version 120): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
+  fills (cells shown as they are or as ghosts, missing, wrong, to clear or unknown; boxes moved by their group's
+  offset; lines, labels, pulses and the floor), drawn in a `ViewportLook` (textured, flat, wireframe or hologram), its
+  presses given to an `IViewportTool`; `ScenePaint` paints the same scene into the world. The camera (`Orbit3D`), the
+  picking (`CellPicker`, `CellHit`), the layers (`LayerView`) and the kept view (`ViewState`) are plain Java in
+  `dev.jstech.core.gui.viewport`. Experimental.
+- Peripheral cables (version 120): `PeripheralWorlds.register(type, world)` says which mod walks a kind of
+  peripheral cable, so a block of the Core links through it without importing that mod. Experimental.
 - Network rosters (version 119): `NetworkSystem.rosterOf(network)` is a stamp of who is on a network. It stays
   the same while no node joins or leaves it (a Mainframe, a Subframe, a server, a computer, a machine of any mod) and
   changes as one does; a node re-registering itself, as every machine does every tick, changes nothing. What a mod
@@ -56,6 +64,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   port says so under its status, while it waits for what the line brings or cannot give out what it makes:
   "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine
   names them, and the words go once the line is moved.
+- The Structure Projector takes a computing peripheral cable on either side, and a computer at the cable's other
+  end can send it a drawing, which heads its list under its own name and shows as a multiblock does, turned,
+  mirrored, a layer at a time or only what is missing, until another is sent or the projector is switched off.
 
 ### Fixed
 - Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world

@@ -47,6 +47,7 @@ public final class ProgramVersions {
             Map.entry("youriql", "9.0"),
             Map.entry("prophetdb", "23ai"),
             Map.entry("prophet_developer", "23.1"),
+            Map.entry("autodeck", "R10"),
             Map.entry("prophet_console", "8.0"),
             Map.entry("crafting_manager", "3.2"),
             Map.entry("pattern_studio", "2.0"),

@@ -22,13 +22,15 @@ Table: As oito abas
 | Dispositivos | Todo nó que a rede conhece, com o seu tipo, se está online ou offline e há quanto tempo está ligado. |
 | Processos | As Operações em andamento, uma linha cada. Um clique abre uma, com os botões Fechar e Cancelar. |
 | Hardware | A capacidade de orquestração, as filas paralelas, o buffer de RAM e o armazenamento da rede, e quantos computadores de cada tipo existem. |
-| Mapa | Os nós e as suas linhas, desenhados como um mapa. Arraste um nó para movê-lo. |
+| Mapa | A rede desenhada: as máquinas como ícones em anéis pelo seu estado, os cabos por família com o seu tráfego, como Hierarquia ou como Planta. |
 | Log | Duas vistas no topo. Operations: as Operations registradas, filtradas por tipo, por quem pediu e por período. Eventos: o que aconteceu com cada máquina da rede, das mais recentes para as mais antigas. |
 | Estatísticas | Quantas Operations de cada tipo terminaram na última hora, no último dia ou nos últimos 7 dias, quanto tempo esperaram e correram, o pico do dia e a capacidade usada. |
 | Serviços | Os motores e serviços do Mainframe, e os passos para trocar um motor ([](jsc:mainframe_services)). |
 | Sem fio | O Wi-Fi da rede, o seu nome, a sua senha e se ele a pede, e cada access point da rede ([](jsc:wireless)). |
 
-No Mapa, arraste um nó com o mouse para movê-lo, arraste com o botão do meio para deslocar a visão, e gire a roda para dar zoom. A legenda lista as linhas em uso: acesso, backbone, longa distância e alta computação.
+O Mapa desenha cada máquina como um ícone do seu tipo num anel pelo seu estado: verde no ar, âmbar ocupada, vermelho fora do ar, cinzento desligada, e um anel vermelho para um NAME CONFLICT. Cada uma pende pelo seu cabo daquilo por onde está ligada: o Mainframe, um roteador óptico ou a seção de datacenter onde está o seu rack. Os cabos mantêm a cor da sua família, e pontos correm por eles com o tráfego da máquina, do verde ao vermelho à medida que ela fica mais ocupada. **Hierarquia** dispõe a rede como uma árvore a partir do Mainframe; **Planta** põe cada máquina onde ela está no mundo, vista de cima. As seções de datacenter e os roteadores são grupos: clique num para abri-lo e de novo para fechá-lo. As redes federadas aparecem como nuvens depois dos seus WAN gateways. Arraste para deslocar, gire a roda para dar zoom e aperte **Enquadrar** para ver a rede inteira; o minimapa no canto mostra onde você está.
+
+Clique numa máquina para lê-la no painel lateral: o endereço, o estado, a carga do processador, a memória e a ligação. A caixa de busca escurece cada máquina cujo nome não bate. A legenda abaixo lista os cabos em uso e as cores do tráfego, e a linha de baixo conta as máquinas e os grupos fechados. Um Monitor Holográfico mostra o Mapa como um volume, e uma máquina peça por peça ([](jsc:monitors)).
 
 Pressione Índice sobre o Mapa para ver como o índice da rede está nos seus frames, quando os Subframes lhe emprestam a sua memória. Cada frame mostra a sequência de letras dos tipos de itens que guarda e quantas linhas, e cada ligação a partir do Mainframe o salto que uma consulta paga por ela, em milissegundos do mundo. Clique num frame para ler a parte dele à direita: as suas linhas, a sua memória, os núcleos que acrescenta, a sua ligação e a parte das consultas que caem nele. Um frame no cabo mais lento é nomeado em âmbar ([](jsc:databases_weight)).
 

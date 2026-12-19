@@ -31,6 +31,8 @@ public final class MoveLabels {
     public static final String CLUSTER_MANAGER = "Cluster Manager";
     /** The network app of a portable device. */
     public static final String NETWORK_APP = "Network app";
+    /** AutodeckCAD's Request what is short, for a drawing's bill of materials. */
+    public static final String AUTODECK = "AutodeckCAD";
     /** The buses, which move things on their own rather than when a player asks. */
     public static final String IMPORT_BUS = "Import Bus";
     public static final String EXPORT_BUS = "Export Bus";

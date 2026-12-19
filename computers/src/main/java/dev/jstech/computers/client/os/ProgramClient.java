@@ -192,6 +192,7 @@ public final class ProgramClient {
         register(rl("nextgre_studio"), (host, mon, os) -> new NextgreStudioApp(host, mon));
         register(rl("prophet_console"), (host, mon, os) -> new ProphetConsoleApp(host, mon));
         register(rl("prophet_developer"), (host, mon, os) -> new ProphetDeveloperApp(host, mon));
+        register(rl("autodeck"), AutodeckApp::new);
         register(rl("crafting_manager"), (host, mon, os) -> new CraftingManagerApp(host));
         register(rl("pattern_studio"), (host, mon, os) -> new PatternStudioApp(host, mon));
         register(rl("workshop"), (host, mon, os) -> new WorkshopApp(host, mon));

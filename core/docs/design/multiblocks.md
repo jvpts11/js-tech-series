@@ -139,6 +139,16 @@ A big block is placed at its origin and raises its other cells round it at once;
 land on something, and shows which with a flame outline; breaking any cell takes the whole of it down and gives back
 what it held, however it goes. Its cells remember the origin, so a cable touching any of them reaches the machine.
 
+### The projector's drawings
+
+A computing peripheral cable plugs into either side of the Structure Projector. A drawing may reach it through the
+Core's own API, the projection source the Core defines on its peripheral link (a drawing of block ids and cells, with
+its name and its program's), which a mod fills: J's Computers' Workstation Computer sends the drawing open in its
+AutodeckCAD ("Send to projector", turned or mirrored, every layer or layer by layer, only what is missing). Which mod
+walks the computing cable is registered with the Core, so the Core never imports the mod that fills it, and with none
+the projector works alone. The drawing heads the projector's list under its own name until another is sent or the
+projector is switched off.
+
 ## Still to build
 
 - **The network port**, a block of the Core's shared content for any multiblock: an entry a multiblock may declare,
@@ -147,8 +157,3 @@ what it held, however it goes. Its cells remember the origin, so a cable touchin
   through its terminal, which is a machine and no member of the network. The first to take it are J's Space's Small
   Shipyard and Rocket Hangar, with an Aerospace Design Computer in the booth and the control room, when J's Space
   grows.
-- **A projection source on the Structure Projector's peripheral link**: the projector keeps working alone, and a drawing
-  may also reach it through the Core's own API, a source the Core defines on its peripheral link (the computing
-  peripheral cable is the Core's), which a mod fills: J's Computers' Workstation Computer sends the drawing open in its
-  AutodeckCAD ("Send to projector", turned or mirrored, every layer or layer by layer, only what is missing). The Core
-  never imports the mod that fills it.

@@ -42,7 +42,7 @@ public final class JsCoreApi {
      * }
      * }</pre>
      */
-    public static final int VERSION = 119;
+    public static final int VERSION = 120;
 
     /**
      * The Core's packages that are part of the promise beside this one, each a kit a mod may build on.
@@ -59,12 +59,14 @@ public final class JsCoreApi {
             "dev.jstech.core.client.config", "dev.jstech.core.client.gui.component",
             "dev.jstech.core.client.gui.data", "dev.jstech.core.client.gui.logic",
             "dev.jstech.core.client.gui.screen", "dev.jstech.core.client.gui.style",
-            "dev.jstech.core.client.gui.theme", "dev.jstech.core.codec", "dev.jstech.core.config",
+            "dev.jstech.core.client.gui.theme", "dev.jstech.core.client.gui.viewport", "dev.jstech.core.codec",
+            "dev.jstech.core.config",
             "dev.jstech.core.config.format", "dev.jstech.core.connect", "dev.jstech.core.content",
             "dev.jstech.core.data", "dev.jstech.core.datagen", "dev.jstech.core.diagnostic",
             "dev.jstech.core.energy", "dev.jstech.core.explosion", "dev.jstech.core.fluid",
             "dev.jstech.core.font", "dev.jstech.core.grid", "dev.jstech.core.gui.flex",
             "dev.jstech.core.gui.layout", "dev.jstech.core.gui.screen", "dev.jstech.core.gui.style",
+            "dev.jstech.core.gui.viewport",
             "dev.jstech.core.guide", "dev.jstech.core.heat", "dev.jstech.core.id", "dev.jstech.core.input",
             "dev.jstech.core.inventory", "dev.jstech.core.item", "dev.jstech.core.jstechseries.network",
             "dev.jstech.core.jstechseries.operation", "dev.jstech.core.jstechseries.peripheral",

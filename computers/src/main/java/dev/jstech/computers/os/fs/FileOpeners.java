@@ -60,6 +60,7 @@ public final class FileOpeners {
         BY_TYPE.put(FileType.SGPROJ, List.of("virtual_studio", EDITOR));
         BY_TYPE.put(FileType.IQL, List.of("isms", EDITOR));
         BY_TYPE.put(FileType.CRAFT, List.of("crafting_manager"));
+        BY_TYPE.put(FileType.ADK, List.of("autodeck"));
         /*
          * An archive opens in the archiver and a picture in the paint program, the way the file each of
          * them writes is the file it reads back. Leaving them unclaimed meant a double-click on one did

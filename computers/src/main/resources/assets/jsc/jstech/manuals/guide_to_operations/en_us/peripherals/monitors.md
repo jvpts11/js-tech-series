@@ -87,6 +87,8 @@ Touch monitors join only touch monitors of their own kind, into one big touch sc
 
 The Holographic Monitor shows no glass: its picture floats over its plinth, lit in the Exa's cyan, and from behind you see it mirrored. Use the plinth while you sneak to make the projection a block wider, up to four blocks, and once more to bring it back to one; the line over your hotbar says how wide it is. It joins no other monitor. Sit at it as at any monitor, by using it.
 
+When the Network Manager's window is left on its Map, the Holographic Monitor shows the network as a volume instead of a flat picture: the machines as boxes where they stand, the cables along the floor, pulses running along the cables of the machines at work, and each machine's name over it; a machine busy or down glows amber. From the Map's side panel, "Part by part on a hologram" shows the machine picked with its parts drawn out of their seats through its open side, in groups (the board, the processors, the memory, the cards, the disks, the power supply), each named and counted. "The Map on a hologram" brings the network back ([](jsc:network_manager)).
+
 A projection is heavy work for its computer. It holds a picture for every way it is seen from: four monitors' video memory for each block of its width, so 4 GB one block wide and 16 GB four blocks wide. And while it is lit it keeps its computer working, at least fifteen hundredths of all the computer can do for each block of its width, so the computer draws more power and runs hotter, as at any other work.
 
 > [!DEFINE] Holographic Monitor

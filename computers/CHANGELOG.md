@@ -440,8 +440,30 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   with `CREATE EXTENSION nearscan`. `EXPLAIN PLAN FOR` and `EXPLAIN QUERY` show each step and where it ran.
 - A request of a fluid fills the empty containers kept in the computer's local storage first, an empty
   bucket becoming a full one, so fluids reach the player as items.
+- AutodeckCAD, Autodeck's drafting program, a professional one that asks for a Workstation Computer's two
+  processors: a structure drawn block by block in a 3D view with the blocks of the player's inventory (Block, Fill,
+  Wall, Move, Copy, Mirror, Rotate, Erase, layers with Hide above and Ghost below, Undo), a command line where every
+  command can be typed, the bill of materials against the network's stock with Request what is short as Operations,
+  Send to projector (turn, mirror, every layer or layer by layer, only what is missing), and `.adk` drawings. It wears
+  its era's face: AutodeckCAD 2002 on Frames XP, 2010's light ribbon on Frames 7, the dark ribbon on Frames 10, Frames
+  11's flat one, and the Exa's on Frames 12, whose Assist drafts three variants from a sentence, priced against the
+  stock.
+- AutodeckCAD on MC-DOS: `adk` takes the whole screen in green, the drawing in wireframe with its hidden
+  lines removed, the screen menu down the right and the command line along the foot.
+- With Create installed, AutodeckCAD exports a drawing as a Create Schematic, printed by the network's
+  printer on an Empty Schematic from its tray, ready for a Schematicannon, or saved to the player's schematics folder.
+  A Schematicannon against a Logistics Uplink's item face takes its blocks from the network's storage.
+- The Holographic Monitor draws the Network Manager's Map as a volume when the window is left on the Map:
+  machines as boxes where they stand, cables along the floor, pulses along the busy ones, names over them; and a
+  machine part by part, its parts drawn out of their seats in named groups, from the Map's side panel.
 
 ### Changed
+- The Network Manager's Map is redrawn: the machines as icons by kind in rings for their state (up, busy,
+  down, off, a NAME CONFLICT in red) on a dark grid, each hanging by its cable from the Mainframe, an optical router
+  or its datacenter section, the cables in their family's colour with dots running along them with the traffic;
+  Hierarchy and Floor plan layouts, sections and routers as groups that open, federated networks as clouds past their
+  gateways, a search, the picked machine's address, state, load, memory and link beside a legend, a minimap and Fit.
+  The Index view keeps its own drawing.
 - Quince's Expedition, a browser waiting for a web the world had yet to build, is gone: Quince's systems
   browse with Mosaik, Netscope Navigator and Safaro.
 - A network can host its packages on Mirror Servers, filled from what is found in the world; the

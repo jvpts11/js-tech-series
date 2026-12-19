@@ -60,6 +60,8 @@ Um tick é um vigésimo de segundo, então 20 ticks formam um segundo. Quanto me
 
 A bandeja aceita papel comum, e mapas vazios para copiar um mapa. Clique com o botão direito na impressora segurando papel para encher a bandeja. Cada página usa uma folha da bandeja. Quando a bandeja está vazia, a tarefa espera com o status "sem papel".
 
+Com o Create instalado, o AutodeckCAD pode imprimir um desenho como um Schematic do Create ([](jsc:autodeckcad)). A impressora o imprime num Empty Schematic da sua bandeja, como a Schematic Table do Create escreve um, e o Schematic sai pronto para um Schematicannon. Sem Empty Schematic na bandeja, a tarefa espera com o status "sem Empty Schematic".
+
 A impressora coloca as páginas prontas em seus três compartimentos de saída. Quando estiverem cheios, o status diz "retire as folhas". Retire as folhas pela janela da impressora: shift-clique em uma folha para movê-la para o seu inventário.
 
 ## A fila

@@ -6,7 +6,7 @@ covers_family: jsc:workstation_computers
 ---
 # Computadores Workstation
 
-Um Computador Workstation é um Computador Pessoal feito para trabalho mais pesado: você instala um sistema nele, roda programas e alcança a rede a partir dele como de qualquer PC ([](jsc:personal_computers)), mas o gabinete dele comporta mais. Ele aceita dois processadores lado a lado, oito módulos de memória, sete placas de expansão e quatro discos, e as placas-mãe EATX de dois soquetes que um Computador Pessoal não aceita mais.
+Um Computador Workstation é um Computador Pessoal feito para trabalho mais pesado: você instala um sistema nele, roda programas e alcança a rede a partir dele como de qualquer PC ([](jsc:personal_computers)), mas o gabinete dele comporta mais. Ele aceita dois processadores lado a lado, oito módulos de memória, sete placas de expansão e quatro discos, e as placas-mãe EATX de dois soquetes que um Computador Pessoal não aceita mais. Os programas profissionais pedem os seus dois processadores: o Midsoft Lithography, o Nextgre Planner Studio e o AutodeckCAD ([](jsc:autodeckcad)).
 
 ```scene
 {"blocks": [{"state": "jsc:sun_sparkstation_20[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Sun SPARKstation 20, uma pizza box com lugar para o monitor em cima. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}

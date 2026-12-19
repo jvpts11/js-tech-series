@@ -66,7 +66,8 @@ public final class FileIcons {
             case CRAFT -> Kind.CRAFT;
             // An archive, or a backup, is a thing with other things inside it, which is what the parcel stands for.
             case CPK, SLN, SGSPROJ, SGPROJ, ARK, BAK -> Kind.BUNDLE;
-            case PIX, PNG -> Kind.IMAGE;
+            // A drawing is a picture of what is to be built, which the picture's icon stands for.
+            case PIX, PNG, ADK -> Kind.IMAGE;
             case OGG, WAV -> Kind.AUDIO;
             case BOOK -> Kind.BOOK;
             case ENCH -> Kind.ENCH;

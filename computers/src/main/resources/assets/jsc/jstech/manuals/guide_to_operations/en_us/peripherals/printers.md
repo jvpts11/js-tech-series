@@ -60,6 +60,8 @@ A tick is a twentieth of a second, so 20 ticks make a second. The fewer ticks a 
 
 The tray takes plain paper, and empty maps for copying a map. Right-click the printer with paper to fill its tray. Each page takes one sheet from the tray. When the tray is empty, the job waits with the status "no paper".
 
+With Create installed, AutodeckCAD can print a drawing as a Create Schematic ([](jsc:autodeckcad)). The printer prints it on an Empty Schematic from its tray, as Create's Schematic Table writes one, and the Schematic comes out ready for a Schematicannon. With no Empty Schematic in the tray, the job waits with the status "no Empty Schematic".
+
 The printer puts finished pages in its three output places. When they are full, the status says "take the sheets". Take the sheets from the printer's window: shift-click a sheet to move it into your inventory.
 
 ## The queue

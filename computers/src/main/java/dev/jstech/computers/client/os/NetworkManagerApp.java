@@ -121,6 +121,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int TAB_PROCESSES = 2;
     private static final int TAB_HARDWARE = 3;
     private static final int TAB_MAP = 4;
+    /* The window's state on the Map, and on a machine's parts, for a holographic monitor's volume. */
+    private static final String HOLO_MAP = "map";
+    private static final String HOLO_PARTS = "parts:";
     private static final int TAB_LOG = 5;
     private static final int TAB_STATS = 6;
     private static final int TAB_SERVICES = 7;
@@ -285,6 +288,10 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final ListView<HardwareRow> hwList;
     private final ScrollBar hwBar;
     private final MapCanvas map;
+    /* The Map as the network's drawing: icons, rings, cables with traffic, groups; the Index view keeps the canvas. */
+    private final NetworkMapView netMap;
+    /* The machine a holographic monitor shows part by part, by node id, or null for the Map. */
+    private @Nullable String holoParts;
     /* The Log tab's switch between the Operations and the network's events. */
     private final TabStrip logSwitch;
     private final NetworkEventLogView events;
@@ -410,6 +417,7 @@ public final class NetworkManagerApp implements IDesktopApp {
                 v -> hwList.setScroll(v)));
 
         map = root.add(new MapCanvas());
+        netMap = root.add(new NetworkMapView(new MapSource()));
         indexButton = root.add(new Button(GameText.resolve(NetworkManagerTexts.INDEX_VIEW), this::toggleIndexView));
 
         noLogLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.NO_LOG), Label.Tone.DIM));
@@ -1358,8 +1366,40 @@ public final class NetworkManagerApp implements IDesktopApp {
                 || kind == NetworkNodeInfo.KIND_TABLET;
     }
 
+    /**
+     * The window's state, as a monitor in the world reads it: on the Map, {@code map}; on a machine's parts,
+     * {@code parts:} and the machine's node id, which a holographic monitor draws as a volume; else nothing.
+     */
+    @Override
+    public String saveState() {
+        if (tab != TAB_MAP) {
+            return "";
+        }
+        return holoParts == null ? HOLO_MAP : HOLO_PARTS + holoParts;
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        if (state.startsWith(HOLO_MAP) || state.startsWith(HOLO_PARTS)) {
+            selectTab(TAB_MAP);
+            holoParts = state.startsWith(HOLO_PARTS) ? state.substring(HOLO_PARTS.length()) : null;
+        }
+    }
+
+    /** The machines the Network Manager of {@code host} was last told of, for a holographic monitor's volume. */
+    public static List<NetworkNodeInfo> nodesOf(final IHostAddress host) {
+        final NetworkManagerPayload snapshot = SNAPSHOTS.get(host);
+        return snapshot == null ? List.of() : snapshot.nodes();
+    }
+
+    /** Shows the machine {@code id} part by part on a holographic monitor, or the Map again for null. */
+    public void showParts(@Nullable final String id) {
+        holoParts = id;
+    }
+
     private void selectTab(final int target) {
         tab = target;
+        holoParts = null;
         detailPopup.close();
         services.closeDialogs();
         if (target == TAB_PROCESSES || target == TAB_LOG) {
@@ -1555,8 +1595,10 @@ public final class NetworkManagerApp implements IDesktopApp {
         final boolean mapTab = ready && tab == TAB_MAP;
         indexButton.setVisible(mapTab);
         indexButton.setBounds(px, top, INDEX_BUTTON_W, INDEX_BUTTON_H);
-        map.setVisible(mapTab);
+        map.setVisible(mapTab && indexView);
         map.setBounds(px, top + INDEX_BUTTON_H + 2, pw, h - INDEX_BUTTON_H - 2);
+        netMap.setVisible(mapTab && !indexView);
+        netMap.setBounds(px, top + INDEX_BUTTON_H + 2, pw, h - INDEX_BUTTON_H - 2);
 
         // The Log tab switches between the Operations and the network's events along its top.
         final boolean logTab = ready && tab == TAB_LOG;
@@ -2135,6 +2177,52 @@ public final class NetworkManagerApp implements IDesktopApp {
             final double factor = delta > 0 ? 1.1 : 1.0 / 1.1;
             mapZoom = Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, mapZoom * factor));
             return true;
+        }
+    }
+
+    /* What the Map draws from: this window's computer, nodes and network, and where it drew each machine. */
+    private final class MapSource implements NetworkMapView.IMapSource {
+
+        @Override
+        public IHostAddress host() {
+            return host;
+        }
+
+        @Override
+        public List<NetworkNodeInfo> nodes() {
+            return NetworkManagerApp.this.nodes();
+        }
+
+        /** The network by the name its players gave it, else by its id, as the window's head line names it. */
+        @Override
+        public String networkName() {
+            final String named = NetworkManagerApp.this.networkName();
+            return !named.isEmpty() || data == null ? named : data.networkId();
+        }
+
+        @Override
+        public Era era() {
+            return networkEra();
+        }
+
+        @Override
+        public void clearDrawn() {
+            mapNodes.clear();
+        }
+
+        @Override
+        public void nodeDrawn(final int x, final int y, final int w, final int h, final NetworkNodeInfo node) {
+            mapNodes.add(new NodeRect(x, y, w, h, node));
+        }
+
+        @Override
+        public void showParts(@Nullable final String id) {
+            NetworkManagerApp.this.showParts(id);
+        }
+
+        @Override
+        public @Nullable String partsShown() {
+            return holoParts;
         }
     }
 

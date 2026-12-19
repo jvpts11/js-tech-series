@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.fs;
 
+import dev.jstech.computers.autodeck.AdkFile;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.os.FileSystemType;
@@ -632,6 +633,10 @@ public final class DiskFilesystem {
     private static boolean holdsItsKind(final FileType type, final String content) {
         // A picture is a picture: anything else written under its name would be a file no paint program can open.
         if (type == FileType.PIX && PixImage.decode(content) == null) {
+            return false;
+        }
+        // A drawing is a drawing, for the same reason: AutodeckCAD must be able to open what bears its name.
+        if (type == FileType.ADK && AdkFile.read(content).isEmpty()) {
             return false;
         }
         // A backup file weighs the backup it names, so only one that names a backup is written under its kind.

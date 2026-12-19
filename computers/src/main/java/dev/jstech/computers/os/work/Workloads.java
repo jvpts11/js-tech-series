@@ -44,6 +44,8 @@ public final class Workloads {
             // Mask design and plan tuning ran on workstations: two processors in the eras of single cores.
             Map.entry("lithography", new Workload(240, 120, "3D", 64, 400, 0, 2)),
             Map.entry("nextgre_studio", new Workload(190, 0, "", 0, 300, 400, 2)),
+            // Drafting in 3D was a workstation's work as well: two processors, the drawing turned on the graphics chip.
+            Map.entry("autodeck", new Workload(260, 180, "3D", 64, 300, 0, 2)),
             Map.entry("pattern_studio", new Workload(60, 0, "", 0, 120, 0, 1)),
             Map.entry("virtual_studio", new Workload(110, 0, "", 0, 600, 0, 1)),
             Map.entry("virtual_studio_code", new Workload(70, 0, "", 0, 200, 0, 1)),

@@ -16,6 +16,8 @@ import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.index.IndexHealth;
+import dev.jstech.computers.operation.payload.AutodeckActionPayload;
+import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.CreateAutomationJobPayload;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
@@ -32,6 +34,7 @@ import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.IsmsTracePayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.NetworkManagerPayload;
+import dev.jstech.computers.operation.payload.NetworkMapPayload;
 import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.operation.payload.NetworkServersPayload;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
@@ -47,6 +50,7 @@ import dev.jstech.computers.operation.payload.ProphetConsolePayload;
 import dev.jstech.computers.operation.payload.RemoteHostsPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
+import dev.jstech.computers.operation.payload.RequestNetworkMapPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
@@ -447,6 +451,32 @@ public final class PayloadRoundTripGameTests {
                         2)),
                 List.of(new ProphetEngine.ReactionRow(9020L, Text.literal("asked for 56 Iron Ingot"))),
                 new ProphetEngine.Settings(20, 1024L, true), 9040L));
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void autodeck_actionAndReplyRoundTrip(final GameTestHelper helper) {
+        roundTrip(helper, AutodeckActionPayload.STREAM_CODEC, new AutodeckActionPayload(IHostAddress.of(HOST), 6,
+                AutodeckActionPayload.SEND, "-12345678;1;0;1;0", "AutodeckCAD drawing 1\nname Gatehouse\n"));
+        roundTrip(helper, AutodeckReplyPayload.STREAM_CODEC, new AutodeckReplyPayload(6,
+                AutodeckActionPayload.STOCK, true, Text.literal("3 projectors"), "Ores Network",
+                List.of("minecraft:stone_bricks", "minecraft:spruce_planks"), List.of(1280L, 0L)));
+        roundTrip(helper, AutodeckReplyPayload.STREAM_CODEC, new AutodeckReplyPayload(7,
+                AutodeckActionPayload.PROJECTORS, false, Text.EMPTY, "", List.of(), List.of()));
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void networkMap_roundTripsWithItsGroupsAndPeers(final GameTestHelper helper) {
+        roundTrip(helper, RequestNetworkMapPayload.STREAM_CODEC, new RequestNetworkMapPayload(IHostAddress.of(HOST)));
+        roundTrip(helper, NetworkMapPayload.STREAM_CODEC, new NetworkMapPayload(IHostAddress.of(HOST),
+                List.of(new NetworkMapPayload.Node("1a2b3c", HOST.asLong(), "", NetworkMapPayload.STATE_UP, 12, 512,
+                                4096, "10.0.0.1"),
+                        new NetworkMapPayload.Node("4d5e6f", MONITOR.asLong(), "dc:9:east",
+                                NetworkMapPayload.STATE_BUSY, 91, 0, 0, "")),
+                List.of(new NetworkMapPayload.Group("dc:9:east", "A", NetworkMapPayload.GROUP_SECTION, "1a2b3c", 4,
+                        9L)),
+                List.of(new NetworkMapPayload.Peer("jsc-net-9f9f", "1a2b3c"))));
         helper.succeed();
     }
 

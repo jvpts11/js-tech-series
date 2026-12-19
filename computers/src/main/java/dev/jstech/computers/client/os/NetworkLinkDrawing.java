@@ -287,22 +287,33 @@ final class NetworkLinkDrawing {
         g.fill(x, top, right, top + legend.height(), ground);
         Draw.outline(g, x, top, legend.width(), legend.height(), colours().fibre());
         Draw.text(g, font, GameText.resolve(NetworkLinkTexts.LEGEND), x + pad, top + pad, dim, ground);
-        final int wordsX = x + pad + NetworkLinksLayout.LEGEND_SWATCH_W + 4;
-        int y = top + pad + NetworkLinksLayout.LINE_H;
+        drawLegendRows(g, font, legend, x + pad, top + pad + NetworkLinksLayout.LINE_H, text, ground);
+    }
+
+    /**
+     * The legend's rows alone from {@code (left, top)}, each line's sample and its name, for a panel that heads them
+     * itself, as the Map's does; the height they take.
+     */
+    static int drawLegendRows(final GuiGraphics g, final Font font, final Legend legend, final int left,
+                              final int top, final int text, final int ground) {
+        final int wordsX = left + NetworkLinksLayout.LEGEND_SWATCH_W + 4;
+        int y = top;
         for (final Map.Entry<String, Style> line : legend.lines().entrySet()) {
-            horizontal(g, x + pad, x + pad + NetworkLinksLayout.LEGEND_SWATCH_W, y + 4, line.getValue());
+            horizontal(g, left, left + NetworkLinksLayout.LEGEND_SWATCH_W, y + 4, line.getValue());
             Draw.text(g, font, line.getKey(), wordsX, y, text, ground);
             y += NetworkLinksLayout.LINE_H;
         }
         if (legend.card()) {
-            cardSquare(g, x + pad + 4, y + 2);
+            cardSquare(g, left + 4, y + 2);
             Draw.text(g, font, GameText.resolve(NetworkLinkTexts.FIBRE_PORT), wordsX, y, text, ground);
             y += NetworkLinksLayout.LINE_H;
         }
         if (legend.router()) {
-            router(g, x + pad + NetworkLinksLayout.LEGEND_SWATCH_W / 2, y + 4, ground);
+            router(g, left + NetworkLinksLayout.LEGEND_SWATCH_W / 2, y + 4, ground);
             Draw.text(g, font, GameText.resolve(NetworkLinkTexts.OPTICAL_ROUTER), wordsX, y, text, ground);
+            y += NetworkLinksLayout.LINE_H;
         }
+        return y - top;
     }
 
     /* A cable as the legend names it: its short name and its line, the crafting cable by its name alone. */

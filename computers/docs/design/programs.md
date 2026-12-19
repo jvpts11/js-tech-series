@@ -325,6 +325,28 @@ on their own.
 Every new program wears the skin of the desktop it runs on, as the others do (only Soundfoundry
 has a skin of its own), and each has an approved mock before any code of its window.
 
+## AutodeckCAD
+
+AutodeckCAD, Autodeck's drafting program, is a professional one: its workload asks for two processors, so it installs on
+a Workstation Computer of its era. It draws a structure block by block in a 3D view (J's Core's viewport), with the
+blocks of the player's inventory to draw with (a click draws a copy, none spent): Block, Fill (full or hollow), Wall,
+and on the picked blocks Move, Copy, Mirror, Rotate and Erase; layers with Hide above and Ghost below; Undo by action.
+Every command can be typed at its command line, its points as `x,y,z` or `x,z` on the layer worked on, and a command
+typed without its points asks for them, a click answering. Its bill of materials stands against the network's stock,
+and Request what is short sends a CRAFT Operation for each block short. Send to projector sends the drawing to a
+Structure Projector on the peripheral cable ([Peripherals](peripherals.md)). It saves `.adk` files (text, each row of
+blocks as runs, the view kept), and with Create installed it exports a Create Schematic, printed by the network's
+printer on an Empty Schematic from its tray (the file kept as the player's upload, as Create's Schematic Table does) or
+saved to the player's own schematics folder.
+
+It wears its era's face: on MC-DOS the whole screen in green phosphor, the drawing in wireframe with its hidden lines
+removed, the screen menu down the right and the command line along the foot (`adk`); AutodeckCAD 2002 on Frames XP
+(menus, toolbars, a black drawing area flat-shaded, the tool palette and the bill on the right); AutodeckCAD 2010's
+light ribbon on Frames 7; the dark ribbon on Frames 10; Frames 11's flat face with its command line floating over the
+drawing; and the Exa's on Frames 12, a rail of tools round a glass volume, the bill as a strip, and Assist, which reads a
+sentence by rules (as Autopilot does, on the same neural processor) and drafts three variants in the stones the stock
+holds most of, each priced against the stock. Simulation Studio waits for the cosmological simulator's design.
+
 ## To build
 
 - **The firewall, the IDS and the antivirus**, with security's second phase ([Security](security.md)).
@@ -352,15 +374,6 @@ has a skin of its own), and each has an approved mock before any code of its win
   reality ([Computers](computers.md)). Midsoft Lithography (mask design ran on workstations; the Lithography Stations
   ask for a Workstation Computer) and Nextgre Planner Studio move up to them; the IQL Server Management Studio, Pattern
   Studio and Virtual Studio stay on the PC. Their numbers come with the balance.
-- **AutodeckCAD**, Autodeck's, in every era with its time's face (a DOS screen with its side menu in the Vintage,
-  AutodeckCAD 2002 on Frames XP, 2010 on Frames 7, the ribbon on Frames 10, Frames 11's, and the Exa's on Frames 12): it
-  draws a structure or a multiblock block by block (a palette from the inventory, fill, wall, layers), with its bill of
-  materials against the network's stock and "Request what is short" as an Operation; it sends the drawing to a
-  Structure Projector on the peripheral cable ([Peripherals](peripherals.md)); it saves `.adk` drawings; and, with
-  Create installed, it exports a Create schematic, printed by the network's printer and saved to the player's
-  schematics folder at once (a soft integration behind its guard). The Exa's has **Assist**, drafting three variants
-  from a sentence, priced against the stock, on the computer's own model as Autopilot does. Simulation Studio waits
-  for the cosmological simulator's design ([The cosmological simulator](simulator.md)).
 - **Every program has its workload**, as data: what it costs when idle and per activity, in processor time, memory,
   video memory, graphics compute, disk reads and writes and network, scaled by what it does; the limits bite (a full
   processor slows it in proportion, full memory swaps or refuses, full video memory drops its frame rate or refuses,

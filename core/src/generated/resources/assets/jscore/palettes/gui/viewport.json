@@ -1,0 +1,15 @@
+{
+  "axisX": "#FFE05A4A",
+  "axisY": "#FF5FD06A",
+  "axisZ": "#FF4A8EE8",
+  "cubeFace": "#FFD8DEE6",
+  "cubeInk": "#FF2A313A",
+  "edge": "#FF7CE08A",
+  "floor": "#FF1E242C",
+  "grid": "#FF3A4654",
+  "groundFoot": "#FF181C22",
+  "groundTop": "#FF2B323B",
+  "picked": "#FF39D6C4",
+  "text": "#FFCDD6E2",
+  "wrong": "#FFEF6A5A"
+}

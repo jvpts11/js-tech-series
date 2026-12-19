@@ -36,7 +36,8 @@ public final class StructureProjector {
                     StructureProjectorBlock::new).named("Structure Projector")
             .properties(properties -> properties.strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
                     .lightLevel(state -> 7))
-            .look(IBlockLook.fixed(new IBlockModel.Handmade("structure_projector"))).item()
+            // Turned with the block, so the ports on its model's west and east sides stand on its left and right.
+            .look(IBlockLook.facing(new IBlockModel.Handmade("structure_projector"))).item()
             .tag(BlockTags.MINEABLE_WITH_PICKAXE).tab(JsTechTab.BLOCKS_AND_TOOLS).register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StructureProjectorBlockEntity>> ENTITY =
             CoreItems.CONTENT.blockEntity("structure_projector", StructureProjectorBlockEntity::new, BLOCK);

@@ -44,6 +44,8 @@ public final class TtyEditors {
         register("msd", MsdKeys::new);
         // Midsoft Lithography takes it to show its station and the masks it writes, worked with the keys.
         register("litho", LithoKeys::new);
+        // AutodeckCAD takes it on a computer with no desktop, drawing in the phosphor's green as the Vintage's did.
+        register("adk", AutodeckKeys::new);
         // MC-DOS's DEFRAG takes it to draw its map of clusters in colour while it repairs a disk.
         register("defrag", DefragKeys::new);
         // MC-DOS's menu shell and System V's PACE, which take the glass to draw screens of their own.

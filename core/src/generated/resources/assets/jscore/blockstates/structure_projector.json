@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "jscore:block/structure_projector",
+      "y": 90
+    },
+    "facing=north": {
       "model": "jscore:block/structure_projector"
+    },
+    "facing=south": {
+      "model": "jscore:block/structure_projector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jscore:block/structure_projector",
+      "y": 270
     }
   }
 }

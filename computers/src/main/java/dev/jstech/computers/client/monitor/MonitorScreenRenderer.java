@@ -91,6 +91,13 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         final int scale = Math.min(MOST_SCALE, Math.max(SCALE, wide));
         final LiveScreen shown = shown(state, kind, screen, scale, distance);
         if (kind.hologram()) {
+            // A Network Manager on its Map, or on a machine's parts, stands as a volume rather than a picture.
+            final HoloVolumes.Show volume = state.getValue(MonitorBlock.LIT)
+                    ? HoloVolumes.of(MonitorPictureCache.of(screen.getBlockPos())) : null;
+            if (volume != null && buffers instanceof MultiBufferSource.BufferSource source) {
+                HoloVolumes.draw(pose, source, volume, state.getValue(MonitorBlock.FACING), screen.hologramWidth());
+                return;
+            }
             // The Holographic Monitor's picture is light in the air over its plinth, not on a glass of its front.
             if (shown != null) {
                 HologramPainter.draw(pose, buffers, shown, state.getValue(MonitorBlock.FACING),

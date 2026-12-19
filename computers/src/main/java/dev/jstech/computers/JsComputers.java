@@ -99,6 +99,8 @@ import dev.jstech.computers.trace.IsmsTraces;
 import dev.jstech.computers.wan.IciLinks;
 import dev.jstech.core.audio.media.MediaKeepers;
 import dev.jstech.core.jstechseries.operation.RegisterOperationTypesEvent;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralWorlds;
 import dev.jstech.core.state.CoreStates;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.neoforged.bus.api.EventPriority;
@@ -197,6 +199,8 @@ public class JsComputers {
         ChainMachineBlocks.declare(modEventBus);
         ChainMachines.declare();
         ComputingModule.register(modEventBus);
+        // A block of the Core's own that takes the peripheral cable (the Structure Projector) links through our cables.
+        PeripheralWorlds.register(PeripheralCableType.COMPUTING, PeripheralLinks.COMPUTING);
         // The buses mounted on cables, registered with the Core's parts.
         ComputingParts.register(modEventBus);
         MachineOperators.register(modEventBus);

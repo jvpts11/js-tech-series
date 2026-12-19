@@ -35,6 +35,10 @@ making: jscore:structure_projector
 3. Turn it with the knob, mirror it if it allows, and show it a layer at a time with the layer's wheel, or only what is still missing.
 4. Build into the ghosts: each goes as its block is placed, and the count above follows.
 
+## A drawing from a computer
+
+A computing peripheral cable plugs into either side of the projector, the sides neither toward you nor toward what it shows. A computer at the cable's other end can send it a drawing, as J's Computers' AutodeckCAD does with Send to projector. The drawing heads the projector's list, under its own name, and the projector shows it as it shows a multiblock, turned, mirrored, a layer at a time or only what is missing, with the drawing's name and its program's over it. It keeps the drawing until another is sent or it is switched off. With no cable, the projector works alone, as before.
+
 ## What can go wrong
 
 > [!PROBLEM] Nothing shows.

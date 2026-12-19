@@ -126,6 +126,16 @@ public final class TtyEditor {
         }
 
         /**
+         * Draws the whole glass itself, for a program of the time that drew in graphics rather than in characters (a
+         * drafting program's wireframe in the screen's own colour); false for one that draws in cells. Its clicks
+         * still come as the cell they landed on, and its keys as keys.
+         */
+        default boolean paints(final TtyEditor editor, final GuiGraphics g, final Font font, final int x, final int y,
+                               final int width, final int height) {
+            return false;
+        }
+
+        /**
          * Another program this one started that has the glass now, drawn in its place, or null. Keys go to whatever
          * this one decides; the drawing and the wheel go to the program it names.
          */
@@ -458,6 +468,11 @@ public final class TtyEditor {
             inner.setFace(this.face);
             inner.setRowPitch(this.lineH);
             inner.render(g, font, x, y, width, height, palette);
+            return;
+        }
+        if (this.keys.paints(this, g, font, x, y, width, height)) {
+            this.drewScreen = true;
+            this.lastScreen = null;
             return;
         }
         final int cellColumns = Math.max(LEAST_COLUMNS, width / this.face.width());

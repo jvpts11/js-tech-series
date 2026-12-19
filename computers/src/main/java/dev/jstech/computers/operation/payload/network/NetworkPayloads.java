@@ -559,7 +559,7 @@ public final class NetworkPayloads {
     }
 
     /* The link of the machine at {@code pos}: the cables it is plugged into, and whether it holds a card. */
-    private static NodeLink linkOf(final ServerLevel level, @Nullable final NodeLinks links, final BlockPos pos) {
+    static NodeLink linkOf(final ServerLevel level, @Nullable final NodeLinks links, final BlockPos pos) {
         if (links == null) {
             return NodeLink.NONE;
         }

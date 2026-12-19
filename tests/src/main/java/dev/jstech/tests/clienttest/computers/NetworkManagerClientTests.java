@@ -14,10 +14,13 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.NetworkManagerApp;
+import dev.jstech.computers.client.os.netmap.NetworkMapCache;
 import dev.jstech.computers.hardware.DiskSize;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.internet.DnsRecord;
 import dev.jstech.computers.internet.Domains;
+import dev.jstech.computers.operation.payload.NetworkMapPayload;
 import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.core.persistence.NetworkNames;
@@ -77,6 +80,24 @@ public final class NetworkManagerClientTests {
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).tabPoint("wireless")))
                 .thenWaitUntil(() -> manager(ctx).wirelessReady(), SCREEN_WAIT, "the Wireless tab to hear its Wi-Fi")
                 .thenScreenshot(PAGE_WAIT, "wireless");
+    }
+
+    /* The Map draws the network as it is: the Mainframe at the top and what hangs from it, read from the Mainframe. */
+    @ClientTest(timeoutTicks = 2400)
+    public static void mapTab_drawsTheMachinesItHears(final ClientTestContext ctx) {
+        mainframeDesktop(ctx)
+                .thenWaitUntilServer(level -> mainframe(ctx, level).networkUuid() != null, SCREEN_WAIT,
+                        "the Mainframe to own its network", level -> "running " + mainframe(ctx, level).isRunning())
+                .then(SETTLE, () -> DesktopScreen.requestOpen(NetworkManagerApp.TITLE))
+                .thenWaitUntil(() -> manager(ctx) != null, SCREEN_WAIT, "the Network Manager to open")
+                .then(SETTLE * 4, () -> ctx.clickDesktop(manager(ctx).tabPoint("map")))
+                .thenWaitUntil(() -> {
+                    final NetworkMapPayload map = NetworkMapCache.of(IHostAddress.of(ctx.abs(COMPUTER)));
+                    return map != null && !map.nodes().isEmpty();
+                }, PAGE_WAIT * 4, "the Map to hear the network's machines")
+                // The toasts of what was just earned go first, so the Map is seen alone.
+                .then(0, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(PAGE_WAIT, "network-map");
     }
 
     /*

@@ -49,6 +49,9 @@ public enum FileType {
     /** Crafting-pattern data, not directly editable (managed by the Crafting Computer). */
     CRAFT("craft", false, false, FileTypeNames.CRAFT),
 
+    /** An AutodeckCAD drawing, written by AutodeckCAD, not edited as text. */
+    ADK("adk", false, false, FileTypeNames.ADK),
+
     /** Virtual read-only projection of a disk's item/fluid storage; never persisted. */
     DAT("dat", false, true, FileTypeNames.DAT),
     /*
@@ -231,7 +234,7 @@ public enum FileType {
      * picture. Such a save is taken only when what it carries is one of these, so an editor cannot write words into it.
      */
     public boolean writtenByPrograms() {
-        return this == PIX;
+        return this == PIX || this == ADK;
     }
 
     /**

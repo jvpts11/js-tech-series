@@ -68,6 +68,10 @@ public final class Programs {
     public static final ResourceLocation PROPHET_DEVELOPER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophet_developer");
 
+    /** AutodeckCAD: draws a structure block by block, prices it against the stock and sends it to a projector. */
+    public static final ResourceLocation AUTODECK =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "autodeck");
+
     /** Prophet Reactive Console: Prophet YourIQL's own tool, where its states are declared and watched. */
     public static final ResourceLocation PROPHET_CONSOLE =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophet_console");

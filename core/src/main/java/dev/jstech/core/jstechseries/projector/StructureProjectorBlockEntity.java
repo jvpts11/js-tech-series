@@ -11,6 +11,10 @@ import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.PeripheralWorlds;
 import dev.jstech.core.multiblock.IStructureShape;
 import dev.jstech.core.multiblock.MultiblockPattern;
 import dev.jstech.core.multiblock.Orientation;
@@ -23,6 +27,8 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -31,8 +37,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * shows it, beyond the projector from whoever placed it, its near side a block away, its middle across from it, its
  * bottom level with it. What is placed, missing or wrong is worked out on each player's side from the world they see,
  * so the projector does no work on the server.
+ *
+ * <p>It also takes the computing peripheral cable: a computer at the cable's other end may send it a drawing, its
+ * {@link ProjectedDrawing projection source}, which it shows in place of a multiblock until another is sent or it is
+ * switched off. It keeps working alone with no cable, and the Core never knows which mod's computer sent the drawing.
  */
-public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
+public final class StructureProjectorBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint {
 
     private final ValueField<ResourceLocation> chosen =
             fields().nullable("Chosen", ResourceLocation.CODEC).save().toClient();
@@ -41,6 +51,10 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
     private final IntField layer = fields().integer("Layer", 0).save().toClient();
     private final BoolField missingOnly = fields().flag("MissingOnly", false).save().toClient();
     private final BoolField on = fields().flag("On", true).save().toClient();
+    private final ValueField<ProjectedDrawing> drawing =
+            fields().nullable("Drawing", ProjectedDrawing.CODEC).save().toClient();
+    private final PeripheralLink link = new PeripheralLink(fields(), PeripheralCableType.COMPUTING,
+            PeripheralWorlds.of(PeripheralCableType.COMPUTING));
 
     /* The projectors loaded on this player's side, for what draws their ghosts; never filled on a server. */
     private static final Set<StructureProjectorBlockEntity> SHOWN =
@@ -48,6 +62,14 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
 
     public StructureProjectorBlockEntity(final BlockPos pos, final BlockState state) {
         super(StructureProjector.ENTITY.get(), pos, state);
+    }
+
+    /** Once a tick on the server: links to the computer its peripheral cable reaches, or drops a broken link. */
+    public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
+                                  final StructureProjectorBlockEntity projector) {
+        if (level instanceof ServerLevel server) {
+            projector.link.tick(server, pos);
+        }
     }
 
     /** The projectors loaded on this player's side. */
@@ -63,18 +85,45 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
                 this.layer.get(), this.missingOnly.get(), this.on.get());
     }
 
-    /** Shows as {@code to} says: a multiblock that cannot be shown is not chosen, and one that cannot mirror is not. */
+    /**
+     * Shows as {@code to} says: a multiblock that cannot be shown is not chosen, and one that cannot mirror is not; a
+     * sent drawing may be chosen while it holds one, and is let go when the projector is switched off.
+     */
     public void apply(final ProjectorSettings to) {
-        final ResourceLocation id = to.chosen().filter(chosen -> Projectables.get(chosen).isPresent()).orElse(null);
+        if (!to.on()) {
+            this.drawing.set(null);
+        }
+        final ResourceLocation id = to.chosen().filter(this::showable).orElse(null);
         this.chosen.set(id);
         this.turn.set(to.turn());
-        this.mirrored.set(to.mirrored() && id != null && mirrors(Projectables.get(id).orElseThrow()));
+        this.mirrored.set(to.mirrored() && id != null && this.mirrorsChosen(id));
         this.layer.set(to.layer());
         this.missingOnly.set(to.missingOnly());
         this.on.set(to.on());
     }
 
-    /** The multiblock it shows, when one is chosen and can still be shown. */
+    /**
+     * Takes a drawing from the computer at its cable's other end and shows it as {@code how} says (its turn, mirror,
+     * layer and whether only what is missing), switched on, in place of whatever it showed.
+     */
+    public void project(final ProjectedDrawing sent, final ProjectorSettings how) {
+        this.drawing.set(sent);
+        this.apply(new ProjectorSettings(Optional.of(ProjectedDrawing.CHOSEN), how.turn(), how.mirrored(),
+                how.layer(), how.missingOnly(), true));
+    }
+
+    /** The drawing a computer sent it, while it holds one. */
+    public Optional<ProjectedDrawing> sentDrawing() {
+        return Optional.ofNullable(this.drawing.get());
+    }
+
+    /** Whether what it shows now may be shown mirrored. */
+    public boolean mirrors() {
+        final ResourceLocation id = this.chosen.get();
+        return id != null && this.mirrorsChosen(id);
+    }
+
+    /** The multiblock it shows, when one is chosen and can still be shown; nothing for a sent drawing. */
     public Optional<IStructureShape> shape() {
         return Optional.ofNullable(this.chosen.get()).flatMap(Projectables::get);
     }
@@ -88,7 +137,11 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
 
     /** What it shows laid out as it stands, every layer, its terminal's block in when known, when one is chosen. */
     public Optional<ShapePreview> preview() {
-        return Optional.ofNullable(this.chosen.get()).flatMap(id -> Projectables.preview(id, 0))
+        final ResourceLocation id = this.chosen.get();
+        if (ProjectedDrawing.CHOSEN.equals(id)) {
+            return this.sentDrawing().map(sent -> sent.preview().turned(orientation()));
+        }
+        return Optional.ofNullable(id).flatMap(chosenId -> Projectables.preview(chosenId, 0))
                 .map(preview -> preview.turned(orientation()));
     }
 
@@ -108,6 +161,26 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
     }
 
     @Override
+    public PeripheralCableType cableType() {
+        return this.link.cableType();
+    }
+
+    @Override
+    public Optional<Long> linkedOwner() {
+        return this.link.linkedOwner();
+    }
+
+    @Override
+    public void onOwnerLinked(final long ownerPos) {
+        this.link.linked(ownerPos);
+    }
+
+    @Override
+    public void onOwnerUnlinked() {
+        this.link.unlinked();
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
         if (this.level != null && this.level.isClientSide()) {
@@ -121,8 +194,20 @@ public final class StructureProjectorBlockEntity extends SyncedBlockEntity {
         SHOWN.remove(this);
     }
 
-    /* Whether a multiblock may be shown mirrored: a pattern that says so; a shape by rule is the same both ways. */
-    private static boolean mirrors(final IStructureShape shape) {
-        return shape instanceof MultiblockPattern pattern && pattern.mirrors();
+    /* Whether {@code id} can be shown now: a registered multiblock, or the sent drawing while one is held. */
+    private boolean showable(final ResourceLocation id) {
+        return ProjectedDrawing.CHOSEN.equals(id) ? this.drawing.get() != null : Projectables.get(id).isPresent();
+    }
+
+    /*
+     * Whether what {@code id} names may be shown mirrored: a drawing always, as a player drew it freely; a pattern
+     * that says so; a shape by rule is the same both ways.
+     */
+    private boolean mirrorsChosen(final ResourceLocation id) {
+        if (ProjectedDrawing.CHOSEN.equals(id)) {
+            return true;
+        }
+        return Projectables.get(id).filter(shape -> shape instanceof MultiblockPattern pattern && pattern.mirrors())
+                .isPresent();
     }
 }

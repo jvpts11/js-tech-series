@@ -280,6 +280,21 @@ picture only on the dock's monitors, and with it off the notebook sleeps. Its wi
 notebook and the switch; picking the notebook up leaves the dock empty ([Power](power.md),
 [Computers](computers.md)).
 
+## The Holographic Monitor's volumes and the projector's drawings
+
+When the Network Manager's window is left on its Map, a Holographic Monitor draws the network as a volume over its
+plinth: the machines as boxes where they stand, the cables along the floor, pulses running along the cables of the
+machines at work, names floating over them, a machine busy or down in amber. From the Map's side panel, a machine shows
+part by part: its parts drawn out of their seats through its open side in named groups (the board, the processors, the
+memory, the cards, the disks, the power supply), each counted; drawn as boxes in the hologram's cast, not as each part's
+model. Flat monitors are unchanged.
+
+The Structure Projector shows an AutodeckCAD drawing: a computing peripheral cable plugs into either of its sides, and
+the Workstation Computer at its other end sends the drawing ("Send to projector": turned or mirrored, every layer or
+layer by layer, only what is missing). The projector is J's Core's and keeps working alone: J's Core defines the
+projection source on its link (a drawing of block ids and cells the projector keeps, saved and sent to the players who
+see it, until another is sent or it is switched off), and J's Computers registers how its cables reach a computer.
+
 ## To build
 
 - **Cards still to build**, each designed with its system and existing per era:
@@ -292,16 +307,9 @@ notebook and the switch; picking the notebook up leaves the dock empty ([Power](
   Accura 56K (1998, 16-bit ISA, Legacy) and Accura V.92 (2001, PCI, for the late Legacy boards with no ISA), the
   telephone line in and the phone out on each. They dial out over the telephone line ([The Internet of the
   world](internet.md)). The WAN Gateway's Modem Card stays the gateway's line card only.
-- **The Holographic Monitor's 3D views**, with the Map: the Network Manager's map as a volume (machines at their places,
-  cables at the floor, Operations as pulses running along them) when its window is on a holographic monitor, and, from a
-  machine's page, a multiblock part by part, its parts drawn out of their seats.
 - **The augmented reality glasses**, Metta's, worn on the head (or in a face slot of Curios or Accessories, when one
   is installed), with a battery, linked to the player's network over the wireless or tethered to a Smartphone, as real
   ones are. Over the world, for the wearer only: looking at a network machine shows its name, the Operation it runs,
   its temperature, power and storage; cables highlighted by kind and network; items travelling along buses; the event
   log's alerts as notifications in a corner; a marker leading to a chosen machine; and a key opens a network
   computer's remote desktop floating in front of the player.
-- **The Structure Projector shows an AutodeckCAD drawing**: linked by the peripheral cable to the Workstation Computer
-  that has it open, it shows the drawing as its building guide ("Send to projector": turned or mirrored, every layer or
-  layer by layer, only what is missing). The projector is J's Core's and keeps working alone: J's Core defines a
-  projection source on its peripheral link, and J's Computers' Workstation fills it ([Programs](programs.md)).

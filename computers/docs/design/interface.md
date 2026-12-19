@@ -108,6 +108,15 @@ The **Storage Insights** (a Vaultis program) is the storage dashboard: the total
 search and favourites), the types under a threshold, how full each server is, and each type's detail (where it is, what
 makes it, which buses filter it).
 
+The Map is drawn as the network: a dark grid in the theme's tone; machines as icons by kind with a ring for their
+state (up, busy, down, off, NAME CONFLICT in red); each hanging by its cable from what it is plugged through (the
+Mainframe, an optical router, the datacenter section its rack is in); cables by family, with dots moving with each
+machine's traffic, green to red by its load; two layouts, Hierarchy and Floor plan; datacenter sections and routers as
+groups that open; federated networks as clouds past the gateways; a side panel with a search, the picked machine's
+address, state, load, memory and link, and the legend; a minimap, Fit and the zoom. The Index view keeps its own
+drawing. On a holographic monitor the Map is drawn as a volume ([Peripherals](peripherals.md)). Its Addressing tab has
+the DNS page and the Addresses page ([The Internet of the world](internet.md)).
+
 ## Power, heat, graphs, the event log and the statistics
 
 - **The Local header shows the draw** (the parts' watts and the energy taken from the grid, [Power](power.md)), the
@@ -134,13 +143,6 @@ makes it, which buses filter it).
 ## To build
 
 - **A graphics card's temperature**, when graphics cards have one.
-- **The Network Manager's Map redrawn**: a dark grid in the theme's tone; machines as icons by kind with a ring for
-  their state; cables by family, with moving dots for their traffic, green to red by use; labels on hover; two layouts,
-  Hierarchy and Floor plan; datacenter sections and supercomputers as groups that open; federated networks as clouds
-  past the gateways; a side panel with the legend, a search, a filter and the picked machine's details; a minimap, Fit,
-  and alert badges (NAME CONFLICT rings included, [The Internet of the world](internet.md)). On a holographic monitor
-  it is drawn as a volume ([Peripherals](peripherals.md)). Its Addressing tab gains the DNS page and the Addresses page
-  ([The Internet of the world](internet.md)).
 - **The Network Interactor and the Operations list** show where each item is, by database, table and server, the
   Advanced mode picking them, and each Operation's statement ([Databases](databases.md)).
 - **The task managers full**, as each system's real ones: each system's background crowd of processes as data, a

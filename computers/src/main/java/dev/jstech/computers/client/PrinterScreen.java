@@ -213,6 +213,7 @@ public class PrinterScreen extends AbstractComputerScreen<PrinterMenu> {
             case NO_PAPER -> NO_PAPER;
             case NO_MAP -> NO_MAP;
             case NO_FILM -> NO_FILM;
+            case NO_SCHEMATIC -> PrinterTexts.NO_SCHEMATIC;
             case OUTPUT_FULL -> OUTPUT_FULL;
             case NONE -> printer.printing() ? PRINTING : WAITING;
         };

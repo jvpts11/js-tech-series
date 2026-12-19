@@ -24,6 +24,7 @@ final class FileTypeNames {
     static final TextKey CSV = TextKey.of("jsc.file_type.csv", "Table");
     static final TextKey CMD = TextKey.of("jsc.file_type.cmd", "Shell script");
     static final TextKey CRAFT = TextKey.of("jsc.file_type.craft", "Craft pattern");
+    static final TextKey ADK = TextKey.of("jsc.file_type.adk", "AutodeckCAD drawing");
     static final TextKey DAT = TextKey.of("jsc.file_type.dat", "Stored item");
     static final TextKey EXE = TextKey.of("jsc.file_type.exe", "Installer");
     static final TextKey DLL = TextKey.of("jsc.file_type.dll", "Library");

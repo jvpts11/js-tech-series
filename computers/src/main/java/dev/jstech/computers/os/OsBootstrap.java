@@ -444,6 +444,8 @@ public final class OsBootstrap {
     private static final Set<Platform> LINUX_AND_BSDS = Set.of(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD,
             Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX);
     private static final Set<Platform> FRAMES_ONLY = Set.of(Platform.FRAMES);
+    /** Where a drafting program of the time ran: MC-DOS's screen, then Frames. */
+    private static final Set<Platform> DOS_AND_FRAMES = Set.of(Platform.MC_DOS, Platform.FRAMES);
     /** Where screenfetch installs: the systems at a Unix prompt that take packages, and Frames. */
     private static final Set<Platform> SCREENFETCH_SYSTEMS = Set.of(Platform.LINUX, Platform.FREEBSD,
             Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX, Platform.FRAMES);
@@ -1299,6 +1301,13 @@ public final class OsBootstrap {
                     .described("Shows the Lithography Stations linked to this computer and writes the mask each"
                             + " exposes through, on the Mask Blank in its slot.")
                     .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
+            // AutodeckCAD: Autodeck's drafting program, a professional one (two processors, as a Workstation
+            // Computer has, by its workload), from MC-DOS's screen in the Vintage to the Exa's Frames 12.
+            ProgramSpec.of(rl("autodeck"), "adk", false, DOS_AND_FRAMES, 8, ProgramKind.HYBRID, 0, HostScope.ANY)
+                    .named("AutodeckCAD")
+                    .described("Draws a structure block by block, prices it against the network's stock, requests"
+                            + " what is short and sends the drawing to a Structure Projector.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.AUTODECK).withRam(16),
             // Minesweeper: a small game available on any desktop (rank 0 = Frames 95 and newer).
             ProgramSpec.of(rl("minesweeper"), "mines", false, DESKTOPS, 16, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Minesweeper").described("Minesweeper.")

@@ -10,7 +10,15 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 119. The entries below say what versions 115 to 119 brought.
+- (Core) Versions: J's Core's API is at version 120. The entries below say what versions 115 to 120 brought.
+- (Core) 3D views (version 120): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
+  fills (cells shown as they are or as ghosts, missing, wrong, to clear or unknown; boxes moved by their group's
+  offset; lines, labels, pulses and the floor), drawn in a `ViewportLook` (textured, flat, wireframe or hologram), its
+  presses given to an `IViewportTool`; `ScenePaint` paints the same scene into the world. The camera (`Orbit3D`), the
+  picking (`CellPicker`, `CellHit`), the layers (`LayerView`) and the kept view (`ViewState`) are plain Java in
+  `dev.jstech.core.gui.viewport`. Experimental.
+- (Core) Peripheral cables (version 120): `PeripheralWorlds.register(type, world)` says which mod walks a kind of
+  peripheral cable, so a block of the Core links through it without importing that mod. Experimental.
 - (Core) Network rosters (version 119): `NetworkSystem.rosterOf(network)` is a stamp of who is on a network. It stays
   the same while no node joins or leaves it (a Mainframe, a Subframe, a server, a computer, a machine of any mod) and
   changes as one does; a node re-registering itself, as every machine does every tick, changes nothing. What a mod
@@ -482,8 +490,33 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   with `CREATE EXTENSION nearscan`. `EXPLAIN PLAN FOR` and `EXPLAIN QUERY` show each step and where it ran.
 - (Computers) A request of a fluid fills the empty containers kept in the computer's local storage first, an empty
   bucket becoming a full one, so fluids reach the player as items.
+- (Core) The Structure Projector takes a computing peripheral cable on either side, and a computer at the cable's other
+  end can send it a drawing, which heads its list under its own name and shows as a multiblock does, turned,
+  mirrored, a layer at a time or only what is missing, until another is sent or the projector is switched off.
+- (Computers) AutodeckCAD, Autodeck's drafting program, a professional one that asks for a Workstation Computer's two
+  processors: a structure drawn block by block in a 3D view with the blocks of the player's inventory (Block, Fill,
+  Wall, Move, Copy, Mirror, Rotate, Erase, layers with Hide above and Ghost below, Undo), a command line where every
+  command can be typed, the bill of materials against the network's stock with Request what is short as Operations,
+  Send to projector (turn, mirror, every layer or layer by layer, only what is missing), and `.adk` drawings. It wears
+  its era's face: AutodeckCAD 2002 on Frames XP, 2010's light ribbon on Frames 7, the dark ribbon on Frames 10, Frames
+  11's flat one, and the Exa's on Frames 12, whose Assist drafts three variants from a sentence, priced against the
+  stock.
+- (Computers) AutodeckCAD on MC-DOS: `adk` takes the whole screen in green, the drawing in wireframe with its hidden
+  lines removed, the screen menu down the right and the command line along the foot.
+- (Computers) With Create installed, AutodeckCAD exports a drawing as a Create Schematic, printed by the network's
+  printer on an Empty Schematic from its tray, ready for a Schematicannon, or saved to the player's schematics folder.
+  A Schematicannon against a Logistics Uplink's item face takes its blocks from the network's storage.
+- (Computers) The Holographic Monitor draws the Network Manager's Map as a volume when the window is left on the Map:
+  machines as boxes where they stand, cables along the floor, pulses along the busy ones, names over them; and a
+  machine part by part, its parts drawn out of their seats in named groups, from the Map's side panel.
 
 ### Changed
+- (Computers) The Network Manager's Map is redrawn: the machines as icons by kind in rings for their state (up, busy,
+  down, off, a NAME CONFLICT in red) on a dark grid, each hanging by its cable from the Mainframe, an optical router
+  or its datacenter section, the cables in their family's colour with dots running along them with the traffic;
+  Hierarchy and Floor plan layouts, sections and routers as groups that open, federated networks as clouds past their
+  gateways, a search, the picked machine's address, state, load, memory and link beside a legend, a minimap and Fit.
+  The Index view keeps its own drawing.
 - (Computers) Quince's Expedition, a browser waiting for a web the world had yet to build, is gone: Quince's systems
   browse with Mosaik, Netscope Navigator and Safaro.
 - (Computers) A network can host its packages on Mirror Servers, filled from what is found in the world; the

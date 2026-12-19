@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import dev.jstech.core.api.client.GpuSurface;
+import dev.jstech.core.client.live.RenderTargets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -74,6 +75,50 @@ public final class SceneRenderer {
             RenderSystem.applyModelViewMatrix();
             RenderSystem.restoreProjectionMatrix();
             game.getMainRenderTarget().bindWrite(true);
+        }
+    }
+
+    /**
+     * Draws what {@code painter} paints into the surface through a camera's own matrices, {@code projection} after
+     * {@code view}, as a 3D view in a window sees its scene (through a lens, or straight on); the surface is wiped
+     * first, and the game's own target is bound again after, with the projection and the lights the screen had.
+     * Translucent layers are sorted by their distance to the camera, or by depth when {@code straightOn}.
+     */
+    public static void draw(final GpuSurface surface, final Matrix4f projection, final Matrix4f view,
+                            final boolean straightOn, final IScenePainter painter) {
+        final Minecraft game = Minecraft.getInstance();
+        // The target being drawn into before, the window's or a monitor's picture in the world, is bound again after.
+        final int[] before = RenderTargets.bound();
+        // A screen draws a window inside a scissor, which would clip the surface by the window's rectangle read in
+        // the surface's own pixels, its clearing too; it is off while the surface is drawn, and back after.
+        RenderSystem.disableScissor();
+        final RenderTarget target = surface.target();
+        target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+        target.clear(Minecraft.ON_OSX);
+        target.bindWrite(true);
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(new Matrix4f(projection), straightOn ? VertexSorting.ORTHOGRAPHIC_Z
+                : VertexSorting.DISTANCE_TO_ORIGIN);
+        final Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.enableDepthTest();
+        FogRenderer.setupNoFog();
+        Lighting.setupFor3DItems();
+        game.gameRenderer.lightTexture().turnOnLightLayer();
+        final PoseStack pose = new PoseStack();
+        pose.last().pose().mul(view);
+        final MultiBufferSource.BufferSource buffers = game.renderBuffers().bufferSource();
+        try {
+            painter.paint(pose, buffers);
+            buffers.endBatch();
+        } finally {
+            game.gameRenderer.lightTexture().turnOffLightLayer();
+            modelView.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.restoreProjectionMatrix();
+            RenderTargets.rebind(before);
         }
     }
 

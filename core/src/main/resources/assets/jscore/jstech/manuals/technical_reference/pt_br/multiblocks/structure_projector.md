@@ -35,6 +35,10 @@ making: jscore:structure_projector
 3. Gire-o com o botão giratório, espelhe-o se ele deixar, e mostre-o uma camada de cada vez com a roda da camada, ou só o que ainda falta.
 4. Construa sobre os fantasmas: cada um some quando seu bloco é colocado, e a contagem acima acompanha.
 
+## Um desenho vindo de um computador
+
+Um cabo periférico de computação encaixa em qualquer um dos lados do projetor, os que não estão nem virados para você nem para o que ele mostra. Um computador na outra ponta do cabo pode enviar-lhe um desenho, como faz o AutodeckCAD do J's Computers com Enviar ao projetor. O desenho fica no topo da lista do projetor, com o seu próprio nome, e o projetor o mostra como mostra um multibloco, girado, espelhado, uma camada de cada vez ou só o que falta, com o nome do desenho e o do seu programa por cima. Ele guarda o desenho até outro ser enviado ou ele ser desligado. Sem cabo, o projetor funciona sozinho, como antes.
+
 ## O que pode dar errado
 
 > [!PROBLEM] Nada aparece.

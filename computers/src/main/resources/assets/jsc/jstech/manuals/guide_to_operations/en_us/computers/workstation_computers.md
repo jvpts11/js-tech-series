@@ -6,7 +6,7 @@ covers_family: jsc:workstation_computers
 ---
 # Workstation Computers
 
-A Workstation Computer is a Personal Computer built for heavier work: you install a system on it, run programs and reach the network from it as from any PC ([](jsc:personal_computers)), but its case holds more. It takes two processors side by side, eight memory modules, seven expansion cards and four disks, and the two-socket EATX boards a Personal Computer no longer takes.
+A Workstation Computer is a Personal Computer built for heavier work: you install a system on it, run programs and reach the network from it as from any PC ([](jsc:personal_computers)), but its case holds more. It takes two processors side by side, eight memory modules, seven expansion cards and four disks, and the two-socket EATX boards a Personal Computer no longer takes. The professional programs ask for its two processors: Midsoft Lithography, Nextgre Planner Studio and AutodeckCAD ([](jsc:autodeckcad)).
 
 ```scene
 {"blocks": [{"state": "jsc:sun_sparkstation_20[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "The Sun SPARKstation 20, a pizza box with its monitor's room on top. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}

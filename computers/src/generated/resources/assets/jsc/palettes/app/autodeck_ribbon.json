@@ -1,0 +1,20 @@
+{
+  "accent": "#FF2D8FD8",
+  "bad": "#FFEF6A5A",
+  "brand": "#FFB0303A",
+  "dim": "#FF8C97A6",
+  "edge": "#FF46505D",
+  "field": "#FF20262D",
+  "floor": "#FF2A313A",
+  "good": "#FF5FD06A",
+  "grid": "#FF46515F",
+  "onAccent": "#FFFFFFFF",
+  "panel": "#FF323A44",
+  "picked": "#FF39D6C4",
+  "select": "#FF2E4A62",
+  "text": "#FFD6DCE4",
+  "viewFoot": "#FF1E242B",
+  "viewTop": "#FF3B4450",
+  "warn": "#FFF0B23A",
+  "window": "#FF2A3038"
+}

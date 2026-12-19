@@ -22,13 +22,15 @@ Table: The eight tabs
 | Devices | Every node the network knows, with its type, whether it is online or offline, and how long it has been up. |
 | Processes | The Operations in flight, one line each. A click opens one, with its buttons Close and Cancel. |
 | Hardware | The orchestration capacity, the parallel queues, the RAM buffer and the network storage, and how many computers of each kind there are. |
-| Map | The nodes and their lines, drawn as a map. Drag a node to move it. |
+| Map | The network drawn: its machines as icons in rings for their state, the cables by family with their traffic, as a Hierarchy or a Floor plan. |
 | Log | Two views along its top. Operations: the Operations logged, filtered by kind, by who asked and by period. Events: what happened to every machine on the network, newest first. |
 | Stats | How many Operations of each kind settled in the last hour, day or 7 days, how long they waited and ran, the day's peak, and the capacity used. |
 | Services | The engines and services of the Mainframe, and the steps to replace an engine ([](jsc:mainframe_services)). |
 | Wireless | The network's Wi-Fi, its name, its password and whether it asks for it, and every access point of the network ([](jsc:wireless)). |
 
-On the Map, drag a node with the mouse to move it, drag with the middle button to pan, and turn the wheel to zoom. The legend lists the lines in use: access, backbone, long distance and high compute.
+The Map draws each machine as an icon of its kind in a ring for its state: green up, amber busy, red down, grey off, and a red ring for a NAME CONFLICT. Each hangs by its cable from what it is plugged through: the Mainframe, an optical router or the datacenter section its rack is in. The cables keep their family's colour, and dots run along them with the machine's traffic, green to red as it gets busier. **Hierarchy** lays the network out as a tree from the Mainframe; **Floor plan** puts each machine where it stands in the world, seen from above. Datacenter sections and routers are groups: click one to open it and click again to close it. Federated networks stand as clouds past their WAN gateways. Drag to pan, turn the wheel to zoom, and press **Fit** to see the whole network; the minimap in the corner shows where you are.
+
+Click a machine to read it in the side panel: its address, its state, its processor's load, its memory and its link. The search box dims every machine whose name does not match. The legend under it lists the cables in use and the traffic's colours, and the line along the foot counts the machines and the groups closed. A Holographic Monitor shows the Map as a volume, and a machine part by part ([](jsc:monitors)).
 
 Press Index over the Map to see how the network's index lies on its frames, when Subframes lend it their memory. Each frame shows the run of letters of the kinds of items it holds and how many rows, and each link from the Mainframe the hop a lookup pays over it, in milliseconds of the world. Click a frame to read its part at the right: its rows, its memory, the cores it adds, its link and the share of the lookups that land on it. A frame on the slowest cable is named in amber ([](jsc:databases_weight)).
 

@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.client.multiblock.GhostBlocks;
 import dev.jstech.core.client.multiblock.MultiblockShows;
+import dev.jstech.core.jstechseries.projector.ProjectedDrawing;
 import dev.jstech.core.jstechseries.projector.ProjectorSettings;
 import dev.jstech.core.jstechseries.projector.ProjectorTexts;
 import dev.jstech.core.jstechseries.projector.ProjectorView;
@@ -225,7 +226,16 @@ public final class ProjectorClient {
         final List<Projection> out = new ArrayList<>();
         for (final StructureProjectorBlockEntity projector : shown(player)) {
             final ProjectorView view = seen(projector);
-            if (view != null) {
+            if (view == null) {
+                continue;
+            }
+            final Optional<ProjectedDrawing> sent = projector.sentDrawing();
+            if (projector.settings().chosen().filter(ProjectedDrawing.CHOSEN::equals).isPresent()
+                    && sent.isPresent()) {
+                // A drawing a computer sent is named as its program named it, its program in place of a mod.
+                out.add(new Projection(projector.getBlockPos().immutable(), projector.settings(), view,
+                        Text.literal(sent.get().name()), Text.literal(sent.get().origin())));
+            } else {
                 out.add(named(projector.getBlockPos().immutable(), projector.settings(), view));
             }
         }

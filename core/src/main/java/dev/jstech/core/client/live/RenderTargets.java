@@ -59,16 +59,39 @@ public final class RenderTargets {
         }
     }
 
-    /* The framebuffer bound, then the viewport's corner and size. */
+    /**
+     * The framebuffer bound now, its viewport and its scissor, for a drawing that binds a target of its own to put
+     * back after with {@link #rebind(int[])}: a monitor's picture in the world draws into its own target, never the
+     * window's, and a 3D view inside a window turns the window's scissor off while it draws its own picture.
+     */
+    public static int[] bound() {
+        return kept();
+    }
+
+    /** Binds again the framebuffer, the viewport and the scissor {@link #bound()} gave. */
+    public static void rebind(final int[] bound) {
+        restore(bound);
+    }
+
+    /* The framebuffer bound, the viewport's corner and size, then whether the scissor is on and its box. */
     private static int[] kept() {
         final int[] viewport = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        final int[] scissor = new int[4];
+        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissor);
         return new int[] {GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING), viewport[0], viewport[1], viewport[2],
-            viewport[3]};
+            viewport[3], GL11.glIsEnabled(GL11.GL_SCISSOR_TEST) ? 1 : 0, scissor[0], scissor[1], scissor[2],
+            scissor[3]};
     }
 
     private static void restore(final int[] kept) {
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, kept[0]);
         GlStateManager._viewport(kept[1], kept[2], kept[3], kept[4]);
+        if (kept[5] != 0) {
+            GlStateManager._enableScissorTest();
+            GlStateManager._scissorBox(kept[6], kept[7], kept[8], kept[9]);
+        } else {
+            GlStateManager._disableScissorTest();
+        }
     }
 }

@@ -38,6 +38,7 @@ public final class Printers {
     private static final TextKey NO_PAPER = TextKey.of("jsc.printer.state.no_paper", "Out of paper");
     private static final TextKey NO_MAP = TextKey.of("jsc.printer.state.no_map", "Needs an empty map");
     private static final TextKey NO_FILM = TextKey.of("jsc.printer.state.no_film", "Needs Blank Film");
+    private static final TextKey NO_SCHEMATIC = TextKey.of("jsc.printer.state.no_schematic", "Needs Empty Schematic");
     private static final TextKey NOT_A_MAP = TextKey.of("jsc.printer.not_a_map",
             "%s is not a map a scanner of this world read.");
     private static final TextKey OUTPUT_FULL = TextKey.of("jsc.printer.state.output_full",
@@ -122,6 +123,27 @@ public final class Printers {
         return new Result(printer, job, SENT.with(title, printer.model().displayName()));
     }
 
+    /**
+     * Puts a Create schematic in the queue of {@code printer}, printed on an Empty Schematic from its tray, or says why
+     * it could not: no printer or a full queue. The schematic's file is already kept for {@code user}.
+     *
+     * @param title     the drawing's name, which names the job in the queue
+     * @param schematic the schematic's file, as Create keeps it for its owner
+     */
+    public static Result printSchematic(final ServerLevel level, @Nullable final PrinterBlockEntity printer,
+                                        final String title, final String machine, final String program,
+                                        final String schematic, final String user) {
+        if (printer == null) {
+            return new Result(null, null, NO_PRINTER.text());
+        }
+        final PrinterBlockEntity.PrintJob job = printer.submitSchematic(PrintedDocument.text(title, machine, program,
+                List.of(title)), schematic, user, level.getGameTime());
+        if (job == null) {
+            return new Result(printer, null, QUEUE_FULL.with(printer.model().displayName()));
+        }
+        return new Result(printer, job, SENT.with(title, printer.model().displayName()));
+    }
+
     /** The printers {@code host} prints on, by position. */
     public static List<PrinterBlockEntity> of(final ServerLevel level, final IOsHost host) {
         final List<Long> linked = new ArrayList<>(host.enabledEndpoints());
@@ -174,6 +196,7 @@ public final class Printers {
             case NO_PAPER -> NO_PAPER.text();
             case NO_MAP -> NO_MAP.text();
             case NO_FILM -> NO_FILM.text();
+            case NO_SCHEMATIC -> NO_SCHEMATIC.text();
             case OUTPUT_FULL -> OUTPUT_FULL.text();
             case NONE -> printer.printing() ? PRINTING.text() : READY.text();
         };

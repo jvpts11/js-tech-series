@@ -87,6 +87,8 @@ Monitores de toque só se juntam a monitores de toque do seu próprio tipo, numa
 
 O Monitor Holográfico não tem vidro: a imagem flutua sobre o pedestal, acesa no ciano do Exa, e por trás você a vê espelhada. Use o pedestal agachado para alargar a projeção um bloco, até quatro blocos, e mais uma vez para voltar a um; a linha acima da barra de itens diz a largura. Ele não se junta a nenhum outro monitor. Sente diante dele como de qualquer monitor, usando-o.
 
+Quando a janela do Network Manager fica no seu Mapa, o Monitor Holográfico mostra a rede como um volume em vez de uma imagem plana: as máquinas como caixas onde estão, os cabos pelo chão, pulsos correndo pelos cabos das máquinas que trabalham e o nome de cada máquina por cima; uma máquina ocupada ou fora do ar brilha em âmbar. No painel lateral do Mapa, "Peça por peça num holograma" mostra a máquina escolhida com as peças tiradas dos seus lugares pelo lado aberto, em grupos (a placa, os processadores, a memória, as placas de expansão, os discos, a fonte), cada um com nome e contagem. "O Mapa num holograma" traz a rede de volta ([](jsc:network_manager)).
+
 Uma projeção é trabalho pesado para o seu computador. Ela guarda uma imagem para cada ângulo de onde é vista: a memória de vídeo de quatro monitores para cada bloco de largura, ou seja, 4 GB com um bloco de largura e 16 GB com quatro. E enquanto está acesa ela mantém o computador trabalhando, pelo menos quinze centésimos de tudo o que ele pode fazer para cada bloco de largura, então o computador gasta mais energia e esquenta mais, como em qualquer outro trabalho.
 
 > [!DEFINE] Monitor Holográfico

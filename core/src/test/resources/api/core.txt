@@ -2492,6 +2492,97 @@ stable 113
 10 dev.jstech.core.client.gui.theme.EraTheme  void track(GuiGraphics, int, int, int, double, int)
 10 dev.jstech.core.client.gui.theme.EraTheme  void vLine(GuiGraphics, int, int, int)
 10 dev.jstech.core.client.gui.theme.EraTheme  void window(GuiGraphics, int, int, int, int)
+120 dev.jstech.core.client.gui.viewport.CellLook  type enum
+120 dev.jstech.core.client.gui.viewport.CellLook  GHOST
+120 dev.jstech.core.client.gui.viewport.CellLook  MISSING
+120 dev.jstech.core.client.gui.viewport.CellLook  MUST_BE_EMPTY
+120 dev.jstech.core.client.gui.viewport.CellLook  NORMAL
+120 dev.jstech.core.client.gui.viewport.CellLook  UNKNOWN
+120 dev.jstech.core.client.gui.viewport.CellLook  WRONG
+120 dev.jstech.core.client.gui.viewport.IViewportTool  type interface
+120 dev.jstech.core.client.gui.viewport.IViewportTool  abstract boolean pressed(Optional<CellHit>, int)
+120 dev.jstech.core.client.gui.viewport.IViewportTool  default void clicked(Optional<CellHit>, int)
+120 dev.jstech.core.client.gui.viewport.IViewportTool  default void dragged(Optional<CellHit>, int)
+120 dev.jstech.core.client.gui.viewport.IViewportTool  default void hovered(Optional<CellHit>)
+120 dev.jstech.core.client.gui.viewport.IViewportTool  default void released(Optional<CellHit>, int)
+120 dev.jstech.core.client.gui.viewport.ScenePaint  type final class
+120 dev.jstech.core.client.gui.viewport.ScenePaint  static void paint(PoseStack, MultiBufferSource.BufferSource, ViewportScene, ViewportLook, LayerView, double)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  type final class extends UiComponent
+120 dev.jstech.core.client.gui.viewport.Viewport3D  LayerView layers()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Optional<CellHit> pickAt(double, double)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Orbit3D camera()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  ViewState state()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Viewport3D floorLevel(IntSupplier)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Viewport3D layers(LayerView)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Viewport3D look(ViewportLook)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Viewport3D showsHover(boolean)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  Viewport3D tool(IViewportTool)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  ViewportLook look()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  ViewportScene scene()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  boolean mouseClicked(double, double, int)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  boolean mouseDragged(double, double, int)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  boolean mouseReleased(double, double, int)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  boolean mouseScrolled(double, double, double)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  new(ViewportScene, Orbit3D.State)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  static final Orbit3D.State DRAFTING
+120 dev.jstech.core.client.gui.viewport.Viewport3D  void dispose()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  void fit()
+120 dev.jstech.core.client.gui.viewport.Viewport3D  void render(GuiGraphics, UiContext)
+120 dev.jstech.core.client.gui.viewport.Viewport3D  void restore(ViewState)
+120 dev.jstech.core.client.gui.viewport.ViewportLook  type record(Style style, int groundTop, int groundFoot, int floor, int grid, int edge, int picked, float ghostAlpha, int wrong, int text, boolean axes, boolean viewCube, boolean ticks)
+120 dev.jstech.core.client.gui.viewport.ViewportLook  ViewportLook drawing(Style)
+120 dev.jstech.core.client.gui.viewport.ViewportLook  ViewportLook helpers(boolean, boolean, boolean)
+120 dev.jstech.core.client.gui.viewport.ViewportLook  static ViewportLook standard()
+120 dev.jstech.core.client.gui.viewport.ViewportLook.Style  type enum
+120 dev.jstech.core.client.gui.viewport.ViewportLook.Style  FLAT
+120 dev.jstech.core.client.gui.viewport.ViewportLook.Style  HOLOGRAM
+120 dev.jstech.core.client.gui.viewport.ViewportLook.Style  TEXTURED
+120 dev.jstech.core.client.gui.viewport.ViewportLook.Style  WIRE
+120 dev.jstech.core.client.gui.viewport.ViewportScene  type final class
+120 dev.jstech.core.client.gui.viewport.ViewportScene  Cell cell(int, int, int)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  CellPicker.CellBox bounds()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  Floor floor()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  List<Box> boxes()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  List<Label> labels()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  List<Line> lines()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  List<Pulse> pulses()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  Long2ObjectMap<Cell> cells()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  LongSet picked()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  double[] offsetOf(String)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  int cellRevision()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  int revision()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void box(Box)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void clear()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void clearCells()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void floor(Floor)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void label(Label)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void line(Line)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void offset(String, double, double, double)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void pick(int, int, int, boolean)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void pulse(Pulse)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void put(int, int, int, BlockState, CellLook)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void remove(int, int, int)
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void touched()
+120 dev.jstech.core.client.gui.viewport.ViewportScene  void unpickAll()
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Box  type record(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int colour, boolean filled, String group)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Cell  type record(BlockState state, CellLook look)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Floor  type record(int minX, int minZ, int maxX, int maxZ, int top)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Label  type record(double x, double y, double z, Component text, int colour)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Line  type record(double x1, double y1, double z1, double x2, double y2, double z2, int colour)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Pulse  type record(double[] path, double speed, double start, int colour)
+120 dev.jstech.core.client.gui.viewport.ViewportScene.Pulse  double[] at(double)
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  type final class
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static TextKey sideOf(Orbit3D.Preset)
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey BACK
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey BOTTOM
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey EAST
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey FRONT
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey LEFT
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey NORTH
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey RIGHT
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey SOUTH
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey TOP
+120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey WEST
 6 dev.jstech.core.codec.NetworkCodecs  type final class
 6 dev.jstech.core.codec.NetworkCodecs  static <T> StreamCodec<ByteBuf, T> fromSaveWithoutRegistries(Codec<T>)
 6 dev.jstech.core.codec.NetworkCodecs  static <T> StreamCodec<RegistryFriendlyByteBuf, T> fromSave(Codec<T>)
@@ -5447,6 +5538,94 @@ stable 113
 10 dev.jstech.core.gui.style.StyleSprite.Slice  type record(ResourceLocation texture, int u, int v, int width, int height, int textureWidth, int textureHeight, int border) implements StyleSprite
 10 dev.jstech.core.gui.style.StyleSprite.Sprite  type record(ResourceLocation id) implements StyleSprite
 10 dev.jstech.core.gui.style.StyleSprite.Tile  type record(ResourceLocation texture, int width, int height) implements StyleSprite
+120 dev.jstech.core.gui.viewport.CellFace  type enum
+120 dev.jstech.core.gui.viewport.CellFace  DOWN
+120 dev.jstech.core.gui.viewport.CellFace  EAST
+120 dev.jstech.core.gui.viewport.CellFace  NORTH
+120 dev.jstech.core.gui.viewport.CellFace  SOUTH
+120 dev.jstech.core.gui.viewport.CellFace  UP
+120 dev.jstech.core.gui.viewport.CellFace  WEST
+120 dev.jstech.core.gui.viewport.CellFace  int stepX()
+120 dev.jstech.core.gui.viewport.CellFace  int stepY()
+120 dev.jstech.core.gui.viewport.CellFace  int stepZ()
+120 dev.jstech.core.gui.viewport.CellHit  type record(int x, int y, int z, CellFace face, double t, boolean floor)
+120 dev.jstech.core.gui.viewport.CellHit  int nextX()
+120 dev.jstech.core.gui.viewport.CellHit  int nextY()
+120 dev.jstech.core.gui.viewport.CellHit  int nextZ()
+120 dev.jstech.core.gui.viewport.CellPicker  type final class
+120 dev.jstech.core.gui.viewport.CellPicker  static Optional<CellHit> floor(Ray, int)
+120 dev.jstech.core.gui.viewport.CellPicker  static Optional<CellHit> pick(Ray, ICells, CellBox)
+120 dev.jstech.core.gui.viewport.CellPicker  static Optional<CellHit> pickOrFloor(Ray, ICells, CellBox, int)
+120 dev.jstech.core.gui.viewport.CellPicker.CellBox  type record(int minX, int minY, int minZ, int maxX, int maxY, int maxZ)
+120 dev.jstech.core.gui.viewport.CellPicker.CellBox  boolean contains(int, int, int)
+120 dev.jstech.core.gui.viewport.CellPicker.ICells  type interface
+120 dev.jstech.core.gui.viewport.CellPicker.ICells  abstract boolean holds(int, int, int)
+120 dev.jstech.core.gui.viewport.LayerView  type record(int layer, boolean hideAbove, boolean ghostBelow, int bandLow, int bandHigh)
+120 dev.jstech.core.gui.viewport.LayerView  LayerView onLayer(int)
+120 dev.jstech.core.gui.viewport.LayerView  Show show(int)
+120 dev.jstech.core.gui.viewport.LayerView  static LayerView at(int, boolean, boolean)
+120 dev.jstech.core.gui.viewport.LayerView  static final LayerView ALL
+120 dev.jstech.core.gui.viewport.LayerView.Show  type enum
+120 dev.jstech.core.gui.viewport.LayerView.Show  GHOST
+120 dev.jstech.core.gui.viewport.LayerView.Show  HIDDEN
+120 dev.jstech.core.gui.viewport.LayerView.Show  WHOLE
+120 dev.jstech.core.gui.viewport.Orbit3D  type final class
+120 dev.jstech.core.gui.viewport.Orbit3D  Matrix4f projection(double)
+120 dev.jstech.core.gui.viewport.Orbit3D  Matrix4f view()
+120 dev.jstech.core.gui.viewport.Orbit3D  Matrix4f viewProjection(int, int)
+120 dev.jstech.core.gui.viewport.Orbit3D  Preset nearestSide()
+120 dev.jstech.core.gui.viewport.Orbit3D  Ray ray(double, double, int, int)
+120 dev.jstech.core.gui.viewport.Orbit3D  State state()
+120 dev.jstech.core.gui.viewport.Orbit3D  Vector3f eye()
+120 dev.jstech.core.gui.viewport.Orbit3D  Vector3f project(double, double, double, int, int)
+120 dev.jstech.core.gui.viewport.Orbit3D  boolean straightOn()
+120 dev.jstech.core.gui.viewport.Orbit3D  double blocksPerPixel(int)
+120 dev.jstech.core.gui.viewport.Orbit3D  double distance()
+120 dev.jstech.core.gui.viewport.Orbit3D  double fov()
+120 dev.jstech.core.gui.viewport.Orbit3D  double pitch()
+120 dev.jstech.core.gui.viewport.Orbit3D  double targetX()
+120 dev.jstech.core.gui.viewport.Orbit3D  double targetY()
+120 dev.jstech.core.gui.viewport.Orbit3D  double targetZ()
+120 dev.jstech.core.gui.viewport.Orbit3D  double yaw()
+120 dev.jstech.core.gui.viewport.Orbit3D  new(double, double, double, double, double, double, double)
+120 dev.jstech.core.gui.viewport.Orbit3D  static Orbit3D of(State)
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double FURTHEST
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double NARROWEST
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double NEAREST
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double STEEPEST
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double STRAIGHT_ON_AS
+120 dev.jstech.core.gui.viewport.Orbit3D  static final double WIDEST
+120 dev.jstech.core.gui.viewport.Orbit3D  void fit(double, double, double, double, double, double, double)
+120 dev.jstech.core.gui.viewport.Orbit3D  void home(State)
+120 dev.jstech.core.gui.viewport.Orbit3D  void lens(double)
+120 dev.jstech.core.gui.viewport.Orbit3D  void orbit(double, double)
+120 dev.jstech.core.gui.viewport.Orbit3D  void pan(double, double, int)
+120 dev.jstech.core.gui.viewport.Orbit3D  void preset(Preset)
+120 dev.jstech.core.gui.viewport.Orbit3D  void reset()
+120 dev.jstech.core.gui.viewport.Orbit3D  void restore(State)
+120 dev.jstech.core.gui.viewport.Orbit3D  void target(double, double, double)
+120 dev.jstech.core.gui.viewport.Orbit3D  void zoom(double)
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  type enum
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  BACK
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  BOTTOM
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  FRONT
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  ISOMETRIC
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  LEFT
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  RIGHT
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  TOP
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  double pitch()
+120 dev.jstech.core.gui.viewport.Orbit3D.Preset  double yaw()
+120 dev.jstech.core.gui.viewport.Orbit3D.State  type record(double x, double y, double z, double yaw, double pitch, double distance, double fov)
+120 dev.jstech.core.gui.viewport.PathWalk  type final class
+120 dev.jstech.core.gui.viewport.PathWalk  static double length(double[])
+120 dev.jstech.core.gui.viewport.PathWalk  static double[] at(double[], double)
+120 dev.jstech.core.gui.viewport.Ray  type record(double x, double y, double z, double dx, double dy, double dz)
+120 dev.jstech.core.gui.viewport.Ray  double xAt(double)
+120 dev.jstech.core.gui.viewport.Ray  double yAt(double)
+120 dev.jstech.core.gui.viewport.Ray  double zAt(double)
+120 dev.jstech.core.gui.viewport.ViewState  type record(Orbit3D.State camera, LayerView layers)
+120 dev.jstech.core.gui.viewport.ViewState  String write()
+120 dev.jstech.core.gui.viewport.ViewState  static Optional<ViewState> read(String)
 14 dev.jstech.core.guide.ChecklistLines  type final class
 14 dev.jstech.core.guide.ChecklistLines  static Line check(String)
 14 dev.jstech.core.guide.ChecklistLines  static Line step(String)
@@ -7375,6 +7554,9 @@ stable 113
 12 dev.jstech.core.jstechseries.peripheral.PeripheralReconciler  type final class
 12 dev.jstech.core.jstechseries.peripheral.PeripheralReconciler  static final long INTERVAL_TICKS
 12 dev.jstech.core.jstechseries.peripheral.PeripheralReconciler  static void reconcile(IPeripheralOwnerSupport, ServerLevel, long)
+120 dev.jstech.core.jstechseries.peripheral.PeripheralWorlds  type final class
+120 dev.jstech.core.jstechseries.peripheral.PeripheralWorlds  static PeripheralLink.ILinkWorld of(PeripheralCableType)
+120 dev.jstech.core.jstechseries.peripheral.PeripheralWorlds  static void register(PeripheralCableType, PeripheralLink.ILinkWorld)
 12 dev.jstech.core.jstechseries.peripheral.PortKind  type enum implements IStableId, IStableName
 12 dev.jstech.core.jstechseries.peripheral.PortKind  AUDIO
 12 dev.jstech.core.jstechseries.peripheral.PortKind  CONTROL

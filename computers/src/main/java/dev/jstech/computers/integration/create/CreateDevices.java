@@ -48,4 +48,9 @@ final class CreateDevices {
     static ILogistics logistics() {
         return new CreateLogistics();
     }
+
+    /** Create's schematics as AutodeckCAD prints them. */
+    static ISchematics schematics() {
+        return new CreateSchematics();
+    }
 }

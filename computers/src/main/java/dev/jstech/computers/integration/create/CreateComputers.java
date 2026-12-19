@@ -33,6 +33,7 @@ public final class CreateComputers {
     private static volatile boolean on;
     private static volatile IStations stations = IStations.NONE;
     private static volatile ILogistics logistics = ILogistics.NONE;
+    private static volatile ISchematics schematics = ISchematics.NONE;
 
     private CreateComputers() {
     }
@@ -55,7 +56,13 @@ public final class CreateComputers {
             StockTable.declare();
             stations = CreateDevices.stations();
             logistics = CreateDevices.logistics();
+            schematics = CreateDevices.schematics();
         }
+    }
+
+    /** Create's schematics as AutodeckCAD prints them; nothing without Create. */
+    public static ISchematics schematics() {
+        return schematics;
     }
 
     /**

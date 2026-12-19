@@ -151,6 +151,7 @@ public final class BuiltinCommands {
                 new MinerCommand(),
                 new DatacompCommand(),
                 new LithoCommand(),
+                new AutodeckCommand(),
                 // Vaultis's archiver and Knot, once each is installed: what a program keeping a log packs and shares.
                 new ArkCommand(),
                 new KnotCommand(),

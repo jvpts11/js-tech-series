@@ -1,0 +1,15 @@
+{
+  "busy": "#FFF0B23A",
+  "dim": "#FF8592A3",
+  "down": "#FFEF6A5A",
+  "grid": "#FF26313E",
+  "ground": "#FF1B2430",
+  "holo": "#FF3FD8F0",
+  "iconFill": "#FF101820",
+  "ink": "#FFCDD6E2",
+  "minimap": "#FF0B1118",
+  "off": "#FF7D8A9C",
+  "picked": "#FF39D6C4",
+  "pulse": "#FFFFFFFF",
+  "up": "#FF5FD06A"
+}

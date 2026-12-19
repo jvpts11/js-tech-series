@@ -10,6 +10,7 @@ package dev.jstech.computers.gui.layout;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.computers.autodeck.AutodeckFace;
 import dev.jstech.computers.block.CaseStyle;
 import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.gui.CdeBackdrop;
@@ -82,7 +83,7 @@ class LayoutAuditTest {
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
-            "IsmsDatabaseLayout", "ProphetDeveloperLayout",
+            "IsmsDatabaseLayout", "ProphetDeveloperLayout", "AutodeckLayout",
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
             "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
@@ -346,6 +347,13 @@ class LayoutAuditTest {
                 ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
         c.add(new AuditCase("ProphetDeveloperLayout.guard", ProphetDeveloperLayout.guard(
                 ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
+        for (final AutodeckFace face : AutodeckFace.values()) {
+            c.add(new AuditCase("AutodeckLayout." + face + "(min)", AutodeckLayout.layout(face, AutodeckLayout.MIN_W,
+                    AutodeckLayout.MIN_H), false));
+            c.add(new AuditCase("AutodeckLayout." + face, AutodeckLayout.layout(face, AutodeckLayout.DEFAULT_W,
+                    AutodeckLayout.DEFAULT_H), false));
+        }
+        c.add(new AuditCase("AutodeckLayout", AutodeckLayout.layout(), false));
         c.add(new AuditCase("ServerRackLayout", ServerRackLayout.layout(), true));
         c.add(new AuditCase("ServerRackLayout(equipment)", ServerRackLayout.equipmentLayout(), true));
         c.add(new AuditCase("ImmersionTankLayout", ImmersionTankLayout.layout(), true));

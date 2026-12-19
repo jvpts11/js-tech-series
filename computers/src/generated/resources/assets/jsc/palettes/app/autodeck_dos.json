@@ -1,0 +1,20 @@
+{
+  "accent": "#FF4CFF4C",
+  "bad": "#FF4CFF4C",
+  "brand": "#FF4CFF4C",
+  "dim": "#FF2A9F2A",
+  "edge": "#FF2A8F2A",
+  "field": "#FF000000",
+  "floor": "#00000000",
+  "good": "#FF4CFF4C",
+  "grid": "#22205A20",
+  "onAccent": "#FF000000",
+  "panel": "#FF000000",
+  "picked": "#FF4CFF4C",
+  "select": "#FF4CFF4C",
+  "text": "#FF4CFF4C",
+  "viewFoot": "#FF000000",
+  "viewTop": "#FF000000",
+  "warn": "#FF4CFF4C",
+  "window": "#FF000000"
+}

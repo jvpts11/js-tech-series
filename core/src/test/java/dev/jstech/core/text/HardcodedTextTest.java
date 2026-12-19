@@ -157,6 +157,12 @@ class HardcodedTextTest {
                     QUERY + ": the types, keys and DNS record kinds the system tables describe themselves by"),
             data(COMPUTERS + "engine/QueryPlan.java", 1, QUERY + ": a plan's steps, as an engine names them"),
             data(COMPUTERS + "engine/prophet/IProphetCommand.java", 4, QUERY),
+            data(COMPUTERS + "autodeck/AdkAssist.java", 2, "the words Assist reads in a sentence, English as the"
+                    + " sentences it is told are"),
+            data(COMPUTERS + "autodeck/AdkCommands.java", 1, COMMANDS),
+            data(COMPUTERS + "autodeck/AdkFile.java", 1, FILES + ": a drawing file's first line"),
+            data(COMPUTERS + "client/os/AutodeckApp.java", 1, FILES + ": the bill of materials' file name"),
+            data(COMPUTERS + "client/os/AutodeckChrome.java", 2, COMMANDS),
             data(COMPUTERS + "engine/prophet/PlIql.java", 1, QUERY + ": the network's own procedure PL/IQL becomes"),
             data(COMPUTERS + "engine/prophet/ProphetEnterprise.java", 1,
                     QUERY + ": a blockchain table's CREATE TABLE as the network runs it"),

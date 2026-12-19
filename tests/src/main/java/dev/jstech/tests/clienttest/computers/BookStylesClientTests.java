@@ -16,6 +16,7 @@ import dev.jstech.tests.TestGuide;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 
@@ -34,6 +35,8 @@ public final class BookStylesClientTests {
             ComputersGuide.SECURE_BY_DEFAULT, ComputersGuide.WIRELESS_HANDBOOK,
             ComputersGuide.BORDERLINK_GUIDE, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA,
             ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE);
+    /* The styles bound in a ring binder, as a router's administrator's guide is; the rest are glued. */
+    private static final Set<String> RING_BOUND = Set.of("borderlink_guide");
 
     private BookStylesClientTests() {
     }
@@ -61,9 +64,11 @@ public final class BookStylesClientTests {
         for (final String style : TestGuide.BOOK_STYLES) {
             ctx.then(0, () -> GuideClient.open(TestGuide.styledBook(style), TestGuide.PRESS))
                     .thenAwaitScreen(ManualScreen.class, OPEN)
-                    .thenAssert(SETTLE, () -> shows(TestGuide.PRESS) && !manual().style().rings()
+                    .thenAssert(SETTLE, () -> shows(TestGuide.PRESS)
+                            && manual().style().rings() == RING_BOUND.contains(style)
                             && manual().markPoint(0) != null && manual().markPoint(1) != null,
-                            style + ": the test book opens at the press, bound as a book, a mark for each chapter")
+                            style + ": the test book opens at the press, bound as its style binds it, a mark for each"
+                                    + " chapter")
                     .thenScreenshot(2, "book_spread_" + style)
                     .then(0, BookStylesClientTests::close)
                     .thenAwaitNoScreen(OPEN);
