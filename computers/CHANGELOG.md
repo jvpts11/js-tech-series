@@ -431,9 +431,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   by mod, materialized views, RMAN backups, queues, Data Guard with a standby Mainframe, switchover and failover, RAC,
   Flashback Query, GoldenGate copies to a federated network, pluggable catalogues kept for a team, In-Memory items,
   Autonomous tuning and blockchain tables, whose rows nobody can change. A version without a feature answers
-  ORA-00439.
+  ORA-00439. Its icon is the house's database drum, taller and red, drawn for every desktop look.
 - Prophet IQL Developer, Prophet Database's studio from the Standard: its connections tree, the pluggable
-  catalogues, a worksheet with Explain Plan, and the Data Guard page with Switchover, Failover and Validate.
+  catalogues, a worksheet with Explain Plan, and the Data Guard page with Switchover, Failover and Validate. Its icon,
+  a worksheet with a pencil beside the house's drum, is drawn for every desktop look.
 - Near-data processing in the Exa: the Vaultis Bolt NVMe CS computational drive filters and sums a query's
   rows where they lie, and DDR6-PIM memory runs its steps in memory, on Prophet Database from 11g and on NextgreIQL
   with `CREATE EXTENSION nearscan`. `EXPLAIN PLAN FOR` and `EXPLAIN QUERY` show each step and where it ran.
