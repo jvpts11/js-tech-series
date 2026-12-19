@@ -372,7 +372,7 @@ public final class AutomationManagerApp implements IDesktopApp {
         return restockNote.visible();
     }
 
-    /** The tip under it pointing at Prophet YourIQL's KEEP, as it reads now, or empty when it is not shown. */
+    /** The tip under it pointing at the Prophet Database's KEEP, as it reads now, or empty when it is not shown. */
     public String prophetTipText() {
         return prophetTip.visible() ? tipText() : "";
     }

@@ -10,6 +10,7 @@ package dev.jstech.computers.remote;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
@@ -18,6 +19,7 @@ import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.internet.PortProtocol;
 import dev.jstech.computers.internet.PortRoutes;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.boot.BootController;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -109,18 +111,21 @@ public final class RemoteConnect {
             // A federated computer whose gateway forwards nothing to it: what its owner can do about it.
             return Outcome.refused(found.unforwarded() ? FORWARD_HINT.with(found.refusal()) : found.refusal());
         }
-        final Optional<AbstractComputerBlockEntity> machine = found.route().host().machine();
-        if (machine.isEmpty()) {
+        final NetworkHosts.Host reached = found.route().host();
+        // A machine or a server in a rack has a screen to reach; a guest shows only its console.
+        final Optional<IOsHost> machine = reached.guest() == null ? reached.machineHost() : Optional.empty();
+        if (machine.isEmpty() || machine.get().block() == null) {
             return Outcome.refused(NO_SCREEN.with(target));
         }
-        final AbstractComputerBlockEntity far = machine.get();
-        if (far == local) {
+        final IOsHost far = machine.get();
+        if (reached.node().equals(local.nodeUuid())) {
             return Outcome.refused(SELF.text());
         }
         if (!far.isRunning()) {
             return Outcome.refused(OFF.with(target));
         }
-        if (BootController.targetForComputer(far) != BootController.BootTarget.FULL_DESKTOP) {
+        if (far.asItself(() -> BootController.targetForComputer(far.block()))
+                != BootController.BootTarget.FULL_DESKTOP) {
             return Outcome.refused(NO_DESKTOP.with(target));
         }
         // The same switch that stops the Frames' TermService and a BSD's sshd: nothing listens for a session.
@@ -132,14 +137,18 @@ public final class RemoteConnect {
             if (far.console() == null || !far.console().isInstalled(PC_ELSEWHERE)) {
                 return Outcome.refused(NOT_WAITING.with(target));
             }
-        } else if (!accessOf(level, far).admits(player.getGameProfile().getName(), protocol)) {
+        } else if (!accessTo(level, far).admits(player.getGameProfile().getName(), protocol)) {
             return Outcome.refused(NOT_ALLOWED.with(target));
         }
-        final IHostAddress farAddress = Hosts.addressOf(far);
+        final IHostAddress farAddress = Hosts.addressOf(far.block());
         final Optional<RemoteSessions.Session> locking = RemoteSessions.locking(farAddress);
         if (protocol.locksTheFarMonitor() && locking.isPresent()
                 && !locking.get().player().equals(player.getUUID())) {
             return Outcome.refused(IN_USE.with(target, locking.get().playerName()));
+        }
+        // A rack shows one server at a time, as its KVM does: reaching one of its servers brings that one up.
+        if (reached.slot() >= 0 && far.block() instanceof AbstractServerHostBlockEntity cabinet) {
+            cabinet.setActiveChannel(reached.slot());
         }
         final NetworkHosts.Host near = self.get();
         RemoteSessions.start(new RemoteSessions.Session(player.getUUID(), player.getGameProfile().getName(),
@@ -147,7 +156,6 @@ public final class RemoteConnect {
                 fullNameOf(level, near, network), protocol, level.getDayTime(), windowed, drives, false));
         RemoteTargets.remember(level, local, target);
         RemoteLocks.tellWatchers(level, farAddress);
-        final NetworkHosts.Host reached = found.route().host();
         final String fullName = fullNameOf(level, reached, found.route().network());
         final int quality = qualityOf(found.ticks());
         if (!windowed) {
@@ -264,6 +272,22 @@ public final class RemoteConnect {
         if (session.isPresent() && !session.get().windowed()) {
             MonitorBlock.openBootTarget(player, level, screen, session.get().via());
         }
+    }
+
+    /**
+     * How {@code machine}, any computer with a screen (a machine, or a server in its rack), lets others reach its
+     * screen, read off its own disks.
+     */
+    public static RemoteAccess accessTo(final ServerLevel level, final IOsHost machine) {
+        final RemoteAccess fallback = RemoteAccess.byDefault(!(machine.block() instanceof PersonalComputerBlockEntity));
+        if (!(machine.block() instanceof IComputerTerminalHost terminal)) {
+            return fallback;
+        }
+        return machine.asItself(() -> {
+            final ServerCliComputer shell = new ServerCliComputer(terminal, level);
+            final ICliComputer.FsResult read = shell.readFile(fileOf(shell));
+            return read.ok() ? RemoteAccess.read(read.message().english(), fallback) : fallback;
+        });
     }
 
     /** How {@code machine} lets others reach its screen, as its system keeps it. */

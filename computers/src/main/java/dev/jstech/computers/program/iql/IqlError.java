@@ -109,8 +109,29 @@ public final class IqlError extends IllegalArgumentException {
             "CREATE JOB trigger needs a value");
     static final TextKey DROP_NEEDS_NAME = TextKey.of("jsc.iql.error.drop_needs_name", "DROP %s needs a name");
     static final TextKey EXEC_NEEDS_NAME = TextKey.of("jsc.iql.error.exec_needs_name", "EXEC needs a procedure name");
-    static final TextKey EXEC_ONE_NAME = TextKey.of("jsc.iql.error.exec_one_name",
-            "EXEC takes a single procedure name");
+
+    // A procedure's parameters.
+    static final TextKey PARAM_DECLARATION = TextKey.of("jsc.iql.error.param_declaration",
+            "cannot read the parameter %s: write @name and its type, as @min INT");
+    static final TextKey PARAM_TWICE = TextKey.of("jsc.iql.error.param_twice", "the parameter %s is declared twice");
+    static final TextKey PARAM_MISSING = TextKey.of("jsc.iql.error.param_missing",
+            "the procedure needs a value for %s");
+    static final TextKey PARAM_UNKNOWN = TextKey.of("jsc.iql.error.param_unknown", "the procedure has no parameter %s");
+    static final TextKey PARAM_TOO_MANY = TextKey.of("jsc.iql.error.param_too_many",
+            "the procedure takes %s values, not more");
+    static final TextKey PARAM_TYPE = TextKey.of("jsc.iql.error.param_type", "%s is not a value of type %s for %s");
+    static final TextKey PARAM_QUOTE = TextKey.of("jsc.iql.error.param_quote",
+            "the value for %s holds a double quote, which this statement cannot carry");
+    static final TextKey CONNECTION_PIECE = TextKey.of("jsc.iql.error.connection_piece",
+            "cannot read %s in the connection string: write Key=value, as Server=mainframe;Database=shop");
+    static final TextKey CONNECTION_KEY = TextKey.of("jsc.iql.error.connection_key",
+            "the connection string has no key %s: Server, Port, Database and User are the ones it takes");
+    static final TextKey CONNECTION_SERVER = TextKey.of("jsc.iql.error.connection_server",
+            "the connection string names no Server");
+    static final TextKey CONNECTION_PORT = TextKey.of("jsc.iql.error.connection_port",
+            "%s is no port: a port is a number from 1 to 65535");
+    static final TextKey WAIT_NEEDS_TIME = TextKey.of("jsc.iql.error.wait_needs_time",
+            "WAIT needs how long, as WAIT 30 (seconds), WAIT 100t (ticks) or WAIT 5m");
 
     // A bus's settings.
     static final TextKey BUS_NEEDS_NAME = TextKey.of("jsc.iql.error.bus_needs_name",

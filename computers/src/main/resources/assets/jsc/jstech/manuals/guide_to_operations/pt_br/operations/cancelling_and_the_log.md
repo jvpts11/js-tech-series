@@ -31,6 +31,9 @@ Table: O que uma linha do log mostra
 | Status | O estado dela, como PENDING, COMPLETED ou DISCARDED. |
 | Motivo | A linha com o motivo, quando há um. |
 | Esperou e executou | Quantos ticks esperou por uma fila, e quantos executou. |
+| Consulta | A instrução exata que a pôs em andamento, como foi digitada, quando uma instrução o fez. |
+
+Abra uma linha para ler a instrução inteira. Copiar consulta a põe na sua área de transferência, e Abrir no estúdio a abre numa aba de consulta do ISMS, para rodá-la de novo ou mudá-la. A tabela operations da QUERY tem a mesma instrução na sua coluna query, com quem pediu e o dia.
 
 A aba Estatísticas mostra as Operações concluídas na última hora. Ela diz "Nenhuma Operation concluída na última hora." quando nenhuma foi.
 

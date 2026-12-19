@@ -70,6 +70,8 @@ public final class SystemApi {
     private static final String OBJECT = "object";
     private static final String STRINGS = "List<string>";
     private static final String ROWS = "List<Map<string, object>>";
+    private static final String PARAMETERS = "Map<string, object>";
+    private static final String IQL_CONNECTION = "IqlConnection";
     private static final String WIDGET = "Widget";
     /** A file a program opened, named as C names it. */
     private static final String OPEN_FILE = "FILE";
@@ -100,15 +102,16 @@ public final class SystemApi {
 
     private static final List<TypeSpec> TYPES = List.of(math(), convert(), console(), program(), process(),
             processMessage(), thread(), time(), calendar(), stopwatch(), random(), openFile(), file(), fileEvent(),
-            path(), directory(), stringBuilder(), regex(), json(), jsonValue(), csv(), hash(), base64(), cpuInfo(),
-            diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(), power(), thermal(), wireless(),
-            diskHealth(), settings(), sensorReading(), sensors(), radioInfo(), heardSignal(), signals(), holdingInfo(),
+            path(), directory(), stringBuilder(), regex(), json(), jsonValue(), csv(), hash(), base64(), uri(),
+            cpuInfo(), diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(), power(), thermal(),
+            wireless(), diskHealth(), settings(), sensorReading(), sensors(), radioInfo(), heardSignal(), signals(), holdingInfo(),
             serverInfo(), stockInfo(), network(),
             stockEvent(), networkEvent(), eventLog(), channel(), channelMessage(), port(), connection(),
             portMessage(), datagram(), http(), httpServer(), httpRequest(), httpResponse(), navigation(), wallet(),
             chain(),
             miner(), pool(), subscription(), remoteComputer(),
-            iqlResult(), iql(), workStat(), mainframe(), askResult(), operationInfo(), operations(), ccComputer(),
+            iqlResult(), iql(), iqlConnection(), workStat(), mainframe(), askResult(), operationInfo(), operations(),
+            ccComputer(),
             ccPeripheral(), gatewayMessage(), gateway(), widget(), window(), box("Row"), box("Column"), label(),
             button(), textBox(), checkBox(), progressBar(), listBox(), canvas(), messageBox(), textArea(),
             ranged("NumberBox"), ranged("Slider"), choices("RadioGroup"), choices("ComboBox"), tabView(),
@@ -510,6 +513,14 @@ public final class SystemApi {
         base64.pure(STRING, "Encode", STRING);
         base64.pure(STRING, "Decode", STRING);
         return new TypeSpec(TEXT, "Base64", base64.members);
+    }
+
+    /** A text percent-coded for a URL or a form and read back, by its bytes in UTF-8, as browsers send it. */
+    private static TypeSpec uri() {
+        final Members uri = new Members("Uri");
+        uri.pure(STRING, "EscapeDataString", STRING);
+        uri.pure(STRING, "UnescapeDataString", STRING);
+        return new TypeSpec(TEXT, "Uri", uri.members);
     }
 
     /** A watched file that changed: its path, and the tick it changed in now and before, -1 for a file not there. */
@@ -1110,7 +1121,28 @@ public final class SystemApi {
         iql.onType("IqlResult", "Exec", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING);
         iql.onType("IqlResult", "Exec", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING, STRINGS);
         iql.onType("IqlResult", "RunFile", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING);
+        iql.onType(IQL_CONNECTION, "Connect", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
         return new TypeSpec(NETWORK, "Iql", iql.members);
+    }
+
+    /**
+     * A connection to one of the network's databases, opened with a connection string: its statements run in that
+     * database, their {@code @parameters} given as values, never as words of the statement.
+     */
+    private static TypeSpec iqlConnection() {
+        final Members connection = new Members(IQL_CONNECTION);
+        connection.recordValue(STRING, "Server");
+        connection.recordValue(STRING, "Database");
+        connection.recordValue(STRING, "User");
+        connection.onObject("IqlResult", "Run", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING);
+        connection.onObject("IqlResult", "Run", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING,
+                PARAMETERS);
+        connection.onObject(ROWS, "Query", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING);
+        connection.onObject(ROWS, "Query", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING, PARAMETERS);
+        connection.onObject("IqlResult", "Exec", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING);
+        connection.onObject("IqlResult", "Exec", MemberKind.WORLD, CallCost.perRow(SigmaCosts.WRITE), STRING,
+                PARAMETERS);
+        return new TypeSpec(NETWORK, IQL_CONNECTION, connection.members);
     }
 
     private static TypeSpec workStat() {

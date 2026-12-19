@@ -389,6 +389,25 @@ public interface ICliMachine {
     }
 
     /**
+     * The network's index this machine keeps in its engine's memory, a line a database: none but on a Mainframe,
+     * where htop shows it under the engine.
+     */
+    default List<IndexLine> indexLines() {
+        return List.of();
+    }
+
+    /**
+     * What the index keeps of one database, or the index's state.
+     *
+     * @param database the database, or empty for a line of the index's state
+     * @param rows     the rows it keeps
+     * @param bytes    what they weigh
+     * @param onDisk   the share of the whole index lying on disk, in percent, for the state's line
+     */
+    record IndexLine(String database, long rows, long bytes, int onDisk) {
+    }
+
+    /**
      * What the kernel of this machine's system has logged in this run, oldest first: what it said of itself as it
      * came up, then what it ended for want of memory. Nothing for a machine whose system keeps no such log.
      */

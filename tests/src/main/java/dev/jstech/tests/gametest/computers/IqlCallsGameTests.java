@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.machine.IqlService;
@@ -76,6 +77,43 @@ public final class IqlCallsGameTests {
         world.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
         world.setBlock(new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
         return world.placeRunningPersonalComputer(new BlockPos(5, 2, 2));
+    }
+
+    /** Iql.Connect opens a database of the network by a connection string; its statements run in that database. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void iql_connectRunsStatementsInItsDatabase(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = cabled(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + PROPAGATE, () -> {
+                    final IqlService iql = pc.services().iql();
+                    helper.assertTrue(iql.run("CREATE DATABASE shop").ok()
+                            && iql.run("CREATE TABLE shop.prices (item ITEM, price REAL)").ok()
+                            && iql.run("INSERT INTO shop.prices VALUES ('diamond', 8.5), ('coal', 0.1)").ok(),
+                            "the database and its table are made");
+                    if (!(helper.getBlockEntity(new BlockPos(1, 2, 2)) instanceof MainframeBlockEntity mainframe)) {
+                        throw new IllegalStateException("no Mainframe at (1,2,2)");
+                    }
+                    final Object opened = ask(pc.services(), statement("Connect", TEXT),
+                            "Server=" + mainframe.hostname() + ";Database=shop;User=clerk");
+                    helper.assertTrue(opened instanceof Values.Obj connection
+                                    && "shop".equals(connection.get("Database"))
+                                    && "clerk".equals(connection.get("User")),
+                            "the connection names its database and user");
+                    final IWorldFunction query = pc.services().bind(new MemberId("IqlConnection", "Query",
+                            List.of(TEXT)));
+                    final Object rows = query.call(UNCOUNTED, opened, new Object[] {
+                            "QUERY item, price FROM prices WHERE price > 1"}, 1);
+                    helper.assertTrue(rows instanceof Values.ListValue list && list.items().size() == 1,
+                            "its query runs in its own database; got " + rows);
+                    try {
+                        ask(pc.services(), statement("Connect", TEXT), "Server=nowhere;Database=shop");
+                        helper.fail("a server that is not the network's Mainframe is refused");
+                    } catch (final Halt refused) {
+                        helper.assertTrue(refused.reason() == Halt.Reason.REFUSED || refused.reason()
+                                == Halt.Reason.NO_NETWORK, "refused; got " + refused.reason());
+                    }
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA)

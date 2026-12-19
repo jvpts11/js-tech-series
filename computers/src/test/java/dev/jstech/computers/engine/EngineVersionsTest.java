@@ -36,4 +36,21 @@ class EngineVersionsTest {
         assertFalse(EngineVersions.atLeast("4.2", "2000"));
         assertFalse(EngineVersions.atLeast("", "2000"));
     }
+
+    @Test
+    void compare_readsAPartsLeadingNumberThenItsLetters() {
+        assertTrue(EngineVersions.compare("9i", "11g") < 0);
+        assertTrue(EngineVersions.compare("8", "8i") < 0);
+        assertTrue(EngineVersions.compare("23ai", "26ai") < 0);
+        assertTrue(EngineVersions.compare("12c", "11g") > 0);
+        assertEquals(0, EngineVersions.compare("19c", "19c"));
+    }
+
+    @Test
+    void atLeast_comparesTheProphetsLetteredVersions() {
+        assertTrue(EngineVersions.atLeast("11g", "9i"));
+        assertTrue(EngineVersions.atLeast("8i", "8i"));
+        assertFalse(EngineVersions.atLeast("7", "8i"));
+        assertFalse(EngineVersions.atLeast("12c", "18c"));
+    }
 }

@@ -89,7 +89,7 @@ public final class AutomationEngineGameTests {
     public static void jobs_areMadeAndFireOnNextgreAndProphet(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = storageNetwork(helper);
         final ResourceLocation nextgre = NetworkEngines.NEXTGRE_IQL.program();
-        final ResourceLocation prophet = NetworkEngines.PROPHET_YOURIQL.program();
+        final ResourceLocation prophet = NetworkEngines.PROPHET_DATABASE.program();
         final long[] before = {0L};
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
@@ -105,7 +105,7 @@ public final class AutomationEngineGameTests {
                     before[0] = stock(helper, mainframe);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(stock(helper, mainframe) < before[0],
-                        "and on Prophet YourIQL; left " + stock(helper, mainframe)))
+                        "and on the Prophet Database; left " + stock(helper, mainframe)))
                 .thenSucceed();
     }
 

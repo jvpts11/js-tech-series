@@ -8,6 +8,7 @@
 package dev.jstech.computers.engine;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a Network Operations Engine offers beyond what every engine answers.
@@ -29,7 +30,13 @@ public enum EngineCapability implements IStableName {
     /** Hints that change the plan the engine makes. */
     PLANNER_HINTS("planner_hints"),
     /** Operators, rules and statistics that other mods register into the engine's planner. */
-    EXTENSIONS("extensions");
+    EXTENSIONS("extensions"),
+    /**
+     * A query's filtering and sums run on the computational drives, and its in-memory steps in PIM memory, so only
+     * the result crosses the cable (computers/docs/design/databases.md).
+     */
+    @ApiStatus.Experimental
+    NEAR_DATA("near_data");
 
     private final String serializedName;
 

@@ -84,6 +84,32 @@ final class NetworkManagerTexts {
     // The map and a node's tooltip.
     static final TextKey MAP_HINT =
             TextKey.of("jsc.network_manager.map_hint", "drag nodes  -  middle-drag to pan  -  wheel to zoom");
+    // The map's Index view: how the network's index lies on its frames.
+    static final TextKey INDEX_VIEW = TextKey.of("jsc.network_manager.index.view", "Index");
+    static final TextKey INDEX_PART = TextKey.of("jsc.network_manager.index.part", "index %s-%s, %s rows");
+    static final TextKey INDEX_HOP = TextKey.of("jsc.network_manager.index.hop", "hop %s ms (%s)");
+    static final TextKey INDEX_FACT_PART = TextKey.of("jsc.network_manager.index.fact_part", "Part");
+    static final TextKey INDEX_KINDS = TextKey.of("jsc.network_manager.index.kinds", "kinds %s to %s");
+    static final TextKey INDEX_ROWS = TextKey.of("jsc.network_manager.index.rows", "Rows");
+    static final TextKey INDEX_MEMORY = TextKey.of("jsc.network_manager.index.memory", "Memory");
+    static final TextKey INDEX_MEMORY_OF = TextKey.of("jsc.network_manager.index.memory_of", "%s of %s");
+    static final TextKey INDEX_CPU = TextKey.of("jsc.network_manager.index.cpu", "CPU");
+    static final TextKey INDEX_ADDS_CORES = TextKey.of("jsc.network_manager.index.adds_cores", "adds %s cores");
+    static final TextKey INDEX_OWN_CORES = TextKey.of("jsc.network_manager.index.own_cores", "%s cores");
+    static final TextKey INDEX_LINK = TextKey.of("jsc.network_manager.index.link", "Link");
+    static final TextKey INDEX_LINK_HOP = TextKey.of("jsc.network_manager.index.link_hop", "%s, %s ms");
+    static final TextKey INDEX_OWN = TextKey.of("jsc.network_manager.index.own", "its own, no hop");
+    static final TextKey INDEX_LOOKUPS = TextKey.of("jsc.network_manager.index.lookups", "Lookups");
+    static final TextKey INDEX_SHARE = TextKey.of("jsc.network_manager.index.share", "%s%% land here");
+    static final TextKey INDEX_ON_FRAMES = TextKey.of("jsc.network_manager.index.on_frames",
+            "The index on %s frames");
+    static final TextKey INDEX_EXPLAIN = TextKey.of("jsc.network_manager.index.explain",
+            "Each frame keeps the rows of its item kinds. A lookup on another frame pays a hop on the data cable:"
+                    + " fibre or HBW is the shortest.");
+    static final TextKey INDEX_SLOW = TextKey.of("jsc.network_manager.index.slow", "%s, on %s: %s ms a lookup.");
+    static final TextKey INDEX_ALONE = TextKey.of("jsc.network_manager.index.alone",
+            "The index lies on the Mainframe alone: Subframes split it when they lend their memory.");
+    static final TextKey INDEX_CABLE = TextKey.of("jsc.network_manager.index.cable", "the data cable");
     static final TextKey KIND_AND_STATE = TextKey.of("jsc.network_manager.kind_and_state", "%s  -  %s");
     static final TextKey CPU = TextKey.of("jsc.network_manager.cpu", "CPU %s");
     static final TextKey CPU_AND_VRAM = TextKey.of("jsc.network_manager.cpu_and_vram", "CPU %s   VRAM %s MB");

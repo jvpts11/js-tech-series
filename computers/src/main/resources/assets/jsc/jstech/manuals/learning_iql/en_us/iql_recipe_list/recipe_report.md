@@ -1,13 +1,13 @@
 ---
 section: iql_recipe_list
-order: 404
+order: 414
 icon: jsc:mainframe
 ---
 # A saved report
 
 A report is a query you save under a name, so you can read the same numbers again later. In IQL a saved query is a view ([](jsc:iql_views)). Each time you run it, the view reads the network again, so the numbers are current.
 
-Only the Midsoft IQL Server keeps views. On a network whose engine is Prophet YourIQL or NextgreIQL, CREATE VIEW is refused.
+The Midsoft IQL Server, Prophet YourIQL from version 5.0 and the Prophet Database keep views. On a network whose engine is NextgreIQL, or YourIQL older than version 5.0, CREATE VIEW is refused.
 
 > [!DEFINE] Row
 > One line of a result. In the items table, one line is one kind of item.

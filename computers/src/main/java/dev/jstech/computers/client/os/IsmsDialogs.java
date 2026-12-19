@@ -311,6 +311,17 @@ final class IsmsDialogs {
         primary = null;
     }
 
+    /** A dialog of the studio's, {@code w} by {@code h}, titled {@code title}, for another of its dialogs to fill. */
+    Popup dialog(final Text title, final int w, final int h) {
+        return popup(title, w, h, false);
+    }
+
+    /** Shows {@code popup}, its main button {@code main}: the one Enter presses. */
+    void show(final Popup popup, final Button main) {
+        primary = main;
+        show(popup);
+    }
+
     private Popup popup(final TextKey title, final int w, final int h, final boolean warn) {
         return popup(title.text(), w, h, warn);
     }

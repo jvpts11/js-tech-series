@@ -10,7 +10,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 30. The entries below say what versions 24 to 30 brought.
+- Versions: J's Computers' API is at version 31. The entries below say what versions 24 to 31 brought.
+- Engines (version 31): `EngineCapability.NEAR_DATA`, an engine that runs a query's filtering and sums on
+  the computational drives and its steps in memory on PIM memory, so only the answer crosses the cable. Experimental.
 - Neverstop (version 30): `RackChassis.NS16200`, the Pakard NS16200's chassis, and
   `RackChassis.neverstop()`, whether two servers of a chassis run as a pair in one rack. Experimental.
 - Modems (version 29): `ExpansionCardKind.MODEM`, the PC's modem cards, experimental.
@@ -110,8 +112,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   dimension, and the two networks are federated there and here, at 512 items a tick, 20 ticks on every call across and
   1.6 kW at each end while linked. BorderLink sets it with Link to, and says when the far gateway's chunk is not
   loaded. No link reaches a dimension marked against them, as J's Space marks its own.
-- Virtual machines and Solarix zones are computers of their network while they run: each has an address
-  and a hostname of its own and a name in the network's DNS, described as a guest or a zone of its machine.
+- Virtual machines and Solarix zones are computers of their network while they run, on a desktop machine
+  or a rack server: each has an address and a hostname of its own and a name in the network's DNS, described as a
+  guest or a zone of its machine, and programs, services and files of its own, so two guests of one machine serve
+  different sites on the same port. ssh reaches a guest at its name, and `zlogin` gives a shell inside a zone.
 - The Addressing tab says when a network's public address is shared by several WAN Gateways, as CARP
   shares it.
 - Pickers list computers by the name players gave them, with the hostname and the address under it: ssh's
@@ -329,7 +333,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `@foreach`, `@if`, `@onclick`, `@bind`, `@code` and components inside components), from Virtual Studio's Blazar Web
   App and Blazar Component Library templates, put on a Linux or Frames server with Project, Install as Service...
   (port, https with the network's certificate, memory limit, start and restart). A site keeps a session for each
-  browser; its program, cached pages and sessions weigh on the server's memory, past its limit a browser gets 503, the
+  browser, under a cookie of its own, for a minute after its last visit, and a form's accented letters arrive whole;
+  its program, cached pages and sessions weigh on the server's memory, past its limit a browser gets 503, the
   Task Manager and `systemctl status` show its weight, and its own network opens its status at `/_blazar`.
 - Ready-made websites, on media of their era found in the world: Mining Log, Miners Board, Steve's Home
   Page, Mirror Front Page, Ores Portal, Factory Status, Ores Supply and OresWiki. Each is put on a server by its Setup
@@ -344,9 +349,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   found in abandoned datacenters. Each missing package says where to get it, and a players' repository takes what
   Virtual Studio publishes into it. Computers install from the network's Mirror Servers or from the sources their
   system lists: apt's sources.list, pacman.conf, pkg's repositories, `pckmgr source` on Frames, and Linux Mint's
-  Software Sources, which lists the mirrors fastest first.
+  Software Sources, which lists the mirrors fastest first. A copy that cannot write to the mirror's disk stops and says
+  why, in the Mirror Server window and the event log.
 - Remote desktop: another computer's desktop on your screen, full screen under a connection bar or in a
-  window, its picture by the way between (60 frames a second over fibre, a grey 2 over a telephone line): Remote
+  window, its picture by the way between (60 frames a second over fibre, fewer colours across a federation, a grey 2
+  over a telephone line): Remote
   Desktop Connection on Frames (recent computers; display, the clipboard both ways and your disk C seen there), PC
   Elsewhere (to a host waiting for calls, over the network or a modem), GNOME's Connections, KDE's KRDC, the UNIX VNC
   Viewer with its F8 menu, and Quince's Screen Sharing. A computer lets others in from System Properties' Remote tab
@@ -380,6 +387,58 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   screens with the call's speed and length, and GNOME 2's Modem Lights applet.
 - A JumpStart install shows the OpenBoot ok prompt and the install going on; a Hyperdome's card boxes each
   partition's boards, the running one and the standby, and its service panel shows the standby partition.
+- Databases: every network's engine keeps the master database (its catalogue of items, its Operations,
+  servers and the system tables `tables`, `columns`, `views`, `procedures`, `jobs`, `hosts`, `dns`, `sessions`,
+  `warnings` and `crafting`) and the databases players make beside it: `CREATE DATABASE` on the network's servers or on
+  servers of its own (`ON`, `LOG ON`), `ALTER DATABASE ... ADD FILE`, `USE`, and tables named `shop.prices`. Each engine
+  writes a database's files on the servers with its own names, growing 64 MB at a time; a database whose server is
+  away is Recovery Pending until it comes back, and a new Mainframe takes over the databases whose files lie on its
+  servers. `DROP` and `TRUNCATE DATABASE` refuse a database that holds items unless told `WITH ITEMS`.
+- Tables: columns typed INT, REAL, TEXT, BOOL, TIME, ITEM or FILEPOINTER, with PRIMARY KEY, NOT NULL,
+  UNIQUE and DEFAULT; `INSERT`, `UPDATE`, `DELETE`, `ALTER TABLE`, `TRUNCATE`, `DROP` and `CREATE INDEX`. `QUERY` reads
+  rows whole: joins, `WHERE`, `GROUP BY` with COUNT, SUM, AVG, MIN and MAX, `HAVING`, `ORDER BY`, `DISTINCT`, `CASE`,
+  `WITH` and subqueries, limited in each engine's own words (TOP, LIMIT, FETCH FIRST). An item is found by its id, the
+  end of its id or the name the game shows, so `WHERE item = 'Oak Planks'` and `LIKE '%planks%'` find planks.
+- Item tables (`CREATE TABLE ores AS ITEMS`): a table that holds real items, a row a kind, set apart on
+  the network's servers so nothing else takes them; items go in and out with `MOVE` and `SELECT`, never by writing
+  rows.
+- Triggers that run after rows are written, changed or taken out (32 deep, with `inserted` and `deleted`),
+  transactions over rows (`BEGIN TRANSACTION`, `COMMIT`, `ROLLBACK`), procedures with `@parameters` given by place or
+  by name, and `WAIT` (`WAIT 30`, `WAIT 100t`, `WAIT 5m`), which pauses a procedure, trigger or job in the world's time
+  without holding the tick and survives a save.
+- What a database weighs: each row of the catalogue and of the tables takes 128 bytes of the Mainframe's
+  memory; when memory is short part of the index waits on the disk and the network's work slows to match, which htop
+  on the Mainframe shows. Subframes lend their memory to the index, a run of the item kinds each, and a lookup on
+  another frame pays its hop on the data cable. Drives move items at their own speed (about 30 a second on a hard
+  disk, 125 on an SSD, 875 on NVMe), and a power cut while a disk writes can corrupt a file.
+- The Operations log keeps the statement that set each Operation going: the Network Interactor's and the
+  ISMS's Operations show it, with Copy query and Open in the studio, and the `operations` table has it in its `query`
+  column.
+- ISMS: the Object Explorer lists the databases, their tables, triggers, indexes and the System Tables;
+  New Database, Database Properties (state, size, rows, what is kept in memory, the files and what fills them) and a
+  table's Design open in windows of their own; a picker on the toolbar chooses the database a query tab uses, and a
+  refused statement shows in red in Messages, numbered as the running engine numbers it.
+- Network Interactor: an item's detail says where it lies, by table and server, and the Advanced request
+  chooses the tables a request pulls from.
+- Network Manager: the Map's Index view shows how the index lies on the frames, each frame's run of item
+  kinds, rows and memory, and the hop of each link in milliseconds of the world.
+- Sigma#: `Iql.Connect` opens a connection to a database of the network from a connection string
+  (`Server`, `Port`, `Database`, `User`), whose `Run`, `Query` and `Exec` take their values apart from the statement,
+  so no value changes what a statement does; Blazar pages reach it as any program. `Uri.EscapeDataString` and
+  `Uri.UnescapeDataString` write and read text as a web address carries it.
+- Prophet Database, a fourth Network Operations Engine, from Prophet 7 in the Vintage to 26ai in the Exa,
+  and with it the declared states (KEEP, WATCH, FORGET) and the features of its versions: PL/IQL, the catalogue split
+  by mod, materialized views, RMAN backups, queues, Data Guard with a standby Mainframe, switchover and failover, RAC,
+  Flashback Query, GoldenGate copies to a federated network, pluggable catalogues kept for a team, In-Memory items,
+  Autonomous tuning and blockchain tables, whose rows nobody can change. A version without a feature answers
+  ORA-00439.
+- Prophet IQL Developer, Prophet Database's studio from the Standard: its connections tree, the pluggable
+  catalogues, a worksheet with Explain Plan, and the Data Guard page with Switchover, Failover and Validate.
+- Near-data processing in the Exa: the Vaultis Bolt NVMe CS computational drive filters and sums a query's
+  rows where they lie, and DDR6-PIM memory runs its steps in memory, on Prophet Database from 11g and on NextgreIQL
+  with `CREATE EXTENSION nearscan`. `EXPLAIN PLAN FOR` and `EXPLAIN QUERY` show each step and where it ran.
+- A request of a fluid fills the empty containers kept in the computer's local storage first, an empty
+  bucket becoming a full one, so fluids reach the player as items.
 
 ### Changed
 - Quince's Expedition, a browser waiting for a web the world had yet to build, is gone: Quince's systems
@@ -455,6 +514,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   and the Rename network dialog says so, and who holds the name, when a name is taken.
 - A computer's hostname no longer follows the name players give the machine: the two are set apart, the
   hostname with the system and the name with the machine.
+- Prophet YourIQL is the light engine it was in its day: saved views and procedures from 5.0, versions 3.23
+  to 11.0, and the owner of each version (YourIQL AB, Sun Mesosystems from 5.1, Prophet from 5.5), shown in Network
+  Services. The declared states moved to Prophet Database, so a network running YourIQL keeps none, and the Prophet
+  Reactive Console needs Prophet Database.
 
 ### Fixed
 - Task Manager: on Frames 10 and 11 its Processes page drew its columns at fixed places, so the names

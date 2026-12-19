@@ -196,7 +196,23 @@ final class IsmsMenus {
                     item(IsmsTexts.RESTART, on, () -> app.action(IsmsActionPayload.ENGINE_RESTART, "", 0)),
                     ContextMenu.Item.separator(),
                     keyed(IsmsTexts.PROPERTIES, PROPERTIES_KEYS, true, app::showProperties));
+            case DATABASE -> List.of(
+                    item(IsmsTexts.NEW_QUERY, true, () -> {
+                        app.newQuery();
+                        app.useDatabase(node.name);
+                    }),
+                    item(IsmsTexts.REFRESH, true, app::askSchema),
+                    ContextMenu.Item.separator(),
+                    item(IsmsTexts.PROPERTIES, !"master".equalsIgnoreCase(node.name),
+                            () -> app.databaseProperties(node.name)));
+            case FOLDER -> "databases".equals(node.key)
+                    ? List.of(item(IsmsTexts.NEW_DATABASE_ITEM, on, app::newDatabase),
+                            item(IsmsTexts.REFRESH, true, app::askSchema))
+                    : List.of(item(IsmsTexts.REFRESH, true, app::askSchema),
+                            keyed(IsmsTexts.PROPERTIES, PROPERTIES_KEYS, true, app::showProperties));
             case TABLE -> List.of(
+                    // A player's table opens in the table designer; a system table has no design to change.
+                    item(IsmsTexts.DESIGN, node.key.startsWith("dbtable/"), () -> app.openDesign(node.name)),
                     item(IsmsTexts.TOP_ROWS, on, () -> app.runNew(node.name, IsmsTemplates.topRows(node.name))),
                     item(IsmsTexts.COUNT_ROWS, true, () -> app.countRows(node.name)),
                     ContextMenu.Item.submenu(GameText.resolve(IsmsTexts.SCRIPT_TABLE), List.of(
@@ -254,15 +270,24 @@ final class IsmsMenus {
         };
     }
 
-    /** What the toolbar's server picker drops: the engine's own controls. */
+    /**
+     * What the toolbar's database picker drops: the network's databases, the one in use marked, then the engine's own
+     * controls.
+     */
     List<ContextMenu.Item> server() {
         final boolean on = app.connected();
-        return List.of(
-                item(IsmsTexts.REFRESH, true, app::askSchema),
-                ContextMenu.Item.separator(),
-                item(IsmsTexts.START, true, () -> app.action(IsmsActionPayload.ENGINE_START, "", 0)),
-                item(IsmsTexts.STOP, on, () -> app.action(IsmsActionPayload.ENGINE_STOP, "", 0)),
-                item(IsmsTexts.RESTART, on, () -> app.action(IsmsActionPayload.ENGINE_RESTART, "", 0)));
+        final List<ContextMenu.Item> out = new ArrayList<>();
+        for (final String database : app.databaseNames()) {
+            final String shown = database.equalsIgnoreCase(app.database()) ? "> " + database : database;
+            out.add(new ContextMenu.Item(shown, on, () -> app.useDatabase(database)));
+        }
+        out.add(ContextMenu.Item.separator());
+        out.add(item(IsmsTexts.REFRESH, true, app::askSchema));
+        out.add(ContextMenu.Item.separator());
+        out.add(item(IsmsTexts.START, true, () -> app.action(IsmsActionPayload.ENGINE_START, "", 0)));
+        out.add(item(IsmsTexts.STOP, on, () -> app.action(IsmsActionPayload.ENGINE_STOP, "", 0)));
+        out.add(item(IsmsTexts.RESTART, on, () -> app.action(IsmsActionPayload.ENGINE_RESTART, "", 0)));
+        return out;
     }
 
     /** What an Operation of the Activity Monitor offers. */

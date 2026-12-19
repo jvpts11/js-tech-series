@@ -63,7 +63,7 @@ public final class PortableBrowser {
         final String hostname = model.serializedName().toLowerCase(Locale.ROOT).replace('_', '-') + "-"
                 + ShortId.of(device.toString()).toLowerCase(Locale.ROOT);
         final NetworkHosts.Host self = new NetworkHosts.Host(point, 0, new NodeUuid(device), "", hostname, null, null,
-                0, true);
+                0, true, null);
         return HttpService.forDevice(level, joined.network(), self);
     }
 }

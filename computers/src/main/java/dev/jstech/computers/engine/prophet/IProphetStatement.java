@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A statement of YourIQL that the language's core does not have: a state the network is to keep, a watch, a state or
- * a watch let go, or the list of them.
+ * A statement of the Prophet Database that the language's core does not have: a state the network is to keep, a
+ * watch, a state or a watch let go, or the list of them.
  *
  * <pre>
  * KEEP steel_ingot &gt;= 10000

@@ -17,6 +17,11 @@ package dev.jstech.computers.sigma.blazar;
  */
 public final class BlazarRuntime {
 
+    /**
+     * How long a browser's session lasts after its last request, in ticks: a minute. The runtime lets a session and its
+     * pages go after it, and the server's account of a site's sessions keeps them as long, so the two agree.
+     */
+    public static final int SESSION_TICKS = 1200;
     /** The runtime's file, as the compiler names it in what it says. */
     public static final String FILE = "Blazar.Runtime.sgs";
 
@@ -75,33 +80,8 @@ public final class BlazarRuntime {
             }
 
             class Url {
-                static string hex = "0123456789ABCDEF";
-                static string shown = " !\\"#$%&'()*+,-./0123456789:;<=>?@" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`"
-                    + "abcdefghijklmnopqrstuvwxyz{|}~";
                 public static string Decode(string piece) {
-                    StringBuilder decoded = new StringBuilder();
-                    int i = 0;
-                    while (i < piece.Length) {
-                        string c = piece.Substring(i, 1);
-                        if (c == "+") {
-                            decoded.Append(" ");
-                            i++;
-                        } else if (c == "%" && i + 2 < piece.Length + 1) {
-                            int high = hex.IndexOf(piece.Substring(i + 1, 1).ToUpper());
-                            int low = hex.IndexOf(piece.Substring(i + 2, 1).ToUpper());
-                            int code = high * 16 + low;
-                            if (high >= 0 && low >= 0 && code >= 32 && code <= 126) {
-                                decoded.Append(shown.Substring(code - 32, 1));
-                            } else {
-                                decoded.Append("?");
-                            }
-                            i = i + 3;
-                        } else {
-                            decoded.Append(c);
-                            i++;
-                        }
-                    }
-                    return decoded.ToString();
+                    return Uri.UnescapeDataString(piece.Replace("+", " "));
                 }
             }
 
@@ -179,7 +159,9 @@ public final class BlazarRuntime {
                 bool secure;
                 HttpServer server;
                 Map<string, Component> pages = new Map<string, Component>();
+                Map<string, long> seen = new Map<string, long>();
                 int sessions = 0;
+                long swept = 0;
 
                 public Host(int port, bool secure) {
                     this.port = port;
@@ -225,15 +207,18 @@ public final class BlazarRuntime {
                     }
                 }
 
-                public int Sessions() { return sessions; }
+                public int Sessions() { return seen.Keys().Count; }
 
                 void Serve(HttpRequest request) {
-                    string session = Cookies.Read(request.HeaderValue("Cookie"), "blazar");
-                    bool fresh = session == "";
-                    if (fresh) {
+                    long now = Time.Tick;
+                    Forget(now);
+                    string cookie = "blazar" + port;
+                    string session = Cookies.Read(request.HeaderValue("Cookie"), cookie);
+                    if (session == "" || !seen.ContainsKey(session)) {
                         sessions++;
-                        session = "s" + sessions;
+                        session = "s" + sessions + "x" + Random.Next(1000000000);
                     }
+                    seen.Put(session, now);
                     string key = session + " " + request.Path;
                     Component page = null;
                     if (pages.ContainsKey(key)) {
@@ -267,14 +252,37 @@ public final class BlazarRuntime {
                     w.Raw("</form>");
                     page.Last = w;
                     request.SetHeader("Content-Type", "text/html");
-                    if (fresh) {
-                        request.SetHeader("Set-Cookie", "blazar=" + session + "; Path=/");
-                    }
+                    request.SetHeader("Set-Cookie", cookie + "=" + session + "; Path=/; HttpOnly");
                     request.Respond(200, w.Done());
                 }
+
+                void Forget(long now) {
+                    if (now - swept < 20) {
+                        return;
+                    }
+                    swept = now;
+                    foreach (string session in seen.Keys()) {
+                        if (now - seen.Get(session) > {SESSION_TICKS}) {
+                            seen.Remove(session);
+                            foreach (string key in pages.Keys()) {
+                                if (key.StartsWith(session + " ")) {
+                                    pages.Remove(key);
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            """;
+            """.replace("{SESSION_TICKS}", Integer.toString(BlazarRuntime.SESSION_TICKS));
 
     private BlazarRuntime() {
+    }
+
+    /**
+     * The cookie a site on {@code port} keeps a browser's session under, as the runtime names it: for its port, so two
+     * sites on one computer, which never share a port, never read each other's sessions.
+     */
+    public static String cookieFor(final int port) {
+        return "blazar" + port;
     }
 }

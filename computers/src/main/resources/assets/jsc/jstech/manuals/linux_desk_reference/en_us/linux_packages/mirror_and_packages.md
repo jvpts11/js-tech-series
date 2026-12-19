@@ -57,7 +57,8 @@ Table: Programs the Mirror offers to Linux
 | `msgsvc` | Messenger Service, a service | 48 MB disk, 8 MB RAM | Vintage |
 | `iqlengine` | IQL engine, Mainframe only | 32 MB disk, 24 MB RAM | Vintage |
 | `nextgreiql` | NextgreIQL engine, Mainframe only | 32 MB disk, 48 MB RAM | Legacy |
-| `youriql` | Prophet YourIQL engine, Mainframe only | 32 MB disk, 32 MB RAM | Legacy |
+| `youriql` | Prophet YourIQL engine, Mainframe only | 32 MB disk, 24 MB RAM | Legacy |
+| `prophetdb` | Prophet Database engine, Mainframe only | 64 MB disk, 96 MB RAM | Vintage |
 
 The numbers are the game's own, not exact requirements. A program installs only on a computer that has the disk and the hardware for it. The install time is the program's size divided by 8 MB a second, multiplied by the era's factor: 1 on Vintage, 2 on Legacy, 3 on Transition, 4 on Standard, 8 on Advanced, 16 on Exa and 32 on Singularity. The time stays between 3 and 90 seconds.
 

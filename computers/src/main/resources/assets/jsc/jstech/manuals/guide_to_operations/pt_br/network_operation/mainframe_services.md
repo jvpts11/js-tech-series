@@ -17,7 +17,8 @@ Table: Os motores do Mainframe
 | --- | --- |
 | Midsoft IQL Server | Planeja o trabalho da rede e responde em IQL. O ISMS é o seu estúdio. ([](jsc:engines)) |
 | NextgreIQL | Mostra como planeja o trabalho da rede, e deixa você participar do planejamento. |
-| Prophet YourIQL | Você diz a ele qual estado a rede deve manter, e ele descobre como chegar lá e continuar nele. |
+| Prophet YourIQL | O motor leve e popular: IQL simples, rápido e leve na memória. |
+| Prophet Database | Você diz a ele qual estado a rede deve manter, e ele descobre como chegar lá e continuar nele. |
 
 Apenas um motor planeja o trabalho da rede por vez. Um motor que você instala torna-se o ativo quando a rede não tem nenhum. Ativar um motor instalado faz dele o que planeja, e o trabalho que o motor anterior havia planejado continua, pois uma Operação pertence à rede assim que é criada.
 

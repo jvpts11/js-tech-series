@@ -364,6 +364,41 @@ public final class LocalStore implements IWeightedStore {
         return stored;
     }
 
+    /**
+     * Pours up to {@code amount} of {@code key}, a fluid or a chemical a statement brought here, into the empty
+     * containers kept in this store, as a player's hand would fill them: an empty bucket kept here becomes a full one
+     * the player takes out like any item (computers/docs/design/databases.md). How much was poured; what no container
+     * took is the caller's to keep as it is.
+     */
+    public long pour(final StorageKey key, final long amount) {
+        if (amount <= 0L || key.isItem()) {
+            return 0L;
+        }
+        long poured = 0L;
+        for (final Map.Entry<StorageKey, Long> held : view().entrySet()) {
+            final StorageKey container = held.getKey();
+            if (!container.isItem() || held.getValue() <= 0L || DataContainers.holdsData(container.stack(1))) {
+                continue;
+            }
+            for (long left = held.getValue(); left > 0 && poured < amount; left--) {
+                final long room = DataContainers.roomFor(container.stack(1), key, amount - poured);
+                if (room <= 0L || extract(container, 1L) != 1L) {
+                    break;
+                }
+                final DataContainers.Filled filled = DataContainers.fill(container.stack(1), key, room);
+                if (filled.taken() <= 0L || insert(StorageKey.of(filled.container()), 1L) != 1L) {
+                    insert(container, 1L);
+                    break;
+                }
+                poured += filled.taken();
+            }
+            if (poured >= amount) {
+                break;
+            }
+        }
+        return poured;
+    }
+
     public long extract(final StorageKey key, final long amount) {
         if (amount <= 0L) {
             return 0L;

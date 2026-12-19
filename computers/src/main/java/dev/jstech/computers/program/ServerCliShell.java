@@ -13,6 +13,11 @@ import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.database.Database;
+import dev.jstech.computers.database.DatabaseStore;
+import dev.jstech.computers.database.IndexMemory;
+import dev.jstech.computers.database.IndexWeight;
+import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
@@ -435,6 +440,26 @@ abstract class ServerCliShell implements ICliComputer {
         }
         final RamLedger ledger = computer.ramLedger();
         return new MemoryUse(ledger.totalMb(), ledger.usedMb(), ledger.heldBytes());
+    }
+
+    @Override
+    public List<IndexLine> indexLines() {
+        if (!(hostBlock instanceof MainframeBlockEntity mainframe) || mainframe.networkUuid() == null) {
+            return List.of();
+        }
+        final IndexMemory.State state = mainframe.indexMemory();
+        final List<IndexLine> out = new ArrayList<>();
+        final long masterRows = mainframe.networkIndex().catalogRows();
+        out.add(new IndexLine(RowRunner.MASTER, masterRows, masterRows * IndexWeight.ITEM_ROW_BYTES, 0));
+        for (final Database database : DatabaseStore.of(level.getServer()).on(mainframe.networkUuid().value())) {
+            if (!RowRunner.MASTER.equalsIgnoreCase(database.name())) {
+                out.add(new IndexLine(database.name(), database.rowCount(), database.rowBytes(), 0));
+            }
+        }
+        final int onDisk = state.neededBytes() <= 0L ? 0
+                : (int) Math.round(state.onDiskBytes() * 100.0 / state.neededBytes());
+        out.add(new IndexLine("", state.neededBytes(), state.capacityBytes(), onDisk));
+        return out;
     }
 
     @Override

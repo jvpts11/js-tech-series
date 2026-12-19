@@ -33,6 +33,14 @@ public interface ICliRemote {
         return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with("ssh", RemoteWords.NOT_SUPPORTED));
     }
 
+    /**
+     * Opens a shell inside the running zone {@code zone} of this machine: from here on the session's commands run in
+     * the zone, its files, programs and services its own, until exit.
+     */
+    default ICliComputer.OpResult zoneLogin(final String zone) {
+        return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with("zlogin", RemoteWords.NOT_SUPPORTED));
+    }
+
     /** Closes the remote shell and returns to the local one; fails when there is no session. */
     default ICliComputer.OpResult sshDisconnect() {
         return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with("exit", RemoteWords.NOT_CONNECTED));

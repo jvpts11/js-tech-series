@@ -29,6 +29,7 @@ import static dev.jstech.core.jstechseries.tier.HardwareEra.VINTAGE;
 import dev.jstech.computers.api.ComputersRegisterEvent;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.engine.YourIqlEngine;
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
 
@@ -63,8 +64,10 @@ public final class OsBootstrap {
         registerPrograms();
         // The engine every Mainframe ships with, whose package is the Midsoft IQL Server program above.
         JsComputersApi.registerEngine(NetworkEngines.MIDSOFT_IQL_SERVER);
-        // NextgreIQL, which plans with a planner of its own, and Prophet YourIQL, which holds declared states.
+        // NextgreIQL, which plans with a planner of its own; Prophet YourIQL, the light one, its features by version;
+        // the Prophet Database, which holds declared states.
         NetworkEngines.register(new NextgreEngine());
+        NetworkEngines.register(new YourIqlEngine());
         NetworkEngines.register(new ProphetEngine());
     }
 
@@ -1207,23 +1210,39 @@ public final class OsBootstrap {
                             + " the planning.")
                     .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.NEXTGRE).withRam(48),
             /*
-             * Prophet YourIQL, the state-oriented engine, from the Legacy on: what it holds is a few states and what
-             * it last saw of them, so it asks for less memory than an engine that keeps statistics. Its console
-             * needs it running.
+             * Prophet YourIQL, the light and popular engine, from the Legacy on: plain IQL, fast and light on memory,
+             * its features by version (views and procedures from 5.0).
              */
             ProgramSpec.of(rl("youriql"), "youriql", false, ALL_PLATFORMS, 32, ProgramKind.NETWORK_ENGINE, 0,
                             HostScope.MAINFRAME)
                     .named("Prophet YourIQL")
-                    .described("The engine you tell what state the network is to keep, which works out how to"
-                            + " get there and stay there.")
-                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.PROPHET).withRam(32),
+                    .described("The light and popular engine: plain IQL, fast and light on memory.")
+                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.PROPHET).withRam(24),
+            /*
+             * The Prophet Database, the enterprise engine, in every age: it keeps states, catalogues, a standby and
+             * statistics of its own, and is the heaviest engine on a Mainframe's memory. Its studio and its console
+             * need it running.
+             */
+            ProgramSpec.of(rl("prophetdb"), "prophetdb", false, ALL_PLATFORMS, 64, ProgramKind.NETWORK_ENGINE, 0,
+                            HostScope.MAINFRAME)
+                    .named("Prophet Database")
+                    .described("The enterprise engine: told what state the network is to keep, it gets there and"
+                            + " stays there; pluggable catalogues, a standby, PL/IQL.")
+                    .withEra(VINTAGE).withHouse(SoftwareHouse.PROPHET).withRam(96),
+            ProgramSpec.of(rl("prophet_developer"), "sqldev", false, DESKTOPS, 128, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("Prophet IQL Developer")
+                    .described("The Prophet Database's studio: its catalogues, worksheets with their plans, and its"
+                            + " standby.")
+                    .withMinEra(LEGACY).withEra(STANDARD).withHouse(SoftwareHouse.PROPHET).withRam(128)
+                    .requiring(ProgramRequirement.engine(rl("prophetdb"), "7")),
             ProgramSpec.of(rl("prophet_console"), "prophet", false, DESKTOPS, 96, ProgramKind.APP, 2,
                             HostScope.ANY)
                     .named("Prophet Reactive Console")
                     .described("Declare the states your network keeps, watch how it holds them and what it does"
                             + " for them.")
                     .withMinEra(LEGACY).withEra(STANDARD).withHouse(SoftwareHouse.PROPHET).withRam(64)
-                    .requiring(ProgramRequirement.engine(rl("youriql"), "3.23")),
+                    .requiring(ProgramRequirement.engine(rl("prophetdb"), "7")),
             ProgramSpec.of(rl("nextgre_studio"), "nextgre", false, DESKTOPS, 96, ProgramKind.APP, 2, HostScope.ANY)
                     .named("Nextgre Planner Studio")
                     .described("Explain NextgreIQL's plans, watch what each step takes, and tune its planner.")

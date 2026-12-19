@@ -26,6 +26,8 @@ Os convidados param quando o seu servidor inicia de novo. Eles vivem dentro dele
 
 A partir do Solarix 10, um servidor guarda zonas: ambientes com nome e serviços próprios, no mesmo sistema. `zonecfg -z <zona> create` cria uma, `zoneadm -z <zona> install` e `boot` a iniciam. As cotas de CPU de uma zona dizem que parte dos processadores ocupados ela recebe ao lado das outras; o seu teto de memória é o máximo que os seus programas podem ocupar. Uma zona em execução ocupa 128 MB para os seus próprios serviços.
 
+Todo convidado em execução, uma zona ou uma máquina virtual, é um computador próprio na rede: tem o seu próprio endereço, e os programas e serviços que você inicia nele respondem ali, um site, uma porta ou ssh, como os de uma máquina. zlogin e o nome de uma zona dão a você um shell dentro da zona ([](jsc:solarix_zones)).
+
 > [!DEFINE] Solaris Container Manager
 > O console web do Solarix para as suas zonas: o seu uso diante das suas cotas e tetos, e os seus alarmes.
 

@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.internet.PortNat;
 import dev.jstech.computers.internet.PortProtocol;
@@ -98,13 +97,12 @@ public final class PortService {
         }
     }
 
-    /** The programs of a computer of a network: a machine's own, or those of one server in its cabinet. */
+    /**
+     * The programs of a computer of a network, its own and no other's: a machine's, one server's in its cabinet, or a
+     * guest's or zone's, which answers at its own address with what runs in it.
+     */
     @Nullable
     public static MachinePrograms programsOf(final NetworkHosts.Host host) {
-        if (host.slot() < 0) {
-            return host.block() instanceof IOsHost computer ? computer.programs() : null;
-        }
-        return host.block() instanceof AbstractServerHostBlockEntity cabinet
-                ? cabinet.unitHost(host.slot()).programs() : null;
+        return host.osHost().map(IOsHost::programs).orElse(null);
     }
 }

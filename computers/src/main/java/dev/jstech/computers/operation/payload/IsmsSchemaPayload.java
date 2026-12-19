@@ -41,7 +41,8 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public record IsmsSchemaPayload(int window, Text network, String host, Engine engine, List<Integer> tableRows,
                                 List<Saved> views, List<Saved> procedures, List<Job> jobs, List<String> servers,
-                                @Nullable Index index, List<Lock> locks, List<OtherTable> otherTables)
+                                @Nullable Index index, List<Lock> locks, List<OtherTable> otherTables,
+                                List<Db> databases, List<FileHome> homes)
         implements CustomPacketPayload {
 
     public static final int MAX_SERVERS = 128;
@@ -49,6 +50,9 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
     public static final int MAX_LOCKS = 64;
     public static final int MAX_OTHER_TABLES = 64;
     public static final int MAX_COLUMNS = 32;
+    public static final int MAX_DATABASES = 32;
+    public static final int MAX_DB_TABLES = 64;
+    public static final int MAX_DB_OBJECTS = 32;
     private static final int MAX_NAME = 64;
     /* A count for each of the language's own tables, so a table added there is counted with no number to change. */
     private static final int MAX_TABLES = IqlTables.TABLES.size();
@@ -74,6 +78,67 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
         servers = servers.stream().limit(MAX_SERVERS).map(IsmsSchemaPayload::clip).toList();
         locks = List.copyOf(locks.subList(0, Math.min(MAX_LOCKS, locks.size())));
         otherTables = List.copyOf(otherTables.subList(0, Math.min(MAX_OTHER_TABLES, otherTables.size())));
+        databases = List.copyOf(databases.subList(0, Math.min(MAX_DATABASES, databases.size())));
+        homes = List.copyOf(homes.subList(0, Math.min(MAX_SERVERS, homes.size())));
+    }
+
+    /** A schema with none of the player's databases: master's alone. */
+    public IsmsSchemaPayload(final int window, final Text network, final String host, final Engine engine,
+                             final List<Integer> tableRows, final List<Saved> views, final List<Saved> procedures,
+                             final List<Job> jobs, final List<String> servers, @Nullable final Index index,
+                             final List<Lock> locks, final List<OtherTable> otherTables) {
+        this(window, network, host, engine, tableRows, views, procedures, jobs, servers, index, locks, otherTables,
+                List.of(), List.of());
+    }
+
+    /**
+     * One of the network's databases: its name, whether it is Recovery Pending for a server of its files away, what
+     * its files weigh in MB, and its tables. master's own tables (the player's, beside the system tables) come as a
+     * database named master.
+     */
+    public record Db(String name, boolean pending, long sizeMb, List<DbTable> tables, List<String> servers,
+                     String away) {
+
+        public Db {
+            tables = List.copyOf(tables.subList(0, Math.min(MAX_DB_TABLES, tables.size())));
+            servers = List.copyOf(servers.subList(0, Math.min(MAX_DB_OBJECTS, servers.size())));
+            away = away == null ? "" : away;
+        }
+
+        /** A database that shares the network's disks with master. */
+        public boolean shared() {
+            return servers.isEmpty();
+        }
+    }
+
+    /**
+     * Where a database's files go on one of the network's computers, as its engine writes them there: its hostname
+     * and the engine's data folder on its system.
+     */
+    public record FileHome(String host, String folder, boolean mainframe) {
+    }
+
+    /**
+     * A table of a database: its name, whether it holds items, its columns with their types, its triggers, its
+     * indexes and how many rows it keeps.
+     */
+    public record DbTable(String name, boolean items, List<String> columns, List<String> types,
+                          List<String> triggers, List<String> indexes, int rows, List<String> flags) {
+
+        /** A column's flag: part of the primary key. */
+        public static final String KEY = "K";
+        /** A column's flag: takes no null. */
+        public static final String NOT_NULL = "N";
+        /** A column's flag: unique. */
+        public static final String UNIQUE = "U";
+
+        public DbTable {
+            columns = List.copyOf(columns.subList(0, Math.min(MAX_COLUMNS, columns.size())));
+            types = List.copyOf(types.subList(0, Math.min(MAX_COLUMNS, types.size())));
+            flags = List.copyOf(flags.subList(0, Math.min(MAX_COLUMNS, flags.size())));
+            triggers = List.copyOf(triggers.subList(0, Math.min(MAX_DB_OBJECTS, triggers.size())));
+            indexes = List.copyOf(indexes.subList(0, Math.min(MAX_DB_OBJECTS, indexes.size())));
+        }
     }
 
     /** How the network's Midsoft IQL Server stands, and the word the studio shows for it. */
@@ -194,6 +259,31 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
             strings(buf, table.units());
             buf.writeVarInt(table.rows());
         }
+        buf.writeVarInt(homes.size());
+        for (final FileHome home : homes) {
+            string(buf, home.host());
+            body(buf, home.folder());
+            buf.writeBoolean(home.mainframe());
+        }
+        buf.writeVarInt(databases.size());
+        for (final Db database : databases) {
+            string(buf, database.name());
+            buf.writeBoolean(database.pending());
+            buf.writeVarLong(database.sizeMb());
+            strings(buf, database.servers());
+            string(buf, database.away());
+            buf.writeVarInt(database.tables().size());
+            for (final DbTable table : database.tables()) {
+                string(buf, table.name());
+                buf.writeBoolean(table.items());
+                strings(buf, table.columns());
+                strings(buf, table.types());
+                strings(buf, table.triggers());
+                strings(buf, table.indexes());
+                buf.writeVarInt(table.rows());
+                strings(buf, table.flags());
+            }
+        }
     }
 
     private static IsmsSchemaPayload read(final RegistryFriendlyByteBuf buf) {
@@ -228,8 +318,30 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
             otherTables.add(new OtherTable(string(buf), strings(buf, MAX_COLUMNS), strings(buf, MAX_COLUMNS),
                     buf.readVarInt()));
         }
+        final int homeCount = Math.min(buf.readVarInt(), MAX_SERVERS);
+        final List<FileHome> homes = new ArrayList<>(homeCount);
+        for (int i = 0; i < homeCount; i++) {
+            homes.add(new FileHome(string(buf), body(buf), buf.readBoolean()));
+        }
+        final int databaseCount = Math.min(buf.readVarInt(), MAX_DATABASES);
+        final List<Db> databases = new ArrayList<>(databaseCount);
+        for (int i = 0; i < databaseCount; i++) {
+            final String name = string(buf);
+            final boolean pending = buf.readBoolean();
+            final long sizeMb = buf.readVarLong();
+            final List<String> itsServers = strings(buf, MAX_DB_OBJECTS);
+            final String away = string(buf);
+            final int tableCount = Math.min(buf.readVarInt(), MAX_DB_TABLES);
+            final List<DbTable> itsTables = new ArrayList<>(tableCount);
+            for (int t = 0; t < tableCount; t++) {
+                itsTables.add(new DbTable(string(buf), buf.readBoolean(), strings(buf, MAX_COLUMNS),
+                        strings(buf, MAX_COLUMNS), strings(buf, MAX_DB_OBJECTS), strings(buf, MAX_DB_OBJECTS),
+                        buf.readVarInt(), strings(buf, MAX_COLUMNS)));
+            }
+            databases.add(new Db(name, pending, sizeMb, itsTables, itsServers, away));
+        }
         return new IsmsSchemaPayload(window, network, host, engine, tableRows, views, procedures, jobs, servers,
-                index, locks, otherTables);
+                index, locks, otherTables, databases, homes);
     }
 
     private static void string(final RegistryFriendlyByteBuf buf, final String text) {

@@ -1,6 +1,6 @@
 ---
 section: iql_recipe_list
-order: 402
+order: 412
 icon: jsc:mainframe
 ---
 # Craft on an interval

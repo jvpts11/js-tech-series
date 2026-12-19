@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.ServerAdminApp;
 import dev.jstech.computers.engine.EngineCapability;
 import dev.jstech.computers.engine.EngineDef;
+import dev.jstech.computers.engine.EngineOwners;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.eventlog.NetworkEvents;
@@ -71,7 +72,8 @@ public final class NetworkServicesPayloads {
             }
             final ResourceLocation program = entry.getKey();
             installed.add(new NetworkServicesPayload.EngineRow(program.toString(), clip(nameOf(program)),
-                    clip(vendorOf(program)), clip(entry.getValue()), rowState(mainframe, program, replacing)));
+                    clip(vendorOf(program, entry.getValue())), clip(entry.getValue()),
+                    rowState(mainframe, program, replacing)));
         }
         // A Subframe lends to the network's orchestrator, whichever Mainframe the tab is open on.
         final MainframeBlockEntity orchestrator = mainframe.orchestrator();
@@ -187,7 +189,8 @@ public final class NetworkServicesPayloads {
         }
         final ProgramSpec spec = OsRegistry.getProgram(shown);
         return new NetworkServicesPayload.Engine(shown.toString(), clip(nameOf(shown)),
-                clip(mainframe.installedEngines().getOrDefault(shown, "")), clip(vendorOf(shown)), host, state,
+                clip(mainframe.installedEngines().getOrDefault(shown, "")),
+                clip(vendorOf(shown, mainframe.installedEngines().getOrDefault(shown, ""))), host, state,
                 clip(def == null ? "" : def.dialect()), spec == null ? 0 : spec.ramMb(), capabilities,
                 mainframe.indexedTypes(), mainframe.indexedServers(), mainframe.engineUpTicks(),
                 mainframe.plansToday(), inFlight, role, orchestratorName, successorName);
@@ -220,7 +223,7 @@ public final class NetworkServicesPayloads {
 
     private static NetworkServicesPayload.ServiceRow serviceRow(final ResourceLocation program, final boolean running) {
         return new NetworkServicesPayload.ServiceRow(program.toString(), clip(nameOf(program)),
-                clip(vendorOf(program)), clip(ProgramVersions.of(program)),
+                clip(vendorOf(program, ProgramVersions.of(program))), clip(ProgramVersions.of(program)),
                 running ? NetworkServicesPayload.SERVICE_RUNNING : NetworkServicesPayload.SERVICE_ABSENT);
     }
 
@@ -246,9 +249,11 @@ public final class NetworkServicesPayloads {
         return spec == null ? program.toString() : spec.displayName();
     }
 
-    private static String vendorOf(final ResourceLocation program) {
+    /* Who made the version installed: an engine whose house changed hands names the one of that version's day. */
+    private static String vendorOf(final ResourceLocation program, final String version) {
         final ProgramSpec spec = OsRegistry.getProgram(program);
-        return spec == null || spec.house().bundled() ? "" : spec.house().name();
+        return spec == null || spec.house().bundled() ? ""
+                : EngineOwners.ownerOf(program, version, spec.house()).name();
     }
 
     private static String clip(final String text) {

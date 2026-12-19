@@ -105,7 +105,15 @@ public record IqlDefinition(Verb verb, ObjectType objectType, String name, Strin
     }
 
     public static IqlDefinition exec(final String name) {
-        return new IqlDefinition(Verb.EXEC, ObjectType.PROCEDURE, name, "", TriggerKind.NONE, "");
+        return exec(name, "");
+    }
+
+    /**
+     * Running the procedure {@code name} with {@code args}, the values of its parameters as written (by place or by
+     * name), kept in the body. A procedure's own parameters are kept in its trigger spec, as {@code @min INT}.
+     */
+    public static IqlDefinition exec(final String name, final String args) {
+        return new IqlDefinition(Verb.EXEC, ObjectType.PROCEDURE, name, args, TriggerKind.NONE, "");
     }
 
     public boolean hasTrigger() {

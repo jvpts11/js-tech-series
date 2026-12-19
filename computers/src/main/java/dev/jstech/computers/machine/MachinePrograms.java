@@ -1003,6 +1003,27 @@ public final class MachinePrograms {
     }
 
     /**
+     * Takes over the programs {@code checkpoint} saved of another machine, beside this one's own, each carrying on from
+     * where the checkpoint caught it: what a Neverstop partner does when its primary goes down. Each is given a number
+     * of this machine's, since the one it had there may be taken here, and one started by a program of the fallen
+     * machine has its parent forgotten, as that program is now here under another number; how many were taken.
+     */
+    public int absorb(final CompoundTag checkpoint, final BlockEntity machine) {
+        final MachinePrograms caught = new MachinePrograms(this.remoteEnded);
+        caught.load(checkpoint, machine);
+        int taken = 0;
+        for (final ProgramEntry<IMachineRuntime> entry : caught.table.all()) {
+            final int id = this.table.takeId();
+            entry.process().identify(id);
+            this.table.add(new ProgramEntry<>(id, entry.file(), entry.binary(), entry.heapMb(), entry.process(),
+                    entry.parent() instanceof IProgramParent.Local ? IProgramParent.NONE : entry.parent(),
+                    entry.args(), entry.priority(), entry.startedAt()));
+            taken++;
+        }
+        return taken;
+    }
+
+    /**
      * Reads them back, each one carrying on from where it stopped.
      *
      * <p>A save in another form, or one naming a listing it does not hold, brings nothing back: every program in it is

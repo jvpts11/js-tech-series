@@ -57,7 +57,17 @@ public final class NextgreTexts {
     public static final TextKey EVERY_PLAN_SET_ASIDE = TextKey.of("jsc.nextgre.said.every_plan_set_aside",
             "every plan for %s was set aside");
     public static final TextKey EXPLAINS_ONLY = TextKey.of("jsc.nextgre.said.explains_only",
-            "EXPLAIN shows the plans of CRAFT and SELECT");
+            "EXPLAIN shows the plans of CRAFT, SELECT and a QUERY with FROM");
+    public static final TextKey EXTENSION_CREATED = TextKey.of("jsc.nextgre.said.extension_created",
+            "CREATE EXTENSION: %s; a query's filtering now runs on the computational drives");
+    public static final TextKey EXTENSION_DROPPED = TextKey.of("jsc.nextgre.said.extension_dropped",
+            "DROP EXTENSION: %s");
+    public static final TextKey EXTENSION_UNKNOWN = TextKey.of("jsc.nextgre.said.extension_unknown",
+            "ERROR: extension \"%s\" is not available");
+    public static final TextKey EXTENSION_EXISTS = TextKey.of("jsc.nextgre.said.extension_exists",
+            "ERROR: extension \"%s\" already exists");
+    public static final TextKey EXTENSION_MISSING = TextKey.of("jsc.nextgre.said.extension_missing",
+            "ERROR: extension \"%s\" does not exist");
     public static final TextKey BAD_PARALLEL = TextKey.of("jsc.nextgre.said.bad_parallel",
             "MAX PARALLEL takes a whole number above nought");
     public static final TextKey NO_SERVER = TextKey.of("jsc.nextgre.said.no_server",

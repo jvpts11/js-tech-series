@@ -95,6 +95,11 @@ public interface ICliFiles {
         return ICliComputer.FsResult.noOs();
     }
 
+    /** What the file at {@code path} on the host computer's drives weighs, in bytes, or -1 when none is there. */
+    default long fileSize(final String path) {
+        return -1L;
+    }
+
     /**
      * Writes (creates or overwrites) a user file on the host computer's system disk.
      *

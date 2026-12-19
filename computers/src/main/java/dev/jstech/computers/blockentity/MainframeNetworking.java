@@ -39,6 +39,7 @@ import dev.jstech.core.uuid.NetworkUuidState;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -178,6 +179,35 @@ final class MainframeNetworking {
             }
         }
         return best;
+    }
+
+    /** The Mainframes standing by in failover on this one's network, running, the lowest-placed first. */
+    List<MainframeBlockEntity> standbys(final ServerLevel level) {
+        final List<MainframeBlockEntity> found = new ArrayList<>();
+        for (final MainframeBlockEntity peer : otherRunningMainframesOnSegment(level,
+                NetworkSystem.get(level).connectivity(), adjacentCables(level))) {
+            if (standsBy(peer)) {
+                found.add(peer);
+            }
+        }
+        found.sort(Comparator.comparingLong(peer -> peer.getBlockPos().asLong()));
+        return found;
+    }
+
+    /**
+     * This owner and {@code standby} change places at once (computers/docs/design/databases.md): the standby owns the
+     * network from its next tick and this one stands by for it. Both switches turn in the same moment, so at no tick
+     * are there two owners for the network to be in conflict over.
+     */
+    void switchWith(final MainframeNetworking standby) {
+        failoverEnabled = true;
+        failoverRole = FailoverRole.PASSIVE;
+        waitTicks = 0;
+        standby.failoverEnabled = false;
+        standby.failoverRole = FailoverRole.NONE;
+        standby.waitTicks = 0;
+        mainframe.setChanged();
+        standby.mainframe.setChanged();
     }
 
     /** Switches this Mainframe between owning a network and standing by for whoever owns it. */

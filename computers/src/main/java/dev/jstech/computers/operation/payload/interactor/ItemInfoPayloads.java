@@ -11,6 +11,7 @@ import dev.jstech.computers.block.part.AbstractBusPart;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.StorageInsightsApp;
+import dev.jstech.computers.database.WhereItems;
 import dev.jstech.computers.machine.ItemRecipes;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -164,9 +165,16 @@ public final class ItemInfoPayloads {
         final MainframeBlockEntity mainframe = payload.network().isEmpty()
                 ? resolveMainframe(level, host.networkUuid())
                 : farMainframe(level, host.networkUuid(), payload.network(), payload.key());
+        // Where it lies, by database, table and server: for the panel's own network, which holds the tables.
+        final List<ItemRecipesPayload.Where> where = new ArrayList<>();
+        if (payload.network().isEmpty() && mainframe != null) {
+            for (final WhereItems.Where row : WhereItems.of(level, mainframe, payload.key())) {
+                where.add(new ItemRecipesPayload.Where(row.table(), row.server(), row.qty(), row.away()));
+            }
+        }
         PacketDistributor.sendToPlayer(player, new ItemRecipesPayload(payload.key(), payload.network(),
                 ItemRecipes.madeBy(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES),
-                ItemRecipes.usedIn(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES)));
+                ItemRecipes.usedIn(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES), where));
     }
 
     /*

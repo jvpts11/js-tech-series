@@ -209,6 +209,18 @@ final class ComputerHardware {
         return board == null ? 0 : Math.min(this.layout.ramFor(boardCpuSlots()), board.ramSlots());
     }
 
+    /* The memory modules the board seats, as items, so what a module is beyond its spec (a PIM one) can be read. */
+    List<ItemStack> seatedRam() {
+        final List<ItemStack> found = new ArrayList<>();
+        for (int i = 0; i < boardRamSlots(); i++) {
+            final ItemStack stack = this.handler.getStackInSlot(this.layout.ramSlot(i));
+            if (!stack.isEmpty()) {
+                found.add(stack);
+            }
+        }
+        return found;
+    }
+
     int boardPcieSlots() {
         final MotherboardSpec board = board();
         return board == null ? 0 : Math.min(this.layout.pcieCount(), board.pcieSlots());

@@ -17,9 +17,14 @@ import dev.jstech.computers.block.part.NamedBus;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.database.DatabaseStore;
+import dev.jstech.computers.database.DatabaseTexts;
+import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.Ipv4;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
@@ -30,6 +35,7 @@ import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.IqlRedstoneSetter;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.iql.ConnectionString;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
@@ -93,6 +99,8 @@ public final class IqlService {
 
     private static final TextKey LIMIT_CAPPED =
             TextKey.of("jsc.service.iql.limit_capped", "%s item types were shown");
+    private static final TextKey CONNECT_NO_SERVER = TextKey.of("jsc.service.iql.connect_no_server",
+            "%s is not this network's Mainframe: a connection reaches the engine of the network it is on");
     /** A result and a second line under it. */
     private static final TextKey WITH_NOTE = TextKey.of("jsc.service.iql.with_note", "%s\n%s");
     private static final TextKey TYPES_ONE = TextKey.of("jsc.service.iql.types_one", "%s item type");
@@ -508,6 +516,58 @@ public final class IqlService {
     /** Whether the machine is on a network with a Mainframe, which a statement needs to go anywhere. */
     public boolean onNetwork() {
         return this.mainframe() != null;
+    }
+
+    /**
+     * Runs {@code statement} in {@code database}, as a connection to it does, and leaves the database in use as it
+     * was: a program's connection does not change what its player's prompt uses.
+     */
+    public IqlEngine.Outcome runIn(final String database, final String statement) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null || mainframe.networkUuid() == null) {
+            return new IqlEngine.Outcome(false, OperationsService.NO_MAINFRAME.text(), List.of());
+        }
+        final String before = RowRunner.using(mainframe.networkUuid(), IqlEngine.actorNow());
+        if (!before.equalsIgnoreCase(database)) {
+            final IqlEngine.Outcome used = this.run("USE " + database);
+            if (!used.ok()) {
+                return used;
+            }
+        }
+        try {
+            return this.run(statement);
+        } finally {
+            if (!before.equalsIgnoreCase(database)) {
+                this.run("USE " + before);
+            }
+        }
+    }
+
+    /**
+     * Why {@code connection} cannot be opened from this machine, or null when it can: its server must be this
+     * network's Mainframe (by hostname, full name or address) and its database one the network has.
+     */
+    @Nullable
+    public Text refusedConnection(final ConnectionString connection) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null || mainframe.networkUuid() == null) {
+            return OperationsService.NO_MAINFRAME.text();
+        }
+        final NetworkUuid net = mainframe.networkUuid();
+        final String server = connection.server().toLowerCase(Locale.ROOT);
+        final String first = server.contains(".") ? server.substring(0, server.indexOf('.')) : server;
+        final boolean itsName = HostIndex.hostnameOf(this.level, net, first)
+                .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
+        final boolean itsAddress = Ipv4.parse(server).flatMap(address -> HostIndex.ipv4Of(this.level, net, address))
+                .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
+        if (!itsName && !itsAddress) {
+            return CONNECT_NO_SERVER.with(connection.server());
+        }
+        if (!RowRunner.MASTER.equalsIgnoreCase(connection.database())
+                && DatabaseStore.of(this.level.getServer()).named(net.value(), connection.database()) == null) {
+            return DatabaseTexts.NO_DATABASE.with(connection.database());
+        }
+        return null;
     }
 
     /**

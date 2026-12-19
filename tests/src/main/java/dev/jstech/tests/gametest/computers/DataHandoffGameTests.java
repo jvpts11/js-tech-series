@@ -431,4 +431,23 @@ public final class DataHandoffGameTests {
                 })
                 .thenSucceed();
     }
+
+    /** A fluid a request brings is poured into the empty buckets kept in the computer's store, a bucket each. */
+    @GameTest(template = ARENA)
+    public static void pour_fillsTheEmptyContainersKeptInTheStore(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 2, () -> {
+                    final LocalStore store = net.mainframe().localStore();
+                    final StorageKey bucket = StorageKey.of(Items.BUCKET);
+                    helper.assertTrue(store.insert(bucket, 2) == 2, "two empty buckets are kept");
+                    final long poured = store.pour(water(), 1500);
+                    helper.assertTrue(poured == 1000, "a bucket's worth is poured, and half a bucket fills none; "
+                            + "poured " + poured);
+                    helper.assertTrue(store.count(StorageKey.of(Items.WATER_BUCKET)) == 1 && store.count(bucket) == 1,
+                            "one bucket is full and one still empty");
+                    helper.assertTrue(store.pour(StorageKey.of(Items.STONE), 10) == 0, "an item is never poured");
+                })
+                .thenSucceed();
+    }
 }

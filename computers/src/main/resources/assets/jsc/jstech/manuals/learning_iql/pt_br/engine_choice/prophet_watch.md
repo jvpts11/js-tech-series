@@ -1,9 +1,9 @@
 ---
 section: engine_choice
-order: 389
+order: 400
 icon: jsc:mainframe
 ---
-# Prophet YourIQL: observadores, esquecer e SHOW STATES
+# O Prophet Database: observadores, esquecer e SHOW STATES
 
 Um observador executa uma ação quando uma condição se torna verdadeira. Você escreve a condição como um item, uma comparação e um número. Depois de DO você escreve a ação, como escreveria qualquer instrução.
 

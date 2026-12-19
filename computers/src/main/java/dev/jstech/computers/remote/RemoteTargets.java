@@ -52,7 +52,7 @@ public final class RemoteTargets {
         final List<String> recent = recents(level, local);
         final List<Target> found = new ArrayList<>();
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            if (host.machine().orElse(null) == local || !host.running()) {
+            if (host.node().equals(local.nodeUuid()) || !host.running()) {
                 continue;
             }
             found.add(new Target(host.description().isBlank() ? host.hostname() : host.description(),

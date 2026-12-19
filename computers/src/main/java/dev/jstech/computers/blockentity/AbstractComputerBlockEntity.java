@@ -109,6 +109,7 @@ import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.power.UpsReading;
@@ -179,6 +180,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Shared base for every computer that is a BLOCK (Personal Computer, Mainframe, Crafting Computer, and
@@ -245,6 +247,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final DiskConsole diskConsole = new DiskConsole(this);
     /** The programs it is running and what they reach through it. */
     private final ProgramHost host = new ProgramHost(this);
+    /** The virtual machines and zones this machine runs, each with its own programs, services and files. */
+    private final GuestSpaces guests = new GuestSpaces();
     /** What an operating system a player wrote has said while it runs here, when the machine runs one. */
     private final SystemRun systemRun = new SystemRun();
     /** The program tick, made once rather than on every tick it is run inside its operator's scope. */
@@ -393,6 +397,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         fields().part("Studio", IFieldPart.of(this::saveStudio, this::loadStudio)).save();
         fields().part("Programs", IFieldPart.of((tag, registries) -> host.save(tag),
                 (tag, registries) -> host.load(tag))).save();
+        fields().part("Guests", IFieldPart.of((tag, registries) -> guests.save(tag),
+                (tag, registries) -> guests.load(tag, this))).save();
         fields().part("PlayerSystem", IFieldPart.of((tag, registries) -> systemRun.save(tag),
                 (tag, registries) -> systemRun.load(tag))).save();
         // The console now rides on the disk; a machine saved before that still carries its own, read once here.
@@ -1786,6 +1792,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return hardware.installedRam();
     }
 
+    /** The memory modules its board seats, as items. */
+    public List<ItemStack> seatedRam() {
+        return hardware.seatedRam();
+    }
+
     public int installedGpus() {
         return hardware.installedGpus();
     }
@@ -2178,6 +2189,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     public ResourceLocation installedOsId() {
         if (level != null && level.isClientSide()) {
             return clientOs.get().isEmpty() ? null : ResourceLocation.tryParse(clientOs.get());
+        }
+        // A virtual machine in focus runs its own system; a zone runs its machine's.
+        final GuestSpaces.Space guest = guests.focused();
+        if (guest != null && guest.system() != null) {
+            return guest.system();
         }
         return session.installedOsId();
     }
@@ -2664,8 +2680,13 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * first; either way the machine goes dark at once, with no goodbye, and the network's log says why.
      */
     private void powerLost(final ServerLevel level, final boolean wavering) {
+        final boolean writing = power.phases().systemMounted();
         stopSuddenly(wavering ? CrashCause.UNSTABLE_POWER : null, CrashPages.Moment.none());
         logEvent(level, EventLevel.ERROR, (wavering ? NetworkEvents.UNSTABLE_POWER : NetworkEvents.POWER_LOST).text());
+        // A disk cut off mid-write may keep it broken, as after a thermal trip; the journal or copy-on-write recovers.
+        if (writing) {
+            tripCorrupts(level);
+        }
     }
 
     /*
@@ -2688,11 +2709,15 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         markDirtyOnly();
         final String supply = hardware.psu().getHoverName().getString();
         if (worn.failedNow()) {
+            final boolean writing = power.phases().systemMounted();
             stopSuddenly(CrashCause.POWER_SUPPLY, CrashPages.Moment.hardware(supply));
             hardware.markDirty();
             hardwareChanged();
             logAlert(level, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_FAILED.with(supply));
             JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+            if (writing) {
+                tripCorrupts(level);
+            }
         } else if (worn.unitLost()) {
             JscEvents.awardOperator(this, JscEvents.PSU_UNIT_LOST);
             logAlert(level, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_UNIT_FAILED.with(
@@ -2975,10 +3000,23 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         }
     }
 
-    /** The Σ# programs this machine is running. */
+    /** The Σ# programs this machine is running, or the guest's in focus. */
     @Override
     public MachinePrograms programs() {
-        return host.programs();
+        final GuestSpaces.Space guest = guests.focused();
+        return guest != null ? guest.programs() : host.programs();
+    }
+
+    @Override
+    public <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
+        return guests.within(this, guest, body);
+    }
+
+    @Override
+    @Nullable
+    public String guestRoot() {
+        final GuestSpaces.Space guest = guests.focused();
+        return guest == null ? null : guest.root();
     }
 
     /** What the system a player wrote has said while it runs here (computers/docs/design/player-systems.md). */
@@ -2993,10 +3031,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return true;
     }
 
-    /** What the Σ# programs on this machine reach through it. */
+    /** What the Σ# programs on this machine reach through it, or what the guest's in focus reach. */
     @Override
     public MachineServices services() {
-        return host.services();
+        final GuestSpaces.Space guest = guests.focused();
+        return guest != null ? guest.services() : host.services();
     }
 
     /** The data network as what runs on this machine reads it. */
@@ -3047,6 +3086,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (level instanceof ServerLevel world && isRunning()) {
             tickJobs(world);
         }
+        // Each running guest's programs run on their own, each guest in focus while its programs take their turn.
+        guests.tick(this);
         if (!host.tick() || !(level instanceof ServerLevel server)) {
             /*
              * A machine whose last program has just ended runs nothing, and still owes whoever watches it the word
@@ -3105,6 +3146,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * computer subclasses that ARE hosts inherit it and satisfy the interface's console() method.
      */
     public ComputerConsoleState console() {
+        // A guest in focus has a system of its own, with its own hostname and its own programs installed.
+        final GuestSpaces.Space guest = guests.focused();
+        if (guest != null) {
+            return guest.console();
+        }
         return diskConsole.state();
     }
 

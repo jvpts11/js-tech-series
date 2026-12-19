@@ -40,9 +40,9 @@ public final class IqlStateTables {
     /** The column every state table has besides its own: where the machine stands. */
     public static final String AT = "at";
 
-    /** How a column that is true or false reads. */
-    static final TextKey YES = TextKey.of("jsc.iql.table.yes", "yes");
-    static final TextKey NO = TextKey.of("jsc.iql.table.no", "no");
+    /** How a column that is true or false reads, in every table the network answers with. */
+    public static final TextKey YES = TextKey.of("jsc.iql.table.yes", "yes");
+    public static final TextKey NO = TextKey.of("jsc.iql.table.no", "no");
 
     /* The tables whose rows come from a source rather than from the network's members, by their id. */
     private static final Map<ResourceLocation, IRowSource> SOURCES = new ConcurrentHashMap<>();

@@ -4,7 +4,7 @@
 
 .class Corpus.ToolkitCorpus
 
-.method static void Main() slots 30
+.method static void Main() slots 35
     call    Stopwatch.Start() -> Stopwatch
     stloc   0
     ldstr   ""
@@ -207,39 +207,100 @@ L8: ldstr   "{\"items\": [1, \"two\", true]}"
     call    Base64.Decode(string) -> string
     call    string.Concat(string, string) -> string
     call    Console.PrintLine(string) -> void
-    newobj  Queue<int>()
+    ldstr   "iron & gold ingots"
+    call    Uri.EscapeDataString(string) -> string
+    call    Uri.UnescapeDataString(string) -> string
+    call    Console.PrintLine(string) -> void
+    ldstr   "Server=mainframe;Database=shop;User=clerk"
+    call    Iql.Connect(string) -> IqlConnection
     stloc   16
+    newobj  Map<string, object>()
+    stloc   17
+    ldloc   17
+    ldstr   "@min"
+    ldc.i4  64
+    call    Map.Put(string, object) -> void
     ldloc   16
+    ldstr   "QUERY item FROM prices WHERE qty > @min"
+    ldloc   17
+    call    IqlConnection.Run(string, Map<string, object>) -> IqlResult
+    stloc   18
+    ldloc   16
+    ldstr   "QUERY item FROM prices WHERE qty > @min"
+    ldloc   17
+    call    IqlConnection.Query(string, Map<string, object>) -> List<Map<string, object>>
+    stloc   19
+    ldloc   16
+    ldstr   "restock"
+    ldloc   17
+    call    IqlConnection.Exec(string, Map<string, object>) -> IqlResult
+    stloc   20
+    ldloc   16
+    ldfld   IqlConnection.Server
+    ldloc   16
+    ldfld   IqlConnection.Database
+    call    string.Concat(string, string) -> string
+    ldloc   16
+    ldfld   IqlConnection.User
+    call    string.Concat(string, string) -> string
+    ldloc   18
+    ldfld   IqlResult.Ok
+    call    string.Concat(string, bool) -> string
+    ldloc   19
+    ldfld   List.Count
+    call    string.Concat(string, int) -> string
+    ldloc   20
+    ldfld   IqlResult.Ok
+    call    string.Concat(string, bool) -> string
+    ldloc   16
+    ldstr   "QUERY items"
+    call    IqlConnection.Run(string) -> IqlResult
+    ldfld   IqlResult.Ok
+    call    string.Concat(string, bool) -> string
+    ldloc   16
+    ldstr   "QUERY items"
+    call    IqlConnection.Query(string) -> List<Map<string, object>>
+    ldfld   List.Count
+    call    string.Concat(string, int) -> string
+    ldloc   16
+    ldstr   "restock"
+    call    IqlConnection.Exec(string) -> IqlResult
+    ldfld   IqlResult.Ok
+    call    string.Concat(string, bool) -> string
+    call    Console.PrintLine(string) -> void
+    newobj  Queue<int>()
+    stloc   21
+    ldloc   21
     ldc.i4  1
     call    Queue.Enqueue(int) -> void
     newobj  Stack<int>()
-    stloc   17
-    ldloc   17
+    stloc   22
+    ldloc   22
     ldc.i4  2
     call    Stack.Push(int) -> void
     newobj  Set<string>()
-    stloc   18
-    ldloc   18
+    stloc   23
+    ldloc   23
     ldstr   "a"
     call    Set.Add(string) -> bool
     pop
-    ldloc   16
+    ldloc   21
     ldc.i4  1
     call    Queue.Contains(int) -> bool
     brfalse L14
-    ldloc   17
+    ldloc   22
     ldc.i4  2
     call    Stack.Contains(int) -> bool
     br      L15
 L14: ldc.i4  0
 L15: brfalse L12
-    ldloc   18
+    ldloc   23
     ldstr   "a"
     call    Set.Contains(string) -> bool
     br      L13
 L12: ldc.i4  0
 L13: brfalse L10
-    ldloc   18
+    ldloc   23
     ldstr   "b"
     call    Set.Remove(string) -> bool
     ldc.i4  0
@@ -248,131 +309,131 @@ L13: brfalse L10
 L10: ldc.i4  0
 L11: brfalse L9
     ldstr   ""
-    ldloc   16
+    ldloc   21
     call    Queue.Peek() -> int
     call    string.Concat(string, int) -> string
-    ldloc   16
+    ldloc   21
     call    Queue.Dequeue() -> int
     call    string.Concat(string, int) -> string
-    ldloc   16
+    ldloc   21
     ldfld   Queue.Count
     call    string.Concat(string, int) -> string
-    ldloc   17
+    ldloc   22
     call    Stack.Peek() -> int
     call    string.Concat(string, int) -> string
-    ldloc   17
+    ldloc   22
     call    Stack.Pop() -> int
     call    string.Concat(string, int) -> string
-    ldloc   17
+    ldloc   22
     ldfld   Stack.Count
     call    string.Concat(string, int) -> string
-    ldloc   18
+    ldloc   23
     ldfld   Set.Count
     call    string.Concat(string, int) -> string
-    ldloc   18
+    ldloc   23
     call    Set.Items() -> List<string>
     ldfld   List.Count
     call    string.Concat(string, int) -> string
     call    Console.PrintLine(string) -> void
-L9: ldloc   16
+L9: ldloc   21
     call    Queue.Clear() -> void
-    ldloc   17
+    ldloc   22
     call    Stack.Clear() -> void
-    ldloc   18
+    ldloc   23
     call    Set.Clear() -> void
     newobj  List<int>()
-    stloc   19
-    ldloc   19
+    stloc   24
+    ldloc   24
     ldc.i4  3
     call    List.Add(int) -> void
-    ldloc   19
+    ldloc   24
     ldc.i4  1
     call    List.Add(int) -> void
-    ldloc   19
-    stloc   20
-    ldthis
-    ldfn    Corpus.ToolkitCorpus.0lambda2(int, int) -> int
-    stloc   21
-    ldc.i4  1
-    stloc   22
-L16: ldloc   22
-    ldloc   20
-    ldfld   List.Count
-    bge     L19
-    ldloc   20
-    ldloc   22
-    call    List.Get(int) -> int
-    stloc   23
-    ldloc   22
-    ldc.i4  1
-    sub
-    stloc   24
-L17: ldloc   24
-    ldc.i4  0
-    blt     L18
-    ldloc   21
-    ldloc   20
     ldloc   24
-    call    List.Get(int) -> int
-    ldloc   23
-    callvirt Func.Invoke(int, int) -> int
-    ldc.i4  0
-    ble     L18
-    ldloc   20
-    ldloc   24
-    ldc.i4  1
-    add
-    ldloc   20
-    ldloc   24
-    call    List.Get(int) -> int
-    call    List.Set(int, int) -> void
-    ldloc   24
-    ldc.i4  -1
-    add
-    stloc   24
-    br      L17
-L18: ldloc   20
-    ldloc   24
-    ldc.i4  1
-    add
-    ldloc   23
-    call    List.Set(int, int) -> void
-    ldloc   22
-    ldc.i4  1
-    add
-    stloc   22
-    br      L16
-L19: ldstr   ""
-    ldloc   19
     stloc   25
     ldthis
-    ldfn    Corpus.ToolkitCorpus.0lambda3(int) -> bool
+    ldfn    Corpus.ToolkitCorpus.0lambda2(int, int) -> int
     stloc   26
-    ldc.i4  0
-    stloc   29
-    ldc.i4  0
+    ldc.i4  1
     stloc   27
-L20: ldloc   27
+L16: ldloc   27
     ldloc   25
     ldfld   List.Count
-    bge     L22
+    bge     L19
     ldloc   25
     ldloc   27
     call    List.Get(int) -> int
     stloc   28
-    ldloc   26
-    ldloc   28
-    callvirt Func.Invoke(int) -> bool
-    brfalse L21
-    ldloc   28
+    ldloc   27
+    ldc.i4  1
+    sub
     stloc   29
-    br      L22
-L21: ldloc   27
+L17: ldloc   29
+    ldc.i4  0
+    blt     L18
+    ldloc   26
+    ldloc   25
+    ldloc   29
+    call    List.Get(int) -> int
+    ldloc   28
+    callvirt Func.Invoke(int, int) -> int
+    ldc.i4  0
+    ble     L18
+    ldloc   25
+    ldloc   29
+    ldc.i4  1
+    add
+    ldloc   25
+    ldloc   29
+    call    List.Get(int) -> int
+    call    List.Set(int, int) -> void
+    ldloc   29
+    ldc.i4  -1
+    add
+    stloc   29
+    br      L17
+L18: ldloc   25
+    ldloc   29
+    ldc.i4  1
+    add
+    ldloc   28
+    call    List.Set(int, int) -> void
+    ldloc   27
     ldc.i4  1
     add
     stloc   27
+    br      L16
+L19: ldstr   ""
+    ldloc   24
+    stloc   30
+    ldthis
+    ldfn    Corpus.ToolkitCorpus.0lambda3(int) -> bool
+    stloc   31
+    ldc.i4  0
+    stloc   34
+    ldc.i4  0
+    stloc   32
+L20: ldloc   32
+    ldloc   30
+    ldfld   List.Count
+    bge     L22
+    ldloc   30
+    ldloc   32
+    call    List.Get(int) -> int
+    stloc   33
+    ldloc   31
+    ldloc   33
+    callvirt Func.Invoke(int) -> bool
+    brfalse L21
+    ldloc   33
+    stloc   34
+    br      L22
+L21: ldloc   32
+    ldc.i4  1
+    add
+    stloc   32
     br      L20
-L22: ldloc   29
+L22: ldloc   34
     call    string.Concat(string, int) -> string
     ldloc   0
     ldfld   Stopwatch.Ticks

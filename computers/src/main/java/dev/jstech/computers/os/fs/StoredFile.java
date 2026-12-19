@@ -55,6 +55,11 @@ public record StoredFile(String path, FileType type, String content, long modifi
             final BackupFile backup = BackupFile.read(content);
             return backup == null ? text : backup.bytes();
         }
+        // A network engine's file weighs what the engine wrote into it, whatever its extension.
+        final DatabaseFile data = DatabaseFile.read(content);
+        if (data != null) {
+            return data.bytes();
+        }
         return type == FileType.ARK ? Sizes.plus(text, Archive.recordingBytes(content)) : text;
     }
 

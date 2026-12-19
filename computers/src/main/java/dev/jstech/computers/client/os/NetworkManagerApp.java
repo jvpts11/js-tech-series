@@ -17,6 +17,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.engine.EngineSwap;
 import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.block.DataLinkNames;
+import dev.jstech.computers.database.IndexWeight;
 import dev.jstech.computers.gui.layout.NetworkEventLogLayout;
 import dev.jstech.computers.gui.layout.NetworkLinksLayout;
 import dev.jstech.computers.gui.layout.NetworkServicesLayout;
@@ -56,6 +58,9 @@ import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.component.WaitBar;
+import dev.jstech.core.format.Unit;
+import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.gui.layout.DesktopZ;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -164,6 +169,14 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     private static final double MAP_ZOOM_MIN = 0.4;
     private static final double MAP_ZOOM_MAX = 2.5;
+    /* The Index view's switch over the map, and the side panel its frames are told in. */
+    private static final int INDEX_BUTTON_W = 44;
+    private static final int INDEX_BUTTON_H = 12;
+    private static final int INDEX_SIDE_W = 150;
+    private static final int INDEX_ROW_H = 10;
+    private static final int INDEX_VALUE_X = 52;
+    private static final int MS_PER_TICK = 50;
+    private static final int LETTER_A = 'a';
 
     private record NodeRect(int x, int y, int w, int h, NetworkNodeInfo node) {
         boolean contains(final double mx, final double my) {
@@ -232,6 +245,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     private int mapPanY;
     private double mapZoom = 1.0;
     private final List<NodeRect> mapNodes = new ArrayList<>();
+    // The map's Index view: how the index lies on the frames, and the frame whose part the side panel tells.
+    private boolean indexView;
+    private String indexPicked = "";
 
     private static NetworkManagerApp active;
     /*
@@ -259,6 +275,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     /* The network's name, at the head of its line, and the button that names it. */
     private final Label nameLabel;
     private final Button renameButton;
+    private final Button indexButton;
     private final ColumnHeader devColumns;
     /* The column names when the list is too narrow for the TYPE column. */
     private final ColumnHeader devColumnsNarrow;
@@ -393,6 +410,7 @@ public final class NetworkManagerApp implements IDesktopApp {
                 v -> hwList.setScroll(v)));
 
         map = root.add(new MapCanvas());
+        indexButton = root.add(new Button(GameText.resolve(NetworkManagerTexts.INDEX_VIEW), this::toggleIndexView));
 
         noLogLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.NO_LOG), Label.Tone.DIM));
         logList = root.add(new ListView<OperationRecord>(this::logRows, LOG_ROW_H, this::renderLogRow)
@@ -958,6 +976,69 @@ public final class NetworkManagerApp implements IDesktopApp {
         return data == null ? List.of() : data.nodes();
     }
 
+    /* The map's Index view on or off, its switch lit while it is on. */
+    private void toggleIndexView() {
+        indexView = !indexView;
+        indexButton.setPrimary(indexView);
+    }
+
+    /* The frames the index lies on, by their node as the map names it. */
+    private Map<String, NetworkManagerPayload.IndexFrame> indexFrames() {
+        final Map<String, NetworkManagerPayload.IndexFrame> out = new LinkedHashMap<>();
+        if (data != null) {
+            for (final NetworkManagerPayload.IndexFrame frame : data.index()) {
+                out.put(frame.node(), frame);
+            }
+        }
+        return out;
+    }
+
+    /* The frame the side panel tells: the one picked on the map, else the first Subframe. */
+    private NetworkManagerPayload.IndexFrame pickedFrame(final Map<String, NetworkManagerPayload.IndexFrame> frames) {
+        final NetworkManagerPayload.IndexFrame picked = frames.get(indexPicked);
+        if (picked != null) {
+            return picked;
+        }
+        for (final NetworkManagerPayload.IndexFrame frame : frames.values()) {
+            if (frame.hopTicks() > 0) {
+                return frame;
+            }
+        }
+        return frames.values().iterator().next();
+    }
+
+    /* A frame's name as the map shows its node. */
+    private String frameName(final NetworkManagerPayload.IndexFrame frame) {
+        for (final NetworkNodeInfo node : nodes()) {
+            if (node.id().equals(frame.node())) {
+                return node.displayName();
+            }
+        }
+        return frame.node();
+    }
+
+    /* The hop of the slowest cable among the frames: the one the panel warns of. */
+    private int slowestHop() {
+        int slowest = 0;
+        for (final NetworkManagerPayload.IndexFrame frame : indexFrames().values()) {
+            slowest = Math.max(slowest, frame.hopTicks());
+        }
+        return Math.max(slowest, IndexWeight.SLOW_HOP);
+    }
+
+    private static String linkName(final NetworkManagerPayload.IndexFrame frame) {
+        final DataLink link = DataLink.byName(frame.link());
+        return GameText.resolve(link == null ? NetworkManagerTexts.INDEX_CABLE : DataLinkNames.of(link));
+    }
+
+    private static String letter(final int index) {
+        return String.valueOf((char) (LETTER_A + Math.max(0, Math.min(25, index))));
+    }
+
+    private static String bytes(final long value) {
+        return UnitFormatter.forCurrentLocale().compact(value, Unit.BYTES);
+    }
+
     private NetworkManagerPayload.Hardware hardware() {
         return data == null ? NetworkManagerPayload.Hardware.EMPTY : data.hardware();
     }
@@ -1470,8 +1551,12 @@ public final class NetworkManagerApp implements IDesktopApp {
             hwBar.setBounds(px + pw - BAR_W, top, BAR_W, hwList.visibleRows() * HW_ROW_H);
         }
 
-        map.setVisible(ready && tab == TAB_MAP);
-        map.setBounds(px, top, pw, h);
+        // The Index view's switch over the map, which then gives the frames' parts of the index a side panel.
+        final boolean mapTab = ready && tab == TAB_MAP;
+        indexButton.setVisible(mapTab);
+        indexButton.setBounds(px, top, INDEX_BUTTON_W, INDEX_BUTTON_H);
+        map.setVisible(mapTab);
+        map.setBounds(px, top + INDEX_BUTTON_H + 2, pw, h - INDEX_BUTTON_H - 2);
 
         // The Log tab switches between the Operations and the network's events along its top.
         final boolean logTab = ready && tab == TAB_LOG;
@@ -1753,7 +1838,9 @@ public final class NetworkManagerApp implements IDesktopApp {
              */
             final Era era = networkEra();
             final NetworkLinkDrawing.Legend legend = NetworkLinkDrawing.legend(font, nodes, era);
-            final int room = w - (legend.width() > 0 ? legend.width() + 4 : 0);
+            // The Index view gives its side panel the right of the map, where the legend would go.
+            final Map<String, NetworkManagerPayload.IndexFrame> frames = indexView ? indexFrames() : Map.of();
+            final int room = indexView ? w - INDEX_SIDE_W - 4 : w - (legend.width() > 0 ? legend.width() + 4 : 0);
             final int vcx = x + room / 2;
             final int vcy = y + h / 2 - 4;
             final int radiusX = Math.max(28, room / 2 - 40);
@@ -1797,15 +1884,113 @@ public final class NetworkManagerApp implements IDesktopApp {
                 NetworkLinkDrawing.router(g, router.getValue()[0], router.getValue()[1], ctx.skin().fieldBg());
             }
             for (int i = 0; i < nodes.size(); i++) {
+                final NetworkManagerPayload.IndexFrame frame = frames.get(nodes.get(i).id());
+                if (at[i] != null && frame != null && frame.hopTicks() > 0) {
+                    hop(g, font, ctx, mcx, mcy, at[i][0], at[i][1], frame);
+                }
+            }
+            for (int i = 0; i < nodes.size(); i++) {
                 if (at[i] != null) {
                     node(g, font, ctx, at[i][0], at[i][1], nodes.get(i));
+                    indexPart(g, font, ctx, at[i][0], at[i][1], frames.get(nodes.get(i).id()));
                 }
             }
             if (mainframe >= 0) {
                 node(g, font, ctx, mcx, mcy, nodes.get(mainframe));
+                indexPart(g, font, ctx, mcx, mcy, frames.get(nodes.get(mainframe).id()));
             }
-            NetworkLinkDrawing.drawLegend(g, font, legend, x + w - 4, y + 4, ctx.skin().windowBg(),
-                    ctx.skin().text(), ctx.skin().dim());
+            if (indexView) {
+                indexPanel(g, font, ctx, x + w - INDEX_SIDE_W, y + 4, INDEX_SIDE_W - 4, frames);
+            } else {
+                NetworkLinkDrawing.drawLegend(g, font, legend, x + w - 4, y + 4, ctx.skin().windowBg(),
+                        ctx.skin().text(), ctx.skin().dim());
+            }
+        }
+
+        /* What a lookup on a Subframe's part pays, on its link from the Mainframe: the hop and the cable. */
+        private void hop(final GuiGraphics g, final Font font, final UiContext ctx, final int mcx, final int mcy,
+                         final int nx, final int ny, final NetworkManagerPayload.IndexFrame frame) {
+            final String words = GameText.resolve(NetworkManagerTexts.INDEX_HOP.with(frame.hopTicks() * MS_PER_TICK,
+                    linkName(frame)));
+            final int ink = frame.hopTicks() >= slowestHop() ? colours().warn() : ctx.skin().text();
+            final int wx = (mcx + nx) / 2 - font.width(words) / 2;
+            final int wy = (mcy + ny) / 2 - 4;
+            g.fill(wx - 2, wy - 1, wx + font.width(words) + 2, wy + 9, ctx.skin().fieldBg());
+            Draw.text(g, font, words, wx, wy, ink, ctx.skin().fieldBg());
+        }
+
+        /* Under a frame's box, the part of the index it holds: its letters and its rows. */
+        private void indexPart(final GuiGraphics g, final Font font, final UiContext ctx, final int cx, final int cy,
+                               @Nullable final NetworkManagerPayload.IndexFrame frame) {
+            if (frame == null) {
+                return;
+            }
+            final String words = GameText.resolve(NetworkManagerTexts.INDEX_PART.with(letter(frame.first()),
+                    letter(frame.last()), JsTechTheme.fmt(frame.rows())));
+            Draw.text(g, font, words, cx - font.width(words) / 2, cy + 9, ctx.skin().dim(), ctx.skin().fieldBg());
+        }
+
+        /*
+         * The side panel: the frame picked (a Subframe's by default) with its part, rows, memory, cores, link and the
+         * lookups that land on it; then how the index lies, and each frame whose link is the slowest named.
+         */
+        private void indexPanel(final GuiGraphics g, final Font font, final UiContext ctx, final int x, final int y,
+                                final int w, final Map<String, NetworkManagerPayload.IndexFrame> frames) {
+            final int ground = ctx.skin().fieldBg();
+            if (frames.size() <= 1) {
+                paragraph(g, font, GameText.resolve(NetworkManagerTexts.INDEX_ALONE), x, y, w, ctx.skin().dim(),
+                        ground);
+                return;
+            }
+            final NetworkManagerPayload.IndexFrame picked = pickedFrame(frames);
+            int line = y;
+            Draw.text(g, font, Texts.clip(font, frameName(picked), w), x, line, ctx.skin().text(), ground);
+            line += INDEX_ROW_H + 2;
+            final boolean own = picked.hopTicks() <= 0;
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_FACT_PART,
+                    NetworkManagerTexts.INDEX_KINDS.with(letter(picked.first()), letter(picked.last())));
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_ROWS,
+                    Text.literal(JsTechTheme.fmt(picked.rows())));
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_MEMORY,
+                    NetworkManagerTexts.INDEX_MEMORY_OF.with(bytes(picked.used()), bytes(picked.capacity())));
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_CPU, (own
+                    ? NetworkManagerTexts.INDEX_OWN_CORES : NetworkManagerTexts.INDEX_ADDS_CORES).with(picked.cores()));
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_LINK, own
+                    ? NetworkManagerTexts.INDEX_OWN.text()
+                    : NetworkManagerTexts.INDEX_LINK_HOP.with(linkName(picked), picked.hopTicks() * MS_PER_TICK));
+            line = fact(g, font, ctx, x, line, w, NetworkManagerTexts.INDEX_LOOKUPS,
+                    NetworkManagerTexts.INDEX_SHARE.with(picked.share() / 10));
+            line += 4;
+            g.fill(x, line - 2, x + w, line - 1, ctx.skin().edge());
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(NetworkManagerTexts.INDEX_ON_FRAMES.with(
+                    frames.size())), w), x, line, ctx.skin().text(), ground);
+            line = paragraph(g, font, GameText.resolve(NetworkManagerTexts.INDEX_EXPLAIN), x, line + INDEX_ROW_H, w,
+                    ctx.skin().dim(), ground) + 4;
+            for (final NetworkManagerPayload.IndexFrame frame : frames.values()) {
+                if (frame.hopTicks() > 0 && frame.hopTicks() >= slowestHop()) {
+                    line = paragraph(g, font, GameText.resolve(NetworkManagerTexts.INDEX_SLOW.with(frameName(frame),
+                            linkName(frame), frame.hopTicks() * MS_PER_TICK)), x, line, w, colours().warn(), ground);
+                }
+            }
+        }
+
+        private int fact(final GuiGraphics g, final Font font, final UiContext ctx, final int x, final int y,
+                         final int w, final TextKey label, final Text value) {
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(label), INDEX_VALUE_X - 3), x, y, ctx.skin().dim(),
+                    ctx.skin().fieldBg());
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(value), w - INDEX_VALUE_X), x + INDEX_VALUE_X, y,
+                    ctx.skin().text(), ctx.skin().fieldBg());
+            return y + INDEX_ROW_H;
+        }
+
+        private int paragraph(final GuiGraphics g, final Font font, final String text, final int x, final int y,
+                              final int w, final int ink, final int ground) {
+            int line = y;
+            for (final String part : TextTable.wrap(text, w, font::width)) {
+                Draw.text(g, font, part, x, line, ink, ground);
+                line += INDEX_ROW_H;
+            }
+            return line;
         }
 
         /*
@@ -1908,10 +2093,13 @@ public final class NetworkManagerApp implements IDesktopApp {
             if (button != 0) {
                 return false;
             }
-            // Pressing a node arms a drag so the player can pull crowded nodes apart.
+            // Pressing a node arms a drag so the player can pull crowded nodes apart; the Index view picks it too.
             for (final NodeRect r : mapNodes) {
                 if (r.contains(mx, my)) {
                     draggingNode = r.node().id();
+                    if (indexView) {
+                        indexPicked = r.node().id();
+                    }
                     break;
                 }
             }

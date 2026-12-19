@@ -9,9 +9,13 @@ package dev.jstech.computers.operation;
 
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
 import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.datacenter.RackTraffic;
+import dev.jstech.computers.engine.INetworkEngine;
+import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.StorageKey;
@@ -27,6 +31,7 @@ import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -65,6 +70,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
     private OperationFailure cause = OperationFailure.NONE;
     @Nullable
     private Runnable onSettle;
+    /* Whether the network's engine holds the kind moved in memory, asked once for the whole Operation. */
+    @Nullable
+    private Boolean inMemory;
 
     /**
      * One SubOperation: a server's timed transfer. Two virtual-thread gates guard the start of
@@ -131,7 +139,8 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
          * A disk the Defrag is going over answers twice as slowly while it does (computers/docs/design/storage.md), and
          * a bay whose server compresses what it keeps waits for the unpacking on every read.
          */
-        final int diskLatency = tier.latencyTicks() * DefragRunner.waitFactor(server, level.getGameTime())
+        final int diskLatency = heldInMemory() ? 0
+                : tier.latencyTicks() * DefragRunner.waitFactor(server, level.getGameTime())
                 + DataCompression.readWait(level, server);
         /*
          * A server's share moves no faster than its own hardware, nor than the slowest cable between it and the
@@ -223,6 +232,20 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
 
     /** Hook run once at the start of each transfer tick, before the sources are advanced. */
     protected void onTickStart() {
+    }
+
+    /*
+     * Whether the network's engine holds the kind moved in memory (computers/docs/design/databases.md), so no server's
+     * disk is waited for: asked of the engine once, the first time a source is added.
+     */
+    private boolean heldInMemory() {
+        if (inMemory == null) {
+            final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+            final ResourceLocation running = mainframe == null ? null : mainframe.activeEngine();
+            final INetworkEngine engine = running == null ? null : NetworkEngines.get(running);
+            inMemory = engine != null && engine.heldInMemory(mainframe, key);
+        }
+        return inMemory;
     }
 
     /*

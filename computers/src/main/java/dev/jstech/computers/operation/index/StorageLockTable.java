@@ -93,6 +93,26 @@ public final class StorageLockTable<K> {
         return byOperation.containsKey(operation);
     }
 
+    /** What {@code operation} holds of {@code key} on each server it holds some on. */
+    public Map<NodeUuid, Long> heldOn(final UUID operation, final K key) {
+        final Map<K, Map<NodeUuid, Long>> held = byOperation.get(operation);
+        final Map<NodeUuid, Long> perServer = held == null ? null : held.get(key);
+        return perServer == null ? Map.of() : Map.copyOf(perServer);
+    }
+
+    /** What {@code operation} holds of {@code key}, on every server. */
+    public long heldBy(final UUID operation, final K key) {
+        final Map<K, Map<NodeUuid, Long>> held = byOperation.get(operation);
+        final Map<NodeUuid, Long> perServer = held == null ? null : held.get(key);
+        long sum = 0L;
+        if (perServer != null) {
+            for (final long quantity : perServer.values()) {
+                sum += quantity;
+            }
+        }
+        return sum;
+    }
+
     public int lockingOperationCount() {
         return byOperation.size();
     }

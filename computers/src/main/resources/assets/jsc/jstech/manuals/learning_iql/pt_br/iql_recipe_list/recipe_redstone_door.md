@@ -1,6 +1,6 @@
 ---
 section: iql_recipe_list
-order: 403
+order: 413
 icon: jsc:standard_redstone_interface
 ---
 # Uma porta de redstone

@@ -14,6 +14,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,8 @@ final class NextgreState {
     private final Deque<NextgrePlanView> history = new ArrayDeque<>();
     /** The crafts the plans in the history became, by plan number, while they run. */
     private final Map<Integer, NetworkCraftOperation> running = new HashMap<>();
+    /** The extensions created on this Mainframe, by name. */
+    private final Set<String> extensions = new LinkedHashSet<>();
     private long analyzedAt = -1L;
     private int itemTypes;
     private int servers;
@@ -65,6 +68,11 @@ final class NextgreState {
     /** The rules switched off. */
     Set<String> off() {
         return Set.copyOf(off);
+    }
+
+    /** The extensions created on this Mainframe, by name. */
+    Set<String> extensions() {
+        return extensions;
     }
 
     /** The measured time a run of each recipe takes, in ticks, by {@link #timingKey}. */
@@ -196,6 +204,9 @@ final class NextgreState {
         final ListTag switchedOff = new ListTag();
         off.forEach(id -> switchedOff.add(StringTag.valueOf(id)));
         tag.put("Off", switchedOff);
+        final ListTag created = new ListTag();
+        extensions.forEach(name -> created.add(StringTag.valueOf(name)));
+        tag.put("Extensions", created);
         tag.putLong("AnalyzedAt", analyzedAt);
         tag.putInt("ItemTypes", itemTypes);
         tag.putInt("Servers", servers);
@@ -218,6 +229,10 @@ final class NextgreState {
         final ListTag switchedOff = tag.getList("Off", Tag.TAG_STRING);
         for (int i = 0; i < switchedOff.size(); i++) {
             state.off.add(switchedOff.getString(i));
+        }
+        final ListTag created = tag.getList("Extensions", Tag.TAG_STRING);
+        for (int i = 0; i < created.size(); i++) {
+            state.extensions.add(created.getString(i));
         }
         state.analyzedAt = tag.contains("AnalyzedAt") ? tag.getLong("AnalyzedAt") : -1L;
         state.itemTypes = tag.getInt("ItemTypes");

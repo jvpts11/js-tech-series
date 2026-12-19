@@ -27,6 +27,7 @@ import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.install.IInstallingMachine;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.rack.NeverstopFacts;
@@ -585,6 +586,24 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      */
     default <T> T asItself(final Supplier<T> body) {
         return body.get();
+    }
+
+    /**
+     * Runs {@code body} with this machine answering as its guest {@code guest}, a virtual machine or a zone running
+     * on it (computers/docs/design/virtual-machines.md): its programs, its services, its console and system, and its
+     * files under its own folder. A machine that runs no guests answers as itself.
+     */
+    default <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
+        return body.get();
+    }
+
+    /**
+     * The folder on this machine's disk a guest it is answering as keeps its files in, which is the guest's own
+     * root; null when it answers as itself.
+     */
+    @Nullable
+    default String guestRoot() {
+        return null;
     }
 
     /** Whether the monitors of this machine's block show it now: a server in a rack only while its rack is on it. */

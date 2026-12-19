@@ -1,6 +1,6 @@
 ---
 section: iql_recipe_list
-order: 400
+order: 410
 icon: jsc:mainframe
 ---
 # Manter um estoque de um item
@@ -16,17 +16,17 @@ Table: As formas de manter um estoque
 
 | Forma | Era | O que precisa |
 | --- | --- | --- |
-| KEEP, um nível que o Prophet YourIQL mantém | Legacy e mais novas | Prophet YourIQL em execução no Mainframe |
+| KEEP, um nível que o Prophet Database mantém | Todas as eras | O Prophet Database em execução no Mainframe |
 | Uma tarefa que reabastece abaixo de uma linha | Legacy e mais novas | O Midsoft IQL Server em execução, e o Motor de Automação instalado |
 | Um IF em uma ação, uma vez | Vintage e mais novas | Um motor que executa ações, como o Midsoft IQL Server |
 
-KEEP pertence ao Prophet YourIQL ([](jsc:prophet_youriql)). Você informa o item e o nível, e o motor calcula as fabricações que chegam ao nível e o mantêm ali.
+KEEP pertence ao Prophet Database ([](jsc:prophet_database)). Você informa o item e o nível, e o motor calcula as fabricações que chegam ao nível e o mantêm ali.
 
 ## KEEP: informe o nível, e deixe o motor mantê-lo
 
 O motor conta o que já está a caminho: os itens sendo fabricados ou movidos em direção ao estoque. Assim, ele pede apenas o que ainda falta.
 
-1. Instale o Prophet YourIQL no Mainframe e confirme que o Mainframe está ligado.
+1. Instale o Prophet Database no Mainframe e confirme que o Mainframe está ligado.
 2. Abra o Prophet Reactive Console em um computador da rede.
 3. Digite a linha KEEP no console e pressione [[Enter]].
 4. Digite SHOW STATES para ver o item e o status dele.
@@ -116,12 +116,12 @@ O IF lê o estoque total da rede do item que a ação nomeia. Quando a condiçã
 > Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)).
 
 > [!PROBLEM] A resposta diz "o engine da rede não guarda views, procedimentos nem jobs".
-> O Prophet YourIQL e o NextgreIQL não guardam tarefas. Use o Midsoft IQL Server para uma tarefa ([](jsc:engines)).
+> O Prophet Database e o NextgreIQL não guardam tarefas. Use o Midsoft IQL Server para uma tarefa ([](jsc:engines)).
 
 > [!PROBLEM] SHOW STATES diz Não é possível manter.
 > A rede não consegue alcançar o nível. Dê à rede um padrão para o item e os materiais que esse padrão usa.
 
 > [!PROBLEM] Nada dispara enquanto o Mainframe está desligado.
-> Ligue o Mainframe. As tarefas e o Prophet YourIQL esperam por ele.
+> Ligue o Mainframe. As tarefas e o Prophet Database esperam por ele.
 
 > [!SEE] jsc:iql_jobs, jsc:prophet_youriql, jsc:automation_manager, jsc:engines

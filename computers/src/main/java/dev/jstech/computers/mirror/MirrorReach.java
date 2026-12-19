@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.mirror;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.DnsResolver;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.Ipv4;
@@ -51,7 +50,7 @@ public final class MirrorReach {
             // A list that names no mirror asks the network's own, with every player's repository they keep.
             for (final MirrorServers.Served served : MirrorServers.on(level, network)) {
                 answered.add(answer(level, served, served.hostname(), own));
-                for (final MirrorRepository player : MirrorDisk.players(served.shell(level))) {
+                for (final MirrorRepository player : served.onIt(level, MirrorDisk::players)) {
                     answered.add(answer(level, served, served.hostname(), player));
                 }
             }
@@ -92,17 +91,16 @@ public final class MirrorReach {
         final NetworkUuid holder = new NetworkUuid(answer.get().network());
         final Optional<NetworkHosts.Host> host = Ipv4.parse(answer.get().host().ipv4())
                 .flatMap(address -> HostIndex.ipv4Of(level, holder, address));
-        final Optional<AbstractComputerBlockEntity> machine = host.flatMap(NetworkHosts.Host::machine);
-        if (machine.isEmpty() || !MirrorServers.serves(machine.get())) {
+        if (host.isEmpty() || host.get().osHost().filter(MirrorServers::serves).isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new MirrorServers.Served(host.get().hostname(), answer.get().host().ipv4(),
-                machine.get()));
+        return Optional.of(new MirrorServers.Served(host.get().hostname(), answer.get().host().ipv4(), host.get(),
+                holder));
     }
 
     private static Answered answer(final ServerLevel level, final MirrorServers.Served served, final String host,
                                    final MirrorRepository repository) {
-        return new Answered(host, repository, true, MirrorDisk.held(served.shell(level), repository), served);
+        return new Answered(host, repository, true, served.held(level, repository), served);
     }
 
     /**

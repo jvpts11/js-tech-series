@@ -50,7 +50,7 @@ Table: Os quatro tipos
 
 O campo Script lista os arquivos .iql do disco de sistema do Mainframe. Se o disco não tiver nenhum, o campo diz "nenhum arquivo .iql no disco de sistema do Mainframe".
 
-Um job Repor abaixo de conta o estoque que está na rede agora. A janela acrescenta a nota "Não conta o que já está a caminho." Ela também mostra uma dica que começa com "Prophet YourIQL conta isso: KEEP", com o item e a quantidade. O Prophet é explicado em ([](jsc:prophet_youriql)).
+Um job Repor abaixo de conta o estoque que está na rede agora. A janela acrescenta a nota "Não conta o que já está a caminho." Ela também mostra uma dica que começa com "O Prophet Database conta isso: KEEP", com o item e a quantidade. O Prophet é explicado em ([](jsc:prophet_database)).
 
 O campo Amount aceita só dígitos, e um Amount em branco conta como 1 item. Uma quantidade abaixo de 1 item vira 1 item. O campo Every aceita um intervalo como 30s ou 5m, e ele precisa ser maior que zero. As formas são as de ([](jsc:automation_engine)).
 

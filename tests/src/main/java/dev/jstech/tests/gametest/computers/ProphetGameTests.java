@@ -46,10 +46,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Prophet YourIQL, the state-oriented engine: in the version of each age from the Legacy on; a state kept, made up
- * counting what is on its way and held; a state nothing can make, which says so; a watch, which fires once and makes
- * up to a level; states and watches let go and listed; a statement written wrong; reactions paused; what the
- * Mainframe keeps of it in its save; and the Reactive Console's answer.
+ * The Prophet Database, the state-oriented engine: in the version of each age; Prophet YourIQL, the light one, from
+ * the Legacy on; a state kept, made up counting what is on its way and held; a state nothing can make, which says so;
+ * a watch, which fires once and makes up to a level; states and watches let go and listed; a statement written wrong;
+ * reactions paused; what the Mainframe keeps of it in its save; and the Reactive Console's answer.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -58,32 +58,29 @@ public final class ProphetGameTests {
     private static final String ARENA = "empty";
     private static final int SETTLE = 14;
     private static final int ROWS = 64;
-    private static final ResourceLocation PROPHET = NetworkEngines.PROPHET_YOURIQL.program();
+    private static final ResourceLocation PROPHET = NetworkEngines.PROPHET_DATABASE.program();
 
     private ProphetGameTests() {
     }
 
     @GameTest(template = ARENA)
-    public static void prophet_installsFromTheLegacyInTheVersionOfItsAge(final GameTestHelper helper) {
-        final BlockPos at = new BlockPos(2, 2, 2);
-        for (final Age age : List.of(new Age(ComputingModule.VINTAGE_MAINFRAME.get(), null),
+    public static void prophet_installsInEveryAgeInTheVersionOfItsAge(final GameTestHelper helper) {
+        installs(helper, PROPHET, List.of(new Age(ComputingModule.VINTAGE_MAINFRAME.get(), "7"),
+                new Age(ComputingModule.LEGACY_MAINFRAME.get(), "9i"),
+                new Age(ComputingModule.TRANSITION_MAINFRAME.get(), "11g"),
+                new Age(ComputingModule.MAINFRAME.get(), "12c"),
+                new Age(ComputingModule.ADVANCED_MAINFRAME.get(), "23ai")));
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void yourIql_installsFromTheLegacyInTheVersionOfItsAge(final GameTestHelper helper) {
+        installs(helper, NetworkEngines.PROPHET_YOURIQL.program(), List.of(
+                new Age(ComputingModule.VINTAGE_MAINFRAME.get(), null),
                 new Age(ComputingModule.LEGACY_MAINFRAME.get(), "3.23"),
-                new Age(ComputingModule.TRANSITION_MAINFRAME.get(), "5.0"),
+                new Age(ComputingModule.TRANSITION_MAINFRAME.get(), "5.1"),
                 new Age(ComputingModule.MAINFRAME.get(), "5.6"),
-                new Age(ComputingModule.ADVANCED_MAINFRAME.get(), "8.0"))) {
-            helper.setBlock(at, age.block());
-            if (!(helper.getBlockEntity(at) instanceof MainframeBlockEntity mainframe)) {
-                throw new IllegalStateException("no Mainframe at " + at);
-            }
-            final Era era = mainframe.cabinetEra();
-            helper.assertTrue(mainframe.installEngine(PROPHET) == (age.version() != null),
-                    "Prophet YourIQL on a " + era + " Mainframe");
-            if (age.version() != null) {
-                helper.assertValueEqual(mainframe.installedEngines().get(PROPHET), age.version(),
-                        "the version a " + era + " Mainframe installs");
-            }
-            helper.setBlock(at, Blocks.AIR);
-        }
+                new Age(ComputingModule.ADVANCED_MAINFRAME.get(), "9.0")));
         helper.succeed();
     }
 
@@ -253,7 +250,7 @@ public final class ProphetGameTests {
                 .thenSucceed();
     }
 
-    /** A statement of YourIQL written wrong is answered with how it is written; the core still answers. */
+    /** A Prophet Database statement written wrong is answered with how it is written; the core still answers. */
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void malformed_isAnsweredWithItsSyntax(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork net = planksNetwork(helper);
@@ -327,7 +324,7 @@ public final class ProphetGameTests {
                     helper.assertTrue(applied.ok() && applied.states().size() == 1
                                     && applied.states().get(0).written().equals("KEEP oak_planks >= 8"),
                             "applied, the state is listed; said " + GameText.resolve(applied.message()));
-                    helper.assertTrue(GameText.resolve(applied.engine()).equals("Prophet YourIQL 5.6"),
+                    helper.assertTrue(GameText.resolve(applied.engine()).equals("Prophet Database 12c"),
                             "with the engine and its version; " + GameText.resolve(applied.engine()));
                     final ProphetConsolePayload configured = act(helper, net, ProphetActionPayload.SETTINGS,
                             "40;256;false");
@@ -337,15 +334,34 @@ public final class ProphetGameTests {
                     net.mainframe().activateEngine(NetworkEngines.MIDSOFT_IQL_SERVER.program());
                     final ProphetConsolePayload refused = act(helper, net, ProphetActionPayload.REFRESH, "");
                     helper.assertTrue(!refused.ok() && GameText.resolve(refused.message())
-                                    .startsWith("No compatible Prophet YourIQL"),
+                                    .startsWith("No compatible Prophet Database"),
                             "on another engine it finds no Prophet; " + GameText.resolve(refused.message()));
                     helper.assertFalse(query(helper, net, "KEEP oak_planks >= 8").ok(),
-                            "and the Midsoft IQL Server does not speak YourIQL");
+                            "and the Midsoft IQL Server keeps no states");
                 })
                 .thenSucceed();
     }
 
-    /* A crafting network running Prophet YourIQL, with the planks recipe and eight logs in its server. */
+    /* Places each age's Mainframe and installs {@code engine} on it: in the age's version, or refused. */
+    private static void installs(final GameTestHelper helper, final ResourceLocation engine, final List<Age> ages) {
+        final BlockPos at = new BlockPos(2, 2, 2);
+        for (final Age age : ages) {
+            helper.setBlock(at, age.block());
+            if (!(helper.getBlockEntity(at) instanceof MainframeBlockEntity mainframe)) {
+                throw new IllegalStateException("no Mainframe at " + at);
+            }
+            final Era era = mainframe.cabinetEra();
+            helper.assertTrue(mainframe.installEngine(engine) == (age.version() != null),
+                    engine + " on a " + era + " Mainframe");
+            if (age.version() != null) {
+                helper.assertValueEqual(mainframe.installedEngines().get(engine), age.version(),
+                        "the version of " + engine + " a " + era + " Mainframe installs");
+            }
+            helper.setBlock(at, Blocks.AIR);
+        }
+    }
+
+    /* A crafting network running the Prophet Database, with the planks recipe and eight logs in its server. */
     private static TestWorldBuilder.CraftingNetwork planksNetwork(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
         helper.runAfterDelay(SETTLE, () -> {
@@ -358,7 +374,7 @@ public final class ProphetGameTests {
     }
 
     private static void ready(final GameTestHelper helper, final TestWorldBuilder.CraftingNetwork net) {
-        helper.assertTrue(net.mainframe().runningEngine() instanceof ProphetEngine, "Prophet YourIQL runs");
+        helper.assertTrue(net.mainframe().runningEngine() instanceof ProphetEngine, "the Prophet Database runs");
         helper.assertFalse(net.mainframe().networkPatterns().isEmpty(), "the network knows the planks recipe");
         helper.assertTrue(net.mainframe().networkIndex().snapshot().getOrDefault(StorageKey.of(Items.OAK_LOG), 0L)
                 == 8L, "the network indexes the logs");
@@ -386,7 +402,7 @@ public final class ProphetGameTests {
         if (engine instanceof ProphetEngine prophet) {
             return prophet;
         }
-        throw new IllegalStateException("Prophet YourIQL is not registered");
+        throw new IllegalStateException("the Prophet Database is not registered");
     }
 
     private static long held(final GameTestHelper helper, final TestWorldBuilder.CraftingNetwork net,
@@ -400,7 +416,7 @@ public final class ProphetGameTests {
                 "refused with \"" + expected.english() + "\"; got " + outcome.ok() + " \"" + outcome.message() + "\"");
     }
 
-    /** An age's Mainframe, and the version of Prophet YourIQL it installs, or null when it installs none. */
+    /** An age's Mainframe, and the version of an engine it installs, or null when it installs none. */
     private record Age(Block block, @Nullable String version) {
     }
 }

@@ -1,0 +1,16 @@
+{
+  "card": "#FFFAFAFA",
+  "dim": "#FF6A6A6A",
+  "edge": "#FFC8CDD4",
+  "header": "#FFE9EDF2",
+  "inMemory": "#FF1F5FB8",
+  "onDrive": "#FF1E7F34",
+  "onServer": "#FFA05F00",
+  "open": "#FF1E7F34",
+  "readOnly": "#FFB06A00",
+  "selected": "#FFCFE3F5",
+  "statement": "#FF2A55C8",
+  "status": "#FF2D6BB5",
+  "statusText": "#FFFFFFFF",
+  "text": "#FF1B1B1B"
+}

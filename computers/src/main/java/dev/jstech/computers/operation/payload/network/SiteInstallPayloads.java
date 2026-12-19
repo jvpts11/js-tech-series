@@ -15,12 +15,12 @@ import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.SiteInstaller;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -48,7 +48,10 @@ public final class SiteInstallPayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) -> VirtualStudioInstall.acceptResult(payload)));
     }
 
-    /** The running Linux and Frames computers of {@code dev}'s network, by their hostnames. */
+    /**
+     * The running Linux and Frames computers of {@code dev}'s network, by their hostnames: machines, servers in racks
+     * and guests alike.
+     */
     public static List<String> serversOf(final ServerLevel level, final AbstractComputerBlockEntity dev) {
         final NetworkUuid network = dev.networkUuid();
         final List<String> out = new ArrayList<>();
@@ -56,8 +59,7 @@ public final class SiteInstallPayloads {
             return out;
         }
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            final Optional<AbstractComputerBlockEntity> machine = host.machine();
-            final OsDef system = machine.map(AbstractComputerBlockEntity::installedOs).orElse(null);
+            final OsDef system = host.osHost().map(IOsHost::installedOs).orElse(null);
             if (host.running() && system != null
                     && (system.platform() == Platform.LINUX || system.platform() == Platform.FRAMES)) {
                 out.add(host.hostname());

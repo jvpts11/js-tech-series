@@ -58,7 +58,9 @@ Press [[F]] on an item, or its star in the details, to star it. The status card 
 
 Press [[Enter]] on an item, or click it, to open its dialog. On the Network tab, Request asks the network to put the items into the local storage of this computer. On the Local tab, To Inventory takes items out of local storage into your inventory, as far as your inventory has room. To Network sends items from local storage to the network, and anything the network does not take comes back to local storage.
 
-Adv opens an advanced panel, where you choose the servers to pull from and where the items go. Fluids and chemicals cannot go into your inventory.
+Adv opens an advanced panel, where you choose where the items come from and where they go. For one item, PULL FROM lists where it lies: each row a table of a database on a server, as master.items · srv-1, with how many lie there. Untick the rows you leave out, and the line under them says how many the rows picked hold and how many can come. An item a table of items holds is let go from that table as the request takes it ([](jsc:databases_items)). SEND TO chooses this computer or another of the network.
+
+Fluids and chemicals cannot go into your inventory. A request of a fluid fills the empty containers kept in this computer's local storage first, an empty bucket becoming a full one, and you take those out as any item.
 
 The quantity buttons move the amount by 1, 10, 100 or 1,000, up or down, and Max takes the most allowed. You can also type digits, and [[Backspace]] deletes the last one. With several items chosen, each item is asked for the quantity, or what the network holds of it if that is less.
 
@@ -111,7 +113,7 @@ Table: States in the Operations tab
 | `pend` | Pending |
 | `drop` | Discarded |
 
-Open a row to see how much of the Operation has moved, and its parts: one sub-operation for each machine that works on it, or its sources. With a Supercomputer, the caption also shows how many parallel crafts run, out of the number the Supercomputer has.
+Open a row to see the statement that set it going, under QUERY, where it took the items from and where they went, how much of the Operation has moved, and its parts: one sub-operation for each machine that works on it, or its sources. With a Supercomputer, the caption also shows how many parallel crafts run, out of the number the Supercomputer has.
 
 ## Federated networks
 

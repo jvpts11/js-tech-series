@@ -58,10 +58,21 @@ final class IsmsExplorer {
                     0xFFF0A64E, 0xFF9AB0C8, 0xFFC8C8C8, 0xFF5AA05A, 0xFF808080, 0xFFFFFFFF));
     private static final int ICON = 7;
     private static final String TABLES_KEY = "tables";
+    private static final String SYSTEM_TABLES_KEY = "systables";
+    private static final String DATABASES_KEY = "databases";
+    /* The database every engine comes with, which holds what the network has always had. */
+    private static final String MASTER = "master";
+    /* The schema a player's tables are shown under, as Midsoft's studio shows them. */
+    private static final String DBO = "dbo.";
 
     IsmsExplorer() {
         expanded.add(Kind.ROOT.name());
+        // The way down to master's tables stands open, as the network's own tables always did.
+        expanded.add(DATABASES_KEY);
+        expanded.add("sysdbs");
+        expanded.add("db/" + MASTER);
         expanded.add(TABLES_KEY);
+        expanded.add(SYSTEM_TABLES_KEY);
         rebuild(null, IsmsLook.STUDIO_2012, "");
     }
 
@@ -246,12 +257,17 @@ final class IsmsExplorer {
         final String needle = search.toLowerCase(Locale.ROOT);
         final List<List<String>> rows = new ArrayList<>();
         final List<TextKey> columns;
-        if (at.kind == Kind.TABLES) {
+        if (at.kind == Kind.TABLES || at.key.equals(SYSTEM_TABLES_KEY) || at.key.startsWith("dbtables/")
+                || at.key.startsWith("dbsystables/")) {
             columns = List.of(IsmsTexts.NAME, IsmsTexts.ROWS_COLUMN, IsmsTexts.COLUMNS, IsmsTexts.HOLDS,
                     IsmsTexts.LAST_CHANGE);
             for (final Node table : at.children) {
-                final List<String> names = columnsOf(table.name);
-                rows.add(List.of(table.name, String.format(Locale.ROOT, "%,d", rowsOf(table.name)),
+                if (table.kind != Kind.TABLE) {
+                    rows.add(List.of(table.label, "", "", "", ""));
+                    continue;
+                }
+                final List<String> names = tableColumns(table.name);
+                rows.add(List.of(table.label, String.format(Locale.ROOT, "%,d", rowsOf(table.name)),
                         Integer.toString(names.size()), String.join(", ", names), lastChange(table.name)));
             }
         } else if (at.kind == Kind.JOBS) {
@@ -282,6 +298,10 @@ final class IsmsExplorer {
     int rowsOf(final String table) {
         if (schema == null) {
             return 0;
+        }
+        final IsmsSchemaPayload.DbTable own = playerTableNamed(table);
+        if (own != null) {
+            return own.rows();
         }
         final int index = IqlTables.TABLES.indexOf(table);
         if (index >= 0) {
@@ -371,6 +391,37 @@ final class IsmsExplorer {
         return columns == null ? List.of() : columns;
     }
 
+    /* The columns of a table, a system table's or a player's ({@code shop.ores}), as the last schema says. */
+    private List<String> tableColumns(final String table) {
+        final IsmsSchemaPayload.DbTable own = playerTableNamed(table);
+        return own != null ? own.columns() : columnsOf(table);
+    }
+
+    /** A player's table by its full name ({@code shop.ores}), as the last schema says; null for any other name. */
+    @Nullable
+    IsmsSchemaPayload.DbTable playerTable(final String full) {
+        return playerTableNamed(full);
+    }
+
+    /* A player's table by its full name ({@code shop.ores}); null for any other name. */
+    @Nullable
+    private IsmsSchemaPayload.DbTable playerTableNamed(final String full) {
+        final int dot = full.indexOf('.');
+        if (schema == null || dot < 0) {
+            return null;
+        }
+        final IsmsSchemaPayload.Db database = databaseNamed(schema, full.substring(0, dot));
+        if (database == null) {
+            return null;
+        }
+        for (final IsmsSchemaPayload.DbTable table : database.tables()) {
+            if (table.name().equalsIgnoreCase(full.substring(dot + 1))) {
+                return table;
+            }
+        }
+        return null;
+    }
+
     private int scrollStart(final int fit) {
         return Math.max(0, Math.min(scroll, Math.max(0, visible.size() - fit)));
     }
@@ -392,13 +443,14 @@ final class IsmsExplorer {
     /* The tree as the schema says the network stands, named in the look's words. */
     private static Node build(@Nullable final IsmsSchemaPayload s, final IsmsLook look) {
         final Node tables = folder(Kind.TABLES, TABLES_KEY, IsmsTexts.TABLES, false);
+        final Node system = folder(Kind.FOLDER, SYSTEM_TABLES_KEY, IsmsTexts.SYSTEM_TABLES, false);
         for (int i = 0; i < IqlTables.TABLES.size(); i++) {
             final String table = IqlTables.TABLES.get(i);
             final Node node = new Node(Kind.TABLE, "table/" + table, table, "", table);
             for (final String column : columnsOf(table)) {
                 node.children.add(new Node(Kind.COLUMN, "column/" + table + "/" + column, column, "", column));
             }
-            tables.children.add(node);
+            system.children.add(node);
         }
         // Other mods' tables the network has rows in, after its own, each column with its unit beside it.
         for (final IsmsSchemaPayload.OtherTable other : s == null ? List.<IsmsSchemaPayload.OtherTable>of()
@@ -409,7 +461,13 @@ final class IsmsExplorer {
                 node.children.add(new Node(Kind.COLUMN, "column/" + other.id() + "/" + column, column,
                         i < other.units().size() ? other.units().get(i) : "", column));
             }
-            tables.children.add(node);
+            system.children.add(node);
+        }
+        tables.children.add(system);
+        // master's own tables, the player's, after its system tables.
+        final IsmsSchemaPayload.Db masterOwn = s == null ? null : databaseNamed(s, MASTER);
+        if (masterOwn != null) {
+            masterOwn.tables().forEach(table -> tables.children.add(playerTable(MASTER, table)));
         }
         final Node views = folder(Kind.FOLDER, "views", IsmsTexts.VIEWS, true);
         final Node procedures = folder(Kind.FOLDER, "procedures", IsmsTexts.PROCEDURES, true);
@@ -453,9 +511,91 @@ final class IsmsExplorer {
         management.children.add(new Node(Kind.LOG, "log", GameText.resolve(IsmsTexts.OPERATIONS_LOG), "", ""));
         final Node agent = folder(Kind.AGENT, "agent", IsmsTexts.AGENT, false);
         agent.children.add(jobs);
+        // master holds what the network has always had; each of the player's databases sits beside it.
+        final Node master = new Node(Kind.DATABASE, "db/" + MASTER, MASTER, "", MASTER);
+        master.children.addAll(List.of(tables, views, programmability));
+        final Node systemDatabases = folder(Kind.FOLDER, "sysdbs", IsmsTexts.SYSTEM_DATABASES, false);
+        systemDatabases.children.add(master);
+        final Node databases = folder(Kind.FOLDER, DATABASES_KEY, IsmsTexts.DATABASES, false);
+        databases.children.add(systemDatabases);
+        for (final IsmsSchemaPayload.Db database : s == null ? List.<IsmsSchemaPayload.Db>of() : s.databases()) {
+            if (!MASTER.equalsIgnoreCase(database.name())) {
+                databases.children.add(playerDatabase(database));
+            }
+        }
         final Node top = new Node(Kind.ROOT, Kind.ROOT.name(), network, rootNote, network);
-        top.children.addAll(List.of(tables, views, programmability, storage, management, agent));
+        top.children.addAll(List.of(databases, storage, management, agent));
         return top;
+    }
+
+    /* One of the player's databases: its tables, beside the system tables every database reads. */
+    private static Node playerDatabase(final IsmsSchemaPayload.Db database) {
+        final String db = database.name();
+        final Node node = new Node(Kind.DATABASE, "db/" + db, db, database.pending()
+                ? "(" + GameText.resolve(IsmsTexts.RECOVERY_PENDING) + ")" : "", db);
+        final Node tables = folder(Kind.FOLDER, "dbtables/" + db, IsmsTexts.TABLES, false);
+        final Node system = folder(Kind.FOLDER, "dbsystables/" + db, IsmsTexts.SYSTEM_TABLES, false);
+        for (final String table : IqlTables.TABLES) {
+            system.children.add(new Node(Kind.TABLE, "dbsystable/" + db + "/" + table, table, "", table));
+        }
+        tables.children.add(system);
+        database.tables().forEach(table -> tables.children.add(playerTable(db, table)));
+        node.children.add(tables);
+        for (final String folder : List.of("dbviews", "dbprogrammability", "dbjobs", "dbstorage")) {
+            final TextKey label = switch (folder) {
+                case "dbviews" -> IsmsTexts.VIEWS;
+                case "dbprogrammability" -> IsmsTexts.PROGRAMMABILITY;
+                case "dbjobs" -> IsmsTexts.JOBS;
+                default -> IsmsTexts.STORAGE;
+            };
+            node.children.add(folder(Kind.FOLDER, folder + "/" + db, label, false));
+        }
+        return node;
+    }
+
+    /* A player's table, as dbo.name: its columns with their types, its triggers and its indexes. */
+    private static Node playerTable(final String db, final IsmsSchemaPayload.DbTable table) {
+        final String path = db + "/" + table.name();
+        final Node node = new Node(Kind.TABLE, "dbtable/" + path, DBO + table.name(),
+                "", db + "." + table.name());
+        final Node columns = folder(Kind.FOLDER, "dbcolumns/" + path, IsmsTexts.COLUMNS, false);
+        for (int i = 0; i < table.columns().size(); i++) {
+            final String column = table.columns().get(i);
+            columns.children.add(new Node(Kind.COLUMN, "dbcolumn/" + path + "/" + column, column,
+                    i < table.types().size() ? "(" + table.types().get(i) + ")" : "", column));
+        }
+        final Node triggers = folder(Kind.FOLDER, "dbtriggers/" + path, IsmsTexts.TRIGGERS, false);
+        table.triggers().forEach(trigger -> triggers.children.add(new Node(Kind.TRIGGER,
+                "dbtrigger/" + path + "/" + trigger, trigger, "", trigger)));
+        final Node indexes = folder(Kind.FOLDER, "dbindexes/" + path, IsmsTexts.INDEXES, false);
+        table.indexes().forEach(index -> indexes.children.add(new Node(Kind.INDEX, "dbindex/" + path + "/" + index,
+                index, "", index)));
+        node.children.addAll(List.of(columns, triggers, indexes));
+        return node;
+    }
+
+    @Nullable
+    private static IsmsSchemaPayload.Db databaseNamed(final IsmsSchemaPayload s, final String name) {
+        for (final IsmsSchemaPayload.Db database : s.databases()) {
+            if (database.name().equalsIgnoreCase(name)) {
+                return database;
+            }
+        }
+        return null;
+    }
+
+    /** The names of the network's databases, master first, as the studio's picker offers them. */
+    List<String> databaseNames() {
+        final List<String> out = new ArrayList<>();
+        out.add(MASTER);
+        if (schema != null) {
+            for (final IsmsSchemaPayload.Db database : schema.databases()) {
+                if (!MASTER.equalsIgnoreCase(database.name())) {
+                    out.add(database.name());
+                }
+            }
+        }
+        return out;
     }
 
     private static Node folder(final Kind kind, final String key, final TextKey label, final boolean counts) {
@@ -546,6 +686,18 @@ final class IsmsExplorer {
             case SERVER -> box(g, x, y, c.server(), c.server());
             case INDEX, LOCK, LOG, LOCKS, MANAGEMENT -> box(g, x, y, c.gear(), c.column());
             case AGENT, JOBS -> box(g, x, y, c.agent(), c.agent());
+            case DATABASE -> {
+                // A database: a drum of three stacked bands.
+                box(g, x, y, c.network(), c.networkEdge());
+                g.fill(x + 1, y + 3, x + ICON - 1, y + 4, c.networkEdge());
+                g.fill(x + 1, y + 6, x + ICON - 1, y + 7, c.networkEdge());
+            }
+            case TRIGGER -> {
+                // A trigger: a bolt.
+                g.fill(x + 4, y, x + 6, y + 4, c.job());
+                g.fill(x + 2, y + 4, x + 6, y + 5, c.job());
+                g.fill(x + 2, y + 5, x + 4, y + ICON, c.job());
+            }
             default -> box(g, x, y, c.folder(), c.folderEdge());
         }
     }
@@ -557,7 +709,7 @@ final class IsmsExplorer {
 
     /** What a node is, which picks its icon and its menu. */
     enum Kind { ROOT, FOLDER, TABLES, TABLE, COLUMN, VIEW, PROCEDURE, SERVER, MANAGEMENT, INDEX, LOCKS, LOCK, LOG,
-        AGENT, JOBS, JOB }
+        AGENT, JOBS, JOB, DATABASE, TRIGGER }
 
     /**
      * A node of the tree.

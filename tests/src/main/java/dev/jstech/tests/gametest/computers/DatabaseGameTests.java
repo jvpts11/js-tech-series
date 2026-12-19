@@ -1,0 +1,302 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.gametest.computers;
+
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.database.Database;
+import dev.jstech.computers.database.DatabaseStore;
+import dev.jstech.computers.database.DbTable;
+import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.iql.IqlPayloads;
+import dev.jstech.computers.program.IqlEngine;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The network's databases: a player's database made beside master with its files on the servers; tables, their rows
+ * and their rules; a table of items holding real items; triggers, transactions, procedures with parameters and WAIT;
+ * a file stored whole; what master refuses; and the statement an Operation keeps in the log.
+ */
+@GameTestHolder(JsTests.MODID)
+@PrefixGameTestTemplate(false)
+public final class DatabaseGameTests {
+
+    private static final String ARENA = "empty";
+    private static final int SETTLE = 10;
+    private static final int ROWS = 64;
+    private static final int STOCK = 200;
+    private static final BlockPos RACK = new BlockPos(3, 2, 2);
+
+    private DatabaseGameTests() {
+    }
+
+    /** A database is made beside master, its files written on the servers, and dropped with them. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void createDatabase_isMadeBesideMasterAndDroppedAgain(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    final Database shop = database(helper, mainframe, "shop");
+                    helper.assertTrue(shop != null, "the database is made");
+                    helper.assertFalse(shop.fileServers().isEmpty(), "its files lie on the network's servers");
+                    helper.assertTrue(IqlPayloads.ismsSchema(helper.getLevel(), mainframe, 1).databases().stream()
+                            .anyMatch(db -> db.name().equals("shop")), "the studio is told of it");
+                    refused(helper, mainframe, "CREATE DATABASE shop", "a second database of the same name");
+                    refused(helper, mainframe, "DROP DATABASE master", "master cannot be dropped");
+                    refused(helper, mainframe, "TRUNCATE DATABASE master", "nor emptied");
+                    ok(helper, mainframe, "DROP DATABASE shop");
+                    helper.assertTrue(database(helper, mainframe, "shop") == null, "and it is gone");
+                })
+                .thenSucceed();
+    }
+
+    /** A player's table takes rows by its types and rules, changes and loses them, and QUERY reads them in full. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void tables_takeRowsByTheirRulesAndQueryReadsThem(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "USE shop");
+                    ok(helper, mainframe, "CREATE TABLE prices (item ITEM PRIMARY KEY, price REAL NOT NULL,"
+                            + " note TEXT DEFAULT 'new')");
+                    ok(helper, mainframe, "INSERT INTO prices (item, price) VALUES ('diamond', 8.5),"
+                            + " ('iron_ingot', 0.25), ('cobblestone', 0.01)");
+                    refused(helper, mainframe, "INSERT INTO prices VALUES ('diamond', 9, 'again')",
+                            "a primary key another row holds");
+                    refused(helper, mainframe, "INSERT INTO prices (item) VALUES ('coal')",
+                            "no price where one must be");
+                    ok(helper, mainframe, "UPDATE prices SET price = price * 2 WHERE item = 'diamond'");
+                    ok(helper, mainframe, "DELETE FROM prices WHERE price < 0.1");
+                    final IqlEngine.Outcome read = query(mainframe, "QUERY item, price, note FROM shop.prices"
+                            + " ORDER BY price DESC");
+                    helper.assertTrue(read.ok() && read.table().rows().size() == 2, "two rows left; said "
+                            + read.message());
+                    helper.assertValueEqual(read.table().rows().get(0).get(1).english(), "17",
+                            "the diamond's price doubled");
+                    helper.assertValueEqual(read.table().rows().get(0).get(2).english(), "new",
+                            "the note its default");
+                    final IqlEngine.Outcome joined = query(mainframe, "QUERY p.item, i.qty FROM prices p"
+                            + " JOIN master.items i ON i.item = p.item");
+                    helper.assertTrue(joined.ok(), "a table joins the network's items; said " + joined.message());
+                })
+                .thenSucceed();
+    }
+
+    /** SELECT takes items; on a player's table it says to read rows with QUERY. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void select_onAPlayersTableSaysToUseQuery(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "CREATE TABLE shop.notes (line TEXT)");
+                    final IqlEngine.Outcome select = query(mainframe, "SELECT * FROM shop.notes");
+                    helper.assertTrue(!select.ok() && select.message().contains("QUERY"),
+                            "SELECT points at QUERY; said " + select.message());
+                })
+                .thenSucceed();
+    }
+
+    /** A table of items holds real items apart; a database holding items refuses DROP until told WITH ITEMS. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void itemTables_holdRealItemsApart(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, STOCK))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkIndex().snapshot()
+                        .getOrDefault(StorageKey.of(Items.COBBLESTONE), 0L) == STOCK, "the network indexes the stone"))
+                .thenExecute(() -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "CREATE TABLE shop.ores AS ITEMS (price REAL)");
+                    ok(helper, mainframe, "MOVE 64 cobblestone FROM items TO shop.ores");
+                    final DbTable ores = database(helper, mainframe, "shop").table("ores");
+                    helper.assertValueEqual(ores.itemCount(), 64L, "the table holds the items it was given");
+                    refused(helper, mainframe, "INSERT INTO shop.ores VALUES ('diamond', 64, 1.0)",
+                            "a row written in an item table would invent items");
+                    refused(helper, mainframe, "DROP DATABASE shop", "a database holding items");
+                    ok(helper, mainframe, "MOVE * FROM shop TO master.items");
+                    helper.assertValueEqual(database(helper, mainframe, "shop").table("ores").itemCount(), 0L,
+                            "and lets them go");
+                    helper.assertValueEqual(NetworkStorage.of(helper.getLevel(), mainframe.networkUuid())
+                            .count(Items.COBBLESTONE), (long) STOCK, "no item made or lost");
+                    ok(helper, mainframe, "DROP DATABASE shop");
+                })
+                .thenSucceed();
+    }
+
+    /** A trigger runs after rows are written; a transaction rolled back puts them back; items refuse one. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void triggersAndTransactions_workOnRows(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "USE shop");
+                    ok(helper, mainframe, "CREATE TABLE sales (item TEXT, qty INT)");
+                    ok(helper, mainframe, "CREATE TABLE history (item TEXT, qty INT)");
+                    ok(helper, mainframe, "CREATE TRIGGER log_sales AFTER INSERT ON sales AS"
+                            + " { INSERT INTO history QUERY item, qty FROM inserted }");
+                    ok(helper, mainframe, "INSERT INTO sales VALUES ('torch', 64)");
+                    helper.assertValueEqual(rows(helper, mainframe, "shop", "history"), 1,
+                            "the trigger wrote the sale to the history");
+                    ok(helper, mainframe, "BEGIN TRANSACTION");
+                    ok(helper, mainframe, "DELETE FROM sales");
+                    refused(helper, mainframe, "DROP 10 cobblestone", "an item verb inside a transaction");
+                    ok(helper, mainframe, "ROLLBACK");
+                    helper.assertValueEqual(rows(helper, mainframe, "shop", "sales"), 1, "the rows came back");
+                    refused(helper, mainframe, "COMMIT", "no transaction open");
+                })
+                .thenSucceed();
+    }
+
+    /** A procedure takes its values by place or by name; WAIT leaves the rest to run later in the world's time. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void procedures_takeParametersAndWaitWithoutHoldingTheTick(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "CREATE TABLE shop.log (what TEXT, n INT)");
+                    ok(helper, mainframe, "CREATE PROCEDURE note @what TEXT, @n INT = 1 AS"
+                            + " { INSERT INTO shop.log VALUES (@what, @n); WAIT 40t; INSERT INTO shop.log VALUES"
+                            + " ('later', @n) }");
+                    ok(helper, mainframe, "EXEC note 'first', 5");
+                    helper.assertValueEqual(rows(helper, mainframe, "shop", "log"), 1, "the first insert ran at once");
+                    refused(helper, mainframe, "EXEC note @n = 'many'", "a value of the wrong type");
+                    refused(helper, mainframe, "WAIT 30", "WAIT alone has nothing to pause");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> helper.assertValueEqual(rows(helper, mainframe, "shop", "log"), 2,
+                        "the rest ran after the wait"))
+                .thenSucceed();
+    }
+
+    /** A FILE literal stores a file of the computer that ran the statement, weighing what it weighs there. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void file_storesAFileOfTheComputerWhole(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = TestWorldBuilder.forGameTest(helper).placeMainframeWithSystem(
+                new BlockPos(1, 2, 2), ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "freebsd"));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        TestWorldBuilder.forGameTest(helper).placeSeededRack(RACK, Direction.EAST)
+                .unitHost(0).installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian"));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer computer = new ServerCliComputer(mainframe, helper.getLevel());
+                    helper.assertTrue(computer.writeFile("/root/manual.txt", "a manual of forty-two letters, near"
+                            + " enough").ok(), "the file is written");
+                    ok(helper, mainframe, "CREATE DATABASE docs");
+                    ok(helper, mainframe, "CREATE TABLE docs.files (name TEXT, body FILEPOINTER)");
+                    ok(helper, mainframe, "INSERT INTO docs.files VALUES ('manual', FILE '/root/manual.txt')");
+                    final DbTable files = database(helper, mainframe, "docs").table("files");
+                    helper.assertTrue(files.fileBytes() > 0L, "the file weighs on the database; "
+                            + files.fileBytes());
+                    refused(helper, mainframe, "INSERT INTO docs.files VALUES ('none', FILE '/root/nowhere.txt')",
+                            "a file the computer does not hold");
+                })
+                .thenSucceed();
+    }
+
+    /** The system tables list what the server holds, readable from any database. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void systemTables_listTheDatabasesTables(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "CREATE TABLE shop.prices (item ITEM, price REAL)");
+                    ok(helper, mainframe, "USE shop");
+                    final IqlEngine.Outcome tables = query(mainframe, "QUERY * FROM tables");
+                    helper.assertTrue(tables.ok() && tables.table().rows().stream()
+                                    .anyMatch(row -> row.stream().anyMatch(cell -> cell.english().equals("prices"))),
+                            "the tables table lists prices; said " + tables.message());
+                    refused(helper, mainframe, "DROP TABLE tables", "a system table is the world's");
+                })
+                .thenSucceed();
+    }
+
+    /** An Operation keeps the statement that set it going, as typed, in the Mainframe's log. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void operations_keepTheStatementThatMadeThem(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final String statement = "DROP 10 cobblestone";
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, STOCK);
+                    ok(helper, mainframe, statement);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.recentOperations().stream()
+                                .map(OperationRecord::query).anyMatch(statement::equals),
+                        "the log keeps the statement; " + mainframe.recentOperations().stream()
+                                .map(OperationRecord::query).toList()))
+                .thenSucceed();
+    }
+
+    private static IqlEngine.Outcome query(final MainframeBlockEntity mainframe, final String statement) {
+        if (!(mainframe.getLevel() instanceof ServerLevel level)) {
+            throw new IllegalStateException("the Mainframe is not in a server's world");
+        }
+        return mainframe.networkOperations().query(IqlEngine.viewOf(new ServerCliComputer(mainframe, level)),
+                statement, ROWS);
+    }
+
+    private static void ok(final GameTestHelper helper, final MainframeBlockEntity mainframe, final String statement) {
+        final IqlEngine.Outcome outcome = query(mainframe, statement);
+        helper.assertTrue(outcome.ok(), statement + " runs; said " + outcome.message());
+    }
+
+    private static void refused(final GameTestHelper helper, final MainframeBlockEntity mainframe,
+                                final String statement, final String why) {
+        final IqlEngine.Outcome outcome = query(mainframe, statement);
+        helper.assertFalse(outcome.ok(), statement + " is refused, " + why + "; said " + outcome.message());
+    }
+
+    private static Database database(final GameTestHelper helper, final MainframeBlockEntity mainframe,
+                                     final String name) {
+        return DatabaseStore.of(helper.getLevel().getServer()).named(mainframe.networkUuid().value(), name);
+    }
+
+    private static int rows(final GameTestHelper helper, final MainframeBlockEntity mainframe, final String db,
+                            final String table) {
+        return database(helper, mainframe, db).table(table).rowCount();
+    }
+
+    /** A running Mainframe, a cable and a rack with one server running Debian, the rack behind the cable. */
+    private static MainframeBlockEntity storageNetwork(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe =
+                TestWorldBuilder.forGameTest(helper).placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        TestWorldBuilder.forGameTest(helper).placeSeededRack(RACK, Direction.EAST)
+                .unitHost(0).installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian"));
+        return mainframe;
+    }
+
+    private static ServerRackBlockEntity rack(final GameTestHelper helper) {
+        if (helper.getBlockEntity(RACK) instanceof ServerRackBlockEntity rack) {
+            return rack;
+        }
+        throw new IllegalStateException("no rack at " + RACK);
+    }
+}

@@ -38,6 +38,7 @@ import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.NextgreActionPayload;
 import dev.jstech.computers.operation.payload.NextgreStudioPayload;
 import dev.jstech.computers.operation.payload.NiGridClickPayload;
+import dev.jstech.computers.operation.payload.NiSelectPayload;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.OperationsLogPayload;
@@ -313,6 +314,15 @@ public final class PayloadRoundTripGameTests {
                 "A network name of thirty-two chr", nodes,
                 new NetworkManagerPayload.Hardware(96L, 3, 4_096L, 1_284_330L, 1, 1, fibre.serializedName(),
                         thinCoax.serializedName(), "Old Lab"), NetworkManagerPayload.Statistics.EMPTY));
+        // With the index laid on two frames, as the Map's Index view reads it.
+        roundTrip(helper, NetworkManagerPayload.STREAM_CODEC, new NetworkManagerPayload(IHostAddress.of(HOST),
+                "1a2b-77e0", "Mesa Works", nodes,
+                new NetworkManagerPayload.Hardware(96L, 3, 4_096L, 1_284_330L, 1, 1, fibre.serializedName(),
+                        thinCoax.serializedName(), "Old Lab"), NetworkManagerPayload.Statistics.EMPTY,
+                List.of(new NetworkManagerPayload.IndexFrame("1a2b", 0, 12, 4_200L, 537_600L, 8_388_608L, 8, 0,
+                                "", 620),
+                        new NetworkManagerPayload.IndexFrame("5c3d", 13, 25, 2_100L, 268_800L, 4_194_304L, 4, 4,
+                                thinCoax.serializedName(), 380))));
         helper.succeed();
     }
 
@@ -354,6 +364,30 @@ public final class PayloadRoundTripGameTests {
                 List.of(new IsmsSchemaPayload.Lock("minecraft:diamond", Text.literal("Diamond"), 64L)),
                 List.of(new IsmsSchemaPayload.OtherTable("jstests:reactors", List.of("temperature", "running", "at"),
                         List.of("°C", "", ""), 2))));
+        // With a player's database, its tables and where its files can go.
+        roundTrip(helper, IsmsSchemaPayload.STREAM_CODEC, new IsmsSchemaPayload(4, Text.literal("jsc-net-1a2b"),
+                "desk", new IsmsSchemaPayload.Engine(IsmsSchemaPayload.EngineState.RUNNING, "Prophet Database",
+                        "12c", true, ""), List.of(1284, 4, 11, 418, 37, 9), List.of(), List.of(), List.of(),
+                List.of("Server A"), null, List.of(), List.of(),
+                List.of(new IsmsSchemaPayload.Db("shop", false, 64L, List.of(
+                                new IsmsSchemaPayload.DbTable("prices", false, List.of("item", "price"),
+                                        List.of("ITEM", "REAL"), List.of("log_sales"), List.of("by_price"), 2,
+                                        List.of(IsmsSchemaPayload.DbTable.KEY, "")),
+                                new IsmsSchemaPayload.DbTable("ores", true, List.of("item", "qty"),
+                                        List.of("ITEM", "INT"), List.of(), List.of(), 3, List.of("", ""))),
+                        List.of("srv-3"), ""),
+                        new IsmsSchemaPayload.Db("logs", true, 64L, List.of(), List.of("srv-9"), "srv-9")),
+                List.of(new IsmsSchemaPayload.FileHome("srv-3", "/var/opt/msiql/data", false),
+                        new IsmsSchemaPayload.FileHome("mainframe", "C:\\Program Files\\Prophet\\oradata", true))));
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void interactor_selectRoundTripsWithTableSources(final GameTestHelper helper) {
+        roundTrip(helper, NiSelectPayload.STREAM_CODEC, new NiSelectPayload(IHostAddress.of(HOST),
+                IHostAddress.of(MONITOR), StorageKey.of(Items.IRON_ORE), 8L,
+                List.of("shop.ores" + NiSelectPayload.TABLE_MARK + "srv-3", "master.items" + NiSelectPayload.TABLE_MARK
+                        + "srv-1"), "", OperationPriority.MEDIUM));
         helper.succeed();
     }
 
@@ -451,12 +485,17 @@ public final class PayloadRoundTripGameTests {
                                     OperationRecord.TYPE_FETCH)),
                     4, 12, OperationFailure.of("jsc.operation.failure.no_room", "Smelter Ω 𝚫")));
         }
+        records.add(records.getFirst().withQuery("SELECT 8 iron_ore FROM shop.ores WHERE item = 'Iron Ore'"));
         roundTrip(helper, OperationsLogPayload.STREAM_CODEC, new OperationsLogPayload(records));
         // As the Mainframe saves its log: each row keeps its kind, and one with none reads back with none.
         final OperationRecord saved = OperationRecord.fromNbt(records.getFirst().toNbt(
                 helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         helper.assertTrue(saved.subs().equals(records.getFirst().subs()), "the rows save with their kinds; got "
                 + saved.subs());
+        // And the statement that made it, as typed.
+        final OperationRecord typed = OperationRecord.fromNbt(records.getLast().toNbt(
+                helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        helper.assertValueEqual(typed.query(), records.getLast().query(), "the statement saves as typed");
         helper.succeed();
     }
 

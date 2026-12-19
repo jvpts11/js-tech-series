@@ -17,7 +17,16 @@ Each family brings its own hypervisor:
 
 A guest has a name, a system, its virtual processors and its memory. It is given them when it starts and gives them
 back when it stops; a guest that asks more than is free does not start, and says why. Guests stop when their host
-starts again. They are not machines of the network: they live inside their host and are reached through it.
+starts again.
+
+Each running guest, and each running zone, is a computer of the network of its own
+([The internet of the world](internet.md)): its own address and hostname, its own programs and services, and its own
+files, kept in a folder of its host's disk that is its root (a zone's zonepath root, the hypervisor's folder for a
+virtual machine). What it serves
+answers at its own address, so two guests serve two different sites on the same port. A guest is reached with `ssh` by
+its name, a zone also with `zlogin` from its host; every line after runs inside it, until exit. Its programs run on its
+share of the host's processors: a guest on its virtual processors, a zone on its CPU shares. The servers of a rack run
+guests as any server does.
 
 The tools are the real ones' parodies: `hpvmstatus`, `hpvmcreate`, `hpvmstart`, `hpvmstop`, `hpvmmodify`,
 `hpvmremove` and `hpvmconsole` on PK-UX; `ldm` on Solarix; `virsh` and `virt-install` on Linux. The Integrity VM
@@ -63,6 +72,5 @@ reaches it there.
 
 ## What is left for later
 
-- A guest as a machine of its own on the network, with its own address.
 - Pods that hold memory on the nodes they run on.
 - Volumes and images built on a machine.

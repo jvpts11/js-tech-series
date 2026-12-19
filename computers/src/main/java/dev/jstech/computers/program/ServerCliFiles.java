@@ -247,6 +247,11 @@ abstract class ServerCliFiles extends ServerCliShell {
     }
 
     @Override
+    public long fileSize(final String path) {
+        return files().sizeOf(path);
+    }
+
+    @Override
     public FsResult deleteFile(final String path) {
         return files().deleteFile(path);
     }

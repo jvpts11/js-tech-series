@@ -1,12 +1,12 @@
 ---
 section: engine_programs
-order: 399
+order: 409
 ---
 # Prophet Reactive Console
 
 O Prophet Reactive Console mantém o estoque da rede onde você quer. Você diz a ele quais itens manter. Quando um nível cai, ele pede à rede, por conta própria, o que está faltando.
 
-O console precisa do motor YourIQL, versão 3.23, rodando no Mainframe. As instruções próprias dele são explicadas em [o motor YourIQL](jsc:prophet_youriql).
+O console precisa do Prophet Database rodando no Mainframe. As instruções próprias dele são explicadas em [o Prophet Database](jsc:prophet_database).
 
 > [!DEFINE] Estado
 > Um item que a rede é instruída a manter. Na lista de Estados, cada estado é uma linha KEEP.
@@ -19,7 +19,7 @@ O console precisa do motor YourIQL, versão 3.23, rodando no Mainframe. As instr
 
 ## O prompt
 
-Digite uma instrução do YourIQL no prompt, depois pressione Check ou Apply. Check lê a instrução sem mudar nada, e responde "A instrução está bem escrita." quando ela está certa. Apply executa a instrução.
+Digite uma instrução do Prophet Database no prompt, depois pressione Check ou Apply. Check lê a instrução sem mudar nada, e responde "A instrução está bem escrita." quando ela está certa. Apply executa a instrução.
 
 Uma instrução que não começa com KEEP, WATCH, FORGET ou SHOW STATES vai para o motor IQL normal, explicado em [os motores](jsc:iql_engines_overview).
 
@@ -36,7 +36,7 @@ Table: As quatro abas
 
 ## As instruções
 
-Table: As instruções do YourIQL
+Table: As instruções do Prophet Database
 
 | Instrução | Forma | O que faz |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ Quando Reagir a mudanças está Pausado, o motor não faz reação alguma. Os es
 ## Se algo der errado
 
 > [!PROBLEM] O console se recusa a abrir e diz que nenhum motor compatível foi encontrado nesta rede.
-> Execute o motor YourIQL no Mainframe ([](jsc:engine_services)).
+> Execute o Prophet Database no Mainframe ([](jsc:engine_services)).
 
 > [!PROBLEM] A instrução é recusada: "sintaxe: KEEP item >= n, ou KEEP item BETWEEN a AND b".
 > Escreva uma linha KEEP em uma destas duas formas.

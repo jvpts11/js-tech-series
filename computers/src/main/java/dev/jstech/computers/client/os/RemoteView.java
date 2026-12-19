@@ -32,6 +32,8 @@ public final class RemoteView {
 
     private final RemotePayload.Started session;
     private final EmbeddedDesktop far;
+    /* The far screen at the rate the session's line carries, the last frame held between. */
+    private final RemotePicture picture = new RemotePicture();
     private boolean viewOnly;
     private boolean ended;
     /* Whether what this computer copied may be pasted there, and what is copied there may be pasted here. */
@@ -46,6 +48,8 @@ public final class RemoteView {
     static final TextKey TEAMPEEKER = TextKey.of("jsc.remote.view.teampeeker", "TeamPeeker");
     /** The quality from which the picture comes through grey: many networks away. */
     static final int GREY_FROM = 3;
+    /** The quality whose picture comes in fewer colours: through the WAN. */
+    static final int FEWER_COLOURS_AT = 2;
 
     private static final TextKey[] LINES = {RemoteSessionBar.FIBRE, RemoteSessionBar.ETHERNET,
         RemoteSessionBar.FEDERATION, RemoteSessionBar.FAR};
@@ -109,15 +113,36 @@ public final class RemoteView {
                 FRAMES[quality]));
     }
 
-    /** Draws the far screen into an area of the window. */
+    /**
+     * Draws the far screen into an area of the window, as often as the session's line carries frames: between them the
+     * last frame stays; a session through the WAN comes in fewer colours, one many networks long in grey.
+     */
     public void paint(final GuiGraphics g, final int x, final int y, final int width, final int height,
                       final int mouseX, final int mouseY, final float partialTick) {
         final Colours c = PALETTE.get();
-        g.fill(x, y, x + width, y + height, c.ground());
-        far.paint(g, x, y, width, height, mouseX, mouseY, partialTick);
+        final int quality = Math.clamp(session.quality(), 0, LINES.length - 1);
+        picture.paint(g, x, y, width, height, framesOf(quality), fewerColours(quality), () -> {
+            g.fill(x, y, x + width, y + height, c.ground());
+            far.paint(g, x, y, width, height, mouseX, mouseY, partialTick);
+        });
         if (session.quality() >= GREY_FROM) {
             g.fill(x, y, x + width, y + height, c.grey());
         }
+    }
+
+    /** How many frames of the far screen have come since the session began, for the client tests. */
+    public int framesCame() {
+        return picture.frames();
+    }
+
+    /** The frames a second a session of {@code quality} carries. */
+    static int framesOf(final int quality) {
+        return FRAMES[Math.clamp(quality, 0, FRAMES.length - 1)];
+    }
+
+    /** Whether a session of {@code quality} comes in fewer colours: through the WAN. */
+    static boolean fewerColours(final int quality) {
+        return quality == FEWER_COLOURS_AT;
     }
 
     public void click(final double mouseX, final double mouseY, final int button) {
@@ -174,6 +199,7 @@ public final class RemoteView {
         }
         ended = true;
         far.close();
+        picture.close();
         PacketDistributor.sendToServer(new RemotePayload.Disconnect(session.far()));
         RemoteBar.ended();
     }
@@ -183,6 +209,7 @@ public final class RemoteView {
         if (!ended) {
             ended = true;
             far.close();
+            picture.close();
         }
     }
 

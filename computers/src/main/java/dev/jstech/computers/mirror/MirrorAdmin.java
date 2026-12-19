@@ -8,9 +8,8 @@
 package dev.jstech.computers.mirror;
 
 import dev.jstech.computers.backup.TapeLibrary;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.machine.ReadySiteSetup;
-import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -39,29 +38,31 @@ public final class MirrorAdmin {
 
     /** The mirror on {@code served}'s computer as its window shows it. */
     public static View view(final ServerLevel level, final MirrorServers.Served served) {
-        final ServerCliComputer shell = served.shell(level);
-        final List<RepoRow> rows = new ArrayList<>();
-        for (final Map.Entry<MirrorRepository, Map<String, MirrorIndex.Entry>> held
-                : MirrorDisk.holdings(shell).entrySet()) {
-            final List<MirrorIndex.Entry> catalogue = MirrorRepositories.catalogue(held.getKey());
-            rows.add(new RepoRow(held.getKey(), held.getValue().size(), Math.max(held.getValue().size(),
-                    catalogue.size()), MirrorDisk.from(shell, held.getKey())));
-        }
-        final String address = ReadySiteSetup.address(level, served.machine());
-        return new View(address.isEmpty() ? served.hostname() : address, served.hostname(), served.ipv4(), rows,
-                MirrorDisk.lastChange(shell), MirrorJobs.of(served.machine()).orElse(null),
-                MirrorDisk.upstream(shell), tapeIn(level, served).orElse(null));
+        final String address = ReadySiteSetup.address(level, served.host());
+        final MirrorJobs.Progress job = MirrorJobs.of(served.node()).orElse(null);
+        final TapeFind tape = tapeIn(level, served).orElse(null);
+        return served.onIt(level, shell -> {
+            final List<RepoRow> rows = new ArrayList<>();
+            for (final Map.Entry<MirrorRepository, Map<String, MirrorIndex.Entry>> held
+                    : MirrorDisk.holdings(shell).entrySet()) {
+                final List<MirrorIndex.Entry> catalogue = MirrorRepositories.catalogue(held.getKey());
+                rows.add(new RepoRow(held.getKey(), held.getValue().size(), Math.max(held.getValue().size(),
+                        catalogue.size()), MirrorDisk.from(shell, held.getKey())));
+            }
+            return new View(address.isEmpty() ? served.hostname() : address, served.hostname(), served.ipv4(), rows,
+                    MirrorDisk.lastChange(shell), job, MirrorDisk.upstream(shell), tape);
+        });
     }
 
     /** What {@code repository} on {@code served}'s mirror lacks, and where each missing package can come from. */
     public static Missing missing(final ServerLevel level, final MirrorServers.Served served,
                                   final MirrorRepository repository) {
-        final Map<String, MirrorIndex.Entry> held = MirrorDisk.held(served.shell(level), repository);
+        final Map<String, MirrorIndex.Entry> held = served.held(level, repository);
         final List<MirrorIndex.Entry> catalogue = MirrorRepositories.catalogue(repository);
         final List<MirrorServers.Served> others = others(level, served);
         final List<Map<String, MirrorIndex.Entry>> theirs = new ArrayList<>();
         for (final MirrorServers.Served other : others) {
-            theirs.add(MirrorDisk.held(other.shell(level), repository));
+            theirs.add(other.held(level, repository));
         }
         final List<MissingRow> rows = new ArrayList<>();
         int missing = 0;
@@ -93,11 +94,11 @@ public final class MirrorAdmin {
     /** What can be uploaded into {@code repository}: the medium in the mirror's drives, each computer's packages. */
     public static Offers offers(final ServerLevel level, final MirrorServers.Served served,
                                 final MirrorRepository repository) {
-        final Map<String, MirrorIndex.Entry> held = MirrorDisk.held(served.shell(level), repository);
-        final MirrorMedia.Offer drive = MirrorMedia.inDrives(level, served.machine(), repository).orElse(null);
+        final Map<String, MirrorIndex.Entry> held = served.held(level, repository);
+        final MirrorMedia.Offer drive = MirrorMedia.inDrives(level, served.os(), repository).orElse(null);
         final List<Counted> computers = new ArrayList<>();
-        for (final MirrorMedia.Offer offer : MirrorMedia.onComputers(level, served.machine().networkUuid(),
-                served.machine(), repository)) {
+        for (final MirrorMedia.Offer offer : MirrorMedia.onComputers(level, served.network(), served.node(),
+                repository)) {
             computers.add(counted(offer, held));
         }
         return new Offers(repository, drive == null ? null : counted(drive, held), computers, held.size(),
@@ -107,20 +108,20 @@ public final class MirrorAdmin {
     /** Uploads into {@code repository} what the medium in the mirror's drives carries and it lacks; whether any. */
     public static boolean uploadMedium(final ServerLevel level, final MirrorServers.Served served,
                                        final MirrorRepository repository) {
-        final Optional<MirrorMedia.Offer> drive = MirrorMedia.inDrives(level, served.machine(), repository);
+        final Optional<MirrorMedia.Offer> drive = MirrorMedia.inDrives(level, served.os(), repository);
         return drive.isPresent() && MirrorJobs.start(served, repository, MirrorMedia.lacking(drive.get().entries(),
-                MirrorDisk.held(served.shell(level), repository)), MirrorChange.How.UPLOADED, drive.get().label(),
+                served.held(level, repository)), MirrorChange.How.UPLOADED, drive.get().label(),
                 MirrorMedia.DISC_TICKS);
     }
 
     /** Uploads into {@code repository} what the computer {@code hostname} installed of it and it lacks; whether any. */
     public static boolean uploadComputer(final ServerLevel level, final MirrorServers.Served served,
                                          final MirrorRepository repository, final String hostname) {
-        for (final MirrorMedia.Offer offer : MirrorMedia.onComputers(level, served.machine().networkUuid(),
-                served.machine(), repository)) {
+        for (final MirrorMedia.Offer offer : MirrorMedia.onComputers(level, served.network(), served.node(),
+                repository)) {
             if (offer.label().equalsIgnoreCase(hostname)) {
                 return MirrorJobs.start(served, repository, MirrorMedia.lacking(offer.entries(),
-                        MirrorDisk.held(served.shell(level), repository)), MirrorChange.How.UPLOADED, offer.label(),
+                        served.held(level, repository)), MirrorChange.How.UPLOADED, offer.label(),
                         MirrorMedia.NETWORK_TICKS);
             }
         }
@@ -130,11 +131,10 @@ public final class MirrorAdmin {
     /** Syncs into {@code repository} what it lacks and another mirror it reaches holds; whether any. */
     public static boolean syncMissing(final ServerLevel level, final MirrorServers.Served served,
                                       final MirrorRepository repository) {
-        final Map<String, MirrorIndex.Entry> held = MirrorDisk.held(served.shell(level), repository);
+        final Map<String, MirrorIndex.Entry> held = served.held(level, repository);
         boolean started = false;
         for (final MirrorServers.Served other : others(level, served)) {
-            final List<MirrorIndex.Entry> theirs = new ArrayList<>(MirrorDisk.held(other.shell(level), repository)
-                    .values());
+            final List<MirrorIndex.Entry> theirs = new ArrayList<>(other.held(level, repository).values());
             final List<MirrorIndex.Entry> lacking = MirrorMedia.lacking(theirs, held);
             for (final MirrorIndex.Entry entry : lacking) {
                 held.put(entry.name(), entry);
@@ -150,17 +150,18 @@ public final class MirrorAdmin {
      * Sync now syncs from; whether it answered.
      */
     public static boolean syncFrom(final ServerLevel level, final MirrorServers.Served served, final String address) {
-        final Optional<MirrorServers.Served> upstream = MirrorReach.resolve(level, served.machine().networkUuid(),
-                address.trim());
-        if (upstream.isEmpty() || upstream.get().machine() == served.machine()) {
+        final Optional<MirrorServers.Served> upstream = MirrorReach.resolve(level, served.network(), address.trim());
+        if (upstream.isEmpty() || upstream.get().sameComputer(served)) {
             return false;
         }
-        final ServerCliComputer shell = served.shell(level);
-        MirrorDisk.setUpstream(shell, address);
+        served.onIt(level, shell -> {
+            MirrorDisk.setUpstream(shell, address);
+            return true;
+        });
         for (final Map.Entry<MirrorRepository, Map<String, MirrorIndex.Entry>> theirs
-                : MirrorDisk.holdings(upstream.get().shell(level)).entrySet()) {
+                : upstream.get().holdings(level).entrySet()) {
             MirrorJobs.start(served, theirs.getKey(), MirrorMedia.lacking(new ArrayList<>(theirs.getValue().values()),
-                    MirrorDisk.held(shell, theirs.getKey())), MirrorChange.How.SYNCED, address.trim(),
+                    served.held(level, theirs.getKey())), MirrorChange.How.SYNCED, address.trim(),
                     MirrorMedia.NETWORK_TICKS);
         }
         return true;
@@ -171,7 +172,7 @@ public final class MirrorAdmin {
      * datacenter kept its mirror on it (computers/docs/design/internet.md).
      */
     public static Optional<TapeFind> tapeIn(final ServerLevel level, final MirrorServers.Served served) {
-        final NetworkUuid network = served.machine().networkUuid();
+        final NetworkUuid network = served.network();
         if (network == null) {
             return Optional.empty();
         }
@@ -197,8 +198,7 @@ public final class MirrorAdmin {
         }
         final MirrorRepository repository = found.get().repository();
         return MirrorJobs.start(served, repository, MirrorMedia.lacking(MirrorRepositories.catalogue(repository),
-                MirrorDisk.held(served.shell(level), repository)), MirrorChange.How.RESTORED, found.get().label(),
-                TAPE_TICKS);
+                served.held(level, repository)), MirrorChange.How.RESTORED, found.get().label(), TAPE_TICKS);
     }
 
     /**
@@ -218,38 +218,38 @@ public final class MirrorAdmin {
                 names.add(one.trim());
             }
         }
-        return MirrorDisk.makePlayer(served.shell(level), repository, new MirrorDisk.Release(names, syncable));
+        return served.onIt(level, shell -> MirrorDisk.makePlayer(shell, repository,
+                new MirrorDisk.Release(names, syncable)));
     }
 
     /** Syncs again from the mirror last synced from; whether one was chosen and answered. */
     public static boolean syncNow(final ServerLevel level, final MirrorServers.Served served) {
-        final String upstream = MirrorDisk.upstream(served.shell(level));
+        final String upstream = served.upstream(level);
         return !upstream.isEmpty() && syncFrom(level, served, upstream);
     }
 
     /** The other Mirror Servers this one reaches: its own network's, then the one it syncs from. */
     public static List<MirrorServers.Served> others(final ServerLevel level, final MirrorServers.Served served) {
         final List<MirrorServers.Served> out = new ArrayList<>();
-        for (final MirrorServers.Served other : MirrorServers.on(level, served.machine().networkUuid())) {
-            if (other.machine() != served.machine()) {
+        for (final MirrorServers.Served other : MirrorServers.on(level, served.network())) {
+            if (!other.sameComputer(served)) {
                 out.add(other);
             }
         }
-        final String upstream = MirrorDisk.upstream(served.shell(level));
+        final String upstream = served.upstream(level);
         if (!upstream.isEmpty()) {
-            MirrorReach.resolve(level, served.machine().networkUuid(), upstream)
-                    .filter(far -> far.machine() != served.machine()
-                            && out.stream().noneMatch(seen -> seen.machine() == far.machine()))
-                    .ifPresent(far -> out.add(new MirrorServers.Served(upstream, far.ipv4(), far.machine())));
+            MirrorReach.resolve(level, served.network(), upstream)
+                    .filter(far -> !far.sameComputer(served) && out.stream().noneMatch(far::sameComputer))
+                    .ifPresent(far -> out.add(new MirrorServers.Served(upstream, far.ipv4(), far.host(),
+                            far.network())));
         }
         return out;
     }
 
-    /** The Mirror Server on {@code machine}, when it runs one. */
-    public static Optional<MirrorServers.Served> servedBy(final ServerLevel level,
-                                                          final AbstractComputerBlockEntity machine) {
+    /** The Mirror Server on {@code machine}, when it runs one: a machine, a server in a rack, or a guest. */
+    public static Optional<MirrorServers.Served> servedBy(final ServerLevel level, final IOsHost machine) {
         for (final MirrorServers.Served served : MirrorServers.on(level, machine.networkUuid())) {
-            if (served.machine() == machine) {
+            if (served.node().equals(machine.nodeUuid())) {
                 return Optional.of(served);
             }
         }

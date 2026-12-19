@@ -73,6 +73,10 @@ final class TextToolFunctions {
                 throw new Halt(Halt.Reason.BAD_CAST, line, NOT_BASE64.with(coded), Halt.Thrown.FORMAT);
             }
         }, TEXT);
+        registry.onType("Uri", "EscapeDataString", TEXT, (context, target, arguments, line) ->
+                context.text(UrlCoding.encode(String.valueOf(arguments[0])), line), TEXT);
+        registry.onType("Uri", "UnescapeDataString", TEXT, (context, target, arguments, line) ->
+                context.text(UrlCoding.decode(String.valueOf(arguments[0])), line), TEXT);
         registry.onType(PATH, "Combine", TEXT, (context, target, arguments, line) ->
                 context.text(PathText.combine(String.valueOf(arguments[0]), String.valueOf(arguments[1])), line),
                 TEXT, TEXT);

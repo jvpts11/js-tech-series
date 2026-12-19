@@ -50,7 +50,7 @@ Table: The four types
 
 The Script field lists the .iql files on the Mainframe's system disk. If the disk has none, the field says "no .iql files on the Mainframe's system disk".
 
-A Restock below job counts the stock that is in the network now. The window adds the note "Does not count what is already on its way." It also shows a tip that starts "Prophet YourIQL counts it: KEEP", with the item and the amount. Prophet is explained in ([](jsc:prophet_youriql)).
+A Restock below job counts the stock that is in the network now. The window adds the note "Does not count what is already on its way." It also shows a tip that starts "The Prophet Database counts it: KEEP", with the item and the amount. Prophet is explained in ([](jsc:prophet_database)).
 
 The amount takes digits only, and a blank amount counts as 1 item. An amount below 1 item becomes 1 item. The Every field takes an interval such as 30s or 5m, and it must be more than zero. The forms are the ones in ([](jsc:automation_engine)).
 

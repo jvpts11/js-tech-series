@@ -1,0 +1,266 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.program.iql.query;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
+import java.util.function.ToLongFunction;
+import java.util.function.UnaryOperator;
+
+/**
+ * What a QUERY's expressions work out (computers/docs/design/databases.md): arithmetic, joining texts, comparisons,
+ * LIKE, and the functions of a row's values: ABS, ROUND, FLOOR, CEILING, LENGTH, UPPER, LOWER, TRIM, SUBSTRING,
+ * REPLACE, CONCAT, COALESCE, NULLIF and IFNULL. A value worked out of none is none, as in SQL.
+ *
+ * <p>Pure: no part of the game.
+ */
+final class QueryFunctions {
+
+    /* The name the game shows an item by, from its id; the id itself until the game says. */
+    private static volatile UnaryOperator<String> shownName = UnaryOperator.identity();
+    private static final String MINECRAFT = "minecraft:";
+    /* The files a FILE literal is read from while a statement runs: its computer's, by path. */
+    private static final ThreadLocal<ToLongFunction<String>> FILES = new ThreadLocal<>();
+
+    private QueryFunctions() {
+    }
+
+    /** {@code left op right} for arithmetic and joining texts; none when either is none. */
+    static IqlValue arithmetic(final String op, final IqlValue left, final IqlValue right) {
+        if (left.isNull() || right.isNull()) {
+            return IqlValue.NULL;
+        }
+        final boolean texts = left.type() == IqlType.TEXT || right.type() == IqlType.TEXT
+                || left.type() == IqlType.ITEM || right.type() == IqlType.ITEM;
+        if ("||".equals(op) || "+".equals(op) && texts && !numeric(left, right)) {
+            return IqlValue.text(left.shown() + right.shown());
+        }
+        final boolean whole = left.type() == IqlType.INT && right.type() == IqlType.INT;
+        final double a = left.number();
+        final double b = right.number();
+        switch (op) {
+            case "+" -> {
+                return whole ? IqlValue.of((long) a + (long) b) : IqlValue.of(a + b);
+            }
+            case "-" -> {
+                return whole ? IqlValue.of((long) a - (long) b) : IqlValue.of(a - b);
+            }
+            case "*" -> {
+                return whole ? IqlValue.of((long) a * (long) b) : IqlValue.of(a * b);
+            }
+            case "/", "%" -> {
+                if (b == 0.0) {
+                    throw new QueryError(QueryTexts.DIVIDE_BY_ZERO.text());
+                }
+                if ("%".equals(op)) {
+                    return whole ? IqlValue.of((long) a % (long) b) : IqlValue.of(a % b);
+                }
+                // Two whole numbers divide as SQL's do, into a whole one.
+                return whole ? IqlValue.of((long) a / (long) b) : IqlValue.of(a / b);
+            }
+            default -> {
+                return IqlValue.NULL;
+            }
+        }
+    }
+
+    /**
+     * Has an item compared with a name written as text read by the name the game shows it by too
+     * ({@code item = 'Oak Planks'}), the game's names given by {@code names} from an item's id. Until it is set an
+     * item answers to its id and the end of it only.
+     */
+    static void showItemsBy(final UnaryOperator<String> names) {
+        shownName = names;
+    }
+
+    /* Whether {@code text} names the item {@code id}: its id, its id without Minecraft's namespace, or its name. */
+    private static boolean names(final String id, final String text) {
+        final String written = text.strip();
+        return withoutMinecraft(written).equalsIgnoreCase(withoutMinecraft(id))
+                || written.equalsIgnoreCase(shownName.apply(id));
+    }
+
+    /* An id without Minecraft's namespace, which the network's own tables leave out: {@code oak_log}. */
+    private static String withoutMinecraft(final String id) {
+        return id.regionMatches(true, 0, MINECRAFT, 0, MINECRAFT.length()) ? id.substring(MINECRAFT.length()) : id;
+    }
+
+    /** {@code left op right} as a comparison; none when either is none. */
+    static IqlValue compare(final String op, final IqlValue left, final IqlValue right) {
+        if (left.isNull() || right.isNull()) {
+            return IqlValue.NULL;
+        }
+        // An item and a name written as text are the same when the text names it: by its id, its id's end, or its name.
+        if (("=".equals(op) || "<>".equals(op)) && (left instanceof IqlValue.Item || right instanceof IqlValue.Item)
+                && (left instanceof IqlValue.Text || right instanceof IqlValue.Text)) {
+            final IqlValue.Item item = (IqlValue.Item) (left instanceof IqlValue.Item ? left : right);
+            final String text = (left instanceof IqlValue.Text ? left : right).shown();
+            return IqlValue.of(names(item.id(), text) == "=".equals(op));
+        }
+        // Two items are the same with or without Minecraft's namespace, as the network's tables write them without.
+        if (("=".equals(op) || "<>".equals(op)) && left instanceof IqlValue.Item one
+                && right instanceof IqlValue.Item other) {
+            return IqlValue.of(withoutMinecraft(one.id()).equalsIgnoreCase(withoutMinecraft(other.id()))
+                    == "=".equals(op));
+        }
+        final int c = left.compareTo(right);
+        return IqlValue.of(switch (op) {
+            case "=" -> c == 0;
+            case "<>" -> c != 0;
+            case "<" -> c < 0;
+            case ">" -> c > 0;
+            case "<=" -> c <= 0;
+            case ">=" -> c >= 0;
+            default -> false;
+        });
+    }
+
+    /** Whether {@code value} matches SQL's {@code pattern}: an item by its id or by the name the game shows it by. */
+    static boolean likeValue(final IqlValue value, final String pattern) {
+        if (value instanceof IqlValue.Item item) {
+            return like(item.id(), pattern) || like(shownName.apply(item.id()), pattern);
+        }
+        return like(value.shown(), pattern);
+    }
+
+    /** Whether {@code text} matches SQL's {@code pattern}: % any run, _ any one character; case does not count. */
+    static boolean like(final String text, final String pattern) {
+        // A run of % is one %: the same match, without the search trying each of them in turn.
+        return matches(text.toLowerCase(Locale.ROOT), 0, pattern.toLowerCase(Locale.ROOT).replaceAll("%+", "%"), 0);
+    }
+
+    /** The function {@code name} of {@code args}; an error for a name no function has. */
+    static IqlValue call(final String name, final List<IqlValue> args) {
+        switch (name) {
+            case "COALESCE", "IFNULL", "ISNULL", "NVL" -> {
+                for (final IqlValue arg : args) {
+                    if (!arg.isNull()) {
+                        return arg;
+                    }
+                }
+                return IqlValue.NULL;
+            }
+            case "NULLIF" -> {
+                return args.size() == 2 && args.get(0).same(args.get(1)) ? IqlValue.NULL : first(args);
+            }
+            case "CONCAT" -> {
+                final StringBuilder joined = new StringBuilder();
+                for (final IqlValue arg : args) {
+                    joined.append(arg.isNull() ? "" : arg.shown());
+                }
+                return IqlValue.text(joined.toString());
+            }
+            case QueryParser.FILE -> {
+                return file(first(args).shown());
+            }
+            default -> {
+                return single(name, args);
+            }
+        }
+    }
+
+    /* The functions of one value (and a few more of its options), none of none. */
+    private static IqlValue single(final String name, final List<IqlValue> args) {
+        final IqlValue value = first(args);
+        if (value.isNull() && !"LENGTH".equals(name) && !"LEN".equals(name)) {
+            return switch (name) {
+                case "ABS", "ROUND", "FLOOR", "CEILING", "CEIL", "UPPER", "LOWER", "TRIM", "SUBSTRING", "SUBSTR",
+                     "REPLACE" -> IqlValue.NULL;
+                default -> throw new QueryError(QueryTexts.NO_SUCH_FUNCTION.with(name));
+            };
+        }
+        return switch (name) {
+            case "ABS" -> value.type() == IqlType.INT ? IqlValue.of(Math.abs((long) value.number()))
+                    : IqlValue.of(Math.abs(value.number()));
+            case "ROUND" -> round(value, args.size() > 1 ? (int) args.get(1).number() : 0);
+            case "FLOOR" -> IqlValue.of((long) Math.floor(value.number()));
+            case "CEILING", "CEIL" -> IqlValue.of((long) Math.ceil(value.number()));
+            case "LENGTH", "LEN" -> value.isNull() ? IqlValue.NULL : IqlValue.of((long) value.shown().length());
+            case "UPPER" -> IqlValue.text(value.shown().toUpperCase(Locale.ROOT));
+            case "LOWER" -> IqlValue.text(value.shown().toLowerCase(Locale.ROOT));
+            case "TRIM" -> IqlValue.text(value.shown().trim());
+            case "SUBSTRING", "SUBSTR" -> substring(value.shown(), args);
+            case "REPLACE" -> args.size() < 3 ? value : IqlValue.text(value.shown().replace(args.get(1).shown(),
+                    args.get(2).shown()));
+            default -> throw new QueryError(QueryTexts.NO_SUCH_FUNCTION.with(name));
+        };
+    }
+
+    /**
+     * Runs {@code work} with a FILE literal weighed by {@code sizes}, a file's bytes from its path (-1 for none): the
+     * files of the computer the statement was run on.
+     */
+    static <T> T readingFilesBy(final ToLongFunction<String> sizes, final Supplier<T> work) {
+        final ToLongFunction<String> before = FILES.get();
+        FILES.set(sizes);
+        try {
+            return work.get();
+        } finally {
+            if (before == null) {
+                FILES.remove();
+            } else {
+                FILES.set(before);
+            }
+        }
+    }
+
+    /* The file at {@code path} on the computer running the statement, weighing what it weighs there. */
+    private static IqlValue file(final String path) {
+        final ToLongFunction<String> sizes = FILES.get();
+        final long bytes = sizes == null || path.isBlank() ? -1L : sizes.applyAsLong(path);
+        if (bytes < 0L) {
+            throw new QueryError(QueryTexts.NO_SUCH_FILE.with(path));
+        }
+        return new IqlValue.File(path, bytes);
+    }
+
+    private static IqlValue first(final List<IqlValue> args) {
+        return args.isEmpty() ? IqlValue.NULL : args.getFirst();
+    }
+
+    private static boolean numeric(final IqlValue left, final IqlValue right) {
+        return !(IqlValue.read(left.shown()) instanceof IqlValue.Text)
+                && !(IqlValue.read(right.shown()) instanceof IqlValue.Text);
+    }
+
+    private static IqlValue round(final IqlValue value, final int places) {
+        if (value.type() == IqlType.INT && places >= 0) {
+            return value;
+        }
+        final double scale = Math.pow(10, places);
+        final double rounded = Math.round(value.number() * scale) / scale;
+        return places <= 0 ? IqlValue.of((long) rounded) : IqlValue.of(rounded);
+    }
+
+    /* SUBSTRING as SQL counts it: from the 1st character, as many as asked or to the end. */
+    private static IqlValue substring(final String text, final List<IqlValue> args) {
+        final int from = Math.max(0, (args.size() > 1 ? (int) args.get(1).number() : 1) - 1);
+        if (from >= text.length()) {
+            return IqlValue.text("");
+        }
+        final int length = args.size() > 2 ? Math.max(0, (int) args.get(2).number()) : text.length() - from;
+        return IqlValue.text(text.substring(from, Math.min(text.length(), from + length)));
+    }
+
+    private static boolean matches(final String text, final int t, final String pattern, final int p) {
+        if (p == pattern.length()) {
+            return t == text.length();
+        }
+        final char c = pattern.charAt(p);
+        if (c == '%') {
+            for (int skip = t; skip <= text.length(); skip++) {
+                if (matches(text, skip, pattern, p + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return t < text.length() && (c == '_' || c == text.charAt(t)) && matches(text, t + 1, pattern, p + 1);
+    }
+}

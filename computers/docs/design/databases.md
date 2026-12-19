@@ -1,144 +1,173 @@
 # Databases
 
-Every network as an IQL server: its databases, its tables, its engines and what they weigh. Today a network has one
-catalogue of items, read and written with IQL through its engine ([Operations](operations.md)); this page is still to
-build. Every number on it is a first estimate.
+Every network as an IQL server: its databases, its tables, its engines and what they weigh. The network's catalogue of
+items is read and written with IQL through its engine ([Operations](operations.md)); this page says how databases
+and tables sit beside it. Every number on it is a first estimate.
+
+## Every network is an IQL server
+
+- The engine installed on the Mainframe (the Midsoft IQL Server or another network engine) is the server, and comes
+  with the database **`master`**, the same name in every engine. Everything a network had before databases lives in
+  master: the items and the system tables (servers, disks, operations, computers, events, power, locks, local,
+  inventory, recipes, the other mods' state tables), and the system tables that describe the server itself: tables,
+  columns, views, procedures, jobs, hosts, dns, sessions, warnings and crafting. System tables are read from any
+  database and change only by the world.
+- **The way a network works does not change**: a Mainframe, its engine, the Network Interactor, a server with its
+  system; items put in go to master; `QUERY items`, every script, job and view works as before. The studio's Object
+  Explorer shows Databases, the System Tables, master, and the player's databases beside it.
+- Items spread over the servers as before. The last server master writes on cannot be given to a player's database.
+
+## The player's databases
+
+- `CREATE DATABASE shop` shares the network's disks; `CREATE DATABASE shop ON srv-3, srv-4 [LOG ON srv-5]` gives it
+  those servers alone (master stops writing there). `ALTER DATABASE shop ADD FILE ON srv-6` gives it one more. Its
+  log is on the Mainframe unless LOG ON puts it elsewhere.
+- Each database has its own tables; `USE shop` (kept for each player and each job); `shop.prices` reads another
+  database's table.
+- **Items in tables**: `CREATE TABLE ores AS ITEMS [(price REAL)]` holds real items, a row a kind, with columns of its
+  own if given. The items lie on the network's servers and the table holds them apart, so nothing else takes them.
+  The item verbs address tables: `SELECT 64 diamond FROM shop.ores`, `MOVE 64 diamond FROM items TO shop.ores`,
+  `MOVE * FROM shop TO master.items`. `INSERT INTO` an item table is refused (it would invent items): its rows change
+  only by the item verbs, and no item verb runs inside a transaction. A database with servers of its own takes only
+  items lying on them.
+- **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, by its id or its
+  shown name, comparable with `items.item`) and **FILEPOINTER**, a whole file stored in the database, weighing on its
+  disks what it weighs on a computer's (`INSERT INTO docs VALUES ('manual', FILE '/home/steve/manual.pdf')`); PRIMARY
+  KEY, NOT NULL, UNIQUE, DEFAULT; ALTER TABLE (ADD and DROP COLUMN), DROP TABLE, TRUNCATE, CREATE INDEX. The verbs on
+  rows go by their shape: `INSERT INTO t VALUES` or `INSERT INTO t QUERY ...` against `INSERT <item>`; `UPDATE t SET`
+  against `UPDATE <item> WITH <card>`; `DELETE FROM t WHERE` against `DELETE ... TO <dest>`.
+
+## QUERY, in full
+
+- Columns, FROM, JOIN (inner and left), GROUP BY and HAVING, COUNT, SUM, AVG, MIN and MAX, arithmetic, functions, CASE,
+  DISTINCT, aliases, WITH; subqueries in WHERE (IN, EXISTS, a comparison) and in FROM.
+- An item is found by its id, the end of its id, or the name the game shows: `WHERE item = 'Oak Planks'`, and LIKE
+  over the same three.
+- **SELECT stays the verb that takes items**: `SELECT * FROM a_table` answers that SELECT takes items out of the
+  network, and to read rows, use QUERY.
+- **Transactions** (BEGIN TRANSACTION, COMMIT, ROLLBACK) over table rows only; an item verb inside one is refused.
+  **Triggers** (`CREATE TRIGGER n AFTER INSERT|UPDATE|DELETE ON t AS { ... }`, with the `inserted` and `deleted`
+  tables), also on item tables (items coming in and going out), nesting at most 32 deep; a failing trigger undoes the
+  statement that fired it. **Procedures with parameters** (`@min INT, @item TEXT = 'diamond'`), given by place or by
+  name, as values and never as words of the statement. **WAIT** (`WAIT 30`, `WAIT 100t`, `WAIT 5m`) pauses a
+  procedure, a trigger or a job in the world's time, never holding the tick, and the rest runs on after a save; at
+  most 256 wait on a Mainframe.
+- **Each engine's touch of dialect**: TOP n in Midsoft's, LIMIT in NextgreIQL's and Prophet YourIQL's, FETCH FIRST n
+  ROWS ONLY in the Prophet Database's; USE in every one. A refusal is numbered as each engine numbers it: Msg in
+  Midsoft's, ERROR in NextgreIQL's and YourIQL's, ORA in the Prophet Database's.
+
+## What may be dropped
+
+- **TRUNCATE DATABASE** empties every table and keeps the structure; it is refused while the database holds items,
+  saying how many and how to take them out; `WITH ITEMS` destroys them. DROP DATABASE removes the database and its
+  files, refused the same way while it holds items.
+- **master cannot be dropped**, truncated or altered (each engine says so in its original's words: "Cannot drop the
+  database 'master' because it is a system database"). System tables refuse DROP, ALTER, TRUNCATE and row writes:
+  they change only by the world. The player may keep tables of their own in master, and drop them freely.
+- The items stay in the servers' data, and each database keeps its definitions in its own files: a new Mainframe
+  finds those files on its servers and attaches the player's databases again, with their tables and items
+  ([Computers](computers.md)).
+
+## What a database weighs
+
+- **On disk**, each engine writes its original's files on the servers' disks, in its own folder: Midsoft's `shop.mdf`,
+  a `shop_2.ndf` per extra server and `shop_log.ldf`; NextgreIQL's `base/shop/16384.1` per server and a segment in
+  `nx_wal/`; Prophet YourIQL's `shop/shop.ibd` per server and `ib_logfile0`; the Prophet Database's `shop/shop01.dbf`
+  per server and `shop/redo01.log`. The data files weigh their rows, their items (the same 4 MB an item) and their
+  files, growing in 64 MB steps. A database whose file is on a server that is off or gone is **Recovery Pending**
+  until it comes back; master never is, only the items of that server wait.
+- **The drives' speed**: items move at each drive's own pace, about 30 a second on a hard disk, 125 on an SSD and 875
+  on NVMe, each item 4 MB as data; a server setting scales these for the whole world.
+- **In memory, by row, not by unit**: the engine keeps each row of the catalogue in the Mainframe's memory (one row per
+  item kind per server: 10,000 diamonds on a server are one row, an enchanted pickaxe another), and each row of the
+  player's tables, 128 bytes a row. It is set so each era's stock Mainframe holds a normal base, and big networks
+  press on it. When memory runs short nothing breaks: part of the index waits on disk, at the Mainframe's swap speed,
+  and the network's work slows by the same share; htop on the Mainframe shows how much fits and what waits. The ways
+  out: the Mainframe's **Memory Expansion Module** ([Computers](computers.md)); federating (each network its own
+  index); **Subframes**, which lend their memory and split the index among the frames by item kind, a to z, each frame
+  a run as wide as the memory it lends; an Operation whose item lies in another frame's part pays a hop over the data
+  cable, shortest on fibre or HBW. The Network Manager's Map shows it in its Index view: each frame's run, rows and
+  memory, and each link's hop in milliseconds of the world.
+- **When the power fails**: a disk that loses power while it writes can lose what it was writing, as a thermal trip
+  can; a journaling file system checks itself and recovers, a copy-on-write one needs nothing.
+
+## Seeing where things are
+
+- **The Network Interactor** has no database picker: it shows every database's items, summed, and each item's detail
+  says where it lies, by table and server, with its quantities ("master.items · srv-1 · 1,200", "shop.ores · srv-3 ·
+  64"). Its **Advanced request** picks the tables a request pulls from (an item a table holds is let go from it as the
+  request takes it) and the computer the items go to ([Interface](interface.md)).
+- **The Operations log keeps the exact statement** that made each Operation, as it was typed, the innermost one when
+  a procedure, a trigger or a job ran it; one born of a click or of automation reads as the engine built it. It shows
+  in the Operation's detail under QUERY, with "Copy query" and "Open in the studio", in the Network Interactor and in
+  the studio; the system table `operations` has it in its `query` column, capped at 1,024 bytes. Only item Operations
+  are in the Operations log (a trigger writing table rows is not an Operation) ([Operations](operations.md)).
+- **The studio** shows the databases, their tables, triggers and indexes; New Database (servers, dedicated or shared,
+  the log's server, the files it will make, and the script), Database Properties (state, size, rows, what is kept in
+  memory, the files and what fills them) and a table's Design open in windows of their own; the toolbar's picker sets
+  the database a query tab uses.
+- **Σ# connects to a database** with a connection string: `Iql.Connect("Server=mainframe;Database=shop;User=clerk")`,
+  the server by hostname or address with an optional port, Database defaulting to master, `User=` kept as the
+  engine's log names it; `Run`, `Query` and `Exec` take `@parameters` as values, against injection. A network's sites
+  use the same calls, as any program ([Σ and Σ#](sigma.md)).
+
+## The engines
+
+- **A fourth network engine, the Prophet Database** (Oracle's parody), the enterprise one, beside Prophet YourIQL. It
+  takes the declarative states (KEEP, WATCH, CRAFT TO, FORGET, SHOW STATES) from YourIQL, and the features of its
+  versions, each from its real one; a version without a feature answers ORA-00439, and SHOW FEATURES lists them:
+  - PL/IQL (7): procedures and blocks written as Oracle writes them.
+  - Partitioning (8): the catalogue split by mod; a query whose WHERE names one mod's items reads only that part.
+  - Materialized Views (8i): a query's rows kept as a table, refreshed every so many minutes or by hand.
+  - RMAN (8i): a database written whole into a backup set in the engine's folder, where the Backup Console and the
+    tapes take it; an item table comes back empty, as items that left never come back from a backup.
+  - Advanced Queuing (8i): message queues between programs, at most 256 messages a queue.
+  - RAC (9i): the Subframes act as full peers, a lookup on a Subframe's part of the index paying no hop; still one
+    Mainframe a network.
+  - Data Guard (9i): the failover Mainframe is the standby, brought up to date once a second (states, catalogues,
+    queues, views, procedures), taking over with them; SWITCHOVER once no Operation is in flight, FAILOVER at once.
+  - Flashback Query (9i): `... AS OF 10 MINUTES AGO`, the stock at a past moment, worked back from the Operations log;
+    reading only, as rewinding the stock would duplicate items.
+  - Smart Scan (11g): processing near the data, below.
+  - GoldenGate (11g): the catalogue copied every 10 seconds to another network of the federation running the Prophet
+    Database, read there as `items$<network>` without crossing the WAN; counts, never items.
+  - Multitenant (12c): pluggable catalogues, one per team, say, each with its own views, states and procedures, opened,
+    closed, unplugged into a file and plugged into another network's with their definitions and never their items.
+  - In-Memory (12c): items chosen to be kept in memory, at most 256 kinds, whose Operations skip the disks' wait.
+  - Autonomous (18c): how often it looks and how much it asks at a time, tuned by itself.
+  - Blockchain Tables (21c): rows nobody can change or take out, each chained with its day, the newest Teracoin block
+    and a hash with the row before; the table can be dropped only once its newest row is 16 days old.
+  - Its versions, one an era: 7 (Vintage), 9i (Legacy), 11g (Transition), 12c (Standard), 23ai (Advanced), 26ai (Exa).
+  - Its studio, **Prophet IQL Developer**, from the Standard: the connections tree, the pluggable catalogues, a
+    worksheet with Explain Plan, and Data Guard's page with Switchover, Failover and Validate.
+- **Prophet YourIQL** (MySQL's parody) is the light, popular engine: plain IQL, fast and light on memory, gaining
+  features version by version as the real one: 3.23 (Legacy) with no views nor procedures, both from 5.0; 5.1
+  (Transition), 5.6, 9.0 and 11.0 in the Exa. Its house's history: its own house first (YourIQL AB), then Sun
+  Mesosystems from 5.1, then Prophet from 5.5; the Network Services window shows each version's owner.
+- **Processing near the data**, the Exa's: a **computational drive** (the Vaultis Bolt NVMe CS, with its own
+  processor) runs a query's scan, WHERE and sums on the drive, so only the result crosses the cable; **PIM memory**
+  (the DDR6-PIM modules) runs a query's steps in memory (sort, group, join) in the module; moving items is unchanged.
+  It is an engine capability, beside EXPLAIN and the planner's hints: the Prophet Database has it built in from 11g, as
+  Oracle's Smart Scan; NextgreIQL gets it through an extension (`CREATE EXTENSION nearscan`); the Midsoft IQL Server
+  and YourIQL have none. EXPLAIN PLAN FOR (Prophet) and EXPLAIN QUERY (NextgreIQL) say where each step ran ("on the
+  drive", "in memory", "in memory (PIM)", "on the server") and how many rows crossed the cable. It is shown, not
+  timed: an answer comes back as fast either way.
 
 ## To build
 
-### Every network is an IQL server
-
-- The engine installed on the Mainframe (the Midsoft IQL Server or another network engine) is the server, and comes
-  with the database **`master`**, the same name in every engine. Everything that exists today lives in master: the
-  items and the system tables (servers, disks, operations, computers, events, power, locks, local, inventory, recipes,
-  the other mods' state tables, and new ones: tables, columns, views, procedures, jobs, hosts, dns, sessions, alerts,
-  crafting).
-- **The way a network works today does not change at all**: a Mainframe, its engine, the Network Interactor, a server
-  with its system; items put in go to master; `QUERY items`, every script, job and view of today works unchanged. In
-  the studio's Object Explorer: Databases, System Databases, master, and the player's databases beside it.
-- **A new server joins master by itself** (the engine creates master's file on it, `master_srv-6.ndf` in Midsoft's),
-  and items spread over the servers as today. The last server master writes on cannot be given to a player's database.
-
-### The player's databases
-
-- `CREATE DATABASE shop` shares the network's disks; `CREATE DATABASE shop ON srv-3, srv-4 [LOG ON srv-5]` gives it
-  those servers alone (master stops writing there). A database made without ON also takes a new server; one with ON
-  takes it only when told (`ALTER DATABASE shop ADD FILE ON srv-6`, or Add in its Properties' Files).
-- Each database has its own `items` and its own tables, views, procedures, jobs and triggers; `USE shop`; `shop.keep`
-  reads another database's table.
-- **Items in tables**: `CREATE TABLE ores AS ITEMS` holds real items, with the items' columns, and may gain columns of
-  its own (a `price` for a shop's table, which the Crypto Shop Terminal reads). The item verbs address tables: `SELECT
-  64 diamond FROM shop.ores`, `MOVE 64 diamond FROM items TO shop.ores`; with no database named, master. `INSERT INTO`
-  an item table is refused (it would invent items): an item table's rows change only by the item verbs. System tables
-  are read only.
-- **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, with its icon,
-  comparable with `items.item`) and **FILEPOINTER**, a whole file stored in the database, weighing on its disks exactly
-  what it weighs on a computer's (as FILESTREAM: `INSERT INTO docs VALUES ('manual', FILE
-  '/home/steve/manual.pdf')`); PRIMARY KEY, NOT NULL, UNIQUE, DEFAULT; ALTER TABLE, DROP TABLE, TRUNCATE, CREATE INDEX.
-  The verbs on rows go by their shape: `INSERT INTO t VALUES` or `INSERT INTO t QUERY ...` against `INSERT <item>`;
-  `UPDATE t SET` against `UPDATE <item> WITH <card>`; `DELETE FROM t WHERE` against `DELETE ... TO <dest>`.
-
-### QUERY, in full
-
-- Columns, FROM, JOIN (inner and left), GROUP BY and HAVING, COUNT, SUM, AVG, MIN and MAX, arithmetic, functions, CASE,
-  DISTINCT, aliases, WITH; subqueries in WHERE (IN, EXISTS, a comparison), in FROM and in the item verbs (`CRAFT (QUERY
-  item, qty FROM ...)`).
-- **SELECT stays the verb that takes items**: `SELECT * FROM a_table` answers "SELECT takes items out of the network;
-  to read rows, use QUERY".
-- **Transactions** (BEGIN, COMMIT, ROLLBACK) over table rows only; an item verb inside one is refused. **Triggers**
-  (`CREATE TRIGGER n AFTER INSERT|UPDATE|DELETE ON t AS { ... }`), also on item tables (items coming in and going
-  out), nesting at most 32 deep. **Procedures with parameters** (`@min INT`).
-- **Each engine's touch of dialect**: LIMIT in every engine, TOP n in Midsoft's, FETCH FIRST n ROWS in the Prophet
-  Database; USE in every one.
-- Left out for now: window functions, recursive WITH, user functions, GRANT.
-
-### What may be dropped
-
-- **TRUNCATE DATABASE** empties every table and file and keeps the structure; it is refused while the database holds
-  items (it says how many and points at `MOVE * FROM shop TO master`); `WITH ITEMS` destroys them, after a
-  confirmation. DROP DATABASE removes the database. A database or an item table still holding items refuses DROP the
-  same way.
-- **master cannot be dropped**, renamed, truncated, taken offline or detached (each engine says so in its original's
-  words: "Cannot drop the database 'master' because it is a system database"). System tables refuse DROP, ALTER,
-  TRUNCATE, renaming and row writes ("items is a system table"): they change only by the world. The player may keep
-  tables, views and procedures of their own in master, and drop them freely.
-- A table a view, a trigger or a job uses: each engine as its original (Midsoft drops it and marks what depends on it
-  broken, red in the explorer, an error when run; NextgreIQL refuses and asks for CASCADE).
-- **master is damaged only by losing the Mainframe** (its catalogue and log): the engine does not start until it is
-  restored from a Backup Service backup. The items stay in the servers' data files, and each database keeps its own
-  definitions in its own files: a new Mainframe finds those files on the servers and attaches master and the player's
-  databases again ([Computers](computers.md)).
-
-### What a database weighs
-
-- **On disk**, each engine creates its original's files on the servers' disks: Midsoft's `shop.mdf`, a `shop_2.ndf`
-  per extra server and `shop_log.ldf`; NextgreIQL's `base/16384/`, one file per table, and 16 MB segments in
-  `nx_wal/`; Prophet YourIQL's `shop/` with an `.ibd` per table, `ibdata1` and `ib_logfile0` and `1`; the Prophet
-  Database's `shop01.dbf` per server, `redo01.log` and `control01.ctl`. The data files weigh their rows, their items
-  (the same 4 MB an item of today) and their files, growing in 64 MB steps; the log grows with each change and empties
-  at a checkpoint or a backup. Today's network uses the same disk, now shown as master's files. master's data lies on
-  each server as today, its log on the Mainframe itself, so a server going down still loses only its items; a player
-  database's log on the Mainframe or where LOG ON puts it. A database whose file is on a server that is offline is
-  "Recovery Pending" until it comes back.
-- **In memory, by row, not by unit**: one row per item kind per server (10,000 diamonds on a server are one row, an
-  enchanted pickaxe another), the player's tables' rows (their bytes and a small header, about 50 bytes for three
-  numbers, so a million rows about 50 MB), a FILEPOINTER's contents not counted (only its row). It is set so each era's
-  stock Mainframe holds a normal base, and big networks press on it. When memory runs short nothing breaks: the engine
-  keeps part of its index on disk, and operations slow to the disk's speed. It shows in the engine's process in the
-  Mainframe's task manager. The ways out: the Mainframe's **Memory Expansion Module** ([Computers](computers.md));
-  federating (each network its own index); **Subframes**, which add memory and processors and split the index among
-  them by item kind, an Operation whose item lies in another frame's part paying a hop over the data cable, shorter on
-  a faster cable, its latency shown in the Network Manager.
-
-### Seeing where things are
-
-- **The Network Interactor** has no database picker: by default it shows every database's items, summed, as today, and
-  each item's detail says where it is, by database, table and server, with its quantities ("master.items · srv-1 ·
-  1,200", "shop.ores · srv-3 · 64"). Its **Advanced mode** picks the database and table an item goes to and comes from;
-  the Operations list gains a Database column ("master -> shop.ores") ([Interface](interface.md)).
-- **The Operations log keeps the exact statement** that made each Operation: one typed as typed, with who, which
-  computer and which program ("Steve, pc-3ee932, Query 1"); one born of a click or of automation, the statement the
-  engine built (a request of the Interactor is `SELECT 64 diamond FROM master.items`, a bus's `DELETE 512 coal FROM
-  master.items TO bus-3`, a trigger's or a job's its own, "from trigger log_diamonds"). It shows in the Operation's
-  detail under the item, with "Copy query" and "Open in the studio"; each suboperation shows its part (`MOVE 40 diamond
-  FROM master.items (srv-1) TO shop.ores (srv-3)`); the system table `operations` gains a `query` column, its text
-  capped as the other saved texts. Only item Operations are in the Operations log (a trigger writing table rows is not
-  an Operation) ([Operations](operations.md)).
-- **Σ# connects to a database** with a connection string: `Iql.Connect("Server=mainframe.ores.com;Database=shop")`,
-  the server by hostname, full name or address, an optional port (each engine's own by default), `@parameters` against
-  injection, a federated network by its full name, `User=` kept for permissions later; a network's sites use the same
-  string ([Σ and Σ#](sigma.md)).
-
-### The engines
-
-- **A fourth network engine, the Prophet Database** (Oracle's parody), the enterprise one, beside Prophet YourIQL.
-  It takes the declarative states (KEEP, WATCH, CRAFT TO, FORGET, SHOW STATES) from YourIQL; Data Guard (a standby
-  that takes over: the failover Mainframe); Flashback Query (`... AS OF`, reading the stock at a past moment from the
-  saved Operations log; Flashback Table and Database are left out, as rewinding the stock would duplicate items); and
-  Oracle's other features, each at its real version: PL/IQL (7, its procedural language), Partitioning (8, the
-  catalogue split by rule across the storage volumes, queries skipping the partitions that do not matter),
-  Materialized Views (8i, refreshed on a schedule), RMAN (8i, backups that know the engine, with the Backup Console and
-  tapes), Advanced Queuing (8i, message queues between programs), RAC (9i, as Subframes acting as full peers in this
-  engine only; still one Mainframe a network), Multitenant (12c: one Prophet Database holds several pluggable
-  catalogues, one per team, say, each with its own views, states, procedures and rights, unplugged and plugged into
-  another network's of the federation with their definitions and never their items), In-Memory (12c, a hot set of
-  items held in memory, queries on it skipping the disk), Autonomous (18c, its statistics and hints tuned by itself),
-  Blockchain Tables (21c, a record nobody can alter, with Teracoin), AI Vector Search (23ai, "items like this one" by
-  recipe and tags, through the AI's models) and GoldenGate (the catalogue copied to another network of the federation,
-  read there without crossing the WAN). Its versions by real date: 7 (Vintage), 8i and 9i (Legacy), 10g and 11g
-  (Transition), 12c (Standard), 19c and 23ai (Advanced), 26ai (Exa). It is the heaviest engine on the Mainframe's
-  memory. Its encryption and its vault come with network security later.
-- **Prophet YourIQL** (MySQL's parody) is the light, popular engine: plain IQL, fast and light on memory, gaining
-  features version by version as the real one (3.23 with no views nor procedures, both from 5.0), a 9 in the Advanced
-  and an extrapolated Exa version. Its house's history: its own house first (MySQL AB), then Sun Mesosystems (2008),
-  then Prophet (2010); each version's About shows its owner of the time.
-- **Processing near the data**, the Exa's: a **computational drive** (a Vaultis NVMe line with its own processor) runs
-  a SELECT's or a QUERY's WHERE and its sums (COUNT, SUM, GROUP BY) on the drive, so only the result crosses the cable
-  and the memory buffer, and a query that scans much and returns little is bound by the drives' compute (more watts),
-  not by the cable and the buffer; **PIM memory** (the DDR6-PIM modules) runs a query's steps in memory (sort, group,
-  join) in the module, and for those steps the memory buffer counts double; moving items is unchanged. It is a new
-  engine capability, beside EXPLAIN and the planner's hints: the Prophet Database has it built in, as Oracle's Smart
-  Scan; NextgreIQL gets it through an extension; the Midsoft IQL Server has none. EXPLAIN says where each step ran: "on
-  the drive", "in memory", "on the server".
+- The databases' own views, procedures and jobs (today a network's views, procedures and jobs are its own, and a
+  Prophet pluggable catalogue's are the catalogue's), and master's own files shown on each server
+  (`master_srv-6.ndf` in Midsoft's).
+- A table a view, a trigger or a job uses, as each engine's original treats it (Midsoft drops it and marks what
+  depends on it broken, red in the explorer; NextgreIQL refuses and asks for CASCADE); a confirmation before WITH
+  ITEMS destroys items; master's catalogue and log restored from a Backup Service backup before the engine starts
+  again after its Mainframe is lost.
+- Subqueries inside the item verbs (`CRAFT (QUERY item, qty FROM ...)`); window functions, recursive WITH, user
+  functions and GRANT.
+- Σ# connections to a federated network's engine by its full name.
+- Near-data timing: a query that scans much and returns little bound by the drives' compute (more watts) rather than
+  the cable, and the memory buffer counting double for PIM's steps.
+- AI Vector Search (23ai, "items like this one" by recipe and tags), with the AI's models; the Prophet Database's
+  encryption and vault, with network security; a shop's item table with a `price` the Crypto Shop Terminal reads.
 - **Big queries in parallel**: on a supercomputer, a query splits across its nodes, as a massively parallel database
   ([Servers and racks](servers-and-racks.md)).

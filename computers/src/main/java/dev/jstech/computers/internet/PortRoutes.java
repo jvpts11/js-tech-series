@@ -36,6 +36,8 @@ public final class PortRoutes {
     private static final List<String> LOOPBACK = List.of("localhost", "127.0.0.1", "::1");
 
     private static final TextKey NO_SUCH_HOST = TextKey.of("jsc.ports.no_such_host", "no computer answers to %s");
+    private static final TextKey NO_IPV4 = TextKey.of("jsc.ports.no_ipv4",
+            "%s has only an IPv6 address, and this computer speaks no IPv6");
     private static final TextKey NOT_REACHED = TextKey.of("jsc.ports.not_reached",
             "%s is on no network this one reaches");
     private static final TextKey NOT_ALLOWED = TextKey.of("jsc.ports.not_allowed",
@@ -230,8 +232,16 @@ public final class PortRoutes {
         }
         final DnsResolver.Host named = answer.get().host();
         if (answer.get().network().equals(network.value())) {
-            return byIpv4(level, network, own, base, Ipv4.parse(named.ipv4()).orElse(own.ipv4()), port, protocol,
-                    wanted);
+            // A name with only an IPv6 address is reached over IPv6, when this computer speaks it; never at the sender.
+            final Optional<Ipv4> ipv4 = Ipv4.parse(named.ipv4());
+            if (ipv4.isPresent()) {
+                return byIpv4(level, network, own, base, ipv4.get(), port, protocol, wanted);
+            }
+            if (named.ipv6().isEmpty()) {
+                return Found.unknownHost(NO_SUCH_HOST.with(target));
+            }
+            return own.ipv6().isEmpty() ? Found.unknownHost(NO_IPV4.with(target))
+                    : byIpv6(level, network, own, base, named.ipv6(), port, wanted);
         }
         // Another network's computer: straight over IPv6 when both ends speak it, else through its gateway.
         if (!own.ipv6().isEmpty() && !named.ipv6().isEmpty()) {

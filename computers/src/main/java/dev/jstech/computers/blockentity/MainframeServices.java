@@ -10,15 +10,21 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.IqlJobAgent;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
+import dev.jstech.computers.program.iql.IqlWait;
 import dev.jstech.core.text.LongText;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -91,6 +97,9 @@ final class MainframeServices {
     /** Jobs the player paused from the Processes tab (lowercased names); a paused job never fires. */
     private final Set<String> pausedJobs = new HashSet<>();
 
+    /** The procedures, triggers and jobs left at a WAIT, each going on when its time comes. */
+    private final List<IqlWait.Paused> waiting = new ArrayList<>();
+
     /**
      * The packages players on this network have published, by name.
      *
@@ -109,6 +118,9 @@ final class MainframeServices {
                     this::installAutomationEngine, this::uninstallAutomationEngine),
             Programs.MIRROR, new Service(this::mirrorInstalled, this::mirrorActive,
                     this::installMirror, this::uninstallMirror));
+
+    /* The most bodies a Mainframe keeps left at a WAIT at once. */
+    private static final int MOST_WAITING = 256;
 
     MainframeServices(final MainframeBlockEntity mainframe) {
         this.mainframe = mainframe;
@@ -290,10 +302,46 @@ final class MainframeServices {
         }
         lastTickAt = now;
         jobAgent.tick(mainframe, level);
+        goOnWaiting(level, now);
         // The engine that plans the network's work gets its turn too: one that holds states reacts here.
         final INetworkEngine engine = runningEngine();
         if (engine != null) {
             engine.tick(mainframe, level);
+        }
+    }
+
+    /**
+     * Leaves {@code paused} to go on when its time comes; false when too many are waiting already, so a procedure
+     * that waits in a loop cannot fill the Mainframe's memory.
+     */
+    boolean wait(final IqlWait.Paused paused) {
+        if (waiting.size() >= MOST_WAITING) {
+            return false;
+        }
+        waiting.add(paused);
+        mainframe.setChanged();
+        return true;
+    }
+
+    /** How many bodies are left at a WAIT. */
+    int waitingCount() {
+        return waiting.size();
+    }
+
+    /* Runs on what was left at a WAIT and whose time has come, each as whoever it ran for. */
+    private void goOnWaiting(final ServerLevel level, final long now) {
+        if (waiting.isEmpty() || runningEngine() == null) {
+            return;
+        }
+        final List<IqlWait.Paused> due = new ArrayList<>();
+        waiting.removeIf(paused -> paused.due() <= now && due.add(paused));
+        if (due.isEmpty()) {
+            return;
+        }
+        mainframe.setChanged();
+        final IIqlView view = IqlEngine.viewOf(new ServerCliComputer(mainframe, level));
+        for (final IqlWait.Paused paused : due) {
+            IqlEngine.goOn(mainframe, view, paused);
         }
     }
 
@@ -490,6 +538,24 @@ final class MainframeServices {
             }
             tag.put("PausedJobs", paused);
         }
+        if (!waiting.isEmpty()) {
+            final ListTag left = new ListTag();
+            for (final IqlWait.Paused paused : waiting) {
+                final CompoundTag entry = new CompoundTag();
+                entry.putLong("Due", paused.due());
+                entry.putString("Name", paused.name());
+                entry.putString("Actor", paused.actor());
+                final ListTag statements = new ListTag();
+                for (final String statement : paused.statements()) {
+                    final CompoundTag one = new CompoundTag();
+                    LongText.put(one, "Text", statement);
+                    statements.add(one);
+                }
+                entry.put("Statements", statements);
+                left.add(entry);
+            }
+            tag.put("Waiting", left);
+        }
         final CompoundTag kept = new CompoundTag();
         engineData.forEach((program, data) -> {
             if (!data.isEmpty()) {
@@ -555,6 +621,18 @@ final class MainframeServices {
         final ListTag paused = tag.getList("PausedJobs", Tag.TAG_STRING);
         for (int i = 0; i < paused.size(); i++) {
             pausedJobs.add(paused.getString(i));
+        }
+        waiting.clear();
+        final ListTag left = tag.getList("Waiting", Tag.TAG_COMPOUND);
+        for (int i = 0; i < left.size() && waiting.size() < MOST_WAITING; i++) {
+            final CompoundTag entry = left.getCompound(i);
+            final List<String> statements = new ArrayList<>();
+            final ListTag rest = entry.getList("Statements", Tag.TAG_COMPOUND);
+            for (int s = 0; s < rest.size(); s++) {
+                statements.add(LongText.get(rest.getCompound(s), "Text"));
+            }
+            waiting.add(new IqlWait.Paused(entry.getLong("Due"), entry.getString("Name"), statements,
+                    entry.getString("Actor")));
         }
     }
 

@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.ProphetConsoleApp;
+import dev.jstech.computers.client.os.ProphetDeveloperApp;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
@@ -40,6 +41,7 @@ public final class ProphetClientTests {
     private static final BlockPos MONITOR = new BlockPos(6, 2, 3);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 3);
     private static final String CONSOLE = "jsc:prophet_console";
+    private static final String DEVELOPER = "jsc:prophet_developer";
     private static final ResourceLocation FRAMES_11 = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "frames_11");
 
@@ -87,9 +89,10 @@ public final class ProphetClientTests {
                     world.setBlock(COMPUTER_CABLE, ComputingModule.ETHERNET_CABLE);
                     final PersonalComputerBlockEntity pc = world.placeRunningPersonalComputer(COMPUTER, FRAMES_11);
                     pc.console().install(CONSOLE);
+                    pc.console().install(DEVELOPER);
                     world.placeMonitor(MONITOR, Direction.EAST);
-                    net.mainframe().installEngine(NetworkEngines.PROPHET_YOURIQL.program());
-                    net.mainframe().activateEngine(NetworkEngines.PROPHET_YOURIQL.program());
+                    net.mainframe().installEngine(NetworkEngines.PROPHET_DATABASE.program());
+                    net.mainframe().activateEngine(NetworkEngines.PROPHET_DATABASE.program());
                     net.cc().loadPattern(CraftFiles.oakPlanks());
                     net.seed(Items.OAK_LOG, 16);
                 })
@@ -101,7 +104,39 @@ public final class ProphetClientTests {
                 .then(SETTLE, () -> DesktopScreen.requestOpen(CONSOLE))
                 .thenWaitUntil(() -> console(ctx) != null && console(ctx).settings() != null
                         && console(ctx).settings().interval() > 0, SCREEN_WAIT,
-                        "the console with the network's Prophet YourIQL");
+                        "the console with the network's Prophet Database");
+    }
+
+    /** The studio: a catalogue made from its worksheet and listed on its page, and a query's plan explained. */
+    @ClientTest(timeoutTicks = 3200)
+    public static void developer_makesACatalogueAndExplainsAPlan(final ClientTestContext ctx) {
+        openConsole(ctx)
+                .then(SETTLE, () -> DesktopScreen.requestOpen(DEVELOPER))
+                .thenWaitUntil(() -> developer(ctx) != null && !developer(ctx).asking(), SCREEN_WAIT,
+                        "the studio to open and read the network")
+                .then(2, () -> developer(ctx).open(ProphetDeveloperApp.Page.WORKSHEET))
+                .then(2, () -> {
+                    developer(ctx).typeWorksheet("CREATE PLUGGABLE DATABASE team_red;");
+                    developer(ctx).runWorksheet();
+                })
+                .thenWaitUntil(() -> !developer(ctx).asking(), SCREEN_WAIT, "the worksheet to run")
+                // The Prophet Database keeps a catalogue's name in capitals, as Oracle does.
+                .then(0, () -> expect(ctx, developer(ctx).resultSaid().contains("TEAM_RED"),
+                        "the worksheet made the catalogue; it said " + developer(ctx).resultSaid()))
+                .then(2, () -> developer(ctx).open(ProphetDeveloperApp.Page.CATALOGUES))
+                .thenWaitUntil(() -> developer(ctx).catalogueLines().stream().anyMatch(line -> line.contains(
+                        "TEAM_RED")), SCREEN_WAIT, "the catalogue to be listed")
+                .thenScreenshot(2, "prophet-developer-catalogues")
+                .then(2, () -> {
+                    developer(ctx).open(ProphetDeveloperApp.Page.WORKSHEET);
+                    developer(ctx).typeWorksheet("QUERY item, qty FROM items WHERE qty > 1");
+                    developer(ctx).explainWorksheet();
+                })
+                .thenWaitUntil(() -> !developer(ctx).asking() && !developer(ctx).resultLines().isEmpty(), SCREEN_WAIT,
+                        "the plan to come back")
+                .thenScreenshot(2, "prophet-developer-plan")
+                .then(SETTLE, () -> leave(ctx))
+                .thenAwaitNoScreen(SCREEN_WAIT);
     }
 
     /* An assertion read when its step runs, so its words may say what the window shows then. */
@@ -117,6 +152,15 @@ public final class ProphetClientTests {
         if (ctx.mc().screen != null) {
             ctx.key(GLFW.GLFW_KEY_ESCAPE);
         }
+    }
+
+    @Nullable
+    private static ProphetDeveloperApp developer(final ClientTestContext ctx) {
+        if (!(ctx.mc().screen instanceof DesktopScreen desktop)) {
+            return null;
+        }
+        final DesktopWindow window = desktop.windowFor(DEVELOPER);
+        return window != null && window.app() instanceof ProphetDeveloperApp app ? app : null;
     }
 
     @Nullable

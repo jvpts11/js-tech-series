@@ -125,6 +125,74 @@ final class IsmsTexts {
     static final TextKey ROOT = TextKey.of("jsc.isms_app.root", "%s (%s)");
     static final TextKey COUNTED = TextKey.of("jsc.isms_app.counted", "%s (%s)");
     static final TextKey TABLES = TextKey.of("jsc.isms_app.tables", "Tables");
+    static final TextKey DATABASES = TextKey.of("jsc.isms_app.databases", "Databases");
+    static final TextKey SYSTEM_DATABASES = TextKey.of("jsc.isms_app.system_databases", "System Databases");
+    static final TextKey SYSTEM_TABLES = TextKey.of("jsc.isms_app.system_tables", "System Tables");
+    static final TextKey TRIGGERS = TextKey.of("jsc.isms_app.triggers", "Triggers");
+    static final TextKey INDEXES = TextKey.of("jsc.isms_app.indexes", "Indexes");
+    static final TextKey RECOVERY_PENDING = TextKey.of("jsc.isms_app.recovery_pending", "Recovery Pending");
+    static final TextKey NEW_DATABASE_ITEM = TextKey.of("jsc.isms_app.new_database_item", "New Database...");
+    static final TextKey DESIGN = TextKey.of("jsc.isms_app.design", "Design");
+
+    // New Database and Database Properties.
+    static final TextKey NEW_DATABASE = TextKey.of("jsc.isms_app.new_database", "New Database");
+    static final TextKey DATABASE_PROPERTIES = TextKey.of("jsc.isms_app.database_properties",
+            "Database Properties - %s");
+    static final TextKey SELECT_PAGE = TextKey.of("jsc.isms_app.select_page", "Select a page");
+    static final TextKey PAGE_GENERAL = TextKey.of("jsc.isms_app.page_general", "General");
+    static final TextKey PAGE_OPTIONS = TextKey.of("jsc.isms_app.page_options", "Options");
+    static final TextKey PAGE_FILES = TextKey.of("jsc.isms_app.page_files", "Files");
+    static final TextKey PAGE_MEMORY = TextKey.of("jsc.isms_app.page_memory", "Memory");
+    static final TextKey DATABASE_NAME = TextKey.of("jsc.isms_app.database_name", "Database name:");
+    static final TextKey KEEP_DATA_ON = TextKey.of("jsc.isms_app.keep_data_on", "Keep its data on:");
+    static final TextKey DEDICATE = TextKey.of("jsc.isms_app.dedicate",
+            "Dedicate these servers to this database (master stops writing there)");
+    static final TextKey KEEP_LOG_ON = TextKey.of("jsc.isms_app.keep_log_on", "Keep its log on:");
+    static final TextKey DATABASE_FILES = TextKey.of("jsc.isms_app.database_files", "Database files:");
+    static final TextKey COL_LOGICAL = TextKey.of("jsc.isms_app.col_logical", "Logical name");
+    static final TextKey COL_FILE_TYPE = TextKey.of("jsc.isms_app.col_file_type", "File type");
+    static final TextKey COL_SERVER = TextKey.of("jsc.isms_app.col_server", "Server");
+    static final TextKey COL_SIZE = TextKey.of("jsc.isms_app.col_size", "Size");
+    static final TextKey COL_GROWTH = TextKey.of("jsc.isms_app.col_growth", "Autogrowth");
+    static final TextKey COL_PATH = TextKey.of("jsc.isms_app.col_path", "Path");
+    static final TextKey ROWS_DATA = TextKey.of("jsc.isms_app.rows_data", "Rows data");
+    static final TextKey LOG_FILE = TextKey.of("jsc.isms_app.log_file", "Log");
+    static final TextKey BY_GROWTH = TextKey.of("jsc.isms_app.by_growth", "By %s");
+    static final TextKey NEW_DATABASE_NOTE = TextKey.of("jsc.isms_app.new_database_note",
+            "The data files hold the rows, the items and the files the database keeps, growing 64 MB at a time; "
+                    + "the log grows with every change and empties at each checkpoint or backup. Every row is also "
+                    + "kept in the Mainframe's memory.");
+    static final TextKey SCRIPT = TextKey.of("jsc.isms_app.script", "Script");
+    static final TextKey STATUS = TextKey.of("jsc.isms_app.status", "Status");
+    static final TextKey NORMAL = TextKey.of("jsc.isms_app.normal", "Normal");
+    static final TextKey SIZE = TextKey.of("jsc.isms_app.size", "Size");
+    static final TextKey TABLES_COUNT = TextKey.of("jsc.isms_app.tables_count", "Tables");
+    static final TextKey ROWS_FACT = TextKey.of("jsc.isms_app.rows_fact", "Rows");
+    static final TextKey ROWS_FACT_VALUE = TextKey.of("jsc.isms_app.rows_fact_value", "%s item rows; %s table rows");
+    static final TextKey KEPT_IN_MEMORY = TextKey.of("jsc.isms_app.kept_in_memory", "Kept in memory");
+    static final TextKey KEPT_IN_MEMORY_VALUE = TextKey.of("jsc.isms_app.kept_in_memory_value",
+            "%s rows, in the Mainframe's index");
+    static final TextKey WHAT_FILLS = TextKey.of("jsc.isms_app.what_fills", "What fills them:");
+    static final TextKey FILL_ITEMS = TextKey.of("jsc.isms_app.fill_items", "item rows (%s)");
+    static final TextKey FILL_ROWS = TextKey.of("jsc.isms_app.fill_rows", "table rows (%s)");
+    static final TextKey AWAY_LINE = TextKey.of("jsc.isms_app.away_line",
+            "Recovery Pending: %s, with a file of this database, is away.");
+    static final TextKey AWAY_NOTE = TextKey.of("jsc.isms_app.away_note",
+            "It opens by itself when %s returns; master and the other databases go on.");
+
+    // The table designer.
+    static final TextKey COLUMN_NAME = TextKey.of("jsc.isms_app.column_name", "Column name");
+    static final TextKey DATA_TYPE = TextKey.of("jsc.isms_app.data_type", "Data type");
+    static final TextKey ALLOW_NULLS = TextKey.of("jsc.isms_app.allow_nulls", "Allow nulls");
+    static final TextKey COMES_FROM = TextKey.of("jsc.isms_app.comes_from", "Comes from");
+    static final TextKey FROM_ITEMS = TextKey.of("jsc.isms_app.from_items", "AS ITEMS");
+    static final TextKey ADDED_BY_PLAYER = TextKey.of("jsc.isms_app.added_by_player", "added by the player");
+    static final TextKey TABLE_PROPERTIES = TextKey.of("jsc.isms_app.table_properties", "Table properties");
+    static final TextKey HOLDS_ITEMS_FACT = TextKey.of("jsc.isms_app.holds_items_fact", "Holds items");
+    static final TextKey HOLDS_ITEMS_YES = TextKey.of("jsc.isms_app.holds_items_yes",
+            "Yes: real items, changed only by item verbs");
+    static final TextKey DESIGN_GONE = TextKey.of("jsc.isms_app.design_gone",
+            "This table is gone, or the network has not told yet.");
     static final TextKey VIEWS = TextKey.of("jsc.isms_app.views", "Views");
     static final TextKey PROGRAMMABILITY = TextKey.of("jsc.isms_app.programmability", "Programmability");
     static final TextKey PROCEDURES = TextKey.of("jsc.isms_app.procedures", "Stored Procedures");

@@ -57,4 +57,12 @@ public interface IIqlView {
      * An interface is the machine's, not the network's, so the machine that runs the statement is the one asked.
      */
     ICliComputer.OpResult setRedstone(IqlRedstoneStatement statement, String by);
+
+    /**
+     * What the file at {@code path} on this machine weighs, in bytes, as a FILE literal stores it; -1 where it holds
+     * none, as a job, which runs on no computer, holds none.
+     */
+    default long fileSize(final String path) {
+        return -1L;
+    }
 }

@@ -9,12 +9,11 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.computers.api.language.IProgrammingLanguage.SourceText;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.DnsRecord;
 import dev.jstech.computers.internet.Domains;
-import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.internet.OwnDomain;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.edit.project.ProjectFile;
@@ -22,7 +21,6 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.sigma.blazar.ReadySite;
-import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -65,18 +63,10 @@ public final class ReadySiteSetup {
      * The address {@code server} answers at on its network: a name of a domain of the network's DNS that points to
      * it, else its hostname; empty when it is on no network.
      */
-    public static String address(final ServerLevel level, final AbstractComputerBlockEntity server) {
-        final NetworkUuid network = server.networkUuid();
-        if (network == null) {
-            return "";
-        }
-        String hostname = "";
-        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            if (host.machine().orElse(null) == server) {
-                hostname = host.hostname();
-            }
-        }
-        if (hostname.isEmpty()) {
+    public static String address(final ServerLevel level, final NetworkHosts.Host server) {
+        final NetworkUuid network = server.machineHost().map(IOsHost::networkUuid).orElse(null);
+        final String hostname = server.hostname();
+        if (network == null || hostname.isEmpty()) {
             return "";
         }
         for (final OwnDomain domain : Domains.of(level.getServer(), network)) {
@@ -89,15 +79,17 @@ public final class ReadySiteSetup {
         return hostname.toLowerCase(Locale.ROOT);
     }
 
-    /** Puts {@code request}'s site on {@code server}, as asked; what was done, and where the site answers. */
-    public static Done install(final ServerLevel level, final AbstractComputerBlockEntity server,
-                               final Request request) {
+    /**
+     * Puts {@code request}'s site on {@code server}, any computer of the network (a machine, a server in a rack, a
+     * guest), as asked; what was done, and where the site answers.
+     */
+    public static Done install(final ServerLevel level, final NetworkHosts.Host server, final Request request) {
         final List<Text> lines = new ArrayList<>();
         final String address = address(level, server);
-        final OsDef system = server.installedOs();
+        final IOsHost machine = server.osHost().orElse(null);
+        final OsDef system = machine == null ? null : machine.installedOs();
         final Platform platform = system == null ? null : system.platform();
-        if (platform != Platform.LINUX && platform != Platform.FRAMES
-                || !(server instanceof IComputerTerminalHost terminal)) {
+        if (platform != Platform.LINUX && platform != Platform.FRAMES) {
             lines.add(NOT_A_SERVER.text());
             return new Done(false, address, lines);
         }
@@ -107,45 +99,53 @@ public final class ReadySiteSetup {
             lines.add(NO_FOLDER.with(request.folder()));
             return new Done(false, address, lines);
         }
-        final ServerCliComputer shell = new ServerCliComputer(terminal, level);
+        final boolean done = server.inShell(level, shell -> putUp(machine, platform, shell, folder, separator,
+                address, request, lines)).orElse(false);
+        return new Done(done, address, lines);
+    }
+
+    /* Writes the site's files through the server's own shell, builds it there and serves it. */
+    private static boolean putUp(final IOsHost server, final Platform platform, final ServerCliComputer shell,
+                                 final String folder, final String separator, final String address,
+                                 final Request request, final List<Text> lines) {
         final ReadySite site = request.site();
         final Map<String, String> files = site.files(request.sample());
         makeFolders(shell, folder, separator);
         final List<SourceText> sources = new ArrayList<>();
         for (final Map.Entry<String, String> file : files.entrySet()) {
             if (!write(shell, folder + separator + file.getKey().replace("/", separator), file.getValue(), lines)) {
-                return new Done(false, address, lines);
+                return false;
             }
             sources.add(new SourceText(file.getKey(), file.getValue()));
         }
         final ProjectFile project = new ProjectFile(site.pack(), ProjectFile.Kind.WEB_APP, BlazarBuild.LANGUAGE,
                 List.copyOf(files.keySet()), List.of(), ProjectFile.defaultEntry(site.pack()));
         if (!write(shell, folder + separator + project.fileName(), project.write(), lines)) {
-            return new Done(false, address, lines);
+            return false;
         }
         lines.add(WROTE.with(files.size() + 1, shown(folder, platform)));
         final IProgrammingLanguage.CompileResult built = BlazarLanguage.INSTANCE.compile(sources);
         if (!built.ok()) {
             lines.add(NOT_BUILT.with(built.complaints().isEmpty() ? Text.EMPTY
                     : built.complaints().getFirst().message()));
-            return new Done(false, address, lines);
+            return false;
         }
         final String listing = folder + separator + MachineListing.builtSite(site.pack());
         final ICliComputer.FsResult written = shell.writeMade(listing, built.binary());
         if (!written.ok()) {
             lines.add(SiteInstaller.NOT_WRITTEN.with(shown(listing, platform), written.message()));
-            return new Done(false, address, lines);
+            return false;
         }
         lines.add(BUILT.with(shown(listing, platform), Math.max(1, built.binary().length() / KB)));
         final SiteInstaller.Request serving = new SiteInstaller.Request(listing, address, site.pack(),
                 request.shownAs(), request.port(), false, LIMIT_MB, request.service(), request.service());
         if (!SiteInstaller.serve(server, platform, shell, listing, serving, true, lines)) {
-            return new Done(false, address, lines);
+            return false;
         }
         if (!request.service()) {
             lines.add(STARTED_ONCE.text());
         }
-        return new Done(true, address, lines);
+        return true;
     }
 
     /** The folder a site goes in on {@code platform} when nobody says otherwise. */

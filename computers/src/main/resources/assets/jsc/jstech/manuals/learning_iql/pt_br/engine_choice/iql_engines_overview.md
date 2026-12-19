@@ -1,6 +1,6 @@
 ---
 section: engine_choice
-order: 383
+order: 393
 icon: jsc:mainframe
 ---
 # O que é um motor
@@ -13,7 +13,7 @@ Quando você digita uma instrução IQL, alguma coisa precisa lê-la e decidir c
 > [!DEFINE] Mainframe
 > O único computador de uma rede que roda o software próprio da rede, como o motor que planeja o trabalho dela.
 
-Um Mainframe novo vem com o Midsoft IQL Server instalado e rodando, na versão da sua era. Existem mais dois motores: NextgreIQL e Prophet YourIQL. Cada um fala o seu próprio dialeto da linguagem, e cada um oferece extras além do núcleo.
+Um Mainframe novo vem com o Midsoft IQL Server instalado e rodando, na versão da sua era. Existem mais três motores: NextgreIQL, Prophet YourIQL e Prophet Database. Cada um fala o seu próprio dialeto da linguagem, e cada um oferece extras além do núcleo.
 
 > [!DEFINE] Dialeto
 > A variante de IQL que um motor fala. Todo dialeto aceita a linguagem central, então as mesmas instruções centrais funcionam em todos os motores.
@@ -26,7 +26,8 @@ Table: Os motores
 | --- | --- | --- | --- |
 | Midsoft IQL Server | IQL | Vintage a Advanced | procedimentos e visões |
 | NextgreIQL | NextgreIQL | Legacy a Advanced | explain, dicas do planejador, extensões |
-| Prophet YourIQL | YourIQL | Legacy a Advanced | estados declarados, assinaturas |
+| Prophet YourIQL | YourIQL | Legacy a Exa | visões e procedimentos a partir da 5.0 |
+| Prophet Database | Prophet | Vintage a Exa | estados declarados, assinaturas, explain, processamento perto dos dados |
 
 Você gerencia um motor na aba Services do Gerenciador de Rede ([](jsc:network_manager)), e um programa que precisa de um motor específico avisa isso quando você o abre. Todo motor responde ao mesmo núcleo: transferências, fabricações e as instruções da linguagem central.
 

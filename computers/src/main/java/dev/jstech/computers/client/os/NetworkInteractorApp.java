@@ -61,6 +61,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -164,6 +165,8 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_CAPTION;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_TAB;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PARTIAL;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.PICKED_ENOUGH;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.PICKED_SHORT;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLANNING;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLAN_RAW;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLAN_WITH;
@@ -205,6 +208,13 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.TYPES;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.TYPES_AND_SIZE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED_IN;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.AWAY_WAITS;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.IN_DATABASES;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_IT_IS;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_ITEMS;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_SERVER;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_SOURCE;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_TABLE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED_OF;
 
 /**
@@ -278,7 +288,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static final int[] POPUP_STEPS = {-1000, -100, -10, -1, 1, 10, 100, 1000};
     private static final int POPUP_W = 188;
     private static final int POPUP_H = 100;
-    private static final int POPUP_H_ADV = 172;
+    private static final int POPUP_H_ADV = 182;
     private static final int ADV_ROWS = 4; // visible PULL-FROM rows
     private static final long MAX_TYPED_QTY = 999_999_999L;
     /* The lines the details panel gives what makes an item and what it is used in, whatever their count. */
@@ -468,6 +478,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /* Pause (or Resume) and Cancel, in a live Operation's detail; for the one they were last placed for. */
     private final Button opPause;
     private final Button opCancel;
+    private final Button opCopy;
+    private final Button opStudio;
+    /* The statement of the Operation whose detail shows, which Copy query and Open in the studio take. */
+    private String opStatement = "";
     @Nullable
     private UUID opButtonsFor;
     private boolean opButtonsPaused;
@@ -521,6 +535,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 : NetworkInteractorTexts.PAUSE), this::opPausePressed).setLabelScale(Texts.SMALL));
         opCancel = root.add(new Button(GameText.resolve(NetworkInteractorTexts.CANCEL_OPERATION),
                 this::opCancelPressed).setLabelScale(Texts.SMALL));
+        opCopy = root.add(new Button(GameText.resolve(NetworkInteractorTexts.COPY_QUERY), this::opCopyPressed)
+                .setLabelScale(Texts.SMALL));
+        opStudio = root.add(new Button(GameText.resolve(NetworkInteractorTexts.OPEN_IN_STUDIO), this::opStudioPressed)
+                .setLabelScale(Texts.SMALL));
         federation = new InteractorFederation(host, monitorPos);
         networkButton = root.add(new Button(this::networkLabel, this::openNetworkPicker)
                 .setLabelScale(Texts.SMALL).setLabelInsetRight(CARET_ROOM));
@@ -582,6 +600,39 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opCancel.setBounds(px + bw + 2, py, bw, OP_BUTTON_H);
         opCancel.setVisible(true);
         return OP_BUTTON_H + 4;
+    }
+
+    /**
+     * Places Copy query and Open in the studio under the statement {@code statement} of the Operation whose detail
+     * shows; returns how tall they stand.
+     */
+    int placeQueryButtons(final int px, final int py, final int dw, final String statement) {
+        final int bw = Math.max(30, (dw - 10 - 2) / 2);
+        opStatement = statement;
+        opCopy.setBounds(px, py, bw, OP_BUTTON_H);
+        opCopy.setVisible(true);
+        opStudio.setBounds(px + bw + 2, py, bw, OP_BUTTON_H);
+        opStudio.setVisible(true);
+        return OP_BUTTON_H + 4;
+    }
+
+    /* Copies the statement of the Operation whose detail shows. */
+    private void opCopyPressed() {
+        if (!opStatement.isEmpty()) {
+            Minecraft.getInstance().keyboardHandler.setClipboard(opStatement);
+        }
+    }
+
+    /* Opens the statement of the Operation whose detail shows in a new query of the studio. */
+    private void opStudioPressed() {
+        if (opStatement.isEmpty()) {
+            return;
+        }
+        ActiveDesktop.openOrFocus(IsmsApp.KEY);
+        final IsmsApp studio = IsmsApp.latest();
+        if (studio != null) {
+            studio.openNew("", opStatement);
+        }
     }
 
     /* Pauses the Operation whose detail shows, or lets it go on. */
@@ -724,6 +775,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
         if (active != null) {
             active.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
+            // Where the item lies is what the advanced request picks from: by table and server once it is known.
+            active.requestPopup.rebuildSources();
         }
     }
 
@@ -977,6 +1030,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         detailUpdate.setVisible(false);
         opPause.setVisible(false);
         opCancel.setVisible(false);
+        opCopy.setVisible(false);
+        opStudio.setVisible(false);
         cardShown = false;
         if (tab == TAB_OPS) {
             renderOpDetails(g, font, x, y, z);
@@ -1943,6 +1998,49 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         keyCell = -1;
     }
 
+    /*
+     * Where the item lies, by database, table and server, under how many the network holds in how many databases; a
+     * database Recovery Pending says what waits for its server. Returns the y of the first line below.
+     */
+    private int whereItIs(final GuiGraphics g, final Font font, final int px, final int top, final int dw,
+                          final StorageKey key, final List<ItemRecipesPayload.Where> rows) {
+        long total = 0L;
+        final Set<String> databases = new LinkedHashSet<>();
+        for (final ItemRecipesPayload.Where row : rows) {
+            total += row.qty();
+            databases.add(row.table().substring(0, Math.max(0, row.table().indexOf('.'))));
+        }
+        int py = top;
+        Texts.small(g, font, Texts.clip(font, GameText.resolve(IN_DATABASES.with(amountLabel(key, total),
+                databases.size())), Texts.smallFits(dw - 10)), px, py, skin.text());
+        py += 10;
+        py = sectionRule(g, font, px, py, dw, GameText.resolve(WHERE_IT_IS));
+        final int serverX = px + (dw - 12) * 45 / 100;
+        Texts.small(g, font, GameText.resolve(WHERE_TABLE), px + 6, py, skin.dim());
+        Texts.small(g, font, GameText.resolve(WHERE_SERVER), serverX, py, skin.dim());
+        final String itemsWord = GameText.resolve(WHERE_ITEMS);
+        Texts.small(g, font, itemsWord, px + dw - 12 - Texts.smallWidth(font, itemsWord), py, skin.dim());
+        py += 9;
+        ItemRecipesPayload.Where away = null;
+        for (final ItemRecipesPayload.Where row : rows) {
+            final int colour = row.away() ? skin.dim() : skin.text();
+            g.fill(px, py + 1, px + 4, py + 6, halfEdge());
+            Texts.small(g, font, Texts.clip(font, row.table(), Texts.smallFits(serverX - px - 10)), px + 6, py, colour);
+            Texts.small(g, font, row.server(), serverX, py, colour);
+            final String qty = amountLabel(key, row.qty());
+            Texts.small(g, font, qty, px + dw - 12 - Texts.smallWidth(font, qty), py, colour);
+            py += 8;
+            away = row.away() ? row : away;
+        }
+        if (away != null) {
+            final String db = away.table().substring(0, Math.max(0, away.table().indexOf('.')));
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(AWAY_WAITS.with(db, amountLabel(key, away.qty()),
+                    away.server())), Texts.smallFits(dw - 10)), px + 6, py, skin.accent());
+            py += 9;
+        }
+        return py + 2;
+    }
+
     /** A caption with a thin rule under it; returns the y of the first line below. */
     private int sectionRule(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
                             final String caption) {
@@ -2039,9 +2137,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                     Texts.smallFits(dw - 10)), px, py + 2, skin.dim());
             py += 12;
         } else {
-            // Where it is: the network total and the servers that hold it, on one line.
-            Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
-            py += 10;
+            final ItemRecipesPayload asked = recipesFor(key);
+            if (asked != null && !asked.where().isEmpty()) {
+                py = whereItIs(g, font, px, py, dw, key, asked.where());
+            } else {
+                // Where it is: the network total and the servers that hold it, on one line.
+                Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
+                py += 10;
+            }
         }
         final ItemRecipesPayload known = recipesFor(key);
         py = fixedList(g, font, px, py, dw, GameText.resolve(MADE_BY), known == null ? List.of("...")
@@ -3068,6 +3171,43 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     }
 
     /*
+     * Where the one item the request is for lies, by table and server, the rows of a database away left out: what
+     * the advanced request picks from. Empty while not known, or for a request of several items.
+     */
+    private List<ItemRecipesPayload.Where> whereRows() {
+        if (popupEntry == null || popupEntries.size() != 1 || popupStorage || tab == TAB_FEDERATED) {
+            return List.of();
+        }
+        final ItemRecipesPayload known = recipesFor(popupEntry.key());
+        if (known == null) {
+            return List.of();
+        }
+        final List<ItemRecipesPayload.Where> rows = new ArrayList<>();
+        for (final ItemRecipesPayload.Where row : known.where()) {
+            if (!row.away()) {
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
+
+    /* What the network reads a table on a server by, as a source of the request. */
+    private static String sourceKey(final ItemRecipesPayload.Where row) {
+        return row.table() + NiSelectPayload.TABLE_MARK + row.server();
+    }
+
+    /* What the tables picked hold of the item, and how many of those asked can come, as the line under them says. */
+    private Text pickedLine() {
+        long picked = 0L;
+        for (final ItemRecipesPayload.Where row : whereRows()) {
+            if (!popupDeselected.contains(sourceKey(row))) {
+                picked += row.qty();
+            }
+        }
+        return picked < popupQty ? PICKED_SHORT.with(picked, picked) : PICKED_ENOUGH.with(popupQty);
+    }
+
+    /*
      * Where a request can go, as the destination picker lists them: this computer first, then the network's others,
      * each by its name with its full name and address under it.
      */
@@ -3131,7 +3271,18 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 sources.add(srv.key());
             }
         }
-        final boolean allSelected = sources.size() == servers.size();
+        boolean allSelected = sources.size() == servers.size();
+        // Picked by where the item lies, each source is a table on a server, which the network reads apart.
+        final List<ItemRecipesPayload.Where> where = whereRows();
+        if (!where.isEmpty()) {
+            sources.clear();
+            for (final ItemRecipesPayload.Where row : where) {
+                if (!popupDeselected.contains(sourceKey(row))) {
+                    sources.add(sourceKey(row));
+                }
+            }
+            allSelected = sources.size() == where.size();
+        }
         final String destKey = (popupDestIndex > 0 && popupDestIndex - 1 < servers.size())
                 ? servers.get(popupDestIndex - 1).key() : "";
         for (final NetworkItemEntry e : popupEntries) {
@@ -3233,6 +3384,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         private final Panel sources = add(new Panel());
         private final Label noSources = add(new Label(GameText.resolve(ALL_SOURCES), Label.Tone.DIM)
                 .setScale(Texts.SMALL));
+        private final Label picked = add(new Label(() -> GameText.resolve(pickedLine()), Label.Tone.ACCENT)
+                .setScale(Texts.SMALL));
         private final Label sendTo = add(new Label(GameText.resolve(SEND_TO), Label.Tone.DIM).setScale(Texts.SMALL));
         private final ComputerPicker dest = add(new ComputerPicker(NetworkInteractorApp.this::destChoices,
                 () -> popupDestIndex, chosen -> popupDestIndex = chosen));
@@ -3263,9 +3416,22 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             });
         }
 
-        /** One checkbox per server the network reported, for the advanced PULL FROM list. */
+        /*
+         * The places the request may pull from: where the item lies, a database's table on a server each, once that
+         * is known for the one item asked; the network's servers otherwise.
+         */
         private void rebuildSources() {
             sources.clear();
+            final List<ItemRecipesPayload.Where> where = whereRows();
+            if (!where.isEmpty()) {
+                for (final ItemRecipesPayload.Where row : where) {
+                    final String key = sourceKey(row);
+                    sources.add(new Checkbox(() -> GameText.resolve(WHERE_SOURCE.with(row.table(), row.server(),
+                            row.qty())), () -> !popupDeselected.contains(key), () -> toggleSource(key))
+                            .setLabelScale(Texts.SMALL));
+                }
+                return;
+            }
             for (final NetworkServersPayload.ServerEntry srv : servers) {
                 sources.add(new Checkbox(srv::name, () -> !popupDeselected.contains(srv.key()),
                         () -> toggleSource(srv.key())).setLabelScale(Texts.SMALL));
@@ -3303,15 +3469,18 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             pullLabel.setVisible(advanced);
             final int listY = py + 83;
             sources.setBounds(px + 6, listY, POPUP_W - 12, ADV_ROWS * 10);
-            sources.setVisible(advanced && !servers.isEmpty());
+            sources.setVisible(advanced && !sources.children().isEmpty());
             final List<UiComponent> rows = sources.children();
             for (int i = 0; i < rows.size(); i++) {
                 rows.get(i).setBounds(px + 6, listY + i * 10, POPUP_W - 12, 9);
                 rows.get(i).setVisible(i < ADV_ROWS);
             }
             noSources.setBounds(px + 17, listY, POPUP_W - 24, 8);
-            noSources.setVisible(advanced && servers.isEmpty());
-            final int destY = listY + ADV_ROWS * 10 + 2;
+            noSources.setVisible(advanced && servers.isEmpty() && whereRows().isEmpty());
+            // Under the tables picked, what they hold of the item against what was asked.
+            picked.setBounds(px + 6, listY + ADV_ROWS * 10 + 1, POPUP_W - 12, 8);
+            picked.setVisible(advanced && !whereRows().isEmpty());
+            final int destY = listY + ADV_ROWS * 10 + 12;
             sendTo.setBounds(px + 4, destY, 60, 8);
             dest.setBounds(px + 4, destY + 9, POPUP_W - 8, 12);
             action.setBounds(px + 4, py + height() - 20, POPUP_W - 8, 16);

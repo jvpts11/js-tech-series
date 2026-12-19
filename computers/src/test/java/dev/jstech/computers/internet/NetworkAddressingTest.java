@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -71,6 +73,39 @@ class NetworkAddressingTest {
         final NetworkAddressing.Lease lease = fixed.unfix(desk, 0L).leases().get(desk);
         assertEquals(50, lease.host());
         assertFalse(lease.fixed());
+    }
+
+    @Test
+    void lease_anExpiredLeaseComesBackWithItsHostWhileNoOneTookIt() {
+        final NodeUuid pc = node();
+        final NetworkAddressing held = NetworkAddressing.fresh(0).lease(pc, 0L).addressing();
+        assertEquals(AddressPlan.FIRST_LEASE, held.lease(pc, NetworkAddressing.LEASE_TICKS + 5).host());
+    }
+
+    @Test
+    void lease_anExpiredLeaseWhoseHostAnotherHoldsGetsAFreeHost() {
+        final NodeUuid pc = node();
+        final NodeUuid other = node();
+        final long now = NetworkAddressing.LEASE_TICKS * 2;
+        // As an older world can hold it: the machine's lease ran out and another machine's live lease has its host.
+        final Map<NodeUuid, NetworkAddressing.Lease> leases = new LinkedHashMap<>();
+        leases.put(pc, new NetworkAddressing.Lease(AddressPlan.FIRST_LEASE, false, 10L));
+        leases.put(other, new NetworkAddressing.Lease(AddressPlan.FIRST_LEASE, false, now + DAY));
+        final NetworkAddressing.Leased again = new NetworkAddressing(-1, 0, leases).lease(pc, now);
+        assertNotEquals(AddressPlan.FIRST_LEASE, again.host());
+        assertEquals(AddressPlan.FIRST_LEASE, again.addressing().leases().get(other).host());
+    }
+
+    @Test
+    void fix_letsGoOfAnotherMachinesExpiredLeaseOnTheHost() {
+        final NodeUuid pc = node();
+        final NodeUuid desk = node();
+        final long later = NetworkAddressing.LEASE_TICKS + 1;
+        final NetworkAddressing held = NetworkAddressing.fresh(0).lease(pc, 0L).addressing();
+        final NetworkAddressing.Fixed fixed = held.fix(desk, AddressPlan.FIRST_LEASE, later);
+        assertFalse(fixed.refused());
+        assertFalse(fixed.addressing().leases().containsKey(pc));
+        assertNotEquals(AddressPlan.FIRST_LEASE, fixed.addressing().lease(pc, later).host());
     }
 
     @Test

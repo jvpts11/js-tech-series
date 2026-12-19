@@ -1,6 +1,6 @@
 ---
 section: isms_studio
-order: 393
+order: 403
 ---
 # O Pesquisador de Objetos
 
@@ -12,7 +12,8 @@ Table: Pastas da rede
 
 | Pasta | O que guarda |
 | --- | --- |
-| Tabelas | As tabelas da rede. Cada tabela tem as suas colunas abaixo dela. |
+| Bancos de Dados | Bancos de Dados do Sistema, com o master dentro, depois cada banco de dados que você fez ([](jsc:databases_master)). |
+| Tabelas | As tabelas de um banco de dados. Sob o master, Tabelas do Sistema guarda as tabelas próprias da rede. Cada tabela tem as suas colunas abaixo dela. |
 | Visões | As visões que você salvou com CREATE VIEW. |
 | Procedimentos Armazenados | Os procedimentos que você salvou com CREATE PROCEDURE, em Programabilidade. |
 | Armazenamento | Um servidor para cada servidor de armazenamento da rede. |

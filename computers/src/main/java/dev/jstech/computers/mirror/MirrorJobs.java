@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.mirror;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -28,10 +32,17 @@ import org.jetbrains.annotations.Nullable;
  * computer, synced from another mirror, or restored from a tape, put into a repository a few at a time at the pace of
  * where they come from, each batch written into the repository's index as it lands, so a job cut short keeps what it
  * already brought. A mirror works one job at a time, the others waiting in line.
+ *
+ * <p>A package counts as put in only once its write held: a write that fails, the mirror's disk full, stops the job
+ * where it stands, the package still waiting, and says so in the network's event log and the mirror's window.
  */
+@TextHolder
 public final class MirrorJobs {
 
-    private static final Map<AbstractComputerBlockEntity, Deque<Job>> JOBS = new LinkedHashMap<>();
+    static final TextKey WRITE_FAILED = TextKey.of("jsc.mirror.job.write_failed",
+            "Mirror %s stopped filling %s: %s could not be written to its disk, which may be full.");
+    /* The mirrors' jobs, each queue kept by its computer's node, which no other computer shares. */
+    private static final Map<NodeUuid, Deque<Job>> JOBS = new LinkedHashMap<>();
     private static final int TICKS_A_MINUTE = 1000 / 60;
     private static final int MINUTES_A_DAY = 24 * 60;
     private static final int DAY_TICKS = 24_000;
@@ -55,42 +66,53 @@ public final class MirrorJobs {
         if (entries.isEmpty()) {
             return false;
         }
-        JOBS.computeIfAbsent(served.machine(), machine -> new ArrayDeque<>()).addLast(new Job(served, repository,
-                new ArrayList<>(entries), how, from, Math.max(1, ticksEach)));
+        final Deque<Job> queue = JOBS.computeIfAbsent(served.node(), node -> new ArrayDeque<>());
+        // A job a failed write stopped gives way to a new one: whoever starts one has seen it stopped.
+        queue.removeIf(Job::stopped);
+        queue.addLast(new Job(served, repository, new ArrayList<>(entries), how, from, Math.max(1, ticksEach)));
         return true;
     }
 
-    /** The job {@code machine}'s mirror is busy with, if any. */
-    public static Optional<Progress> of(final AbstractComputerBlockEntity machine) {
-        final Deque<Job> queue = JOBS.get(machine);
+    /** The job the mirror on the computer {@code node} is busy with, or the one a failed write stopped, if any. */
+    public static Optional<Progress> of(final NodeUuid node) {
+        final Deque<Job> queue = JOBS.get(node);
         return queue == null || queue.isEmpty() ? Optional.empty() : Optional.of(queue.getFirst().progress());
     }
 
-    /** Stops every job of {@code machine}'s mirror, keeping what they brought. */
-    public static void cancel(final AbstractComputerBlockEntity machine) {
-        JOBS.remove(machine);
+    /** Stops every job of the mirror on the computer {@code node}, keeping what they brought. */
+    public static void cancel(final NodeUuid node) {
+        JOBS.remove(node);
     }
 
     /** Runs every mirror's job a tick: each takes its next package, and a mirror that stopped drops its jobs. */
     public static void tick(final MinecraftServer server) {
-        final Iterator<Map.Entry<AbstractComputerBlockEntity, Deque<Job>>> it = JOBS.entrySet().iterator();
+        final Iterator<Map.Entry<NodeUuid, Deque<Job>>> it = JOBS.entrySet().iterator();
         while (it.hasNext()) {
-            final Map.Entry<AbstractComputerBlockEntity, Deque<Job>> mirror = it.next();
-            final AbstractComputerBlockEntity machine = mirror.getKey();
+            final Map.Entry<NodeUuid, Deque<Job>> mirror = it.next();
             final Job job = mirror.getValue().peekFirst();
-            if (job == null || machine.isRemoved() || !(machine.getLevel() instanceof ServerLevel level)
-                    || !MirrorServers.serves(machine)) {
+            if (job == null || !job.served().host().present()
+                    || !(job.served().host().block().getLevel() instanceof ServerLevel level)
+                    || job.served().host().osHost().filter(MirrorServers::serves).isEmpty()) {
                 it.remove();
                 continue;
             }
-            if (++job.waited < job.ticksEach()) {
+            if (job.stopped || ++job.waited < job.ticksEach()) {
                 continue;
             }
             job.waited = 0;
-            final MirrorIndex.Entry next = job.left().removeFirst();
+            final MirrorIndex.Entry next = job.left().getFirst();
+            final boolean written = job.served().onIt(level, shell -> MirrorDisk.add(shell, job.repository(),
+                    List.of(next), changeOf(level, job, job.done + 1)));
+            if (!written) {
+                job.stopped = true;
+                NetworkEvents.record(level, job.served().network(), EventLevel.WARN, job.served().node(),
+                        job.served().hostname(), WRITE_FAILED.with(job.served().hostname(), job.repository().name(),
+                                next.name()));
+                continue;
+            }
+            job.left().removeFirst();
             job.done++;
             job.current = next;
-            MirrorDisk.add(job.served().shell(level), job.repository(), List.of(next), changeOf(level, job));
             if (job.left().isEmpty()) {
                 mirror.getValue().removeFirst();
             }
@@ -98,10 +120,10 @@ public final class MirrorJobs {
     }
 
     /* The last change a job's batch leaves: when, how many so far, how and from where. */
-    private static MirrorChange changeOf(final ServerLevel level, final Job job) {
+    private static MirrorChange changeOf(final ServerLevel level, final Job job, final int done) {
         final long time = level.getDayTime();
         final int minutes = (int) ((time % DAY_TICKS) / TICKS_A_MINUTE + 6 * 60) % MINUTES_A_DAY;
-        return new MirrorChange(time / DAY_TICKS + 1, minutes, job.done, job.how(), job.from());
+        return new MirrorChange(time / DAY_TICKS + 1, minutes, done, job.how(), job.from());
     }
 
     /**
@@ -113,9 +135,10 @@ public final class MirrorJobs {
      * @param current    the package it put in last, empty before the first
      * @param how        how they come
      * @param from       from what or where
+     * @param stopped    whether a write that failed stopped it, its next package still waiting
      */
     public record Progress(MirrorRepository repository, int done, int total, String current, MirrorChange.How how,
-                           String from) {
+                           String from, boolean stopped) {
     }
 
     private static final class Job {
@@ -129,6 +152,7 @@ public final class MirrorJobs {
         private final int total;
         private int done;
         private int waited;
+        private boolean stopped;
         @Nullable
         private MirrorIndex.Entry current;
 
@@ -167,8 +191,12 @@ public final class MirrorJobs {
             return ticksEach;
         }
 
+        boolean stopped() {
+            return stopped;
+        }
+
         Progress progress() {
-            return new Progress(repository, done, total, current == null ? "" : current.name(), how, from);
+            return new Progress(repository, done, total, current == null ? "" : current.name(), how, from, stopped);
         }
     }
 }

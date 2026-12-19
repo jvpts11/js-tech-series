@@ -10,7 +10,13 @@ package dev.jstech.computers.operation.payload.interactor;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
+import dev.jstech.computers.database.Database;
+import dev.jstech.computers.database.DatabaseStore;
+import dev.jstech.computers.database.DbTable;
+import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.engine.CraftRequest;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -47,8 +53,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -130,7 +138,8 @@ public final class NetworkInteractorPayloads {
         if (dest == null) {
             return;
         }
-        Set<NodeUuid> sources = payload.serverKeys().isEmpty() ? null : toNodes(payload.serverKeys());
+        Set<NodeUuid> sources = payload.serverKeys().isEmpty() ? null
+                : sourcesOf(level, mainframe, net, payload.key(), payload.quantity(), payload.serverKeys());
         if (dest.move() && dest.target() != null) {
             sources = sourcesWithout(level, net, sources, dest.target());
             if (sources.isEmpty()) {
@@ -148,6 +157,60 @@ public final class NetworkInteractorPayloads {
         if (op != null) {
             op.onSettle(refresher(player, level, host));
         }
+    }
+
+    /*
+     * The servers an advanced request pulls from (computers/docs/design/databases.md): a server's key as it is; a
+     * table on a server ({@code shop.ores|srv-3}) that server, with what the request takes of the item let go from the
+     * table's hold first, so it is free to come; master's free stock on a server just the server. The tables are
+     * taken in the order picked until the request has what it asked for.
+     */
+    private static Set<NodeUuid> sourcesOf(final ServerLevel level, final MainframeBlockEntity mainframe,
+                                           final NetworkUuid net, final StorageKey key, final long quantity,
+                                           final List<String> picked) {
+        final List<String> servers = new ArrayList<>();
+        final Set<NodeUuid> nodes = new HashSet<>();
+        final DatabaseStore store = DatabaseStore.of(level.getServer());
+        long wanted = quantity;
+        for (final String source : picked) {
+            final int mark = source.indexOf(NiSelectPayload.TABLE_MARK);
+            if (mark < 0) {
+                servers.add(source);
+                continue;
+            }
+            final String table = source.substring(0, mark);
+            final NodeUuid server = nodeNamed(level, net, source.substring(mark + 1));
+            if (server == null) {
+                continue;
+            }
+            nodes.add(server);
+            final int dot = table.indexOf('.');
+            final Database database = dot < 0 ? null : store.named(net.value(), table.substring(0, dot));
+            final DbTable held = database == null ? null : database.table(table.substring(dot + 1));
+            if (held == null || !held.items() || wanted <= 0) {
+                continue;
+            }
+            final long letGo = Math.min(wanted, TableHolds.heldOf(mainframe, database, held,
+                    TableHolds.keyOf(key, level.registryAccess())));
+            if (letGo > 0) {
+                TableHolds.give(mainframe, database, held, key, letGo);
+                store.changed();
+                wanted -= letGo;
+            }
+        }
+        nodes.addAll(toNodes(servers));
+        return nodes;
+    }
+
+    /* The node of the host named {@code hostname} on {@code net}, or null. */
+    @Nullable
+    private static NodeUuid nodeNamed(final ServerLevel level, final NetworkUuid net, final String hostname) {
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, net)) {
+            if (host.hostname().equalsIgnoreCase(hostname)) {
+                return host.node();
+            }
+        }
+        return null;
     }
 
     private static void handleRequestNetworkInteractor(final RequestNetworkInteractorPayload payload,

@@ -134,30 +134,28 @@ public final class DesktopShellPayloads {
              * An open ssh session runs the line on the far machine, in its own shell family; this window is
              * only the glass it is read through. Everything else, ssh itself and exit, stays here.
              */
-            var shellOn = computer;
             final var target = SshTerminal.targetOf(
                     host, level, payload.line());
-            if (target != null) {
-                shellOn = new ServerCliComputer(target, level);
-            }
+            final var shellOn = target == null ? computer : new ServerCliComputer(target.terminal(), level);
             /*
              * Laid out to the width of the window that asked, not to a monitor's. A machine writes in
-             * columns, and columns wider than the glass they are read on fold in half.
+             * columns, and columns wider than the glass they are read on fold in half. A session's line runs as
+             * what it reaches: a server in a rack, or a guest inside its machine.
              */
-            final var shell = CliCommands.shellFor(
-                    shellOn, payload.columns());
+            final var shell = SshTerminal.within(target, () -> CliCommands.shellFor(shellOn, payload.columns()));
             // A Megashell window asks for its shell as it opens: the session stands in Megashell, which greets.
             final boolean opensMegashell = MEGASHELL_WINDOW.equals(payload.line());
             if (opensMegashell) {
                 computer.enterMegashell(true);
             }
-            final var response = shell.run(opensMegashell ? MEGASHELL : payload.line(), shellOn);
+            final var response = SshTerminal.within(target,
+                    () -> shell.run(opensMegashell ? MEGASHELL : payload.line(), shellOn));
             clear = response.clearScreen();
             handOver = response.handOver();
             for (final var cliLine : response.lines()) {
                 wire.add(WireLine.of(cliLine));
             }
-            prompt = SshTerminal.prompt(computer, shellOn);
+            prompt = SshTerminal.within(target, () -> SshTerminal.prompt(computer, shellOn));
             /*
              * The command just run may have been one that starts a program at this terminal, in
              * which case the prompt does not come back with this reply.

@@ -1,13 +1,13 @@
 ---
 section: iql_recipe_list
-order: 404
+order: 414
 icon: jsc:mainframe
 ---
 # Um relatório salvo
 
 Um relatório é uma consulta que você salva com um nome, para poder ler os mesmos números depois. No IQL, uma consulta salva é uma visão ([](jsc:iql_views)). Cada vez que você a executa, a visão lê a rede de novo, então os números estão atualizados.
 
-Só o Midsoft IQL Server mantém visões. Em uma rede cujo motor é Prophet YourIQL ou NextgreIQL, CREATE VIEW é recusado.
+O Midsoft IQL Server, o Prophet YourIQL a partir da versão 5.0 e o Prophet Database mantêm visões. Em uma rede cujo motor é o NextgreIQL, ou um YourIQL anterior à versão 5.0, CREATE VIEW é recusado.
 
 > [!DEFINE] Linha
 > Uma linha de um resultado. Na tabela de itens, uma linha é um tipo de item.

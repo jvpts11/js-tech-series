@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.sigma.blazar.BlazarRuntime;
 import dev.jstech.computers.sigma.blazar.SiteWeight;
 import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.computers.vm.program.HttpRoutes;
@@ -61,14 +62,17 @@ public final class BlazarSites {
             "Each browser on a page keeps a session here while it stays; a session is let go a minute after its "
                     + "browser leaves. Raise the limit in the service's settings, or give the site a bigger server.");
 
-    /** The cookie a site keeps a browser's session under. */
-    public static final String COOKIE = "blazar";
+    /* What a site whose program cannot be found is called on its status page. */
+    private static final String UNNAMED = "blazar";
     /** The address of a site's own status page. */
     public static final String STATUS_PATH = "/_blazar";
     private static final Map<Key, Site> SITES = new HashMap<>();
     private static final Map<Owner, Integer> LIMITS = new HashMap<>();
-    /* A session is let go a minute after its browser's last request, a cached page a minute after it was rendered. */
-    private static final int KEPT_TICKS = 1200;
+    /*
+     * A session is let go a minute after its browser's last request, as the runtime lets it go, and a cached page a
+     * minute after it was rendered.
+     */
+    private static final int KEPT_TICKS = BlazarRuntime.SESSION_TICKS;
     private static final int REQUEST_WINDOW = 200;
     private static final int TICKS_A_SECOND = 20;
     private static final int MS_A_TICK = 50;
@@ -103,7 +107,7 @@ public final class BlazarSites {
             return own ? new HttpDelivery(200, List.of(HTML), site.page(server, now))
                     : new HttpDelivery(404, List.of(TEXT), "404 Not Found");
         }
-        final String session = cookie(HttpRoutes.headerValue(headers, "Cookie"));
+        final String session = cookie(HttpRoutes.headerValue(headers, "Cookie"), port);
         if (site.sessions.containsKey(session)) {
             site.sessions.put(session, now);
             return null;
@@ -125,7 +129,7 @@ public final class BlazarSites {
                                 final int port, final String method, final String target, final int status,
                                 final List<String> headers, final int tookTicks) {
         final Key key = new Key(there, port);
-        final String given = cookie(setCookie(headers));
+        final String given = cookie(setCookie(headers), port);
         Site site = SITES.get(key);
         if (site == null && given.isEmpty()) {
             return;
@@ -286,7 +290,7 @@ public final class BlazarSites {
         String page(final MinecraftServer server, final int now) {
             final Weight w = figures();
             final ProgramEntry<IMachineRuntime> entry = programs.byId(program);
-            final String name = entry == null ? COOKIE : entry.file();
+            final String name = entry == null ? UNNAMED : entry.file();
             final int perSecond = perSecond();
             final List<String> lines = new ArrayList<>();
             lines.add("<title>" + PAGE_TITLE.with(name).english() + "</title>");
@@ -312,12 +316,13 @@ public final class BlazarSites {
         }
     }
 
-    /* The session a cookie header names, or empty. */
-    private static String cookie(final String header) {
+    /* The session a cookie header names for the site on {@code port}, or empty. */
+    private static String cookie(final String header, final int port) {
+        final String name = BlazarRuntime.cookieFor(port) + "=";
         for (final String part : header.split(";")) {
             final String one = part.trim();
-            if (one.startsWith(COOKIE + "=")) {
-                return one.substring(COOKIE.length() + 1);
+            if (one.startsWith(name)) {
+                return one.substring(name.length());
             }
         }
         return "";

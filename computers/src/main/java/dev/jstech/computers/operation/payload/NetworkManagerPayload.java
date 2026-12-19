@@ -25,10 +25,16 @@ import java.util.List;
  * reply to {@link RequestNetworkManagerPayload}.
  */
 public record NetworkManagerPayload(IHostAddress hostPos, String networkId, String networkName,
-                                    List<NetworkNodeInfo> nodes, Hardware hardware, Statistics statistics)
+                                    List<NetworkNodeInfo> nodes, Hardware hardware, Statistics statistics,
+                                    List<IndexFrame> index)
         implements CustomPacketPayload {
 
     public static final int MAX_NODES = 128;
+    /** The most frames the index lies on that the map is told of: the orchestrator and its Subframes. */
+    public static final int MAX_INDEX_FRAMES = 32;
+    private static final int NETWORK_ID = 48;
+    private static final int NODE_ID = 64;
+    private static final int LINK_NAME = 64;
     public static final int MAX_STAT_TYPES = 16;
     /* The capacity graph's samples, with room to spare. */
     public static final int MAX_GRAPH = 256;
@@ -117,22 +123,83 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
         }
     }
 
+    /**
+     * One frame's part of the network's index, as the map's Index view shows it (computers/docs/design/databases.md).
+     *
+     * @param node     the frame's node, as its row in {@code nodes} names it
+     * @param first    the first letter of the kinds in its part, 0 for a
+     * @param last     the last letter, 25 for z
+     * @param rows     how many rows of the catalog its part holds
+     * @param used     what its part takes of its memory, in bytes
+     * @param capacity what its memory lends the index, in bytes
+     * @param cores    the processor cores it adds
+     * @param hopTicks what a lookup on its part pays to reach it, in ticks; none for the orchestrator's own
+     * @param link     the cable it reaches the orchestrator by, as the cable's name is saved; empty for its own
+     * @param share    the share of the lookups that land on its part, in thousandths
+     */
+    public record IndexFrame(String node, int first, int last, long rows, long used, long capacity, int cores,
+                             int hopTicks, String link, int share) {
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, IndexFrame> STREAM_CODEC =
+                StreamCodec.of(IndexFrame::encode, IndexFrame::decode);
+
+        private static void encode(final RegistryFriendlyByteBuf buf, final IndexFrame frame) {
+            buf.writeUtf(frame.node(), NODE_ID);
+            buf.writeVarInt(frame.first());
+            buf.writeVarInt(frame.last());
+            buf.writeVarLong(frame.rows());
+            buf.writeVarLong(frame.used());
+            buf.writeVarLong(frame.capacity());
+            buf.writeVarInt(frame.cores());
+            buf.writeVarInt(frame.hopTicks());
+            buf.writeUtf(frame.link(), LINK_NAME);
+            buf.writeVarInt(frame.share());
+        }
+
+        private static IndexFrame decode(final RegistryFriendlyByteBuf buf) {
+            return new IndexFrame(buf.readUtf(NODE_ID), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(),
+                    buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(LINK_NAME),
+                    buf.readVarInt());
+        }
+    }
+
     public static final CustomPacketPayload.Type<NetworkManagerPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "network_manager"));
 
+    // Hand-written because the field count is past what StreamCodec.composite overloads accept.
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkManagerPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    IHostAddress.STREAM_CODEC, NetworkManagerPayload::hostPos,
-                    ByteBufCodecs.stringUtf8(48), NetworkManagerPayload::networkId,
-                    ByteBufCodecs.stringUtf8(NetworkNames.MOST), NetworkManagerPayload::networkName,
-                    NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)), NetworkManagerPayload::nodes,
-                    Hardware.STREAM_CODEC, NetworkManagerPayload::hardware,
-                    Statistics.STREAM_CODEC, NetworkManagerPayload::statistics,
-                    NetworkManagerPayload::new);
+            StreamCodec.of(NetworkManagerPayload::encode, NetworkManagerPayload::decode);
 
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public NetworkManagerPayload {
         nodes = List.copyOf(nodes);
+        index = List.copyOf(index.size() > MAX_INDEX_FRAMES ? index.subList(0, MAX_INDEX_FRAMES) : index);
+    }
+
+    /** A network's answer with no index parts drawn, as one without Subframes or an example shows it. */
+    public NetworkManagerPayload(final IHostAddress hostPos, final String networkId, final String networkName,
+                                 final List<NetworkNodeInfo> nodes, final Hardware hardware,
+                                 final Statistics statistics) {
+        this(hostPos, networkId, networkName, nodes, hardware, statistics, List.of());
+    }
+
+    private static void encode(final RegistryFriendlyByteBuf buf, final NetworkManagerPayload p) {
+        IHostAddress.STREAM_CODEC.encode(buf, p.hostPos());
+        ByteBufCodecs.stringUtf8(NETWORK_ID).encode(buf, p.networkId());
+        ByteBufCodecs.stringUtf8(NetworkNames.MOST).encode(buf, p.networkName());
+        NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)).encode(buf, p.nodes());
+        Hardware.STREAM_CODEC.encode(buf, p.hardware());
+        Statistics.STREAM_CODEC.encode(buf, p.statistics());
+        IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INDEX_FRAMES)).encode(buf, p.index());
+    }
+
+    private static NetworkManagerPayload decode(final RegistryFriendlyByteBuf buf) {
+        return new NetworkManagerPayload(IHostAddress.STREAM_CODEC.decode(buf),
+                ByteBufCodecs.stringUtf8(NETWORK_ID).decode(buf),
+                ByteBufCodecs.stringUtf8(NetworkNames.MOST).decode(buf),
+                NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)).decode(buf),
+                Hardware.STREAM_CODEC.decode(buf), Statistics.STREAM_CODEC.decode(buf),
+                IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INDEX_FRAMES)).decode(buf));
     }
 
     @Override

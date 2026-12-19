@@ -13,11 +13,12 @@ Table: The engines
 | --- | --- | --- |
 | Midsoft IQL Server | IQL, with views and procedures. | Vintage 4.2, Legacy 2000, Transition 2008, Standard 2012, Advanced 2022 |
 | NextgreIQL | Shows the plan it made and how it ran, takes hints that change the plan, and takes extras from other mods. | Legacy 7.0, Transition 8.3, Standard 9.0, Advanced 16 |
-| Prophet YourIQL | You declare the state the network keeps; it works out the Operations to hold it, and answers subscriptions. | Legacy 3.23, Transition 5.0, Standard 5.6, Advanced 8.0 |
+| Prophet YourIQL | Plain IQL, fast and light on memory, with views and procedures from version 5.0. | Legacy 3.23, Transition 5.1, Standard 5.6, Advanced 9.0, Exa 11.0 |
+| Prophet Database | You declare the state the network keeps; it works out the Operations to hold it, answers subscriptions, and keeps pluggable catalogues and a standby. | Vintage 7, Legacy 9i, Transition 11g, Standard 12c, Advanced 23ai, Exa 26ai |
 
-NextgreIQL and Prophet YourIQL come from the Legacy era on. Prophet works differently from the others: you say what state the network must keep, and it does the work to keep it. The book Learning IQL explains each engine ([](jsc:iql_engines_overview)).
+NextgreIQL and Prophet YourIQL come from the Legacy era on; the Prophet Database runs in every era. The Prophet Database works differently from the others: you say what state the network must keep, and it does the work to keep it. The book Learning IQL explains each engine ([](jsc:iql_engines_overview)).
 
-A program names the engine it needs. The IQL Server Management Studio needs the Midsoft IQL Server, version 2000 or newer. The Nextgre Planner Studio needs NextgreIQL, and the Prophet Reactive Console needs Prophet YourIQL, version 3.23 or newer.
+A program names the engine it needs. The IQL Server Management Studio needs the Midsoft IQL Server, version 2000 or newer. The Nextgre Planner Studio needs NextgreIQL, and the Prophet Reactive Console and Prophet IQL Developer need the Prophet Database.
 
 Replacing an engine takes at least 2 seconds, and up to 2 minutes. A network with more kinds of item takes longer. While the engine is replaced, the work already running carries on, and new plans are refused.
 

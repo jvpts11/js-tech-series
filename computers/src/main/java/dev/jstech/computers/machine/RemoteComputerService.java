@@ -22,10 +22,14 @@ import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.virt.ZoneDef;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
@@ -45,6 +49,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -77,9 +82,15 @@ public final class RemoteComputerService {
     private static final TextKey NOT_CONNECTED = TextKey.of("jsc.service.remote.not_connected",
             "not connected - close the window to leave this terminal");
     private static final TextKey CLOSED = TextKey.of("jsc.service.remote.closed", "Connection closed.");
+    private static final TextKey ZONE_CONNECTED = TextKey.of("jsc.service.remote.zone_connected",
+            "[Connected to zone '%s' pts/1] Type exit to return.");
+    private static final TextKey NO_SUCH_ZONE = TextKey.of("jsc.service.remote.no_such_zone", "zone '%s' unknown");
+    private static final TextKey ZONE_NOT_RUNNING = TextKey.of("jsc.service.remote.zone_not_running",
+            "login allowed only to running zones (%s is '%s')");
 
     /** The commands that open and close a session, whose names its messages begin with. */
     private static final String SSH = "ssh";
+    private static final String ZLOGIN = "zlogin";
     /** The share a remote session's drives are seen under: a Frames' Disk C, and a Unix's homes. */
     public static final String SESSION_DRIVE_DOS = "C";
     public static final String SESSION_DRIVE_UNIX = "home";
@@ -227,6 +238,19 @@ public final class RemoteComputerService {
         if (console == null) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, NO_SESSION));
         }
+        // Any computer of the network by its hostname: a machine, one server of a rack, or a guest inside either.
+        final NetworkUuid network = this.terminal.networkUuid();
+        final Optional<NetworkHosts.Host> host = network == null ? Optional.empty()
+                : HostIndex.hostnameOf(this.level, network, hostname.trim());
+        if (host.isPresent() && host.get().block() instanceof IComputerTerminalHost) {
+            final SshTerminal.Session reached = new SshTerminal.Session((IComputerTerminalHost) host.get().block(),
+                    host.get().slot(), host.get().guest());
+            if (!reached.alive()) {
+                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, POWERED_OFF.with(hostname)));
+            }
+            console.setSshTarget(host.get().block().getBlockPos().asLong(), host.get().slot(), host.get().guest());
+            return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+        }
         final Map<String, BlockEntity> matches = this.matching(hostname);
         if (matches.isEmpty()) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, HOST_NOT_FOUND.with(hostname)));
@@ -241,6 +265,29 @@ public final class RemoteComputerService {
         }
         console.setSshTarget(target.getBlockPos().asLong());
         return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+    }
+
+    /**
+     * Opens a shell inside this machine's running zone {@code name}: from here on the window's commands run in the zone
+     * until it is closed, as Solaris' zlogin does.
+     */
+    public ICliComputer.OpResult zoneLogin(final String name) {
+        final ComputerConsoleState console = this.terminal.console();
+        if (console == null || !(this.terminal instanceof IOsHost machine)) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(ZLOGIN, NO_SESSION));
+        }
+        final ZoneDef zone = Zones.find(Zones.of(machine), name.trim());
+        if (zone == null) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(ZLOGIN, NO_SUCH_ZONE.with(name.trim())));
+        }
+        if (zone.state() != ZoneDef.State.RUNNING) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(ZLOGIN, ZONE_NOT_RUNNING.with(zone.name(),
+                    zone.state().serializedName())));
+        }
+        // A server in a rack logs into its own zone: the session keeps which server of the rack it is.
+        final int slot = this.terminal instanceof IServerHost rack ? rack.soleComputerSlot() : -1;
+        console.setSshTarget(((BlockEntity) this.terminal).getBlockPos().asLong(), slot, GuestKey.zone(zone.number()));
+        return ICliComputer.OpResult.ok(ZONE_CONNECTED.with(zone.name()));
     }
 
     /** Closes the session and returns to the local machine; fails when there is none open. */
@@ -264,7 +311,8 @@ public final class RemoteComputerService {
             return "";
         }
         final BlockEntity target = Loaded.blockEntity(this.level, BlockPos.of(console.sshTarget()));
-        return target instanceof IComputerTerminalHost remote ? remote.hostname() : "";
+        return target instanceof IComputerTerminalHost remote
+                ? new SshTerminal.Session(remote, console.sshSlot(), console.sshGuest()).hostname() : "";
     }
 
     /**

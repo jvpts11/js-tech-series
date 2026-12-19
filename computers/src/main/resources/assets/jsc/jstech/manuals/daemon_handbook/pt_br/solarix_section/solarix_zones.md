@@ -14,6 +14,12 @@ id: jsc:command/solarix/zonecfg
 id: jsc:command/solarix/zoneadm
 ```
 
+Uma zona em execução é um computador próprio na rede, com o seu próprio endereço: os programas e serviços que você inicia nela respondem ali, um site, uma porta ou ssh, como os de uma máquina. zlogin e o nome da zona dão a você um shell dentro dela, os seus arquivos os da própria zona sob o seu zonepath, até você digitar exit.
+
+```command
+id: jsc:command/solarix/zlogin
+```
+
 Num servidor SPARC T, o firmware divide a máquina em domínios lógicos, cada um um sistema inteiro: o ldm adiciona um domínio, dá-lhe threads e memória, o inicia e o para.
 
 ```command

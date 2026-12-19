@@ -1,12 +1,12 @@
 ---
 section: engine_programs
-order: 399
+order: 409
 ---
 # Prophet Reactive Console
 
 The Prophet Reactive Console keeps the network's stock where you want it. You tell it which items to keep. When a level falls, it asks the network for what is missing, on its own.
 
-The console needs the YourIQL engine, version 3.23, running on the Mainframe. Its own statements are explained in [the YourIQL engine](jsc:prophet_youriql).
+The console needs the Prophet Database running on the Mainframe. Its own statements are explained in [the Prophet Database](jsc:prophet_database).
 
 > [!DEFINE] State
 > One item the network is told to keep. In the States list, each state is one KEEP line.
@@ -19,7 +19,7 @@ The console needs the YourIQL engine, version 3.23, running on the Mainframe. It
 
 ## The prompt
 
-Type a YourIQL statement at the prompt, then press Check or Apply. Check reads the statement without changing anything, and answers "The statement reads well." when it is right. Apply runs the statement.
+Type a statement of the Prophet Database at the prompt, then press Check or Apply. Check reads the statement without changing anything, and answers "The statement reads well." when it is right. Apply runs the statement.
 
 A statement that does not start with KEEP, WATCH, FORGET or SHOW STATES goes to the normal IQL engine, explained in [the engines](jsc:iql_engines_overview).
 
@@ -36,7 +36,7 @@ Table: The four tabs
 
 ## The statements
 
-Table: The YourIQL statements
+Table: The statements of the Prophet Database
 
 | Statement | Form | What it does |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ When React to changes is Paused, the engine makes no reactions at all. The state
 ## If something goes wrong
 
 > [!PROBLEM] The console refuses to open, and says that no compatible engine was found on this network.
-> Run the YourIQL engine on the Mainframe ([](jsc:engine_services)).
+> Run the Prophet Database on the Mainframe ([](jsc:engine_services)).
 
 > [!PROBLEM] The statement is refused: "syntax: KEEP item >= n, or KEEP item BETWEEN a AND b".
 > Write a KEEP line in one of these two forms.

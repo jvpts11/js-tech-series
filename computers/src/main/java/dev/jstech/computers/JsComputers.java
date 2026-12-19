@@ -35,6 +35,7 @@ import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.datagen.JscDataGenerators;
 import dev.jstech.computers.dialup.DialUpCalls;
 import dev.jstech.computers.dialup.TelephoneDirectory;
@@ -84,6 +85,8 @@ import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableEvents;
+import dev.jstech.computers.program.iql.query.QueryEvaluator;
+import dev.jstech.computers.storage.ShownNames;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
 import dev.jstech.computers.registry.ComputerRegistry;
@@ -247,6 +250,9 @@ public class JsComputers {
         HttpTraffic.listen();
         DialUpCalls.listen();
         MirrorJobs.listen();
+        RowRunner.listen();
+        // A query reads an item by the name the game shows it by too: WHERE item = 'Oak Planks'.
+        QueryEvaluator.showItemsBy(ShownNames::of);
         RemoteSessions.listen();
         TeamPeekerNags.listen();
         CraftingPayloads.listen();

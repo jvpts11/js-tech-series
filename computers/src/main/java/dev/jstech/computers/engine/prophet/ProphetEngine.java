@@ -22,8 +22,14 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
+import dev.jstech.computers.program.iql.IqlDefinition;
+import dev.jstech.computers.program.iql.IqlDefinitionParser;
+import dev.jstech.computers.program.iql.IqlOperation;
+import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.program.iql.query.ITableSource;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -44,8 +50,8 @@ import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Prophet YourIQL, the state-oriented engine: told what state the network is to keep, it works out the Operations to
- * get there and stay there.
+ * The Prophet Database, the enterprise engine, which took the declarative states from Prophet YourIQL: told what state
+ * the network is to keep, it works out the Operations to get there and stay there.
  *
  * <p>Its dialect is the network's language with the words for that: {@code KEEP item >= n} or
  * {@code KEEP item BETWEEN a AND b} holds an item at a level, counting what is already on its way, and
@@ -65,27 +71,55 @@ public final class ProphetEngine implements INetworkEngine {
     /** How often the states that could not hold try again, in ticks. */
     private static final long RETRY_TICKS = 600L;
     /** Who the Operations it starts are for, as the Operations log names them. */
-    private static final String ASKER = "Prophet YourIQL";
+    private static final String ASKER = "Prophet Database";
     private static final List<String> COLUMNS = List.of("state", "status", "held", "coming", "last");
     private static final String MINECRAFT = "minecraft:";
     /** What separates the kind of a stored key from the id of what it is. */
     private static final char KIND_MARK = '|';
     private static final int ACTION_ROWS = 64;
+    private static final long TICKS_PER_MINUTE = 1_200L;
 
     @Override
     public EngineDef def() {
-        return NetworkEngines.PROPHET_YOURIQL;
+        return NetworkEngines.PROPHET_DATABASE;
     }
 
     @Override
     public IqlEngine.Outcome query(final MainframeBlockEntity core, final IIqlView caller, final String statement,
                                    final int rowLimit) {
+        final ProphetContext ctx = context(core, caller, rowLimit);
+        if (ctx == null) {
+            return new IqlEngine(core, caller, rowLimit, true).run(statement);
+        }
+        final PlIql.Translated pl;
+        try {
+            pl = PlIql.translate(statement);
+        } catch (final IllegalArgumentException unread) {
+            return fail(ProphetDbTexts.PLIQL_BAD.with(unread.getMessage()));
+        }
+        if (pl != null) {
+            return plIql(ctx, pl);
+        }
+        final ProphetFlashback.Rewritten past = ProphetFlashback.rewrite(statement);
+        if (past != null) {
+            return flashback(ctx, past);
+        }
+        final IProphetCommand command = IProphetCommand.parse(statement);
+        if (command != null) {
+            return ProphetEnterprise.run(ctx, command);
+        }
         final IProphetStatement parsed = IProphetStatement.parse(statement);
         if (parsed == null) {
-            return new IqlEngine(core, caller, rowLimit, false).run(statement);
+            return core(ctx, statement);
         }
-        final ProphetMind mind = mind(core);
+        final ProphetMind mind = ctx.mind();
         final ProphetStates states = mind.states();
+        // A session in a catalogue open read only declares nothing there; one open declares its states as its own.
+        final ProphetEstate.Catalogue session = ctx.estate().session(ctx.actor());
+        if (session != null && session.mode() == ProphetEstate.OpenMode.READ_ONLY
+                && !(parsed instanceof IProphetStatement.ShowStates)) {
+            return fail(ProphetDbTexts.READ_ONLY.with(session.name()));
+        }
         return switch (parsed) {
             case IProphetStatement.Keep keep -> {
                 final ProphetNames.Found found = ProphetNames.find(keep.item(), preferred(core));
@@ -93,7 +127,10 @@ public final class ProphetEngine implements INetworkEngine {
                 if (key == null) {
                     yield unknown(keep.item(), found);
                 }
-                states.keep(key.id(), keep.lower(), keep.upper());
+                final ProphetStates.KeepState kept = states.keep(key.id(), keep.lower(), keep.upper());
+                if (session != null) {
+                    session.keeps().put(key.id(), written(kept));
+                }
                 save(core, mind);
                 final Text name = GameText.of(key.displayName());
                 yield ok(keep.upper() == IProphetStatement.UNBOUNDED ? ProphetTexts.KEPT.with(name, keep.lower())
@@ -107,6 +144,9 @@ public final class ProphetEngine implements INetworkEngine {
                 }
                 final ProphetStates.WatchState set = states.watch(key.id(), watch.comparison(), watch.threshold(),
                         watch.action());
+                if (session != null) {
+                    session.watches().put(set.number(), written(set));
+                }
                 save(core, mind);
                 yield ok(ProphetTexts.WATCHING.with(set.number(), Text.literal(written(set))));
             }
@@ -117,6 +157,9 @@ public final class ProphetEngine implements INetworkEngine {
                 final boolean gone = key != null && states.forget(key.id());
                 if (gone) {
                     mind.forgetItem(key.id());
+                    for (final ProphetEstate.Catalogue catalogue : ctx.estate().catalogues()) {
+                        catalogue.keeps().remove(key.id());
+                    }
                     save(core, mind);
                 }
                 yield gone ? ok(ProphetTexts.FORGOTTEN.with(GameText.of(key.displayName())))
@@ -125,6 +168,9 @@ public final class ProphetEngine implements INetworkEngine {
             case IProphetStatement.ForgetWatch forget -> {
                 final boolean gone = states.forgetWatch(forget.number());
                 if (gone) {
+                    for (final ProphetEstate.Catalogue catalogue : ctx.estate().catalogues()) {
+                        catalogue.watches().remove(forget.number());
+                    }
                     save(core, mind);
                 }
                 yield gone ? ok(ProphetTexts.WATCH_FORGOTTEN.with(forget.number()))
@@ -143,6 +189,11 @@ public final class ProphetEngine implements INetworkEngine {
     public void tick(final MainframeBlockEntity core, final ServerLevel level) {
         final ProphetMind mind = mind(core);
         final long now = level.getGameTime();
+        // What its own statements keep going runs on its own clocks, whether or not the states look this tick.
+        if (core.networkUuid() != null && ProphetEnterprise.tick(new ProphetContext(this, core, level, mind,
+                version(core), "", lazyView(core, level), ACTION_ROWS), now)) {
+            save(core, mind);
+        }
         if (!mind.due(now) || !mind.reacting()) {
             return;
         }
@@ -217,6 +268,206 @@ public final class ProphetEngine implements INetworkEngine {
         mind.reacting(settings.reacting());
         mind.states().touch();
         save(core, mind);
+    }
+
+    @Override
+    public boolean heldInMemory(final MainframeBlockEntity core, final StorageKey key) {
+        return ProphetFeature.IN_MEMORY.in(version(core)) && mind(core).estate().hot().contains(key.id());
+    }
+
+    @Override
+    public boolean subframesArePeers(final MainframeBlockEntity core) {
+        return ProphetFeature.RAC.in(version(core));
+    }
+
+    /** Lets go of what was read from {@code core}'s save, so the next ask reads it again: its standby was updated. */
+    void forget(final MainframeBlockEntity core) {
+        minds.remove(core);
+    }
+
+    /** Keeps on {@code target} the copy of the network {@code from}'s catalogue that network sent. */
+    void received(final MainframeBlockEntity target, final String from, final ProphetEstate.Copy copy) {
+        final ProphetMind mind = mind(target);
+        mind.estate().copies().put(from, copy);
+        save(target, mind);
+    }
+
+    /** The tables of the engine's own a query reads by name: the copies other networks sent. */
+    ITableSource tablesOf(final ProphetContext ctx) {
+        return tablesOf(ctx, -1L);
+    }
+
+    /**
+     * The tables of the engine's own a query reads by name: the copies other networks sent, and the stock as it was
+     * {@code ticksAgo} before now when that is not -1.
+     */
+    ITableSource tablesOf(final ProphetContext ctx, final long ticksAgo) {
+        final long now = ctx.level().getGameTime();
+        return (database, name) -> {
+            if (database != null) {
+                return null;
+            }
+            if (ticksAgo >= 0 && ProphetFlashback.AS_OF_TABLE.equalsIgnoreCase(name)) {
+                return ProphetFlashback.table(ctx.core(), now, ticksAgo);
+            }
+            return ProphetCopies.table(ctx.estate(), name, now);
+        };
+    }
+
+    /** Writes what the engine keeps on {@code core} into its save. */
+    void save(final MainframeBlockEntity core, final ProphetMind mind) {
+        final CompoundTag tag = core.engineData(def().program());
+        for (final String old : List.copyOf(tag.getAllKeys())) {
+            tag.remove(old);
+        }
+        mind.save(tag);
+        core.markEngineDataChanged();
+    }
+
+    /*
+     * Which of several things that go by one name the network means: what it can make, the result of a pattern or a
+     * machine recipe it holds; then what it holds. Worked out only when a name is shared.
+     */
+    static List<Predicate<StorageKey>> preferred(final MainframeBlockEntity core) {
+        final Supplier<Set<StorageKey>> makes = Suppliers.memoize(() -> {
+            final Set<StorageKey> out = new HashSet<>();
+            for (final CraftingPattern pattern : core.networkPatterns()) {
+                out.add(StorageKey.of(pattern.result()));
+            }
+            for (final NetworkRecipe recipe : core.networkMachineRecipes()) {
+                final StorageKey made = recipe.resultKey();
+                if (made != null) {
+                    out.add(made);
+                }
+            }
+            return out;
+        });
+        return List.of(key -> makes.get().contains(key), key -> core.networkIndex().grossAvailable(key, null) > 0);
+    }
+
+    /* What a statement is run with on {@code core}, or null off a network or a level. */
+    @Nullable
+    private ProphetContext context(final MainframeBlockEntity core, final IIqlView caller, final int rowLimit) {
+        if (core.networkUuid() == null || !(core.getLevel() instanceof ServerLevel level)) {
+            return null;
+        }
+        return new ProphetContext(this, core, level, mind(core), version(core), IqlEngine.actorNow(), caller,
+                rowLimit);
+    }
+
+    /* The version of the engine {@code core} runs, or empty for none. */
+    private String version(final MainframeBlockEntity core) {
+        return core.installedEngines().getOrDefault(def().program(), "");
+    }
+
+    /*
+     * The statement in the language's core, its tables of the engine's own read first; a view or a procedure made
+     * from a session in a catalogue is that catalogue's own, and one open read only makes nothing.
+     */
+    private IqlEngine.Outcome core(final ProphetContext ctx, final String statement) {
+        final IqlDefinition definition = definitionOf(statement);
+        final ProphetEstate.Catalogue session = ctx.estate().session(ctx.actor());
+        final boolean defines = definition != null && definition.verb() != IqlDefinition.Verb.EXEC;
+        if (defines && session != null && session.mode() == ProphetEstate.OpenMode.READ_ONLY) {
+            return fail(ProphetDbTexts.READ_ONLY.with(session.name()));
+        }
+        // Its views and procedures are PL/IQL's, which it has had since its first version.
+        final IqlEngine.Outcome outcome = new IqlEngine(ctx.core(), ctx.caller(), ctx.rowLimit(), true)
+                .withTables(tablesOf(ctx)).run(statement);
+        if (outcome.ok() && defines) {
+            final String key = ProphetEstate.Catalogue.key(definition.objectType(), definition.name());
+            if (definition.verb() == IqlDefinition.Verb.CREATE && session != null) {
+                session.objects().add(key);
+                ctx.save();
+            } else if (definition.verb() == IqlDefinition.Verb.DROP) {
+                for (final ProphetEstate.Catalogue catalogue : ctx.estate().catalogues()) {
+                    catalogue.objects().remove(key);
+                }
+                ctx.save();
+            }
+        }
+        return outcome;
+    }
+
+    /*
+     * PL/IQL run: a procedure made, the one it replaces dropped first; a block's statements or a call run in order,
+     * stopping at the first that fails.
+     */
+    private IqlEngine.Outcome plIql(final ProphetContext ctx, final PlIql.Translated pl) {
+        if (pl.kind() == PlIql.Translated.Kind.PROCEDURE) {
+            if (!pl.replaces().isEmpty()) {
+                ctx.core().iqlCatalog().remove(IqlDefinition.ObjectType.PROCEDURE, pl.replaces());
+            }
+            return core(ctx, pl.statements().getFirst());
+        }
+        IqlEngine.Outcome last = ok(ProphetDbTexts.PLIQL_DONE.text());
+        for (int i = 0; i < pl.statements().size(); i++) {
+            last = query(ctx.core(), ctx.caller(), pl.statements().get(i), ctx.rowLimit());
+            if (!last.ok()) {
+                return fail(ProphetDbTexts.PLIQL_STOPPED.with(i + 1, last.said()));
+            }
+        }
+        return pl.statements().size() == 1 ? last : ok(ProphetDbTexts.PLIQL_DONE.text());
+    }
+
+    /* A QUERY of the stock as it was, refused on a version without it or for a moment the log does not reach. */
+    private IqlEngine.Outcome flashback(final ProphetContext ctx, final ProphetFlashback.Rewritten past) {
+        if (!ctx.has(ProphetFeature.FLASHBACK_QUERY)) {
+            return ctx.notEnabled(ProphetFeature.FLASHBACK_QUERY);
+        }
+        final long now = ctx.level().getGameTime();
+        final long reach = ProphetFlashback.beyondReach(ctx.core(), now, past.ticksAgo());
+        if (reach >= 0) {
+            return fail(ProphetDbTexts.SNAPSHOT_TOO_OLD.with(reach / TICKS_PER_MINUTE));
+        }
+        return new IqlEngine(ctx.core(), ctx.caller(), ctx.rowLimit(), true)
+                .withTables(tablesOf(ctx, past.ticksAgo())).run(past.statement());
+    }
+
+    /* The definition {@code statement} makes, drops or runs, or null for any other statement. */
+    @Nullable
+    private static IqlDefinition definitionOf(final String statement) {
+        try {
+            return IqlDefinitionParser.tryParse(statement);
+        } catch (final RuntimeException unread) {
+            return null;
+        }
+    }
+
+    /*
+     * A computer's view of {@code core} made only when something is read or done through it: a tick that refreshes
+     * nothing makes none.
+     */
+    private static IIqlView lazyView(final MainframeBlockEntity core, final ServerLevel level) {
+        final Supplier<IIqlView> made = Suppliers.memoize(() -> IqlEngine.viewOf(new ServerCliComputer(core, level)));
+        return new IIqlView() {
+            @Override
+            public List<ICliComputer.StoredItem> queryObject(final String object, final IIqlCondition where,
+                                                             final String server, final int limit) {
+                return made.get().queryObject(object, where, server, limit);
+            }
+
+            @Override
+            public IqlTable queryTable(final String object, final IIqlCondition where, final String server,
+                                       final int limit, final String orderBy, final boolean descending) {
+                return made.get().queryTable(object, where, server, limit, orderBy, descending);
+            }
+
+            @Override
+            public Text tableProblem(final String object) {
+                return made.get().tableProblem(object);
+            }
+
+            @Override
+            public ICliComputer.OpResult execute(final IqlOperation operation) {
+                return made.get().execute(operation);
+            }
+
+            @Override
+            public ICliComputer.OpResult setRedstone(final IqlRedstoneStatement statement, final String by) {
+                return made.get().setRedstone(statement, by);
+            }
+        };
     }
 
     /* Asks for what a state lacks, at most a batch at a time, and counts it as on its way until it settles. */
@@ -427,27 +678,6 @@ public final class ProphetEngine implements INetworkEngine {
         return new IqlEngine.Outcome(false, said, List.of());
     }
 
-    /*
-     * Which of several things that go by one name the network means: what it can make, the result of a pattern or a
-     * machine recipe it holds; then what it holds. Worked out only when a name is shared.
-     */
-    private static List<Predicate<StorageKey>> preferred(final MainframeBlockEntity core) {
-        final Supplier<Set<StorageKey>> makes = Suppliers.memoize(() -> {
-            final Set<StorageKey> out = new HashSet<>();
-            for (final CraftingPattern pattern : core.networkPatterns()) {
-                out.add(StorageKey.of(pattern.result()));
-            }
-            for (final NetworkRecipe recipe : core.networkMachineRecipes()) {
-                final StorageKey made = recipe.resultKey();
-                if (made != null) {
-                    out.add(made);
-                }
-            }
-            return out;
-        });
-        return List.of(key -> makes.get().contains(key), key -> core.networkIndex().grossAvailable(key, null) > 0);
-    }
-
     /* A name that stands for nothing known, or for several things, which are named for the player to pick from. */
     private static IqlEngine.Outcome unknown(final String name, final ProphetNames.Found found) {
         return fail(found.could().isEmpty() ? ProphetTexts.UNKNOWN_ITEM.with(name)
@@ -456,15 +686,6 @@ public final class ProphetEngine implements INetworkEngine {
 
     private ProphetMind mind(final MainframeBlockEntity core) {
         return minds.computeIfAbsent(core, mainframe -> ProphetMind.load(mainframe.engineData(def().program())));
-    }
-
-    private void save(final MainframeBlockEntity core, final ProphetMind mind) {
-        final CompoundTag tag = core.engineData(def().program());
-        for (final String old : List.copyOf(tag.getAllKeys())) {
-            tag.remove(old);
-        }
-        mind.save(tag);
-        core.markEngineDataChanged();
     }
 
     /**

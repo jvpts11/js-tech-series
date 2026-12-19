@@ -11,7 +11,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
-/** What Prophet YourIQL says: of the states it keeps, its watches and what it did for them. */
+/** What the Prophet Database says: of the states it keeps, its watches and what it did for them. */
 @TextHolder
 public final class ProphetTexts {
 

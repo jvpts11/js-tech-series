@@ -10,6 +10,7 @@ package dev.jstech.computers.config;
 import dev.jstech.computers.abandoned.AbandonedSettings;
 import dev.jstech.computers.api.language.ExecutionBalance;
 import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.operation.ItemWork;
 import dev.jstech.computers.teracoin.TeracoinSettings;
 import dev.jstech.computers.villager.VillagerSettings;
 import dev.jstech.computers.workshop.UpdateCost;
@@ -45,6 +46,8 @@ public final class ComputersServerConfig {
     /** What the machines lend the Operations engine and how long their programs may run. */
     public static final String BALANCE = "balance";
     private static final int MAX_LATENCY_TICKS = 200;
+    private static final double MIN_DISK_SCALE = 0.01;
+    private static final double MAX_DISK_SCALE = 1000.0;
     private static final int MIN_MACHINE_MICROS = 50;
     private static final int MAX_MACHINE_MICROS = 1_000_000;
     private static final int MIN_SERVER_MICROS = 100;
@@ -69,6 +72,12 @@ public final class ComputersServerConfig {
                     OperationBalance.DEFAULT_NVME_LATENCY_TICKS).range(0, MAX_LATENCY_TICKS)
             .comment("How long an NVMe drive takes to find what it is asked for, in ticks.")
             .named("NVMe latency").unit("ticks");
+    /** The share of their real speed the drives move items at. */
+    public static final ConfigKey<Double> DISK_SPEED_SCALE = ConfigKey.number(BALANCE + ".disk_speed_scale",
+                    ItemWork.DEFAULT_DISK_SCALE).range(MIN_DISK_SCALE, MAX_DISK_SCALE)
+            .comment("How fast the drives move items, as a share of their real speed: 1 is a hard disk at about 30 "
+                    + "items a second, an SSD at 125 and NVMe at 875, an item weighing 4 MB as data.")
+            .named("Drive speed").unit("x");
     /** The share of a Subframe's own capacity it lends to the Mainframe orchestrating it. */
     public static final ConfigKey<Double> SUBFRAME_EFFICIENCY_FACTOR = ConfigKey.number(
                     BALANCE + ".subframe_efficiency_factor", OperationBalance.DEFAULT_SUBFRAME_EFFICIENCY_FACTOR)
@@ -293,11 +302,13 @@ public final class ComputersServerConfig {
             .sectionComment("soundfoundry", "The music service: the catalogue the server offers, and how fast a song "
                     + "travels over each kind of cable into a computer.")
             .sectionComment("programs", "What the programs players write may put in their windows.")
-            .sectionComment(BALANCE, "How long the disks take to answer the network, the share a Subframe lends its "
-                    + "Mainframe, and how long the machines' programs may run each tick.")
+            .sectionComment(BALANCE, "How long the disks take to answer the network and how fast they move items, "
+                    + "the share a Subframe lends its Mainframe, and how long the machines' programs may run each "
+                    + "tick.")
             .key(HDD_LATENCY_TICKS, OperationBalance::setHddLatencyTicks)
             .key(SSD_LATENCY_TICKS, OperationBalance::setSsdLatencyTicks)
             .key(NVME_LATENCY_TICKS, OperationBalance::setNvmeLatencyTicks)
+            .key(DISK_SPEED_SCALE, ItemWork::setDiskScale)
             .key(SUBFRAME_EFFICIENCY_FACTOR, OperationBalance::setSubframeEfficiencyFactor)
             .key(PROGRAM_MACHINE_MICROS, ExecutionBalance::setMachineMicros)
             .key(PROGRAM_SERVER_MICROS, ExecutionBalance::setServerMicros)

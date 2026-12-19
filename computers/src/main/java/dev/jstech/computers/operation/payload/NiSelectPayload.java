@@ -40,7 +40,10 @@ public record NiSelectPayload(IHostAddress host, IHostAddress monitorPos, Storag
                               OperationPriority priority) implements CustomPacketPayload {
 
     public static final int MAX_SERVERS = 64;
-    private static final int KEY_LENGTH = 64;
+    /** What a source written as a database's table on a server keeps between the two: {@code shop.ores|srv-3}. */
+    public static final String TABLE_MARK = "|";
+    /* A source is a server's key, or a table's name and a server's; the destination is a server's key. */
+    private static final int KEY_LENGTH = 160;
 
     public static final CustomPacketPayload.Type<NiSelectPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "ni_select"));

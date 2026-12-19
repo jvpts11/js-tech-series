@@ -44,6 +44,7 @@ public final class JourneyCommands {
             Map.entry("fdisk", "takes the terminal over with a menu of its own on MC-DOS and UNIX: the disk tools are "
                     + "the storage area's"),
             Map.entry("nc", "needs a program listening on another computer: the ports tests start one"),
+            Map.entry("zlogin", "needs a running zone: the guest zone tests boot one and log in"),
             Map.entry("certutil", "needs a network's exported root certificate: the certificates tests make one"),
             Map.entry("ipf", "loads a rules file the player writes first: the firewall tests write one"),
             Map.entry("wvdial", "needs a modem card and a number to dial: the dial-up tests seat both"),

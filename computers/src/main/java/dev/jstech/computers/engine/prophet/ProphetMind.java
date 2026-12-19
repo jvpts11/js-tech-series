@@ -25,7 +25,7 @@ import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What Prophet YourIQL keeps on one Mainframe: the states and watches declared, how often it looks and how much it
+ * What the Prophet Database keeps on one Mainframe: the states and watches declared, how often it looks and how much it
  * asks for at once, whether it reacts at all, and what it did lately. The states and watches, the settings and the
  * reactions go in the Mainframe's save; what is on its way and the levels seen are held while the Mainframe runs.
  */
@@ -44,6 +44,7 @@ final class ProphetMind {
     private final Map<UUID, Flying> flying = new HashMap<>();
     private final Map<UUID, Flying> resumed = new HashMap<>();
     private final Map<String, StorageKey> keys = new HashMap<>();
+    private ProphetEstate estate = new ProphetEstate();
     private int interval = DEFAULT_INTERVAL;
     private long maxBatch = DEFAULT_BATCH;
     private boolean reacting = true;
@@ -65,6 +66,11 @@ final class ProphetMind {
 
     ProphetStates states() {
         return states;
+    }
+
+    /** What it keeps beside its states: catalogues, queues, materialized views, its standby and the rest. */
+    ProphetEstate estate() {
+        return estate;
     }
 
     int interval() {
@@ -235,6 +241,9 @@ final class ProphetMind {
             aloft.add(row);
         });
         tag.put("Flying", aloft);
+        final CompoundTag kept = new CompoundTag();
+        estate.save(kept);
+        tag.put("Estate", kept);
     }
 
     static ProphetMind load(final CompoundTag tag) {
@@ -281,6 +290,7 @@ final class ProphetMind {
                 mind.states.resumed(row.getString("Item"), row.getLong("Asked"));
             }
         }
+        mind.estate = ProphetEstate.load(tag.getCompound("Estate"));
         return mind;
     }
 

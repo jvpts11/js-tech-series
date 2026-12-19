@@ -1,6 +1,6 @@
 ---
 section: iql_recipe_list
-order: 401
+order: 411
 icon: jsc:import_bus
 ---
 # Store items by type

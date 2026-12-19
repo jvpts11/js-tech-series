@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.operation.OperationPlaces;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.wan.FederatedOperation;
@@ -212,7 +213,9 @@ final class InteractorOps {
          * One that crosses to a federated network says where, beside its status, in at most half the room left after
          * the kind and the status, so a long gateway name never runs back over the kind in a narrow window.
          */
-        final String whereName = FederatedOperation.KIND.equals(op.kind()) ? op.machine() : "";
+        // A crossing says where it goes; any other Operation where it took and put its items, by database and table.
+        final String whereName = FederatedOperation.KIND.equals(op.kind()) ? op.machine()
+                : OperationPlaces.of(op.statement(), GameText.resolve(NetworkInteractorTexts.OPS_THIS_COMPUTER));
         final int whereRoom = Math.max(0, (x + w - stW - 2 - nameX) / 2 - 6);
         final String where = whereName.isEmpty() || whereRoom < font.width("W..") ? ""
                 : Texts.clip(font, whereName, whereRoom);
@@ -271,6 +274,18 @@ final class InteractorOps {
         if (live) {
             // Pause (or Resume) and Cancel, between where it has got to and its steps.
             py += app.placeOpButtons(px, py, dw, op);
+        }
+        final String statement = op.statement();
+        if (!statement.isEmpty()) {
+            // The exact statement that made it, typed or built, with Copy query and Open in the studio.
+            py = app.sectionRuleIn(g, font, px, py, dw, GameText.resolve(NetworkInteractorTexts.QUERY));
+            for (final FormattedText line : font.getSplitter().splitLines(statement, Texts.smallFits(dw - 10),
+                    Style.EMPTY)) {
+                Texts.small(g, font, line.getString(), px, py, InteractorPalette.get().link());
+                py += 9;
+            }
+            py += 2;
+            py += app.placeQueryButtons(px, py, dw, statement);
         }
         if (!FederatedOperation.KIND.equals(op.kind()) && op.failureText().isPresent()) {
             // Why it ended as it did, in the status's colour, under it: a craft names its step and its machine.

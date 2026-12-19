@@ -58,7 +58,9 @@ Pressione [[F]] sobre um item, ou sobre a estrela dele nos detalhes, para favori
 
 Pressione [[Enter]] sobre um item, ou clique nele, para abrir a caixa de diálogo dele. Na aba Rede, Requisitar pede à rede que coloque os itens no armazenamento local deste computador. Na aba Local, Para o Inventário tira itens do armazenamento local e os põe no seu inventário, até onde o inventário tiver espaço. Para a Rede envia itens do armazenamento local à rede, e o que a rede não aceitar volta ao armazenamento local.
 
-O botão Adv abre um painel avançado, onde você escolhe os servidores de onde puxar os itens e para onde eles vão. Fluidos e químicos não podem ir para o seu inventário.
+O botão Adv abre um painel avançado, onde você escolhe de onde os itens vêm e para onde vão. Para um item, PULL DE lista onde ele está: cada linha uma tabela de um banco de dados num servidor, como master.items · srv-1, com quantos estão ali. Desmarque as linhas que deixa de fora, e a linha debaixo delas diz quantos as linhas escolhidas guardam e quantos podem vir. Um item que uma tabela de itens guarda é solto dessa tabela à medida que o pedido o pega ([](jsc:databases_items)). SEND TO escolhe este computador ou outro da rede.
+
+Fluidos e químicos não podem ir para o seu inventário. Um pedido de um fluido enche primeiro os recipientes vazios guardados no armazenamento local deste computador, um balde vazio virando um cheio, e você os tira como qualquer item.
 
 Os botões de quantidade mudam o valor em 1, 10, 100 ou 1.000, para cima ou para baixo, e Máximo usa a maior quantidade permitida. Você também pode digitar números, e [[Backspace]] apaga o último. Com vários itens escolhidos, pergunta-se a quantidade de cada item, ou o que a rede tem dele, se for menos.
 
@@ -111,7 +113,7 @@ Table: Estados na aba Operações
 | `pend` | Pendente |
 | `drop` | Descartada |
 
-Abra uma linha para ver quanto da Operação já andou, e as suas partes: uma sub-operação para cada máquina que trabalha nela, ou as suas fontes. Com um Supercomputador, a legenda também mostra quantas fabricações paralelas estão em andamento, em relação ao número que o Supercomputador tem.
+Abra uma linha para ver a instrução que a pôs em andamento, sob QUERY, de onde ela tirou os itens e para onde foram, quanto da Operação já andou, e as suas partes: uma sub-operação para cada máquina que trabalha nela, ou as suas fontes. Com um Supercomputador, a legenda também mostra quantas fabricações paralelas estão em andamento, em relação ao número que o Supercomputador tem.
 
 ## Redes federadas
 

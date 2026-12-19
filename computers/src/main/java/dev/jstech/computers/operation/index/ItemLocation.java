@@ -45,4 +45,9 @@ public record ItemLocation(NodeUuid server, StorageTier tier, long quantity, int
     public ItemLocation withQuantity(final long newQuantity) {
         return new ItemLocation(server, tier, newQuantity, latencyTicks, priority);
     }
+
+    /** The same place, answering {@code more} ticks later: the hop to the frame whose part of the index holds it. */
+    public ItemLocation later(final int more) {
+        return more <= 0 ? this : new ItemLocation(server, tier, quantity, latencyTicks + more, priority);
+    }
 }

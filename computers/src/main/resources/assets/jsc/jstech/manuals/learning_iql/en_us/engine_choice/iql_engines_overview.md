@@ -1,6 +1,6 @@
 ---
 section: engine_choice
-order: 383
+order: 393
 icon: jsc:mainframe
 ---
 # What an engine is
@@ -13,7 +13,7 @@ When you type an IQL statement, something has to read it and decide how the netw
 > [!DEFINE] Mainframe
 > The one computer of a network that runs the network's own software, such as the engine that plans its work.
 
-A new Mainframe comes with the Midsoft IQL Server installed and running, in the version of its age. Two more engines exist: NextgreIQL and Prophet YourIQL. Each speaks its own dialect of the language, and each offers extras beyond the core.
+A new Mainframe comes with the Midsoft IQL Server installed and running, in the version of its age. Three more engines exist: NextgreIQL, Prophet YourIQL and the Prophet Database. Each speaks its own dialect of the language, and each offers extras beyond the core.
 
 > [!DEFINE] Dialect
 > The flavour of IQL an engine speaks. Every dialect accepts the core language, so the same core statements work on every engine.
@@ -26,7 +26,8 @@ Table: The engines
 | --- | --- | --- | --- |
 | Midsoft IQL Server | IQL | Vintage to Advanced | procedures and views |
 | NextgreIQL | NextgreIQL | Legacy to Advanced | explain, planner hints, extensions |
-| Prophet YourIQL | YourIQL | Legacy to Advanced | declared states, subscriptions |
+| Prophet YourIQL | YourIQL | Legacy to Exa | views and procedures from 5.0 |
+| Prophet Database | Prophet | Vintage to Exa | declared states, subscriptions, explain, processing near the data |
 
 You manage an engine in the Services tab of the Network Manager ([](jsc:network_manager)), and a program that needs a particular engine says so when you open it. Every engine answers the same core: transfers, crafts and the statements of the core language.
 

@@ -1,122 +1,42 @@
 ---
 section: engine_choice
-order: 388
+order: 398
 icon: jsc:mainframe
 ---
-# Prophet YourIQL: mantendo um nível
+# Prophet YourIQL: o motor leve
 
-O Prophet YourIQL é o motor que mantém um nível por você. Em vez de pedir uma fabricação a cada vez, você escreve KEEP steel_ingot >= 10000 uma vez só. Depois o motor calcula o que precisa fabricar para manter essa quantidade de lingotes de aço na rede.
+O Prophet YourIQL é o motor leve e popular. Ele fala IQL simples, rápido e leve na memória de um Mainframe, e ganha os seus recursos versão a versão, como o motor em que se inspira. Você o instala num Mainframe no lugar do Midsoft IQL Server quando quer o trabalho da rede planejado com o mínimo de memória.
 
-> [!DEFINE] Estado
-> Um nível que o motor é instruído a manter, escrito como uma instrução KEEP.
-
-> [!DEFINE] Faixa
-> A faixa entre um nível inferior e um superior, que um estado mantém.
-
-> [!DEFINE] Observador
-> Uma instrução que espera uma condição, e depois executa uma ação quando a condição se torna verdadeira.
-
-A {{table}} mostra as versões do Prophet YourIQL por idade.
+A {{table}} mostra as versões do Prophet YourIQL por idade, e a casa que fez cada uma. O YourIQL começou numa casa própria; a Sun Mesosystems o comprou a partir da versão 5.1, e a Prophet a partir da versão 5.5. A janela Network Services diz quem fez a versão que você roda.
 
 Table: Versões do Prophet YourIQL por idade
 
-| Idade do Mainframe | Versão do Prophet YourIQL |
-| --- | --- |
-| Legacy | 3.23 |
-| Transition | 5.0 |
-| Standard | 5.6 |
-| Advanced | 8.0 |
+| Idade do Mainframe | Versão | Feita por | Visões e procedimentos |
+| --- | --- | --- | --- |
+| Legacy | 3.23 | YourIQL AB | nenhum |
+| Transition | 5.1 | Sun Mesosystems | sim |
+| Standard | 5.6 | Prophet | sim |
+| Advanced | 9.0 | Prophet | sim |
+| Exa | 11.0 | Prophet | sim |
 
-A ferramenta própria dele é o Prophet Reactive Console ([](jsc:prophet_console)), que precisa do YourIQL 3.23 ou mais novo.
+## O que ele guarda
 
-## As instruções
+A partir da versão 5.0, o YourIQL guarda visões e procedimentos como o Midsoft IQL Server ([](jsc:iql_views)). A versão 3.23 não guarda nenhum: nela, CREATE VIEW e CREATE PROCEDURE respondem que o motor da rede não guarda visões nem procedimentos.
 
-Table: As instruções do Prophet YourIQL
+Ele guarda bancos de dados e as suas tabelas em todas as versões, e escreve os arquivos deles nos servidores com os seus próprios nomes: uma pasta para cada banco de dados, com um arquivo `.ibd` por servidor, e o log `ib_logfile0` ([](jsc:databases_master)).
 
-| Instrução | O que faz |
-| --- | --- |
-| `KEEP item >= n` | Mantém pelo menos n do item. |
-| `KEEP item BETWEEN a AND b` | Mantém o item dentro de uma faixa, de a até b. |
-| `WATCH` | Executa uma ação uma vez quando uma condição se torna verdadeira. |
-| `FORGET item` | Para de manter o item. |
-| `FORGET WATCH n` | Remove o observador com esse número. |
-| `SHOW STATES` | Lista os estados mantidos e os observadores em uma tabela. |
+## Como ele responde
 
-Qualquer outra instrução vai para a linguagem básica sem alterações.
+As recusas dele trazem os seus próprios números, como `ERROR 1146: ...` para uma tabela que não existe. Uma QUERY limita as suas linhas com LIMIT, como `QUERY * FROM items LIMIT 10`.
 
-## Manter um nível
-
-1. Digite KEEP, o item, >= e um número.
-2. Leia a resposta, que informa o item e o nível dele.
-
-```iql keep_steel.iql
-KEEP steel_ingot >= 10000
-KEEP Tin Ingot >= 128
-```
-
-A {{table}} mostra as formas de nomear o item.
-
-Table: As formas de nomear o item
-
-| Você escreve | Exemplo | Quer dizer |
-| --- | --- | --- |
-| O id completo | `jscore:tin_ingot` | Exatamente esse item. |
-| O nome curto | `tin_ingot` | O item com esse nome, venha do mod que vier. |
-| O nome que o jogo mostra | `Tin Ingot` ou `"Tin Ingot"` | O item mostrado com esse nome, com quaisquer maiúsculas. |
-
-Um nome de várias palavras não precisa de aspas. O jogo mostra os nomes na língua do servidor, que é o inglês num servidor próprio, e a sua num mundo em que você joga sozinho.
-
-Dois mods podem ter um item com o mesmo nome, como o Steel Ingot da série e o do Mekanism. Nesse caso o motor fica com o que a rede sabe fabricar, e depois com o que ela guarda. Se ainda sobrarem vários, a resposta mostra os ids completos, e você escreve o que quer.
-
-O >= precisa ficar como uma palavra própria, com espaços em volta. Com BETWEEN, o número superior não pode ser menor que o inferior.
-
-Os números são inteiros escritos em algarismos, sem sinal de menos. A resposta diz que o item é "mantido em" um nível "ou mais", ou "mantido entre" dois níveis.
-
-Manter o mesmo item de novo substitui a faixa dele.
-
-## A faixa e Acima
-
-KEEP BETWEEN faz o motor fabricar quando o nível cai abaixo da faixa. O número superior só mostra onde o nível deixa de estar certo. Nada é jogado fora para baixar um nível, então passar da faixa nunca é corrigido removendo itens.
-
-## Como o motor mantém um nível
-
-A cada vez que olha, o motor conta o que a rede tem e o que já está a caminho. Trabalho a caminho é uma Operação que começou e ainda não terminou.
-
-Quando o nível está abaixo da faixa, o motor pede à rede que fabrique o que falta. Ele pede no máximo um lote por fabricação, e o tamanho do lote é uma configuração. O pedido passa pela porta de fabricação da rede, sob o nome Prophet YourIQL ([](jsc:how_autocrafting_works)).
-
-Se nada na rede consegue fabricar o item, o estado mostra Não é possível manter. O motor tenta de novo a cada 600 ticks, que são 30 segundos.
-
-## As configurações
-
-O Prophet Reactive Console define três coisas para este motor ({{table}}).
-
-Table: As configurações do Prophet YourIQL
-
-| Configuração | Opções | Padrão |
-| --- | --- | --- |
-| Com que frequência olha | A cada 1, 2, 5 ou 10 segundos | 1 segundo |
-| Maior lote por fabricação | 64, 256, 1.024 ou 4.096 itens | 1.024 itens |
-| Reagindo | Ligado ou desligado | Ligado |
-
-Um valor que não está na lista volta ao padrão. O motor só reage enquanto está rodando, então um motor parado ou substituído deixa de reagir.
-
-Os estados e os observadores são salvos junto com o Mainframe. O motor guarda 48 amostras de nível para o gráfico de cada estado, as 32 últimas reações, e até 4 Operações de cada estado no console.
+O YourIQL não tem estados próprios. Para ter um nível mantido por você, rode o Prophet Database no lugar dele ([](jsc:prophet_database)).
 
 ## Se algo der errado
 
-> [!PROBLEM] A resposta é "sintaxe: KEEP item >= n, ou KEEP item BETWEEN a AND b".
-> Escreva KEEP com >= e um número, ou com BETWEEN e seus dois números.
+> [!PROBLEM] CREATE VIEW responde que o motor da rede não guarda visões nem procedimentos.
+> O seu Mainframe roda o YourIQL 3.23. Use um Mainframe de uma idade mais nova, ou outro motor.
 
-> [!PROBLEM] A resposta é "nenhum item se chama" seguido do nome que você digitou.
-> Confira a grafia do nome. Passe o cursor sobre o item para ver o nome que o jogo mostra.
+> [!PROBLEM] KEEP responde com uma mensagem de sintaxe.
+> KEEP pertence ao Prophet Database. Instale-o no Mainframe e faça dele o motor em execução.
 
-> [!PROBLEM] A resposta diz que o nome é de várias coisas e mostra os ids delas.
-> Escreva o KEEP de novo com o id completo da que você quer.
-
-> [!PROBLEM] Um estado mostra "Não é possível manter".
-> Nada na rede consegue fabricar o item. Olhe o estado em SHOW STATES, e confira se a rede consegue fabricá-lo.
-
-> [!PROBLEM] Um estado mostra "Acima".
-> Nada está errado. O motor não remove itens para baixar um nível.
-
-> [!SEE] jsc:prophet_watch, jsc:prophet_console
+> [!SEE] jsc:prophet_database, jsc:engine_services

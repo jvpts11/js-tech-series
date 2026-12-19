@@ -107,6 +107,18 @@ public record IqlOperation(IqlVerb verb,
                 priority, update, pattern, fromInventory, toInventory);
     }
 
+    /** The same statement taking from {@code other}: a server's name, or none for the whole network. */
+    public IqlOperation withFrom(final String other) {
+        return new IqlOperation(verb, quantity, item, other, to, where, guard, orderBy, orderByDescending, limit,
+                priority, update, pattern, fromInventory, toInventory);
+    }
+
+    /** The same statement for {@code other} of its item. */
+    public IqlOperation withQuantity(final long other) {
+        return new IqlOperation(verb, other, item, from, to, where, guard, orderBy, orderByDescending, limit,
+                priority, update, pattern, fromInventory, toInventory);
+    }
+
     /** Whether it asks for what a pattern of the network makes, by the pattern's name, rather than for an item. */
     public boolean byPattern() {
         return !pattern.isEmpty();

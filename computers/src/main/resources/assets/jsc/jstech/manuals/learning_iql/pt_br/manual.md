@@ -2,7 +2,7 @@
 kind: manual
 style: jsc:learning_iql
 chapters: [jsc:iql_getting_started, jsc:iql_language, jsc:iql_engines, jsc:iql_tools, jsc:iql_recipes]
-cover: [Aprendendo, IQL, "Consultas, motores e as ferramentas", que perguntam à rede, Midsoft IQL Server, NextgreIQL, Prophet YourIQL]
+cover: [Aprendendo, IQL, "Consultas, motores e as ferramentas", que perguntam à rede, Midsoft IQL Server, NextgreIQL, Prophet YourIQL, Prophet Database]
 priority: 50
 ---
 # Aprendendo IQL

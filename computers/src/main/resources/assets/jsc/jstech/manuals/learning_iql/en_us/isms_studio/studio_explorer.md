@@ -1,6 +1,6 @@
 ---
 section: isms_studio
-order: 393
+order: 403
 ---
 # The Object Explorer
 
@@ -12,7 +12,8 @@ Table: Folders of the network
 
 | Folder | What it holds |
 | --- | --- |
-| Tables | The tables of the network. Each table has its columns below it. |
+| Databases | System Databases, with master in it, then each database you made ([](jsc:databases_master)). |
+| Tables | The tables of a database. Under master, System Tables holds the network's own tables. Each table has its columns below it. |
 | Views | The views you saved with CREATE VIEW. |
 | Stored Procedures | The procedures you saved with CREATE PROCEDURE, under Programmability. |
 | Storage | One server for each storage server on the network. |

@@ -68,7 +68,9 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
 
     /**
      * {@code node}'s address at {@code now}: its lease renewed once half of it is gone, or the first host free (a
-     * lease run out frees its host), as a DHCP server answers.
+     * lease run out frees its host), as a DHCP server answers. A lease that ran out comes back with its old host only
+     * while no other machine holds that host since; otherwise the machine is given a free one, as two computers with
+     * one address never come to be.
      */
     public Leased lease(final NodeUuid node, final long now) {
         final Lease held = leases.get(node);
@@ -76,7 +78,9 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
             if (held.fixed() || held.until() - now > LEASE_TICKS / 2) {
                 return new Leased(this, held.host());
             }
-            return new Leased(with(node, new Lease(held.host(), false, now + LEASE_TICKS)), held.host());
+            if (held.live(now) || heldByAnother(node, held.host(), now).isEmpty()) {
+                return new Leased(with(node, new Lease(held.host(), false, now + LEASE_TICKS)), held.host());
+            }
         }
         final Set<Integer> taken = new HashSet<>();
         for (final Lease lease : leases.values()) {
@@ -96,15 +100,18 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
 
     /**
      * Gives {@code node} the fixed host {@code host}, refused when another machine's live lease holds it: two
-     * computers with one address never come to be.
+     * computers with one address never come to be. Another machine's lease on that host that ran out is let go, so its
+     * machine is given a free host the next time it asks.
      */
     public Fixed fix(final NodeUuid node, final int host, final long now) {
-        for (final Map.Entry<NodeUuid, Lease> entry : leases.entrySet()) {
-            if (!entry.getKey().equals(node) && entry.getValue().host() == host && entry.getValue().live(now)) {
-                return new Fixed(this, Optional.of(entry.getKey()));
-            }
+        final Optional<NodeUuid> holder = heldByAnother(node, host, now);
+        if (holder.isPresent()) {
+            return new Fixed(this, holder);
         }
-        return new Fixed(with(node, new Lease(host, true, 0L)), Optional.empty());
+        final Map<NodeUuid, Lease> out = new LinkedHashMap<>(leases);
+        out.entrySet().removeIf(entry -> !entry.getKey().equals(node) && entry.getValue().host() == host);
+        out.put(node, new Lease(host, true, 0L));
+        return new Fixed(new NetworkAddressing(publicIndex, prefixIndex, out), Optional.empty());
     }
 
     /** Lets {@code node}'s fixed address become a lease again, keeping the host it had. */
@@ -121,6 +128,16 @@ public record NetworkAddressing(int publicIndex, int prefixIndex, Map<NodeUuid, 
     /** Whether the server has handed this network a public IPv4 yet. */
     public boolean hasPublic() {
         return publicIndex >= 0;
+    }
+
+    /* The machine other than {@code node} whose lease holds {@code host} at {@code now}, if one does. */
+    private Optional<NodeUuid> heldByAnother(final NodeUuid node, final int host, final long now) {
+        for (final Map.Entry<NodeUuid, Lease> entry : leases.entrySet()) {
+            if (!entry.getKey().equals(node) && entry.getValue().host() == host && entry.getValue().live(now)) {
+                return Optional.of(entry.getKey());
+            }
+        }
+        return Optional.empty();
     }
 
     private NetworkAddressing with(final NodeUuid node, final Lease lease) {

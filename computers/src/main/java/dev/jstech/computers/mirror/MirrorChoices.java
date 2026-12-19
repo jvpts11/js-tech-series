@@ -58,9 +58,8 @@ public final class MirrorChoices {
             final String zone = NetworkDns.zone(level.getServer(), far);
             final String name = NetworkNames.of(level.getServer(), far).orElse(zone);
             for (final NetworkHosts.Host host : HostIndex.hostsOf(level, far)) {
-                if (host.running() && host.machine().isPresent() && MirrorServers.serves(host.machine().get())) {
-                    final MirrorServers.Served served = new MirrorServers.Served(host.hostname(), "",
-                            host.machine().get());
+                if (host.running() && host.osHost().filter(MirrorServers::serves).isPresent()) {
+                    final MirrorServers.Served served = new MirrorServers.Served(host.hostname(), "", host, far);
                     out.add(new Choice(host.hostname().toLowerCase(Locale.ROOT) + "." + zone, name,
                             percent(level, served, repository, total), FAR_PING_MS));
                 }
@@ -129,7 +128,7 @@ public final class MirrorChoices {
 
     private static int percent(final ServerLevel level, final MirrorServers.Served served,
                                final MirrorRepository repository, final int total) {
-        return (int) Math.round(100.0 * MirrorDisk.held(served.shell(level), repository).size() / total);
+        return (int) Math.round(100.0 * served.held(level, repository).size() / total);
     }
 
     /**

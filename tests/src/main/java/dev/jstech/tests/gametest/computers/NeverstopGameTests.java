@@ -10,17 +10,23 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.sigma.SigmaCompiler;
+import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -39,6 +45,21 @@ public final class NeverstopGameTests {
     /* The two servers' top rows: under the seeded 1U server, each 2U. */
     private static final int FIRST = 2;
     private static final int SECOND = 4;
+    /* A process that keeps running, a transaction at a time, until its server is switched off. */
+    private static final String KEEPER = """
+            using System.*;
+            using System.Threading.*;
+            namespace Programs;
+            class Keeper {
+                static void Main() {
+                    int done = 0;
+                    while (true) {
+                        done++;
+                        Thread.Sleep(5);
+                    }
+                }
+            }
+            """;
 
     private NeverstopGameTests() {
     }
@@ -64,6 +85,47 @@ public final class NeverstopGameTests {
                     helper.assertTrue(first.failedOver() && first.downU() == SECOND + 1,
                             "the failover is written down, with the one that went down");
                 })
+                .thenSucceed();
+    }
+
+    /** Each server checkpoints its processes onto its partner; when one falls, the partner runs them on. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void neverstop_partnerTakesOverTheFallenServersProcesses(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = pairedRack(helper);
+        final int[] before = {0};
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Keeper.sgs",
+                            KEEPER)));
+                    helper.assertTrue(built.ok(), "the keeper compiles: " + String.join("\n", built.lines()));
+                    helper.assertTrue(rack.unitHost(SECOND).programs().start("keeper.asm", built.assembly(), 1, rack)
+                            .ok(), "the keeper runs on the second NS16200");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rack.neverstopFacts(SECOND).orElseThrow().checkpoints() > 0
+                                && rack.neverstopFacts(FIRST).orElseThrow().checkpoints() > 0,
+                        "both have sent checkpoints to their partner"))
+                .thenExecute(() -> {
+                    helper.assertTrue(rack.unitHost(SECOND).programs().view().size() == 1,
+                            "the keeper still runs on the second NS16200");
+                    // What a checkpoint catches of it reads back as a program, as the partner will read it.
+                    final CompoundTag caught = new CompoundTag();
+                    rack.unitHost(SECOND).programs().save(caught);
+                    final MachinePrograms probe = new MachinePrograms();
+                    probe.load(caught, rack);
+                    helper.assertTrue(probe.view().size() == 1, "a checkpoint of the keeper reads back; "
+                            + caught.getList("Programs", Tag.TAG_COMPOUND).size() + " saved, " + probe.view().size()
+                            + " read");
+                })
+                // Three checkpoints more: a process only has a copy on the partner once a checkpoint has caught it.
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    before[0] = rack.unitHost(FIRST).programs().view().size();
+                    rack.setBayPower(SECOND, false);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rack.unitHost(FIRST).programs().view().size() == before[0] + 1,
+                        "the partner runs the keeper on from its last checkpoint; it runs "
+                                + rack.unitHost(FIRST).programs().view().size() + " programs; "
+                                + rack.neverstopFacts(FIRST).orElseThrow()))
                 .thenSucceed();
     }
 

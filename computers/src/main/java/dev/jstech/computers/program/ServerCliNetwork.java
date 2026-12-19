@@ -144,6 +144,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     }
 
     @Override
+    public OpResult zoneLogin(final String zone) {
+        return remotes().zoneLogin(zone);
+    }
+
+    @Override
     public OpResult sshDisconnect() {
         return remotes().disconnect();
     }

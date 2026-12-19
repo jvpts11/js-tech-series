@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client to server: what the Prophet Reactive Console window {@code window} on the computer at {@code hostPos} asks of
- * its network's Prophet YourIQL: where its states stand, a statement applied or only checked, a state or a watch let
+ * its network's Prophet Database: where its states stand, a statement applied or only checked, a state or a watch let
  * go, or its settings changed.
  *
  * @param action what is asked, one of the constants here

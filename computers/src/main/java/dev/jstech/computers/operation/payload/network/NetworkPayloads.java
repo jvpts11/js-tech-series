@@ -21,6 +21,8 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.StorageInsightsApp;
+import dev.jstech.computers.database.IndexMemory;
+import dev.jstech.computers.database.IndexWeight;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.internet.NetworkHosts;
@@ -60,6 +62,7 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
@@ -103,6 +106,8 @@ import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHo
  * routers and buses.
  */
 public final class NetworkPayloads {
+
+    private static final long PERMILLE = 1_000L;
 
     private NetworkPayloads() {
     }
@@ -299,7 +304,47 @@ public final class NetworkPayloads {
         final String name = net != null ? NetworkNames.of(level.getServer(), net).orElse("") : "";
         final List<NetworkNodeInfo> nodes = collectNodes(level, mf);
         return new NetworkManagerPayload(mf.hostAddress(), netId, name, nodes, collectHardware(level, mf, nodes),
-                collectStatistics(level, mf));
+                collectStatistics(level, mf), collectIndex(level, mf));
+    }
+
+    /*
+     * How the network's index lies on its frames (computers/docs/design/databases.md): the orchestrator's part and
+     * each Subframe's, the run of letters each holds as large as the memory it lends, the catalog's rows in it, what
+     * that takes of the memory, the cores it adds, the hop a lookup on it pays and over which cable, and the share of
+     * the lookups that land there. Nothing for an index on one frame alone.
+     */
+    private static List<NetworkManagerPayload.IndexFrame> collectIndex(final ServerLevel level,
+                                                                       final MainframeBlockEntity mf) {
+        final IndexMemory.State state = mf.indexMemory();
+        if (state.parts().size() <= 1 || mf.networkUuid() == null) {
+            return List.of();
+        }
+        final long[] weights = state.weights();
+        final long[] rows = new long[weights.length];
+        long total = 0L;
+        for (final StorageKey key : mf.networkIndex().snapshot().keySet()) {
+            rows[IndexWeight.partOf(key.registryId().getPath(), weights)]++;
+            total++;
+        }
+        final ConnectivityIndex cables = NetworkSystem.get(level).connectivity();
+        final List<NetworkManagerPayload.IndexFrame> out = new ArrayList<>();
+        for (int part = 0; part < state.parts().size(); part++) {
+            final IndexMemory.Part frame = state.parts().get(part);
+            final Optional<NetworkHosts.Host> host = part == 0 ? Optional.empty()
+                    : HostIndex.nodeOf(level, mf.networkUuid(), frame.frame());
+            final MainframeBlockEntity machine = part == 0 ? mf
+                    : host.map(found -> found.block() instanceof MainframeBlockEntity sub ? sub : null).orElse(null);
+            final String link = machine == null || part == 0 ? "" : cables.slowestBetween(
+                    cables.bridgedBy(mf.getBlockPos().asLong()), cables.bridgedBy(machine.getBlockPos().asLong()))
+                    .map(DataLink::serializedName).orElse("");
+            final String node = part == 0 ? frame.frame().asString() : ShortId.of(frame.frame().asString());
+            out.add(new NetworkManagerPayload.IndexFrame(node, IndexWeight.firstLetter(part, weights),
+                    IndexWeight.lastLetter(part, weights), rows[part],
+                    Math.min(frame.bytes(), rows[part] * IndexWeight.ITEM_ROW_BYTES), frame.bytes(),
+                    machine == null ? 0 : machine.cpuCores(), frame.hopTicks(), link,
+                    total <= 0 ? 0 : (int) (rows[part] * PERMILLE / total)));
+        }
+        return out;
     }
 
     /**

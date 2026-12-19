@@ -105,7 +105,8 @@ public final class OperationCancelGameTests {
                     // Its reservation is gone: a pull that needs the freed items can be granted them now.
                     pull(helper, mainframe, lateDest, 60, "late");
                 })
-                .thenExecuteAfter(60, () -> helper.assertTrue(StorageNetworkFixture.count(lateDest) == 60,
+                // Items move at their drives' pace beside the stalled pull, so the test waits for them, not a count.
+                .thenWaitUntil(() -> helper.assertTrue(StorageNetworkFixture.count(lateDest) == 60,
                         "the freed items served the later pull; got " + StorageNetworkFixture.count(lateDest)))
                 .thenSucceed();
     }

@@ -43,8 +43,8 @@ import static dev.jstech.computers.operation.payload.network.NetworkLookup.netwo
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 
 /**
- * The payloads of the Prophet Reactive Console: what a console window asks of its network's Prophet YourIQL, and what
- * it is shown back. Every answer carries the number of the window that asked.
+ * The payloads of the Prophet Reactive Console: what a console window asks of its network's Prophet Database, and
+ * what it is shown back. Every answer carries the number of the window that asked.
  */
 public final class ProphetPayloads {
 
@@ -64,7 +64,7 @@ public final class ProphetPayloads {
 
     /**
      * Does what a console on {@code host} asked, as {@code player}, and says what the console shows now. A network
-     * whose Mainframe does not run Prophet YourIQL says so and shows nothing else.
+     * whose Mainframe does not run the Prophet Database says so and shows nothing else.
      */
     public static ProphetConsolePayload act(final ServerLevel level, final IComputerTerminalHost host,
                                             @Nullable final ServerPlayer player, final ProphetActionPayload payload) {
@@ -115,7 +115,7 @@ public final class ProphetPayloads {
         return outcome.get();
     }
 
-    /* Why {@code statement} does not read, or null when it reads well, in YourIQL or in the language's core. */
+    /* Why {@code statement} does not read, or null when it reads well, in the engine's own words or the core's. */
     @Nullable
     private static Text check(final String statement) {
         final IProphetStatement parsed = IProphetStatement.parse(statement);

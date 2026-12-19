@@ -49,14 +49,24 @@ public final class NetworkEngines {
             Set.of(EngineCapability.EXPLAIN, EngineCapability.PLANNER_HINTS, EngineCapability.EXTENSIONS));
 
     /**
-     * Prophet YourIQL, the state-oriented engine, from the Legacy on: told what state the network is to keep, it works
-     * out the Operations to get there and stay there, counting what is already on its way, and it reacts to what
-     * changed rather than going over everything again.
+     * Prophet YourIQL, the light and popular engine, from the Legacy on: plain IQL, fast and light on memory, gaining
+     * its features version by version as the real one did (no views nor procedures before 5.0).
      */
     public static final EngineDef PROPHET_YOURIQL = new EngineDef(Programs.YOURIQL, "YourIQL",
-            Map.of(HardwareEra.LEGACY, "3.23", HardwareEra.TRANSITION, "5.0", HardwareEra.STANDARD, "5.6",
-                    HardwareEra.ADVANCED, "8.0"),
-            Set.of(EngineCapability.DECLARATIVE_STATE, EngineCapability.SUBSCRIPTIONS));
+            Map.of(HardwareEra.LEGACY, "3.23", HardwareEra.TRANSITION, "5.1", HardwareEra.STANDARD, "5.6",
+                    HardwareEra.ADVANCED, "9.0", HardwareEra.EXA, "11.0"),
+            Set.of(EngineCapability.PROCEDURES_AND_VIEWS));
+
+    /**
+     * The Prophet Database, the enterprise engine, in every age: told what state the network is to keep, it works out
+     * the Operations to get there and stay there; it keeps its catalogues pluggable, its standby ready, and runs a
+     * query's filtering on the drives that can. The heaviest engine on a Mainframe's memory.
+     */
+    public static final EngineDef PROPHET_DATABASE = new EngineDef(Programs.PROPHET_DATABASE, "Prophet",
+            Map.of(HardwareEra.VINTAGE, "7", HardwareEra.LEGACY, "9i", HardwareEra.TRANSITION, "11g",
+                    HardwareEra.STANDARD, "12c", HardwareEra.ADVANCED, "23ai", HardwareEra.EXA, "26ai"),
+            Set.of(EngineCapability.PROCEDURES_AND_VIEWS, EngineCapability.DECLARATIVE_STATE,
+                    EngineCapability.SUBSCRIPTIONS, EngineCapability.EXPLAIN, EngineCapability.NEAR_DATA));
 
     private static final Map<ResourceLocation, INetworkEngine> ENGINES = new LinkedHashMap<>();
 

@@ -82,6 +82,7 @@ class LayoutAuditTest {
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
+            "IsmsDatabaseLayout", "ProphetDeveloperLayout",
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
             "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
@@ -331,6 +332,20 @@ class LayoutAuditTest {
                 ProphetConsoleLayout.MIN_H), false));
         c.add(new AuditCase("ProphetConsoleLayout", ProphetConsoleLayout.layout(), false));
         c.add(new AuditCase("ProphetConsoleLayout(large)", ProphetConsoleLayout.layout(640, 420), false));
+        // The studio's database dialogs at their worst: the most servers and files, at the studio's smallest width.
+        c.add(new AuditCase("IsmsDatabaseLayout.newDatabase", IsmsDatabaseLayout.newDatabase(IsmsLayout.MIN_W,
+                IsmsDatabaseLayout.MOST_SERVERS, IsmsDatabaseLayout.MOST_FILES), true));
+        c.add(new AuditCase("IsmsDatabaseLayout.properties", IsmsDatabaseLayout.properties(IsmsLayout.MIN_W,
+                IsmsDatabaseLayout.MOST_FILES), true));
+        // Prophet IQL Developer is a resizable window, with a worksheet and a Data Guard page inside it.
+        c.add(new AuditCase("ProphetDeveloperLayout(min)", ProphetDeveloperLayout.layout(
+                ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
+        c.add(new AuditCase("ProphetDeveloperLayout", ProphetDeveloperLayout.layout(), false));
+        c.add(new AuditCase("ProphetDeveloperLayout(large)", ProphetDeveloperLayout.layout(640, 400), false));
+        c.add(new AuditCase("ProphetDeveloperLayout.worksheet", ProphetDeveloperLayout.worksheet(
+                ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
+        c.add(new AuditCase("ProphetDeveloperLayout.guard", ProphetDeveloperLayout.guard(
+                ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
         c.add(new AuditCase("ServerRackLayout", ServerRackLayout.layout(), true));
         c.add(new AuditCase("ServerRackLayout(equipment)", ServerRackLayout.equipmentLayout(), true));
         c.add(new AuditCase("ImmersionTankLayout", ImmersionTankLayout.layout(), true));

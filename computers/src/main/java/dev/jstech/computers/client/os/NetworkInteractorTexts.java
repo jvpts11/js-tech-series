@@ -93,6 +93,14 @@ final class NetworkInteractorTexts {
     static final TextKey INVENTORY = TextKey.of("jsc.interactor.inventory", "INVENTORY");
 
     // The details panel.
+    static final TextKey IN_DATABASES = TextKey.of("jsc.interactor.in_databases",
+            "%s items in the network, in %s databases");
+    static final TextKey WHERE_IT_IS = TextKey.of("jsc.interactor.where_it_is", "WHERE IT IS");
+    static final TextKey WHERE_TABLE = TextKey.of("jsc.interactor.where_table", "database.table");
+    static final TextKey WHERE_SERVER = TextKey.of("jsc.interactor.where_server", "server");
+    static final TextKey WHERE_ITEMS = TextKey.of("jsc.interactor.where_items", "items");
+    static final TextKey AWAY_WAITS = TextKey.of("jsc.interactor.away_waits",
+            "%s is away (Recovery Pending): its %s wait for %s to come back.");
     static final TextKey MADE_BY = TextKey.of("jsc.interactor.made_by", "MADE BY");
     static final TextKey USED_IN = TextKey.of("jsc.interactor.used_in", "USED IN");
     static final TextKey REQUEST = TextKey.of("jsc.interactor.request", "Request");
@@ -142,7 +150,12 @@ final class NetworkInteractorTexts {
     static final TextKey QUANTITY_EACH = TextKey.of("jsc.interactor.quantity_each", "x%s each");
     static final TextKey MAX = TextKey.of("jsc.interactor.max", "Max");
     static final TextKey PRIORITY = TextKey.of("jsc.interactor.priority", "PRIORITY");
-    static final TextKey PULL_FROM = TextKey.of("jsc.interactor.pull_from", "PULL FROM (servers)");
+    static final TextKey PULL_FROM = TextKey.of("jsc.interactor.pull_from", "PULL FROM (database.table · server)");
+    static final TextKey WHERE_SOURCE = TextKey.of("jsc.interactor.where_source", "%s · %s   %s");
+    static final TextKey PICKED_SHORT = TextKey.of("jsc.interactor.picked_short",
+            "Only %s in the tables picked: %s can come.");
+    static final TextKey PICKED_ENOUGH = TextKey.of("jsc.interactor.picked_enough",
+            "%s come from the tables picked.");
     static final TextKey ALL_SOURCES = TextKey.of("jsc.interactor.all_sources", "all sources");
     static final TextKey SEND_TO = TextKey.of("jsc.interactor.send_to", "SEND TO");
     static final TextKey SEND = TextKey.of("jsc.interactor.send", "Send");
@@ -213,6 +226,10 @@ final class NetworkInteractorTexts {
     static final TextKey PAUSE = TextKey.of("jsc.interactor.ops.pause", "Pause");
     static final TextKey RESUME = TextKey.of("jsc.interactor.ops.resume", "Resume");
     static final TextKey CANCEL_OPERATION = TextKey.of("jsc.interactor.ops.cancel", "Cancel");
+    static final TextKey COPY_QUERY = TextKey.of("jsc.interactor.ops.copy_query", "Copy query");
+    static final TextKey OPEN_IN_STUDIO = TextKey.of("jsc.interactor.ops.open_in_studio", "Open in the studio");
+    static final TextKey QUERY = TextKey.of("jsc.interactor.ops.query", "QUERY");
+    static final TextKey OPS_THIS_COMPUTER = TextKey.of("jsc.interactor.ops.this_computer", "this computer");
     static final TextKey OPS_CAPTION = TextKey.of("jsc.interactor.ops.caption", "%s live · %s recent");
     static final TextKey SUPERCOMPUTER_SLOTS =
             TextKey.of("jsc.interactor.ops.supercomputer_slots", "Supercomputer: %s / %s parallel crafts");

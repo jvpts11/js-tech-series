@@ -35,6 +35,12 @@ final class ProcessToolCommands {
             "Prints a meter for each processor, the memory and the swap, the tasks and the load, then every process"
                     + " with its number, user, priority, nice, memory and share of a processor, as the tree it makes"
                     + " from the first process down. renice changes a process's nice and kill ends it.");
+    private static final TextKey HTOP_INDEX = TextKey.of("jsc.cli.proc.htop.index",
+            "the network engine, the index it keeps in memory:");
+    private static final TextKey HTOP_SHORT = TextKey.of("jsc.cli.proc.htop.short",
+            "  memory short: %s%% of the index waits on the disk, and a lookup that lands there waits for it");
+    private static final TextKey HTOP_MORE_ROOM = TextKey.of("jsc.cli.proc.htop.more_room",
+            "  more room: a Memory Expansion Module, a Subframe, or federate");
     private static final TextKey PSTREE_SUMMARY = TextKey.of("jsc.cli.proc.pstree.summary",
             "the processes as a tree");
     private static final TextKey PSTREE_ABOUT = TextKey.of("jsc.cli.proc.pstree.about",
@@ -169,6 +175,36 @@ final class ProcessToolCommands {
                         clip(p.user(), 9), 20 + p.nice(), p.nice(), p.memKb() / 1_024L, p.cpuPermille() / 10.0,
                         indent, p.image()));
             }
+            indexLines(ctx);
+        }
+
+        /* On a Mainframe, the index its engine keeps in memory, a line a database, and what is short. */
+        private static void indexLines(final CliContext ctx) {
+            final List<ICliMachine.IndexLine> lines = ctx.computer().indexLines();
+            if (lines.isEmpty()) {
+                return;
+            }
+            ctx.out().line("");
+            ctx.out().line(HTOP_INDEX.text());
+            for (final ICliMachine.IndexLine line : lines) {
+                if (line.database().isEmpty()) {
+                    if (line.onDisk() > 0) {
+                        ctx.out().line(HTOP_SHORT.with(line.onDisk()));
+                        ctx.out().line(HTOP_MORE_ROOM.text());
+                    }
+                    continue;
+                }
+                ctx.out().line(String.format(Locale.ROOT, "  %-10s %,10d rows  %s", clip(line.database(), 10),
+                        line.rows(), bytes(line.bytes())));
+            }
+        }
+
+        private static String bytes(final long bytes) {
+            if (bytes >= 1L << 30) {
+                return String.format(Locale.ROOT, "%.2f GB", bytes / (double) (1L << 30));
+            }
+            return bytes >= 1L << 20 ? String.format(Locale.ROOT, "%.1f MB", bytes / (double) (1L << 20))
+                    : String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
         }
     }
 

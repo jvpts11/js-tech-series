@@ -137,4 +137,20 @@ public interface INetworkEngine {
      * @param rowLimit how many rows a read may bring back, when the statement sets no limit of its own
      */
     IqlEngine.Outcome query(MainframeBlockEntity core, IIqlView caller, String statement, int rowLimit);
+
+    /**
+     * Whether the engine on {@code core} holds {@code key} in memory, so reading it from the network's disks skips
+     * their wait (computers/docs/design/databases.md). None do unless they say so.
+     */
+    default boolean heldInMemory(final MainframeBlockEntity core, final StorageKey key) {
+        return false;
+    }
+
+    /**
+     * Whether {@code core}'s Subframes are full peers in this engine, reading the parts of the index they hold with no
+     * hop to the Mainframe. None are unless the engine says so.
+     */
+    default boolean subframesArePeers(final MainframeBlockEntity core) {
+        return false;
+    }
 }

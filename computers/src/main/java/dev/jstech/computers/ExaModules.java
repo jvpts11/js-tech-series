@@ -16,6 +16,7 @@ import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.List;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -66,6 +67,8 @@ public final class ExaModules {
     public static final DeferredItem<Item> RAM_DDR6_PIM_524288 = ram("ram_ddr6_pim_524288",
             new RamSpec(HardwareEra.EXA, RamGeneration.DDR6, 131072L, 44))
             .named("Stratix Layer DDR6-PIM 524288").register();
+    /** The modules that compute: a query's in-memory steps run in them (computers/docs/design/databases.md). */
+    public static final List<DeferredItem<Item>> PIM_MODULES = List.of(RAM_DDR6_PIM_131072, RAM_DDR6_PIM_524288);
 
     // The supplies: the desks' PowerTitan and the server racks' power-shelf modules, two units each.
     public static final DeferredItem<Item> PSU_1600T = psu("psu_1600t", HardwareEra.EXA,

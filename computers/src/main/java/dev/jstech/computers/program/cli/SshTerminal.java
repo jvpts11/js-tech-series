@@ -7,13 +7,17 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.virt.VirtualHosts;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.util.Loaded;
+import java.util.Locale;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Locale;
 
 /**
  * What a terminal does with a line while an ssh session is open: which machine the line goes to, and what the
@@ -29,14 +33,14 @@ public final class SshTerminal {
     }
 
     /**
-     * The machine a line goes to, or null for the one the player is sitting at.
+     * Where a line goes, or null for the machine the player is sitting at: the machine of the session, its server in
+     * a rack, or a guest inside it.
      *
      * <p>ssh itself and the words that end a session stay at home whatever is open, or there would be no way
      * back; and a session whose far end has stopped is closed rather than followed.
      */
     @Nullable
-    public static IComputerTerminalHost targetOf(final IComputerTerminalHost host, final ServerLevel level,
-                                                 final String line) {
+    public static Session targetOf(final IComputerTerminalHost host, final ServerLevel level, final String line) {
         final var console = host.console();
         if (console == null || console.sshTarget() == null) {
             return null;
@@ -45,12 +49,45 @@ public final class SshTerminal {
         if (verb.equals("ssh") || verb.equals("exit") || verb.equals("logout")) {
             return null;
         }
-        if (Loaded.blockEntity(level, BlockPos.of(console.sshTarget())) instanceof IComputerTerminalHost remote
-                && remote.computerRunning()) {
-            return remote;
+        if (Loaded.blockEntity(level, BlockPos.of(console.sshTarget())) instanceof IComputerTerminalHost remote) {
+            final Session session = new Session(remote, console.sshSlot(), console.sshGuest());
+            if (session.alive()) {
+                return session;
+            }
         }
         console.setSshTarget(null);
         return null;
+    }
+
+    /** Runs {@code body} as what {@code session} reaches, or as the machine the player is at when there is none. */
+    public static <T> T within(@Nullable final Session session, final Supplier<T> body) {
+        return session == null ? body.get() : session.run(body);
+    }
+
+    /**
+     * Where a session's lines run: a machine, its server in row {@code slot} when it is a rack (-1 for a machine of
+     * its own), and inside it its guest {@code guest} (null for the machine itself).
+     */
+    public record Session(IComputerTerminalHost terminal, int slot, @Nullable GuestKey guest) {
+
+        /** Runs {@code body} as the computer the session reaches: the rack addressing its server, the guest focused. */
+        public <T> T run(final Supplier<T> body) {
+            final Supplier<T> inside = guest == null || !(terminal instanceof IOsHost machine) ? body
+                    : () -> machine.asGuest(guest, body);
+            return slot >= 0 && terminal instanceof IServerHost rack ? rack.asUnit(slot, inside) : inside.get();
+        }
+
+        /** The name of the computer the session reaches, as its prompt and the session's mark show it. */
+        public String hostname() {
+            return run(terminal::hostname);
+        }
+
+        /** Whether what the session reaches still runs: its machine, and its guest inside it when it reaches one. */
+        public boolean alive() {
+            final Supplier<Boolean> check = () -> terminal.computerRunning()
+                    && (guest == null || terminal instanceof IOsHost machine && VirtualHosts.runs(machine, guest));
+            return slot >= 0 && terminal instanceof IServerHost rack ? rack.asUnit(slot, check) : check.get();
+        }
     }
 
     /**

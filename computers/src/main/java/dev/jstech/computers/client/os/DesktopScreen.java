@@ -16,6 +16,7 @@ import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.config.ComputersClientConfig;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.developer.ScreenGestures;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
@@ -50,6 +51,8 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         implements MachineKeyboard.ITakesKeysFirst, DesktopInspection, DesktopSurface, IKeepsViewersClear, ITouchGlass {
 
     private final DesktopState state;
+    /* A remote session over the whole screen: the far desktop at the rate its line carries, the last frame between. */
+    private final RemotePicture remotePicture = new RemotePicture();
     /** Where the pointer and the keyboard go, layer by layer. */
     private final DesktopInput input;
     /** Whether the player's game holds this desktop on a touch monitor's glass rather than open over the game. */
@@ -272,7 +275,14 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         final double ly = view.localY(my);
         final int lmx = onGlass ? (int) Math.floor(lx) : OFF_GLASS;
         final int lmy = onGlass ? (int) Math.floor(ly) : OFF_GLASS;
-        state.paint(g, lmx, lmy, lx, ly, partialTick);
+        final RemotePayload.Started remote = RemoteBar.sessionOn(menu.hostAddress());
+        if (remote == null) {
+            state.paint(g, lmx, lmy, lx, ly, partialTick);
+        } else {
+            remotePicture.paint(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
+                    RemoteView.framesOf(remote.quality()), RemoteView.fewerColours(remote.quality()),
+                    () -> state.paint(g, lmx, lmy, lx, ly, partialTick));
+        }
         hoveredSlot = state.hoveredSlot();
         // Over the glass the desktop draws the pointer itself, so the game's own is hidden there and only there.
         showOsPointer(!(ownPointer() && onGlass));
@@ -385,6 +395,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Override
     public void removed() {
         showOsPointer(true);
+        remotePicture.close();
         state.putAway();
         if (active == state) {
             active = null;

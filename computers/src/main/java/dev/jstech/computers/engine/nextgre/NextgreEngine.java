@@ -24,6 +24,7 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.ICraftPlanning;
 import dev.jstech.computers.engine.INetworkEngine;
+import dev.jstech.computers.engine.NearData;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkIndex;
@@ -38,6 +39,7 @@ import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.program.iql.query.QueryParser;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
@@ -54,6 +56,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -85,6 +89,11 @@ public final class NextgreEngine implements INetworkEngine {
     private static final List<String> COLUMNS = List.of(NAME_COLUMN, "where", "estimate", "actual", "hints");
     private static final String INDENT = "  ";
     private static final String NOBODY = "NextgreIQL";
+    /** The extension that runs a query's filtering on the computational drives and its in-memory steps in PIM. */
+    private static final String NEAR_SCAN = "nearscan";
+    private static final Pattern EXTENSION = Pattern.compile(
+            "(?i)(CREATE|DROP)\\s+EXTENSION\\s+(IF\\s+(?:NOT\\s+)?EXISTS\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*;?");
+    private static final Pattern EXPLAIN_QUERY = Pattern.compile("(?is)EXPLAIN\\s+(?:ANALYZE\\s+)?(QUERY\\s.+)");
 
     @Override
     public EngineDef def() {
@@ -94,6 +103,17 @@ public final class NextgreEngine implements INetworkEngine {
     @Override
     public IqlEngine.Outcome query(final MainframeBlockEntity core, final IIqlView caller, final String statement,
                                    final int rowLimit) {
+        final Matcher extension = EXTENSION.matcher(statement.strip());
+        if (extension.matches()) {
+            return extension(core, extension.group(1).equalsIgnoreCase("CREATE"), extension.group(2) != null,
+                    extension.group(3).toLowerCase(Locale.ROOT));
+        }
+        final Matcher explained = EXPLAIN_QUERY.matcher(statement.strip());
+        if (explained.matches() && QueryParser.isFull(explained.group(1))) {
+            // A QUERY's plan, with where each step ran: on the drives once the extension that does it is created.
+            return NearData.explain(core, new IqlEngine(core, caller, rowLimit, false), explained.group(1),
+                    state(core).extensions().contains(NEAR_SCAN), null);
+        }
         final NextgreStatement parsed;
         try {
             parsed = NextgreStatement.parse(statement, NextgreExtensions.dialectOperators());
@@ -649,6 +669,26 @@ public final class NextgreEngine implements INetworkEngine {
 
     private static IqlEngine.Outcome fail(final Text said) {
         return new IqlEngine.Outcome(false, said, List.of());
+    }
+
+    /*
+     * CREATE EXTENSION or DROP EXTENSION on {@code core}: the one extension the engine ships is the one that runs a
+     * query's filtering near the data (computers/docs/design/databases.md); IF EXISTS and IF NOT EXISTS quiet the
+     * refusal of doing it twice.
+     */
+    private IqlEngine.Outcome extension(final MainframeBlockEntity core, final boolean create, final boolean quiet,
+                                        final String name) {
+        if (!NEAR_SCAN.equals(name)) {
+            return fail(NextgreTexts.EXTENSION_UNKNOWN.with(name));
+        }
+        final NextgreState state = state(core);
+        final boolean changed = create ? state.extensions().add(name) : state.extensions().remove(name);
+        if (!changed && !quiet) {
+            return fail((create ? NextgreTexts.EXTENSION_EXISTS : NextgreTexts.EXTENSION_MISSING).with(name));
+        }
+        save(core, state);
+        return new IqlEngine.Outcome(true, (create ? NextgreTexts.EXTENSION_CREATED : NextgreTexts.EXTENSION_DROPPED)
+                .with(name), List.of());
     }
 
     private NextgreState state(final MainframeBlockEntity core) {

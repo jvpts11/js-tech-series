@@ -1,6 +1,6 @@
 ---
 section: engine_choice
-order: 385
+order: 395
 icon: jsc:mainframe
 ---
 # Midsoft IQL Server
@@ -31,7 +31,7 @@ Versions compare by their numbers, so version 4.2 is older than version 2000. Yo
 
 On a Legacy or newer Mainframe, the IQL Server Management Studio (ISMS) works with the Midsoft ([](jsc:studio_overview)). The ISMS needs version 2000 or newer. A Vintage Mainframe has no studio, so you work with the Midsoft from the prompt.
 
-The Midsoft has no EXPLAIN, KEEP or WATCH. Those words belong to NextgreIQL and Prophet YourIQL, and the Midsoft refuses them with a syntax message.
+The Midsoft has no EXPLAIN, KEEP or WATCH. Those words belong to NextgreIQL and the Prophet Database, and the Midsoft refuses them with a syntax message.
 
 The Midsoft does not keep jobs either. A job needs the Automation Engine installed on the Mainframe ([](jsc:automation_engine)).
 
@@ -41,6 +41,6 @@ The Midsoft does not keep jobs either. A job needs the Automation Engine install
 > Install the Automation Engine on the Mainframe first.
 
 > [!PROBLEM] You type EXPLAIN, KEEP or WATCH, and the answer starts with "syntax:".
-> Those words belong to NextgreIQL or Prophet YourIQL. Use the engine that offers them.
+> Those words belong to NextgreIQL or the Prophet Database. Use the engine that offers them.
 
 > [!SEE] jsc:iql_procedures, jsc:engine_services

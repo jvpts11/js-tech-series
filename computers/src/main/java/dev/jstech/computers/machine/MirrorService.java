@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -233,15 +234,17 @@ public final class MirrorService {
             if (source.repository().kind() != MirrorRepository.Kind.PLAYER || source.served() == null) {
                 continue;
             }
-            final ServerCliComputer shell = source.served().shell(this.level);
-            for (final String name : source.held().keySet()) {
-                if (!out.containsKey(name)) {
-                    final String packed = MirrorDisk.readPackage(shell, source.repository(), name);
-                    if (packed != null) {
-                        out.put(name, packed);
+            source.served().onIt(this.level, shell -> {
+                for (final String name : source.held().keySet()) {
+                    if (!out.containsKey(name)) {
+                        final String packed = MirrorDisk.readPackage(shell, source.repository(), name);
+                        if (packed != null) {
+                            out.put(name, packed);
+                        }
                     }
                 }
-            }
+                return out;
+            });
         }
         return out;
     }
@@ -292,23 +295,33 @@ public final class MirrorService {
         }
         final Manifest manifest = packed.manifest();
         for (final MirrorServers.Served served : MirrorServers.on(this.level, this.terminal.networkUuid())) {
-            final ServerCliComputer shell = served.shell(this.level);
-            for (final MirrorRepository player : MirrorDisk.players(shell)) {
-                if (!MirrorDisk.release(shell, player).admits(manifest.house())) {
-                    continue;
-                }
-                final boolean replacing = MirrorDisk.held(shell, player).containsKey(manifest.name());
-                final MirrorIndex.Entry entry = new MirrorIndex.Entry(manifest.name(), manifest.version(),
-                        Math.max(1, text.length() >> MB_SHIFT), SIGMA_SECTION);
-                if (MirrorDisk.publish(shell, player, entry, text, new MirrorChange(this.level.getDayTime()
-                        / DAY_TICKS + 1, 0, 1, MirrorChange.How.PUBLISHED, manifest.house()))) {
-                    this.reach = null;
-                    return ICliComputer.OpResult.ok((replacing ? REPLACED_IN : PUBLISHED_IN).with(manifest.label(),
-                            served.hostname() + player.path()));
-                }
+            final Optional<ICliComputer.OpResult> done = served.onIt(this.level,
+                    shell -> publishOn(shell, served, manifest, text));
+            if (done.isPresent()) {
+                this.reach = null;
+                return done.get();
             }
         }
         return ICliComputer.OpResult.fail(NO_REPOSITORY.with(manifest.house()));
+    }
+
+    /* Publishes the package into the first player's repository of {@code served}'s mirror admitting its author. */
+    private Optional<ICliComputer.OpResult> publishOn(final ServerCliComputer shell, final MirrorServers.Served served,
+                                                      final Manifest manifest, final String text) {
+        for (final MirrorRepository player : MirrorDisk.players(shell)) {
+            if (!MirrorDisk.release(shell, player).admits(manifest.house())) {
+                continue;
+            }
+            final boolean replacing = MirrorDisk.held(shell, player).containsKey(manifest.name());
+            final MirrorIndex.Entry entry = new MirrorIndex.Entry(manifest.name(), manifest.version(),
+                    Math.max(1, text.length() >> MB_SHIFT), SIGMA_SECTION);
+            if (MirrorDisk.publish(shell, player, entry, text, new MirrorChange(this.level.getDayTime()
+                    / DAY_TICKS + 1, 0, 1, MirrorChange.How.PUBLISHED, manifest.house()))) {
+                return Optional.of(ICliComputer.OpResult.ok((replacing ? REPLACED_IN : PUBLISHED_IN).with(
+                        manifest.label(), served.hostname() + player.path())));
+            }
+        }
+        return Optional.empty();
     }
 
     /** The Mainframe of the machine's network, or null when it is on none, or none is running. */

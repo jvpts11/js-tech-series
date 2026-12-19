@@ -86,6 +86,7 @@ import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.KnotRepository;
 import dev.jstech.computers.program.MessengerLog;
@@ -670,6 +671,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * addressing this machine, and saved on the Server item with the rest of its run.
          */
         final ProgramHost host;
+        /** Its virtual machines and zones, each with its own programs, services and files. */
+        final GuestSpaces guests = new GuestSpaces();
         /** Its programs as the Server item saved them, read back once the machine is in the rack's list. */
         @Nullable
         CompoundTag programsMemo;
@@ -780,6 +783,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             unit.programsMemo = null;
             asUnit(slot, () -> {
                 unit.host.load(saved);
+                unit.guests.load(saved, this);
                 return null;
             });
         }
@@ -924,6 +928,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final UnitState state = unitStates.get(slot);
         if (state != null) {
             state.host.programs().stopAll();
+            state.guests.clear();
         }
         flushConsole(slot);
         servers.setStackInSlot(slot, servers.getStackInSlot(slot));
@@ -1000,6 +1005,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         state.systemRun.save(playerSystem);
         tag.put(PLAYER_SYSTEM_TAG, playerSystem);
         state.host.save(tag);
+        state.guests.save(tag);
         if (getLevel() != null) {
             final CompoundTag studioTag = new CompoundTag();
             state.studio.save(studioTag, getLevel().registryAccess());
@@ -1026,6 +1032,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         state.pendingInstallSlot = IOsHost.NO_PENDING_INSTALL;
         state.kernel.runEnded();
         state.host.programs().stopAll();
+        state.guests.clear();
     }
 
     /*
@@ -1988,6 +1995,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             // Looked up once for the server's whole tick, not again by each part of it.
             final UnitState state = unitState(i);
             final ProgramHost programs = state.host;
+            // Its guests' programs run first, each guest in focus, on their own shares of its processors.
+            asUnit(i, () -> state.guests.tick(this));
             if (asUnit(i, programs::tick)) {
                 terminals.programsRan(level, i);
             }
@@ -2945,7 +2954,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     @Nullable
     public MachinePrograms programs() {
         final int slot = soleComputerSlot();
-        return consoleOf(slot) == null ? null : unitState(slot).host.programs();
+        if (consoleOf(slot) == null) {
+            return null;
+        }
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest != null ? guest.programs() : unitState(slot).host.programs();
     }
 
     /** What the programs of that machine reach through it, with the rack addressing it while they run. */
@@ -2953,7 +2966,33 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     @Nullable
     public MachineServices services() {
         final int slot = soleComputerSlot();
-        return consoleOf(slot) == null ? null : unitState(slot).host.services();
+        if (consoleOf(slot) == null) {
+            return null;
+        }
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest != null ? guest.services() : unitState(slot).host.services();
+    }
+
+    /** Runs {@code body} with the server the rack is addressing answering as its guest {@code guest}. */
+    @Override
+    public <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
+        final int slot = soleComputerSlot();
+        return slot < 0 ? body.get() : unitState(slot).guests.within(this, guest, body);
+    }
+
+    /** The folder the guest in focus of the server the rack is addressing keeps its files in, null for none. */
+    @Override
+    @Nullable
+    public String guestRoot() {
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest == null ? null : guest.root();
+    }
+
+    /* The guest in focus of the server the rack is addressing, null while it answers as itself. */
+    @Nullable
+    private GuestSpaces.Space focusedGuest() {
+        final int slot = soleComputerSlot();
+        return slot < 0 ? null : unitState(slot).guests.focused();
     }
 
     /** What a system a player wrote has said while running on that machine (computers/docs/design/player-systems.md). */
@@ -3254,6 +3293,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (level != null && level.isClientSide()) {
             return clientOs;
         }
+        // A virtual machine in focus runs its own system; a zone runs its server's.
+        final GuestSpaces.Space guest = focusedGuest();
+        if (guest != null && guest.system() != null) {
+            return guest.system();
+        }
         final ItemStack disk = systemDisk();
         return OsDisks.systemOn(disk);
     }
@@ -3310,7 +3354,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     @Nullable
     public ComputerConsoleState console() {
         final int slot = soleComputerSlot();
-        return slot < 0 ? null : unitState(slot).console;
+        if (slot < 0) {
+            return null;
+        }
+        // A guest in focus has a system of its own, with its own hostname and its own programs installed.
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest != null ? guest.console() : unitState(slot).console;
     }
 
     @Override
@@ -3859,9 +3908,24 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * brings its system down on its red page first; either way it goes dark at once, and the network's log says why.
      */
     private void bayPowerLost(final ServerLevel level, final int slot, final boolean wavering) {
+        final boolean writing = unitState(slot).phases.systemMounted();
         bayStopsSuddenly(slot, wavering ? CrashCause.UNSTABLE_POWER : null, CrashPages.Moment.none());
         logBay(level, slot, EventLevel.ERROR,
                 (wavering ? NetworkEvents.UNSTABLE_POWER : NetworkEvents.POWER_LOST).text());
+        if (writing) {
+            cutOffMidWrite(level, slot);
+        }
+    }
+
+    /*
+     * A server whose power went at once may keep broken what its drives were writing, each by the thermal trip's
+     * chance; a journal or copy-on-write recovers at the next start as it always does.
+     */
+    private void cutOffMidWrite(final ServerLevel level, final int slot) {
+        final int hit = corruptBay(slot, Corruption.TRIP_SHARE, Corruption.TRIP_CHANCE, level.random);
+        if (hit > 0) {
+            logBay(level, slot, EventLevel.ERROR, NetworkEvents.DISKS_CORRUPTED.with(hit));
+        }
     }
 
     /*
@@ -3955,9 +4019,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             energyChanged();
             final String supply = psu.getHoverName().getString();
             if (worn.failedNow()) {
+                final boolean writing = unitState(slot).phases.systemMounted();
                 bayStopsSuddenly(slot, CrashCause.POWER_SUPPLY, CrashPages.Moment.hardware(supply));
                 logBayAlert(level, slot, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_FAILED.with(supply));
                 JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+                if (writing) {
+                    cutOffMidWrite(level, slot);
+                }
             } else if (worn.unitLost()) {
                 JscEvents.awardOperator(this, JscEvents.PSU_UNIT_LOST);
                 logBayAlert(level, slot, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_UNIT_FAILED.with(

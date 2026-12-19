@@ -26,6 +26,8 @@ Guests stop when their server starts again. They live inside it: they are not ma
 
 From Solarix 10 on, a server holds zones: environments with their own name and services, on the same system. `zonecfg -z <zone> create` makes one, `zoneadm -z <zone> install` and `boot` start it. A zone's CPU shares say what part of the busy processors it gets beside the others; its memory cap is the most its programs may hold. A running zone holds 128 MB for its own services.
 
+Every running guest, a zone or a virtual machine, is a computer of its own on the network: it has its own address, and the programs and services you start in it answer there, a site, a port or ssh, as a machine's do. zlogin and a zone's name give you a shell inside the zone ([](jsc:solarix_zones)).
+
 > [!DEFINE] Solaris Container Manager
 > Solarix's web console of its zones: their use against their shares and caps, and their alarms.
 

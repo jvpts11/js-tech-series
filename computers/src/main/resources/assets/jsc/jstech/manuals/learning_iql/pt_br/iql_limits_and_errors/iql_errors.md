@@ -1,6 +1,6 @@
 ---
 section: iql_limits_and_errors
-order: 382
+order: 392
 ---
 # Mensagens de erro e suas correções
 

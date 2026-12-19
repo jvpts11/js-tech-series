@@ -3,6 +3,7 @@ using System.IO.*;
 using System.Collections.*;
 using System.Text.*;
 using System.Utils.*;
+using System.Network.*;
 namespace Corpus;
 class ToolkitCorpus {
     static void Main() {
@@ -39,6 +40,15 @@ class ToolkitCorpus {
         List<List<string>> rows = Csv.Parse("a,b\n1,2");
         Console.PrintLine(Csv.Write(rows) + Hash.Sha256("abc") + Hash.Crc32("abc")
                 + Base64.Decode(Base64.Encode("iron")));
+        Console.PrintLine(Uri.UnescapeDataString(Uri.EscapeDataString("iron & gold ingots")));
+        IqlConnection shop = Iql.Connect("Server=mainframe;Database=shop;User=clerk");
+        Map<string, object> values = new Map<string, object>();
+        values.Put("@min", 64);
+        IqlResult ran = shop.Run("QUERY item FROM prices WHERE qty > @min", values);
+        List<Map<string, object>> found = shop.Query("QUERY item FROM prices WHERE qty > @min", values);
+        IqlResult done = shop.Exec("restock", values);
+        Console.PrintLine(shop.Server + shop.Database + shop.User + ran.Ok + found.Count + done.Ok
+                + shop.Run("QUERY items").Ok + shop.Query("QUERY items").Count + shop.Exec("restock").Ok);
         Queue<int> queue = new Queue<int>();
         queue.Enqueue(1);
         Stack<int> stack = new Stack<int>();

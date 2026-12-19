@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
@@ -50,6 +51,8 @@ final class ProgramHost {
     private final ComputerLoad load = new ComputerLoad();
     /** What the programs on this machine reach through it, kept here so a call finds it ready. */
     private final MachineServices services;
+    /** The share of the machine's processors these programs run on: all of them, or a guest's virtual ones. */
+    private final DoubleSupplier share;
     /** What the network holds of an item, as the programs' tick asks it; made once, not on every tick. */
     private final ToLongFunction<String> stockLookup = this::networkStock;
     /** Whether a program on another machine still waits, as the programs' tick asks it; made once, not per tick. */
@@ -65,10 +68,16 @@ final class ProgramHost {
     private static final long UPTIME_CHECK_TICKS = 1_200L;
 
     <M extends BlockEntity & IOsHost> ProgramHost(final M machine) {
+        this(machine, () -> 1.0);
+    }
+
+    /** The programs a guest of {@code machine} runs, on {@code share} of the machine's processors. */
+    <M extends BlockEntity & IOsHost> ProgramHost(final M machine, final DoubleSupplier share) {
         this.machine = machine;
         this.block = machine;
         this.programs = new MachinePrograms(this::tellRemoteParent);
         this.services = new MachineServices(machine);
+        this.share = share;
     }
 
     MachinePrograms programs() {
@@ -129,8 +138,8 @@ final class ProgramHost {
         for (final CpuSpec cpu : build.cpus()) {
             coreMegahertz += (long) cpu.cores() * cpu.freqMhz();
         }
-        // A machine its heat slows runs its processors at that share of their clock.
-        return MachinePrograms.creditsFor((long) (coreMegahertz * this.machine.heatClock()));
+        // A machine its heat slows runs its processors at that share of their clock; a guest has its own share of them.
+        return MachinePrograms.creditsFor((long) (coreMegahertz * this.machine.heatClock() * this.share.getAsDouble()));
     }
 
     /**

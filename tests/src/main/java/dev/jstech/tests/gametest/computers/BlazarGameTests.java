@@ -13,6 +13,8 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.BlazarSites;
 import dev.jstech.computers.machine.MachinePrograms;
@@ -22,6 +24,7 @@ import dev.jstech.computers.machine.SiteInstaller;
 import dev.jstech.computers.operation.payload.network.BrowsePayload;
 import dev.jstech.computers.operation.payload.network.BrowsePayloads;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.sigma.blazar.BlazarRuntime;
 import dev.jstech.computers.sigma.blazar.ReadySite;
 import dev.jstech.computers.sigma.blazar.SiteWeight;
 import dev.jstech.tests.JsTests;
@@ -92,8 +95,9 @@ public final class BlazarGameTests {
                     helper.assertTrue(first.body().contains("name=\"_e0\"") && first.body().contains("name=\"_b0\""),
                             "the button and the input carry the names a form sends; got " + first.body());
                     final String cookie = cookieOf(first);
-                    helper.assertTrue(cookie.startsWith("blazar="), "the site gives the browser a session; got "
-                            + first.headers());
+                    helper.assertTrue(cookie.startsWith(BlazarRuntime.cookieFor(80) + "="),
+                            "the site gives the browser a session under its own port's cookie; got "
+                                    + first.headers());
                     visit(helper, mainframe, 2, "POST", address[0], "_b0=5&_e0=Add",
                             List.of("Cookie: " + cookie, "Content-Type: application/x-www-form-urlencoded"), pages);
                 })
@@ -183,7 +187,7 @@ public final class BlazarGameTests {
         final List<BrowsePayload> pages = new ArrayList<>();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    final ReadySiteSetup.Done portal = ReadySiteSetup.install(helper.getLevel(), server,
+                    final ReadySiteSetup.Done portal = ReadySiteSetup.install(helper.getLevel(), hostOf(helper, server),
                             new ReadySiteSetup.Request(ReadySite.PORTAL, "Ores Portal", 80, "/srv/ores-portal",
                                     true, true));
                     helper.assertTrue(portal.ok(), "the portal is set up and started; said " + portal.lines());
@@ -196,7 +200,7 @@ public final class BlazarGameTests {
                             "the pages are there to edit, beside the built site");
                     helper.assertTrue(ServiceRunner.report(server, "ores-portal").run().active(),
                             "the portal runs as a service");
-                    final ReadySiteSetup.Done board = ReadySiteSetup.install(helper.getLevel(), server,
+                    final ReadySiteSetup.Done board = ReadySiteSetup.install(helper.getLevel(), hostOf(helper, server),
                             new ReadySiteSetup.Request(ReadySite.BOARD, "Miners Board", 8081, "/srv/ores-board",
                                     false, true));
                     helper.assertTrue(board.ok(), "the board is set up and started once; said " + board.lines());
@@ -246,6 +250,11 @@ public final class BlazarGameTests {
     }
 
     /* The session the page's answer gives, as the browser sends it back. */
+    /* The server as its network lists it, which is what a site is put on. */
+    private static NetworkHosts.Host hostOf(final GameTestHelper helper, final AbstractComputerBlockEntity server) {
+        return HostIndex.nodeOf(helper.getLevel(), server.networkUuid(), server.nodeUuid()).orElseThrow();
+    }
+
     private static String cookieOf(final BrowsePayload page) {
         for (final String header : page.headers()) {
             if (header.toLowerCase(Locale.ROOT).startsWith("set-cookie:")) {

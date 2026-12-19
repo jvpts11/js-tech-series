@@ -31,7 +31,7 @@ JsonValue prices = Json.Parse(File.Read("prices.json"));
 double iron = prices["items"][0]["price"].AsNumber();
 ```
 
-Table: Csv, Hash and Base64 members
+Table: Csv, Hash, Base64 and Uri members
 
 | Member | What it gives |
 | --- | --- |
@@ -41,6 +41,8 @@ Table: Csv, Hash and Base64 members
 | `Hash.Crc32(text)` | The text's CRC-32 checksum, as a number. |
 | `Base64.Encode(text)` | The text written in Base64. |
 | `Base64.Decode(text)` | The text that Base64 holds. What is not Base64 stops the program with a FormatException. |
+| `Uri.EscapeDataString(text)` | The text as a web address carries it, each letter outside plain ones written as its UTF-8 bytes, %C3%A3 for ã. |
+| `Uri.UnescapeDataString(text)` | The text such an address held, its UTF-8 bytes read back: caf%C3%A9 comes back as café. |
 
 > [!DEFINE] JSON
 > A way of writing data as text: objects of named members, arrays, texts, numbers, true, false and null.

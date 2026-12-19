@@ -31,6 +31,9 @@ Table: What a row of the log shows
 | Status | Its state, such as PENDING, COMPLETED or DISCARDED. |
 | Reason | The line with the reason, when there is one. |
 | Waited and ran | How many ticks it waited for a queue, and how many it ran. |
+| Query | The exact statement that set it going, as it was typed, when a statement did. |
+
+Open a row to read its statement whole. Copy query puts it on your clipboard, and Open in the studio opens it in a query tab of the ISMS, to run it again or change it. The QUERY table operations has the same statement in its query column, with who asked and the day.
 
 The Stats tab shows the Operations that settled in the last hour. It says "No Operations settled in the last hour." when none did.
 

@@ -1,6 +1,6 @@
 ---
 section: isms_studio
-order: 392
+order: 402
 ---
 # As teclas do estúdio
 

@@ -76,7 +76,18 @@ public final class IqlDefinitionParser {
         if (objectName.length() > IqlDefinition.MAX_NAME) {
             throw IqlError.of(IqlError.NAME_TOO_LONG, IqlDefinition.MAX_NAME);
         }
-        final String afterName = nameAndRest[1].strip();
+        String afterName = nameAndRest[1].strip();
+        // A procedure's parameters come between its name and AS; they are checked here, kept as written.
+        String params = "";
+        if (type == IqlDefinition.ObjectType.PROCEDURE && afterName.startsWith("@")) {
+            final int as = firstKeywordIndex(afterName, "AS");
+            if (as < 0) {
+                throw IqlError.of(IqlError.EXPECTED_AS, name(type));
+            }
+            params = afterName.substring(0, as).strip();
+            ProcedureParams.declare(params);
+            afterName = afterName.substring(as);
+        }
         if (!startsWithKeyword(afterName, "AS")) {
             throw IqlError.of(IqlError.EXPECTED_AS, name(type));
         }
@@ -87,7 +98,7 @@ public final class IqlDefinitionParser {
         if (body.isEmpty()) {
             throw IqlError.of(IqlError.NEEDS_BODY, name(type));
         }
-        return IqlDefinition.create(type, objectName, body, IqlDefinition.TriggerKind.NONE, "");
+        return IqlDefinition.create(type, objectName, body, IqlDefinition.TriggerKind.NONE, params);
     }
 
     private static IqlDefinition parseJob(final String name, final String afterAs) {
@@ -123,15 +134,13 @@ public final class IqlDefinitionParser {
         return IqlDefinition.drop(type, parts[1].strip());
     }
 
+    /* {@code EXEC name}, then the values of its parameters, by place or by name, kept as written. */
     private static IqlDefinition parseExec(final String rest) {
-        final String procedure = rest.strip();
-        if (procedure.isEmpty()) {
+        final String[] nameAndArgs = rest.strip().split("\\s+", 2);
+        if (nameAndArgs[0].isEmpty()) {
             throw IqlError.of(IqlError.EXEC_NEEDS_NAME);
         }
-        if (procedure.split("\\s+").length > 1) {
-            throw IqlError.of(IqlError.EXEC_ONE_NAME);
-        }
-        return IqlDefinition.exec(procedure);
+        return IqlDefinition.exec(nameAndArgs[0], nameAndArgs.length > 1 ? nameAndArgs[1].strip() : "");
     }
 
     private static IqlDefinition.ObjectType objectType(final String word) {
@@ -168,6 +177,17 @@ public final class IqlDefinitionParser {
             }
         }
         return found;
+    }
+
+    /* Index of the first {@code keyword} standing alone in {@code text} outside quotes and braces, or -1. */
+    private static int firstKeywordIndex(final String text, final String keyword) {
+        final Matcher matcher = Pattern.compile("(?i)(?<![^\\s,})])" + keyword + "(?!\\S)").matcher(text);
+        while (matcher.find()) {
+            if (isTopLevel(text, matcher.start())) {
+                return matcher.start();
+            }
+        }
+        return -1;
     }
 
     /** Whether the position in {@code text} is outside every quoted run and every brace block. */

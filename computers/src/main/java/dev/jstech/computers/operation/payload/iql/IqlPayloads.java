@@ -11,8 +11,16 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.IsmsApp;
 import dev.jstech.computers.client.os.IsmsProfilerApp;
+import dev.jstech.computers.client.os.ProphetDeveloperApp;
 import dev.jstech.computers.crafting.CraftPlanner;
+import dev.jstech.computers.database.Database;
+import dev.jstech.computers.database.DatabaseFiles;
+import dev.jstech.computers.database.DatabaseStore;
+import dev.jstech.computers.database.DbColumn;
+import dev.jstech.computers.database.DbTable;
 import dev.jstech.computers.engine.ICraftPlanning;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.NetworkOperationsService;
 import dev.jstech.computers.machine.IqlStateTables;
@@ -37,6 +45,8 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
+import dev.jstech.computers.program.iql.query.IqlDialect;
+import dev.jstech.computers.program.iql.query.RowStatement;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.trace.IsmsTraces;
@@ -52,8 +62,10 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
@@ -173,7 +185,79 @@ public final class IqlPayloads {
             }
         }
         return new IsmsSchemaPayload(window, Text.literal(networkLabel(net)), host.hostname(), engine(mainframe),
-                tableRows, views, procedures, jobs, servers, index, locks, otherTables(level, net));
+                tableRows, views, procedures, jobs, servers, index, locks, otherTables(level, net),
+                databases(level, net), homes(level, net, mainframe));
+    }
+
+    /*
+     * Where a new database's files may go: each running server of the network, and the Mainframe where a log goes by
+     * default, each with its engine's data folder on its system.
+     */
+    private static List<IsmsSchemaPayload.FileHome> homes(final ServerLevel level, final NetworkUuid net,
+                                                          @Nullable final MainframeBlockEntity mainframe) {
+        final IqlDialect dialect = IqlEngine.dialectOf(mainframe);
+        final List<IsmsSchemaPayload.FileHome> out = new ArrayList<>();
+        for (final NetworkHosts.Host computer : HostIndex.hostsOf(level, net)) {
+            final boolean frame = computer.block() instanceof MainframeBlockEntity;
+            if (computer.guest() == null && computer.running() && (frame || computer.slot() >= 0)) {
+                out.add(new IsmsSchemaPayload.FileHome(computer.hostname(), DatabaseFiles.folderOn(computer,
+                        dialect), frame));
+            }
+        }
+        return out;
+    }
+
+    /* The network's databases as the studio's explorer lists them, master's own tables as a database of its name. */
+    private static List<IsmsSchemaPayload.Db> databases(final ServerLevel level, final NetworkUuid net) {
+        final List<IsmsSchemaPayload.Db> out = new ArrayList<>();
+        for (final Database database : DatabaseStore.of(level.getServer()).on(net.value())) {
+            final List<IsmsSchemaPayload.DbTable> tables = new ArrayList<>();
+            for (final DbTable table : database.tables().values()) {
+                final List<String> columns = new ArrayList<>();
+                final List<String> types = new ArrayList<>();
+                final List<String> flags = new ArrayList<>();
+                if (table.items()) {
+                    columns.addAll(DbTable.ITEM_COLUMNS);
+                    types.add("ITEM");
+                    types.add("INT");
+                    flags.add(IsmsSchemaPayload.DbTable.KEY + IsmsSchemaPayload.DbTable.NOT_NULL);
+                    flags.add(IsmsSchemaPayload.DbTable.NOT_NULL);
+                }
+                for (final DbColumn column : table.columns()) {
+                    columns.add(column.name());
+                    types.add(column.type().serializedName().toUpperCase(Locale.ROOT));
+                    final boolean key = table.primaryKey().stream().anyMatch(column.name()::equalsIgnoreCase);
+                    flags.add((key ? IsmsSchemaPayload.DbTable.KEY : "")
+                            + (key || column.notNull() ? IsmsSchemaPayload.DbTable.NOT_NULL : "")
+                            + (column.unique() ? IsmsSchemaPayload.DbTable.UNIQUE : ""));
+                }
+                final List<String> triggers = new ArrayList<>();
+                for (final Database.Trigger trigger : database.triggersOn(table.name(),
+                        RowStatement.TriggerEvent.INSERT)) {
+                    triggers.add(trigger.name());
+                }
+                for (final RowStatement.TriggerEvent event : List.of(RowStatement.TriggerEvent.UPDATE,
+                        RowStatement.TriggerEvent.DELETE)) {
+                    database.triggersOn(table.name(), event).forEach(trigger -> triggers.add(trigger.name()));
+                }
+                final List<String> indexes = new ArrayList<>();
+                database.indexes().forEach((name, index) -> {
+                    if (index.table().equalsIgnoreCase(table.name())) {
+                        indexes.add(name);
+                    }
+                });
+                tables.add(new IsmsSchemaPayload.DbTable(table.name(), table.items(), columns, types, triggers,
+                        indexes, table.rowCount(), flags));
+            }
+            final List<String> dedicated = new ArrayList<>();
+            for (final UUID server : database.servers()) {
+                HostIndex.nodeOf(level, net, new NodeUuid(server)).ifPresent(found -> dedicated.add(found.hostname()));
+            }
+            final String away = DatabaseFiles.awayFileServer(level, net, database);
+            out.add(new IsmsSchemaPayload.Db(database.name(), away != null,
+                    DatabaseFiles.dataBytes(database) / (1024L * 1024L), tables, dedicated, away));
+        }
+        return out;
     }
 
     /* The other mods' state tables the network has rows in: each with its columns, their units, and its rows. */
@@ -316,6 +400,7 @@ public final class IqlPayloads {
 
     private static void handleIqlResult(final IqlResultPayload payload, final Player player) {
         IsmsApp.accept(payload);
+        ProphetDeveloperApp.accept(payload);
     }
 
     private static void handleRequestSchema(final RequestIsmsSchemaPayload payload, final ServerPlayer player,
@@ -328,6 +413,7 @@ public final class IqlPayloads {
     private static void handleSchema(final IsmsSchemaPayload payload, final Player player) {
         IsmsApp.acceptSchema(payload);
         IsmsProfilerApp.acceptSchema(payload);
+        ProphetDeveloperApp.acceptSchema(payload);
     }
 
     private static void handleAction(final IsmsActionPayload payload, final ServerPlayer player,

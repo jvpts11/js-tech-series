@@ -16,6 +16,7 @@ import dev.jstech.computers.crafting.NetworkProcessingOperation;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MemberOperation;
 import dev.jstech.computers.operation.NetworkStatistics;
+import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.JsCore;
@@ -69,6 +70,7 @@ final class MainframeScheduler {
 
     /** Where an Operation's saved state keeps who asked for it. */
     private static final String REQUESTED_BY = "RequestedBy";
+    private static final String STATEMENT = "Statement";
 
     /** An Operation settled short: it delivered part of what was requested. */
     private static final TextKey SETTLED_PARTIAL = TextKey.of("jsc.operation.failure.settled_partial",
@@ -105,6 +107,9 @@ final class MainframeScheduler {
      */
     private final Map<INetworkOperation, UUID> askedBy = new IdentityHashMap<>();
 
+    /* The statement each Operation came from, when one was typed; it goes into the Operations log with it. */
+    private final Map<INetworkOperation, String> statementOf = new IdentityHashMap<>();
+
     /** The last hour of settled Operations by type, and the day's peak concurrency; RAM only. */
     private final NetworkStatistics statistics = new NetworkStatistics();
 
@@ -129,6 +134,10 @@ final class MainframeScheduler {
     void track(final INetworkOperation operation) {
         inFlight.add(operation);
         Acting.current().ifPresent(player -> askedBy.put(operation, player));
+        final String statement = OperationStatements.current();
+        if (statement != null) {
+            statementOf.put(operation, statement);
+        }
         post(net -> new IOperationLifecycleEvent.Created(
                 net, operation.operationId(), operation.typeId()));
     }
@@ -152,6 +161,16 @@ final class MainframeScheduler {
         if (asker != null) {
             state.putUUID(REQUESTED_BY, asker);
         }
+        final String statement = statementOf.get(operation);
+        if (statement != null) {
+            state.putString(STATEMENT, statement);
+        }
+    }
+
+    /** The statement the Operation saved as {@code state} came from, or null when none was typed. */
+    @Nullable
+    static String statementIn(final CompoundTag state) {
+        return state.contains(STATEMENT) ? state.getString(STATEMENT) : null;
     }
 
     /** Who asked for the Operation saved as {@code state}, or null when nobody did. */
@@ -306,6 +325,10 @@ final class MainframeScheduler {
             }
             final int[] counted = timingOf(operation);
             OperationRecord record = operation.liveRecord().withTiming(counted[WAITED], counted[RAN]);
+            final String statement = statementOf.get(operation);
+            if (statement != null) {
+                record = record.withQuery(statement);
+            }
             /*
              * A ready Operation the last tick did not grant a slot to is queued: the scheduler decides, the
              * view only reports it. A machine stage keeps its live status (PROCESSING while it runs): it is
@@ -345,6 +368,7 @@ final class MainframeScheduler {
         timing.clear();
         deferredTicks.clear();
         askedBy.clear();
+        statementOf.clear();
         lastGranted = Set.of();
     }
 
@@ -378,7 +402,13 @@ final class MainframeScheduler {
          * waiting on RAM, so the effective rate is the lesser of the two. Subframes pool their share of
          * capacity and their GPUs' queues into the Mainframe that orchestrates them.
          */
-        final long effectiveCapacity = Math.min(mainframe.pooledCapacity(), mainframe.ramBuffer());
+        /*
+         * With part of the index on disk for want of memory, every look-up of the rest waits on the disk: the pace
+         * falls toward the disk's, and nothing stops.
+         */
+        final long hardware = Math.min(mainframe.pooledCapacity(), mainframe.ramBuffer());
+        final long effectiveCapacity = hardware <= 0L ? hardware
+                : Math.max(1L, (long) Math.floor(hardware * mainframe.indexMemory().pace()));
         final int slots = Math.max(1, mainframe.pooledQueues());
         /*
          * The crafting networks are looked at for the machine steps running, and otherwise only as when nothing runs:
@@ -490,6 +520,7 @@ final class MainframeScheduler {
             }
             deferredTicks.remove(operation);
             final UUID asker = askedBy.remove(operation);
+            final String statement = statementOf.remove(operation);
             final int[] counted = timing.remove(operation);
             final int waited = counted == null ? 0 : counted[WAITED];
             final int ran = counted == null ? 0 : counted[RAN];
@@ -500,8 +531,9 @@ final class MainframeScheduler {
              */
             final boolean nested = operation instanceof NetworkProcessingOperation proc && proc.isNested();
             if (!nested && !operation.silent()) {
-                final OperationRecord record = operation.toRecord().withTiming(waited, ran)
+                final OperationRecord made = operation.toRecord().withTiming(waited, ran)
                         .withBy(operation.askedBy());
+                final OperationRecord record = statement == null ? made : made.withQuery(statement);
                 mainframe.recordOperation(record);
                 statistics.record(mainframe.gameTime(), record.type(), !record.completed(), waited, ran,
                         record.moved());

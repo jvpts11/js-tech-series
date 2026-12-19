@@ -73,7 +73,9 @@ public final class SigmaVersions {
             Map.entry("Port", 3), Map.entry("Connection", 3), Map.entry("PortMessage", 3), Map.entry("Datagram", 3),
             // HTTP came with them: servers with routes, and calls in every method.
             Map.entry("Http", 3), Map.entry("HttpServer", 3), Map.entry("HttpRequest", 3),
-            Map.entry("HttpResponse", 3),
+            Map.entry("HttpResponse", 3), Map.entry("Uri", 3),
+            // Connections to the network's databases, with their parameters.
+            Map.entry("IqlConnection", 3),
             // Flying J's Core's moving structures, and Teracoin.
             Map.entry("Navigation", 3), Map.entry("Wallet", 3), Map.entry("Chain", 3), Map.entry("Miner", 3),
             Map.entry("Pool", 3),
@@ -113,7 +115,9 @@ public final class SigmaVersions {
             Map.entry("File.Size(string)", 3), Map.entry("File.Changed(string)", 3),
             Map.entry("File.Watch(string, Action<FileEvent>)", 3),
             // A list searched and sorted with a function of the program's own.
-            Map.entry("List.Find(Func<T, bool>)", 3), Map.entry("List.Sort(Func<T, T, int>)", 3));
+            Map.entry("List.Find(Func<T, bool>)", 3), Map.entry("List.Sort(Func<T, T, int>)", 3),
+            // A connection to one of the network's databases, opened with a connection string.
+            Map.entry("Iql.Connect(string)", 3));
     /**
      * The types the smaller language's library took in later than the full one had them, with the version each
      * came in there: the full language always had Random, and the smaller one gained it with the old rand.

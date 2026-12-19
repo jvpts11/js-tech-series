@@ -1,6 +1,6 @@
 ---
 section: engine_choice
-order: 390
+order: 405
 icon: jsc:mainframe
 ---
 # When an engine refuses
@@ -23,7 +23,7 @@ Table: Messages of the engines and the Services tab
 
 Some refusals show no message at all. A press on a Services button that the server does not accept does nothing, and the tab keeps showing the true state. Check the state the tab shows before you press again.
 
-Table: Messages of NextgreIQL and Prophet YourIQL
+Table: Messages of NextgreIQL, Prophet YourIQL and the Prophet Database
 
 | Message | When you see it | What to do |
 | --- | --- | --- |
@@ -36,11 +36,11 @@ Table: Messages of NextgreIQL and Prophet YourIQL
 | `the network could not start the craft of <item>` | The planned craft cannot start. | Check the network's storage and machines. |
 | `nothing on the network knows how to make <item>` | No recipe makes the item. | Choose an item that some recipe makes. |
 | `every plan for <item> was set aside` | The planner's rules rejected every plan. | Look at the Rules tab of the Nextgre Planner Studio. |
-| `the network's engine keeps no views, procedures or jobs` | CREATE, DROP or EXEC on NextgreIQL or Prophet YourIQL. | Use the Midsoft IQL Server for views and procedures. |
+| `the network's engine keeps no views, procedures or jobs` | CREATE, DROP or EXEC on NextgreIQL, or on Prophet YourIQL older than 5.0. | Use the Midsoft IQL Server, YourIQL 5.0 or newer, or the Prophet Database for views and procedures. |
 | `jobs are kept by the Automation Engine; install it on the Mainframe first` | CREATE JOB, when the Automation Engine is not installed. | Install the Automation Engine on the Mainframe. |
 | `syntax: <the parser's message>` | A statement cannot be read; the message names the word it stopped at. | Fix the word the message names. |
-| `syntax: KEEP item >= n, or KEEP item BETWEEN a AND b` | A KEEP is malformed. | See Prophet YourIQL: keeping a level. |
-| `syntax: WATCH item < n DO statement (the comparison one of <, <=, >, >=)` | A WATCH is malformed. | See Prophet YourIQL: watches, forgetting and SHOW STATES. |
+| `syntax: KEEP item >= n, or KEEP item BETWEEN a AND b` | A KEEP is malformed. | See The Prophet Database: keeping a level. |
+| `syntax: WATCH item < n DO statement (the comparison one of <, <=, >, >=)` | A WATCH is malformed. | See The Prophet Database: watches, forgetting and SHOW STATES. |
 | `syntax: FORGET item, or FORGET WATCH n` | A FORGET is malformed. | See Prophet YourIQL: watches, forgetting and SHOW STATES. |
 | `<name> is not kept, or no watch is numbered <n>` | FORGET names an item or a watch that is not there. | Check the names and numbers with SHOW STATES. |
 

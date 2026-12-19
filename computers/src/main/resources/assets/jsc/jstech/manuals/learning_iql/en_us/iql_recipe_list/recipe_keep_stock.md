@@ -1,6 +1,6 @@
 ---
 section: iql_recipe_list
-order: 400
+order: 410
 icon: jsc:mainframe
 ---
 # Keep a stock of an item
@@ -16,17 +16,17 @@ Table: The ways to keep a stock
 
 | Way | Era | What it needs |
 | --- | --- | --- |
-| KEEP, a level that Prophet YourIQL holds | Legacy and newer | Prophet YourIQL running on the Mainframe |
+| KEEP, a level that the Prophet Database holds | Every era | The Prophet Database running on the Mainframe |
 | A job that restocks below a line | Legacy and newer | The Midsoft IQL Server running, and the Automation Engine installed |
 | An IF on one action, once | Vintage and newer | An engine that runs actions, such as the Midsoft IQL Server |
 
-KEEP belongs to Prophet YourIQL ([](jsc:prophet_youriql)). You name the item and the level, and the engine works out the crafts that reach the level and keep it there.
+KEEP belongs to the Prophet Database ([](jsc:prophet_database)). You name the item and the level, and the engine works out the crafts that reach the level and keep it there.
 
 ## KEEP: name the level, and let the engine hold it
 
 The engine counts what is already on its way: the items being crafted or moved toward the stock. So it orders only what is still missing.
 
-1. Install Prophet YourIQL on the Mainframe, and make sure the Mainframe is on.
+1. Install the Prophet Database on the Mainframe, and make sure the Mainframe is on.
 2. Open the Prophet Reactive Console on a computer of the network.
 3. Type the KEEP line in the console and press [[Enter]].
 4. Type SHOW STATES to see the item and its status.
@@ -116,12 +116,12 @@ The IF reads the network's whole stock of the item the action names. When the co
 > Install the Automation Engine on the Mainframe ([](jsc:automation_engine)).
 
 > [!PROBLEM] The reply reads "the network's engine keeps no views, procedures or jobs".
-> Prophet YourIQL and NextgreIQL keep no jobs. Use the Midsoft IQL Server for a job ([](jsc:engines)).
+> The Prophet Database and NextgreIQL keep no jobs. Use the Midsoft IQL Server for a job ([](jsc:engines)).
 
 > [!PROBLEM] SHOW STATES says Cannot hold.
 > The network cannot reach the level. Give the network a pattern for the item and the materials that pattern uses.
 
 > [!PROBLEM] Nothing fires while the Mainframe is off.
-> Turn the Mainframe on. Jobs and Prophet YourIQL wait for it.
+> Turn the Mainframe on. Jobs and the Prophet Database wait for it.
 
 > [!SEE] jsc:iql_jobs, jsc:prophet_youriql, jsc:automation_manager, jsc:engines

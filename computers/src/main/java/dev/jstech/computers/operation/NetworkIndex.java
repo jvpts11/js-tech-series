@@ -12,11 +12,14 @@ import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.database.IndexWeight;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.index.Allocation;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.index.ItemLocation;
@@ -66,11 +69,15 @@ public final class NetworkIndex {
     // What the index is currently worth trusting, so hot events and ghost rows stop being invisible.
     private final IndexHealth health =
             new IndexHealth();
+    /* The index split among the frames: each part's weight, the orchestrator's first, and the hop to it in ticks. */
+    private long[] partWeights = {1L};
+    private int[] partHops = {0};
 
     /** How much read latency the Predictive Cache service saves its bay, in percent. */
     private static final int PREDICTIVE_CACHE_CUT_PERCENT = 15;
     /* Another mod's storage network reads as slowly as an External Storage Bus's inventory: ten times a hard disk. */
     private static final int FOREIGN_LATENCY = StorageTier.HDD.latencyTicks() * 10;
+    private static final double TICKS_PER_SECOND = 20.0;
 
     /** The index's own health: what a hot event left unconfirmed and what a mass removal orphaned. */
     public IndexHealth health() {
@@ -556,9 +563,18 @@ public final class NetworkIndex {
     public static ServerLanes serverLanes(final ServerLevel level, final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
                 .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
-                        ? lanesOf(host.buildIn(loc.slot()), host.installedOs() != null
-                                && host.installedOs().platform() == Platform.FREEBSD) : ServerLanes.WHOLE)
+                        ? lanesOf(host.buildIn(loc.slot()), runsFreeBsd(host.unitHost(loc.slot())))
+                        : ServerLanes.WHOLE)
                 .orElse(ServerLanes.WHOLE);
+    }
+
+    /*
+     * Whether the server itself runs FreeBSD: its own system, read off its row, never the one its cabinet's monitor
+     * happens to show.
+     */
+    private static boolean runsFreeBsd(final IOsHost unit) {
+        final OsDef os = unit.installedOs();
+        return os != null && os.platform() == Platform.FREEBSD;
     }
 
     private static ServerLanes lanesOf(@Nullable final ComputerBuild build, final boolean freeBsd) {
@@ -584,9 +600,27 @@ public final class NetworkIndex {
         }
         /*
          * A host over its thermal budget slows every machine in it, so the throughput a
-         * server can promise the network drops with it.
+         * server can promise the network drops with it. Its drives read and write each at its speed, an item
+         * weighing 4 MB as data, and several drives add up.
          */
-        return host.throttled(Math.min(build.totalCapacity(), build.ramBuffer()));
+        return host.throttled(Math.min(Math.min(build.totalCapacity(), build.ramBuffer()), diskCapOf(host, slot)));
+    }
+
+    /**
+     * What the drives of the server in {@code slot} of {@code host} move together, in items a tick: each at its
+     * speed, as the balance scales it; no cap for a server with no drives of its own to wait on.
+     */
+    public static long diskCapOf(final IServerHost host, final int slot) {
+        double perSecond = 0.0;
+        for (final ItemStack drive : host.claimedDriveStacks(slot)) {
+            if (HardwareRegistry.disk(drive) instanceof DiskSpec disk) {
+                perSecond += disk.tier().itemsPerSecond() * ItemWork.diskScale();
+            }
+        }
+        if (perSecond <= 0.0) {
+            return Long.MAX_VALUE;
+        }
+        return Math.max(1L, (long) Math.ceil(perSecond / TICKS_PER_SECOND));
     }
 
     /**
@@ -668,13 +702,38 @@ public final class NetworkIndex {
 
     public List<ItemLocation> locations(final StorageKey key) {
         final List<ItemLocation> out = new ArrayList<>();
+        // A kind whose part of the index lies in a Subframe answers a hop later.
+        final int hop = partHops[IndexWeight.partOf(key.registryId().getPath(), partWeights)];
         for (final ItemLocation location : catalog.getOrDefault(key, List.of())) {
             final long free = location.quantity() - locks.lockedOn(key, location.server());
             if (free > 0L) {
-                out.add(location.withQuantity(free));
+                out.add(location.withQuantity(free).later(hop));
             }
         }
         return out;
+    }
+
+    /** How many rows the index keeps: a kind of item on a server each, what its memory is weighed by. */
+    public long catalogRows() {
+        long rows = 0L;
+        for (final List<ItemLocation> places : catalog.values()) {
+            rows += places.size();
+        }
+        return rows;
+    }
+
+    /**
+     * Splits the index among the frames: each a part as large as its {@code weights}, the orchestrator's first, an
+     * Operation on a kind in another frame's part paying that frame's {@code hops} in ticks.
+     */
+    public void splitAmong(final long[] weights, final int[] hops) {
+        if (weights.length == 0 || weights.length != hops.length) {
+            partWeights = new long[] {1L};
+            partHops = new int[] {0};
+            return;
+        }
+        partWeights = weights.clone();
+        partHops = hops.clone();
     }
 
     /*
@@ -781,6 +840,21 @@ public final class NetworkIndex {
 
     public boolean isLocked(final UUID operation) {
         return locks.holdsLocks(operation);
+    }
+
+    /** What the hold {@code holder} keeps of {@code key}, on every server. */
+    public long heldBy(final UUID holder, final StorageKey key) {
+        return locks.heldBy(holder, key);
+    }
+
+    /** What the hold {@code holder} keeps of {@code key} on each server it keeps some on. */
+    public Map<NodeUuid, Long> heldOn(final UUID holder, final StorageKey key) {
+        return locks.heldOn(holder, key);
+    }
+
+    /** Where {@code key} lies and how many on each server, held or not. */
+    public List<ItemLocation> grossLocations(final StorageKey key) {
+        return List.copyOf(catalog.getOrDefault(key, List.of()));
     }
 
     // Manual locking (player-issued holds that make concurrent Operations WAIT)

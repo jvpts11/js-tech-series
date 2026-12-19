@@ -1,0 +1,896 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.database;
+
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.iql.IqlDefinitionParser;
+import dev.jstech.computers.program.iql.IqlOperation;
+import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.program.iql.query.IqlDialect;
+import dev.jstech.computers.program.iql.query.IqlExpr;
+import dev.jstech.computers.program.iql.query.IqlValue;
+import dev.jstech.computers.program.iql.query.ITableSource;
+import dev.jstech.computers.program.iql.query.QueryError;
+import dev.jstech.computers.program.iql.query.QueryEvaluator;
+import dev.jstech.computers.program.iql.query.QueryTable;
+import dev.jstech.computers.program.iql.query.RowStatement;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.teracoin.TeracoinState;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Runs the statements on a network's databases and the rows of their tables (computers/docs/design/databases.md):
+ * makes, changes, empties and drops databases and tables, chooses the database in use, writes rows held to their
+ * tables' types and rules, and keeps transactions over rows. master is the network's own: it cannot be dropped,
+ * renamed or emptied, its system tables change only by the world, and the player may keep tables of their own in it.
+ */
+public final class RowRunner {
+
+    private final MainframeBlockEntity mainframe;
+    private final ServerLevel level;
+    private final NetworkUuid network;
+    private final String actor;
+    private final IqlDialect dialect;
+    private final ITableSource systemTables;
+    private final int mostRows;
+    private final IEngine engine;
+
+    /** The database master names itself by in every engine. */
+    public static final String MASTER = "master";
+    /** The rows a trigger's body reads as written by the statement that fired it. */
+    public static final String INSERTED = "inserted";
+    /** The rows a trigger's body reads as gone or changed by the statement that fired it. */
+    public static final String DELETED = "deleted";
+    private static final long TICKS_PER_DAY = 24_000L;
+    /* The database each actor uses on each network, kept while the server runs, as a session's USE is. */
+    private static final Map<String, String> USING = new HashMap<>();
+    /* Each actor's open transaction on each network: what the network's databases were when it began. */
+    private static final Map<String, List<CompoundTag>> TRANSACTIONS = new HashMap<>();
+    /* How many rows each open transaction has written, which its rollback undoes. */
+    private static final Map<String, Integer> TRANSACTION_ROWS = new HashMap<>();
+    /* The inserted and deleted rows of each trigger running now, on the server's thread, the innermost last. */
+    private static final ThreadLocal<Deque<Map<String, QueryTable>>> FIRING =
+            ThreadLocal.withInitial(ArrayDeque::new);
+
+    /**
+     * Statements on the databases of {@code mainframe}'s network, which runs in {@code level}, by {@code actor}, in
+     * {@code dialect}'s words: its system tables read from {@code systemTables}, a query's rows at most
+     * {@code mostRows}, and the item verbs and the triggers' bodies a statement needs run through {@code engine}.
+     */
+    public RowRunner(final MainframeBlockEntity mainframe, final ServerLevel level, final String actor,
+                     final IqlDialect dialect, final ITableSource systemTables, final int mostRows,
+                     final IEngine engine) {
+        this.mainframe = mainframe;
+        this.level = level;
+        this.network = mainframe.networkUuid();
+        this.actor = actor;
+        this.dialect = dialect;
+        this.systemTables = systemTables;
+        this.mostRows = mostRows;
+        this.engine = engine;
+    }
+
+    /**
+     * Runs the triggers of {@code table} in {@code database} that watch {@code event}, each body reading
+     * {@code inserted} and {@code deleted}; null when every one ran, else what stopped the first that failed.
+     */
+    @Nullable
+    public static Done fire(final Database database, final DbTable table, final RowStatement.TriggerEvent event,
+                            final QueryTable inserted, final QueryTable deleted, final IEngine engine) {
+        for (final Database.Trigger trigger : database.triggersOn(table.name(), event)) {
+            FIRING.get().addLast(Map.of(INSERTED, inserted, DELETED, deleted));
+            final Done ran;
+            try {
+                ran = engine.runBody(trigger.name(), IqlDefinitionParser.splitBody(trigger.body()));
+            } finally {
+                FIRING.get().removeLast();
+            }
+            if (!ran.ok()) {
+                return Done.refused(DatabaseTexts.TRIGGER_FAILED.with(trigger.name(), ran.said()));
+            }
+        }
+        return null;
+    }
+
+    /** Lets every session go when the server stops: a USE and a transaction last as long as the server runs. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+            USING.clear();
+            TRANSACTIONS.clear();
+            TRANSACTION_ROWS.clear();
+        });
+    }
+
+    /** The database {@code actor} uses on {@code network}: the one USE chose, or master. */
+    public static String using(final NetworkUuid network, final String actor) {
+        return USING.getOrDefault(network.value() + "/" + actor, MASTER);
+    }
+
+    /**
+     * The database {@code name} on {@code network}, or null when there is none; master's own player tables live in a
+     * database of master's name, made the first time one is asked for.
+     */
+    @Nullable
+    public static Database orMaster(final DatabaseStore store, final UUID network, final String name) {
+        final Database found = store.named(network, name);
+        if (found != null || !MASTER.equalsIgnoreCase(name)) {
+            return found;
+        }
+        final Database master = new Database(UUID.randomUUID(), MASTER);
+        master.attach(network);
+        store.put(master);
+        return master;
+    }
+
+    /** Whether {@code actor} has a transaction open on {@code network}, inside which no item moves. */
+    public static boolean inTransaction(final NetworkUuid network, final String actor) {
+        return TRANSACTIONS.containsKey(network.value() + "/" + actor);
+    }
+
+    /** Everyone with a session on {@code network}'s databases: a database chosen by USE, or a transaction open. */
+    public static List<Session> sessionsOn(final NetworkUuid network) {
+        final String prefix = network.value() + "/";
+        final List<String> actors = new ArrayList<>();
+        for (final String key : USING.keySet()) {
+            if (key.startsWith(prefix)) {
+                actors.add(key.substring(prefix.length()));
+            }
+        }
+        for (final String key : TRANSACTIONS.keySet()) {
+            if (key.startsWith(prefix) && !actors.contains(key.substring(prefix.length()))) {
+                actors.add(key.substring(prefix.length()));
+            }
+        }
+        final List<Session> out = new ArrayList<>(actors.size());
+        for (final String actor : actors) {
+            out.add(new Session(actor, using(network, actor), inTransaction(network, actor)));
+        }
+        return out;
+    }
+
+    /** What {@code statement} did, or why it was refused. */
+    public Done run(final RowStatement statement) {
+        return switch (statement) {
+            case RowStatement.CreateDatabase create -> createDatabase(create);
+            case RowStatement.AlterDatabase alter -> alterDatabase(alter);
+            case RowStatement.DropDatabase drop -> dropDatabase(drop.name(), drop.withItems());
+            case RowStatement.TruncateDatabase truncate -> truncateDatabase(truncate.name(), truncate.withItems());
+            case RowStatement.Use use -> use(use.name());
+            case RowStatement.CreateTable create -> createTable(create);
+            case RowStatement.AlterTable alter -> alterTable(alter);
+            case RowStatement.DropTable drop -> dropTable(drop.name());
+            case RowStatement.TruncateTable truncate -> truncateTable(truncate.name());
+            case RowStatement.CreateIndex index -> createIndex(index);
+            case RowStatement.Insert insert -> insert(insert);
+            case RowStatement.Update update -> update(update);
+            case RowStatement.Delete delete -> delete(delete);
+            case RowStatement.Transaction transaction -> transaction(transaction.kind());
+            case RowStatement.CreateTrigger create -> createTrigger(create);
+            case RowStatement.DropTrigger drop -> dropTrigger(drop.name());
+        };
+    }
+
+    /**
+     * The table {@code name} of {@code database} (the one in use when null) as a QUERY reads it: a player's table of a
+     * database or of master, or master's system tables; null for none.
+     */
+    @Nullable
+    public QueryTable table(@Nullable final String database, final String name) {
+        // Inside a trigger's body, inserted and deleted are the rows of the statement that fired it.
+        final Map<String, QueryTable> firing = FIRING.get().peekLast();
+        if (database == null && firing != null && firing.containsKey(name.toLowerCase(Locale.ROOT))) {
+            return firing.get(name.toLowerCase(Locale.ROOT));
+        }
+        final String in = database == null ? using(network, actor) : database;
+        final Database found = store().named(network.value(), in);
+        final Done away = found == null ? null : pending(found);
+        if (away != null) {
+            throw new QueryError(away.said());
+        }
+        final DbTable table = found == null ? null : found.table(name);
+        if (table != null) {
+            return table.asQuery();
+        }
+        // The system tables are read from every database, as each engine's system views are.
+        return found != null || MASTER.equalsIgnoreCase(in) ? systemTables.table(null, name) : null;
+    }
+
+    private Done createDatabase(final RowStatement.CreateDatabase create) {
+        if (MASTER.equalsIgnoreCase(create.name()) || store().named(network.value(), create.name()) != null) {
+            return Done.refused(DatabaseTexts.EXISTS.with(create.name()));
+        }
+        final List<NetworkHosts.Host> servers = new ArrayList<>();
+        for (final String server : create.on()) {
+            final Optional<NetworkHosts.Host> host = serverNamed(server);
+            if (host.isEmpty()) {
+                return Done.refused(DatabaseTexts.NO_SERVER.with(server));
+            }
+            servers.add(host.get());
+        }
+        if (!create.on().isEmpty() && takesLastMasterServer(servers)) {
+            return Done.refused(DatabaseTexts.LAST_MASTER_SERVER.with(servers.getLast().hostname()));
+        }
+        NetworkHosts.Host log = null;
+        if (create.logOn() != null) {
+            log = serverNamed(create.logOn()).orElse(null);
+            if (log == null) {
+                return Done.refused(DatabaseTexts.NO_SERVER.with(create.logOn()));
+            }
+        }
+        final Database database = new Database(UUID.randomUUID(), create.name());
+        for (final NetworkHosts.Host server : servers) {
+            database.servers().add(server.node().value());
+        }
+        database.setLogServer(log == null ? null : log.node().value());
+        database.attach(network.value());
+        store().put(database);
+        final List<NetworkHosts.Host> on = servers.isEmpty() ? masterServers() : servers;
+        final NetworkHosts.Host logHost = log != null ? log
+                : mainframeHost().orElse(on.isEmpty() ? null : on.getFirst());
+        if (logHost != null) {
+            DatabaseFiles.write(level, database, dialect, on, logHost);
+        }
+        final List<String> names = new ArrayList<>();
+        for (final NetworkHosts.Host server : on) {
+            names.add(server.hostname());
+        }
+        return Done.ok(DatabaseTexts.CREATED.with(database.name(), String.join(", ", names)));
+    }
+
+    private Done alterDatabase(final RowStatement.AlterDatabase alter) {
+        final Database database = store().named(network.value(), alter.name());
+        if (database == null) {
+            return MASTER.equalsIgnoreCase(alter.name()) ? Done.refused(DatabaseTexts.MASTER_ALTER.text())
+                    : Done.refused(DatabaseTexts.NO_DATABASE.with(alter.name()));
+        }
+        final Optional<NetworkHosts.Host> host = serverNamed(alter.addFileOn());
+        if (host.isEmpty()) {
+            return Done.refused(DatabaseTexts.NO_SERVER.with(alter.addFileOn()));
+        }
+        if (takesLastMasterServer(List.of(host.get()))) {
+            return Done.refused(DatabaseTexts.LAST_MASTER_SERVER.with(host.get().hostname()));
+        }
+        if (!database.servers().contains(host.get().node().value())) {
+            database.servers().add(host.get().node().value());
+            store().changed();
+        }
+        final List<NetworkHosts.Host> on = serversOf(database);
+        mainframeHost().ifPresent(log -> DatabaseFiles.write(level, database, dialect, on, logOf(database, log)));
+        return Done.ok(DatabaseTexts.ADDED_FILE.with(database.name(), host.get().hostname()));
+    }
+
+    private Done dropDatabase(final String name, final boolean withItems) {
+        if (MASTER.equalsIgnoreCase(name)) {
+            return Done.refused(DatabaseTexts.MASTER_DROP.text());
+        }
+        final Database database = store().named(network.value(), name);
+        if (database == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(name));
+        }
+        if (database.itemCount() > 0 && !withItems) {
+            return holdsItems(database);
+        }
+        if (database.itemCount() > 0 && inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.ITEMS_IN_TRANSACTION.with("DROP"));
+        }
+        destroyItems(database);
+        mainframeHost().ifPresent(log -> DatabaseFiles.delete(level, database, dialect, serversOf(database),
+                logOf(database, log)));
+        store().remove(database.id());
+        USING.values().removeIf(used -> used.equalsIgnoreCase(name));
+        return Done.ok(DatabaseTexts.DROPPED.with(name));
+    }
+
+    private Done truncateDatabase(final String name, final boolean withItems) {
+        if (MASTER.equalsIgnoreCase(name)) {
+            return Done.refused(DatabaseTexts.MASTER_TRUNCATE.text());
+        }
+        final Database database = store().named(network.value(), name);
+        if (database == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(name));
+        }
+        if (database.itemCount() > 0 && !withItems) {
+            return holdsItems(database);
+        }
+        if (database.itemCount() > 0 && inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.ITEMS_IN_TRANSACTION.with("TRUNCATE"));
+        }
+        destroyItems(database);
+        for (final DbTable table : database.tables().values()) {
+            table.truncate();
+        }
+        store().changed();
+        return Done.ok(DatabaseTexts.TRUNCATED.with(name, database.tables().size()));
+    }
+
+    private Done use(final String name) {
+        final Database chosen = store().named(network.value(), name);
+        if (!MASTER.equalsIgnoreCase(name) && chosen == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(name));
+        }
+        final Done away = chosen == null ? null : pending(chosen);
+        if (away != null) {
+            return away;
+        }
+        final String key = network.value() + "/" + actor;
+        if (MASTER.equalsIgnoreCase(name)) {
+            USING.remove(key);
+        } else {
+            USING.put(key, store().named(network.value(), name).name());
+        }
+        return Done.ok(DatabaseTexts.CHANGED_CONTEXT.with(MASTER.equalsIgnoreCase(name) ? MASTER : name));
+    }
+
+    private Done createTable(final RowStatement.CreateTable create) {
+        final Database database = databaseOf(create.name().database(), true);
+        if (database == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(create.name().database()));
+        }
+        final Done away = pending(database);
+        if (away != null) {
+            return away;
+        }
+        if (database.table(create.name().table()) != null || isSystem(database, create.name().table())) {
+            return Done.refused(DatabaseTexts.TABLE_EXISTS.with(create.name().table()));
+        }
+        final List<DbColumn> columns = new ArrayList<>();
+        for (final RowStatement.ColumnSpec column : create.columns()) {
+            columns.add(new DbColumn(column.name(), column.type(), column.notNull(), column.unique(),
+                    column.defaultValue()));
+        }
+        database.putTable(new DbTable(create.name().table(), create.items(), columns, create.primaryKey()));
+        store().changed();
+        return Done.ok(DatabaseTexts.TABLE_CREATED.with(create.name().shown()));
+    }
+
+    private Done alterTable(final RowStatement.AlterTable alter) {
+        final Found found = find(alter.name());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        final DbTable table = found.table();
+        if (table.seal() != TableSeal.NONE) {
+            return Done.refused((table.seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
+                    : DatabaseTexts.MATERIALIZED).with(alter.name().shown()));
+        }
+        if (alter.add() != null) {
+            if (table.columnIndex(alter.add().name()) >= 0) {
+                return Done.refused(DatabaseTexts.TABLE_EXISTS.with(alter.add().name()));
+            }
+            table.addColumn(new DbColumn(alter.add().name(), alter.add().type(), alter.add().notNull(),
+                    alter.add().unique(), alter.add().defaultValue()));
+            store().changed();
+            return Done.ok(DatabaseTexts.COLUMN_ADDED.with(alter.add().name(), alter.name().shown()));
+        }
+        final int at = table.columnIndex(alter.drop());
+        if (at < 0) {
+            return Done.refused(DatabaseTexts.NO_COLUMN.with(alter.drop()));
+        }
+        if (table.primaryKey().stream().anyMatch(key -> key.equalsIgnoreCase(alter.drop()))) {
+            return Done.refused(DatabaseTexts.KEY_COLUMN.with(alter.drop()));
+        }
+        table.dropColumn(at);
+        store().changed();
+        return Done.ok(DatabaseTexts.COLUMN_DROPPED.with(alter.drop(), alter.name().shown()));
+    }
+
+    private Done dropTable(final RowStatement.TableName name) {
+        final Found found = find(name);
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        if (found.table().itemCount() > 0) {
+            return Done.refused(DatabaseTexts.TABLE_HOLDS_ITEMS.with(name.shown(), found.table().itemCount(),
+                    name.shown()));
+        }
+        // A blockchain table goes only once its newest row is old enough: nobody wipes a record that is fresh.
+        if (found.table().seal() == TableSeal.BLOCKCHAIN) {
+            final long newest = BlockchainRows.newestDay(found.table());
+            final long age = newest < 0 ? BlockchainRows.RETENTION_DAYS : level.getDayTime() / TICKS_PER_DAY - newest;
+            if (age < BlockchainRows.RETENTION_DAYS) {
+                return Done.refused(DatabaseTexts.BLOCKCHAIN_YOUNG.with(name.shown(), age,
+                        BlockchainRows.RETENTION_DAYS));
+            }
+        }
+        found.database().removeTable(found.table().name());
+        store().changed();
+        return Done.ok(DatabaseTexts.TABLE_DROPPED.with(name.shown()));
+    }
+
+    private Done truncateTable(final RowStatement.TableName name) {
+        final Found found = find(name);
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        if (found.table().itemCount() > 0) {
+            return Done.refused(DatabaseTexts.TABLE_HOLDS_ITEMS.with(name.shown(), found.table().itemCount(),
+                    name.shown()));
+        }
+        if (found.table().seal() != TableSeal.NONE) {
+            return Done.refused((found.table().seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
+                    : DatabaseTexts.MATERIALIZED).with(name.shown()));
+        }
+        found.table().truncate();
+        store().changed();
+        return Done.ok(DatabaseTexts.TABLE_TRUNCATED.with(name.shown()));
+    }
+
+    private Done createIndex(final RowStatement.CreateIndex index) {
+        final Found found = find(index.table());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        for (final String column : index.columns()) {
+            if (found.table().columnIndex(column) < 0 && !DbTable.ITEM_COLUMNS.contains(column.toLowerCase(
+                    Locale.ROOT))) {
+                return Done.refused(DatabaseTexts.NO_COLUMN.with(column));
+            }
+        }
+        found.database().indexes().put(index.name(), new Database.Index(found.table().name(), index.columns()));
+        store().changed();
+        return Done.ok(DatabaseTexts.INDEX_CREATED.with(index.name(), index.table().shown()));
+    }
+
+    private Done insert(final RowStatement.Insert insert) {
+        final Found found = writable(insert.table());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        final QueryEvaluator evaluator = evaluator();
+        final List<List<IqlValue>> given = new ArrayList<>();
+        if (insert.query() != null) {
+            given.addAll(evaluator.run(insert.query()).rows());
+        } else {
+            for (final List<IqlExpr> row : insert.values()) {
+                final List<IqlValue> values = new ArrayList<>(row.size());
+                for (final IqlExpr value : row) {
+                    values.add(evaluator.value(value));
+                }
+                given.add(values);
+            }
+        }
+        final DbTable table = found.table();
+        // A blockchain table's rows are written by its own columns: the chain's are the engine's to fill.
+        final boolean chained = table.seal() == TableSeal.BLOCKCHAIN;
+        final List<String> named = chained && insert.columns().isEmpty() ? BlockchainRows.ownColumns(table)
+                : insert.columns();
+        // A statement writes all its rows or none: what it wrote before a refusal is undone.
+        final List<List<IqlValue>> before = new ArrayList<>(table.rows());
+        final List<List<IqlValue>> made = new ArrayList<>(given.size());
+        for (final List<IqlValue> values : given) {
+            final List<IqlValue> row = new ArrayList<>();
+            final DbTable.Refusal wrong = table.rowOf(named, values, row);
+            if (wrong != null) {
+                return undone(table, before, refusalText(wrong, named.isEmpty()
+                        ? table.columns().size() : named.size()));
+            }
+            if (chained) {
+                BlockchainRows.chain(table, row, level.getDayTime() / TICKS_PER_DAY,
+                        TeracoinState.of(level.getServer()).chain().height());
+            }
+            final DbTable.Refusal clash = table.clash(row, -1);
+            if (clash != null) {
+                return undone(table, before, refusalText(clash, 0));
+            }
+            table.rows().add(row);
+            made.add(row);
+        }
+        final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.INSERT, table.withRows(made),
+                table.withRows(List.of()), engine);
+        if (stopped != null) {
+            return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
+        }
+        store().changed();
+        countInTransaction(made.size());
+        return Done.ok(affected(made.size()));
+    }
+
+    /* Why {@code database} cannot go while it holds items: how many, in how many tables, and how to move them out. */
+    private Done holdsItems(final Database database) {
+        int tables = 0;
+        String first = "";
+        for (final DbTable table : database.tables().values()) {
+            if (table.itemCount() > 0) {
+                tables++;
+                first = first.isEmpty() ? database.name() + "." + table.name() : first;
+            }
+        }
+        return Done.refused(DatabaseTexts.HOLDS_ITEMS.with(database.name(),
+                String.format(Locale.ROOT, "%,d", database.itemCount()), tables, first));
+    }
+
+    /* {@code table}'s rows put back as they were, and what refused the statement that changed them. */
+    private Done undone(final DbTable table, final List<List<IqlValue>> before, final Text why) {
+        table.rows().clear();
+        table.rows().addAll(before);
+        return Done.refused(why);
+    }
+
+    private Done update(final RowStatement.Update update) {
+        final Found found = changeable(update.table());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        final DbTable table = found.table();
+        final List<IqlExpr> values = new ArrayList<>();
+        final int[] at = new int[update.set().size()];
+        for (int i = 0; i < update.set().size(); i++) {
+            at[i] = table.columnIndex(update.set().get(i).column());
+            if (at[i] < 0) {
+                return Done.refused(DatabaseTexts.NO_COLUMN.with(update.set().get(i).column()));
+            }
+            values.add(update.set().get(i).value());
+        }
+        final List<QueryEvaluator.Matched> matched = evaluator().rowsWhere(table.asQuery(), update.table().table(),
+                update.where(), values);
+        final List<List<IqlValue>> before = new ArrayList<>(table.rows());
+        final List<List<IqlValue>> changed = new ArrayList<>(matched.size());
+        final List<List<IqlValue>> was = new ArrayList<>(matched.size());
+        for (final QueryEvaluator.Matched one : matched) {
+            final List<IqlValue> row = new ArrayList<>(table.rows().get(one.row()));
+            for (int i = 0; i < at.length; i++) {
+                final DbColumn column = table.columns().get(at[i]);
+                final IqlValue typed = DbTypes.coerce(one.values().get(i), column.type());
+                if (typed == null) {
+                    return undone(table, before, DatabaseTexts.WRONG_TYPE.with(column.name()));
+                }
+                if (typed.isNull() && (column.notNull() || table.primaryKey().contains(column.name()))) {
+                    return undone(table, before, DatabaseTexts.NOT_NULL.with(column.name()));
+                }
+                row.set(at[i], typed);
+            }
+            final DbTable.Refusal clash = table.clash(row, one.row());
+            if (clash != null) {
+                return undone(table, before, refusalText(clash, 0));
+            }
+            was.add(table.rows().get(one.row()));
+            table.rows().set(one.row(), row);
+            changed.add(row);
+        }
+        final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.UPDATE,
+                table.withRows(changed), table.withRows(was), engine);
+        if (stopped != null) {
+            return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
+        }
+        store().changed();
+        countInTransaction(matched.size());
+        return Done.ok(affected(matched.size()));
+    }
+
+    private Done delete(final RowStatement.Delete delete) {
+        final Found found = changeable(delete.table());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        final DbTable table = found.table();
+        final List<QueryEvaluator.Matched> matched = evaluator().rowsWhere(table.asQuery(), delete.table().table(),
+                delete.where(), List.of());
+        final List<List<IqlValue>> before = new ArrayList<>(table.rows());
+        // One pass keeps the rows WHERE did not take: removing them one by one would move the rest each time.
+        final boolean[] gone = new boolean[before.size()];
+        final List<List<IqlValue>> removed = new ArrayList<>(matched.size());
+        for (final QueryEvaluator.Matched one : matched) {
+            gone[one.row()] = true;
+            removed.add(before.get(one.row()));
+        }
+        table.rows().clear();
+        for (int r = 0; r < before.size(); r++) {
+            if (!gone[r]) {
+                table.rows().add(before.get(r));
+            }
+        }
+        final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.DELETE,
+                table.withRows(List.of()), table.withRows(removed), engine);
+        if (stopped != null) {
+            return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
+        }
+        store().changed();
+        countInTransaction(matched.size());
+        return Done.ok(affected(matched.size()));
+    }
+
+    private Done createTrigger(final RowStatement.CreateTrigger create) {
+        final Database database = databaseOf(create.table().database(), true);
+        if (database == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(create.table().database()));
+        }
+        final DbTable table = database.table(create.table().table());
+        if (table == null) {
+            return Done.refused(isSystem(database, create.table().table())
+                    ? DatabaseTexts.SYSTEM_TABLE.with(create.table().table())
+                    : DatabaseTexts.NO_TABLE.with(create.table().shown()));
+        }
+        final String key = create.name().toLowerCase(Locale.ROOT);
+        if (database.triggers().containsKey(key)) {
+            return Done.refused(DatabaseTexts.TABLE_EXISTS.with(create.name()));
+        }
+        database.triggers().put(key, new Database.Trigger(create.name(), table.name(), create.event(),
+                create.body()));
+        store().changed();
+        return Done.ok(DatabaseTexts.TRIGGER_CREATED.with(create.name(), table.name()));
+    }
+
+    private Done dropTrigger(final RowStatement.TableName name) {
+        final Database database = databaseOf(name.database(), false);
+        final Database.Trigger gone = database == null ? null
+                : database.triggers().remove(name.table().toLowerCase(Locale.ROOT));
+        if (gone == null) {
+            return Done.refused(DatabaseTexts.NO_TRIGGER.with(name.shown()));
+        }
+        store().changed();
+        return Done.ok(DatabaseTexts.TRIGGER_DROPPED.with(gone.name()));
+    }
+
+    private Done transaction(final RowStatement.Transaction.Kind kind) {
+        final String key = network.value() + "/" + actor;
+        switch (kind) {
+            case BEGIN -> {
+                if (TRANSACTIONS.containsKey(key)) {
+                    return Done.refused(DatabaseTexts.ALREADY_IN_TRANSACTION.text());
+                }
+                final List<CompoundTag> before = new ArrayList<>();
+                for (final Database database : store().on(network.value())) {
+                    before.add(DatabaseNbt.save(database));
+                }
+                TRANSACTIONS.put(key, before);
+                return Done.ok(DatabaseTexts.BEGUN.text());
+            }
+            case COMMIT -> {
+                TRANSACTION_ROWS.remove(key);
+                return TRANSACTIONS.remove(key) == null ? Done.refused(DatabaseTexts.NO_TRANSACTION.text())
+                        : Done.ok(DatabaseTexts.COMMITTED.text());
+            }
+            default -> {
+                final List<CompoundTag> before = TRANSACTIONS.remove(key);
+                if (before == null) {
+                    return Done.refused(DatabaseTexts.NO_TRANSACTION.text());
+                }
+                for (final Database now : store().on(network.value())) {
+                    store().remove(now.id());
+                }
+                for (final CompoundTag saved : before) {
+                    store().put(DatabaseNbt.load(saved));
+                }
+                final int rows = TRANSACTION_ROWS.getOrDefault(key, 0);
+                TRANSACTION_ROWS.remove(key);
+                return Done.ok(rows == 1 ? DatabaseTexts.ROLLED_BACK_ONE.text()
+                        : DatabaseTexts.ROLLED_BACK.with(rows));
+            }
+        }
+    }
+
+    /* Counts {@code rows} written inside the actor's open transaction, for its rollback to say how many it undid. */
+    private void countInTransaction(final int rows) {
+        final String key = network.value() + "/" + actor;
+        if (TRANSACTIONS.containsKey(key)) {
+            TRANSACTION_ROWS.merge(key, rows, Integer::sum);
+        }
+    }
+
+    /* A table that takes rows: a player's table, never a system table or an item table. */
+    private Found writable(final RowStatement.TableName name) {
+        final Found found = find(name);
+        if (found.refusal() == null && found.table().items()) {
+            return new Found(null, null, Done.refused(DatabaseTexts.ITEM_TABLE_ROWS.with(name.table())));
+        }
+        if (found.refusal() == null && found.table().seal() == TableSeal.MATERIALIZED) {
+            return new Found(null, null, Done.refused(DatabaseTexts.MATERIALIZED.with(name.shown())));
+        }
+        return found;
+    }
+
+    /* A table whose rows a statement changes or takes, which a blockchain table refuses: the table, or why not. */
+    private Found changeable(final RowStatement.TableName name) {
+        final Found found = writable(name);
+        if (found.refusal() == null && found.table().seal() == TableSeal.BLOCKCHAIN) {
+            return new Found(null, null, Done.refused(DatabaseTexts.BLOCKCHAIN_LOCKED.with(name.shown())));
+        }
+        return found;
+    }
+
+    private Found find(final RowStatement.TableName name) {
+        final Database database = databaseOf(name.database(), false);
+        if (database == null) {
+            final String in = name.database() == null ? using(network, actor) : name.database();
+            if (MASTER.equalsIgnoreCase(in) && systemTables.table(null, name.table()) != null) {
+                return new Found(null, null, Done.refused(DatabaseTexts.SYSTEM_TABLE.with(name.table())));
+            }
+            return new Found(null, null, MASTER.equalsIgnoreCase(in)
+                    ? Done.refused(DatabaseTexts.NO_TABLE.with(name.shown()))
+                    : Done.refused(DatabaseTexts.NO_DATABASE.with(in)));
+        }
+        final Done away = pending(database);
+        if (away != null) {
+            return new Found(null, null, away);
+        }
+        final DbTable table = database.table(name.table());
+        if (table == null) {
+            return new Found(null, null, isSystem(database, name.table())
+                    ? Done.refused(DatabaseTexts.SYSTEM_TABLE.with(name.table()))
+                    : Done.refused(DatabaseTexts.NO_TABLE.with(name.shown())));
+        }
+        return new Found(database, table, null);
+    }
+
+    /* Why {@code database} cannot be opened now: a server of its files is away; null when it can. */
+    @Nullable
+    private Done pending(final Database database) {
+        final String away = DatabaseFiles.awayFileServer(level, network, database);
+        return away == null ? null : Done.refused(DatabaseTexts.RECOVERY_PENDING.with(database.name(), away));
+    }
+
+    /*
+     * The database a statement names, or the one in use; master's own player tables live in a database of master's
+     * name, made when the first is made ({@code make}).
+     */
+    @Nullable
+    private Database databaseOf(@Nullable final String named, final boolean make) {
+        final String in = named == null ? using(network, actor) : named;
+        return make ? orMaster(store(), network.value(), in) : store().named(network.value(), in);
+    }
+
+    /* Whether {@code table} names a system table, which every database reads and none may write or shadow. */
+    private boolean isSystem(final Database database, final String table) {
+        return systemTables.table(null, table) != null;
+    }
+
+    private Optional<NetworkHosts.Host> serverNamed(final String name) {
+        return HostIndex.hostnameOf(level, network, name).filter(host -> host.running() && host.guest() == null
+                && host.osHost().isPresent());
+    }
+
+    /* The network's storage servers master writes on, as its index lists them. */
+    private List<NetworkHosts.Host> masterServers() {
+        final List<UUID> dedicated = new ArrayList<>();
+        for (final Database database : store().on(network.value())) {
+            dedicated.addAll(database.servers());
+        }
+        final List<NetworkHosts.Host> out = new ArrayList<>();
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
+            if (host.slot() >= 0 && host.guest() == null && host.running()
+                    && !dedicated.contains(host.node().value())) {
+                out.add(host);
+            }
+        }
+        return out;
+    }
+
+    /* Whether giving {@code servers} to a database would leave master writing nowhere. */
+    private boolean takesLastMasterServer(final List<NetworkHosts.Host> servers) {
+        final List<NetworkHosts.Host> left = new ArrayList<>(masterServers());
+        left.removeIf(host -> servers.stream().anyMatch(server -> server.node().equals(host.node())));
+        return left.isEmpty();
+    }
+
+    private List<NetworkHosts.Host> serversOf(final Database database) {
+        if (database.shared()) {
+            return masterServers();
+        }
+        final List<NetworkHosts.Host> out = new ArrayList<>();
+        for (final UUID server : database.servers()) {
+            HostIndex.nodeOf(level, network, new NodeUuid(server)).ifPresent(out::add);
+        }
+        return out;
+    }
+
+    private NetworkHosts.Host logOf(final Database database, final NetworkHosts.Host onMainframe) {
+        return database.logServer() == null ? onMainframe
+                : HostIndex.nodeOf(level, network, new NodeUuid(database.logServer())).orElse(onMainframe);
+    }
+
+    /*
+     * Destroys every item {@code database}'s tables hold, as WITH ITEMS asks: each table lets its items go, and the
+     * engine drops them from the network at once, before anyone else can take them.
+     */
+    private void destroyItems(final Database database) {
+        for (final DbTable table : database.tables().values()) {
+            for (final Map.Entry<String, Long> kind : Map.copyOf(table.held()).entrySet()) {
+                final StorageKey key = TableHolds.keyFrom(kind.getKey(), level.registryAccess());
+                if (key == null) {
+                    continue;
+                }
+                TableHolds.give(mainframe, database, table, key, kind.getValue());
+                engine.execute(IqlOperation.action(IqlVerb.DROP, kind.getValue(), DbTable.shownId(kind.getKey())));
+            }
+            TableHolds.giveAll(mainframe, database, table);
+        }
+    }
+
+    /* The network's Mainframe as a computer of it, where master's log and a database's by default lie. */
+    private Optional<NetworkHosts.Host> mainframeHost() {
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
+            if (host.guest() == null && host.block() instanceof MainframeBlockEntity) {
+                return Optional.of(host);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private QueryEvaluator evaluator() {
+        return new QueryEvaluator(this::table, Map.of(), mostRows);
+    }
+
+    private DatabaseStore store() {
+        return DatabaseStore.of(level.getServer());
+    }
+
+    private static Text affected(final int rows) {
+        return rows == 1 ? DatabaseTexts.ROW_AFFECTED.text() : DatabaseTexts.ROWS_AFFECTED.with(rows);
+    }
+
+    private static Text refusalText(final DbTable.Refusal refusal, final int columns) {
+        return switch (refusal.why()) {
+            case COUNT -> DatabaseTexts.WRONG_COUNT.with(columns);
+            case NO_COLUMN -> DatabaseTexts.NO_COLUMN.with(refusal.what());
+            case TYPE -> DatabaseTexts.WRONG_TYPE.with(refusal.what());
+            case NULL -> DatabaseTexts.NOT_NULL.with(refusal.what());
+            case PRIMARY_KEY -> DatabaseTexts.PRIMARY_KEY.with(refusal.what());
+            case UNIQUE -> DatabaseTexts.UNIQUE.with(refusal.what());
+        };
+    }
+
+    /**
+     * What a statement did: whether it was done, and what it says.
+     *
+     * @param ok   whether it was done
+     * @param said what it says
+     */
+    public record Done(boolean ok, Text said) {
+
+        public static Done ok(final Text said) {
+            return new Done(true, said);
+        }
+
+        public static Done refused(final Text said) {
+            return new Done(false, said);
+        }
+    }
+
+    /** What the databases need of the network's engine: the item verbs, and the bodies of their triggers. */
+    public interface IEngine {
+
+        /** Runs an item verb, as the network's engine runs one typed. */
+        ICliComputer.OpResult execute(IqlOperation operation);
+
+        /** Runs a trigger's body, {@code name}'s statements one after another, a WAIT among them as anywhere. */
+        Done runBody(String name, List<String> statements);
+    }
+
+    /**
+     * A session on a network's databases.
+     *
+     * @param actor       who holds it: "job:" and a job's name, or a player's id
+     * @param database    the database it uses
+     * @param transaction whether it has a transaction open
+     */
+    public record Session(String actor, String database, boolean transaction) {
+    }
+
+    /* A table a statement names: its database and itself, or why it cannot be had. */
+    private record Found(@Nullable Database database, @Nullable DbTable table, @Nullable Done refusal) {
+    }
+}

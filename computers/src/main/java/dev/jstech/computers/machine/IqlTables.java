@@ -16,6 +16,7 @@ import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.crafting.NetworkRecipe;
+import dev.jstech.computers.database.SystemTables;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -51,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -82,9 +84,12 @@ public final class IqlTables {
     public static final List<String> SERVERS = List.of("name", "used", "free", "era");
     /** The servers' disks: the disk, its server, its kind, how many items it holds and how many it has. */
     public static final List<String> DISKS = List.of("disk", "server", "tier", "size", "used");
-    /** The Operations in flight, then the log: the id, the verb, the state, the item and how far it went. */
+    /**
+     * The Operations in flight, then the log: the id, the verb, the state, the item, how far it went, and the
+     * statement it came from, typed or built.
+     */
     public static final List<String> OPERATIONS = List.of("id", "verb", "state", "item", "moved", "requested",
-            "priority");
+            "priority", "by", "day", "query");
     /** The recipes the network's Crafting Computers hold: what they make, where, how, and the chance. */
     public static final List<String> RECIPES = List.of("recipe", "where", "machine", "chance");
     /** The computers on the network: the name, the kind, the age, whether it runs and its system. */
@@ -108,9 +113,12 @@ public final class IqlTables {
     public static final List<String> LOCKS = List.of("item", "qty", "tag", "enchant");
     /** The table of what the computer asking holds, which a studio counts on the computer it runs on. */
     public static final String LOCAL_TABLE = "local";
-    /** The network's own tables, in the order a studio lists them; the other mods' come after. */
-    public static final List<String> TABLES = List.of("items", "servers", "disks", "operations", "recipes",
-            "computers", "events", "power", LOCAL_TABLE, "locks");
+    /**
+     * The network's own tables, in the order a studio lists them, the ones describing it as an IQL server last; the
+     * other mods' come after.
+     */
+    public static final List<String> TABLES = Stream.concat(Stream.of("items", "servers", "disks", "operations",
+            "recipes", "computers", "events", "power", LOCAL_TABLE, "locks"), SystemTables.NAMES.stream()).toList();
     /** The table of what the player typing at a prompt carries, which no network keeps: its columns. */
     public static final String INVENTORY_TABLE = "inventory";
     public static final List<String> INVENTORY_COLUMNS = List.of("item", "qty", "slot", "tag", "enchant");
@@ -138,6 +146,8 @@ public final class IqlTables {
             "More than one table is named %s: write its id, one of %s");
     /** Ticks of the world's clock in one of its minutes. */
     private static final double TICKS_PER_MINUTE = 1_000.0 / 60.0;
+    /* Ticks in one of the world's days, which the operations table's day counts. */
+    private static final long TICKS_PER_DAY = 24_000L;
     /** The number a row is limited to when the caller asks for none. */
     private static final int MOST_ROWS = 4096;
 
@@ -176,7 +186,8 @@ public final class IqlTables {
             case "power" -> powerRows(level, network);
             case LOCAL_TABLE -> held(operations.heldHere());
             case "locks" -> locks(level, network);
-            default -> IqlStateTables.rows(level, network, state);
+            default -> SystemTables.columnsOf(table) != null ? SystemTables.rows(level, network, table)
+                    : IqlStateTables.rows(level, network, state);
         };
         return shaped(columns, headings, rows, where, orderBy, descending, limit);
     }
@@ -298,6 +309,9 @@ public final class IqlTables {
             // What a computer holds is counted on that computer; the network alone has no answer.
             case LOCAL_TABLE -> 0;
             default -> {
+                if (SystemTables.columnsOf(table) != null) {
+                    yield SystemTables.rows(level, network, table).size();
+                }
                 final StateTable state = IqlStateTables.find(table);
                 yield state == null ? 0 : IqlStateTables.rows(level, network, state).size();
             }
@@ -328,7 +342,7 @@ public final class IqlTables {
             case "power" -> POWER;
             case LOCAL_TABLE -> LOCAL;
             case "locks" -> LOCKS;
-            default -> null;
+            default -> SystemTables.columnsOf(table);
         };
     }
 
@@ -512,15 +526,33 @@ public final class IqlTables {
     private static List<Map<String, Text>> operations(final ServerLevel level, final NetworkUuid network,
                                                       final OperationsService operations) {
         final List<Map<String, Text>> rows = new ArrayList<>();
-        for (final ICliComputer.ActiveOp op : operations.list()) {
-            rows.add(operationRow(op));
-        }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        // The statement each live Operation came from, by the id its row shows.
+        final Map<String, String> statements = new LinkedHashMap<>();
+        if (mainframe != null) {
+            for (final OperationRecord live : mainframe.inFlightRecords()) {
+                if (live.hasId()) {
+                    statements.put(ShortId.of(live.id().toString()), live.statement());
+                }
+            }
+        }
+        final long today = level.getGameTime() / TICKS_PER_DAY;
+        for (final ICliComputer.ActiveOp op : operations.list()) {
+            final Map<String, Text> row = operationRow(op);
+            row.put("by", Text.literal(op.by()));
+            row.put("day", Text.literal(Long.toString(today)));
+            row.put("query", Text.literal(statements.getOrDefault(op.id(), "")));
+            rows.add(row);
+        }
         if (mainframe != null) {
             for (final OperationRecord record : mainframe.recentOperations()) {
-                rows.add(operation(record.hasId() ? ShortId.of(record.id().toString()) : "-",
+                final Map<String, Text> row = operation(record.hasId() ? ShortId.of(record.id().toString()) : "-",
                         OperationRecord.typeName(record.type()), OperationRecord.statusName(record.status()),
-                        GameText.of(record.name()), record.moved(), record.requested(), record.priority().label()));
+                        GameText.of(record.name()), record.moved(), record.requested(), record.priority().label());
+                row.put("by", Text.literal(record.by()));
+                row.put("day", Text.literal(Long.toString(record.settledAt() / TICKS_PER_DAY)));
+                row.put("query", Text.literal(record.statement()));
+                rows.add(row);
             }
         }
         return rows;

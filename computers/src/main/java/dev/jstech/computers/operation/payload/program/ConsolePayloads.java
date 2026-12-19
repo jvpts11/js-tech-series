@@ -143,25 +143,21 @@ public final class ConsolePayloads {
          */
         final var localComputer =
                 new ServerCliComputer(host, level, player);
-        var computer = localComputer;
         final var session = SshTerminal.targetOf(host, level, payload.line());
-        if (session != null) {
-            computer = new ServerCliComputer(
-                    session, level);
-        }
+        final var computer = session == null ? localComputer : new ServerCliComputer(session.terminal(), level);
         /*
          * The shell speaks the installed OS kernel's family (DOS verbs on MC-DOS/Frames, POSIX on Linux), or
-         * the live installer's verbs while a live medium is booted.
+         * the live installer's verbs while a live medium is booted; a session's line runs as what it reaches, a
+         * server in a rack or a guest inside its machine.
          */
-        final var shell = CliCommands.shellFor(
-                computer, CLI_WIDTH);
-        final String typedAt = SshTerminal.prompt(localComputer, computer);
-        final var response = shell.run(payload.line(), computer);
+        final var shell = SshTerminal.within(session, () -> CliCommands.shellFor(computer, CLI_WIDTH));
+        final String typedAt = SshTerminal.within(session, () -> SshTerminal.prompt(localComputer, computer));
+        final var response = SshTerminal.within(session, () -> shell.run(payload.line(), computer));
         final List<WireLine> wire = new ArrayList<>(response.lines().size());
         for (final var cliLine : response.lines()) {
             wire.add(WireLine.of(cliLine));
         }
-        final String prompt = SshTerminal.prompt(localComputer, computer);
+        final String prompt = SshTerminal.within(session, () -> SshTerminal.prompt(localComputer, computer));
         final var handOver = response.handOver();
         /*
          * The command may have left a tool running, in which case the prompt does not come back with this

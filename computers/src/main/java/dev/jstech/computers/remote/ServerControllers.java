@@ -80,7 +80,8 @@ public final class ServerControllers {
         }
         final String server = asked.substring(0, asked.length() - SUFFIX.length());
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            if (host.block() instanceof AbstractServerHostBlockEntity cabinet
+            // A guest of a server answers to no controller: the controller is the physical server's.
+            if (host.block() instanceof AbstractServerHostBlockEntity cabinet && host.guest() == null
                     && host.hostname().equalsIgnoreCase(server)) {
                 return Optional.of(new Found(cabinet, host.slot(), host, network));
             }

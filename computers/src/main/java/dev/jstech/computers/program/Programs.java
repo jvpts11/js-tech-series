@@ -60,6 +60,14 @@ public final class Programs {
     public static final ResourceLocation YOURIQL =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "youriql");
 
+    /** The Prophet Database: the enterprise engine, which keeps states, catalogues and its standby. */
+    public static final ResourceLocation PROPHET_DATABASE =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophetdb");
+
+    /** Prophet IQL Developer: the Prophet Database's studio, its catalogues, worksheets and standby. */
+    public static final ResourceLocation PROPHET_DEVELOPER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophet_developer");
+
     /** Prophet Reactive Console: Prophet YourIQL's own tool, where its states are declared and watched. */
     public static final ResourceLocation PROPHET_CONSOLE =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophet_console");

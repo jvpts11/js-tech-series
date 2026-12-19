@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.MirrorServerApp;
 import dev.jstech.computers.client.os.SoftwareSourcesApp;
 import dev.jstech.computers.host.Hosts;
@@ -22,6 +21,7 @@ import dev.jstech.computers.mirror.SourcesLists;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -71,7 +71,7 @@ public final class MirrorPayloads {
 
     /* Mint's sources on {@code host} and the mirrors it can choose, sent to {@code player}. */
     private static void sources(final IHostAddress host, final ServerPlayer player, final ServerLevel level) {
-        if (!(Hosts.at(level, host) instanceof AbstractComputerBlockEntity machine)
+        if (!(Hosts.at(level, host) instanceof IOsHost machine)
                 || !(machine instanceof IComputerTerminalHost terminal)) {
             return;
         }
@@ -122,7 +122,8 @@ public final class MirrorPayloads {
         return new MirrorPayload.View(host, true, view.address(), view.hostname(), view.ipv4(), repos,
                 change(view.last()), job == null ? MirrorPayload.Job.NONE : new MirrorPayload.Job(
                         job.repository().name(), job.done(), job.total(), job.current(), job.how().id(),
-                        job.from()), view.upstream(), tape == null ? MirrorPayload.Tape.NONE : new MirrorPayload.Tape(
+                        job.from(), job.stopped()), view.upstream(), tape == null ? MirrorPayload.Tape.NONE
+                        : new MirrorPayload.Tape(
                         tape.label(), tape.slot(), tape.repository().id(), tape.repository().name(),
                         MirrorRepositories.catalogue(tape.repository()).size()));
     }
@@ -180,7 +181,7 @@ public final class MirrorPayloads {
                     served.get(), r));
             case MirrorPayload.SYNC_FROM -> MirrorAdmin.syncFrom(level, served.get(), payload.argument());
             case MirrorPayload.SYNC_NOW -> MirrorAdmin.syncNow(level, served.get());
-            case MirrorPayload.CANCEL -> MirrorJobs.cancel(served.get().machine());
+            case MirrorPayload.CANCEL -> MirrorJobs.cancel(served.get().node());
             case MirrorPayload.RESTORE -> MirrorAdmin.restore(level, served.get());
             case MirrorPayload.NEW_REPO -> {
                 final String[] parts = payload.argument().split("\n", 2);
@@ -195,8 +196,8 @@ public final class MirrorPayloads {
     }
 
     private static Optional<MirrorServers.Served> served(final ServerLevel level, final IHostAddress host) {
-        return Hosts.at(level, host) instanceof AbstractComputerBlockEntity machine
-                ? MirrorAdmin.servedBy(level, machine) : Optional.empty();
+        return Hosts.at(level, host) instanceof IOsHost machine ? MirrorAdmin.servedBy(level, machine)
+                : Optional.empty();
     }
 
     private static MirrorPayload.Change change(final MirrorChange change) {

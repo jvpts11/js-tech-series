@@ -30,6 +30,8 @@ Table: As oito abas
 
 No Mapa, arraste um nó com o mouse para movê-lo, arraste com o botão do meio para deslocar a visão, e gire a roda para dar zoom. A legenda lista as linhas em uso: acesso, backbone, longa distância e alta computação.
 
+Pressione Índice sobre o Mapa para ver como o índice da rede está nos seus frames, quando os Subframes lhe emprestam a sua memória. Cada frame mostra a sequência de letras dos tipos de itens que guarda e quantas linhas, e cada ligação a partir do Mainframe o salto que uma consulta paga por ela, em milissegundos do mundo. Clique num frame para ler a parte dele à direita: as suas linhas, a sua memória, os núcleos que acrescenta, a sua ligação e a parte das consultas que caem nele. Um frame no cabo mais lento é nomeado em âmbar ([](jsc:databases_weight)).
+
 A aba Processos lista o trabalho que a rede está fazendo agora. Cada Operação tem a sua própria prioridade e o seu próprio registro de quanto já andou ([](jsc:what_operations_are)).
 
 ```drawing jsc:desktop 97 O Network Manager na sua aba Wireless.

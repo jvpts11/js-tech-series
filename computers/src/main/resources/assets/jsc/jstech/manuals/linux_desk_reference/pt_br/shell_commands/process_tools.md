@@ -6,7 +6,7 @@ order: 261
 
 Além do ps e do kill, todo Unix e todo Linux têm ferramentas que mostram a você os processos com os seus números e mudam quanto dos processadores cada um recebe.
 
-O htop mostra um medidor para cada núcleo do processador, a memória e o swap, e depois cada processo na árvore que eles formam a partir do primeiro processo, cada um com o seu usuário, a sua prioridade, o seu nice, a sua memória e a sua parcela de um processador. O pstree mostra a árvore sozinha. Os dois mostram uma vez, como o top faz aqui.
+O htop mostra um medidor para cada núcleo do processador, a memória e o swap, e depois cada processo na árvore que eles formam a partir do primeiro processo, cada um com o seu usuário, a sua prioridade, o seu nice, a sua memória e a sua parcela de um processador. O pstree mostra a árvore sozinha. Os dois mostram uma vez, como o top faz aqui. Num Mainframe, o htop termina com o motor da rede e o índice que ele mantém na memória: quanto dele cabe e, quando a memória é curta, que parte espera no disco e o que lhe dá mais espaço.
 
 > [!DEFINE] Nice
 > O lugar de um processo na fila dos processadores, de -20 para o mais favorecido a 19 para o menos.

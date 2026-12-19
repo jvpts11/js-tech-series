@@ -49,6 +49,8 @@ public final class BrowserGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 10;
+    /* Ticks a site's program is given to run its first lines and listen, however busy the server is. */
+    private static final int LISTENING = 20;
     private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath("jsc", "ubuntu");
     private static final String PRELUDE = "using System.*; using System.IO.*; using System.Collections.*; "
             + "using System.Network.*; namespace Tests; ";
@@ -87,8 +89,10 @@ public final class BrowserGameTests {
         final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
         final List<BrowsePayload> pages = new ArrayList<>();
         helper.startSequence()
-                .thenExecuteAfter(SETTLE, () -> {
-                    start(helper, server, SITE);
+                .thenExecuteAfter(SETTLE, () -> start(helper, server, SITE))
+                // The site listens once its program has run its first lines, on the program's own turns.
+                .thenIdle(LISTENING)
+                .thenExecute(() -> {
                     final String host = server.hostname();
                     visit(helper, mainframe, 1, "http://" + host + ":8080/", true, pages);
                     visit(helper, mainframe, 2, "http://" + host + ":8080/old", true, pages);
@@ -133,10 +137,11 @@ public final class BrowserGameTests {
         final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
         final List<BrowsePayload> pages = new ArrayList<>();
         helper.startSequence()
-                .thenExecuteAfter(SETTLE, () -> {
-                    start(helper, server, SITE);
+                .thenExecuteAfter(SETTLE, () -> start(helper, server, SITE))
+                .thenIdle(LISTENING)
+                .thenExecute(() -> {
                     final NetworkHosts.Host phone = new NetworkHosts.Host(mainframe, 0,
-                            new NodeUuid(UUID.randomUUID()), "", "qphone-test", null, null, 0, true);
+                            new NodeUuid(UUID.randomUUID()), "", "qphone-test", null, null, 0, true, null);
                     final IHttpRequester device = HttpService.forDevice(helper.getLevel(), mainframe.networkUuid(),
                             phone);
                     final String host = server.hostname();

@@ -31,12 +31,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Prophet Reactive Console, Prophet YourIQL's own tool. Its States tab lists the states the network is held to,
+ * The Prophet Reactive Console, the Prophet Database's tool. Its States tab lists the states the network is held to,
  * each with where it stands, its level against its band, the work on its way and the last thing done for it; under
  * the list, the selected state's graph (the band, the level as it went, and where the work on its way will take it)
  * and the Operations set going for it. The Subscriptions tab lists the watches, the Reactions tab what the engine did
  * lately, the Settings tab how often it looks, how much it asks for at once and whether it reacts at all. A statement
- * of YourIQL is written at the prompt and checked or applied.
+ * of the Prophet Database is written at the prompt and checked or applied.
  *
  * <p>Drawn in the system's own look, with the house's orange on the prompt and the status bar.
  */
@@ -70,7 +70,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
     private static final int REFRESH_FRAMES = 40;
     private static final float SMALL = 0.75f;
     private static final int TICKS_PER_SECOND = 20;
-    private static final String PROMPT = "YourIQL>";
+    private static final String PROMPT = "IQL>";
     private static final String NOTHING = "-";
     private static final String SEPARATOR = "   ";
     private static final String SETTINGS_SEPARATOR = ";";
@@ -95,7 +95,7 @@ public final class ProphetConsoleApp implements IDesktopApp {
         OPEN.add(this);
     }
 
-    /** What the network's Prophet YourIQL says, for the window that asked. */
+    /** What the network's Prophet Database says, for the window that asked. */
     public static void accept(final ProphetConsolePayload payload) {
         for (final ProphetConsoleApp app : OPEN) {
             if (app.window == payload.window()) {

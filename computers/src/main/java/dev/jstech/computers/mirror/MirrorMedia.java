@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.mirror;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -20,6 +20,7 @@ import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ public final class MirrorMedia {
     }
 
     /** What the first medium in {@code machine}'s drives offers {@code repository}, if one offers it anything. */
-    public static Optional<Offer> inDrives(final ServerLevel level, final AbstractComputerBlockEntity machine,
+    public static Optional<Offer> inDrives(final ServerLevel level, final IOsHost machine,
                                            final MirrorRepository repository) {
         for (final IMediaDrive drive : MachineMedia.of(machine, level).drives()) {
             final ItemStack medium = drive.medium();
@@ -64,19 +65,21 @@ public final class MirrorMedia {
         return Optional.empty();
     }
 
-    /** What each other computer of {@code network} running a system of {@code repository} installed of it. */
+    /**
+     * What each other computer of {@code network} running a system of {@code repository} installed of it: machines,
+     * servers in racks and guests alike, every one but the mirror's own ({@code mirror}).
+     */
     public static List<Offer> onComputers(final ServerLevel level, @Nullable final NetworkUuid network,
-                                          final AbstractComputerBlockEntity mirror,
-                                          final MirrorRepository repository) {
+                                          final NodeUuid mirror, final MirrorRepository repository) {
         final List<Offer> out = new ArrayList<>();
         if (network == null) {
             return out;
         }
         final List<MirrorIndex.Entry> catalogue = MirrorRepositories.catalogue(repository);
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            final AbstractComputerBlockEntity machine = host.machine().orElse(null);
+            final IOsHost machine = host.osHost().orElse(null);
             final ComputerConsoleState console = machine == null ? null : machine.console();
-            if (machine == null || machine == mirror || console == null
+            if (machine == null || host.node().equals(mirror) || console == null
                     || MirrorRepositories.forSystem(machine.installedOs()) != repository) {
                 continue;
             }

@@ -55,6 +55,8 @@ final class IsmsDocument {
     int resultsScroll;
     /** What the Object Explorer Details page searches for. */
     String search = "";
+    /** The table a design tab shows, by its full name ({@code shop.ores}); empty for every other tab. */
+    String designed = "";
 
     /** The most messages a tab keeps, the oldest going first. */
     private static final int MOST_MESSAGES = 200;
@@ -130,7 +132,7 @@ final class IsmsDocument {
     }
 
     /** What the tab is. */
-    enum Kind { QUERY, DETAILS, ACTIVITY, TEMPLATES, REFERENCE, SHORTCUTS }
+    enum Kind { QUERY, DETAILS, ACTIVITY, TEMPLATES, REFERENCE, SHORTCUTS, DESIGN }
 
     /** Which pane under a query is in front. */
     enum ResultsTab { RESULTS, MESSAGES, PLAN }

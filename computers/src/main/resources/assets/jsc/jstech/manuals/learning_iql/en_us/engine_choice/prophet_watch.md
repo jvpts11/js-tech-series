@@ -1,9 +1,9 @@
 ---
 section: engine_choice
-order: 389
+order: 400
 icon: jsc:mainframe
 ---
-# Prophet YourIQL: watches, forgetting and SHOW STATES
+# The Prophet Database: watches, forgetting and SHOW STATES
 
 A watch runs an action when a condition comes true. You write the condition as an item, a comparison and a number. After DO you write the action, as you would write any statement.
 

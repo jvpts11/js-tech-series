@@ -30,6 +30,8 @@ Table: The eight tabs
 
 On the Map, drag a node with the mouse to move it, drag with the middle button to pan, and turn the wheel to zoom. The legend lists the lines in use: access, backbone, long distance and high compute.
 
+Press Index over the Map to see how the network's index lies on its frames, when Subframes lend it their memory. Each frame shows the run of letters of the kinds of items it holds and how many rows, and each link from the Mainframe the hop a lookup pays over it, in milliseconds of the world. Click a frame to read its part at the right: its rows, its memory, the cores it adds, its link and the share of the lookups that land on it. A frame on the slowest cable is named in amber ([](jsc:databases_weight)).
+
 The Processes tab lists the work the network is doing right now. Each Operation has its own priority and its own record of how much it has moved ([](jsc:what_operations_are)).
 
 ```drawing jsc:desktop 97 The Network Manager on its Wireless tab.

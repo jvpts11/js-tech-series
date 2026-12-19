@@ -6,7 +6,7 @@ order: 261
 
 Beside ps and kill, every Unix and Linux has tools that show you the processes with their figures and change how much of the processors each gets.
 
-htop prints a meter for each core of the processor, the memory and the swap, then every process as the tree it makes from the first process down, each with its user, its priority, its nice, its memory and its share of a processor. pstree prints the tree alone. Both print once, as top does here.
+htop prints a meter for each core of the processor, the memory and the swap, then every process as the tree it makes from the first process down, each with its user, its priority, its nice, its memory and its share of a processor. pstree prints the tree alone. Both print once, as top does here. On a Mainframe, htop ends with the network's engine and the index it keeps in memory: how much of it fits, and, when memory is short, what share waits on the disk and what gives it more room.
 
 > [!DEFINE] Nice
 > A process's place in the queue for the processors, from -20 for the most favoured to 19 for the least.

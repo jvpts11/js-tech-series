@@ -27,7 +27,7 @@ class PureFunctionsTest {
 
     /** The types of the language whose methods need nothing but their arguments. */
     private static final Set<String> PURE_TYPES = Set.of("string", "char", "List", "Map", "Math", "Convert", "Time",
-            "Queue", "Stack", "Set", "StringBuilder", "Csv", "Hash", "Base64", "Path", "Json", "JsonValue");
+            "Queue", "Stack", "Set", "StringBuilder", "Csv", "Hash", "Base64", "Uri", "Path", "Json", "JsonValue");
     /** The calls the compiler writes out as a loop of its own around a function of the program, never calling them. */
     private static final Set<String> WRITTEN_OUT = Set.of("List.Find(Func<T, bool>)", "List.Sort(Func<T, T, int>)");
 

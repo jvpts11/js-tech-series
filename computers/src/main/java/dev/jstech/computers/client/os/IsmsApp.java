@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
+import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.Programs;
@@ -71,6 +72,7 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     private final EditorFindBar find;
     private final IsmsQueries queries = new IsmsQueries(this);
     private final IsmsDialogs dialogs = new IsmsDialogs(this);
+    private final IsmsDatabaseDialogs databaseDialogs = new IsmsDatabaseDialogs(this);
     private final IsmsMenus menus = new IsmsMenus(this);
     private final ProcessList processes = new ProcessList();
     private final TextField search = new TextField(40);
@@ -84,6 +86,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     private IsmsSettings settings = new IsmsSettings();
     @Nullable
     private IsmsSchemaPayload schema;
+    /* The database the window's statements run in, as its last USE chose. */
+    private String database = "master";
     private IsmsLook look = IsmsLook.STUDIO_2012;
     private Font font = Minecraft.getInstance().font;
     private int active;
@@ -209,7 +213,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public String title() {
         final IsmsDocument doc = current();
-        final String network = schema == null ? "" : GameText.resolve(schema.network());
+        // The connection as Midsoft's studio names it: the server, then the database in use.
+        final String network = schema == null ? "" : GameText.resolve(schema.network()) + "." + database;
         return GameText.resolve(IsmsTexts.TITLE.with(doc == null ? "" : doc.title(), network, productName()));
     }
 
@@ -1450,14 +1455,59 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
+    /* The toolbar's picker: the database the window's statements run in, as Midsoft's studio shows it. */
     private String pickerLabel() {
-        final IsmsSchemaPayload s = schema;
-        if (s == null) {
-            return GameText.resolve(IsmsTexts.NOT_CONNECTED);
+        return schema == null ? GameText.resolve(IsmsTexts.NOT_CONNECTED) : database;
+    }
+
+    /** The database the window's statements run in. */
+    String database() {
+        return database;
+    }
+
+    /** How wide the window's content is, which the database dialogs fill less a margin. */
+    int contentWidth() {
+        return width;
+    }
+
+    /** New Database, over the window. */
+    void newDatabase() {
+        databaseDialogs.newDatabase();
+    }
+
+    /** Database Properties of the database {@code name}, over the window. */
+    void databaseProperties(final String name) {
+        if (schema == null) {
+            return;
         }
-        final String product = engineProduct();
-        return GameText.resolve(IsmsTexts.SERVER_PICK.with(s.network(), product.isEmpty() ? GameText.resolve(
-                IsmsTexts.NOT_CONNECTED) : product, s.engine().state().word()));
+        for (final IsmsSchemaPayload.Db db : schema.databases()) {
+            if (db.name().equalsIgnoreCase(name)) {
+                databaseDialogs.properties(db);
+                return;
+            }
+        }
+    }
+
+    /** The network's databases, master first, as the picker offers them. */
+    List<String> databaseNames() {
+        return explorer.databaseNames();
+    }
+
+    /** Runs USE {@code name} for the window, so its statements run in that database from now on. */
+    void useDatabase(final String name) {
+        if (!connected()) {
+            return;
+        }
+        database = name;
+        send(new RunIqlPayload(host(), monitor(), window(), IsmsActionPayload.NO_TAB, 0, "USE " + name));
+    }
+
+    /** Notes that {@code statement}, run and answered without fault, may have changed the database in use. */
+    void ran(final String statement) {
+        final String[] words = statement.strip().split("\\s+");
+        if (words.length == 2 && words[0].equalsIgnoreCase("USE")) {
+            database = words[1].replace(";", "");
+        }
     }
 
     private ToolButton button(final String label, final Icon icon, final boolean enabled, final Runnable action) {
@@ -1573,7 +1623,23 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
             }
             case TEMPLATES -> drawTemplates(g, c, x, top, w, statusY);
             case REFERENCE, SHORTCUTS -> drawReference(g, c, doc.kind, x, top, w, statusY);
+            case DESIGN -> IsmsTableDesign.render(g, font, c, explorer.playerTable(doc.designed), x, top, w, statusY);
         }
+    }
+
+    /** Opens the design of the player's table {@code full} ({@code shop.ores}), or brings it forward. */
+    void openDesign(final String full) {
+        for (int i = 0; i < docs.size(); i++) {
+            if (docs.get(i).kind == IsmsDocument.Kind.DESIGN && docs.get(i).designed.equalsIgnoreCase(full)) {
+                active = i;
+                return;
+            }
+        }
+        final IsmsDocument doc = new IsmsDocument(nextDoc++, IsmsDocument.Kind.DESIGN,
+                "dbo." + full.substring(full.indexOf('.') + 1));
+        doc.designed = full;
+        docs.add(doc);
+        active = docs.size() - 1;
     }
 
     private void drawQuery(final GuiGraphics g, final UiContext ctx, final IsmsLook.Colours c, final IsmsDocument doc,

@@ -65,12 +65,17 @@ final class IsmsTemplates {
 
     /** The first rows of {@code table}. */
     static String topRows(final String table) {
-        return "QUERY " + table + " LIMIT " + TOP_ROWS + END;
+        return reading(table) + " LIMIT " + TOP_ROWS + END;
     }
 
     /** Every row of {@code table}, or what the view {@code table} reads. */
     static String query(final String table) {
-        return "QUERY " + table + END;
+        return reading(table) + END;
+    }
+
+    /* A QUERY of {@code table}: a database's table ({@code shop.ores}) in full, the network's own by its name. */
+    private static String reading(final String table) {
+        return table.indexOf('.') > 0 ? "QUERY * FROM " + table : "QUERY " + table;
     }
 
     /** What the server {@code name} holds. */

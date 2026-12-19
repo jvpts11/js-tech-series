@@ -146,7 +146,24 @@ public final class FileService {
 
     private Resolved resolve(final String input) {
         final DosPath.Location loc = DosPath.resolve(this.where.get(), input == null ? "" : input);
-        return new Resolved(loc.drive(), DriveTable.of(this.machine, this.level).find(loc.drive()), loc.storagePath());
+        return new Resolved(loc.drive(), DriveTable.of(this.machine, this.level).find(loc.drive()),
+                inGuest(loc.storagePath()));
+    }
+
+    /*
+     * A path as the machine's disk holds it: a guest answering as the machine keeps its whole tree under its own
+     * folder, so its / is that folder and nothing it names reaches out of it (a path read against / never climbs above
+     * it).
+     */
+    private String inGuest(final String path) {
+        final IOsHost host = this.osHost();
+        final String root = host == null ? null : host.guestRoot();
+        if (root == null) {
+            return path;
+        }
+        // The disk's own paths carry no leading slash, and its root is the empty one.
+        final String base = root.startsWith("/") ? root.substring(1) : root;
+        return path.isEmpty() ? base : base + "/" + path;
     }
 
     /** The machine as the thing whose system and programs the system disk shows, or null when it is neither. */

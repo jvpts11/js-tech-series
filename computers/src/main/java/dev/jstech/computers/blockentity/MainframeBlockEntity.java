@@ -28,8 +28,12 @@ import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ResumingCraft;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.database.IndexMemory;
+import dev.jstech.computers.database.IndexWeight;
+import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.INetworkEngine;
+import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.NetworkOperationsService;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.CaseCooling;
@@ -40,6 +44,7 @@ import dev.jstech.computers.hardware.QueueSpeeds;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.MemberOperation;
+import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkInsertOperation;
@@ -58,6 +63,7 @@ import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.iql.IqlCatalog;
+import dev.jstech.computers.program.iql.IqlWait;
 import dev.jstech.computers.mainframe.MainframeModuleChain;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
 import dev.jstech.computers.mainframe.MainframeStyle;
@@ -173,6 +179,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
 
     private final NetworkIndex networkIndex =
             new NetworkIndex();
+    /* The index weighed against the frames' memory, measured each second. */
+    private IndexMemory.State indexMemory = IndexMemory.State.EMPTY;
     /** What the network is carrying out, whose turn it is, and what became of each: all of it lives here. */
     private final MainframeScheduler scheduler = new MainframeScheduler(this);
     /** What the network knows how to make, and the making of it. */
@@ -200,11 +208,17 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     private final LongField partitionFailoverAt = fields().longInteger("PartitionFailoverAt", 0L).save();
     private final IntField partitionFailovers = fields().integer("PartitionFailovers", 0).save();
 
-    /* The settled Operations it keeps, newest first, for the windows and the network's tables after a restart. */
-    private static final int OPERATION_LOG_MAX = 256;
+    /**
+     * How many settled Operations it keeps, newest first, for the windows and the network's tables after a restart,
+     * the oldest let go first.
+     */
+    public static final int OPERATION_LOG_MAX = 256;
     private static final int FAILOVER_PROMOTE_DELAY = 60;
     /* How long a Hyperdome's standby partition takes to come up in the fallen one's place, in ticks. */
     private static final long PARTITION_FAILOVER_TICKS = 100L;
+    /* How often the databases' tables of items are checked to still hold theirs in the index, in ticks. */
+    private static final long TABLE_HOLD_TICKS = 20L;
+    private static final long BYTES_PER_MB = 1024L * 1024L;
     /* What each module that holds parts takes, as the Mainframe would seat it itself; the others take none. */
     private static final Map<MainframeModuleKind, BiPredicate<MainframeBlockEntity, ItemStack>> MODULE_PARTS =
             new EnumMap<>(Map.of(MainframeModuleKind.STORAGE, MainframeBlockEntity::acceptsDisk,
@@ -410,6 +424,16 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         if (heldOnLoad != null) {
             networkIndex.restoreManualLocks(heldOnLoad);
             heldOnLoad = null;
+            TableHolds.keep(this);
+        }
+        // The databases' tables of items hold theirs again whenever the index lost some, a server back or a load.
+        if (level.getGameTime() % TABLE_HOLD_TICKS == 0L) {
+            TableHolds.keep(this);
+            indexMemory = IndexMemory.measure(this, level);
+            // An engine whose Subframes are full peers reads the parts they hold with no hop to the Mainframe.
+            final INetworkEngine engine = activeEngine() == null ? null : NetworkEngines.get(activeEngine());
+            networkIndex.splitAmong(indexMemory.weights(), engine != null && engine.subframesArePeers(this)
+                    ? new int[indexMemory.hops().length] : indexMemory.hops());
         }
         restorePendingOperations(level);
         scheduler.tick();
@@ -503,6 +527,23 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     /** The memory its Memory Expansion Modules add to its index, in items of 4 MB. */
     public long indexMemoryItems() {
         return modules.memoryItems();
+    }
+
+    /** Its network's index weighed against its frames' memory, as last measured. */
+    public IndexMemory.State indexMemory() {
+        return indexMemory;
+    }
+
+    /** The engine holds the network's index in its memory, as much of it as fits; the rest lies on disk. */
+    @Override
+    public int serviceLoadMb(final ProgramSpec service) {
+        final ResourceLocation engine = activeEngine();
+        if (engine != null && engine.equals(service.id())) {
+            // Only what lies in its own memory weighs on it: a Memory Expansion Module's and a Subframe's are theirs.
+            final long own = Math.min(indexMemory.inMemoryBytes(), IndexWeight.frameBytes(ramBuffer(), 0L));
+            return (int) Math.min(Integer.MAX_VALUE, own / BYTES_PER_MB);
+        }
+        return super.serviceLoadMb(service);
     }
 
     /** The disks in its modules' bays count as its own: its system sees each as a bay after the cabinet's four. */
@@ -1257,7 +1298,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
          */
         for (int i = 0; i < saved.size(); i++) {
             final CompoundTag tag = saved.getCompound(i);
-            Acting.as(MainframeScheduler.askerIn(tag), () -> restoreSaved(tag, level, registries, expired, restored));
+            Acting.as(MainframeScheduler.askerIn(tag), () -> restoreFrom(tag,
+                    () -> restoreSaved(tag, level, registries, expired, restored)));
         }
         for (final CompoundTag tag : restored.craftsOnMachines()) {
             final List<NetworkProcessingOperation> steps =
@@ -1269,8 +1311,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
                     steps.add(proc);
                 }
             }
-            Acting.as(MainframeScheduler.askerIn(tag), () -> NetworkCraftOperation
-                    .restore(tag, this, level, networkUuid(), registries, steps));
+            Acting.as(MainframeScheduler.askerIn(tag), () -> restoreFrom(tag, () -> NetworkCraftOperation
+                    .restore(tag, this, level, networkUuid(), registries, steps)));
         }
         for (final var pipeline : restored.pipelines()) {
             final UUID stageId = pipeline.pendingStageId();
@@ -1296,6 +1338,19 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
      */
     private record Restored(Map<UUID, INetworkOperation> byId, Set<UUID> completedStages,
                             List<NetworkMultiStageOperation> pipelines, List<CompoundTag> craftsOnMachines) {
+    }
+
+    /* Runs {@code restoring} as the statement the saved Operation {@code tag} came from, so its log keeps it. */
+    private static void restoreFrom(final CompoundTag tag, final Runnable restoring) {
+        final String statement = MainframeScheduler.statementIn(tag);
+        if (statement == null) {
+            restoring.run();
+            return;
+        }
+        OperationStatements.running(statement, () -> {
+            restoring.run();
+            return null;
+        });
     }
 
     /** Restores one saved Operation into what {@code restored} gathers. */
@@ -1508,6 +1563,19 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     /** Whether this Mainframe is up as the owner of a network: its engine orchestrating, not on standby in failover. */
     public boolean ownsANetwork() {
         return isRunning() && !failoverEnabled() && engineRole() == EngineRole.ORCHESTRATOR;
+    }
+
+    /** The Mainframes standing by in failover on this one's network, running, the lowest-placed first. */
+    public List<MainframeBlockEntity> standbys() {
+        return getLevel() instanceof ServerLevel level ? networking.standbys(level) : List.of();
+    }
+
+    /**
+     * This owner and {@code standby}, one of its {@link #standbys()}, change places at once: the standby owns the
+     * network from its next tick, this one stands by for it (computers/docs/design/databases.md).
+     */
+    public void switchWith(final MainframeBlockEntity standby) {
+        networking.switchWith(standby.networking);
     }
 
     public FailoverRole failoverRole() {
@@ -1943,6 +2011,19 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
 
     public IqlCatalog iqlCatalog() {
         return services.catalog();
+    }
+
+    /**
+     * Leaves what a procedure, a trigger or a job has still to run after a WAIT, to go on when its time comes; false
+     * when too many wait already.
+     */
+    public boolean waitBody(final IqlWait.Paused paused) {
+        return services.wait(paused);
+    }
+
+    /** How many procedures, triggers and jobs wait on this Mainframe to go on. */
+    public int waitingBodies() {
+        return services.waitingCount();
     }
 
     /**

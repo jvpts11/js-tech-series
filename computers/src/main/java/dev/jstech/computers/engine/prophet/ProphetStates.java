@@ -14,8 +14,8 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The states Prophet YourIQL holds a network to, and its watches, with what it last saw of each: the evaluation that
- * says what to do next.
+ * The states the Prophet Database holds a network to, and its watches, with what it last saw of each: the evaluation
+ * that says what to do next.
  *
  * <p>It does only what changed. When the network's catalog has not changed since it last looked and no work it set
  * going has settled, an evaluation is one comparison and nothing else, which is what a network standing still costs.

@@ -13,11 +13,12 @@ Table: Os motores
 | --- | --- | --- |
 | Midsoft IQL Server | IQL, com visões e procedimentos. | Vintage 4.2, Legacy 2000, Transition 2008, Standard 2012, Advanced 2022 |
 | NextgreIQL | Mostra o plano que fez e como rodou, aceita dicas que mudam o plano e aceita extras de outros mods. | Legacy 7.0, Transition 8.3, Standard 9.0, Advanced 16 |
-| Prophet YourIQL | Você declara o estado que a rede mantém; ela calcula as Operations para mantê-lo e responde às assinaturas. | Legacy 3.23, Transition 5.0, Standard 5.6, Advanced 8.0 |
+| Prophet YourIQL | IQL simples, rápido e leve na memória, com visões e procedimentos a partir da versão 5.0. | Legacy 3.23, Transition 5.1, Standard 5.6, Advanced 9.0, Exa 11.0 |
+| Prophet Database | Você declara o estado que a rede mantém; ele calcula as Operations para mantê-lo, responde às assinaturas, e guarda catálogos plugáveis e um standby. | Vintage 7, Legacy 9i, Transition 11g, Standard 12c, Advanced 23ai, Exa 26ai |
 
-O NextgreIQL e o Prophet YourIQL vêm a partir da era Legacy. O Prophet funciona de forma diferente dos outros: você diz qual estado a rede deve manter, e ele faz o trabalho para mantê-lo. O livro Aprendendo IQL explica cada motor ([](jsc:iql_engines_overview)).
+O NextgreIQL e o Prophet YourIQL vêm a partir da era Legacy; o Prophet Database roda em todas as eras. O Prophet Database funciona de forma diferente dos outros: você diz qual estado a rede deve manter, e ele faz o trabalho para mantê-lo. O livro Aprendendo IQL explica cada motor ([](jsc:iql_engines_overview)).
 
-Um programa indica o motor de que precisa. O IQL Server Management Studio precisa do Midsoft IQL Server, versão 2000 ou mais recente. O Nextgre Planner Studio precisa do NextgreIQL, e o Prophet Reactive Console precisa do Prophet YourIQL, versão 3.23 ou mais recente.
+Um programa indica o motor de que precisa. O IQL Server Management Studio precisa do Midsoft IQL Server, versão 2000 ou mais recente. O Nextgre Planner Studio precisa do NextgreIQL, e o Prophet Reactive Console e o Prophet IQL Developer precisam do Prophet Database.
 
 Trocar um motor leva pelo menos 2 segundos, e até 2 minutos. Uma rede com mais tipos de item leva mais tempo. Enquanto o motor é substituído, o trabalho já em andamento continua, e novos planos são recusados.
 

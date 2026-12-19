@@ -17,7 +17,8 @@ Table: The engines of the Mainframe
 | --- | --- |
 | Midsoft IQL Server | Plans the network's work and answers it in IQL. The ISMS is its studio. ([](jsc:engines)) |
 | NextgreIQL | Shows how it plans the network's work, and lets you take part in the planning. |
-| Prophet YourIQL | You tell it which state the network is to keep, and it works out how to get there and stay there. |
+| Prophet YourIQL | The light and popular engine: plain IQL, fast and light on memory. |
+| Prophet Database | You tell it which state the network is to keep, and it works out how to get there and stay there. |
 
 Only one engine plans the network's work at a time. An engine that you install becomes the active one when the network has none. Activating an installed engine makes it the one that plans, and the work the previous engine planned carries on, since an Operation belongs to the network once it is made.
 

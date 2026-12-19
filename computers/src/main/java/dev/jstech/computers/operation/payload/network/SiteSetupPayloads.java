@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.SiteSetupApp;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.ReadySiteSetup;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.sigma.blazar.ReadySite;
@@ -44,20 +47,26 @@ public final class SiteSetupPayloads {
 
     private static void address(final SiteSetupPayload.AddressRequest payload, final ServerPlayer player,
                                 final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity server) {
-            PacketDistributor.sendToPlayer(player, new SiteSetupPayload.Address(payload.hostPos(),
-                    ReadySiteSetup.address(level, server)));
-        }
+        hostOf(level, payload.hostPos()).ifPresent(server -> PacketDistributor.sendToPlayer(player,
+                new SiteSetupPayload.Address(payload.hostPos(), ReadySiteSetup.address(level, server))));
     }
 
     private static void install(final SiteSetupPayload payload, final ServerPlayer player, final ServerLevel level) {
         final Optional<ReadySite> site = ReadySite.ofProgram(payload.site().replace('-', '_'));
-        if (site.isEmpty() || !(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity server)) {
+        final Optional<NetworkHosts.Host> server = hostOf(level, payload.hostPos());
+        if (site.isEmpty() || server.isEmpty()) {
             return;
         }
-        final ReadySiteSetup.Done done = ReadySiteSetup.install(level, server, new ReadySiteSetup.Request(site.get(),
-                payload.shownAs(), payload.port(), payload.folder(), payload.service(), payload.sample()));
+        final ReadySiteSetup.Done done = ReadySiteSetup.install(level, server.get(), new ReadySiteSetup.Request(
+                site.get(), payload.shownAs(), payload.port(), payload.folder(), payload.service(), payload.sample()));
         PacketDistributor.sendToPlayer(player, new SiteSetupPayload.Result(payload.hostPos(), done.ok(),
                 done.address(), done.lines()));
+    }
+
+    /* The computer of the network whose window asked: a machine, or the server its rack's monitor shows. */
+    private static Optional<NetworkHosts.Host> hostOf(final ServerLevel level, final IHostAddress address) {
+        return Hosts.at(level, address) instanceof IOsHost machine && machine.networkUuid() != null
+                && machine.nodeUuid() != null
+                ? HostIndex.nodeOf(level, machine.networkUuid(), machine.nodeUuid()) : Optional.empty();
     }
 }

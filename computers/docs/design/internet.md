@@ -2,13 +2,10 @@
 
 How the computers of a network, and of networks far apart, find each other and talk: every computer gets an address
 and a name, programs talk to programs through ports, a program can serve an API over HTTP and another call it from
-another computer or another network, and players make sites that browsers of every era open. Today programs only send
-plain text to programs of the same machine (`Process.Send`) or broadcast on named channels of the same network
-(`Channel`), and nothing crosses to another network; all of this page is still to build.
+another computer or another network, and players make sites that browsers of every era open. `Process.Send` and
+`Channel` stay as shortcuts on top of the ports.
 
-## To build
-
-### Addresses
+## Addresses
 
 - **Every computer gets an IPv4 and an IPv6 address**, and so does every network device with a system (a Crypto Shop
   Terminal, a Seismic Survey Station). Inside a network, a private IPv4 range, as the real 10.x.x.x: the **Mainframe is
@@ -29,7 +26,7 @@ plain text to programs of the same machine (`Process.Send`) or broadcast on name
   under a top line with the network's own: "This network: ores.com · 203.0.113.24 · 2001:db8:68:24::/64 · inside
   10.24.0.0/16".
 
-### Names
+## Names
 
 - **Every computer has a hostname and a description.** The hostname is the short name the network knows it by
   (letters, digits and hyphens, set in its system's settings; by default automatic, as `pc-3ee932`), registered in the
@@ -57,7 +54,7 @@ plain text to programs of the same machine (`Process.Send`) or broadcast on name
   and DNS screens say "domain conflict with network X" until one renames; nothing breaks meanwhile. A name resolves in
   every network that reaches its owner (federated or by dial-up); an isolated network sees only its own names.
 
-### Ports
+## Ports
 
 - **One model for programs talking**: a program opens a port, others connect to it by address and port, with
   connections both ways and single messages (as TCP and UDP), the same on one machine, on one network, across networks
@@ -68,7 +65,7 @@ plain text to programs of the same machine (`Process.Send`) or broadcast on name
   port, since IPv6 is global. BorderLink gets a new right, **call**, beside see, take, send and craft, for a federated
   network's programs to call this network's servers ([The network](network.md)). Deeper security comes later.
 
-### HTTP and the web
+## HTTP and the web
 
 - **HTTP in Σ#**: a server program serves with `Http.Serve(port)` and its routes (`server.Get("/items/{id}", ...)`), in
   every method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS), each request with its headers and body and each response
@@ -83,7 +80,8 @@ plain text to programs of the same machine (`Process.Send`) or broadcast on name
   at boot, restarts when it falls and runs with no window ([Programs](programs.md)).
 - **A web browser per era**: Mosaik (Vintage); Netscope Navigator and Midsoft's Internet Expedition (Legacy);
   Fireferret (Transition); Doodle's Chromo (Standard on); Safaro on the Quince; Midsoft's Ledge on Frames 10 and 11;
-  the phones' Seeker. Each draws pages with its time's look (a grey background and a serif type in the Vintage, clean
+  every portable its family's (Safaro on qOS, Chromo on Droidix, Internet Expedition on Frames Pocket). Each draws
+  pages with its time's look (a grey background and a serif type in the Vintage, clean
   in the modern ones). Pages are a simple HTML (headings, paragraphs, links, images, forms) served by Σ# programs, so
   players make sites for their networks.
 - **Midsoft Blazar**, the Blazor of Σ#: components in `.blz` files, the browser's simple HTML mixed with Σ# (`@page
@@ -100,19 +98,19 @@ plain text to programs of the same machine (`Process.Send`) or broadcast on name
   dashboard and a mirror's front page (Standard on). Put on a server, the site comes up at once with sample content to
   edit ([Survival](survival.md)).
 
-### Tools
+## Tools
 
 `ping`, `tracert` and `traceroute`, `nslookup` and `dig`, `ipconfig` and `ip`, `netstat`, `curl` and `wget`, and `nc`,
 each in the systems that have them, and **Postie**, an API explorer (the Postman parody), to try a server's routes
 ([Operating systems](operating-systems.md)).
 
-### Dial-up
+## Dial-up
 
 In the Vintage and the Legacy, a modem card ([Peripherals](peripherals.md)) dials over the telephone line, the
 Vintage's long-distance line; Frames 95's Dial-Up Networking dials another network's modem at modem speeds, up to
 56k: the cheap, slow federation before WAN Gateways.
 
-### Networks in other dimensions
+## Networks in other dimensions
 
 - **The Interdimensional Communication Interface** (ICI), a card for WAN Gateway Computers, links, and so federates,
   two networks in different dimensions. Each end needs a WAN Gateway with an ICI card; they link by address, the other
@@ -125,3 +123,8 @@ Vintage's long-distance line; Frames 95's Dial-Up Networking dials another netwo
 - **Never through J's Space's dimensions.** J's Core has a dimension tag meaning "no interdimensional link here"; J's
   Space tags its dimensions, J's Computers only reads the tag, and a modpack may tag others. J's Computers does not
   depend on J's Space for it ([The series](series.md)).
+
+## To build
+
+- What encryption does against eavesdroppers, and the firewall's deeper rules, come with the attacks and defences of
+  network security ([Security](security.md)).

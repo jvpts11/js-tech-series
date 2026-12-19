@@ -243,6 +243,7 @@ stable 23
 3 dev.jstech.computers.engine.EngineCapability  DECLARATIVE_STATE
 3 dev.jstech.computers.engine.EngineCapability  EXPLAIN
 3 dev.jstech.computers.engine.EngineCapability  EXTENSIONS
+31 dev.jstech.computers.engine.EngineCapability  NEAR_DATA
 3 dev.jstech.computers.engine.EngineCapability  PLANNER_HINTS
 3 dev.jstech.computers.engine.EngineCapability  PROCEDURES_AND_VIEWS
 3 dev.jstech.computers.engine.EngineCapability  SUBSCRIPTIONS

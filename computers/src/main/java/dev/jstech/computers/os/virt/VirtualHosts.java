@@ -111,6 +111,24 @@ public final class VirtualHosts {
         return console == null ? List.of() : console.settings().guests();
     }
 
+    /** Whether {@code machine}'s guest {@code key}, a virtual machine or a zone, is running now. */
+    public static boolean runs(final IOsHost machine, final GuestKey key) {
+        if (key.zone()) {
+            for (final ZoneDef zone : Zones.of(machine)) {
+                if (zone.number() == key.number()) {
+                    return zone.state() == ZoneDef.State.RUNNING;
+                }
+            }
+            return false;
+        }
+        for (final GuestVm guest : guests(machine)) {
+            if (guest.number() == key.number()) {
+                return guest.running();
+            }
+        }
+        return false;
+    }
+
     /** Makes a guest named {@code name} running {@code systemId}, given {@code vcpus} and {@code mb} once started. */
     public static Result create(final IOsHost machine, final String name, final String systemId, final int vcpus,
                                 final int mb) {

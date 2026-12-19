@@ -9,6 +9,7 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.core.text.TextHolder;
@@ -16,6 +17,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Neverstop pair of a rack (computers/docs/design/servers-and-racks.md): the first two Pakard NS16200 from its
@@ -27,18 +29,24 @@ import net.minecraft.server.level.ServerLevel;
 public final class NeverstopPair {
 
     private final AbstractServerHostBlockEntity rack;
+    /*
+     * Each server's processes as its partner holds them, by the pair's order (the upper server first): what the last
+     * checkpoint caught, in memory as a backup process's state is; null before the first.
+     */
+    private final CompoundTag[] backups = new CompoundTag[2];
     /* The game tick of the last failover, -1 for none since the pair met. */
     private long failoverTick = -1L;
     /* The top row of the server that went down then, -1 for none. */
     private int downRow = -1;
     /* Whether both ran at the last look, so a fall from that is a failover. */
     private boolean inStep;
+    /* The checkpoints taken since the two last came into step. */
+    private long checkpoints;
 
     private static final TextKey FAILED_OVER = TextKey.of("jsc.event_log.neverstop_failover",
-            "Neverstop: the NS16200 at %sU went down; its partner at %sU took its processes over, none lost");
-    /* How often, in ticks, the pair is looked at. */
-    private static final long LOOK_EVERY = 20L;
-    /* A checkpoint every this many ticks a pair runs in step. */
+            "Neverstop: the NS16200 at %sU went down; its partner at %sU took its %s processes over from the last"
+                    + " checkpoint");
+    /* A checkpoint every this many ticks a pair runs in step, which is also how often the pair is looked at. */
     private static final long CHECKPOINT_TICKS = 10L;
     private static final long TICKS_A_DAY = 24_000L;
     private static final long TICKS_AN_HOUR = 1_000L;
@@ -57,18 +65,22 @@ public final class NeverstopPair {
     }
 
     /**
-     * Looks at the pair once a second: a server down while the other runs, after the two ran in step, is a failover.
+     * Looks at the pair at each checkpoint: while the two run in step, each one's processes are checkpointed onto its
+     * partner; a server down while the other runs, after the two ran in step, is a failover, and the survivor takes the
+     * fallen one's processes over, each from where the last checkpoint caught it.
      *
      * @return whether anything the card shows changed
      */
     boolean tick(final ServerLevel level) {
-        if (level.getGameTime() % LOOK_EVERY != 0L) {
+        if (level.getGameTime() % CHECKPOINT_TICKS != 0L) {
             return false;
         }
         final int[] pair = pair();
         if (pair == null) {
             final boolean changed = inStep;
             inStep = false;
+            backups[0] = null;
+            backups[1] = null;
             return changed;
         }
         final boolean first = rack.unitRunning(pair[0]);
@@ -76,14 +88,25 @@ public final class NeverstopPair {
         final boolean both = first && second;
         if (inStep && !both && (first || second)) {
             failoverTick = level.getDayTime();
-            downRow = first ? pair[1] : pair[0];
-            final int survivor = first ? pair[0] : pair[1];
-            rack.logBay(level, survivor, EventLevel.WARN, FAILED_OVER.with(downRow + 1, survivor + 1));
+            final int down = first ? 1 : 0;
+            downRow = pair[down];
+            final int survivor = pair[1 - down];
+            final int taken = takeOver(survivor, backups[down]);
+            backups[down] = null;
+            rack.logBay(level, survivor, EventLevel.WARN, FAILED_OVER.with(downRow + 1, survivor + 1, taken));
             inStep = false;
+            checkpoints = 0L;
             return true;
         }
         final boolean changed = inStep != both;
         inStep = both;
+        if (both) {
+            backups[0] = checkpointOf(pair[0]);
+            backups[1] = checkpointOf(pair[1]);
+            checkpoints++;
+        } else {
+            checkpoints = 0L;
+        }
         return changed;
     }
 
@@ -101,11 +124,9 @@ public final class NeverstopPair {
         final boolean other = rack.unitRunning(partner);
         final NeverstopFacts.State state = self && other ? NeverstopFacts.State.IN_STEP
                 : NeverstopFacts.State.RUNNING_ALONE;
-        final long checkpoints = state == NeverstopFacts.State.IN_STEP
-                ? Math.min(rack.upTicks(row, now), rack.upTicks(partner, now)) / CHECKPOINT_TICKS : 0L;
         return Optional.of(new NeverstopFacts(row + 1, partner + 1, state,
                 failoverTick < 0L ? -1L : failoverTick / TICKS_A_DAY + 1, minuteOf(failoverTick), downRow + 1,
-                checkpoints));
+                state == NeverstopFacts.State.IN_STEP ? checkpoints : 0L));
     }
 
     /** One of the card's figures of the server topped at {@code row}; 0 for every one of any other server. */
@@ -154,6 +175,29 @@ public final class NeverstopPair {
     private boolean neverstopAt(final int row) {
         final RackChassis chassis = ServerItem.chassisOf(rack.getServers().getStackInSlot(row));
         return chassis != null && chassis.neverstop();
+    }
+
+    /* The processes of the server topped at {@code row} as a checkpoint catches them: each one's state now. */
+    private CompoundTag checkpointOf(final int row) {
+        return rack.asUnit(row, () -> {
+            final CompoundTag caught = new CompoundTag();
+            final MachinePrograms programs = rack.programs();
+            if (programs != null) {
+                programs.save(caught);
+            }
+            return caught;
+        });
+    }
+
+    /* The server topped at {@code row} takes over the processes {@code backup} holds; how many it took. */
+    private int takeOver(final int row, @Nullable final CompoundTag backup) {
+        if (backup == null) {
+            return 0;
+        }
+        return rack.asUnit(row, () -> {
+            final MachinePrograms programs = rack.programs();
+            return programs == null ? 0 : programs.absorb(backup, rack);
+        });
     }
 
     /* The minute of its day the game tick {@code tick} fell at, by the game's clock; 0 for none. */

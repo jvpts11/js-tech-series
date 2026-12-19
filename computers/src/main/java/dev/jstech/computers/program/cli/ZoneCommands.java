@@ -40,6 +40,14 @@ final class ZoneCommands {
     private static final TextKey USAGE = TextKey.of("jsc.cli.zones.usage", "usage: %s %s");
     private static final TextKey ZONECFG_EXAMPLE = TextKey.of("jsc.cli.zones.zonecfg.example",
             "a zone named web, with the shares and no cap until you set them");
+    private static final TextKey ZLOGIN_SUMMARY = TextKey.of("jsc.cli.zones.zlogin.summary",
+            "log in to a running zone: its own shell, programs and services");
+    private static final TextKey ZLOGIN_USAGE = TextKey.of("jsc.cli.zones.zlogin.usage", "<zone>");
+    private static final TextKey ZLOGIN_ABOUT = TextKey.of("jsc.cli.zones.zlogin.about",
+            "Every line after it runs inside the zone, until exit: its files are the zone's own, under its zonepath,"
+                    + " and what you start there runs and answers at the zone's own address.");
+    private static final TextKey ZLOGIN_EXAMPLE = TextKey.of("jsc.cli.zones.zlogin.example",
+            "a shell inside the zone web; exit comes back");
     /* zoneadm's verbs on a zone. */
     private static final Map<String, Zones.Verb> ZONEADM = Map.of("install", Zones.Verb.INSTALL,
             "boot", Zones.Verb.BOOT, "halt", Zones.Verb.HALT, "uninstall", Zones.Verb.UNINSTALL);
@@ -49,7 +57,7 @@ final class ZoneCommands {
 
     /** The commands. */
     static List<ICliCommand> all() {
-        return List.of(new Zonecfg(), new Zoneadm());
+        return List.of(new Zonecfg(), new Zoneadm(), new Zlogin());
     }
 
     /* Whether the machine has zones: Solarix from 10 on. */
@@ -200,6 +208,50 @@ final class ZoneCommands {
                         zone.state() == ZoneDef.State.RUNNING ? String.valueOf(zone.number()) : "-", zone.name(),
                         zone.state().serializedName(), "/zones/" + zone.name(), "native", "shared"));
             }
+        }
+    }
+
+    /** zlogin: a shell inside a running zone, every line after it run there until exit. */
+    static final class Zlogin implements ICliCommand {
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.SOLARIX);
+        }
+
+        @Override public boolean available(final ICliComputer computer) {
+            return ICliCommand.super.available(computer) && hasZones(computer);
+        }
+
+        @Override public String name() {
+            return "zlogin";
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.MACHINE;
+        }
+
+        @Override public Text summary() {
+            return ZLOGIN_SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return ZLOGIN_USAGE.text();
+        }
+
+        @Override public List<Text> description() {
+            return List.of(ZLOGIN_ABOUT.text());
+        }
+
+        @Override public List<Example> examples() {
+            return List.of(new Example("zlogin web", ZLOGIN_EXAMPLE.text()));
+        }
+
+        @Override public void run(final CliContext ctx) {
+            if (ctx.args().isEmpty()) {
+                ctx.out().error(USAGE.with(name(), ZLOGIN_USAGE.text()));
+                return;
+            }
+            report(ctx, ctx.computer().zoneLogin(ctx.args().getFirst()));
         }
     }
 }

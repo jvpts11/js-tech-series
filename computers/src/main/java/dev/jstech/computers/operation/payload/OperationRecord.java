@@ -21,6 +21,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Utf8Text;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -67,7 +68,8 @@ import java.util.UUID;
 public record OperationRecord(UUID id, byte type, StorageKey key, long requested, long moved, byte status,
                               OperationPriority priority, List<MoveRow> moves, List<SubRow> subs,
                               long waitedTicks, long ranTicks, OperationFailure cause, String kind, String machine,
-                              String asked, long settledAt, long settledDayTime, String by, byte hold) {
+                              String asked, long settledAt, long settledDayTime, String by, byte hold,
+                              String query) {
 
     /*
      * The lists and the reason are copied on the way in, because a record that hands out the very list it was
@@ -84,6 +86,18 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         machine = Utf8Text.clamp(machine == null ? "" : machine, MAX_MACHINE_BYTES);
         asked = Utf8Text.clamp(asked == null ? "" : asked, MAX_ASKED_BYTES);
         by = Utf8Text.clamp(by == null ? "" : by, MAX_MACHINE_BYTES);
+        query = Utf8Text.clamp(query == null ? "" : query, MAX_QUERY_BYTES);
+    }
+
+    /** A record that keeps no statement of its own: one a click or an automation made, which reads as built. */
+    public OperationRecord(final UUID id, final byte type, final StorageKey key, final long requested,
+                           final long moved, final byte status, final OperationPriority priority,
+                           final List<MoveRow> moves, final List<SubRow> subs, final long waitedTicks,
+                           final long ranTicks, final OperationFailure cause, final String kind, final String machine,
+                           final String asked, final long settledAt, final long settledDayTime, final String by,
+                           final byte hold) {
+        this(id, type, key, requested, moved, status, priority, moves, subs, waitedTicks, ranTicks, cause, kind,
+                machine, asked, settledAt, settledDayTime, by, hold, "");
     }
 
     /** A record that is held for nothing, as every settled one is. */
@@ -169,6 +183,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     public static final int MAX_KIND_BYTES = 128;
     public static final int MAX_MACHINE_BYTES = 128;
     public static final int MAX_ASKED_BYTES = 256;
+    /** As much of the statement that made it as a record keeps, as the other saved texts are capped. */
+    public static final int MAX_QUERY_BYTES = 1024;
 
     /** What another mod's Operation reads as in place of an item: its kind, the machine, and what was asked. */
     public static final TextKey RUN_BY = TextKey.of("jsc.operation.run_by", "%s by %s");
@@ -234,41 +250,80 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
 
     public OperationRecord withStatus(final byte newStatus) {
         return new OperationRecord(id, type, key, requested, moved, newStatus, priority, moves, subs,
-                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold, query);
     }
 
     public OperationRecord withPriority(final OperationPriority newPriority) {
         return new OperationRecord(id, type, key, requested, moved, status, newPriority, moves, subs,
-                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold, query);
     }
 
     public OperationRecord withTiming(final long waited, final long ran) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs, waited, ran,
-                cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
+                cause, kind, machine, asked, settledAt, settledDayTime, by, hold, query);
     }
 
     /** The same record with the reason it failed, which only a failed one has any use for. */
     public OperationRecord withCause(final OperationFailure newCause) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
-                waitedTicks, ranTicks, newCause, kind, machine, asked, settledAt, settledDayTime, by, hold);
+                waitedTicks, ranTicks, newCause, kind, machine, asked, settledAt, settledDayTime, by, hold, query);
     }
 
     /** The same record naming who asked for it. */
     public OperationRecord withBy(final String asker) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
-                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, asker, hold);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, asker, hold, query);
     }
 
     /** The same record stamped with the tick it was written down on and the time of day then, held for nothing. */
     public OperationRecord withSettled(final long tick, final long dayTime) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
-                waitedTicks, ranTicks, cause, kind, machine, asked, tick, dayTime, by, HOLD_NONE);
+                waitedTicks, ranTicks, cause, kind, machine, asked, tick, dayTime, by, HOLD_NONE, query);
     }
 
     /** The same record held as {@code why}: {@link #HOLD_PAUSED}, {@link #HOLD_RESUMING} or {@link #HOLD_NONE}. */
     public OperationRecord withHold(final byte why) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
-                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, why);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, why, query);
+    }
+
+    /** The same record keeping the statement that made it, as it was typed. */
+    public OperationRecord withQuery(final String statement) {
+        return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold, statement);
+    }
+
+    /**
+     * The statement that made it: the one typed, as typed; for one a click or an automation made, the statement the
+     * engine built from what it did ({@code SELECT 64 diamond FROM master.items}, {@code DELETE 512 coal FROM
+     * master.items TO bus-3}).
+     */
+    public String statement() {
+        if (!query.isEmpty() || ofAnotherMod() || !hasStatementVerb()) {
+            return query;
+        }
+        final String item = key.isItem() ? BuiltInRegistries.ITEM.getKey(key.item()).getPath() : key.id();
+        final String destination = moves.isEmpty() ? "" : moves.getFirst().to();
+        final StringBuilder out = new StringBuilder(typeName(type)).append(' ').append(requested).append(' ')
+                .append(item);
+        switch (type) {
+            case TYPE_INSERT -> out.append(" INTO master.items");
+            case TYPE_DELETE -> out.append(" FROM master.items TO ").append(destination.isEmpty() ? "?" : destination);
+            case TYPE_MOVE -> out.append(" FROM master.items TO ").append(destination.isEmpty() ? "?" : destination);
+            case TYPE_CRAFT -> {
+                // A craft names no table: the network makes it where its recipes say.
+            }
+            default -> out.append(" FROM master.items");
+        }
+        return out.toString();
+    }
+
+    /* Whether its type is a verb a statement can say: the item verbs, not maintenance. */
+    private boolean hasStatementVerb() {
+        return switch (type) {
+            case TYPE_SELECT, TYPE_INSERT, TYPE_DELETE, TYPE_MOVE, TYPE_CRAFT, TYPE_DROP, TYPE_UPDATE -> true;
+            default -> false;
+        };
     }
 
     /** Whether it is of another mod's kind, given to a machine of the network, rather than the network's own. */
@@ -432,6 +487,7 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                         buf.writeVarLong(rec.settledDayTime());
                         buf.writeUtf(rec.by(), MAX_MACHINE_BYTES);
                         buf.writeByte(rec.hold());
+                        buf.writeUtf(rec.query(), MAX_QUERY_BYTES);
                     },
                     buf -> new OperationRecord(
                             UUIDUtil.STREAM_CODEC.decode(buf),
@@ -452,7 +508,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                             buf.readVarLong(),
                             buf.readVarLong(),
                             buf.readUtf(MAX_MACHINE_BYTES),
-                            buf.readByte()));
+                            buf.readByte(),
+                            buf.readUtf(MAX_QUERY_BYTES)));
 
     public CompoundTag toNbt(final HolderLookup.Provider registries) {
         final CompoundTag tag = new CompoundTag();
@@ -513,6 +570,9 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         if (!by.isEmpty()) {
             tag.putString("by", by);
         }
+        if (!query.isEmpty()) {
+            tag.putString("query", query);
+        }
         return tag;
     }
 
@@ -553,7 +613,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         return new OperationRecord(id, tag.getByte("type"), key, tag.getLong("requested"),
                 tag.getLong("moved"), tag.getByte("status"), priority, List.copyOf(moves), List.copyOf(subs),
                 tag.getLong("waited"), tag.getLong("ran"), cause, tag.getString("kind"), tag.getString("machine"),
-                tag.getString("asked"), tag.getLong("settled"), tag.getLong("dayTime"), tag.getString("by"));
+                tag.getString("asked"), tag.getLong("settled"), tag.getLong("dayTime"), tag.getString("by"),
+                HOLD_NONE, tag.getString("query"));
     }
 
     /** The displayed words of the Operation states. */

@@ -57,7 +57,8 @@ Table: Programas que o Mirror oferece ao Linux
 | `msgsvc` | Serviço de Mensagens, um serviço | 48 MB de disco, 8 MB de RAM | Vintage |
 | `iqlengine` | Motor IQL, apenas no Mainframe | 32 MB de disco, 24 MB de RAM | Vintage |
 | `nextgreiql` | Motor NextgreIQL, apenas no Mainframe | 32 MB de disco, 48 MB de RAM | Legacy |
-| `youriql` | Motor Prophet YourIQL, apenas no Mainframe | 32 MB de disco, 32 MB de RAM | Legacy |
+| `youriql` | Motor Prophet YourIQL, apenas no Mainframe | 32 MB de disco, 24 MB de RAM | Legacy |
+| `prophetdb` | Motor Prophet Database, apenas no Mainframe | 64 MB de disco, 96 MB de RAM | Vintage |
 
 Os números são os do próprio jogo, não requisitos exatos. Um programa só é instalado em um computador que tenha o disco e o hardware para ele. O tempo de instalação é o tamanho do programa dividido por 8 MB por segundo, multiplicado pelo fator da era: 1 na Vintage, 2 na Legacy, 3 na Transition, 4 na Standard, 8 na Advanced, 16 na Exa e 32 na Singularity. O tempo fica entre 3 e 90 segundos.
 

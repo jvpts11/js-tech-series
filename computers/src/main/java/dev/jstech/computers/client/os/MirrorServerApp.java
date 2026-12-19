@@ -134,6 +134,8 @@ public final class MirrorServerApp implements IDesktopApp {
     static final TextKey NO_CHANGE = TextKey.of("jsc.mirror_server.no_change", "none yet");
     static final TextKey CHANGE = TextKey.of("jsc.mirror_server.change", "Day %s %s, %s packages %s from %s");
     static final TextKey FILLING = TextKey.of("jsc.mirror_server.filling", "%s: %s of %s, %s");
+    static final TextKey STOPPED = TextKey.of("jsc.mirror_server.stopped",
+            "%s: stopped at %s of %s, its disk took no more; make room and start again");
     static final TextKey UPLOAD = TextKey.of("jsc.mirror_server.upload", "Upload from media...");
     static final TextKey SYNC_FROM = TextKey.of("jsc.mirror_server.sync_from", "Sync from...");
     static final TextKey SYNC_NOW = TextKey.of("jsc.mirror_server.sync_now", "Sync now");
@@ -557,8 +559,7 @@ public final class MirrorServerApp implements IDesktopApp {
                 : open;
         final String[][] facts = {
             {GameText.resolve(ADDRESS), "http://" + v.address() + "/" + repo},
-            {GameText.resolve(LAST_CHANGE), v.job().total() > 0 ? GameText.resolve(FILLING.with(v.job().repository(),
-                    v.job().done(), v.job().total(), v.job().current())) : changeText(v.last())}};
+            {GameText.resolve(LAST_CHANGE), v.job().total() > 0 ? jobText(v.job()) : changeText(v.last())}};
         for (int i = 0; i < facts.length; i++) {
             final int fy = y + MirrorServerLayout.FACTS_Y + i * MirrorServerLayout.FACT;
             Draw.text(g, font, facts[i][0], x + MirrorServerLayout.PAD + 2, fy, skin.dim());
@@ -591,8 +592,7 @@ public final class MirrorServerApp implements IDesktopApp {
         final MirrorPayload.View v = view;
         if (v != null && v.job().total() > 0) {
             drawBar(g, x, y, (double) v.job().done() / v.job().total(), PALETTE.get());
-            Draw.text(g, font, GameText.resolve(FILLING.with(v.job().repository(), v.job().done(), v.job().total(),
-                    v.job().current())), x, y + 9, skin.text());
+            Draw.text(g, font, jobText(v.job()), x, y + 9, skin.text());
             y += POPUP_ROW + 4;
         }
         final List<FormattedCharSequence> note = font.split(GameText.component(UPLOAD_NOTE), popup.width() - 20);
@@ -630,8 +630,7 @@ public final class MirrorServerApp implements IDesktopApp {
         y += POPUP_ROW;
         if (v.job().total() > 0) {
             drawBar(g, x, y, (double) v.job().done() / v.job().total(), PALETTE.get());
-            Draw.text(g, font, GameText.resolve(FILLING.with(v.job().repository(), v.job().done(), v.job().total(),
-                    v.job().current())), x, y + 9, skin.text());
+            Draw.text(g, font, jobText(v.job()), x, y + 9, skin.text());
             y += POPUP_ROW + 4;
         }
         final List<FormattedCharSequence> note = font.split(GameText.component(TAPE_NOTE), popup.width() - 20);
@@ -724,7 +723,8 @@ public final class MirrorServerApp implements IDesktopApp {
     }
 
     private void layoutButtons(final boolean serving, @Nullable final MirrorPayload.View v) {
-        final boolean busy = v != null && v.job().total() > 0;
+        // A job its disk stopped holds nothing up: starting another one sets it aside.
+        final boolean busy = v != null && v.job().total() > 0 && !v.job().stopped();
         for (int n = 0; n < buttons.length; n++) {
             buttons[n].setVisible(serving);
             buttons[n].setBounds(left + MirrorServerLayout.buttonX(n), top + MirrorServerLayout.BUTTON_Y,
@@ -923,6 +923,12 @@ public final class MirrorServerApp implements IDesktopApp {
             return GameText.resolve(OWN_PROGRAMS);
         }
         return repo.from();
+    }
+
+    /* What a job says: how far it is, or that a write its disk refused stopped it. */
+    private static String jobText(final MirrorPayload.Job job) {
+        return GameText.resolve(job.stopped() ? STOPPED.with(job.repository(), job.done(), job.total())
+                : FILLING.with(job.repository(), job.done(), job.total(), job.current()));
     }
 
     private String changeText(final MirrorPayload.Change change) {

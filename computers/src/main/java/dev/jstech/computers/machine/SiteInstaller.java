@@ -10,6 +10,7 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
@@ -86,17 +87,17 @@ public final class SiteInstaller {
             lines.add(NO_NETWORK.text());
             return new Installed(lines, false);
         }
-        final Optional<AbstractComputerBlockEntity> target = HostIndex.hostnameOf(level, network, request.server())
-                .flatMap(NetworkHosts.Host::machine);
+        // Any computer of the network may serve: a machine, a server in a rack, or a guest of one.
+        final Optional<NetworkHosts.Host> target = HostIndex.hostnameOf(level, network, request.server())
+                .filter(host -> host.osHost().isPresent());
         if (target.isEmpty()) {
             lines.add(NO_SERVER.with(request.server()));
             return new Installed(lines, false);
         }
-        final AbstractComputerBlockEntity server = target.get();
+        final IOsHost server = target.get().osHost().orElseThrow();
         final OsDef system = server.installedOs();
         final Platform platform = system == null ? null : system.platform();
         if (platform != Platform.LINUX && platform != Platform.FRAMES
-                || !(server instanceof IComputerTerminalHost serverTerminal)
                 || !(dev instanceof IComputerTerminalHost devTerminal)) {
             lines.add(NO_SERVICES.with(request.server()));
             return new Installed(lines, false);
@@ -110,7 +111,14 @@ public final class SiteInstaller {
         final String listing = read.message().english();
         final String file = MachineListing.builtSite(request.name());
         lines.add(INSTALLING.with(file, request.server(), request.name()));
-        final ServerCliComputer to = new ServerCliComputer(serverTerminal, level);
+        return new Installed(lines, target.get().inShell(level, to -> copyAndServe(server, platform, to, listing,
+                file, request, lines)).orElse(false));
+    }
+
+    /* Copies the built site onto the server through its own shell, then sets it up as a service there. */
+    private static boolean copyAndServe(final IOsHost server, final Platform platform, final ServerCliComputer to,
+                                        final String listing, final String file, final Request request,
+                                        final List<Text> lines) {
         final String folder = platform == Platform.LINUX ? SRV + request.name() : SERVICES + request.name();
         final String separator = platform == Platform.LINUX ? "/" : "\\";
         final String path = folder + separator + file;
@@ -119,10 +127,10 @@ public final class SiteInstaller {
         final ICliComputer.FsResult written = to.writeMade(path, listing);
         if (!written.ok()) {
             lines.add(NOT_WRITTEN.with(path, written.message()));
-            return new Installed(lines, false);
+            return false;
         }
         lines.add(COPIED.with(path, Math.max(1, listing.length() / KB)));
-        return new Installed(lines, serve(server, platform, to, path, request, request.start(), lines));
+        return serve(server, platform, to, path, request, request.start(), lines);
     }
 
     /**
@@ -130,7 +138,7 @@ public final class SiteInstaller {
      * Linux, an entry of Frames' services list, and starts it now when {@code startNow}, saying so in {@code lines};
      * whether all of it was done.
      */
-    static boolean serve(final AbstractComputerBlockEntity server, final Platform platform,
+    static boolean serve(final IOsHost server, final Platform platform,
                          final ServerCliComputer to, final String path, final Request request, final boolean startNow,
                          final List<Text> lines) {
         final List<String> args = new ArrayList<>(List.of("--port", String.valueOf(request.port())));

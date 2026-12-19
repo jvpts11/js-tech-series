@@ -19,6 +19,7 @@ import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.SetupJob;
 import dev.jstech.computers.os.proc.ProcessFigures;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.job.JobStorage;
 import dev.jstech.computers.program.job.MachineJobs;
@@ -159,6 +160,11 @@ public final class ComputerConsoleState {
      */
     @Nullable
     private Long sshTarget;
+    /* The server of a rack the session reaches there, -1 for a machine of its own; in memory as the target is. */
+    private int sshSlot = -1;
+    /* The guest of that machine the session reaches inside it, null for the machine itself. */
+    @Nullable
+    private GuestKey sshGuest;
 
     public static final int MAX_HISTORY = 100;
     /* The Rescue Stick not running, running from the stick, and running from memory. */
@@ -622,7 +628,28 @@ public final class ComputerConsoleState {
     }
 
     public void setSshTarget(@Nullable final Long packedPos) {
+        setSshTarget(packedPos, -1, null);
+    }
+
+    /**
+     * Connects this session to the machine at {@code packedPos}: to its server in row {@code slot} when it is a rack
+     * (-1 for a machine of its own), and inside it to its guest {@code guest} (null for the machine itself).
+     */
+    public void setSshTarget(@Nullable final Long packedPos, final int slot, @Nullable final GuestKey guest) {
         this.sshTarget = packedPos;
+        this.sshSlot = packedPos == null ? -1 : slot;
+        this.sshGuest = packedPos == null ? null : guest;
+    }
+
+    /** The row of the rack's server the session reaches, -1 for a machine of its own or none. */
+    public int sshSlot() {
+        return sshSlot;
+    }
+
+    /** The guest the session reaches inside its machine, null for the machine itself or none. */
+    @Nullable
+    public GuestKey sshGuest() {
+        return sshGuest;
     }
 
     /**

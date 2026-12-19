@@ -8,24 +8,27 @@
 package dev.jstech.computers.mirror;
 
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
-import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The Mirror Servers of a network (computers/docs/design/internet.md): the computers that have the Mirror Server
- * installed and running, each serving what its disk's mirror folder holds at its own address.
+ * installed and running, each serving what its disk's mirror folder holds at its own address. Any computer of the
+ * network may be one: a machine, a server in a rack, or a guest of one.
  */
 public final class MirrorServers {
 
@@ -43,10 +46,10 @@ public final class MirrorServers {
             return out;
         }
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            final Optional<AbstractComputerBlockEntity> machine = host.machine();
-            if (host.running() && machine.isPresent() && serves(machine.get())) {
+            final Optional<IOsHost> os = host.osHost();
+            if (host.running() && os.isPresent() && serves(os.get())) {
                 out.add(new Served(host.hostname().toLowerCase(Locale.ROOT),
-                        host.address(level, network).ipv4().toString(), machine.get()));
+                        host.address(level, network).ipv4().toString(), host, network));
             }
         }
         return out;
@@ -64,24 +67,58 @@ public final class MirrorServers {
     }
 
     /** Whether {@code machine} runs the Mirror Server now: installed, up, and not stopped. */
-    public static boolean serves(final AbstractComputerBlockEntity machine) {
+    public static boolean serves(final IOsHost machine) {
         final ComputerConsoleState console = machine.console();
         return machine.isRunning() && console != null && console.isInstalled(PROGRAM.toString())
-                && !machine.serviceEnded(PROGRAM) && machine instanceof IComputerTerminalHost;
+                && !machine.serviceEnded(PROGRAM);
     }
 
     /**
      * A Mirror Server: the name it answers to, its address and its computer.
      *
-     * @param hostname its computer's name on the network
+     * @param hostname its computer's name, as the mirror is reached by
      * @param ipv4     its address on its network
-     * @param machine  its computer
+     * @param host     its computer, as its network lists it
+     * @param network  its network
      */
-    public record Served(String hostname, String ipv4, AbstractComputerBlockEntity machine) {
+    public record Served(String hostname, String ipv4, NetworkHosts.Host host, @Nullable NetworkUuid network) {
 
-        /** A shell on its computer, to read and write its mirror folder. */
-        public ServerCliComputer shell(final ServerLevel level) {
-            return new ServerCliComputer((IComputerTerminalHost) machine, level);
+        /**
+         * Does {@code work} on a shell of its computer, run as that computer the whole time, so a server in a rack
+         * reads and writes its own mirror folder.
+         */
+        public <T> T onIt(final ServerLevel level, final Function<ServerCliComputer, T> work) {
+            return host.inShell(level, work).orElseThrow();
+        }
+
+        /** Its computer as a machine of its own. */
+        public IOsHost os() {
+            return host.osHost().orElseThrow();
+        }
+
+        /** Its computer's node, which no other computer of any network shares. */
+        public NodeUuid node() {
+            return host.node();
+        }
+
+        /** Whether {@code other} is a Mirror Server on the same computer. */
+        public boolean sameComputer(final Served other) {
+            return node().equals(other.node());
+        }
+
+        /** What its mirror holds of {@code repository}, by package name. */
+        public Map<String, MirrorIndex.Entry> held(final ServerLevel level, final MirrorRepository repository) {
+            return onIt(level, shell -> MirrorDisk.held(shell, repository));
+        }
+
+        /** What its mirror holds of every repository it holds anything of. */
+        public Map<MirrorRepository, Map<String, MirrorIndex.Entry>> holdings(final ServerLevel level) {
+            return onIt(level, MirrorDisk::holdings);
+        }
+
+        /** The address of the mirror it syncs from, empty when none was chosen. */
+        public String upstream(final ServerLevel level) {
+            return onIt(level, MirrorDisk::upstream);
         }
     }
 }

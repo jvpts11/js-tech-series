@@ -284,15 +284,19 @@ public final class MirrorPayload {
         }
     }
 
-    /** What a mirror is filling: the repository's name, how far, the package it put in last, how and from where. */
-    public record Job(String repository, int done, int total, String current, int how, String from) {
+    /**
+     * What a mirror is filling: the repository's name, how far, the package it put in last, how and from where, and
+     * whether a write that failed stopped it.
+     */
+    public record Job(String repository, int done, int total, String current, int how, String from,
+                      boolean stopped) {
 
         /** No job. */
-        public static final Job NONE = new Job("", 0, 0, "", 0, "");
+        public static final Job NONE = new Job("", 0, 0, "", 0, "", false);
 
         static Job read(final RegistryFriendlyByteBuf buf) {
             return new Job(buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readVarInt(), buf.readUtf(MOST_TEXT),
-                    buf.readVarInt(), buf.readUtf(MOST_TEXT));
+                    buf.readVarInt(), buf.readUtf(MOST_TEXT), buf.readBoolean());
         }
 
         void write(final RegistryFriendlyByteBuf buf) {
@@ -302,6 +306,7 @@ public final class MirrorPayload {
             buf.writeUtf(TextBounds.clip(current, MOST_TEXT), MOST_TEXT);
             buf.writeVarInt(how);
             buf.writeUtf(TextBounds.clip(from, MOST_TEXT), MOST_TEXT);
+            buf.writeBoolean(stopped);
         }
     }
 

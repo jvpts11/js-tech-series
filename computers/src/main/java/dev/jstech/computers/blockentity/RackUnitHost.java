@@ -27,6 +27,7 @@ import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.RackChassis;
@@ -374,6 +375,17 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     @Override
     public <T> T asItself(final Supplier<T> body) {
         return rack.asUnit(row, body);
+    }
+
+    @Override
+    public <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
+        return rack.asUnit(row, () -> rack.asGuest(guest, body));
+    }
+
+    @Override
+    @Nullable
+    public String guestRoot() {
+        return rack.asUnit(row, rack::guestRoot);
     }
 
     @Override
