@@ -59,6 +59,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class ComputingComponents {
 
+    /* The longest a Seismic Map's text gets: the largest square's cells, its title and its kinds. */
+    private static final int SEISMIC_MAP_CHARS = 256 * 256 + 4096;
+
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(JsComputers.MODID);
 
@@ -281,6 +284,10 @@ public final class ComputingComponents {
     /* What a Printed Paper carries: the document a printer printed, read page by page as it came out. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PrintedDocument>>
             PRINTED_DOCUMENT = saved("printed_document", PrintedDocuments.CODEC, PrintedDocuments.STREAM_CODEC);
+
+    /* What a Seismic Map carries: its title, its square and band, and the ore of each cell, as written. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            SEISMIC_MAP = saved("seismic_map", Codec.STRING, ByteBufCodecs.stringUtf8(SEISMIC_MAP_CHARS));
 
     /*
      * The bench recipes a Crafting Card's own ROM keeps: they travel with the card, so a card moved to another

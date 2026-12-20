@@ -166,19 +166,38 @@ public final class AdkTools {
         }
     }
 
-    /* Moves the picked cells' blocks to where {@code to} sends each, keeping the old ones when {@code keep}. */
+    /*
+     * Moves the picked cells' blocks to where {@code to} sends each, keeping the old ones when {@code keep}; all of
+     * them or none: a block that would land outside the drawing space, or a copy the drawing has no room for, leaves
+     * the drawing as it was and lands nothing.
+     */
     private static Set<Integer> transform(final AdkDrawing drawing, final Collection<Integer> picked,
                                           final boolean keep, final IPlace to) {
         final List<int[]> moved = new ArrayList<>();
         final List<String> what = new ArrayList<>();
         final Map<Integer, Integer> cells = drawing.cells();
+        final Set<Integer> targets = new LinkedHashSet<>();
         for (final int key : picked) {
             final Integer kind = cells.get(key);
             if (kind == null) {
                 continue;
             }
-            moved.add(to.place(AdkDrawing.xOf(key), AdkDrawing.yOf(key), AdkDrawing.zOf(key)));
+            final int[] at = to.place(AdkDrawing.xOf(key), AdkDrawing.yOf(key), AdkDrawing.zOf(key));
+            if (!AdkDrawing.inside(at[0], at[1], at[2])) {
+                return Set.of();
+            }
+            moved.add(at);
             what.add(drawing.blocks().get(kind));
+            targets.add(AdkDrawing.key(at[0], at[1], at[2]));
+        }
+        if (keep) {
+            int added = 0;
+            for (final int target : targets) {
+                added += cells.containsKey(target) ? 0 : 1;
+            }
+            if (drawing.count() + added > AdkDrawing.MOST_BLOCKS) {
+                return Set.of();
+            }
         }
         final Set<Integer> landed = new LinkedHashSet<>();
         drawing.begin();

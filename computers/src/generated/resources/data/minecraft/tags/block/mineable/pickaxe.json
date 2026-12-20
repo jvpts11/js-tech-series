@@ -250,6 +250,7 @@
     "jsc:starflare_memory_expansion_module",
     "jsc:hyperdome_memory_expansion_module",
     "jsc:hyperdome_2_memory_expansion_module",
-    "jsc:exa_memory_expansion_module"
+    "jsc:exa_memory_expansion_module",
+    "jsc:seismic_survey_station"
   ]
 }

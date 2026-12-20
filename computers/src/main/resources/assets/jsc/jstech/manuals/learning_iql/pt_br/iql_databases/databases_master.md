@@ -21,7 +21,7 @@ USE shop;
 
 1. Digite CREATE DATABASE e um nome. Os arquivos dele vão para os servidores da rede, ao lado dos do master.
 2. Para dar a ele servidores próprios, acrescente ON e os nomes deles. O master para de escrever nesses servidores, que ficam só do banco de dados.
-3. Acrescente LOG ON e um servidor para escolher onde fica o log; sem isso, o log vai para o Mainframe.
+3. Acrescente LOG ON e um servidor para escolher onde fica o log; sem isso, o log vai para o Mainframe, ou para o primeiro dos seus servidores quando o Mainframe roda um sistema sem pastas, como o MC-NET. Se um servidor não consegue receber os arquivos, o banco de dados não é criado e o prompt diz quais servidores verificar.
 4. Digite USE e o nome para trabalhar nele. Cada jogador e cada job guarda o banco de dados que usa.
 
 Uma tabela de outro banco de dados é nomeada com o banco primeiro, como shop.prices. ALTER DATABASE shop ADD FILE ON srv-4 dá a um banco de dados mais um servidor. O último servidor em que o master escreve não pode ser dado.

@@ -1,0 +1,16 @@
+{
+  "amber": "#FFB06000",
+  "blue": "#FF0078D7",
+  "dim": "#FF6C6C6C",
+  "green": "#FF1E8E3E",
+  "header": "#FFE5F3FF",
+  "hot": "#FFFFF4F2",
+  "ink": "#FF000000",
+  "line": "#FFDADBDC",
+  "red": "#FFC5221F",
+  "selected": "#FFCCE8FF",
+  "side": "#FFFAFAFA",
+  "tab": "#FFF0F0F0",
+  "track": "#FFE6E6E6",
+  "white": "#FFFFFFFF"
+}

@@ -466,14 +466,21 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
     }
 
     /**
-     * What a whole statement of the network's language answered: whether it was taken, what it says, and the rows a
-     * read brought back.
+     * What a whole statement of the network's language answered: whether it was taken, what it says, the rows a
+     * read brought back, and how long a big query holds the prompt before it answers (0 for at once), with what it
+     * says while it runs.
      */
-    record StatementResult(boolean ok, Text said, List<StoredItem> rows) {
+    record StatementResult(boolean ok, Text said, List<StoredItem> rows, int waitTicks, Text running) {
 
         public StatementResult {
             said = said == null ? Text.EMPTY : said;
             rows = rows == null ? List.of() : List.copyOf(rows);
+            running = running == null ? Text.EMPTY : running;
+            waitTicks = Math.max(0, waitTicks);
+        }
+
+        public StatementResult(final boolean ok, final Text said, final List<StoredItem> rows) {
+            this(ok, said, rows, 0, Text.EMPTY);
         }
     }
 }

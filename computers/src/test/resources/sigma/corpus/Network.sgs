@@ -50,6 +50,14 @@ class NetworkCorpus {
         Console.PrintLine("" + mainframe + peak + stat.Type + stat.Count + stat.AverageWait + stat.AverageRun);
         Console.PrintLine("" + stat.ShortfallPercent + stat.Moved + work.Count);
 
+        List<Top500Entry> top = Supercomputers.Top500();
+        string weather = Supercomputers.WeatherToday();
+        foreach (Top500Entry entry in top) {
+            Console.PrintLine("" + entry.Rank + entry.System + entry.Owner + entry.Network + entry.Nodes);
+            Console.PrintLine(entry.Era + entry.Rmax + entry.Power);
+        }
+        Console.PrintLine(weather);
+
         AskResult pulled = Operations.Pull("minecraft:oak_log", 64);
         AskResult pushed = Operations.Push("minecraft:oak_log", 64);
         AskResult crafted = Operations.Craft("minecraft:stick", 4);

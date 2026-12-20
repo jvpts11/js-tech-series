@@ -1277,6 +1277,23 @@ public final class OsBootstrap {
                     .named("Cluster Manager")
                     .described("Run every supercomputer and datacenter section on the network as one machine.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(96),
+            // The supercomputer's uses (servers-and-racks.md): the world's weather worked out ahead, on any desktop of
+            // Frames 7 and later; the Seismic Viewer the same; Slurry, the job queue a supercomputer's nodes run.
+            ProgramSpec.of(rl("weather"), "weather", false, DESKTOPS, 24, ProgramKind.APP, 3, HostScope.ANY)
+                    .named("Weather")
+                    .described("The world's weather days ahead, each spell with how sure it is: as far as the"
+                            + " computer that works it out sees.")
+                    .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(48),
+            ProgramSpec.of(rl("seismic_viewer"), "seisview", false, DESKTOPS, 64, ProgramKind.APP, 3, HostScope.ANY)
+                    .named("Seismic Viewer")
+                    .described("Opens a Seismic Survey Station's survey: the ore bodies under the ground in 3D, the"
+                            + " ground in slices, each body found, and a map of it.")
+                    .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(128),
+            ProgramSpec.of(rl("slurry"), "slurry", false, LINUX_ONLY, 12, ProgramKind.SERVICE, 0, HostScope.ANY)
+                    .named("Slurry")
+                    .described("The supercomputers' job queue: sbatch sends a job, squeue lists them, scancel"
+                            + " cancels one.")
+                    .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(16),
             // The Gateway Manager runs on whichever computer has Network Gateways on its ports -> Frames XP or newer.
             ProgramSpec.of(rl("gateway_manager"), "gatewaymgr", false, DESKTOPS, 96, ProgramKind.APP, 2, HostScope.ANY)
                     .named("Gateway Manager")
@@ -1685,7 +1702,9 @@ public final class OsBootstrap {
             site(ReadySite.STATUS).named("Factory Status")
                     .described("Website · a dashboard of machines and Operations"),
             site(ReadySite.MIRROR_PAGE).named("Mirror Front Page")
-                    .described("Website · what a mirror serves, how full"));
+                    .described("Website · what a mirror serves, how full"),
+            site(ReadySite.TOP500).named("TOP500")
+                    .described("Website · the server's supercomputers, ranked by LINPACK"));
     private static final List<ProgramSpec> ALL_PROGRAMS = joined(BUILTIN_PROGRAMS, READY_SITES);
 
     /** The built-in program descriptors, so datagen (lang, install media) reads them from one source. */

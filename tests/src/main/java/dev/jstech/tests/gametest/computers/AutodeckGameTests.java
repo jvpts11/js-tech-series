@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.autodeck.AdkDrawing;
 import dev.jstech.computers.autodeck.AdkFile;
+import dev.jstech.computers.autodeck.AdkPacked;
 import dev.jstech.computers.autodeck.AdkTexts;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -18,6 +19,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.operation.payload.AutodeckActionPayload;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
 import dev.jstech.computers.operation.payload.autodeck.AutodeckPayloads;
+import dev.jstech.computers.operation.payload.autodeck.AutodeckTransfers;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.SetupGate;
 import dev.jstech.computers.os.work.Workloads;
@@ -64,6 +66,8 @@ public final class AutodeckGameTests {
     private static final BlockPos FAR_PROJECTOR = new BlockPos(1, 2, 6);
     private static final BlockPos RACK = new BlockPos(3, 2, 2);
     private static final String STONE = "minecraft:stone_bricks";
+    /* The transfers the tests sent, each numbered as a window numbers its own. */
+    private static int transfers;
 
     private AutodeckGameTests() {
     }
@@ -271,8 +275,15 @@ public final class AutodeckGameTests {
     private static AutodeckReplyPayload answer(final GameTestHelper helper, final ServerPlayer player,
                                                final AbstractComputerBlockEntity computer, final int action,
                                                final String arg, final String drawing) {
+        // The drawing travels as the window sends it: packed, in parts, then the action naming the transfer.
+        final AdkDrawing read = AdkFile.read(drawing).orElse(new AdkDrawing("blank"));
+        final List<byte[]> parts = AdkPacked.parts(AdkPacked.pack(read));
+        final int transfer = ++transfers;
+        for (int i = 0; i < parts.size(); i++) {
+            AutodeckTransfers.part(player.getUUID(), transfer, i, parts.size(), parts.get(i));
+        }
         final AutodeckReplyPayload reply = AutodeckPayloads.answer(helper.getLevel(), player,
-                new AutodeckActionPayload(computer.hostAddress(), WINDOW, action, arg, drawing));
+                new AutodeckActionPayload(computer.hostAddress(), WINDOW, action, arg, transfer, read.count()));
         if (reply == null) {
             throw new IllegalStateException("no computer answered at " + computer.getBlockPos());
         }

@@ -21,7 +21,7 @@ USE shop;
 
 1. Type CREATE DATABASE and a name. Its files go on the network's servers, beside master's.
 2. To give it servers of its own, add ON and their names. master stops writing on those servers, so they are the database's alone.
-3. Add LOG ON and a server to choose where its log goes; without it, the log goes on the Mainframe.
+3. Add LOG ON and a server to choose where its log goes; without it, the log goes on the Mainframe, or on the first of its servers when the Mainframe runs a system without folders, such as MC-NET. If a server cannot take its files, the database is not made and the prompt says which servers to check.
 4. Type USE and the name to work in it. Each player and each job keeps the database they use.
 
 A table of another database is named with the database first, as shop.prices. ALTER DATABASE shop ADD FILE ON srv-4 gives a database one more server. The last server master writes on cannot be given away.

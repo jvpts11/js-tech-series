@@ -67,6 +67,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Structure Projector takes a computing peripheral cable on either side, and a computer at the cable's other
   end can send it a drawing, which heads its list under its own name and shows as a multiblock does, turned,
   mirrored, a layer at a time or only what is missing, until another is sent or the projector is switched off.
+- Weather forecasts: the weather is planned a few days ahead, the same draws the game will make, and part of
+  what lies more than a day ahead is drawn again each day; `Forecasts.ahead(level, ticks)` says what the sky will do,
+  each spell with how sure it is, the further the less sure, and the world events coming.
 
 ### Fixed
 - Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world

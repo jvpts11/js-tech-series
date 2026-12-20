@@ -26,7 +26,8 @@ Table: The parts of the window
 
 | Part | What it does |
 | --- | --- |
-| Top tabs | Supercomputers, Datacenters and AI. Each tab lists the clusters of its kind. |
+| Top tabs | Inventory, Jobs, Images, Monitoring, Alerts and, with J's Industrial installed, Research ([](jsc:server_groups)). |
+| Inventory | Its GROUPS down the left: every machine, the supercomputers, the datacenter sections, the standalone servers, the AI clusters and the groups you make. A cluster shows its own tabs on the right; a group of servers shows its servers and the form that adds one. |
 | Supercomputer tabs | NODES, CLUSTER MAP and QUEUE. |
 | Datacenter tabs | SERVERS, INVENTORY and DIAGNOSTICS. |
 | Footer buttons | SYSTEM ALL, PROGRAM ALL, ALL ON or ALL OFF, and CANCEL JOB, explained below. |
@@ -94,4 +95,4 @@ Every alert also goes into the network's event log as it is raised. A latency ov
 > [!PROBLEM] The window says "select a cluster first".
 > Select a cluster in the window, then press the button again.
 
-> [!SEE] jsc:cluster_command, jsc:cluster_installs, jsc:supercomputers, jsc:datacenters, jsc:server_racks
+> [!SEE] jsc:server_groups, jsc:slurry, jsc:cluster_command, jsc:cluster_installs, jsc:supercomputers, jsc:datacenters, jsc:server_racks

@@ -117,6 +117,7 @@ public final class SiteSetupApp implements IDesktopApp {
     static final TextKey NOUN_SUPPLY = TextKey.of("jsc.site_setup.noun.supply", "shop");
     static final TextKey NOUN_STATUS = TextKey.of("jsc.site_setup.noun.status", "dashboard");
     static final TextKey NOUN_MIRROR_PAGE = TextKey.of("jsc.site_setup.noun.mirror_page", "front page");
+    static final TextKey NOUN_TOP500 = TextKey.of("jsc.site_setup.noun.top500", "list");
     /* What each site's sample content is, for its choice; the shop and the dashboard read the network live. */
     static final TextKey SAMPLE_HOMEPAGE = TextKey.of("jsc.site_setup.sample.homepage", "a guestbook's first entries");
     static final TextKey SAMPLE_PORTAL = TextKey.of("jsc.site_setup.sample.portal", "news, links, the weather");
@@ -128,6 +129,8 @@ public final class SiteSetupApp implements IDesktopApp {
     static final TextKey SAMPLE_STATUS = TextKey.of("jsc.site_setup.sample.status", "none, it reads the network live");
     static final TextKey SAMPLE_MIRROR_PAGE = TextKey.of("jsc.site_setup.sample.mirror_page",
             "none, it reads the mirror live");
+    static final TextKey SAMPLE_TOP500 = TextKey.of("jsc.site_setup.sample.top500",
+            "none, it reads the server's supercomputers live");
     /* What each site came with, as the last page says it, its counts in order. */
     static final TextKey CONTENT_HOMEPAGE = TextKey.of("jsc.site_setup.content.homepage",
             "%s guestbook entries and a hit counter, to edit");
@@ -145,6 +148,8 @@ public final class SiteSetupApp implements IDesktopApp {
             "The network's machines and Operations, live");
     static final TextKey CONTENT_MIRROR_PAGE = TextKey.of("jsc.site_setup.content.mirror_page",
             "What this server's mirror holds, live");
+    static final TextKey CONTENT_TOP500 = TextKey.of("jsc.site_setup.content.top500",
+            "The server's supercomputers ranked by LINPACK, live");
 
     private static final int DEFAULT_PORT = 80;
     private static final int RESULT_LINES = 9;
@@ -483,6 +488,7 @@ public final class SiteSetupApp implements IDesktopApp {
             case SUPPLY -> NOUN_SUPPLY;
             case STATUS -> NOUN_STATUS;
             case MIRROR_PAGE -> NOUN_MIRROR_PAGE;
+            case TOP500 -> NOUN_TOP500;
         };
     }
 
@@ -497,6 +503,7 @@ public final class SiteSetupApp implements IDesktopApp {
             case SUPPLY -> SAMPLE_SUPPLY;
             case STATUS -> SAMPLE_STATUS;
             case MIRROR_PAGE -> SAMPLE_MIRROR_PAGE;
+            case TOP500 -> SAMPLE_TOP500;
         };
     }
 
@@ -511,6 +518,7 @@ public final class SiteSetupApp implements IDesktopApp {
             case SUPPLY -> CONTENT_SUPPLY;
             case STATUS -> CONTENT_STATUS;
             case MIRROR_PAGE -> CONTENT_MIRROR_PAGE;
+            case TOP500 -> CONTENT_TOP500;
         };
     }
 

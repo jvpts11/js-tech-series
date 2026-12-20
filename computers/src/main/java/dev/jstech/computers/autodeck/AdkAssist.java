@@ -91,8 +91,11 @@ public final class AdkAssist {
                 break;
             }
         }
-        final boolean battlements = said.contains("battlement") || said.contains("crenel")
-                || kind == Kind.GATEHOUSE && !said.contains("no battlement");
+        // A no first: "no battlements" holds the word it turns down.
+        final boolean denied = said.contains("no battlement") || said.contains("without battlement")
+                || said.contains("no crenel") || said.contains("without crenel");
+        final boolean battlements = !denied
+                && (said.contains("battlement") || said.contains("crenel") || kind == Kind.GATEHOUSE);
         return new Request(kind, width, depth, Math.max(3, tall), battlements, floor);
     }
 
@@ -101,7 +104,8 @@ public final class AdkAssist {
         final AdkDrawing drawing = new AdkDrawing(request.kind().title);
         final int w = request.width();
         final int d = request.depth();
-        final int top = request.tall() - 1;
+        // The walls take every layer asked for, but the top one when it is the battlements'.
+        final int top = request.battlements() ? request.tall() - 1 : request.tall();
         drawing.begin();
         if (request.kind() == Kind.WALL) {
             AdkTools.fill(drawing, new int[] {0, 0, 0}, new int[] {w - 1, top - 1, d - 1}, stone, false);
@@ -151,7 +155,7 @@ public final class AdkAssist {
             }
         }
         drawing.end();
-        drawing.layer(top);
+        drawing.layer(request.tall() - 1);
         return drawing.copy();
     }
 

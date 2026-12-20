@@ -72,6 +72,16 @@ public final class Programs {
     public static final ResourceLocation AUTODECK =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "autodeck");
 
+    /** Weather: the world's weather days ahead, as far as the compute that works it out sees. */
+    public static final ResourceLocation WEATHER = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "weather");
+
+    /** Seismic Viewer: a survey station's survey, the ores in 3D, the ground in slices, its map. */
+    public static final ResourceLocation SEISMIC_VIEWER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "seismic_viewer");
+
+    /** Slurry: the supercomputers' job queue, at the prompt. */
+    public static final ResourceLocation SLURRY = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "slurry");
+
     /** Prophet Reactive Console: Prophet YourIQL's own tool, where its states are declared and watched. */
     public static final ResourceLocation PROPHET_CONSOLE =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "prophet_console");

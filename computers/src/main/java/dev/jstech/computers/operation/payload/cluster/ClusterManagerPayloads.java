@@ -214,7 +214,7 @@ public final class ClusterManagerPayloads {
 
     /** The cluster a (kind, index) pair names in the state's own order, or null. */
     @Nullable
-    private static ClusterManagementComputerBlockEntity.ClusterRef clusterRef(
+    public static ClusterManagementComputerBlockEntity.ClusterRef clusterRef(
             final ClusterManagementComputerBlockEntity cmc,
             final int kind, final int index) {
         if (kind == ClusterManagerStatePayload.KIND_SUPERCOMPUTER) {

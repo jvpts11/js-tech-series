@@ -76,6 +76,7 @@ import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.nextgre.NextgrePayloads;
 import dev.jstech.computers.operation.payload.prophet.ProphetPayloads;
 import dev.jstech.computers.operation.payload.autodeck.AutodeckPayloads;
+import dev.jstech.computers.operation.payload.supercomputer.SupercomputerAppPayloads;
 import dev.jstech.computers.operation.payload.operations.OperationsPayloads;
 import dev.jstech.computers.operation.payload.portable.PortablePayloads;
 import dev.jstech.computers.operation.payload.printer.PrintPayloads;
@@ -140,6 +141,7 @@ public final class ComputingPayloads {
         NextgrePayloads.register(registrar);
         ProphetPayloads.register(registrar);
         AutodeckPayloads.register(registrar);
+        SupercomputerAppPayloads.register(registrar);
         TerminalPayloads.register(registrar);
         TerminalLocalPayloads.register(registrar);
         NetworkInteractorPayloads.register(registrar);

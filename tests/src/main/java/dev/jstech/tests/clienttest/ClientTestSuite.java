@@ -164,6 +164,7 @@ import dev.jstech.tests.clienttest.computers.SoundfoundryStandardClientTests;
 import dev.jstech.tests.clienttest.computers.SoundfoundryVinylClientTests;
 import dev.jstech.tests.clienttest.computers.SourceBuildClientTests;
 import dev.jstech.tests.clienttest.computers.StartMenuFitClientTests;
+import dev.jstech.tests.clienttest.computers.SupercomputerAppsClientTests;
 import dev.jstech.tests.clienttest.computers.SupercomputerJourneyClientTests;
 import dev.jstech.tests.clienttest.computers.SwapClientTests;
 import dev.jstech.tests.clienttest.computers.SystemMotionClientTests;
@@ -624,6 +625,7 @@ public final class ClientTestSuite {
             HandPickTabsClientTests.class,
             TouchMonitorClientTests.class,
             ClusterDiagnosticsClientTests.class,
+            SupercomputerAppsClientTests.class,
             CraftPlannerClientTests.class,
             UpdateBadgeClientTests.class,
             QuinceClientTests.class,

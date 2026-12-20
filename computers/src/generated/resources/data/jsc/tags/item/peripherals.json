@@ -60,6 +60,7 @@
     "jsc:speaker",
     "jsc:scanner",
     "jsc:vinyl_rw_drive",
+    "jsc:seismic_map",
     "jsc:advanced_peripheral_cable",
     "jsc:advanced_hub",
     "jsc:color_monitor",

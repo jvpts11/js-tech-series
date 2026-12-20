@@ -152,6 +152,10 @@ public final class ServiceGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores_board"),
                         "the script starts as the system comes up; it stands " + state(pc, "ores_board")))
+                // The process runs before its program opens its port, a tick or more on a slow machine: status
+                // names the port only once it listens.
+                .thenWaitUntil(() -> helper.assertTrue(!ServiceRunner.report(pc, "ores_board").ports().isEmpty(),
+                        "the program listens on its port"))
                 .thenExecute(() -> {
                     first[0] = ServiceRunner.report(pc, "ores_board").run().pid();
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());

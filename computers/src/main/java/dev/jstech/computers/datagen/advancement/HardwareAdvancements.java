@@ -76,6 +76,9 @@ public final class HardwareAdvancements extends JscAdvancementTab {
         this.challenge("top500", "herding_cats", ComputingModule.SUPERCOMPUTER_RACK.item(), "TOP500",
                 "Bring a supercomputer online: Supercomputer Racks on High Compute Cable",
                 on(JscEvents.SUPERCOMPUTER_ONLINE));
+        this.challenge("number_one", "top500", ComputingModule.SUPERCOMPUTER_RACK.item(), "Number One",
+                "Put a supercomputer at the top of the server's TOP500 list with LINPACK",
+                on(JscEvents.TOP500_FIRST));
 
         this.task("megahertz_myth", "legacy_build", item("jsc:transition_personal_computer"), "The Megahertz Myth",
                 "Build a working Transition computer", built(HardwareEra.TRANSITION));

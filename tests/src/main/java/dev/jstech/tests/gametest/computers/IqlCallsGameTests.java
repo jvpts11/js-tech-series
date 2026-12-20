@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
@@ -28,6 +29,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -68,12 +70,16 @@ public final class IqlCallsGameTests {
         return bound.call(UNCOUNTED, null, arguments, 1);
     }
 
-    /** A running Mainframe, a rack and a router, with a computer cabled to them. */
+    /**
+     * A running Mainframe, a rack whose server runs Debian (a database's files need a system to lie on) and a
+     * router, with a computer cabled to them.
+     */
     private static PersonalComputerBlockEntity cabled(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         world.placeRunningMainframe(new BlockPos(1, 2, 2));
         world.setBlock(new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
-        world.placeSeededRack(new BlockPos(2, 2, 1));
+        world.placeSeededRack(new BlockPos(2, 2, 1)).unitHost(0)
+                .installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian"));
         world.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
         world.setBlock(new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
         return world.placeRunningPersonalComputer(new BlockPos(5, 2, 2));

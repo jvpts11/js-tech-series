@@ -1,0 +1,388 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.gametest.computers;
+
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.SeismicDevices;
+import dev.jstech.computers.block.SeismicStationBlock;
+import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.hardware.DiskSize;
+import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
+import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.seismic.SeismicSurvey;
+import dev.jstech.computers.seismic.SeismicSurveys;
+import dev.jstech.computers.slurry.JobKind;
+import dev.jstech.computers.slurry.JobState;
+import dev.jstech.computers.slurry.Slurry;
+import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.supercomputer.Supercomputers;
+import dev.jstech.computers.top500.Top500;
+import dev.jstech.computers.weather.NetworkForecasts;
+import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.testkit.gametest.GameTestPlayers;
+import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * What a supercomputer does in the world: Slurry runs its jobs on the nodes that are ready and finishes them, refuses
+ * what the machine cannot take, holds and cancels; LINPACK enters the machine on the TOP500 and first place is its
+ * owner's advancement; a seismic station records on its network and an imaged survey is whole; and the Cluster
+ * Manager's and the Seismic Viewer's answers read all of it.
+ */
+@GameTestHolder(JsTests.MODID)
+@PrefixGameTestTemplate(false)
+public final class SupercomputerWorkGameTests {
+
+    private static final String ARENA = "empty";
+    private static final int TIMEOUT = 600;
+    /* A job this small is done within a step of the queue, so a test sees it run and finish without its real wait. */
+    private static final double TINY_WORK = 1.0;
+    /* A job this large outlasts any test, so it holds its nodes for as long as the test looks. */
+    private static final double ENDLESS_WORK = 1.0e30;
+    private static final int NODES = 2;
+    private static final int SETTLE = 20;
+
+    // The backbone: a running Mainframe and two bandwidth cables.
+    private static final BlockPos MAINFRAME = new BlockPos(1, 2, 3);
+    private static final BlockPos CABLE_A = new BlockPos(2, 2, 3);
+    private static final BlockPos CABLE_B = new BlockPos(3, 2, 3);
+    // A supercomputer on the backbone: its interface on the second cable, a fabric cable, a cabinet above it.
+    private static final BlockPos HUB = new BlockPos(3, 2, 4);
+    private static final BlockPos FABRIC = new BlockPos(4, 2, 4);
+    private static final BlockPos NODE_RACK = new BlockPos(4, 3, 4);
+    // A seismic station north of the second cable, its rear's port on the cable, its front further north.
+    private static final BlockPos STATION_REAR = new BlockPos(3, 2, 2);
+    private static final BlockPos STATION_FRONT = new BlockPos(3, 2, 1);
+
+    private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
+
+    private SupercomputerWorkGameTests() {
+    }
+
+    // Slurry
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_runsAJobOnItsReadyNodesAndFinishesIt(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final Slurry.Submission sent = Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.WEATHER, "5", NODES, TINY_WORK, "", null);
+                    helper.assertTrue(sent.queued() && sent.job() != null, "two ready nodes take a two-node job");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE,
+                        "the job ran on its nodes and finished; it is " + state(helper, id[0])))
+                .thenExecute(() -> {
+                    final NetworkForecasts.Kept kept = NetworkForecasts.keptOf(helper.getLevel(), network(helper));
+                    helper.assertTrue(kept.job() == id[0] && kept.nodes() == NODES && kept.madeAt() > 0L,
+                            "the finished WEATHER job is the network's forecast now");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_aRunningJobWorksItsNodesFlatOutSoTheirCabinetHeats(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, true);
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final Slurry.Submission sent = Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.WEATHER, "5", NODES, ENDLESS_WORK, "", null);
+                    helper.assertTrue(sent.queued() && sent.job() != null, "the job is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.RUNNING, "the job runs"))
+                .thenWaitUntil(() -> helper.assertTrue(rack.loadPercent(0) == 100 && rack.loadPercent(2) == 100,
+                        "both nodes the job holds work flat out; at " + rack.loadPercent(0) + "% and "
+                                + rack.loadPercent(2) + "%"))
+                .thenExecute(() -> Slurry.cancel(helper.getLevel(), network(helper), id[0]))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_refusesWhatTheMachineCannotTake(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final Slurry.Submission big = Slurry.submit(level, network(helper), hubAt(helper), JobKind.WEATHER,
+                            "5", NODES + 1, TINY_WORK, "", null);
+                    helper.assertTrue(!big.queued() && big.refusal() == Slurry.Refusal.TOO_SMALL,
+                            "a job wanting more nodes than the machine has is refused as too small");
+                    final Slurry.Submission train = Slurry.submit(level, network(helper), hubAt(helper),
+                            JobKind.TRAIN, "", 1, TINY_WORK, "", null);
+                    helper.assertTrue(!train.queued() && train.refusal() == Slurry.Refusal.NOT_YET,
+                            "a kind the queue does not take yet is refused as such");
+                    helper.assertTrue(Slurry.jobs(level, network(helper)).isEmpty(), "nothing refused is queued");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_holdsReleasesAndCancelsAWaitingJob(final GameTestHelper helper) {
+        placeSupercomputer(helper, false);
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(network(helper) != null
+                        && hubAt(helper).clusterNodes().size() == NODES, "the cluster's two nodes are on the network"))
+                .thenExecute(() -> {
+                    final Slurry.Submission sent = Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.WEATHER, "5", NODES, TINY_WORK, "", null);
+                    helper.assertTrue(sent.queued() && sent.job() != null, "the job is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(state(helper, id[0]) == JobState.WAITING,
+                            "nodes with no system are not ready, so the job waits");
+                    helper.assertTrue(Slurry.hold(helper.getLevel(), network(helper), id[0])
+                            && state(helper, id[0]) == JobState.HELD, "a waiting job is held");
+                    helper.assertTrue(Slurry.release(helper.getLevel(), network(helper), id[0])
+                            && state(helper, id[0]) == JobState.WAITING, "a held job is released to wait again");
+                    helper.assertTrue(Slurry.cancel(helper.getLevel(), network(helper), id[0])
+                            && state(helper, id[0]) == JobState.CANCELLED, "a waiting job is cancelled");
+                    helper.assertFalse(Slurry.cancel(helper.getLevel(), network(helper), id[0]),
+                            "a cancelled job cannot be cancelled twice");
+                })
+                .thenSucceed();
+    }
+
+    // LINPACK and the TOP500
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void top500_linpackEntersTheMachineAndFirstPlaceIsItsOwnersAdvancement(
+            final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        final ServerPlayer owner = GameTestPlayers.join(helper, "linpacker");
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final Slurry.Submission sent = Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.HPL, "HPL", NODES, TINY_WORK, "", owner.getUUID());
+                    helper.assertTrue(sent.queued() && sent.job() != null, "LINPACK is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE, "LINPACK finished"))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final String name = Supercomputers.name(level, hubAt(helper));
+                    final List<Top500.Entry> ranked = Top500.ranked(level.getServer());
+                    helper.assertTrue(ranked.stream().anyMatch(entry -> entry.system().equals(name)
+                                    && entry.nodes() == NODES && entry.rmax() > 0.0),
+                            "the machine is on the TOP500 with its nodes and the Rmax it reached");
+                    helper.assertTrue(done(owner, "hardware/number_one"),
+                            "first place on the list is its owner's Number One");
+                    GameTestPlayers.leave(owner);
+                })
+                .thenSucceed();
+    }
+
+    // Seismic surveys
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void seismic_stationRecordsOnItsNetworkAndTheViewerFindsIt(final GameTestHelper helper) {
+        placeBackbone(helper);
+        placeStation(helper);
+        final ServerPlayer viewer = GameTestPlayers.join(helper, "surveyor");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(stationAt(helper).network() != null,
+                        "the station joins the network through the port at its rear"))
+                .thenExecute(() -> {
+                    final SeismicStationBlockEntity station = stationAt(helper);
+                    station.chooseSide(0);
+                    station.startOrStop(helper.getLevel());
+                    helper.assertTrue(station.surveying(), "START sets the station recording");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stationAt(helper).strikes() >= 2,
+                        "the reaction mass strikes the ground and each strike reads its columns"))
+                .thenExecute(() -> {
+                    final SeismicStationBlockEntity station = stationAt(helper);
+                    final SeismicAnswers.Answer answer = SeismicAnswers.answer(helper.getLevel(), station.network(),
+                            asking(helper), SeismicAnswers.STATIONS, "", viewer);
+                    helper.assertTrue(answer != null && answer.ok() && answer.rows().stream()
+                                    .anyMatch(row -> row.startsWith(station.name() + "|")),
+                            "the Seismic Viewer lists the station by its name; got "
+                                    + (answer == null ? "nothing" : answer.rows()));
+                    station.startOrStop(helper.getLevel());
+                    helper.assertFalse(station.surveying(), "STOP ends the recording");
+                    GameTestPlayers.leave(viewer);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void seismic_imagingMakesTheSurveyWhole(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        final int[] survey = {0};
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final SeismicSurvey written = SeismicSurveys.write(level, network(helper), new SeismicSurvey(0,
+                            "rig-1", 0, 0, 32, 64, level.getDayTime(), List.of("minecraft:iron_ore"),
+                            List.of(), 0.0, 0, "", 0));
+                    helper.assertTrue(written.id() > 0, "the survey is kept with a number of its own");
+                    survey[0] = written.id();
+                    final Slurry.Submission sent = Slurry.submit(level, network(helper), hubAt(helper),
+                            JobKind.SEISMIC, written.fileName(), NODES, TINY_WORK, Integer.toString(written.id()),
+                            null);
+                    helper.assertTrue(sent.queued() && sent.job() != null, "its imaging is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE, "the imaging finished"))
+                .thenExecute(() -> {
+                    final SeismicSurvey kept = SeismicSurveys.get(helper.getLevel(), network(helper), survey[0])
+                            .orElseThrow();
+                    helper.assertTrue(kept.imaged() >= 1.0, "a finished imaging leaves the survey whole; it is at "
+                            + kept.imaged());
+                })
+                .thenSucceed();
+    }
+
+    // The Cluster Manager's answers
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void clusterAnswers_jobsTabSendsAJobAndListsTheMachineAndItsQueue(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final String name = Supercomputers.name(level, hubAt(helper));
+                    final SeismicAnswers.Answer sent = ClusterAnswers.answer(level, network(helper),
+                            rack.unitHost(0), ClusterAnswers.SUBMIT, "WEATHER|" + name + "|" + NODES, null);
+                    helper.assertTrue(sent != null && sent.ok(), "the Jobs tab's SUBMIT is taken");
+                    final List<SlurryJob> jobs = Slurry.jobs(level, network(helper));
+                    helper.assertTrue(jobs.size() == 1 && jobs.getFirst().kind() == JobKind.WEATHER,
+                            "the queue holds the job the tab sent");
+                    final SeismicAnswers.Answer listed = ClusterAnswers.answer(level, network(helper),
+                            rack.unitHost(0), ClusterAnswers.JOBS, "", null);
+                    helper.assertTrue(listed != null && listed.ok(), "JOBS answers");
+                    helper.assertTrue(listed.rows().stream().anyMatch(row -> row.startsWith("M|" + name + "|")),
+                            "the machine is listed by its name; got " + listed.rows());
+                    helper.assertTrue(listed.rows().stream().anyMatch(row -> row.startsWith("J|"
+                            + jobs.getFirst().id() + "|WEATHER|")), "the job is listed with its kind");
+                    helper.assertTrue(listed.rows().stream().anyMatch(row -> row.startsWith("T|")),
+                            "the answer says what time it is, for the jobs' times");
+                })
+                .thenSucceed();
+    }
+
+    // fixtures
+
+    /** A running Mainframe and the two bandwidth cables of the backbone. */
+    private static void placeBackbone(final GameTestHelper helper) {
+        TestWorldBuilder.forGameTest(helper).placeRunningMainframe(MAINFRAME);
+        TestCables.lay(helper, CABLE_A, ComputingModule.HBW_CABLE);
+        TestCables.lay(helper, CABLE_B, ComputingModule.HBW_CABLE);
+    }
+
+    /** The backbone and a supercomputer of two nodes on it, each with a drive and, when asked, a system installed. */
+    private static ServerRackBlockEntity placeSupercomputer(final GameTestHelper helper, final boolean systems) {
+        placeBackbone(helper);
+        helper.setBlock(HUB, ComputingModule.HBW_INTERFACE.get());
+        TestCables.lay(helper, FABRIC, ComputingModule.HPC_CABLE);
+        helper.setBlock(NODE_RACK, ComputingModule.SUPERCOMPUTER_RACK.get());
+        if (!(helper.getBlockEntity(NODE_RACK) instanceof ServerRackBlockEntity rack)) {
+            throw new IllegalStateException("no rack at " + NODE_RACK);
+        }
+        for (final int row : new int[] {0, 2}) {
+            rack.getServers().setStackInSlot(row, ServerStacks.defaultSupercomputerNode());
+            if (!rack.insertDrive(row, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)))) {
+                throw new IllegalStateException("the node in row " + row + " took no drive");
+            }
+            if (systems && !rack.unitHost(row).installOs(DEBIAN)) {
+                throw new IllegalStateException("could not install Debian on the node in row " + row);
+            }
+        }
+        return rack;
+    }
+
+    /** The station's two blocks, facing north, the port on its rear's back meeting the second cable. */
+    private static void placeStation(final GameTestHelper helper) {
+        final BlockState rear = SeismicDevices.SEISMIC_STATION.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH)
+                .setValue(SeismicStationBlock.PART, SeismicStationBlock.REAR);
+        helper.setBlock(STATION_REAR, rear);
+        helper.setBlock(STATION_FRONT, rear.setValue(SeismicStationBlock.PART, SeismicStationBlock.FRONT));
+    }
+
+    private static HbwInterfaceBlockEntity hubAt(final GameTestHelper helper) {
+        if (!(helper.getBlockEntity(HUB) instanceof HbwInterfaceBlockEntity hub)) {
+            throw new IllegalStateException("no HBW Interface at " + HUB);
+        }
+        return hub;
+    }
+
+    private static SeismicStationBlockEntity stationAt(final GameTestHelper helper) {
+        if (!(helper.getBlockEntity(STATION_REAR) instanceof SeismicStationBlockEntity station)) {
+            throw new IllegalStateException("no seismic station at " + STATION_REAR);
+        }
+        return station;
+    }
+
+    /* The computer asking, for an answer that reads only the network: the Mainframe. */
+    private static IOsHost asking(final GameTestHelper helper) {
+        if (!(helper.getBlockEntity(MAINFRAME) instanceof MainframeBlockEntity mainframe)) {
+            throw new IllegalStateException("no Mainframe at " + MAINFRAME);
+        }
+        return mainframe;
+    }
+
+    private static NetworkUuid network(final GameTestHelper helper) {
+        return hubAt(helper).networkUuid();
+    }
+
+    /** Fails until the supercomputer is on a network with at least {@code nodes} nodes ready for work. */
+    private static void assertReady(final GameTestHelper helper, final int nodes) {
+        helper.assertTrue(network(helper) != null, "the supercomputer is on the network");
+        final int ready = Supercomputers.figures(helper.getLevel(), hubAt(helper)).readyNodes();
+        helper.assertTrue(ready >= nodes, "the nodes with a system are ready; " + ready + " are");
+    }
+
+    private static JobState state(final GameTestHelper helper, final int id) {
+        return Slurry.job(helper.getLevel(), network(helper), id).map(SlurryJob::state).orElse(null);
+    }
+
+    private static boolean done(final ServerPlayer player, final String path) {
+        final AdvancementHolder holder = player.server.getAdvancements()
+                .get(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path));
+        if (holder == null) {
+            throw new IllegalStateException("no advancement " + path);
+        }
+        return player.getAdvancements().getOrStartProgress(holder).isDone();
+    }
+}

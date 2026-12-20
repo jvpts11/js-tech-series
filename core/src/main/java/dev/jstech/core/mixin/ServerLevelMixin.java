@@ -10,12 +10,16 @@ package dev.jstech.core.mixin;
 import dev.jstech.core.fire.Fires;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.room.Rooms;
+import dev.jstech.core.weather.Forecasts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -35,5 +39,15 @@ public abstract class ServerLevelMixin {
         Rooms.noteChange((ServerLevel) (Object) this, pos, before, after);
         Fires.noteChange((ServerLevel) (Object) this, pos, before, after);
         MovingStructures.noteChange((ServerLevel) (Object) this, pos, before, after);
+    }
+
+    /*
+     * The weather cycle's four draws (how long until it rains or thunders, how long it does) taken from the weather
+     * drawn ahead instead of the dice: the same ranges, drawn earlier, so a forecast knows them before they come.
+     */
+    @Redirect(method = "advanceWeatherCycle", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/valueproviders/IntProvider;sample(Lnet/minecraft/util/RandomSource;)I"))
+    private int jscore$drawFromTheForecast(final IntProvider provider, final RandomSource random) {
+        return Forecasts.draw((ServerLevel) (Object) this, provider);
     }
 }

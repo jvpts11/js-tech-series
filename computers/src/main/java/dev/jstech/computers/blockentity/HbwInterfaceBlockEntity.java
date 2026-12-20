@@ -16,6 +16,7 @@ import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.cable.CableBlockEntity;
@@ -96,6 +97,11 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
     private NetworkUuid registeredNetwork;
     // The player's name for the cluster; empty means the manager numbers it (SC-1, SC-2 ...).
     private final ValueField<String> customName = fields().value("CustomName", Codec.STRING, "").save();
+    /*
+     * The number it goes by while unnamed, given the first time it joins a network and kept: one past the highest of
+     * the network's other supercomputers, so a machine added or taken away never renumbers the rest.
+     */
+    private final IntField number = fields().integer("Number", 0).save();
 
     /** A node id saved the way a plain UUID is, as four ints. */
     private static final Codec<NodeUuid> NODE_UUID = UUIDUtil.CODEC.xmap(NodeUuid::new, NodeUuid::value);
@@ -103,6 +109,11 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
     private List<ClusterSlot> slots = List.of();
     private int unslottedNodes;
     private long parallelCrafts;
+    /*
+     * How many nodes Slurry's jobs hold, taken from the end of the list: the rated slots among them give no crafts
+     * while a job holds them. Told by the queue each second; not saved, the queue tells it again.
+     */
+    private int jobNodes;
 
     // operationId -> number of parallel slots it holds; one craft can hold several so it can fan out across CCs.
     private final Map<UUID, Integer> activeCraftSlots = new LinkedHashMap<>();
@@ -121,6 +132,7 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
     private void tickCluster(final ServerLevel serverLevel) {
         final boolean wasOnline = clusterOnline();
         survey(serverLevel);
+        loadJobNodes(serverLevel);
         final NetworkSystem system = NetworkSystem.get(serverLevel);
         /*
          * The interface is on the network whenever its uplink cable is, crafts or no crafts: a cluster with
@@ -135,6 +147,9 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
             registeredNetwork = null;
         }
         networkUuid = resolved;
+        if (resolved != null && number.get() == 0) {
+            number.set(nextNumber(serverLevel, system, resolved));
+        }
         if (resolved != null) {
             system.registerSupercomputer(new NetworkSystem.SupercomputerNode(
                     nodeUuid(), resolved, parallelCrafts, worldPosition.asLong()));
@@ -209,7 +224,8 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
                     code = SLOT_OFFLINE; // a node is a real computer: assembled + its bay switched on, or inert
                 } else {
                     code = SLOT_OK_BASE + modelIndex(phi);
-                    crafts = PhiCoprocessorSpec.craftsForSlot(i);
+                    // A node a job holds works for the job, not for the crafts.
+                    crafts = i >= discovered.size() - jobNodes ? 0 : PhiCoprocessorSpec.craftsForSlot(i);
                     budget += crafts;
                 }
             }
@@ -219,6 +235,19 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         this.nodes = List.copyOf(discovered);
         this.unslottedNodes = Math.max(0, discovered.size() - PhiCoprocessorSpec.SLOT_COUNT);
         this.parallelCrafts = budget;
+    }
+
+    /*
+     * The nodes Slurry's jobs hold, the last ones as the crafts leave them, work flat out this tick, so their
+     * cabinets heat as a supercomputer at work does and need its liquid cooling (computers/docs/design/temperature.md).
+     */
+    private void loadJobNodes(final ServerLevel serverLevel) {
+        for (int i = Math.max(0, nodes.size() - jobNodes); i < nodes.size(); i++) {
+            final NodeRef node = nodes.get(i);
+            if (Loaded.blockEntity(serverLevel, node.rack()) instanceof ServerRackBlockEntity rack) {
+                rack.reportLoad(node.row(), 1.0);
+            }
+        }
     }
 
     /* The high-compute cable in the cable block at {@code pos}, of whatever era, or null when it holds none. */
@@ -401,6 +430,32 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
 
     public String customName() {
         return customName.get();
+    }
+
+    /** How many nodes, from the end of the list, Slurry's running jobs hold; told by the queue. */
+    public void setJobNodes(final int held) {
+        jobNodes = Math.max(0, held);
+    }
+
+    public int jobNodes() {
+        return jobNodes;
+    }
+
+    /** The number it goes by while unnamed (SC-1, SC-2 ...), or 0 before it ever joined a network. */
+    public int number() {
+        return number.get();
+    }
+
+    /* One past the highest number of the other supercomputers on {@code network} that are loaded. */
+    private int nextNumber(final ServerLevel serverLevel, final NetworkSystem system, final NetworkUuid network) {
+        int highest = 0;
+        for (final NetworkSystem.SupercomputerNode other : system.supercomputersOf(network)) {
+            if (other.pos() != worldPosition.asLong() && Loaded.blockEntity(serverLevel,
+                    BlockPos.of(other.pos())) instanceof HbwInterfaceBlockEntity hub) {
+                highest = Math.max(highest, hub.number());
+            }
+        }
+        return highest + 1;
     }
 
     public void setCustomName(@Nullable final String name) {

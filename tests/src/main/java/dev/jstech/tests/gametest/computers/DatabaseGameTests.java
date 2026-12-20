@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.iql.IqlPayloads;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -172,6 +173,43 @@ public final class DatabaseGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A rollback undoes each of the transaction's own changes, newest first, finding each row again however the
+     * table moved: the update's old value comes back, the insert goes, the deleted keyed row is there again.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void rollback_undoesItsOwnChangesNewestFirst(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE depot");
+                    ok(helper, mainframe, "USE depot");
+                    ok(helper, mainframe, "CREATE TABLE stock (item TEXT PRIMARY KEY, qty INT)");
+                    ok(helper, mainframe, "INSERT INTO stock VALUES ('torch', 64)");
+                    ok(helper, mainframe, "INSERT INTO stock VALUES ('coal', 8)");
+                    ok(helper, mainframe, "BEGIN TRANSACTION");
+                    ok(helper, mainframe, "UPDATE stock SET qty = 1 WHERE item = 'torch'");
+                    ok(helper, mainframe, "DELETE FROM stock WHERE item = 'coal'");
+                    ok(helper, mainframe, "INSERT INTO stock VALUES ('iron', 3)");
+                    ok(helper, mainframe, "UPDATE stock SET qty = 2 WHERE item = 'torch'");
+                    ok(helper, mainframe, "ROLLBACK");
+                    helper.assertValueEqual(rows(helper, mainframe, "depot", "stock"), 2,
+                            "the insert is undone and the delete put back");
+                    final IqlEngine.Outcome torch =
+                            query(mainframe, "QUERY item, qty FROM stock WHERE item = 'torch'");
+                    helper.assertTrue(torch.ok() && torch.table().rows().size() == 1
+                                    && torch.table().rows().get(0).get(1).english().equals("64"),
+                            "both updates are undone, the last first, back to the value before the transaction; read "
+                                    + shown(torch));
+                    final IqlEngine.Outcome coal = query(mainframe, "QUERY item, qty FROM stock WHERE item = 'coal'");
+                    helper.assertTrue(coal.ok() && coal.table().rows().size() == 1
+                                    && coal.table().rows().get(0).get(1).english().equals("8"),
+                            "the deleted row comes back as it was; read " + shown(coal));
+                    ok(helper, mainframe, "DROP DATABASE depot");
+                })
+                .thenSucceed();
+    }
+
     /** A procedure takes its values by place or by name; WAIT leaves the rest to run later in the world's time. */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void procedures_takeParametersAndWaitWithoutHoldingTheTick(final GameTestHelper helper) {
@@ -260,6 +298,12 @@ public final class DatabaseGameTests {
         }
         return mainframe.networkOperations().query(IqlEngine.viewOf(new ServerCliComputer(mainframe, level)),
                 statement, ROWS);
+    }
+
+    /* What a query read, its message and its rows' cells, for a failure to show. */
+    private static String shown(final IqlEngine.Outcome outcome) {
+        return outcome.message() + " " + (outcome.table() == null ? "" : outcome.table().rows().stream()
+                .map(row -> row.stream().map(Text::english).toList().toString()).toList());
     }
 
     private static void ok(final GameTestHelper helper, final MainframeBlockEntity mainframe, final String statement) {

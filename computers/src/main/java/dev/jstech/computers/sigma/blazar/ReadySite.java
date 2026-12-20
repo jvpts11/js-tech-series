@@ -31,7 +31,8 @@ public enum ReadySite {
     WIKI("ores-wiki", "OresWiki", "Wiki", HardwareEra.TRANSITION),
     SUPPLY("ores-supply", "OresSupply", "Supply", HardwareEra.STANDARD),
     STATUS("ores-status", "OresStatus", "Status", HardwareEra.STANDARD),
-    MIRROR_PAGE("ores-mirror-page", "OresMirror", "Mirror", HardwareEra.STANDARD);
+    MIRROR_PAGE("ores-mirror-page", "OresMirror", "Mirror", HardwareEra.STANDARD),
+    TOP500("ores-top500", "OresTop500", "Top500Site", HardwareEra.STANDARD);
 
     private final String pack;
     private final String space;
@@ -128,7 +129,7 @@ public enum ReadySite {
             case BOARD -> List.of(FORUMS.size(), MEMBERS.size());
             case BLOG -> List.of(POSTS.size());
             case WIKI -> List.of(WIKI_PAGES.size());
-            case SUPPLY, STATUS, MIRROR_PAGE -> List.of();
+            case SUPPLY, STATUS, MIRROR_PAGE, TOP500 -> List.of();
         };
     }
 
@@ -200,7 +201,7 @@ public enum ReadySite {
                         + "    public static List<string> Talk = new List<string>();\n";
             }
             case SUPPLY -> "    public static List<string> Orders = new List<string>();\n";
-            case STATUS -> "    public static int Views = 0;\n";
+            case STATUS, TOP500 -> "    public static int Views = 0;\n";
             case MIRROR_PAGE -> """
                         public static string Root() {
                             if (Directory.Exists("/srv/mirror")) { return "/srv/mirror"; }
@@ -272,7 +273,7 @@ public enum ReadySite {
                     @page "/"
                     <title>Ores Portal</title>
                     <h1>Ores Portal</h1>
-                    <p>Weather: clear, 21 degrees, a light wind from the sea.</p>
+                    <p>Weather today: @Supercomputers.WeatherToday()</p>
                     <p><input @bind="query"> <button @onclick="Search">Search</button></p>
                     @if (searched != "") {
                         <h2>Found for @searched</h2>
@@ -486,6 +487,22 @@ public enum ReadySite {
                     }
                     </table>
                     @if (Mirror.Folders().Count == 0) {<p>This mirror holds nothing yet.</p>}
+                    """);
+            case TOP500 -> Map.of("Index", """
+                    @page "/"
+                    <title>TOP500</title>
+                    <h1>TOP500</h1>
+                    <p>the supercomputers of the server, by LINPACK</p>
+                    <table><tr><th>Rank</th><th>System</th><th>Owner</th><th>Network</th><th>Nodes</th><th>Era</th>
+                    <th>Rmax</th><th>Power</th></tr>
+                    @foreach (Top500Entry e in Supercomputers.Top500()) {
+                    <tr><td>@e.Rank</td><td>@e.System</td><td>@e.Owner</td><td>@e.Network</td><td>@e.Nodes</td>
+                    <td>@e.Era</td><td>@e.Rmax</td><td>@e.Power</td></tr>
+                    }
+                    </table>
+                    @if (Supercomputers.Top500().Count == 0) {<p>No supercomputer has run LINPACK yet.</p>}
+                    <p>A supercomputer enters by running LINPACK (an HPL job in the Slurry queue);
+                    the list ranks it by its Rmax. First place makes the advancement "Number One".</p>
                     """);
         };
     }

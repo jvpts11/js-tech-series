@@ -4,7 +4,7 @@
 
 .class Corpus.NetworkCorpus
 
-.method static void Main() slots 38
+.method static void Main() slots 43
     ldsfld  Network.Online
     stloc   0
     ldsfld  Network.Current
@@ -261,76 +261,125 @@ L6: ldstr   "minecraft:iron_ingot"
     ldfld   List.Count
     call    string.Concat(string, int) -> string
     call    Console.PrintLine(string) -> void
+    call    Supercomputers.Top500() -> List<Top500Entry>
+    stloc   31
+    call    Supercomputers.WeatherToday() -> string
+    stloc   32
+    ldloc   31
+    stloc   33
+    ldc.i4  0
+    stloc   34
+L7: ldloc   34
+    ldloc   33
+    ldfld   List.Count
+    bge     L9
+    ldloc   33
+    ldloc   34
+    call    List.Get(int) -> Top500Entry
+    stloc   35
+    ldstr   ""
+    ldloc   35
+    ldfld   Top500Entry.Rank
+    call    string.Concat(string, int) -> string
+    ldloc   35
+    ldfld   Top500Entry.System
+    call    string.Concat(string, string) -> string
+    ldloc   35
+    ldfld   Top500Entry.Owner
+    call    string.Concat(string, string) -> string
+    ldloc   35
+    ldfld   Top500Entry.Network
+    call    string.Concat(string, string) -> string
+    ldloc   35
+    ldfld   Top500Entry.Nodes
+    call    string.Concat(string, int) -> string
+    call    Console.PrintLine(string) -> void
+    ldloc   35
+    ldfld   Top500Entry.Era
+    ldloc   35
+    ldfld   Top500Entry.Rmax
+    call    string.Concat(string, string) -> string
+    ldloc   35
+    ldfld   Top500Entry.Power
+    call    string.Concat(string, string) -> string
+    call    Console.PrintLine(string) -> void
+L8: ldloc   34
+    ldc.i4  1
+    add
+    stloc   34
+    br      L7
+L9: ldloc   32
+    call    Console.PrintLine(string) -> void
     ldstr   "minecraft:oak_log"
     ldc.i4  64
     conv.i8
     call    Operations.Pull(string, long) -> AskResult
-    stloc   31
+    stloc   36
     ldstr   "minecraft:oak_log"
     ldc.i4  64
     conv.i8
     call    Operations.Push(string, long) -> AskResult
-    stloc   32
+    stloc   37
     ldstr   "minecraft:stick"
     ldc.i4  4
     conv.i8
     call    Operations.Craft(string, long) -> AskResult
-    stloc   33
+    stloc   38
     ldstr   "op-1"
     call    Operations.Cancel(string) -> AskResult
-    stloc   34
+    stloc   39
     ldstr   "op-1"
     ldstr   "HIGH"
     call    Operations.Reprioritise(string, string) -> AskResult
-    stloc   35
+    stloc   40
     ldstr   "op-1"
     call    Operations.Get(string) -> OperationInfo
-    stloc   36
+    stloc   41
     call    Operations.List() -> List<OperationInfo>
-    stloc   37
+    stloc   42
     ldstr   ""
-    ldloc   31
+    ldloc   36
     ldfld   AskResult.Ok
     call    string.Concat(string, bool) -> string
-    ldloc   31
+    ldloc   36
     ldfld   AskResult.Message
     call    string.Concat(string, string) -> string
-    ldloc   32
+    ldloc   37
     ldfld   AskResult.Ok
     call    string.Concat(string, bool) -> string
-    ldloc   33
+    ldloc   38
     ldfld   AskResult.Ok
     call    string.Concat(string, bool) -> string
-    ldloc   34
+    ldloc   39
     ldfld   AskResult.Ok
     call    string.Concat(string, bool) -> string
-    ldloc   35
+    ldloc   40
     ldfld   AskResult.Ok
     call    string.Concat(string, bool) -> string
     call    Console.PrintLine(string) -> void
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Id
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Type
     call    string.Concat(string, string) -> string
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Item
     call    string.Concat(string, string) -> string
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Moved
     call    string.Concat(string, long) -> string
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Requested
     call    string.Concat(string, long) -> string
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Status
     call    string.Concat(string, string) -> string
-    ldloc   36
+    ldloc   41
     ldfld   OperationInfo.Priority
     call    string.Concat(string, string) -> string
     call    Console.PrintLine(string) -> void
     ldstr   ""
-    ldloc   37
+    ldloc   42
     ldfld   List.Count
     call    string.Concat(string, int) -> string
     call    Console.PrintLine(string) -> void

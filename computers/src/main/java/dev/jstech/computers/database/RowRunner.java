@@ -10,6 +10,11 @@ package dev.jstech.computers.database;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.KernelDef;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
 import dev.jstech.computers.program.iql.IqlOperation;
@@ -36,7 +41,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -68,10 +72,11 @@ public final class RowRunner {
     private static final long TICKS_PER_DAY = 24_000L;
     /* The database each actor uses on each network, kept while the server runs, as a session's USE is. */
     private static final Map<String, String> USING = new HashMap<>();
-    /* Each actor's open transaction on each network: what the network's databases were when it began. */
-    private static final Map<String, List<CompoundTag>> TRANSACTIONS = new HashMap<>();
-    /* How many rows each open transaction has written, which its rollback undoes. */
-    private static final Map<String, Integer> TRANSACTION_ROWS = new HashMap<>();
+    /*
+     * Each actor's open transaction on each network: the row changes it made, in order, which its rollback undoes
+     * one by one, last first. Only its own: what anyone else wrote meanwhile, and committed, stays.
+     */
+    private static final Map<String, List<Undo>> TRANSACTIONS = new HashMap<>();
     /* The inserted and deleted rows of each trigger running now, on the server's thread, the innermost last. */
     private static final ThreadLocal<Deque<Map<String, QueryTable>>> FIRING =
             ThreadLocal.withInitial(ArrayDeque::new);
@@ -121,7 +126,6 @@ public final class RowRunner {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             USING.clear();
             TRANSACTIONS.clear();
-            TRANSACTION_ROWS.clear();
         });
     }
 
@@ -245,18 +249,24 @@ public final class RowRunner {
         for (final NetworkHosts.Host server : servers) {
             database.servers().add(server.node().value());
         }
-        database.setLogServer(log == null ? null : log.node().value());
+        final List<NetworkHosts.Host> on = servers.isEmpty() ? masterServers() : servers;
+        // The log lies where it was asked, else on the Mainframe, else (a Mainframe whose system keeps no folders has
+        // nowhere to put it) on the first of the database's servers, which is then its log's server for ALTER and DROP.
+        final Optional<NetworkHosts.Host> onMainframe = mainframeHost();
+        final NetworkHosts.Host logHost = log != null ? log
+                : onMainframe.orElse(on.isEmpty() ? null : on.getFirst());
+        database.setLogServer(logHost == null || (log == null && onMainframe.isPresent()) ? null
+                : logHost.node().value());
         database.attach(network.value());
         store().put(database);
-        final List<NetworkHosts.Host> on = servers.isEmpty() ? masterServers() : servers;
-        final NetworkHosts.Host logHost = log != null ? log
-                : mainframeHost().orElse(on.isEmpty() ? null : on.getFirst());
-        if (logHost != null) {
-            DatabaseFiles.write(level, database, dialect, on, logHost);
-        }
         final List<String> names = new ArrayList<>();
         for (final NetworkHosts.Host server : on) {
             names.add(server.hostname());
+        }
+        // A database whose files did not all land is not made: it says so rather than saying done.
+        if (logHost != null && !DatabaseFiles.write(level, database, dialect, on, logHost)) {
+            store().remove(database.id());
+            return Done.refused(DatabaseTexts.FILES_UNWRITTEN.with(database.name(), String.join(", ", names)));
         }
         return Done.ok(DatabaseTexts.CREATED.with(database.name(), String.join(", ", names)));
     }
@@ -274,12 +284,21 @@ public final class RowRunner {
         if (takesLastMasterServer(List.of(host.get()))) {
             return Done.refused(DatabaseTexts.LAST_MASTER_SERVER.with(host.get().hostname()));
         }
-        if (!database.servers().contains(host.get().node().value())) {
+        final boolean added = !database.servers().contains(host.get().node().value());
+        if (added) {
             database.servers().add(host.get().node().value());
             store().changed();
         }
         final List<NetworkHosts.Host> on = serversOf(database);
-        mainframeHost().ifPresent(log -> DatabaseFiles.write(level, database, dialect, on, logOf(database, log)));
+        final NetworkHosts.Host log = logOf(database);
+        // A file that did not land is not added: the database keeps the servers it had.
+        if (log != null && !DatabaseFiles.write(level, database, dialect, on, log)) {
+            if (added) {
+                database.servers().remove(host.get().node().value());
+                store().changed();
+            }
+            return Done.refused(DatabaseTexts.FILES_UNWRITTEN.with(database.name(), host.get().hostname()));
+        }
         return Done.ok(DatabaseTexts.ADDED_FILE.with(database.name(), host.get().hostname()));
     }
 
@@ -298,8 +317,10 @@ public final class RowRunner {
             return Done.refused(DatabaseTexts.ITEMS_IN_TRANSACTION.with("DROP"));
         }
         destroyItems(database);
-        mainframeHost().ifPresent(log -> DatabaseFiles.delete(level, database, dialect, serversOf(database),
-                logOf(database, log)));
+        final NetworkHosts.Host log = logOf(database);
+        if (log != null) {
+            DatabaseFiles.delete(level, database, dialect, serversOf(database), log);
+        }
         store().remove(database.id());
         USING.values().removeIf(used -> used.equalsIgnoreCase(name));
         return Done.ok(DatabaseTexts.DROPPED.with(name));
@@ -505,7 +526,9 @@ public final class RowRunner {
             return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
         }
         store().changed();
-        countInTransaction(made.size());
+        for (final List<IqlValue> row : made) {
+            note(new Inserted(table, row));
+        }
         return Done.ok(affected(made.size()));
     }
 
@@ -577,7 +600,9 @@ public final class RowRunner {
             return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
         }
         store().changed();
-        countInTransaction(matched.size());
+        for (int i = 0; i < changed.size(); i++) {
+            note(new Updated(table, was.get(i), changed.get(i)));
+        }
         return Done.ok(affected(matched.size()));
     }
 
@@ -609,7 +634,9 @@ public final class RowRunner {
             return undone(table, before, DatabaseTexts.STATEMENT_UNDONE.with(stopped.said()));
         }
         store().changed();
-        countInTransaction(matched.size());
+        for (final List<IqlValue> row : removed) {
+            note(new Deleted(table, row));
+        }
         return Done.ok(affected(matched.size()));
     }
 
@@ -652,42 +679,72 @@ public final class RowRunner {
                 if (TRANSACTIONS.containsKey(key)) {
                     return Done.refused(DatabaseTexts.ALREADY_IN_TRANSACTION.text());
                 }
-                final List<CompoundTag> before = new ArrayList<>();
-                for (final Database database : store().on(network.value())) {
-                    before.add(DatabaseNbt.save(database));
-                }
-                TRANSACTIONS.put(key, before);
+                TRANSACTIONS.put(key, new ArrayList<>());
                 return Done.ok(DatabaseTexts.BEGUN.text());
             }
             case COMMIT -> {
-                TRANSACTION_ROWS.remove(key);
                 return TRANSACTIONS.remove(key) == null ? Done.refused(DatabaseTexts.NO_TRANSACTION.text())
                         : Done.ok(DatabaseTexts.COMMITTED.text());
             }
             default -> {
-                final List<CompoundTag> before = TRANSACTIONS.remove(key);
-                if (before == null) {
+                final List<Undo> undos = TRANSACTIONS.remove(key);
+                if (undos == null) {
                     return Done.refused(DatabaseTexts.NO_TRANSACTION.text());
                 }
-                for (final Database now : store().on(network.value())) {
-                    store().remove(now.id());
+                for (int i = undos.size() - 1; i >= 0; i--) {
+                    undo(undos.get(i));
                 }
-                for (final CompoundTag saved : before) {
-                    store().put(DatabaseNbt.load(saved));
-                }
-                final int rows = TRANSACTION_ROWS.getOrDefault(key, 0);
-                TRANSACTION_ROWS.remove(key);
+                store().changed();
+                final int rows = undos.size();
                 return Done.ok(rows == 1 ? DatabaseTexts.ROLLED_BACK_ONE.text()
                         : DatabaseTexts.ROLLED_BACK.with(rows));
             }
         }
     }
 
-    /* Counts {@code rows} written inside the actor's open transaction, for its rollback to say how many it undid. */
-    private void countInTransaction(final int rows) {
-        final String key = network.value() + "/" + actor;
-        if (TRANSACTIONS.containsKey(key)) {
-            TRANSACTION_ROWS.merge(key, rows, Integer::sum);
+    /* Notes a row change made inside the actor's open transaction, for its rollback to undo; none outside one. */
+    private void note(final Undo change) {
+        final List<Undo> undos = TRANSACTIONS.get(network.value() + "/" + actor);
+        if (undos != null) {
+            undos.add(change);
+        }
+    }
+
+    /*
+     * Undoes one change of a rolled-back transaction, on the row it made, found as that very row: a row someone else
+     * changed or removed since is theirs now, and stays as they left it.
+     */
+    private static void undo(final Undo change) {
+        switch (change) {
+            case Inserted inserted -> removeSame(inserted.table().rows(), inserted.row());
+            case Updated updated -> {
+                final int at = indexOfSame(updated.table().rows(), updated.now());
+                if (at >= 0) {
+                    updated.table().rows().set(at, updated.was());
+                }
+            }
+            case Deleted deleted -> {
+                // Put back unless a row with its key came in since.
+                if (deleted.table().clash(deleted.row(), -1) == null) {
+                    deleted.table().rows().add(deleted.row());
+                }
+            }
+        }
+    }
+
+    private static int indexOfSame(final List<List<IqlValue>> rows, final List<IqlValue> row) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i) == row) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void removeSame(final List<List<IqlValue>> rows, final List<IqlValue> row) {
+        final int at = indexOfSame(rows, row);
+        if (at >= 0) {
+            rows.remove(at);
         }
     }
 
@@ -797,7 +854,10 @@ public final class RowRunner {
         return out;
     }
 
-    private NetworkHosts.Host logOf(final Database database, final NetworkHosts.Host onMainframe) {
+    /* Where {@code database}'s log lies: on its own log server, else on the Mainframe; null when neither holds it. */
+    @Nullable
+    private NetworkHosts.Host logOf(final Database database) {
+        final NetworkHosts.Host onMainframe = mainframeHost().orElse(null);
         return database.logServer() == null ? onMainframe
                 : HostIndex.nodeOf(level, network, new NodeUuid(database.logServer())).orElse(onMainframe);
     }
@@ -820,14 +880,24 @@ public final class RowRunner {
         }
     }
 
-    /* The network's Mainframe as a computer of it, where master's log and a database's by default lie. */
+    /*
+     * The network's Mainframe as a computer of it, where master's log and a database's by default lie; none while its
+     * system keeps no folders (none at all, or a flat disk such as MC-NET's), as the log's folder has nowhere to go.
+     */
     private Optional<NetworkHosts.Host> mainframeHost() {
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
-            if (host.guest() == null && host.block() instanceof MainframeBlockEntity) {
+            if (host.guest() == null && host.block() instanceof MainframeBlockEntity && keepsFolders(host)) {
                 return Optional.of(host);
             }
         }
         return Optional.empty();
+    }
+
+    /* Whether {@code host}'s system keeps a tree of folders, where an engine's data folder can be made. */
+    private static boolean keepsFolders(final NetworkHosts.Host host) {
+        final OsDef system = host.osHost().map(IOsHost::installedOs).orElse(null);
+        final KernelDef kernel = system == null ? null : OsRegistry.kernelOf(system);
+        return kernel != null && kernel.filesystem() == FilesystemKind.HIERARCHICAL;
     }
 
     private QueryEvaluator evaluator() {
@@ -892,5 +962,21 @@ public final class RowRunner {
 
     /* A table a statement names: its database and itself, or why it cannot be had. */
     private record Found(@Nullable Database database, @Nullable DbTable table, @Nullable Done refusal) {
+    }
+
+    /* A row change a transaction made, kept to undo it: the very row objects, found again by identity. */
+    private sealed interface Undo permits Inserted, Updated, Deleted {
+    }
+
+    /* A row the transaction put in. */
+    private record Inserted(DbTable table, List<IqlValue> row) implements Undo {
+    }
+
+    /* A row the transaction changed from {@code was} to {@code now}. */
+    private record Updated(DbTable table, List<IqlValue> was, List<IqlValue> now) implements Undo {
+    }
+
+    /* A row the transaction took out. */
+    private record Deleted(DbTable table, List<IqlValue> row) implements Undo {
     }
 }

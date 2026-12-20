@@ -55,6 +55,8 @@ import dev.jstech.computers.item.PartTooltips;
 import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.mirror.MirrorJobs;
+import dev.jstech.computers.slurry.Slurry;
+import dev.jstech.computers.supercomputer.SupercomputerUses;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.remote.TeamPeekerNags;
 import dev.jstech.computers.teracoin.TeracoinCommand;
@@ -254,6 +256,9 @@ public class JsComputers {
         HttpTraffic.listen();
         DialUpCalls.listen();
         MirrorJobs.listen();
+        // The supercomputers' job queue and the kinds of work it runs.
+        Slurry.listen();
+        SupercomputerUses.declare();
         RowRunner.listen();
         // A query reads an item by the name the game shows it by too: WHERE item = 'Oak Planks'.
         QueryEvaluator.showItemsBy(ShownNames::of);

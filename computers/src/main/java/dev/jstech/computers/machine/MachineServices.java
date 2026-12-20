@@ -84,6 +84,9 @@ public final class MachineServices implements IHost {
     private MainframeStatsService mainframe;
 
     @Nullable
+    private SupercomputerService supercomputers;
+
+    @Nullable
     private OperationsService operations;
 
     @Nullable
@@ -378,6 +381,17 @@ public final class MachineServices implements IHost {
     }
 
     /**
+     * The server's supercomputers as a program reads them: the TOP500 list, and today's weather in words.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public SupercomputerService supercomputers() {
+        this.follow();
+        return this.supercomputers;
+    }
+
+    /**
      * Asking the machine's network to move and make things.
      *
      * @return null when the machine has no shell
@@ -557,6 +571,7 @@ public final class MachineServices implements IHost {
             this.operations = new OperationsService(terminal, server, this.shell);
             this.network = new NetworkReadService(terminal, server, this.shell, this.operations);
             this.mainframe = new MainframeStatsService(terminal, server);
+            this.supercomputers = new SupercomputerService(terminal, server);
             this.iql = new IqlService(terminal, server, this.files, this.operations, this.network);
             // The packages come after the language: the Mirror's list of services carries the engine's row.
             this.packages = new PackageService(terminal, server, this.files, this.iql);
@@ -594,6 +609,7 @@ public final class MachineServices implements IHost {
             this.teracoin = null;
             this.network = null;
             this.mainframe = null;
+            this.supercomputers = null;
             this.operations = null;
             this.iql = null;
             this.packages = null;

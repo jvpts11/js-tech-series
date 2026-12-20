@@ -27,6 +27,7 @@ import dev.jstech.computers.menu.FloorServerMenu;
 import dev.jstech.computers.menu.ImportBusMenu;
 import dev.jstech.computers.menu.LinuxTtyMenu;
 import dev.jstech.computers.menu.AsicMenu;
+import dev.jstech.computers.menu.SeismicStationMenu;
 import dev.jstech.computers.menu.MainframeMenu;
 import dev.jstech.computers.menu.MiningComputerMenu;
 import dev.jstech.computers.menu.Printer3DMenu;
@@ -130,6 +131,8 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<AsicMenu>> ASIC_MENU =
             menu("asic", AsicMenu::fromNetwork);
+    public static final DeferredHolder<MenuType<?>, MenuType<SeismicStationMenu>> SEISMIC_STATION_MENU =
+            menu("seismic_survey_station", SeismicStationMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<Printer3DMenu>> PRINTER_3D_MENU =
             menu("printer_3d", Printer3DMenu::fromNetwork);

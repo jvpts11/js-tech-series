@@ -19,7 +19,10 @@ import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.query.QueryReads;
+import dev.jstech.computers.supercomputer.ParallelQueries;
+import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextLists;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -110,7 +113,13 @@ public final class NearData {
             rows.add(List.of(Text.literal(step.step()), Text.literal(step.object()),
                     Text.literal(Long.toString(step.rows())), step.where().said()));
         }
-        return new IqlEngine.Outcome(true, plan.summary(), List.of(), new IqlTable(PLAN_COLUMNS, rows));
+        // A big query says where it would run in parallel, and how long it takes there and on the Mainframe alone.
+        final Text parallel = ParallelQueries.plan(level, core.networkUuid(), reads.scannedRows(),
+                Supercomputers.aloneRmax(core.currentBuild().cpus()));
+        final Text summary = parallel.equals(Text.EMPTY) ? plan.summary()
+                : TextLists.join(" ", List.of(parallel, plan.summary()));
+        return new IqlEngine.Outcome(true, summary, List.of(), new IqlTable(PLAN_COLUMNS, rows),
+                reads.scannedRows());
     }
 
     /** The plan of a query that read {@code reads} on {@code core}'s network. */

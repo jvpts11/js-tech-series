@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.datacenter.LoadBalanceMode;
+import dev.jstech.computers.gui.layout.ClusterSectionsLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClusterManagerActionPayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
@@ -36,6 +37,7 @@ import dev.jstech.core.client.gui.component.ProgressBar;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -120,8 +122,13 @@ public final class ClusterManagerApp implements IDesktopApp {
     private int moveQty = 64;
     private int moveDest;
 
+    @Nullable
+    private WireCluster shownCluster;
+
     // components
     private final Panel root = new Panel();
+    /* The window's tabs over everything: Inventory (the views below), Jobs, Images, Monitoring, Alerts, Research. */
+    private final ClusterSections sections;
     private final TabStrip tabs;
     private final Label loadingLabel;
     private final Label warnLabel;
@@ -199,6 +206,8 @@ public final class ClusterManagerApp implements IDesktopApp {
     public ClusterManagerApp(final IHostAddress host) {
         this.host = host;
 
+        sections = new ClusterSections(host, new Views());
+        // The kind strip stays for the views' own state; the Inventory's groups choose the cluster now.
         tabs = root.add(new TabStrip(words(ClusterManagerTexts.SUPERCOMPUTERS_TAB, ClusterManagerTexts.DATACENTERS_TAB,
                 ClusterManagerTexts.AI_TAB)).fitToLabels(14).setOnSelect(this::selectTab));
         loadingLabel = root.add(new Label(GameText.resolve(ClusterManagerTexts.REACHING), Label.Tone.DIM));
@@ -339,6 +348,12 @@ public final class ClusterManagerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
+        sections.applySkin(osSkin);
+    }
+
+    @Override
+    public void onClosed() {
+        sections.onClosed();
     }
 
     @Override
@@ -346,15 +361,15 @@ public final class ClusterManagerApp implements IDesktopApp {
         return GameText.resolve(ClusterManagerAppTexts.TITLE);
     }
 
-    // Wide enough for the three footer actions to read unclipped beside the cluster list.
+    // The size its tabs are drawn for: the six tabs, the groups beside a cluster's views, the job's facts.
     @Override
     public int defaultWidth() {
-        return 340;
+        return DesktopWindow.windowWidthFor(ClusterSectionsLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return 210;
+        return DesktopWindow.windowHeightFor(ClusterSectionsLayout.HEIGHT);
     }
 
     @Override
@@ -621,20 +636,42 @@ public final class ClusterManagerApp implements IDesktopApp {
     // rendering
 
     @Override
-    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
-                              final int height, final int mouseX, final int mouseY, final float partialTick) {
+    public void renderContent(final GuiGraphics g, final Font font, final int windowX, final int windowY,
+                              final int windowW, final int windowH, final int mouseX, final int mouseY,
+                              final float partialTick) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        // The clusters are asked for even while a group of servers shows: the Inventory lists them among its groups.
+        if (!OffscreenDesktop.drawingFace() && Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
+            request();
+        }
+        sections.renderStrip(g, font, windowX, windowY, windowW);
+        final int bodyY = windowY + ClusterSectionsLayout.STRIP_H;
+        final int bodyH = windowH - ClusterSectionsLayout.STRIP_H;
+        if (sections.showsClusterViews()) {
+            // The cluster's views right of the Inventory's groups, over its status line; their own list and kind
+            // strip lie under the groups, hidden.
+            final int shift = ClusterSectionsLayout.GROUPS_W - LIST_W;
+            renderViews(g, font, windowX + shift, bodyY - TAB_H, windowW - shift,
+                    bodyH + TAB_H - ClusterSectionsLayout.STATUS_H, mouseX, mouseY, partialTick);
+        }
+        sections.render(g, font, windowX, bodyY, windowW, bodyH, mouseX, mouseY, partialTick);
+    }
+
+    /* A cluster's views in the rectangle given, its list and kind strip at its left and top, hidden. */
+    private void renderViews(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                             final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastX = x;
         lastY = y;
         lastW = width;
         lastH = height;
-        lastMouseX = mouseX;
-        lastMouseY = mouseY;
-        if (Util.getMillis() - lastRequestMillis >= REFRESH_MILLIS) {
-            request();
-        }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
-        g.fill(x, y, x + width, y + height, skin.windowBg());
+        g.fill(x + LIST_W, y + TAB_H + 1, x + width, y + height, skin.windowBg());
         layout(font, x, y, width, height);
+        for (final UiComponent hidden : List.of(tabs, listHeader, emptyListLabel, clusterList, loadingLabel,
+                warnLabel)) {
+            hidden.setVisible(false);
+        }
 
         final int top = y + TAB_H;
         if (state != null) {
@@ -1009,7 +1046,7 @@ public final class ClusterManagerApp implements IDesktopApp {
             popup.mouseClicked(mouseX, mouseY, button);
             return;
         }
-        if (button != 0) {
+        if (button != 0 || sections.mouseClicked(mouseX, mouseY)) {
             return;
         }
         if (!root.mouseClicked(mouseX, mouseY, button) && inventoryGrid.visible() && inventoryGrid.contains(mouseX, mouseY)) {
@@ -1043,6 +1080,10 @@ public final class ClusterManagerApp implements IDesktopApp {
         if (openPopup() != null) {
             return true;
         }
+        if (!sections.showsClusterViews() || lastMouseX < lastX + LIST_W) {
+            sections.mouseScrolled(delta);
+            return true;
+        }
         if (root.mouseScrolled(lastMouseX, lastMouseY, delta)) {
             return true;
         }
@@ -1061,29 +1102,38 @@ public final class ClusterManagerApp implements IDesktopApp {
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         final Popup popup = openPopup();
+        if (popup == null && sections.typing()) {
+            return sections.keyPressed(key, scanCode, modifiers);
+        }
         return popup != null && popup.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
     public boolean takesTyping() {
         final Popup popup = openPopup();
-        return popup != null && IDesktopApp.typingIn(popup);
+        return popup != null ? IDesktopApp.typingIn(popup) : sections.typing();
     }
 
     @Override
     public boolean charTyped(final char c) {
         final Popup popup = openPopup();
+        if (popup == null && sections.typing()) {
+            return sections.charTyped(c);
+        }
         return popup != null && popup.charTyped(c);
     }
 
-    /** The middle of the window's tab {@code index} (Supercomputers, Datacenters, AI), for a test. */
-    public int[] tabPoint(final int index) {
-        return tabs.tabCenter(index);
+    /** The middle of the strip's tab {@code index} (Inventory, Jobs, Images, Monitoring, Alerts), for a test. */
+    public int[] sectionPoint(final int index) {
+        return sections.tabPoint(index);
     }
 
-    /** The middle of the list's row {@code index}, a cluster or a section, for a test. */
-    public int[] clusterPoint(final int index) {
-        return clusterList.rowCenter(index);
+    /**
+     * The middle of the Inventory's group row {@code index}: all machines first, then each supercomputer and
+     * datacenter section, the standalone servers, the AI clusters and the groups made; for a test.
+     */
+    public int[] groupPoint(final int index) {
+        return sections.groupPoint(index);
     }
 
     /** The middle of the chosen cluster's tab {@code index}, a section's Diagnostics the third, for a test. */
@@ -1091,9 +1141,9 @@ public final class ClusterManagerApp implements IDesktopApp {
         return (tab == 0 ? scSubTabs : dcSubTabs).tabCenter(index);
     }
 
-    /** How many clusters or sections the open tab lists, for a test. */
-    public int listed() {
-        return clustersOfTab().size();
+    /** How many clusters the network shows the manager, supercomputers, sections and AI alike, for a test. */
+    public int clustersKnown() {
+        return state == null ? 0 : state.clusters().size();
     }
 
     // helpers
@@ -1113,5 +1163,35 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     /** The manager's colours, as the palette above names them. */
     private record Colours(int good, int busy, int bad, int warnBand, int warnInk) {
+    }
+
+    /* The cluster views as the Inventory's groups choose them: a cluster chosen there shows its views here. */
+    private final class Views implements IClusterViews {
+
+        @Override
+        public List<WireCluster> clusters() {
+            return state == null ? List.of() : state.clusters();
+        }
+
+        @Override
+        @Nullable
+        public WireCluster shown() {
+            return shownCluster;
+        }
+
+        @Override
+        public void show(@Nullable final WireCluster cluster) {
+            shownCluster = cluster;
+            if (cluster == null) {
+                return;
+            }
+            if (cluster.kind() != tab) {
+                tab = cluster.kind();
+                subTab = 0;
+            }
+            selIndex = cluster.index();
+            resetScroll();
+            request();
+        }
     }
 }

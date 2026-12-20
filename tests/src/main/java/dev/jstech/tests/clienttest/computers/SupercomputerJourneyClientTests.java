@@ -16,13 +16,14 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.hardware.DiskSize;
-import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.CraftFiles;
@@ -116,7 +117,9 @@ public final class SupercomputerJourneyClientTests {
         ctx.thenServer(SETTLE, level -> NetworkStorage.of(level, mainframe(ctx, level).networkUuid())
                         .insert(StorageKey.of(Items.OAK_LOG), LOGS))
                 .thenWaitUntilServer(level -> hub(ctx, level).clusterOnline(), WAIT,
-                        "the supercomputer to come online on the network", level -> "offline");
+                        "the supercomputer to come online on the network", level -> "offline")
+                .thenWaitUntilServer(level -> managerAt(ctx, level).isRunning(), WAIT, "the manager to run",
+                        level -> "its build says " + problems(managerAt(ctx, level)));
         atThePrompt(ctx);
         line(ctx, "cluster list");
         ctx.thenWaitUntilServer(level -> glass(ctx, level).contains("SC-1") && glass(ctx, level).contains("online"),
@@ -201,14 +204,19 @@ public final class SupercomputerJourneyClientTests {
         final Item board = kit.computerBoard();
         hardware.setStackInSlot(ClusterManagementComputerBlockEntity.MOTHERBOARD_SLOT, new ItemStack(board));
         hardware.setStackInSlot(ClusterManagementComputerBlockEntity.CPU_SLOT, new ItemStack(EraParts.cpuFor(board)));
+        // A processor under no cooler heats without end and stops: the era's stock one goes over it.
+        hardware.setStackInSlot(manager.hardwareLayout().coolerStart(),
+                new ItemStack(EraParts.coolerFor(kit.era())));
         hardware.setStackInSlot(ClusterManagementComputerBlockEntity.RAM_SLOTS_START,
                 new ItemStack(EraParts.ramFor(board)));
         hardware.setStackInSlot(ClusterManagementComputerBlockEntity.PSU_SLOT,
                 new ItemStack(EraParts.psuFor(kit.era())));
-        hardware.setStackInSlot(ClusterManagementComputerBlockEntity.PCIE_SLOTS_START, new ItemStack(
-                kit == EraKit.ADVANCED ? ComputingModule.FABRIC_DPU.get() : ComputingModule.FABRIC_HOST_ADAPTER.get()));
-        hardware.setStackInSlot(ClusterManagementComputerBlockEntity.PCIE_SLOTS_START + 1,
+        // The board's slots run x16, x1, a second x16 and x1: the graphics card takes the first, the cluster card the
+        // second wide one, as the x1 slots fit neither.
+        hardware.setStackInSlot(ClusterManagementComputerBlockEntity.PCIE_SLOTS_START,
                 new ItemStack(EraParts.cardFor(board, GpuSpec.class)));
+        hardware.setStackInSlot(ClusterManagementComputerBlockEntity.PCIE_SLOTS_START + 2, new ItemStack(
+                kit == EraKit.ADVANCED ? ComputingModule.FABRIC_DPU.get() : ComputingModule.FABRIC_HOST_ADAPTER.get()));
         hardware.setStackInSlot(ClusterManagementComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(EraParts.diskFor(kit.era())));
         if (!manager.installOs(MC_DOS)) {
@@ -242,6 +250,12 @@ public final class SupercomputerJourneyClientTests {
             out.append('\n');
         }
         return out.toString();
+    }
+
+    /* What a computer's build says against it, for a wait that never sees it run. */
+    private static List<String> problems(final ClusterManagementComputerBlockEntity manager) {
+        return manager.currentBuild() == null ? List.of("no build")
+                : manager.currentBuild().validate().problems().stream().map(Text::english).toList();
     }
 
     private static Block opticalDrive(final EraKit kit) {

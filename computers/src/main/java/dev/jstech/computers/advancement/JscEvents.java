@@ -46,6 +46,8 @@ public final class JscEvents {
     public static final String DATACENTER_FORMED = "datacenter_formed";
     public static final String CLUSTER_RUN = "cluster_run";
     public static final String SUPERCOMPUTER_ONLINE = "supercomputer_online";
+    /** A supercomputer of the player's in the first place of the server's TOP500, by its LINPACK run. */
+    public static final String TOP500_FIRST = "top500_first";
     public static final String PSU_FAILED = "psu_failed";
     public static final String THERMAL_TRIP = "thermal_trip";
     /** A running machine carried through a power loss on a UPS's battery. */

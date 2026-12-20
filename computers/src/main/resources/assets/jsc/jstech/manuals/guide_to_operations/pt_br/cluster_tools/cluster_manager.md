@@ -26,7 +26,8 @@ Table: As partes da janela
 
 | Parte | O que faz |
 | --- | --- |
-| Abas superiores | Supercomputadores, Datacenters e IA. Cada aba lista os clusters do seu tipo. |
+| Abas superiores | Inventário, Trabalhos, Imagens, Monitoramento, Alertas e, com o J's Industrial instalado, Pesquisa ([](jsc:server_groups)). |
+| Inventário | Os seus GRUPOS à esquerda: todas as máquinas, os supercomputadores, as seções de datacenter, os servidores avulsos, os clusters de IA e os grupos que você faz. Um cluster mostra as suas próprias abas à direita; um grupo de servidores mostra os seus servidores e o formulário que adiciona um. |
 | Abas de supercomputador | NODES, MAPA DO CLUSTER e QUEUE. |
 | Abas de datacenter | SERVERS, INVENTORY e DIAGNOSTICS. |
 | Botões do rodapé | SISTEMA EM TODOS, PROGRAMA EM TODOS, LIGAR TUDO ou DESLIGAR TUDO, e CANCELAR JOB, explicados abaixo. |
@@ -94,4 +95,4 @@ Todo alerta também vai para o log de eventos da rede quando aparece. Uma latên
 > [!PROBLEM] A janela diz "selecione um cluster primeiro".
 > Selecione um cluster na janela e pressione o botão de novo.
 
-> [!SEE] jsc:cluster_command, jsc:cluster_installs, jsc:supercomputers, jsc:datacenters, jsc:server_racks
+> [!SEE] jsc:server_groups, jsc:slurry, jsc:cluster_command, jsc:cluster_installs, jsc:supercomputers, jsc:datacenters, jsc:server_racks

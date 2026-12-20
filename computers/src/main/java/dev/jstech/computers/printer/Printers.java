@@ -144,6 +144,26 @@ public final class Printers {
         return new Result(printer, job, SENT.with(title, printer.model().displayName()));
     }
 
+    /**
+     * Puts a Seismic Map in the queue of {@code printer}, printed on a sheet of paper from its tray, or says why it
+     * could not: no printer or a full queue.
+     *
+     * @param map the map as the Seismic Map's own encoding wrote it
+     */
+    public static Result printSeismic(final ServerLevel level, @Nullable final PrinterBlockEntity printer,
+                                      final String title, final String machine, final String program,
+                                      final String map, final String user) {
+        if (printer == null) {
+            return new Result(null, null, NO_PRINTER.text());
+        }
+        final PrinterBlockEntity.PrintJob job = printer.submitSeismic(PrintedDocument.text(title, machine, program,
+                List.of(title)), map, user, level.getGameTime());
+        if (job == null) {
+            return new Result(printer, null, QUEUE_FULL.with(printer.model().displayName()));
+        }
+        return new Result(printer, job, SENT.with(title, printer.model().displayName()));
+    }
+
     /** The printers {@code host} prints on, by position. */
     public static List<PrinterBlockEntity> of(final ServerLevel level, final IOsHost host) {
         final List<Long> linked = new ArrayList<>(host.enabledEndpoints());

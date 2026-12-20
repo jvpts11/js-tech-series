@@ -91,6 +91,7 @@ final class MachineCalls {
         TeracoinCalls.bind(bindings);
         NetworkCalls.bind(bindings);
         MainframeCalls.bind(bindings);
+        SupercomputerCalls.bind(bindings);
         OperationsCalls.bind(bindings);
         IqlCalls.bind(bindings);
         ProgramCalls.bind(bindings);

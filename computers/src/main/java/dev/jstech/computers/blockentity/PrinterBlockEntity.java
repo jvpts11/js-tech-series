@@ -10,6 +10,8 @@ package dev.jstech.computers.blockentity;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.SeismicDevices;
+import dev.jstech.computers.seismic.SeismicMapData;
 import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.PrinterBlock;
@@ -123,7 +125,18 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      */
     @Nullable
     public PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time) {
-        return submit(document, copies, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC);
+        return submit(document, copies, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC,
+                PrintJob.NO_SEISMIC);
+    }
+
+    /**
+     * Puts a Seismic Map in the queue, the map {@code seismic} as {@link SeismicMapData#encode()} wrote it, printed on
+     * a sheet of paper from the tray; the job, or null when the queue is full.
+     */
+    @Nullable
+    public PrintJob submitSeismic(final PrintedDocument document, final String seismic, final String user,
+                                  final long time) {
+        return submit(document, 1, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC, seismic);
     }
 
     /**
@@ -133,7 +146,7 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     @Nullable
     public PrintJob submitSchematic(final PrintedDocument document, final String schematic, final String user,
                                     final long time) {
-        return submit(document, 1, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, schematic);
+        return submit(document, 1, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM, schematic, PrintJob.NO_SEISMIC);
     }
 
     /**
@@ -143,7 +156,7 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     @Nullable
     public PrintJob submitFilm(final PrintedDocument document, final Item film, final String user, final long time) {
         return submit(document, 1, user, time, PrintJob.NO_MAP, BuiltInRegistries.ITEM.getKey(film),
-                PrintJob.NO_SCHEMATIC);
+                PrintJob.NO_SCHEMATIC, PrintJob.NO_SEISMIC);
     }
 
     /**
@@ -153,7 +166,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     @Nullable
     public PrintJob submitMap(final PrintedDocument document, final int map, final int copies, final String user,
                               final long time) {
-        return submit(document, copies, user, time, Math.max(0, map), PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC);
+        return submit(document, copies, user, time, Math.max(0, map), PrintJob.NO_FILM, PrintJob.NO_SCHEMATIC,
+                PrintJob.NO_SEISMIC);
     }
 
     /** The jobs waiting, the one printing first. */
@@ -321,12 +335,13 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     /* A job in the queue; the map it copies, or {@link PrintJob#NO_MAP} for a document on paper. */
     @Nullable
     private PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time,
-                            final int map, final ResourceLocation film, final String schematic) {
+                            final int map, final ResourceLocation film, final String schematic,
+                            final String seismic) {
         if (queue.get().size() >= QUEUE_MAX) {
             return null;
         }
         final PrintJob job = new PrintJob(nextId.get(), document.printedBy(model()), Math.max(1, Math.min(99, copies)),
-                user, time, map, film, schematic);
+                user, time, map, film, schematic, seismic);
         nextId.set(nextId.get() + 1);
         final List<PrintJob> now = new ArrayList<>(queue.get());
         now.add(job);
@@ -411,6 +426,12 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
                     : CreateComputers.schematics().item(level, job.schematic(), job.user()));
             return;
         }
+        if (job.printsSeismic()) {
+            final ItemStack map = new ItemStack(SeismicDevices.SEISMIC_MAP.get());
+            map.set(ComputingComponents.SEISMIC_MAP.get(), job.seismic());
+            output.setStackInSlot(slot, map);
+            return;
+        }
         final ItemStack sheet = new ItemStack(ComputingModule.PRINTED_PAPER.get());
         sheet.set(ComputingComponents.PRINTED_DOCUMENT.get(), job.document());
         output.setStackInSlot(slot, sheet);
@@ -475,7 +496,10 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      * @param schematic the Create schematic's file it prints on an Empty Schematic, or {@link #NO_SCHEMATIC}
      */
     public record PrintJob(int id, PrintedDocument document, int copies, String user, long submitted, int map,
-                           ResourceLocation film, String schematic) {
+                           ResourceLocation film, String schematic, String seismic) {
+
+        /** What a job that is no Seismic Map prints: no map. */
+        public static final String NO_SEISMIC = "";
 
         /** What a job on paper copies: no map. */
         public static final int NO_MAP = -1;
@@ -491,8 +515,14 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
                 Codec.LONG.optionalFieldOf("submitted", 0L).forGetter(PrintJob::submitted),
                 Codec.INT.optionalFieldOf("map", NO_MAP).forGetter(PrintJob::map),
                 ResourceLocation.CODEC.optionalFieldOf("film", NO_FILM).forGetter(PrintJob::film),
-                Codec.STRING.optionalFieldOf("schematic", NO_SCHEMATIC).forGetter(PrintJob::schematic)
+                Codec.STRING.optionalFieldOf("schematic", NO_SCHEMATIC).forGetter(PrintJob::schematic),
+                Codec.STRING.optionalFieldOf("seismic", NO_SEISMIC).forGetter(PrintJob::seismic)
         ).apply(i, PrintJob::new));
+
+        /** Whether it prints a Seismic Map. */
+        public boolean printsSeismic() {
+            return !NO_SEISMIC.equals(seismic);
+        }
 
         /** Whether it copies a map rather than printing on paper. */
         public boolean copiesMap() {

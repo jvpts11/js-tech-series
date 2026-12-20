@@ -91,6 +91,7 @@ class LayoutAuditTest {
             "BrowserLayout", "PostieLayout", "SiteSetupLayout", "StudioInstallLayout", "MirrorServerLayout",
             "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
             "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
+            "ClusterSectionsLayout", "WeatherLayout", "SeismicViewerLayout", "SeismicStationLayout",
             "RescueLayout");
 
     /**
@@ -658,6 +659,20 @@ class LayoutAuditTest {
         c.add(new AuditCase("TeamPeekerLayout(dialog)", TeamPeekerLayout.dialogLayout(), false));
         c.add(new AuditCase("TeamPeekerLayout(licence)", TeamPeekerLayout.licenceLayout(), false));
         c.add(new AuditCase("TeamPeekerLayout(files)", TeamPeekerLayout.filesLayout(), false));
+        final int cw = ClusterSectionsLayout.WIDTH;
+        final int ch = ClusterSectionsLayout.HEIGHT;
+        c.add(new AuditCase("ClusterSectionsLayout(jobs)", ClusterSectionsLayout.jobs(cw, ch), false));
+        c.add(new AuditCase("ClusterSectionsLayout(inventory)", ClusterSectionsLayout.inventory(cw, ch), false));
+        c.add(new AuditCase("ClusterSectionsLayout(images)", ClusterSectionsLayout.images(cw, ch), false));
+        c.add(new AuditCase("ClusterSectionsLayout(monitoring)", ClusterSectionsLayout.monitoring(cw, ch), false));
+        c.add(new AuditCase("WeatherLayout", WeatherLayout.forecast(WeatherLayout.WIDTH, WeatherLayout.HEIGHT),
+                false));
+        final int sw = SeismicViewerLayout.WIDTH;
+        final int sh = SeismicViewerLayout.HEIGHT;
+        c.add(new AuditCase("SeismicViewerLayout(volume)", SeismicViewerLayout.volume(sw, sh), false));
+        c.add(new AuditCase("SeismicViewerLayout(slices)", SeismicViewerLayout.slices(sw, sh), false));
+        c.add(new AuditCase("SeismicViewerLayout(open)", SeismicViewerLayout.open(sw, sh), false));
+        c.add(new AuditCase("SeismicStationLayout", SeismicStationLayout.layout(), false));
         return c;
     }
 

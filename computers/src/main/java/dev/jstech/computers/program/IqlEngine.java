@@ -222,13 +222,20 @@ public final class IqlEngine {
      * The result of running a statement: a status, what it says, and (for a read) the result rows, both as the
      * prompt lists them and as the table's columns, which is what a studio's grid shows.
      *
-     * @param said  what it says, in whatever language its reader reads
-     * @param table the read with every column of its table, or {@link IqlTable#NONE} for a statement that read none
+     * @param said    what it says, in whatever language its reader reads
+     * @param table   the read with every column of its table, or {@link IqlTable#NONE} for a statement that read none
+     * @param scanned how many rows a QUERY scanned on its way, every table's together; 0 for anything else, and what
+     *                makes a big query take its time
      */
-    public record Outcome(boolean ok, Text said, List<ICliComputer.StoredItem> rows, IqlTable table) {
+    public record Outcome(boolean ok, Text said, List<ICliComputer.StoredItem> rows, IqlTable table, long scanned) {
+
+        public Outcome(final boolean ok, final Text said, final List<ICliComputer.StoredItem> rows,
+                       final IqlTable table) {
+            this(ok, said, rows, table, 0L);
+        }
 
         public Outcome(final boolean ok, final Text said, final List<ICliComputer.StoredItem> rows) {
-            this(ok, said, rows, IqlTable.NONE);
+            this(ok, said, rows, IqlTable.NONE, 0L);
         }
 
         /** What it says in English, the machine's language: what a program is handed and a log keeps. */
@@ -371,9 +378,11 @@ public final class IqlEngine {
     private Outcome runQuery(final String statement) {
         try {
             final IqlSelect query = QueryParser.parse(statement, dialect());
-            final QueryTable answer = new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query);
+            final QueryReads reads = new QueryReads();
+            final QueryTable answer = new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query, reads);
             final int count = answer.rows().size();
-            return new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(), tableOf(answer));
+            return new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(), tableOf(answer),
+                    reads.scannedRows());
         } catch (final QueryError wrong) {
             return Outcome.fail(SYNTAX.with(wrong.said()));
         }

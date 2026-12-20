@@ -48,6 +48,7 @@ public final class ComputersGuide {
     public static final String WIRELESS_HANDBOOK = "jsc:wireless_handbook";
     /** The binder of WAN Gateway Computers and BorderLink: lines, ports and rights, and federated networks at work. */
     public static final String BORDERLINK_GUIDE = "jsc:borderlink_guide";
+    public static final String EMBARRASSINGLY_PARALLEL = "jsc:embarrassingly_parallel";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

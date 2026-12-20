@@ -60,6 +60,8 @@ public final class ComputersBooks {
             ComputersGuide.WIRELESS_HANDBOOK).named("The Wireless Handbook").register();
     public static final ItemEntry<ManualItem> BORDERLINK_GUIDE = book("borderlink_guide",
             ComputersGuide.BORDERLINK_GUIDE).named("BorderLink Administrator's Guide").register();
+    public static final ItemEntry<ManualItem> EMBARRASSINGLY_PARALLEL = book("embarrassingly_parallel",
+            ComputersGuide.EMBARRASSINGLY_PARALLEL).named("Embarrassingly Parallel").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -77,7 +79,7 @@ public final class ComputersBooks {
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
-                WIRELESS_HANDBOOK, BORDERLINK_GUIDE));
+                WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -108,6 +110,44 @@ public final class ComputersBooks {
         secureByDefault(guide);
         wirelessHandbook(guide);
         borderLinkGuide(guide);
+        embarrassinglyParallel(guide);
+    }
+
+    /*
+     * The supercomputer centres' paperback: a navy board, the big machine's forty-eight nodes as a grid of lit squares
+     * (one at work in amber, one down), a cyan rule, the title in white, what it covers, and a cyan band low across it
+     * with the roast; under it the maker beside Slurry's mark.
+     */
+    private static void embarrassinglyParallel(final ModGuide guide) {
+        final String navy = "#FF10233F";
+        final String deep = "#FF08142A";
+        final List<CoverPart> parts = board(navy, "#FF22406A", deep);
+        for (int row = 0; row < 6; row++) {
+            for (int col = 0; col < 8; col++) {
+                final int x = 30 + col * 18;
+                final int y = 18 + row * 11;
+                final boolean working = row == 2 && col == 5;
+                final boolean down = row == 4 && col == 1;
+                final String lit = working ? "#FFF0B23A" : down ? "#FF2A3A52" : "#FF4AD06A";
+                final String glow = working ? "#FF75633D" : down ? "#FF1C2D48" : "#FF2A7152";
+                parts.add(CoverPart.fill(x, y, 14, 7, "#FF0A1A30"));
+                parts.add(CoverPart.fill(x + 1, y + 1, 12, 5, glow));
+                parts.add(CoverPart.fill(x + 2, y + 2, 3, 3, lit));
+            }
+        }
+        parts.add(CoverPart.fill(30, 90, 140, 1, "#FF29859A"));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 98, 150, 0, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 116, 150, 1, 2, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 140, 150, 2, 1, "#FFB9CDE4"));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 148, 150, 3, 1, "#FFB9CDE4"));
+        parts.add(CoverPart.fill(20, 162, 168, 26, "#FF39C6D6"));
+        parts.add(CoverPart.fill(20, 162, 168, 2, "#FF8CE6EE"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 168, 150, 4, 1, deep));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 176, 150, 5, 1, deep));
+        parts.add(CoverPart.image(30, 194, 12, "jsc:gui/program/slurry/gnome"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 46, 197, 130, 6, 1, WHITE));
+        guide.style("embarrassingly_parallel", style("jsc:guide/embarrassingly_parallel",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

@@ -64,6 +64,20 @@ final class PeripheralRecipes {
         speakers(output);
         devices(output);
         media(output);
+        seismic(output);
+    }
+
+    /*
+     * The seismic survey: a Geophone is a spike of steel under a coil on a ferrite magnet, in its polycarbonate case,
+     * as a real one is; the Seismic Survey Station its line of eight, the two motors that drive its reaction mass, its
+     * steel skid and frame, its recorder (etched boards, controller chips) and the disk it records the survey on.
+     */
+    private static void seismic(final RecipeOutput output) {
+        made(output, HardwareEra.STANDARD, item("geophone"), ChainParts.COPPER_COIL.get(), 1,
+                ChainParts.FERRITE.get(), 1, steelRod(), 1, polycarbonate(), 1);
+        made(output, HardwareEra.STANDARD, item("seismic_survey_station"), item("geophone"), 8,
+                ChainParts.ELECTRIC_MOTOR.get(), 2, steelPlate(), 10, board(HardwareEra.STANDARD), 2,
+                controller(HardwareEra.STANDARD), 2, item("disk_hdd_1t"), 1);
     }
 
     /*

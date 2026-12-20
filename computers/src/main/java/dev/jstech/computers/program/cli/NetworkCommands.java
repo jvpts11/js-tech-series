@@ -226,12 +226,25 @@ final class NetworkCommands {
                 ctx.out().styled(outcome.said(), CliStyle.OK);
                 return;
             }
+            if (outcome.waitTicks() > 0) {
+                // A big query holds the prompt for its time, then answers: the rows are laid out now, shown then.
+                final CliOutput held = new CliOutput(ctx.out().width());
+                rows(held, outcome);
+                ctx.out().start(new WaitedAnswer(outcome.running(), outcome.said(), held.lines(),
+                        outcome.waitTicks()));
+                return;
+            }
+            rows(ctx.out(), outcome);
+        }
+
+        /* The rows of a read as the prompt lists them, or that there were none. */
+        private static void rows(final CliOutput out, final ICliComputer.StatementResult outcome) {
             if (outcome.rows().isEmpty()) {
-                ctx.out().dim(NO_ROWS);
+                out.dim(NO_ROWS);
                 return;
             }
             for (final ICliComputer.StoredItem item : outcome.rows()) {
-                ctx.out().row(item.detail().isEmpty() ? item.name()
+                out.row(item.detail().isEmpty() ? item.name()
                                 : TextLists.join(" · ", List.of(item.name(), item.detail())),
                         Text.literal(CliText.group(item.quantity())));
             }

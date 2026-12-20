@@ -249,10 +249,14 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
         return hubs;
     }
 
-    /** The name a supercomputer goes by: the player's, or its number in registry order (SC-1, SC-2 ...). */
+    /**
+     * The name a supercomputer goes by: the player's, or the number it was given when it first joined the network
+     * (SC-1, SC-2 ...); its place in the list only for one that never joined one.
+     */
     public static String supercomputerName(final HbwInterfaceBlockEntity hub, final int index) {
+        final int number = hub.number() > 0 ? hub.number() : index + 1;
         return hub.customName().isEmpty()
-                ? GameText.resolve(ClusterJobTexts.SUPERCOMPUTER_NAME.with(index + 1)) : hub.customName();
+                ? GameText.resolve(ClusterJobTexts.SUPERCOMPUTER_NAME.with(number)) : hub.customName();
     }
 
     /** A datacenter section the machine can address, with the label the router gives it. */
@@ -678,7 +682,7 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
     }
 
     /** Writing time on a node: fourteen seconds on a 2 GHz machine, longer on slower ones, bounded. */
-    static int installTicks(final IOsHost host) {
+    public static int installTicks(final IOsHost host) {
         final int mhz = Math.max(200, host.maxCpuMhz());
         return Math.max(INSTALL_TICKS_MIN, Math.min(INSTALL_TICKS_MAX, (int) (INSTALL_TICKS_AT_2GHZ * 2000L / mhz)));
     }

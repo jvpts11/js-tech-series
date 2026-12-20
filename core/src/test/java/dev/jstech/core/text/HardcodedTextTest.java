@@ -496,7 +496,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/os/MirrorServerApp.java", 1, HTTP_WORDS + ": the scheme of a mirror's address"),
             data(COMPUTERS + "operation/payload/network/BrowsePayloads.java", 2,
                     HTTP_WORDS + ": a server controller's page as it serves it, its maker's name its title"),
-            data(COMPUTERS + "sigma/blazar/ReadySite.java", 87, "the ready-made sites' source files and sample content,"
+            data(COMPUTERS + "sigma/blazar/ReadySite.java", 88, "the ready-made sites' source files and sample content,"
                     + " which a player reads and edits as files"),
             data(COMPUTERS + "sigma/blazar/BlazarBuild.java", 10, BLAZAR_SOURCE),
             data(COMPUTERS + "sigma/blazar/BlazarRuntime.java", 1, BLAZAR_SOURCE),
@@ -509,7 +509,9 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/TaclCommands.java", 1, "the columns of TACL's process list, as NonStop"
                     + " prints them in its own words"),
             data(COMPUTERS + "remote/TeamPeeker.java", 9, FILES + ": a TeamPeeker licence file's fields and the"
-                    + " companies the licences are made out to"));
+                    + " companies the licences are made out to"),
+            data(COMPUTERS + "seismic/SeismicViewFile.java", 10, FILES + ": a Seismic Viewer view file's heading"
+                    + " and the names of its fields, the same in every language so a file opens anywhere"));
 
     /** Who a line for the developer is written through. */
     private static final Set<String> LOGGERS = Set.of("LOGGER", "LOG", "logger", "log");

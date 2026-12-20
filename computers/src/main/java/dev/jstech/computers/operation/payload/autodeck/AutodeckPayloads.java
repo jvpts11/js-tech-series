@@ -23,6 +23,7 @@ import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.AutodeckActionPayload;
+import dev.jstech.computers.operation.payload.AutodeckPartPayload;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -78,6 +79,10 @@ public final class AutodeckPayloads {
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, AutodeckActionPayload.TYPE, AutodeckActionPayload.STREAM_CODEC,
                 ComputerAccess.machine(AutodeckActionPayload::hostPos), AutodeckPayloads::handle);
+        // A drawing's parts are kept for the player who sent them, at a machine they may use, until its action.
+        ComputerAccess.accept(registrar, AutodeckPartPayload.TYPE, AutodeckPartPayload.STREAM_CODEC,
+                ComputerAccess.machine(AutodeckPartPayload::hostPos), (part, player, level) -> AutodeckTransfers.part(
+                        player.getUUID(), part.transfer(), part.index(), part.count(), part.bytes()));
         registrar.playToClient(AutodeckReplyPayload.TYPE, AutodeckReplyPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(AutodeckPayloads::handleReply));
     }
@@ -93,7 +98,7 @@ public final class AutodeckPayloads {
             case AutodeckActionPayload.STOCK -> stock(level, computer, payload);
             case AutodeckActionPayload.REQUEST -> request(level, computer, payload);
             case AutodeckActionPayload.PROJECTORS -> projectors(level, computer, payload);
-            case AutodeckActionPayload.SEND -> send(level, computer, payload);
+            case AutodeckActionPayload.SEND -> send(level, player, computer, payload);
             case AutodeckActionPayload.ASSIST -> assist(level, computer, payload);
             case AutodeckActionPayload.PRINT_SCHEMATIC -> printSchematic(level, player, computer, payload);
             default -> null;
@@ -181,10 +186,12 @@ public final class AutodeckPayloads {
     }
 
     /* The drawing sent to the projector named, which shows it as the window chose until another is sent. */
-    private static AutodeckReplyPayload send(final ServerLevel level, final AbstractComputerBlockEntity computer,
+    private static AutodeckReplyPayload send(final ServerLevel level, final ServerPlayer player,
+                                             final AbstractComputerBlockEntity computer,
                                              final AutodeckActionPayload payload) {
         final String[] parts = payload.arg().split(";");
-        final Optional<AdkDrawing> read = AdkFile.read(payload.drawing());
+        final Optional<AdkDrawing> read = AutodeckTransfers.take(player.getUUID(), payload.transfer(),
+                payload.cells());
         if (parts.length < 5 || read.isEmpty() || read.get().count() == 0) {
             return reply(payload, false, AdkTexts.UNREADABLE.text(), List.of(), List.of());
         }
@@ -246,7 +253,8 @@ public final class AutodeckPayloads {
         if (!CreateComputers.on()) {
             return reply(payload, false, AdkTexts.NO_CREATE.text(), List.of(), List.of());
         }
-        final Optional<AdkDrawing> read = AdkFile.read(payload.drawing());
+        final Optional<AdkDrawing> read = AutodeckTransfers.take(player.getUUID(), payload.transfer(),
+                payload.cells());
         if (read.isEmpty() || read.get().count() == 0) {
             return reply(payload, false, AdkTexts.UNREADABLE.text(), List.of(), List.of());
         }

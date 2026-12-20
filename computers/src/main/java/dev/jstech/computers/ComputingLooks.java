@@ -26,6 +26,7 @@ import dev.jstech.computers.blockentity.Printer3DBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
+import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
@@ -143,6 +144,11 @@ public final class ComputingLooks {
             "lamp_4", "lamp_5", "lamp_6", "lamp_7");
     /** What a tower's item does not show: its lamps. */
     public static final List<String> EXTENDED_CD_DRIVE_AT_REST = EXTENDED_CD_DRIVE_LAMPS;
+    /** The Seismic Survey Station: one model, the rig two blocks long, its mass and beacon moving while it records. */
+    public static final GeoLook<SeismicStationBlockEntity> SEISMIC_STATION = GeoLook.of(JsComputers.MODID,
+            "seismic", "seismic_survey_station", station -> "seismic_survey_station");
+    /** Nothing of the station hides at rest: its item shows the whole rig. */
+    public static final List<String> SEISMIC_STATION_AT_REST = List.of();
     /** The Dock Station: one model, its trays marking where each disk is drawn, no clips. */
     public static final GeoLook<DockStationBlockEntity> DOCK_STATION = GeoLook.of(JsComputers.MODID, "dock",
             "dock_station", dock -> "dock_station");

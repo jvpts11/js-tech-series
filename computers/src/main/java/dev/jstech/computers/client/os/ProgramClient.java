@@ -153,6 +153,8 @@ public final class ProgramClient {
         register(rl("megashell"), (host, mon, os) -> ShellApp.megashell(host, os));
         register(rl("printers"), (host, mon, os) -> new PrintersFolderApp(host));
         register(rl("dial_up_networking"), (host, mon, os) -> new DialUpNetworkingApp(host));
+        register(rl("weather"), (host, mon, os) -> new WeatherApp(host));
+        register(rl("seismic_viewer"), (host, mon, os) -> new SeismicViewerApp(host));
         register(rl("integrity_vm_manager"), (host, mon, os) -> new IntegrityVmManagerApp(host));
         register(rl("vm_console"), (host, mon, os) -> new VmConsoleApp(host));
         register(rl("chime"), (host, mon, os) -> new ChimeApp(host));

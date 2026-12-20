@@ -43,6 +43,8 @@ public final class QueryEvaluator {
 
     /** The most joined rows a query reads. */
     public static final int MOST_SCANNED = 100_000;
+    /** The most rows a WITH or a subquery keeps, a bound against runaway work; how many to show is the outer one's. */
+    public static final int INNER_MOST_ROWS = 10_000_000;
     /* How deep subqueries go inside one another. */
     private static final int MOST_DEPTH = 16;
 
@@ -155,7 +157,12 @@ public final class QueryEvaluator {
                     reads.sorted(kept.size());
                 }
             }
-            final long limit = query.limit() < 0 ? mostRows : Math.min(query.limit(), mostRows);
+            /*
+             * How many rows to show is the outermost query's to cut: a WITH or a subquery keeps every row its own
+             * LIMIT allows, up to a bound against runaway work, or a sum over it would come out short.
+             */
+            final long most = depth == 1 ? mostRows : INNER_MOST_ROWS;
+            final long limit = query.limit() < 0 ? most : Math.min(query.limit(), most);
             final List<List<IqlValue>> rows = new ArrayList<>();
             for (int i = 0; i < kept.size() && i < limit; i++) {
                 rows.add(kept.get(i).values());

@@ -12,6 +12,7 @@ import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
+import dev.jstech.computers.SeismicDevices;
 import dev.jstech.computers.Notebooks;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.chain.ChainBenches;
@@ -71,6 +72,7 @@ import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
 import dev.jstech.computers.client.os.StudioDebug;
 import dev.jstech.computers.item.CabinetBlockItem;
+import dev.jstech.computers.item.SeismicMapItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -152,6 +154,7 @@ public final class ComputingClientSetup {
         // Wire the client-side firmware screen opener so blocks can open it without importing Minecraft.
         IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, name) -> FirmwareScreen.expect(kind, name));
         IDebugStateSink.Holder.set(StudioDebug::deliver);
+        SeismicMapItem.reader(map -> Minecraft.getInstance().setScreen(new SeismicMapScreen(map)));
         IPostScreenOpener.Holder.set((pos, monitorPos, kind, name, remaining, halted, complaint, quince) ->
                 BootSequenceScreen.expect(kind, name, remaining, halted, complaint, quince));
         IInstallDoneScreenOpener.Holder.set(
@@ -235,6 +238,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.WAN_GATEWAY_MENU.get(), WanGatewayScreen::new);
         event.register(ComputingMenus.MINING_COMPUTER_MENU.get(), MiningComputerScreen::new);
         event.register(ComputingMenus.ASIC_MENU.get(), AsicScreen::new);
+        event.register(ComputingMenus.SEISMIC_STATION_MENU.get(), SeismicStationScreen::new);
         event.register(ComputingMenus.PRINTER_3D_MENU.get(), Printer3DScreen::new);
         event.register(ComputingMenus.PERSONAL_COMPUTER_MENU.get(), PersonalComputerScreen::new);
         event.register(ComputingMenus.NOTEBOOK_MENU.get(), NotebookScreen::new);
@@ -323,6 +327,8 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(MediaDevices.SCANNER_BE.get(), ScannerRenderer::create);
         event.registerBlockEntityRenderer(MediaDevices.VINYL_DRIVE_BE.get(), VinylDriveRenderer::create);
         event.registerBlockEntityRenderer(MediaDevices.EXTENDED_CD_DRIVE_BE.get(), ExtendedCdDriveRenderer::create);
+        // The Seismic Survey Station: the rig two blocks long, its mass striking and its beacon turning as it records.
+        event.registerBlockEntityRenderer(SeismicDevices.SEISMIC_STATION_BE.get(), SeismicStationRenderer::create);
         event.registerBlockEntityRenderer(ComputingModule.DOCK_STATION_BE.get(), DockStationRenderer::create);
         // The floppy, CD and DVD drives the same way.
         event.registerBlockEntityRenderer(ComputingModule.MEDIA_READER_BE.get(), MediaDriveRenderer::create);
@@ -360,6 +366,8 @@ public final class ComputingClientSetup {
     public static void registerItemRenderers(final RegisterClientExtensionsEvent event) {
         final IClientItemExtensions cabinets = CabinetItemRenderer.extensions();
         final IClientItemExtensions portables = PortableItemRenderer.extensions();
+        // A Seismic Map shows its picture in the hand and in a frame, as the game's map does.
+        event.registerItem(SeismicMapItemRenderer.extensions(), SeismicDevices.SEISMIC_MAP.get());
         for (final Item item : BuiltInRegistries.ITEM) {
             if (item instanceof CabinetBlockItem) {
                 event.registerItem(cabinets, item);

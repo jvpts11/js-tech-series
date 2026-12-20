@@ -1,0 +1,30 @@
+{
+  "parent": "jsc:hardware/top500",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "event": "jsc:top500_first"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.hardware.number_one.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "jsc:supercomputer_rack"
+    },
+    "title": {
+      "translate": "advancements.jsc.hardware.number_one.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

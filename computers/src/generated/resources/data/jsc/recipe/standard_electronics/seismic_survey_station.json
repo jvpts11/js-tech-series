@@ -1,0 +1,35 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 8,
+      "item": "jsc:geophone"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 10,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_standard"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_standard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:disk_hdd_1t"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:seismic_survey_station"
+    }
+  ]
+}

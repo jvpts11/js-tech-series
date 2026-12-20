@@ -138,6 +138,18 @@ public final class BookPalettes {
                     0xFFF7F4F4, 0xFFEDE3E3, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6D6767, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFC8343A));
 
+    /**
+     * Embarrassingly Parallel's, the supercomputer centres' paperback: a navy board, white pages, its headings and
+     * links in a deep blue, and thumb tabs in the navy and a teal by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> EMBARRASSINGLY_PARALLEL = Palettes.declare(JsComputers.MODID,
+            "guide/embarrassingly_parallel", new GuidePalettes.Binder(
+                    0xFF10233F, 0xFF22406A, 0xFFFBFCFD, 0xFFE7EBF1, 0xFF1A1F28, 0xFF646D7A, 0xFF1C3A64, 0xFF1C3A64,
+                    0xFFBCC6D4, 0xFFDEE6F1, 0xFFE9F1FA, 0xFFC8C8C8, 0xFFFBFCFD, 0xFF1A1F28, 0xFF10233F, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF1C3A64, 0xFF1A1F28, 0xFF1F8A99, 0xFFE4EBF2, 0xFF08142A, 0xFF08142A,
+                    0xFFF1F4F8, 0xFFDFE6EF, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF646D7A, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFF39C6D6));
+
     private BookPalettes() {
     }
 }

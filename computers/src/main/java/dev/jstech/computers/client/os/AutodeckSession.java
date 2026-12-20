@@ -10,12 +10,14 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.autodeck.AdkCommands;
 import dev.jstech.computers.autodeck.AdkDrawing;
 import dev.jstech.computers.autodeck.AdkFile;
+import dev.jstech.computers.autodeck.AdkPacked;
 import dev.jstech.computers.autodeck.AdkPrompt;
 import dev.jstech.computers.autodeck.AdkTexts;
 import dev.jstech.computers.autodeck.AdkTools;
 import dev.jstech.computers.autodeck.IAdkCommand;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.AutodeckActionPayload;
+import dev.jstech.computers.operation.payload.AutodeckPartPayload;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
 import dev.jstech.core.client.gui.viewport.CellLook;
 import dev.jstech.core.client.gui.viewport.IViewportTool;
@@ -63,6 +65,12 @@ public final class AutodeckSession implements IViewportTool {
     private final List<String> said = new ArrayList<>();
     private final Set<Integer> picked = new LinkedHashSet<>();
     private final Map<String, Long> stock = new LinkedHashMap<>();
+    /* The stock answers come a page at a time: the ids asked, what has come in, and how many pages are still out. */
+    private final List<String> stockAsked = new ArrayList<>();
+    private final Map<String, Long> stockComing = new LinkedHashMap<>();
+    private int stockPages;
+    /* The number of the last drawing sent in parts, so each transfer is told from the one before. */
+    private int transfers;
     private final List<long[]> projectors = new ArrayList<>();
     private final List<String> projectorWhere = new ArrayList<>();
     private final List<AdkDrawing> drafts = new ArrayList<>();
@@ -390,15 +398,25 @@ public final class AutodeckSession implements IViewportTool {
         this.hover = hit.orElse(null);
     }
 
-    /** Asks the network's stock of every block the drawing takes. */
+    /**
+     * Asks the network's stock of every block the drawing takes, as many at a time as an answer carries; the bill of
+     * materials is read again once every answer is in, a block no answer named counting as none in stock.
+     */
     public void askStock() {
         final List<String> ids = new ArrayList<>(this.drawing.materials().keySet());
+        this.stockComing.clear();
+        this.stockAsked.clear();
         if (ids.isEmpty()) {
             this.stock.clear();
+            this.stockPages = 0;
             return;
         }
-        this.send(AutodeckActionPayload.STOCK, String.join(";", ids.subList(0, Math.min(ids.size(),
-                AutodeckReplyPayload.MAX_ROWS))), "");
+        this.stockAsked.addAll(ids);
+        this.stockPages = (ids.size() + AutodeckReplyPayload.MAX_ROWS - 1) / AutodeckReplyPayload.MAX_ROWS;
+        for (int from = 0; from < ids.size(); from += AutodeckReplyPayload.MAX_ROWS) {
+            this.send(AutodeckActionPayload.STOCK, String.join(";",
+                    ids.subList(from, Math.min(ids.size(), from + AutodeckReplyPayload.MAX_ROWS))));
+        }
     }
 
     /** What the drawing is short of in the network's stock, by id, the most short first. */
@@ -422,30 +440,32 @@ public final class AutodeckSession implements IViewportTool {
         }
         final List<String> pairs = new ArrayList<>();
         missing.forEach((id, amount) -> pairs.add(id + "=" + amount));
-        this.send(AutodeckActionPayload.REQUEST, String.join(";", pairs), "");
+        this.send(AutodeckActionPayload.REQUEST, String.join(";", pairs));
     }
 
     /** Asks for the projectors on the cable, then tells {@code then}. */
     public void askProjectors(@Nullable final Consumer<AutodeckSession> then) {
         this.onProjectors = then;
-        this.send(AutodeckActionPayload.PROJECTORS, "", "");
+        this.send(AutodeckActionPayload.PROJECTORS, "");
     }
 
     /** Sends the drawing to the projector at {@code place}, as the dialog chose. */
     public void sendTo(final long place, final int turn, final boolean mirrored, final boolean layerByLayer,
                        final boolean missingOnly, final String view) {
-        this.send(AutodeckActionPayload.SEND, place + ";" + turn + ";" + (mirrored ? 1 : 0) + ";"
-                + (layerByLayer ? 1 : 0) + ";" + (missingOnly ? 1 : 0), this.fileText(view));
+        this.drawing.view(view);
+        this.sendWithDrawing(AutodeckActionPayload.SEND, place + ";" + turn + ";" + (mirrored ? 1 : 0) + ";"
+                + (layerByLayer ? 1 : 0) + ";" + (missingOnly ? 1 : 0));
     }
 
     /** Asks Assist for three drafts of {@code sentence}. */
     public void assist(final String sentence) {
-        this.send(AutodeckActionPayload.ASSIST, sentence, "");
+        this.send(AutodeckActionPayload.ASSIST, sentence);
     }
 
     /** Has the network's printer print the drawing as a Create schematic. */
     public void printSchematic(final String view) {
-        this.send(AutodeckActionPayload.PRINT_SCHEMATIC, "", this.fileText(view));
+        this.drawing.view(view);
+        this.sendWithDrawing(AutodeckActionPayload.PRINT_SCHEMATIC, "");
     }
 
     /** What the computer answered this session. */
@@ -454,9 +474,16 @@ public final class AutodeckSession implements IViewportTool {
         this.network = reply.network();
         switch (reply.action()) {
             case AutodeckActionPayload.STOCK -> {
-                this.stock.clear();
                 for (int i = 0; i < Math.min(reply.words().size(), reply.numbers().size()); i++) {
-                    this.stock.put(reply.words().get(i), reply.numbers().get(i));
+                    this.stockComing.put(reply.words().get(i), reply.numbers().get(i));
+                }
+                this.stockPages = Math.max(0, this.stockPages - 1);
+                if (this.stockPages == 0) {
+                    // Every answer in: what none of them named is none in stock, never taken as enough.
+                    this.stock.clear();
+                    for (final String id : this.stockAsked) {
+                        this.stock.put(id, this.stockComing.getOrDefault(id, 0L));
+                    }
                 }
                 if (!reply.ok()) {
                     this.say(reply.message());
@@ -640,8 +667,23 @@ public final class AutodeckSession implements IViewportTool {
         this.drawnRevision = this.revision;
     }
 
-    private void send(final int action, final String arg, final String drawingText) {
-        PacketDistributor.sendToServer(new AutodeckActionPayload(this.host, this.window, action, arg, drawingText));
+    private void send(final int action, final String arg) {
+        PacketDistributor.sendToServer(new AutodeckActionPayload(this.host, this.window, action, arg));
+    }
+
+    /*
+     * An action that takes the drawing: the drawing packed and sent in its parts first, then the action naming that
+     * transfer and how many cells it holds, which the computer checks before it uses it.
+     */
+    private void sendWithDrawing(final int action, final String arg) {
+        final int transfer = ++this.transfers;
+        final List<byte[]> parts = AdkPacked.parts(AdkPacked.pack(this.drawing));
+        for (int i = 0; i < parts.size(); i++) {
+            PacketDistributor.sendToServer(new AutodeckPartPayload(this.host, this.window, transfer, i, parts.size(),
+                    parts.get(i)));
+        }
+        PacketDistributor.sendToServer(new AutodeckActionPayload(this.host, this.window, action, arg, transfer,
+                this.drawing.count()));
     }
 
     /** The tool a click on the drawing uses. */

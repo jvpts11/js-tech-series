@@ -54,7 +54,8 @@ public final class ClusterDiagnosticsClientTests {
     private static final BlockPos SECTION_CABLE = new BlockPos(5, 2, 3);
     private static final BlockPos RACK = new BlockPos(6, 2, 3);
     private static final String LABEL = "jsc:cluster_manager";
-    private static final int DATACENTERS = 1;
+    /* The Inventory lists all machines first, then the section, the only cluster here. */
+    private static final int SECTION_GROUP = 1;
     private static final int DIAGNOSTICS = 2;
 
     private ClusterDiagnosticsClientTests() {
@@ -99,9 +100,9 @@ public final class ClusterDiagnosticsClientTests {
                 .thenWaitUntil(() -> app(ctx) != null, SCREEN_WAIT, "the Cluster Manager to open")
                 .then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor(LABEL)
                         .buttonCentre(DesktopWindow.BUTTON_MAXIMIZE)))
-                .then(SETTLE * 2, () -> ctx.clickDesktop(app(ctx).tabPoint(DATACENTERS)))
-                .thenWaitUntil(() -> app(ctx).listed() == 1, SCREEN_WAIT, "the Datacenters tab to list the section")
-                .then(SETTLE, () -> ctx.clickDesktop(app(ctx).clusterPoint(0)))
+                .thenWaitUntil(() -> app(ctx).clustersKnown() == 1, SCREEN_WAIT,
+                        "the manager to know the section")
+                .then(SETTLE * 2, () -> ctx.clickDesktop(app(ctx).groupPoint(SECTION_GROUP)))
                 .then(SETTLE * 2, () -> ctx.clickDesktop(app(ctx).subTabPoint(DIAGNOSTICS)))
                 .then(SETTLE * 10, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "cluster-diagnostics");

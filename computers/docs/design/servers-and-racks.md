@@ -377,6 +377,33 @@ other by the **High compute** line (InfiniBand in the Transition, High Compute i
 - A node is INCOMPLETE, BAY OFF, INSTALLING, NO PHI, PHI LOW, INERT, NO SYSTEM or ONLINE.
 - The Server Router leaves Supercomputer Racks out of its sections.
 
+## The supercomputer at work
+
+Everything a supercomputer does is a **job in Slurry's queue** (`sbatch`, `squeue`, `scancel` at a Linux prompt with
+the slurry package; the Cluster Manager's Jobs tab): each job its kind (WEATHER, HPL, SEISMIC, IQL; TRAIN and RESEARCH
+to come), its nodes and cards, its time. Jobs start in the order sent, a smaller job backfilling past one that does not
+fit; LINPACK takes the whole machine. A job runs at its nodes' speed: each node's Rpeak (its processors' cores, clock
+and work per cycle by microarchitecture, and its graphics cards' shaders) times 0.7, its Rmax, at the share of
+its clock its rack's heat leaves it. A job works its nodes flat out, so their rack heats: without the Supercomputer
+Rack's liquid cooling a hot rack slows them, and an overheated one switches them off until it cools.
+
+- **Weather**: the program shows the world's weather days ahead with how sure each day is. The Core plans the weather
+  cycle's draws ahead and redraws a part of what lies more than a day ahead each day, so a forecast is right and its
+  sureness falls with the days. Reach: six hours alone, a day on a server, five days on 8 nodes, ten on 48. A network's
+  forecast is kept and shown by every computer on it, run on its own every few minutes.
+- **LINPACK and the TOP500**: an HPL job of three minutes measures the machine's Rmax and enters it on the server's
+  TOP500 list, every supercomputer of the server, no others; the TOP500 ready-made site shows it, and Sigma#'s
+  `Supercomputers.Top500()` reads it. First place is the advancement "Number One".
+- **The Seismic Survey Station** (two blocks, after a vibroseis rig on its skid; its data port on the rear bulkhead;
+  a name as every computer): its window picks the square (32 by 32 needs 4 nodes, 64 by 64 16, 128 by 128 48, 256 by
+  256 an Exa supercomputer) and the supercomputer by its given name; 512 strikes write a survey file down to y -64,
+  then the imaging comes layer by layer. The **Seismic Viewer** opens a station by its name (federated by the call
+  right): Volume (the ore bodies in 3D; the ground's outside and the unknown hatched while imaged), Slices (the world
+  itself, blocks shrunk, from the side and from above, a depth slider and ore filters), Ores and Survey; views save
+  to `.svw`; "Export map..." prints a **Seismic Map**, its picture in the hand and in a frame.
+- **Big IQL queries** of a million rows or more run as a job split across up to 32 nodes, a massively parallel plan
+  that EXPLAIN shows ([Databases](databases.md)).
+
 ## The Cluster Management Computer
 
 A real computer, in five eras (Vintage to Advanced) and, in the Standard and the Advanced, in the Personal Computer's
@@ -394,8 +421,14 @@ joins the network as a Personal Computer, on the Access line, never on High comp
 The lanes are cut by the slot's bandwidth ([Hardware](hardware.md)), never below 1. Clusters come from the **network**
 (supercomputers and router sections), not from the fibre.
 
-The **Cluster Manager** program has the Supercomputers, Datacenters and AI tabs, with nodes, a map and a queue; the
-shell command `cluster list|nodes|power|install|status|cancel` does the same. With J's Industrial installed, it gains a
+The **Cluster Manager** program has the tabs **Inventory** (its groups: every machine, the supercomputers, the
+datacenter sections with their nodes, map and queue as before, the AI clusters, and groups the player makes of any
+servers, each taken with its admin password set by `passwd --admin`, a federated one by the call right), **Jobs**
+(Slurry), **Images** (the systems and programs of the network's Mirrors, own and federated: install on a group or a
+cluster, update, remove; a system by network boot, a few at a time by the lanes; media still work), **Monitoring**
+(processors, memory, video memory, disks, heat, watts, throttling), **Alerts** (heat, refused connections, disks,
+installs, jobs, calls) and **Research**; the shell command `cluster list|nodes|power|install|status|cancel` drives
+the clusters. With J's Industrial installed, it gains a
 **Research** tab: J's Industrial's Research Router groups its research centres (CRCs) on Research Link Cable, the
 network sees each group as a cluster, and the tab shows each group's discovery, progress, queue and what each centre
 adds; the Mainframe can send a discovery to a group or split a big one among groups.
@@ -482,38 +515,12 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
 - **The Exa's qServe**, once Quince has a socketed Exa processor for it ([Quince](quince.md)).
 - **Cards lent by demand**: an INFER asking for graphics borrows the Accelerator Pool's cards, as a server short of
   memory borrows modules today ([Artificial intelligence](ai.md)).
-- **The supercomputer's uses**, so a supercomputer is used: AI training across its nodes ([Artificial
-  intelligence](ai.md)); the world's weather forecast (the **Weather** program: five days, with how sure it is, as far
-  as its compute reaches: six hours alone, a day on a server, five days on 8 nodes, ten on 48; the phones' Weather app
-  reads it); **LINPACK**, with a server site, **TOP500**, ranking the world's supercomputers (its Rmax, an advancement
-  for the first place); seismic imaging (below); big IQL queries split across its nodes, as a massively parallel
-  database (a query of about three minutes on one server in about four seconds on 32 nodes,
-  [Databases](databases.md)); and, with J's Industrial, research simulation (below).
-- **Slurry**, the job queue (`sbatch`, `squeue`, `scancel`) in the Cluster Manager: each job its kind (TRAIN, WEATHER,
-  SEISMIC, IQL, HPL, RESEARCH), its nodes and cards, its time; hold, cancel, submit.
-- **The Seismic Survey Station** (a block, after a vibroseis rig on its skid: outriggers, a reaction mass on its guides
-  that strikes the ground, a power pack, the recorder cabinet with its GPS, the geophone line on its reels and stakes,
-  a beacon turning on top). It has no cable of its own: it joins the network as any machine, through the series' data
-  port on a bulkhead at the back of its skid, and has a name as every computer. Its window shows the station, the
-  survey's reach (the player chooses it: 32 by 32 needs 4 nodes, 64 by 64 16, 128 by 128 48, 256 by 256 an Exa
-  supercomputer), the supercomputer that images it (by its given name, with enough or too small, a federated one by
-  the call right), the survey under way and its geophones. A survey records down to y −64 and writes a survey file to
-  the network; imaging it is an immense load, which is why it needs the supercomputer, and the picture comes layer by
-  layer as it is worked out. The **Seismic Viewer** opens a survey station by its name, with four tabs: Volume (the
-  ore bodies in 3D, coordinates and north, unknown ground hatched while it is imaged), Slices (the world itself, its
-  blocks shrunk, in a band of heights with a depth slider and ore filters), Ores (each body with its centre, depth,
-  span, blocks and how sure) and Survey (station, area, depth, grid, job). A view saves to a `.svw` file and opens
-  again, and exports to a map item that carries its coordinates and size.
+- **The supercomputer's uses still to come**: AI training across its nodes, Slurry's TRAIN jobs ([Artificial
+  intelligence](ai.md)); the phones' Weather app reading the network's forecast; and, with J's Industrial,
+  research simulation, Slurry's RESEARCH jobs (below).
 - **Research data, simulated.** With J's Industrial installed, the supercomputer makes simulated data for the
   Computational Research Computer's discoveries, never research points: crystal data (density functional theory),
   spectral and particle data (Monte Carlo), as files the CRC reads as its instruments' (marked `.sim`, in
   `/research/<discovery>/`), at most half of each kind a discovery asks for; sample and astronomical data stay
   measured only, and research points come only from the CRC's processors. The Cluster Manager's Research tab shows the
   Research Router's faces and their groups, and per discovery the data asked, measured and simulated.
-- **The Cluster Manager reworked.** It manages groups the player makes of any servers, not only a datacenter's (each
-  server accepting management, a federated one by the call right), with its tabs: **Inventory** (groups, servers,
-  adding a server by its name or address with its admin password), **Jobs** (Slurry), **Images and packages** (the
-  systems and programs of the network's Mirrors, its own or federated ones: install on a group, update, remove; a
-  system by network boot, as PXE, a few at a time by the nodes' lanes; media still work), **Monitoring** (each
-  server's processors, memory, video memory, disks, heat and watts, throttling), **Alerts** (heat, refused
-  connections, disks, installs, calls) and **Research**.

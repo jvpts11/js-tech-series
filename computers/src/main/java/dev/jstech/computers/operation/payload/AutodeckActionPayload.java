@@ -8,7 +8,6 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.core.text.TextBounds;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -19,16 +18,19 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * What an AutodeckCAD window asks of the computer it runs on: the network's stock of the blocks a drawing takes, a
  * request for what is short, the projectors on the computer's peripheral cable, a drawing sent to one, Assist's
- * drafts, or a Create schematic printed. The drawing travels as its file's text, as it is saved.
+ * drafts, or a Create schematic printed. A drawing does not ride in it: it travels packed, in the parts of
+ * {@link AutodeckPartPayload} sent just before, and the action names that transfer and how many cells it holds, which
+ * the computer checks before it does anything with it.
  *
- * @param hostPos the computer
- * @param window  the window asking, which the answer goes back to
- * @param action  what it asks
- * @param arg     the action's words: block ids, amounts, a projector and how it shows, a sentence
- * @param drawing the drawing's file text, for the actions that take one
+ * @param hostPos  the computer
+ * @param window   the window asking, which the answer goes back to
+ * @param action   what it asks
+ * @param arg      the action's words: block ids, amounts, a projector and how it shows, a sentence
+ * @param transfer the transfer whose parts hold the drawing, for the actions that take one; 0 for none
+ * @param cells    how many cells that drawing holds
  */
-public record AutodeckActionPayload(IHostAddress hostPos, int window, int action, String arg, String drawing)
-        implements CustomPacketPayload {
+public record AutodeckActionPayload(IHostAddress hostPos, int window, int action, String arg, int transfer,
+                                    int cells) implements CustomPacketPayload {
 
     /** The stock of the blocks in {@code arg}, ids separated by semicolons. */
     public static final int STOCK = 0;
@@ -44,8 +46,6 @@ public record AutodeckActionPayload(IHostAddress hostPos, int window, int action
     public static final int PRINT_SCHEMATIC = 5;
     /** The longest words an action sends. */
     public static final int MAX_ARG = 4096;
-    /** The longest drawing sent: what a file holds. */
-    public static final int MAX_DRAWING = StoredFile.MOST_CHARS;
 
     public static final CustomPacketPayload.Type<AutodeckActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "autodeck_action"));
@@ -56,12 +56,17 @@ public record AutodeckActionPayload(IHostAddress hostPos, int window, int action
                     ByteBufCodecs.VAR_INT, AutodeckActionPayload::window,
                     ByteBufCodecs.VAR_INT, AutodeckActionPayload::action,
                     ByteBufCodecs.stringUtf8(MAX_ARG), AutodeckActionPayload::arg,
-                    ByteBufCodecs.stringUtf8(MAX_DRAWING), AutodeckActionPayload::drawing,
+                    ByteBufCodecs.VAR_INT, AutodeckActionPayload::transfer,
+                    ByteBufCodecs.VAR_INT, AutodeckActionPayload::cells,
                     AutodeckActionPayload::new);
 
     public AutodeckActionPayload {
         arg = TextBounds.clip(arg, MAX_ARG);
-        drawing = TextBounds.clip(drawing, MAX_DRAWING);
+    }
+
+    /** An action that takes no drawing. */
+    public AutodeckActionPayload(final IHostAddress hostPos, final int window, final int action, final String arg) {
+        this(hostPos, window, action, arg, 0, 0);
     }
 
     @Override

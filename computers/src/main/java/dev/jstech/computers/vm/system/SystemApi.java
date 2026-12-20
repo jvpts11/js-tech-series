@@ -110,7 +110,8 @@ public final class SystemApi {
             portMessage(), datagram(), http(), httpServer(), httpRequest(), httpResponse(), navigation(), wallet(),
             chain(),
             miner(), pool(), subscription(), remoteComputer(),
-            iqlResult(), iql(), iqlConnection(), workStat(), mainframe(), askResult(), operationInfo(), operations(),
+            iqlResult(), iql(), iqlConnection(), workStat(), mainframe(), top500Entry(), supercomputers(), askResult(),
+            operationInfo(), operations(),
             ccComputer(),
             ccPeripheral(), gatewayMessage(), gateway(), widget(), window(), box("Row"), box("Column"), label(),
             button(), textBox(), checkBox(), progressBar(), listBox(), canvas(), messageBox(), textArea(),
@@ -1169,6 +1170,31 @@ public final class SystemApi {
         mainframe.onType("WorkStat", "Stats", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING);
         mainframe.onType("List<WorkStat>", "Work", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         return new TypeSpec(NETWORK, "Mainframe", mainframe.members);
+    }
+
+    /** A line of the server's TOP500 list: its rank, the system and whose it is, its size, its era and its speed. */
+    private static TypeSpec top500Entry() {
+        final Members entry = new Members("Top500Entry");
+        entry.recordValue(INT, "Rank");
+        entry.recordValue(STRING, "System");
+        entry.recordValue(STRING, "Owner");
+        entry.recordValue(STRING, "Network");
+        entry.recordValue(INT, "Nodes");
+        entry.recordValue(STRING, "Era");
+        entry.recordValue(STRING, "Rmax");
+        entry.recordValue(STRING, "Power");
+        return new TypeSpec(NETWORK, "Top500Entry", entry.members);
+    }
+
+    /**
+     * The server's supercomputers as a program reads them: the TOP500 list, ranked by LINPACK, priced by its length;
+     * and today's weather as the network's forecast sees it, in words, a glance at the network.
+     */
+    private static TypeSpec supercomputers() {
+        final Members supercomputers = new Members("Supercomputers");
+        supercomputers.onType("List<Top500Entry>", "Top500", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
+        supercomputers.onType(STRING, "WeatherToday", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK));
+        return new TypeSpec(NETWORK, "Supercomputers", supercomputers.members);
     }
 
     private static TypeSpec askResult() {

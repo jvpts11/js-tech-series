@@ -10,6 +10,9 @@ package dev.jstech.computers.program;
 import dev.jstech.computers.machine.IqlService;
 import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.supercomputer.ParallelQueries;
+import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
@@ -425,6 +428,13 @@ abstract class ServerCliNetwork extends ServerCliFiles {
                 return machine.setRedstone(redstone, by);
             }
         });
-        return new StatementResult(outcome.ok(), outcome.said(), outcome.rows());
+        if (!outcome.ok() || outcome.scanned() < ParallelQueries.BIG) {
+            return new StatementResult(outcome.ok(), outcome.said(), outcome.rows());
+        }
+        // A big query takes its time: on the network's supercomputer as an IQL job, or on this machine alone.
+        final double alone = host instanceof IOsHost os ? Supercomputers.aloneRmax(os.currentBuild().cpus()) : 0.0;
+        final ParallelQueries.Timing timing = ParallelQueries.time(level, host.networkUuid(), outcome.scanned(), alone,
+                typist == null ? null : typist.getUUID());
+        return new StatementResult(true, outcome.said(), outcome.rows(), timing.ticks(), timing.running());
     }
 }

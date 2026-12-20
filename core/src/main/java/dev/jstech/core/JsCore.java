@@ -73,6 +73,7 @@ import dev.jstech.core.jstechseries.atmosphere.AtmosphereDetector;
 import dev.jstech.core.physics.Physics;
 import dev.jstech.core.room.Rooms;
 import dev.jstech.core.sky.Skies;
+import dev.jstech.core.weather.Forecasts;
 import dev.jstech.core.weather.Weathers;
 import dev.jstech.core.dimension.DimensionEffects;
 import dev.jstech.core.effect.EffectSettings;
@@ -365,6 +366,8 @@ public final class JsCore {
         WorldEvents.listen();
         // The weathers the world events bring: what falls, the fog, the wind, and what they do out in them.
         Weathers.listen();
+        // The game's own weather drawn ten days ahead, so it can be forecast.
+        Forecasts.listen();
         // Places, dimensions and bodies with laws of their own: gravity, time, light, space and matter.
         Physics.listen(modEventBus);
         // Sealed rooms: closed spaces found and their air kept, by real gases.

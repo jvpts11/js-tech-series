@@ -21,7 +21,8 @@ and tables sit beside it. Every number on it is a first estimate.
 
 - `CREATE DATABASE shop` shares the network's disks; `CREATE DATABASE shop ON srv-3, srv-4 [LOG ON srv-5]` gives it
   those servers alone (master stops writing there). `ALTER DATABASE shop ADD FILE ON srv-6` gives it one more. Its
-  log is on the Mainframe unless LOG ON puts it elsewhere.
+  log is on the Mainframe unless LOG ON puts it elsewhere, or on its first server when the Mainframe's system keeps
+  no folders (MC-NET's flat disk). A database whose files could not all be written is not made, and says so.
 - Each database has its own tables; `USE shop` (kept for each player and each job); `shop.prices` reads another
   database's table.
 - **Items in tables**: `CREATE TABLE ores AS ITEMS [(price REAL)]` holds real items, a row a kind, with columns of its
@@ -169,5 +170,3 @@ and tables sit beside it. Every number on it is a first estimate.
   the cable, and the memory buffer counting double for PIM's steps.
 - AI Vector Search (23ai, "items like this one" by recipe and tags), with the AI's models; the Prophet Database's
   encryption and vault, with network security; a shop's item table with a `price` the Crypto Shop Terminal reads.
-- **Big queries in parallel**: on a supercomputer, a query splits across its nodes, as a massively parallel database
-  ([Servers and racks](servers-and-racks.md)).

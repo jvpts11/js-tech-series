@@ -51,6 +51,7 @@
     "jsc:compute_server",
     "jsc:supercomputer_node",
     "jsc:cdu",
+    "jsc:seismic_survey_station",
     "jsc:advanced_server_rack",
     "jsc:advanced_supercomputer_rack",
     "jsc:floor_server_advanced_machine",

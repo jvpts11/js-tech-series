@@ -456,6 +456,40 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Holographic Monitor draws the Network Manager's Map as a volume when the window is left on the Map:
   machines as boxes where they stand, cables along the floor, pulses along the busy ones, names over them; and a
   machine part by part, its parts drawn out of their seats in named groups, from the Map's side panel.
+- Slurry, the supercomputers' job queue: every job a supercomputer runs (a weather forecast, LINPACK, a
+  seismic survey's imaging, a big query) waits in it for its nodes, in the order sent, a smaller job going past one
+  that does not fit; LINPACK takes the whole machine. A job runs as fast as its nodes and works them flat out, so
+  their racks heat: without liquid cooling a hot rack slows its nodes, and an overheated one stops them. At a Linux
+  prompt with the slurry package, `sbatch`, `squeue` and `scancel` send, list and cancel jobs.
+- Weather, a program that shows the world's weather days ahead: a card for each day with its sky, when the
+  rain or the thunder comes and goes and how sure; today's spells and the world events coming; and how the network
+  works it out. A computer alone sees six hours, a server a day, a supercomputer five days on eight nodes and ten on
+  forty-eight; a network's forecast is kept and every computer on it shows it, run on its own every few minutes.
+- LINPACK and the TOP500: an HPL job measures a supercomputer's Rmax and puts it on the server's TOP500
+  list, which a new ready-made site, TOP500, shows; first place makes the advancement "Number One". Sigma# programs
+  read the list with `Supercomputers.Top500()` and today's weather in words with `Supercomputers.WeatherToday()`,
+  and the Ores Portal's weather line now says the real weather.
+- The Seismic Survey Station, two blocks long, finds the ore under the ground: it strikes the ground 512
+  times, its geophones listening, writes the survey to the network and sends it to a supercomputer enough for its
+  square (32 x 32 to 256 x 256) to be imaged, layer by layer. Made of eight Geophones, a new component.
+- The Seismic Viewer opens a station by the name it goes by, its own network's or a federated one's: the
+  ore bodies in 3D with their coordinates and north (while imaging, the ground's outside, the layer reached and the
+  unknown hatched), the ground in slices from the side and from above with its depth and the ores to show, each body
+  with its centre, depth, spans, blocks and how sure (shown in the volume, marked on your maps, copied), and the
+  survey's facts. Views save to `.svw` files and open again.
+- The Seismic Map: "Export map..." prints a slice's band on parchment, which shows its picture in the hand
+  and in an item frame and opens large to be read.
+- Big IQL queries, a million rows and more, run on the network's supercomputer split across up to 32
+  nodes, and the prompt waits for them; `EXPLAIN` shows the parallel plan and how long it takes against the Mainframe
+  alone.
+- The Cluster Manager's window, reworked: Inventory lists every machine, the supercomputers, the datacenter
+  sections, the AI clusters and groups of any servers you make, each taken with its admin password (set with
+  `passwd --admin`), a federated one by BorderLink's call right; Jobs is Slurry's queue; Images installs, updates and
+  removes systems and programs from the network's Mirrors on a whole group or cluster, a system by network boot;
+  Monitoring shows each managed machine's load, heat and draw; Alerts lists what needs a look; Research, with J's
+  Industrial, its research groups.
+- A new book, "Embarrassingly Parallel": supercomputers, Slurry, jobs, seismic surveys and groups of
+  servers.
 
 ### Changed
 - The Network Manager's Map is redrawn: the machines as icons by kind in rings for their state (up, busy,
@@ -541,6 +575,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   to 11.0, and the owner of each version (YourIQL AB, Sun Mesosystems from 5.1, Prophet from 5.5), shown in Network
   Services. The declared states moved to Prophet Database, so a network running YourIQL keeps none, and the Prophet
   Reactive Console needs Prophet Database.
+- A supercomputer's speed is worked out from each processor's own work per cycle, by its
+  microarchitecture, and its graphics cards' shaders, rather than from its year.
 
 ### Fixed
 - Task Manager: on Frames 10 and 11 its Processes page drew its columns at fixed places, so the names
@@ -572,6 +608,17 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Tapes: a tape holding one backup said "1 backups".
 - Manuals: the Midsoft Boot Manager of a machine with Frames 7 and Frames XP was pictured blank, its
   example machine of the Transition built with a processor too old to run Frames 7.
+- Databases: a transaction's ROLLBACK undoes only its own inserts, updates and deletes, newest first,
+  finding each row again however the table moved; a deleted row comes back unless another took its key.
+- Databases: CREATE DATABASE and ALTER DATABASE say so when a server could not write the database's
+  files, instead of saying done; and a database's log lies on its first server when the Mainframe's system keeps
+  no folders (MC-NET's flat disk), where it could not be written before.
+- IQL: a subquery is no longer cut at the outer query's row limit.
+- AutodeckCAD: a large drawing is sent to the projectors and the printer in parts, so none is too large to
+  send; the stock of a big drawing is asked for a page at a time.
+- AutodeckCAD: moving, turning or copying is refused when a block would land outside the drawing or a copy
+  has no room, instead of losing blocks.
+- AutodeckCAD Assist: "no" and "without" in an ask are read first, and battlements sit on the top course.
 
 ## [0.6.8a] - 2026-12-13
 

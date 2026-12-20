@@ -18,6 +18,8 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.AutodeckActionPayload;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
+import dev.jstech.computers.operation.payload.SupercomputerAppPayload;
+import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.CreateAutomationJobPayload;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
@@ -457,7 +459,11 @@ public final class PayloadRoundTripGameTests {
     @GameTest(template = ARENA)
     public static void autodeck_actionAndReplyRoundTrip(final GameTestHelper helper) {
         roundTrip(helper, AutodeckActionPayload.STREAM_CODEC, new AutodeckActionPayload(IHostAddress.of(HOST), 6,
-                AutodeckActionPayload.SEND, "-12345678;1;0;1;0", "AutodeckCAD drawing 1\nname Gatehouse\n"));
+                AutodeckActionPayload.SEND, "-12345678;1;0;1;0", 4, 120));
+        roundTrip(helper, SupercomputerAppPayload.STREAM_CODEC, new SupercomputerAppPayload(IHostAddress.of(HOST), 9,
+                SupercomputerAppPayload.CLUSTER, 5, "a|b"));
+        roundTrip(helper, SupercomputerAppReplyPayload.STREAM_CODEC, new SupercomputerAppReplyPayload(9,
+                SupercomputerAppPayload.WEATHER, 0, true, List.of("1|2|3", "S|0|100|RAIN|900"), List.of(7, 8)));
         roundTrip(helper, AutodeckReplyPayload.STREAM_CODEC, new AutodeckReplyPayload(6,
                 AutodeckActionPayload.STOCK, true, Text.literal("3 projectors"), "Ores Network",
                 List.of("minecraft:stone_bricks", "minecraft:spruce_planks"), List.of(1280L, 0L)));

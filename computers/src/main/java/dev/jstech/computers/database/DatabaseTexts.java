@@ -29,6 +29,8 @@ public final class DatabaseTexts {
             "%s is the last server master writes on: it cannot be given to a database.");
     public static final TextKey ADDED_FILE = TextKey.of("jsc.database.added_file",
             "Commands completed successfully: database %s now has a file on %s.");
+    public static final TextKey FILES_UNWRITTEN = TextKey.of("jsc.database.files_unwritten",
+            "Database '%s' could not write its files on %s: check that each server is running and has room.");
     public static final TextKey MASTER_DROP = TextKey.of("jsc.database.master_drop",
             "Cannot drop the database 'master' because it is a system database.");
     public static final TextKey MASTER_TRUNCATE = TextKey.of("jsc.database.master_truncate",

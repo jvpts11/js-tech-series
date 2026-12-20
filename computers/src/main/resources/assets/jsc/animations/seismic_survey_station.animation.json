@@ -1,0 +1,59 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.seismic_survey_station.work": {
+   "loop": true,
+   "animation_length": 1.2,
+   "bones": {
+    "mass": {
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.5": [
+       0,
+       2.2,
+       0
+      ],
+      "0.62": [
+       0,
+       2.2,
+       0
+      ],
+      "0.7": [
+       0,
+       0,
+       0
+      ],
+      "1.2": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "beacon": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "1.2": [
+       0,
+       -360,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.seismic_survey_station.idle": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {}
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+  "amber": "#FFB06000",
+  "blue": "#FF0078D7",
+  "dialogTitle": "#FFEEF3FA",
+  "empty": "#FFF0F0F0",
+  "frame": "#FF9E9E9E",
+  "green": "#FF1E8E3E",
+  "header": "#FFE5F3FF",
+  "line": "#FFDADBDC",
+  "selected": "#FFCCE8FF",
+  "track": "#FFE6E6E6",
+  "white": "#FFFFFFFF"
+}
