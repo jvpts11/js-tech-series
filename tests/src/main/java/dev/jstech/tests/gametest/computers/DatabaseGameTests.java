@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.database.Database;
@@ -26,6 +27,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -208,6 +210,46 @@ public final class DatabaseGameTests {
                                     && coal.table().rows().get(0).get(1).english().equals("8"),
                             "the deleted row comes back as it was; read " + shown(coal));
                     ok(helper, mainframe, "DROP DATABASE depot");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A rollback never leaves two rows sharing a key: one player's update changed a row's key inside a transaction,
+     * another player took the old key meanwhile, and the rollback keeps the row as it is rather than put it back over
+     * the other player's, saying so.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void rollback_keepsARowWhoseOldKeyAnotherPlayerTook(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final UUID first = UUID.randomUUID();
+        final UUID second = UUID.randomUUID();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE keys");
+                    Acting.as(first, () -> {
+                        ok(helper, mainframe, "USE keys");
+                        ok(helper, mainframe, "CREATE TABLE stock (item TEXT PRIMARY KEY, qty INT)");
+                        ok(helper, mainframe, "INSERT INTO stock VALUES ('torch', 64)");
+                        ok(helper, mainframe, "BEGIN TRANSACTION");
+                        ok(helper, mainframe, "UPDATE stock SET item = 'lantern' WHERE item = 'torch'");
+                    });
+                    Acting.as(second, () -> {
+                        ok(helper, mainframe, "USE keys");
+                        ok(helper, mainframe, "INSERT INTO stock VALUES ('torch', 5)");
+                    });
+                    Acting.as(first, () -> {
+                        final IqlEngine.Outcome rolled = query(mainframe, "ROLLBACK");
+                        helper.assertTrue(rolled.ok() && rolled.message().contains("kept"),
+                                "the rollback says it kept the row; said " + rolled.message());
+                        final IqlEngine.Outcome torches = query(mainframe,
+                                "QUERY item, qty FROM stock WHERE item = 'torch'");
+                        helper.assertTrue(torches.ok() && torches.table().rows().size() == 1,
+                                "one row only has the key torch; read " + shown(torches));
+                        helper.assertValueEqual(rows(helper, mainframe, "keys", "stock"), 2,
+                                "the lantern stays, and the other player's torch");
+                    });
+                    ok(helper, mainframe, "DROP DATABASE keys");
                 })
                 .thenSucceed();
     }

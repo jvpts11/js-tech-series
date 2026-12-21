@@ -88,6 +88,8 @@ public final class DatabaseTexts {
             "(%s rows affected), then rolled back.");
     public static final TextKey ROLLED_BACK_ONE = TextKey.of("jsc.database.rolled_back_one",
             "(1 row affected), then rolled back.");
+    public static final TextKey ROLLED_BACK_KEPT = TextKey.of("jsc.database.rolled_back_kept",
+            "(%s rows affected), then rolled back; %s kept as they are, another row having taken their key.");
     public static final TextKey NO_TRANSACTION = TextKey.of("jsc.database.no_transaction",
             "The request has no corresponding BEGIN TRANSACTION.");
     public static final TextKey ALREADY_IN_TRANSACTION = TextKey.of("jsc.database.already_in_transaction",

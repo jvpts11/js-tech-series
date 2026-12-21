@@ -12,6 +12,7 @@ import dev.jstech.computers.autodeck.AdkDrawing;
 import dev.jstech.computers.autodeck.AdkFile;
 import dev.jstech.computers.autodeck.AdkPacked;
 import dev.jstech.computers.autodeck.AdkPrompt;
+import dev.jstech.computers.autodeck.AdkRequests;
 import dev.jstech.computers.autodeck.AdkTexts;
 import dev.jstech.computers.autodeck.AdkTools;
 import dev.jstech.computers.autodeck.IAdkCommand;
@@ -438,9 +439,11 @@ public final class AutodeckSession implements IViewportTool {
             this.say(AdkTexts.NOTHING_SHORT.text());
             return;
         }
-        final List<String> pairs = new ArrayList<>();
-        missing.forEach((id, amount) -> pairs.add(id + "=" + amount));
-        this.send(AutodeckActionPayload.REQUEST, String.join(";", pairs));
+        // One request carries at most a reply's rows and a payload's text: a long list goes in as many as it takes.
+        for (final String request : AdkRequests.batches(missing, AutodeckReplyPayload.MAX_ROWS,
+                AutodeckActionPayload.MAX_ARG)) {
+            this.send(AutodeckActionPayload.REQUEST, request);
+        }
     }
 
     /** Asks for the projectors on the cable, then tells {@code then}. */

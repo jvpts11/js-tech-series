@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -32,10 +35,32 @@ class ModelFileTest {
     void trainedOn_learnsTheItemAtWhatItsSamplesReach() {
         final ModelFile trained = model().writing(ModelFile.WRITTEN)
                 .trainedOn(DatasetFile.ofItems("minecraft:diamond", 4_096L, 0L, ""), "diamond-v1.mdl");
-        assertTrue(trained.knows("minecraft:diamond"));
-        assertEquals(9_900, trained.accuracyBp("minecraft:diamond"));
+        assertTrue(trained.generates("minecraft:diamond"));
+        assertEquals(9_900, trained.accuracyBp("minecraft:diamond", ModelFile.Use.GENERATES));
         assertEquals("diamond-v1.mdl", trained.parent(), "the generation it came from");
         assertFalse(trained.collapsed());
+    }
+
+    @Test
+    void trainedOn_aStockSeriesTeachesForecastingAndNoMaking() {
+        final List<Long> zeros = new ArrayList<>(Collections.nCopies(30, 0L));
+        final ModelFile trained = model().writing(ModelFile.WRITTEN)
+                .trainedOn(DatasetFile.ofStock("minecraft:diamond", zeros), "");
+        assertTrue(trained.forecasts("minecraft:diamond"), "the series teaches the diamonds' stock");
+        assertFalse(trained.generates("minecraft:diamond"), "and nothing of making them");
+        assertEquals(0, trained.accuracyBp("minecraft:diamond", ModelFile.Use.GENERATES));
+    }
+
+    @Test
+    void trainedOn_learnsEachSampleOfADatasetOnceAndOnlyItsGrowthAfter() {
+        final DatasetFile dataset = DatasetFile.ofItems("minecraft:diamond", 100L, 0L, "");
+        final ModelFile once = model().writing(ModelFile.WRITTEN).trainedOn(dataset, "");
+        final ModelFile again = once.trainedOn(dataset, "");
+        assertEquals(once, again, "the same dataset again teaches nothing more");
+        assertEquals(0L, again.unseen(dataset));
+        final DatasetFile grown = DatasetFile.ofItems("minecraft:diamond", 150L, 0L, "").asGrowthOf(dataset);
+        assertEquals(50L, again.unseen(grown), "only what it grew by is new");
+        assertEquals(150L, again.trainedOn(grown, "").learnedSamples());
     }
 
     @Test

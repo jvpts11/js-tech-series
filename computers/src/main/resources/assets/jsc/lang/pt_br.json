@@ -20088,5 +20088,8 @@
   "jsc.neural_manager.terabytes": "%s TB",
   "jsc.cli.passwd.guarded": "este servidor tem senha de administrador: um Cluster Manager tem de dá-la para gerir o servidor",
   "jsc.cli.passwd.open": "este servidor não tem senha de administrador: qualquer Cluster Manager da rede pode geri-lo",
-  "jsc.neural_manager.tui_this_network": "Esta rede"
+  "jsc.neural_manager.tui_this_network": "Esta rede",
+  "jsc.neural.not_written_given_back": "Não foi possível escrever %s: os %s itens lidos voltaram ao armazenamento",
+  "jsc.neural.learned_already": "%s já aprendeu todo o %s: amostre mais nele com SAMPLE primeiro",
+  "jsc.database.rolled_back_kept": "(%s linhas afetadas), depois revertidas; %s ficaram como estão, porque outra linha tomou a chave delas."
 }

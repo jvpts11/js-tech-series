@@ -174,12 +174,17 @@ public final class NeuralWork {
             }
             tokensPerItem = TOKENS_PER_READING;
         }
+        // Each sample is learned once: a dataset the model learned whole teaches it nothing until it grows.
+        final long unseen = model.get().model().unseen(data);
+        if (unseen <= 0L) {
+            return Outcome.refused(NeuralTexts.LEARNED_ALREADY.with(modelName, datasetPath));
+        }
         final Optional<NeuralMachines.Found> machine = on.isEmpty() ? fastestTrainer(level, network)
                 : NeuralMachines.named(level, network, on).filter(found -> found.machine().framework());
         if (machine.isEmpty()) {
             return Outcome.refused(on.isEmpty() ? NeuralTexts.NO_MACHINE.text() : NeuralTexts.NO_SUCH_MACHINE.with(on));
         }
-        final long work = TrainWork.work(data.learnable(), tokensPerItem);
+        final long work = TrainWork.work(unseen, tokensPerItem);
         final NeuralMachines.Found trainer = machine.get();
         final TrainOperation operation = mainframe.submitNeural((lvl, net) -> TrainOperation.start(lvl, net,
                 trainer.machine().node(), trainer.name(), model.get(), dataset.get(), work, checkpointTicks, label));
@@ -332,7 +337,7 @@ public final class NeuralWork {
                 + ModelFile.EXTENSION);
         final ModelFile copy = new ModelFile(UUID.randomUUID(), from.name(), from.icon(), from.tile(),
                 from.architecture(), from.parameters(), from.window(), from.known(), from.learnedSamples(),
-                from.learnedSynthetic(), model.path(), 0);
+                from.learnedSynthetic(), model.path(), 0, from.seen());
         if (!NeuralFiles.write(level, network, model.via(), path, copy.write())) {
             return Outcome.refused(NeuralTexts.NOT_WRITTEN.with(path));
         }

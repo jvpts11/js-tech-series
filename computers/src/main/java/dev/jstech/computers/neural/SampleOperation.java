@@ -222,13 +222,17 @@ public final class SampleOperation implements INetworkOperation {
                     OperationFailure.of(NeuralTexts.NOTHING_TO_SAMPLE, item));
             return;
         }
-        final Optional<DatasetFile> before = NeuralFiles.read(level, network, via, path).map(DatasetFile::read)
-                .filter(file -> file.kind() == DatasetFile.Kind.ITEMS && file.item().equals(item));
+        final Optional<DatasetFile> before = sameAtPath();
         final DatasetFile now = before.map(file -> DatasetFile.ofItems(item, file.samples() + sampled,
-                file.synthetic() + synthetic, file.source().equals(source) ? source : ""))
+                file.synthetic() + synthetic, file.source().equals(source) ? source : "").asGrowthOf(file))
                 .orElse(DatasetFile.ofItems(item, sampled, synthetic, source));
         if (!NeuralFiles.write(level, network, via, path, now.write())) {
-            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOT_WRITTEN, path));
+            // Read into nothing, the items would be gone for no sample: they go back where they were read from.
+            final long back = giveBack();
+            settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOT_WRITTEN_GIVEN_BACK, path,
+                    Long.toString(back)));
+            sampled = 0L;
+            synthetic = 0L;
             return;
         }
         NeuralState.of(level.getServer()).seeDataset(network, via, path, now);
@@ -236,8 +240,27 @@ public final class SampleOperation implements INetworkOperation {
                 OperationFailure.NONE);
     }
 
-    private void finishWith(final DatasetFile dataset, final long count) {
+    /* Puts the items read back into storage, the synthetic ones as synthetic; how many found room. */
+    private long giveBack() {
+        final NetworkStorage storage = NetworkStorage.of(level, network);
+        final long plain = sampled - synthetic;
+        long back = plain > 0L ? storage.insert(key, plain) : 0L;
+        if (synthetic > 0L) {
+            back += SyntheticFlow.generating(() -> storage.insert(key, synthetic));
+        }
+        return back;
+    }
+
+    /* The dataset already at the path when it is of the same kind and item, which a new read grows. */
+    private Optional<DatasetFile> sameAtPath() {
+        return NeuralFiles.read(level, network, via, path).map(DatasetFile::read)
+                .filter(file -> file.kind() == kind && file.item().equals(item));
+    }
+
+    private void finishWith(final DatasetFile read, final long count) {
         sampled = count;
+        // Read again into the same file, it stays the same dataset, so a model learns only what is new in it.
+        final DatasetFile dataset = sameAtPath().map(read::asGrowthOf).orElse(read);
         if (!NeuralFiles.write(level, network, via, path, dataset.write())) {
             settle(OperationRecord.STATUS_FAILED, OperationFailure.of(NeuralTexts.NOT_WRITTEN, path));
             return;

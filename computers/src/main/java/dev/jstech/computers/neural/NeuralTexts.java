@@ -29,6 +29,10 @@ public final class NeuralTexts {
     public static final TextKey NOTHING_TO_SAMPLE = TextKey.of("jsc.neural.nothing_to_sample",
             "Nothing of %s to sample there");
     public static final TextKey NOT_WRITTEN = TextKey.of("jsc.neural.not_written", "Could not write %s");
+    public static final TextKey NOT_WRITTEN_GIVEN_BACK = TextKey.of("jsc.neural.not_written_given_back",
+            "Could not write %s: the %s items read went back to storage");
+    public static final TextKey LEARNED_ALREADY = TextKey.of("jsc.neural.learned_already",
+            "%s learned all of %s already: SAMPLE more into it first");
     public static final TextKey NO_MACHINE = TextKey.of("jsc.neural.no_machine",
             "No machine to train on: an AI Server, or a computer with an AI framework, on and on the network");
     public static final TextKey NO_SUCH_MACHINE = TextKey.of("jsc.neural.no_such_machine",

@@ -290,7 +290,8 @@ public final class NeuralStates {
             out.add(new NeuralStatePayload.TrainingRow(ShortId.of(training.operationId().toString()), model.name(),
                     model.icon(), NeuralFiles.stem(training.dataset().path()) + "." + DatasetFile.EXTENSION,
                     dataset.item(), training.machineName(), (int) training.permille(), training.ticksLeft(),
-                    training.checkpointEvery(), reached.accuracyBp(dataset.item()), dataset.learnable(),
+                    training.checkpointEvery(), reached.accuracyBp(dataset.item(),
+                    ModelFile.Use.of(dataset.kind())), dataset.learnable(),
                     dataset.synthetic(), training.paused(), training.waiting(), training.causeText(), validation));
         }
         return out;

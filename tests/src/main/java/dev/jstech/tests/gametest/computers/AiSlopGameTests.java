@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.ai.AiList;
+import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.config.ComputersServerConfig;
@@ -65,6 +66,8 @@ public final class AiSlopGameTests {
     private static final int ASKED = 4;
     /* The tooltip a carried model gets: its name, its shape, what it knows, its synthetic share, and how to load it. */
     private static final int TOOLTIP_LINES = 5;
+    /* How many found models are drawn to see none knows what it cannot make. */
+    private static final int DRAWS = 64;
 
     private AiSlopGameTests() {
     }
@@ -167,6 +170,31 @@ public final class AiSlopGameTests {
         helper.assertTrue(lines.size() == TOOLTIP_LINES && lines.getFirst().getString().contains(model.name()),
                 "the tooltip names the model and says what it knows; got "
                         + lines.stream().map(Component::getString).toList());
+        helper.succeed();
+    }
+
+    /**
+     * A model found in a ruin can make what it knows: draw after draw, its architecture's window takes the tokens of
+     * every item it learned, so no found model knows an item it could never generate.
+     */
+    @GameTest(template = ARENA)
+    public static void pretrainedModel_knowsOnlyWhatItsWindowCanMake(final GameTestHelper helper) {
+        final LootTable table = LootTable.lootTable().withPool(LootPool.lootPool()
+                .add(LootItem.lootTableItem(ComputingModule.USB_FLASH_DRIVE_64G.get())
+                        .apply(PretrainedModelFunction.builder()))).build();
+        final LootParams params = new LootParams.Builder(helper.getLevel())
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(BlockPos.ZERO)))
+                .create(LootContextParamSets.CHEST);
+        for (int draw = 0; draw < DRAWS; draw++) {
+            final ModelFile model = ModelFile.read(table.getRandomItems(params).getFirst()
+                    .get(ComputingComponents.CARRIED_MODEL.get()));
+            helper.assertTrue(model != null, "every draw carries a model");
+            for (final ModelFile.Known known : model.known()) {
+                helper.assertTrue(ContextWindow.fits(AiSettings.list().tokens(known.item()), model.window()),
+                        model.architecture().serializedName() + " found knowing " + known.item()
+                                + ", which its window of " + model.window() + " tokens cannot make");
+            }
+        }
         helper.succeed();
     }
 

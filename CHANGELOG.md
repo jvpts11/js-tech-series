@@ -501,7 +501,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) AutodeckCAD, Autodeck's drafting program, a professional one that asks for a Workstation Computer's two
   processors: a structure drawn block by block in a 3D view with the blocks of the player's inventory (Block, Fill,
   Wall, Move, Copy, Mirror, Rotate, Erase, layers with Hide above and Ghost below, Undo), a command line where every
-  command can be typed, the bill of materials against the network's stock with Request what is short as Operations,
+  command can be typed, the bill of materials against the network's stock with Request what is short as Operations
+  (every kind a drawing holds),
   Send to projector (turn, mirror, every layer or layer by layer, only what is missing), and `.adk` drawings. It wears
   its era's face: AutodeckCAD 2002 on Frames XP, 2010's light ribbon on Frames 7, the dark ribbon on Frames 10, Frames
   11's flat one, and the Exa's on Frames 12, whose Assist drafts three variants from a sentence, priced against the
@@ -572,7 +573,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The AI's statements, at any IQL prompt, in scripts and jobs: SAMPLE (items, STOCK OF an item, PLANS OF a
   database) INTO a dataset, TRAIN, INFER, LOAD and UNLOAD, each with a priority; TRAIN, INFER and LOAD are Operations
   of their own in the Mainframe's log and terminal that hold no queue. From Sigma 3, Operations.Sample, Train, Infer,
-  Load and Unload.
+  Load and Unload. A model learns each sample of a dataset once, and a stock series teaches forecasting, never making
+  the item; a SAMPLE whose dataset cannot be written gives back the items it read.
 - (Computers) Synthetic items: the network counts, store by store, how many of its items models made; moving them
   between servers carries the count, and items that leave the network leave it. A model trained past half synthetic
   collapses, and what INFER fails to make comes out as AI Slop, which a composter takes; the Model Collapse challenge.
@@ -723,7 +725,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Space) Shipyards: a dock whose shape broke for an instant while a ship sat in it could leave its doors open; they
   close as soon as the dock stands whole again.
 - (Computers) Databases: a transaction's ROLLBACK undoes only its own inserts, updates and deletes, newest first,
-  finding each row again however the table moved; a deleted row comes back unless another took its key.
+  finding each row again however the table moved; a deleted or updated row is put back unless another took its key,
+  and the rollback says how many it kept.
 - (Computers) Databases: CREATE DATABASE and ALTER DATABASE say so when a server could not write the database's
   files, instead of saying done; and a database's log lies on its first server when the Mainframe's system keeps
   no folders (MC-NET's flat disk), where it could not be written before.

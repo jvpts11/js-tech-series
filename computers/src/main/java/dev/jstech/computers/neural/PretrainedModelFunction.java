@@ -12,6 +12,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.SampleAccuracy;
 import dev.jstech.computers.os.fs.DiskFiles;
@@ -21,6 +22,7 @@ import dev.jstech.computers.registry.ComputingComponents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
@@ -104,17 +106,27 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
     @Override
     protected ItemStack run(final ItemStack stack, final LootContext context) {
         final RandomSource random = context.getRandom();
+        // A model is found knowing only what it could make: the items its architecture's largest window takes.
+        final List<Architecture> able = new ArrayList<>();
+        for (final Architecture each : FOUND) {
+            if (!fitting(each).isEmpty()) {
+                able.add(each);
+            }
+        }
         final Architecture built = architecture.map(Architecture::named).filter(Architecture::generates)
-                .orElse(FOUND.get(random.nextInt(FOUND.size())));
-        final List<String> listed = new ArrayList<>(AiSettings.list().all().keySet());
+                .orElse(able.isEmpty() ? null : able.get(random.nextInt(able.size())));
+        if (built == null) {
+            return stack;
+        }
+        final List<String> fits = fitting(built);
         final List<String> known = new ArrayList<>();
         for (final String item : items) {
-            if (AiSettings.list().has(item)) {
+            if (fits.contains(item)) {
                 known.add(item);
             }
         }
-        if (known.isEmpty() && !listed.isEmpty()) {
-            known.add(listed.get(random.nextInt(listed.size())));
+        if (known.isEmpty() && !fits.isEmpty()) {
+            known.add(fits.get(random.nextInt(fits.size())));
         }
         if (known.isEmpty()) {
             return stack;
@@ -125,12 +137,12 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
                 + random.nextInt(4_096)));
         final List<ModelFile.Known> knows = new ArrayList<>();
         for (final String item : known) {
-            knows.add(new ModelFile.Known(item, Math.min(built.ceilingBp(), bp), 1_024L));
+            knows.add(new ModelFile.Known(item, Math.min(built.ceilingBp(), bp), 1_024L, ModelFile.Use.GENERATES));
         }
         final String stem = fileStem(known.getFirst(), built);
         final ModelFile model = new ModelFile(UUID.randomUUID(), title(known.getFirst()), "item:" + known.getFirst(),
                 "#e8e0f6", built, size, built.largestWindow(), knows, 1_024L * known.size(), 0L, "",
-                ModelFile.WRITTEN);
+                ModelFile.WRITTEN, List.of());
         final ItemStack out = stack.copy();
         out.set(ComputingComponents.CARRIED_MODEL.get(), model.write());
         DiskFiles.set(out, DiskFiles.of(out).with(new StoredFile(FOLDER + "/" + stem + "." + ModelFile.EXTENSION,
@@ -141,6 +153,17 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
     private static String shortName(final String item) {
         final int colon = item.indexOf(':');
         return (colon < 0 ? item : item.substring(colon + 1)).replace('_', '-');
+    }
+
+    /* The items on the AI's list whose tokens {@code built}'s largest window takes: all it could ever make. */
+    private static List<String> fitting(final Architecture built) {
+        final List<String> out = new ArrayList<>();
+        for (final Map.Entry<String, Long> entry : AiSettings.list().all().entrySet()) {
+            if (ContextWindow.fits(entry.getValue(), built.largestWindow())) {
+                out.add(entry.getKey());
+            }
+        }
+        return out;
     }
 
     /* A found model's name, after what it knows: "Iron Ingot Model". */

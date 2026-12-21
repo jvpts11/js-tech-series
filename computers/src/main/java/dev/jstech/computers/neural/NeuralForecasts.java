@@ -46,7 +46,7 @@ public final class NeuralForecasts {
                 : NeuralState.of(level.getServer()).allLoaded().entrySet()) {
             for (final NeuralState.Loaded loaded : machine.getValue()) {
                 if (loaded.network().equals(network) && loaded.model().architecture().forecasts()
-                        && loaded.model().knows(item)) {
+                        && loaded.model().forecasts(item)) {
                     forecaster = loaded;
                 }
             }

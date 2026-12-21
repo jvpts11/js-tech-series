@@ -9,6 +9,7 @@ package dev.jstech.computers.neural;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.DatasetFile;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.api.planner.IPlannerStatistic;
 import dev.jstech.computers.api.planner.PlanStep;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -130,10 +131,10 @@ public final class PlanCoach implements IPlannerStatistic {
                 // A plans dataset is named for the database that timed the plans; the model knows it by that name.
                 for (final NeuralState.DatasetEntry dataset : state.datasets(network)) {
                     final String database = dataset.dataset().item();
-                    if (dataset.dataset().kind() != DatasetFile.Kind.PLANS || !loaded.model().knows(database)) {
+                    if (dataset.dataset().kind() != DatasetFile.Kind.PLANS || !loaded.model().costs(database)) {
                         continue;
                     }
-                    final int bp = loaded.model().accuracyBp(database);
+                    final int bp = loaded.model().accuracyBp(database, ModelFile.Use.COSTS);
                     if (best == null || bp > best.accuracyBp()) {
                         best = new Coach(loaded.model().architecture().serializedName(), loaded.model().parameters(),
                                 bp, loaded.model().learnedSamples());

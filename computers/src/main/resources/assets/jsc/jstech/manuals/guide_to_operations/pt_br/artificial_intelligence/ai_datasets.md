@@ -6,7 +6,9 @@ covers: [jsc:ai_slop]
 ---
 # Datasets e itens sintéticos
 
-Um dataset é o que o SAMPLE pegou de um servidor, um arquivo com as lições de um modelo; os itens amostrados são gastos. Um dataset de um item ensina esse item a um modelo; um dataset de estoque ensina a um modelo de previsão como um estoque anda; um dataset de planos ensina o Plan Coach.
+Um dataset é o que o SAMPLE pegou de um servidor, um arquivo com as lições de um modelo; os itens amostrados são gastos. Um dataset de um item ensina um modelo a fazer esse item; um dataset de estoque ensina a um modelo de previsão como um estoque anda, e nada de fazer o item; um dataset de planos ensina o Plan Coach.
+
+Um modelo aprende cada amostra uma vez. Treine-o de novo no mesmo dataset e ele aprende só o que você amostrou no arquivo desde então; um dataset que ele aprendeu inteiro é recusado até crescer. Se um SAMPLE não consegue escrever o seu dataset, os itens que leu voltam ao armazenamento.
 
 > [!DEFINE] Sintético
 > Feito por um modelo. Um item sintético é o mesmo item que qualquer outro; a rede conta, para cada um dos seus armazenamentos, quantos dos itens ali foram feitos por modelos.

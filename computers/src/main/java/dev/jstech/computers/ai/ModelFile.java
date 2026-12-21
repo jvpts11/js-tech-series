@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.ai;
 
+import dev.jstech.core.id.IStableName;
+import dev.jstech.core.id.StableNames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -14,11 +16,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A model, a file on the network's disks (computers/docs/design/ai.md): its architecture, its parameters and its
- * context window, fixed when it is made; the name and the icon the player gives it, the file keeping its own name; the
- * items it knows, each with its accuracy and the samples it learned from; the synthetic share of all it learned, which
- * passes on to the generation trained from what it makes, and whether that share made it collapse; the generation it
- * was trained from; and, while it is being made, how much of its weights is written. It weighs its parameters times
- * two bytes from the moment it is made, trained or not.
+ * context window, fixed when it is made; the name and the icon the player gives it, the file keeping its own name; what
+ * it knows, each item with what it learned it for (to generate it, to forecast its stock, to cost a database's plans),
+ * its accuracy and the samples it learned from; the synthetic share of all it learned, which passes on to the
+ * generation trained from what it makes, and whether that share made it collapse; the datasets it learned and how much
+ * of each, so a sample is learned once; the generation it was trained from; and, while it is being made, how much of
+ * its weights is written. It weighs its parameters times two bytes from the moment it is made, trained or not.
  *
  * <p>Pure: no part of the game.
  *
@@ -29,15 +32,16 @@ import org.jetbrains.annotations.Nullable;
  * @param architecture     what it is built on
  * @param parameters       how many parameters it has
  * @param window           its context window, in tokens
- * @param known            the items it knows
+ * @param known            what it knows
  * @param learnedSamples   every sample it learned from
  * @param learnedSynthetic how many of them were synthetic
  * @param parent           the file of the generation it was trained from, or empty
  * @param writtenPermille  how much of its weights is written, a thousand once it is made
+ * @param seen             the datasets it learned, each with how much of it
  */
 public record ModelFile(UUID id, String name, String icon, String tile, Architecture architecture, long parameters,
                         long window, List<Known> known, long learnedSamples, long learnedSynthetic, String parent,
-                        int writtenPermille) {
+                        int writtenPermille, List<Seen> seen) {
 
     /** The extension a model is written with. */
     public static final String EXTENSION = "mdl";
@@ -52,6 +56,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
             throw new IllegalArgumentException("a model has parameters, a window and what it learned");
         }
         known = List.copyOf(known);
+        seen = List.copyOf(seen);
         writtenPermille = Math.max(0, Math.min(WRITTEN, writtenPermille));
     }
 
@@ -59,7 +64,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
     public static ModelFile create(final UUID id, final String name, final String icon, final String tile,
                                    final Architecture architecture, final long parameters, final long window) {
         return new ModelFile(id, name, icon, tile, architecture, Math.max(1L, parameters),
-                ContextWindow.clamp(architecture, window), List.of(), 0L, 0L, "", 0);
+                ContextWindow.clamp(architecture, window), List.of(), 0L, 0L, "", 0, List.of());
     }
 
     /** What it weighs on its disk. */
@@ -86,17 +91,17 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         return trained() && SyntheticCeiling.collapsed(syntheticBp());
     }
 
-    /** Its accuracy on {@code item}, in basis points, or 0 for an item it does not know. */
-    public int accuracyBp(final String item) {
+    /** Its accuracy at {@code use} on {@code item}, in basis points, or 0 when it did not learn it for that. */
+    public int accuracyBp(final String item, final Use use) {
         for (final Known k : known) {
-            if (k.item().equals(item)) {
+            if (k.item().equals(item) && k.use() == use) {
                 return k.accuracyBp();
             }
         }
         return 0;
     }
 
-    /** Whether it learned {@code item}: to generate it, or, on a forecasting model, to forecast its stock. */
+    /** Whether it learned {@code item} for anything: to generate it, to forecast its stock or to cost its plans. */
     public boolean knows(final String item) {
         for (final Known k : known) {
             if (k.item().equals(item)) {
@@ -106,48 +111,82 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         return false;
     }
 
+    /** Whether it learned to generate {@code item}, from samples of it; a stock series teaches no making. */
+    public boolean generates(final String item) {
+        return learned(item, Use.GENERATES);
+    }
+
+    /** Whether it learned {@code item}'s stock, to forecast it. */
+    public boolean forecasts(final String item) {
+        return learned(item, Use.FORECASTS);
+    }
+
+    /** Whether it learned the timed plans of {@code database}, to cost them. */
+    public boolean costs(final String database) {
+        return learned(database, Use.COSTS);
+    }
+
+    /** What of {@code dataset} it has not learned yet: all of a dataset it never saw, the growth of one it did. */
+    public long unseen(final DatasetFile dataset) {
+        return Math.max(0L, dataset.learnable() - seenOf(dataset.id()).samples());
+    }
+
     /** The same model with {@code permille} of its weights written. */
     public ModelFile writing(final int permille) {
         return new ModelFile(id, name, icon, tile, architecture, parameters, window, known, learnedSamples,
-                learnedSynthetic, parent, permille);
+                learnedSynthetic, parent, permille, seen);
     }
 
     /** The same model named {@code newName}, its icon {@code newIcon} on tile {@code newTile}; its file unchanged. */
     public ModelFile renamed(final String newName, final String newIcon, final String newTile) {
         return new ModelFile(id, newName, newIcon, newTile, architecture, parameters, window, known, learnedSamples,
-                learnedSynthetic, parent, writtenPermille);
+                learnedSynthetic, parent, writtenPermille, seen);
     }
 
     /**
-     * The model after a training on {@code dataset}, the next generation, trained from file {@code fromFile}: it
-     * learns the dataset's item, its synthetic share joins what it learned before, and every item's accuracy is worked
-     * out again, since the capacity is shared among all it knows.
+     * The model after a training on {@code dataset}, the next generation, trained from file {@code fromFile}: it learns
+     * what of the dataset it had not learned yet, for what the dataset teaches; its synthetic share joins what it
+     * learned before; and every item's accuracy is worked out again, since the capacity is shared among all it knows.
+     * A dataset it learned whole teaches it nothing more.
      */
     public ModelFile trainedOn(final DatasetFile dataset, final String fromFile) {
-        final long learned = dataset.learnable();
+        final Seen before = seenOf(dataset.id());
+        final long learned = unseen(dataset);
+        if (learned <= 0L) {
+            return this;
+        }
+        final long newSynthetic = Math.min(learned, Math.max(0L, dataset.synthetic() - before.synthetic()));
         final long samples = sat(learnedSamples, learned);
-        final long synthetic = Math.min(samples, sat(learnedSynthetic, dataset.synthetic()));
+        final long synthetic = Math.min(samples, sat(learnedSynthetic, newSynthetic));
+        final Use use = Use.of(dataset.kind());
         final List<Known> next = new ArrayList<>();
         boolean found = false;
         for (final Known k : known) {
-            if (k.item().equals(dataset.item())) {
-                next.add(new Known(k.item(), 0, sat(k.samples(), learned)));
+            if (k.item().equals(dataset.item()) && k.use() == use) {
+                next.add(new Known(k.item(), 0, sat(k.samples(), learned), use));
                 found = true;
             } else {
                 next.add(k);
             }
         }
         if (!found) {
-            next.add(new Known(dataset.item(), 0, learned));
+            next.add(new Known(dataset.item(), 0, learned, use));
         }
         final int share = SyntheticCeiling.shareBp(synthetic, samples);
         final List<Known> scored = new ArrayList<>();
         for (final Known k : next) {
             scored.add(new Known(k.item(), ModelCapacity.accuracyBp(architecture, parameters, next.size(), k.samples(),
-                    share), k.samples()));
+                    share), k.samples(), k.use()));
         }
+        final List<Seen> nowSeen = new ArrayList<>();
+        for (final Seen each : seen) {
+            if (!each.dataset().equals(dataset.id())) {
+                nowSeen.add(each);
+            }
+        }
+        nowSeen.add(new Seen(dataset.id(), dataset.learnable(), Math.max(before.synthetic(), dataset.synthetic())));
         return new ModelFile(id, name, icon, tile, architecture, parameters, window, scored, samples, synthetic,
-                fromFile, writtenPermille);
+                fromFile, writtenPermille, nowSeen);
     }
 
     /** The file's text. */
@@ -160,7 +199,11 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 .append(writtenPermille).append('\n');
         for (final Known k : known) {
             out.append("knows=").append(k.item()).append(',').append(k.accuracyBp()).append(',').append(k.samples())
-                    .append('\n');
+                    .append(',').append(k.use().serializedName()).append('\n');
+        }
+        for (final Seen each : seen) {
+            out.append("seen=").append(each.dataset()).append(',').append(each.samples()).append(',')
+                    .append(each.synthetic()).append('\n');
         }
         return out.toString();
     }
@@ -183,10 +226,30 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 return null;
             }
             return new ModelFile(f.id, f.name, f.icon, f.tile, f.architecture, Math.max(1L, f.parameters), f.window,
-                    f.known, f.learned, Math.min(f.learned, f.synthetic), f.parent, f.written);
+                    f.known, f.learned, Math.min(f.learned, f.synthetic), f.parent, f.written, f.seen);
         } catch (final IllegalArgumentException unreadable) {
             return null;
         }
+    }
+
+    /* Whether it learned {@code item} for {@code use}. */
+    private boolean learned(final String item, final Use use) {
+        for (final Known k : known) {
+            if (k.item().equals(item) && k.use() == use) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* How much of the dataset {@code dataset} it learned; nothing of one it never saw. */
+    private Seen seenOf(final UUID dataset) {
+        for (final Seen each : seen) {
+            if (each.dataset().equals(dataset)) {
+                return each;
+            }
+        }
+        return new Seen(dataset, 0L, 0L);
     }
 
     private static long sat(final long a, final long b) {
@@ -194,18 +257,64 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
     }
 
     /**
+     * What a model learned an item for, which the kind of dataset it learned from decides: samples of an item teach it
+     * to make the item, a stock series to forecast it, timed plans to cost a database's, an add-on's dataset its own.
+     */
+    public enum Use implements IStableName {
+        GENERATES("generates"),
+        FORECASTS("forecasts"),
+        COSTS("costs"),
+        CUSTOM("custom");
+
+        private final String name;
+
+        private static final StableNames<Use> NAMES = StableNames.of(Use.class);
+
+        Use(final String name) {
+            this.name = name;
+        }
+
+        /** What a dataset of {@code kind} teaches. */
+        public static Use of(final DatasetFile.Kind kind) {
+            return switch (kind) {
+                case ITEMS -> GENERATES;
+                case STOCK -> FORECASTS;
+                case PLANS -> COSTS;
+                case CUSTOM -> CUSTOM;
+            };
+        }
+
+        @Override
+        public String serializedName() {
+            return name;
+        }
+    }
+
+    /**
      * An item a model knows.
      *
-     * @param item       the item
+     * @param item       the item, or the database whose plans it learned
      * @param accuracyBp how often it comes out right, in basis points
      * @param samples    how many samples of it the model learned from
+     * @param use        what it learned the item for
      */
-    public record Known(String item, int accuracyBp, long samples) {
+    public record Known(String item, int accuracyBp, long samples, Use use) {
+    }
+
+    /**
+     * A dataset a model learned.
+     *
+     * @param dataset   the dataset's id
+     * @param samples   how much of it the model learned
+     * @param synthetic how many of those were synthetic
+     */
+    public record Seen(UUID dataset, long samples, long synthetic) {
     }
 
     /* The fields of a model's text as they are read, line by line. */
     private static final class Fields {
         private final List<Known> known = new ArrayList<>();
+        private final List<Seen> seen = new ArrayList<>();
         private UUID id;
         private String name = "";
         private String icon = "";
@@ -232,9 +341,18 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 case "parent" -> parent = value;
                 case "written" -> written = Integer.parseInt(value);
                 case "knows" -> {
+                    // A model written before knowledge had its use learned only to make what it knows.
+                    final String[] parts = value.split(",");
+                    if (parts.length == 3 || parts.length == 4) {
+                        known.add(new Known(parts[0], Integer.parseInt(parts[1]), Long.parseLong(parts[2]),
+                                parts.length == 4 ? Use.NAMES.byName(parts[3], Use.GENERATES) : Use.GENERATES));
+                    }
+                }
+                case "seen" -> {
                     final String[] parts = value.split(",");
                     if (parts.length == 3) {
-                        known.add(new Known(parts[0], Integer.parseInt(parts[1]), Long.parseLong(parts[2])));
+                        seen.add(new Seen(UUID.fromString(parts[0]), Math.max(0L, Long.parseLong(parts[1])),
+                                Math.max(0L, Long.parseLong(parts[2]))));
                     }
                 }
                 default -> {

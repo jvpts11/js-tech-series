@@ -135,6 +135,20 @@ public final class AiOperationsGameTests {
                 .thenSucceed();
     }
 
+    /** A model learns each sample of a dataset once: another TRAIN on the dataset it learned whole is refused. */
+    @GameTest(template = ARENA, timeoutTicks = LONG)
+    public static void train_onADatasetTheModelLearnedWholeIsRefused(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = network(helper);
+        readyModel(helper, net)
+                .thenExecute(() -> {
+                    final NeuralWork.Outcome again = NeuralWork.train(net.mainframe(), "stone", AiFixtures.DATASET,
+                            node(net), "", 1_000_000L, "IQL");
+                    helper.assertTrue(!again.ok() && again.said().english().contains("learned all of"),
+                            "the same dataset again teaches nothing; said " + again.said().english());
+                })
+                .thenSucceed();
+    }
+
     /** An INFER into a server with no room waits, saying the storage is full, and goes on once there is room. */
     @GameTest(template = ARENA, timeoutTicks = LONG)
     public static void infer_intoAFullServerWaitsForRoom(final GameTestHelper helper) {

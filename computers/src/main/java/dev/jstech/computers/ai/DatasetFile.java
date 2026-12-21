@@ -9,8 +9,10 @@ package dev.jstech.computers.ai;
 
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,8 +29,10 @@ import org.jetbrains.annotations.Nullable;
  * @param synthetic how many of them were synthetic
  * @param source    where it was read: a server's name, or empty for every server
  * @param series    the stock, one reading a day, for a stock series
+ * @param id        the dataset's own identity, kept as the file grows, so a model learns each sample of it once
  */
-public record DatasetFile(Kind kind, String item, long samples, long synthetic, String source, List<Long> series) {
+public record DatasetFile(Kind kind, String item, long samples, long synthetic, String source, List<Long> series,
+                          UUID id) {
 
     /** What each sample weighs in the file. */
     public static final long BYTES_PER_SAMPLE = 4_096L;
@@ -40,31 +44,39 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
     private static final String HEADER = "-- J's Computers dataset";
 
     public DatasetFile {
-        if (samples < 0L || synthetic < 0L || synthetic > samples) {
-            throw new IllegalArgumentException("a dataset holds samples, synthetic ones among them");
+        if (samples < 0L || synthetic < 0L || synthetic > samples || id == null) {
+            throw new IllegalArgumentException("a dataset holds samples, synthetic ones among them, and has an id");
         }
         series = List.copyOf(series);
     }
 
-    /** A dataset of {@code samples} samples of {@code item}, {@code synthetic} of them made by models. */
+    /** A new dataset of {@code samples} samples of {@code item}, {@code synthetic} of them made by models. */
     public static DatasetFile ofItems(final String item, final long samples, final long synthetic,
                                       final String source) {
-        return new DatasetFile(Kind.ITEMS, item, samples, synthetic, source, List.of());
+        return new DatasetFile(Kind.ITEMS, item, samples, synthetic, source, List.of(), UUID.randomUUID());
     }
 
-    /** A stock series of {@code item}, one reading a day. */
+    /** A new stock series of {@code item}, one reading a day. */
     public static DatasetFile ofStock(final String item, final List<Long> series) {
-        return new DatasetFile(Kind.STOCK, item, 0L, 0L, "", series);
+        return new DatasetFile(Kind.STOCK, item, 0L, 0L, "", series, UUID.randomUUID());
     }
 
     /** {@code plans} timed plans of database {@code database}, which a model learns to cost. */
     public static DatasetFile ofPlans(final String database, final long plans) {
-        return new DatasetFile(Kind.PLANS, database, plans, 0L, "", List.of());
+        return new DatasetFile(Kind.PLANS, database, plans, 0L, "", List.of(), UUID.randomUUID());
     }
 
     /** {@code samples} samples of {@code label}, of the dataset type an add-on registered as {@code type}. */
     public static DatasetFile ofCustom(final String type, final String label, final long samples) {
-        return new DatasetFile(Kind.CUSTOM, label, samples, 0L, type, List.of());
+        return new DatasetFile(Kind.CUSTOM, label, samples, 0L, type, List.of(), UUID.randomUUID());
+    }
+
+    /**
+     * The same data under {@code earlier}'s identity: what a dataset that grows, or is read again into the same file,
+     * becomes, so the samples a model already learned from it stay learned once.
+     */
+    public DatasetFile asGrowthOf(final DatasetFile earlier) {
+        return new DatasetFile(kind, item, samples, synthetic, source, series, earlier.id());
     }
 
     /** What a model learns from it: its samples, or a stock series' readings. */
@@ -84,9 +96,9 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
 
     /** The file's text. */
     public String write() {
-        final StringBuilder out = new StringBuilder(HEADER).append("\nkind=").append(kind.serializedName())
-                .append("\nitem=").append(item).append("\nsamples=").append(samples).append("\nsynthetic=")
-                .append(synthetic).append("\nsource=").append(source).append('\n');
+        final StringBuilder out = new StringBuilder(HEADER).append("\nid=").append(id).append("\nkind=")
+                .append(kind.serializedName()).append("\nitem=").append(item).append("\nsamples=").append(samples)
+                .append("\nsynthetic=").append(synthetic).append("\nsource=").append(source).append('\n');
         if (!series.isEmpty()) {
             out.append("series=");
             for (int i = 0; i < series.size(); i++) {
@@ -108,6 +120,7 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
         long samples = 0L;
         long synthetic = 0L;
         String source = "";
+        UUID id = null;
         final List<Long> series = new ArrayList<>();
         try {
             for (final String line : content.split("\n")) {
@@ -117,6 +130,7 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
                 }
                 final String value = line.substring(equals + 1).trim();
                 switch (line.substring(0, equals).trim()) {
+                    case "id" -> id = UUID.fromString(value);
                     case "kind" -> kind = Kind.NAMES.byName(value, Kind.ITEMS);
                     case "item" -> item = value;
                     case "samples" -> samples = Math.max(0L, Long.parseLong(value));
@@ -134,11 +148,16 @@ public record DatasetFile(Kind kind, String item, long samples, long synthetic, 
                     }
                 }
             }
-        } catch (final NumberFormatException unreadable) {
+        } catch (final IllegalArgumentException unreadable) {
             return null;
         }
-        return item.isEmpty() ? null : new DatasetFile(kind, item, samples, Math.min(samples, synthetic), source,
-                series);
+        if (item.isEmpty()) {
+            return null;
+        }
+        // A file written before datasets had ids takes one from what it is, the same every time it is read.
+        final UUID identity = id != null ? id : UUID.nameUUIDFromBytes((kind.serializedName() + "|" + item + "|"
+                + source).getBytes(StandardCharsets.UTF_8));
+        return new DatasetFile(kind, item, samples, Math.min(samples, synthetic), source, series, identity);
     }
 
     /** What a dataset holds. */

@@ -61,12 +61,13 @@ public final class SupercomputerTraining {
         final DatasetFile data = dataset.get().dataset();
         final long tokensPerItem = data.kind() == DatasetFile.Kind.ITEMS ? AiSettings.list().tokens(data.item())
                 : NeuralWork.TOKENS_PER_READING;
-        if (tokensPerItem <= 0L) {
+        // Each sample is learned once: a dataset the model learned whole sends no job.
+        final long unseen = model.get().model().unseen(data);
+        if (tokensPerItem <= 0L || unseen <= 0L) {
             return null;
         }
         final int used = Math.max(1, nodes);
-        final double seconds = (double) TrainWork.work(data.learnable(), tokensPerItem)
-                / (TOKENS_PER_NODE_SECOND * used);
+        final double seconds = (double) TrainWork.work(unseen, tokensPerItem) / (TOKENS_PER_NODE_SECOND * used);
         final String detail = String.join(SEPARATOR, model.get().via().value().toString(), model.get().path(),
                 via.value().toString(), datasetPath);
         return Slurry.submit(level, network, hub, JobKind.TRAIN, model.get().model().name(), used,

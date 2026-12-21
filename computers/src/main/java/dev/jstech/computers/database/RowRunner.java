@@ -738,11 +738,17 @@ public final class RowRunner {
                 if (undos == null) {
                     return Done.refused(DatabaseTexts.NO_TRANSACTION.text());
                 }
+                int kept = 0;
                 for (int i = undos.size() - 1; i >= 0; i--) {
-                    undo(undos.get(i));
+                    if (!undo(undos.get(i))) {
+                        kept++;
+                    }
                 }
                 store().changed();
-                final int rows = undos.size();
+                final int rows = undos.size() - kept;
+                if (kept > 0) {
+                    return Done.ok(DatabaseTexts.ROLLED_BACK_KEPT.with(rows, kept));
+                }
                 return Done.ok(rows == 1 ? DatabaseTexts.ROLLED_BACK_ONE.text()
                         : DatabaseTexts.ROLLED_BACK.with(rows));
             }
@@ -759,24 +765,31 @@ public final class RowRunner {
 
     /*
      * Undoes one change of a rolled-back transaction, on the row it made, found as that very row: a row someone else
-     * changed or removed since is theirs now, and stays as they left it.
+     * changed or removed since is theirs now, and stays as they left it, and a row whose key another row took since is
+     * not put back over it, so no two rows ever share a key. Whether the change was undone.
      */
-    private static void undo(final Undo change) {
-        switch (change) {
-            case Inserted inserted -> removeSame(inserted.table().rows(), inserted.row());
+    private static boolean undo(final Undo change) {
+        return switch (change) {
+            case Inserted inserted -> {
+                removeSame(inserted.table().rows(), inserted.row());
+                yield true;
+            }
             case Updated updated -> {
                 final int at = indexOfSame(updated.table().rows(), updated.now());
-                if (at >= 0) {
-                    updated.table().rows().set(at, updated.was());
+                if (at < 0 || updated.table().clash(updated.was(), at) != null) {
+                    yield false;
                 }
+                updated.table().rows().set(at, updated.was());
+                yield true;
             }
             case Deleted deleted -> {
-                // Put back unless a row with its key came in since.
-                if (deleted.table().clash(deleted.row(), -1) == null) {
-                    deleted.table().rows().add(deleted.row());
+                if (deleted.table().clash(deleted.row(), -1) != null) {
+                    yield false;
                 }
+                deleted.table().rows().add(deleted.row());
+                yield true;
             }
-        }
+        };
     }
 
     private static int indexOfSame(final List<List<IqlValue>> rows, final List<IqlValue> row) {

@@ -10,6 +10,7 @@ package dev.jstech.computers.neural;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.HitCounter;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.TokensPerTick;
 import dev.jstech.computers.operation.ComputingOperations;
@@ -167,7 +168,7 @@ public final class InferOperation implements IMachineWork {
             if (batch <= 0L) {
                 continue;
             }
-            final long hits = each.hits.hits(batch, each.model.model().accuracyBp(item),
+            final long hits = each.hits.hits(batch, each.model.model().accuracyBp(item, ModelFile.Use.GENERATES),
                     each.model.model().architecture());
             final long stored = store(hits);
             madeBy.merge(each.found.name(), hits, Long::sum);
@@ -268,7 +269,7 @@ public final class InferOperation implements IMachineWork {
             }
             NeuralState.Loaded best = null;
             for (final NeuralState.Loaded loaded : state.loaded(found.machine().node())) {
-                if (!loaded.model().knows(item) || (modelName != null && !named(loaded, modelName))) {
+                if (!loaded.model().generates(item) || (modelName != null && !named(loaded, modelName))) {
                     continue;
                 }
                 final OperationFailure refused = refusal(loaded, item, tokensPerItem);
@@ -281,7 +282,7 @@ public final class InferOperation implements IMachineWork {
                 }
             }
             // A Tallas HX1 serves the model cast into it, on its own tokens, whatever else is loaded.
-            final NeuralState.Loaded cast = Hx1Cards.castIn(found.os()).filter(model -> model.knows(item)
+            final NeuralState.Loaded cast = Hx1Cards.castIn(found.os()).filter(model -> model.generates(item)
                             && (modelName == null || model.name().equalsIgnoreCase(modelName)))
                     .map(model -> new NeuralState.Loaded(network, found.machine().node(), "", model, Offload.NONE))
                     .filter(model -> refusal(model, item, tokensPerItem) == null).orElse(null);
@@ -320,7 +321,7 @@ public final class InferOperation implements IMachineWork {
                 loaded.offload().memoryBp());
         final Architecture architecture = loaded.model().architecture();
         return BigInteger.valueOf(tokens).multiply(BigInteger.valueOf(architecture.factorMilli()))
-                .multiply(BigInteger.valueOf(loaded.model().accuracyBp(item)))
+                .multiply(BigInteger.valueOf(loaded.model().accuracyBp(item, ModelFile.Use.GENERATES)))
                 .divide(BigInteger.valueOf(tokensPerItem)).min(BigInteger.valueOf(Long.MAX_VALUE)).longValue();
     }
 

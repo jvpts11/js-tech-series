@@ -14,10 +14,15 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.neural.InferOperation;
 import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralState;
+import dev.jstech.computers.neural.NeuralTexts;
+import dev.jstech.computers.neural.SampleOperation;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -135,6 +140,40 @@ public final class NeuralGameTests {
                             mainframe.nodeUuid(), DATASET).isPresent(), "and reads back by the path it was given");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A SAMPLE whose dataset cannot be written gives the items it read back to storage rather than lose them: its
+     * computer is none on the network, so nothing can be written for it, and the cobblestone it read is all back.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void sample_givesTheItemsBackWhenItsDatasetCannotBeWritten(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerRackBlockEntity rack = (ServerRackBlockEntity) helper.getBlockEntity(RACK);
+                    rack.getServerStorage(0).insert(Items.COBBLESTONE, STOCK);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stone(helper, mainframe) == STOCK, "the stone is stored"))
+                .thenExecute(() -> {
+                    final SampleOperation sample = SampleOperation.items(helper.getLevel(), mainframe.networkUuid(),
+                            StorageKey.of(Items.COBBLESTONE), SAMPLED, null, "", NodeUuid.random(),
+                            "datasets/lost.ds", "IQL");
+                    for (int tick = 0; tick < WATCH && !sample.isDone(); tick++) {
+                        sample.tick(SAMPLED);
+                    }
+                    helper.assertTrue(sample.isDone() && sample.toRecord().status() == OperationRecord.STATUS_FAILED,
+                            "the SAMPLE fails, as its dataset cannot be written");
+                    helper.assertTrue(sample.toRecord().cause().key().equals(NeuralTexts.NOT_WRITTEN_GIVEN_BACK.key()),
+                            "saying the items went back; said " + sample.toRecord().cause());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stone(helper, mainframe) == STOCK,
+                        "the stone it read is back in storage: " + stone(helper, mainframe)))
+                .thenSucceed();
+    }
+
+    private static long stone(final GameTestHelper helper, final MainframeBlockEntity mainframe) {
+        return NetworkStorage.of(helper.getLevel(), mainframe.networkUuid()).count(Items.COBBLESTONE);
     }
 
     private static Optional<NeuralState.DatasetEntry> dataset(final GameTestHelper helper,

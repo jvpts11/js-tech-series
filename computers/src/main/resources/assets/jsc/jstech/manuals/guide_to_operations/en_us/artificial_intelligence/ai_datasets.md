@@ -6,7 +6,9 @@ covers: [jsc:ai_slop]
 ---
 # Datasets and synthetic items
 
-A dataset is what SAMPLE took from a server, a file of a model's lessons; the items sampled are used up. A dataset of an item teaches a model that item; a stock dataset teaches a forecasting model how a stock goes; a plans dataset teaches the Plan Coach.
+A dataset is what SAMPLE took from a server, a file of a model's lessons; the items sampled are used up. A dataset of an item teaches a model to make that item; a stock dataset teaches a forecasting model how a stock goes, and nothing of making the item; a plans dataset teaches the Plan Coach.
+
+A model learns each sample once. Train it on the same dataset again and it learns only what you sampled into the file since; a dataset it learned whole is refused until it grows. If a SAMPLE cannot write its dataset, the items it read go back to storage.
 
 > [!DEFINE] Synthetic
 > Made by a model. A synthetic item is the same item as any other; the network counts, for each of its stores, how many of the items there were made by models.

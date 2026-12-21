@@ -173,7 +173,12 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
 ### Forecasting and planning
 
 - A dataset can also be made from the **network's data**, without using up items (`SAMPLE STOCK OF iron_ingot`: the
-  series of stock and demand, taken from the Operations log and the event log).
+  series of stock and demand, taken from the Operations log and the event log). It teaches forecasting only: a
+  model knows each item for what it learned it from (samples of the item to make it, a stock series to forecast
+  it, timed plans to cost a database's), so no stock series teaches a model to generate an item.
+- **A model learns each sample once.** A dataset keeps its identity as it grows, and a model keeps how much of each
+  dataset it learned: training on the same dataset again learns only what was sampled into it since, and a
+  dataset learned whole is refused. A SAMPLE whose dataset cannot be written gives the items it read back.
 - A **forecasting model** (RNN, LSTM, Transformer, SSM) predicts demand, an RNN a week ahead and the others a month.
   The **Predictive Cache** takes one in its Properties in Frames' Services (Forecast model), loaded on the cache's
   machine: it stages the next half hour of reads as forecast, and a read comes 20% sooner instead of 15%. **Predictive
