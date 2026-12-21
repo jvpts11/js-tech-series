@@ -119,4 +119,5 @@ earned. Before and after:
 
 - **"Of course it runs NetBSD"**: install NetBSD on machines of five different instruction sets
   ([Operating systems](operating-systems.md)).
-- **"Model Collapse"**: train a model on a dataset SAMPLEd from AI Slop ([Artificial intelligence](ai.md)).
+- **"Model Collapse"**: train a model that collapses, on a dataset more than half synthetic or SAMPLEd from AI Slop
+  ([Artificial intelligence](ai.md)).

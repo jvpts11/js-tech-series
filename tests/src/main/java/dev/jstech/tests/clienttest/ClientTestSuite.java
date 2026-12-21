@@ -17,6 +17,8 @@ import dev.jstech.tests.clienttest.computers.LinkedGraphicsClientTests;
 import dev.jstech.tests.clienttest.computers.RackCoolingClientTests;
 import dev.jstech.tests.clienttest.computers.CduClientTests;
 import dev.jstech.tests.clienttest.computers.AutomationManagerClientTests;
+import dev.jstech.tests.clienttest.computers.AiDatacenterClientTests;
+import dev.jstech.tests.clienttest.computers.NeuralManagerClientTests;
 import dev.jstech.tests.clienttest.computers.BackupConsoleClientTests;
 import dev.jstech.tests.clienttest.computers.BookPagesClientTests;
 import dev.jstech.tests.clienttest.computers.BookStylesClientTests;
@@ -379,6 +381,8 @@ public final class ClientTestSuite {
             AudioClientTests.class,
             AcousticsClientTests.class,
             AutomationManagerClientTests.class,
+            AiDatacenterClientTests.class,
+            NeuralManagerClientTests.class,
             BootSplashClientTests.class,
             SoundMixerClientTests.class,
             MachineSoundClientTests.class,

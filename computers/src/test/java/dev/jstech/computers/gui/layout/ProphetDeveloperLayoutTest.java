@@ -40,6 +40,22 @@ class ProphetDeveloperLayoutTest {
     }
 
     @Test
+    void vector_isCleanAtEverySize() {
+        assertTrue(ProphetDeveloperLayout.vector(ProphetDeveloperLayout.DEFAULT_W, ProphetDeveloperLayout.DEFAULT_H)
+                .isClean(), () -> ProphetDeveloperLayout.vector(400, 236).overlaps().toString());
+        assertTrue(ProphetDeveloperLayout.vector(ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H)
+                .isClean(), () -> ProphetDeveloperLayout.vector(320, 190).overlaps().toString());
+    }
+
+    @Test
+    void vector_notesEndAboveTheStatusBar() {
+        final int notesEnd = ProphetDeveloperLayout.vectorNotesY()
+                + ProphetDeveloperLayout.VECTOR_NOTES * ProphetDeveloperLayout.LINE_H;
+        assertTrue(notesEnd <= ProphetDeveloperLayout.statusY(ProphetDeveloperLayout.MIN_H), () -> "notes end at "
+                + notesEnd);
+    }
+
+    @Test
     void buttons_standInARowWithTheirGap() {
         assertArrayEquals(new int[] {10, 10 + 28 + ProphetDeveloperLayout.BUTTON_GAP},
                 ProphetDeveloperLayout.buttons(10, ProphetDeveloperLayout.WORKSHEET_BUTTONS));

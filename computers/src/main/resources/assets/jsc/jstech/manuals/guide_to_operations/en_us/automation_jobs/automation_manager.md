@@ -24,22 +24,22 @@ Table: The columns of the job list
 | Column | What it shows |
 | --- | --- |
 | JOB | The job's name. |
-| TYPE | The kind of job: Restock below, Batch Craft, Periodic Move or Custom. |
+| TYPE | The kind of job: Restock below, Batch Craft, Periodic Move, Forecast or Custom. |
 | TRIGGER | The interval, such as every 5m, or the condition. |
 | ACT | = pauses the job, > resumes a paused job, and x deletes the job at once, with no question. |
 
-The window works out the kind of a job from its statement and trigger, so a job you type in IQL is listed the same way. A statement that starts with CRAFT is Restock below when its trigger is WHEN, and Batch Craft otherwise. A statement that starts with neither CRAFT nor MOVE is Custom.
+The window works out the kind of a job from its statement and trigger, so a job you type in IQL is listed the same way. A statement that starts with CRAFT is Forecast when its trigger is a WHEN on forecast(...), Restock below when it is another WHEN, and Batch Craft otherwise. A statement that starts with neither CRAFT nor MOVE is Custom.
 
 ## Making a job
 
 1. Type a name in Name. Use one word, with no spaces.
-2. Choose the type: Restock below, Batch Craft, Move or IQL.
+2. Choose the type: Restock below, Batch Craft, Move, IQL or Forecast.
 3. Fill the fields that the type shows.
 4. Click Create job. The fields clear, and the new job appears in the list.
 
-{{table}} shows the four types.
+{{table}} shows the five types.
 
-Table: The four types
+Table: The five types
 
 | Type | Fields | What the job does |
 | --- | --- | --- |
@@ -47,6 +47,7 @@ Table: The four types
 | Batch Craft | Name, Item id, Amount, Every | Crafts the amount of the item every interval. |
 | Move | Name, Item (blank=all), Amount, From, To, Every | Moves the amount of the item from one place to the other every interval; a blank item moves everything. |
 | IQL | Name, Script (on Mainframe disk), Every | Runs one .iql file from the Mainframe's system disk every interval. |
+| Forecast | Name, Item id, When below, Days ahead (1-3) | Crafts the amount of the item before a loaded forecasting model predicts its stock falls below the amount, that many days ahead ([](jsc:ai_forecasts)). |
 
 The Script field lists the .iql files on the Mainframe's system disk. If the disk has none, the field says "no .iql files on the Mainframe's system disk".
 
@@ -72,6 +73,12 @@ Creating a job with the name of an existing job replaces that job with the new o
 
 > [!PROBLEM] The chat says "Periodic Move needs FROM, TO, and a valid interval (e.g. 30s)."
 > Type the From and To places, and an interval such as 30s.
+
+> [!PROBLEM] The chat says "A Forecast job needs an item and how many days ahead it looks, 1 to 3."
+> Type an item, and 1, 2 or 3 in Days ahead.
+
+> [!PROBLEM] A Forecast job never fires.
+> It waits while no forecasting model that knows the item is loaded on the network. Load one ([](jsc:ai_forecasts)).
 
 > [!PROBLEM] The chat says "An IQL Script job needs a .iql file and a valid interval (e.g. 30s)."
 > Choose a script in the list, and type an interval such as 30s.

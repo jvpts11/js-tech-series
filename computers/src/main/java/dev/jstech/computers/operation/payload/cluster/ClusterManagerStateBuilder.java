@@ -142,14 +142,26 @@ public final class ClusterManagerStateBuilder {
                     SECTION_LINE.with(racks(ref.section().rackCount()), seated),
                     cmc.reaches(RackChassis.RackType.SERVER)));
         }
+        // A section with AI Racks is an AI cluster too, its AI Servers its nodes (computers/docs/design/ai.md).
+        for (int i = 0; i < sections.size() && clusters.size() < ClusterManagerStatePayload.MAX_CLUSTERS; i++) {
+            final var ref = sections.get(i);
+            if (!holdsAiRacks(level, ref)) {
+                continue;
+            }
+            final int seated = seatedServers(level, ref);
+            clusters.add(new ClusterManagerStatePayload.WireCluster(ClusterManagerStatePayload.KIND_AI, i,
+                    ref.label(), ref.section().serverCount() > 0, seated, 0L, 0L, 0,
+                    SECTION_LINE.with(racks(ref.section().rackCount()), seated),
+                    cmc.reaches(RackChassis.RackType.AI) || cmc.reaches(RackChassis.RackType.SERVER)));
+        }
         // The selected cluster in detail.
         ClusterManagerStatePayload.Detail detail = ClusterManagerStatePayload.Detail.none();
         final List<NetworkItemEntry> items = new ArrayList<>();
         final List<ClusterManagerStatePayload.WireDest> dests = new ArrayList<>();
         if (selKind == ClusterManagerStatePayload.KIND_SUPERCOMPUTER && selIndex >= 0 && selIndex < hubs.size()) {
             detail = supercomputerDetail(cmc, level, hubs.get(selIndex), selIndex);
-        } else if (selKind == ClusterManagerStatePayload.KIND_DATACENTER && selIndex >= 0
-                && selIndex < sections.size()) {
+        } else if ((selKind == ClusterManagerStatePayload.KIND_DATACENTER
+                || selKind == ClusterManagerStatePayload.KIND_AI) && selIndex >= 0 && selIndex < sections.size()) {
             detail = sectionDetail(cmc, level, sections.get(selIndex), selIndex, items, dests);
         }
         return new ClusterManagerStatePayload(head, clusters, detail, wireJob(cmc, hubs, sections), items, dests);
@@ -243,6 +255,18 @@ public final class ClusterManagerStateBuilder {
             }
         }
         return seated;
+    }
+
+    /* Whether any of the section's racks is an AI Rack, which makes the section an AI cluster too. */
+    private static boolean holdsAiRacks(final ServerLevel level,
+                                        final ClusterManagementComputerBlockEntity.SectionRef ref) {
+        for (final long rackLong : ref.section().rackPositions()) {
+            if (Loaded.blockEntity(level, BlockPos.of(rackLong)) instanceof ServerRackBlockEntity rack
+                    && rack.rackType() == RackChassis.RackType.AI) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Fills {@code items} with the section's inventory and {@code dests} with where a move-out can go. */

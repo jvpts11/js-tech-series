@@ -14,6 +14,8 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.database.Database;
 import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.database.DbTable;
+import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.engine.prophet.ProphetEngine;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.iql.IqlPayloads;
@@ -289,6 +291,41 @@ public final class DatabaseGameTests {
                                 .map(OperationRecord::query).anyMatch(statement::equals),
                         "the log keeps the statement; " + mainframe.recentOperations().stream()
                                 .map(OperationRecord::query).toList()))
+                .thenSucceed();
+    }
+
+    /**
+     * A vector index is the Prophet Database's alone, and only over a table's item column; made, it names the model
+     * it searches by, and is rebuilt and dropped by its name.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void vectorIndex_isTheProphetDatabasesOverAnItemColumn(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final ResourceLocation prophet = NetworkEngines.PROPHET_DATABASE.program();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE shop");
+                    ok(helper, mainframe, "USE shop");
+                    ok(helper, mainframe, "CREATE TABLE ores (item ITEM PRIMARY KEY, price REAL)");
+                    refused(helper, mainframe, "CREATE VECTOR INDEX ores_alike ON ores (item) USING MODEL 'forge'",
+                            "only the Prophet Database searches by vector");
+                    mainframe.installEngine(prophet);
+                    mainframe.activateEngine(prophet);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.runningEngine() instanceof ProphetEngine,
+                        "the Prophet Database runs"))
+                .thenExecute(() -> {
+                    ok(helper, mainframe, "USE shop");
+                    refused(helper, mainframe, "CREATE VECTOR INDEX ores_alike ON ores (price) USING MODEL 'forge'",
+                            "a vector index reads the item column only");
+                    ok(helper, mainframe, "CREATE VECTOR INDEX ores_alike ON ores (item) USING MODEL 'forge'");
+                    final Database.Index index = database(helper, mainframe, "shop").indexes().get("ores_alike");
+                    helper.assertTrue(index != null && index.vector() && "forge".equals(index.model()),
+                            "the index is kept with the model it searches by: " + index);
+                    ok(helper, mainframe, "ALTER INDEX ores_alike REBUILD");
+                    ok(helper, mainframe, "DROP INDEX ores_alike");
+                    refused(helper, mainframe, "DROP INDEX ores_alike", "it is gone");
+                })
                 .thenSucceed();
     }
 

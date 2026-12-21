@@ -16,6 +16,8 @@ import dev.jstech.core.text.TextKey;
 public final class NextgreTexts {
 
     // The plans weighed.
+    /** A plan whose steps a learned cost estimator reckoned (computers/docs/design/ai.md). */
+    public static final TextKey LEARNED = TextKey.of("jsc.nextgre.plan.learned", "learned: %s");
     public static final TextKey AS_THE_NETWORK = TextKey.of("jsc.nextgre.plan.as_the_network",
             "bench recipes first, as the network plans");
     public static final TextKey MACHINES_FIRST = TextKey.of("jsc.nextgre.plan.machines_first",

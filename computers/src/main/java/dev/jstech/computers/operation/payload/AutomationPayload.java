@@ -43,6 +43,7 @@ public record AutomationPayload(boolean engineOnline, Text engineLabel, List<Job
     public static final TextKey RESTOCK_BELOW = TextKey.of("jsc.automation.restock_below", "Restock below");
     public static final TextKey BATCH_CRAFT = TextKey.of("jsc.automation.batch_craft", "Batch Craft");
     public static final TextKey CUSTOM = TextKey.of("jsc.automation.custom", "Custom");
+    public static final TextKey FORECAST = TextKey.of("jsc.automation.forecast", "Forecast");
     public static final TextKey MANUAL = TextKey.of("jsc.automation.manual", "manual");
 
     /** One saved job as the list shows it: name, a friendly type, its trigger summary, and paused state. */

@@ -13,6 +13,7 @@ import dev.jstech.computers.rack.RaidMode;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -125,6 +126,15 @@ public final class ServerStore implements IWeightedStore {
 
     public Map<StorageKey, Long> view() {
         return drives().view();
+    }
+
+    /** How many of each of the bay's items are synthetic, made by models (computers/docs/design/ai.md). */
+    public Map<StorageKey, Long> synthetic() {
+        final Map<StorageKey, Long> out = new LinkedHashMap<>();
+        for (final ItemStack drive : drives().disks()) {
+            DriveVolumes.of(drive).syntheticItems().forEach((key, count) -> out.merge(key, count, Long::sum));
+        }
+        return out;
     }
 
     public long count(final StorageKey key) {

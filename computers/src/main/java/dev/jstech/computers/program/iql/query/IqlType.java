@@ -35,7 +35,12 @@ public enum IqlType implements IStableId, IStableName {
     /** An item of the game, by its id; comparable with the items table's item column. */
     ITEM(6, "item"),
     /** A whole file kept in the database, weighing on its disks what it weighs on a computer's. */
-    FILEPOINTER(7, "filepointer");
+    FILEPOINTER(7, "filepointer"),
+    /**
+     * A vector of real numbers, what an embedding model makes of an item for the Prophet Database's AI Vector Search
+     * (computers/docs/design/ai.md).
+     */
+    VECTOR(8, "vector");
 
     private final int id;
     private final String name;

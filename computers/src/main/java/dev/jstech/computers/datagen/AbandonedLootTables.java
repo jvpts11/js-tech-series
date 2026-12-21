@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.abandoned.AbandonedBuilding;
 import dev.jstech.computers.abandoned.AbandonedLoadouts;
 import dev.jstech.computers.abandoned.AbandonedLoot;
+import dev.jstech.computers.neural.PretrainedModelFunction;
 import dev.jstech.computers.abandoned.AbandonedSoftware;
 import dev.jstech.computers.abandoned.HardwareBoxKind;
 import dev.jstech.computers.ComputingModule;
@@ -146,7 +147,10 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 things.add(counted(Items.BOOK, 1, 3).setWeight(PART_WEIGHT * 2));
                 things.add(LootItem.lootTableItem(item("guide_to_operations")));
             }
-            case UNIVERSITY_LAB -> things.add(counted(Items.BOOK, 1, 2).setWeight(PART_WEIGHT));
+            case UNIVERSITY_LAB -> {
+                things.add(counted(Items.BOOK, 1, 2).setWeight(PART_WEIGHT));
+                pretrainedModel(things, parts);
+            }
             case TELEPHONE_EXCHANGE, DATACENTER -> {
                 things.add(LootItem.lootTableItem(item(ROUTER.get(parts))).setWeight(PART_WEIGHT));
                 things.add(counted(item(NETWORK_CABLE.get(parts)), CABLES_MIN, CABLES_MAX).setWeight(PART_WEIGHT));
@@ -154,6 +158,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 if (building == AbandonedBuilding.DATACENTER) {
                     mirrorTapes(things, parts);
                     licenceSticks(things, parts);
+                    pretrainedModel(things, parts);
                 }
             }
             case BANK, SOFTWARE_HOUSE -> licenceSticks(things, parts);
@@ -212,6 +217,18 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                     FileType.LIC, TeamPeeker.licenceFile(licensee)))));
             things.add(stack(stick).setWeight(1));
         }
+    }
+
+    /*
+     * A USB stick with a model already trained on it (computers/docs/design/ai.md), left where models were made: from
+     * the Standard on, when there were USB sticks and AI Servers to load them.
+     */
+    private static void pretrainedModel(final LootPool.Builder things, final Era parts) {
+        if (parts.year() < HardwareEra.STANDARD.year()) {
+            return;
+        }
+        things.add(LootItem.lootTableItem(ComputingModule.USB_FLASH_DRIVE_64G.get())
+                .apply(PretrainedModelFunction.builder()).setWeight(1));
     }
 
     /*

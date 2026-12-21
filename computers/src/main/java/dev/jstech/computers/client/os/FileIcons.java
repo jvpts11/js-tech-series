@@ -55,7 +55,10 @@ public final class FileIcons {
         // Every kind of file is named here, so a new one cannot be added without its icon being chosen.
         return switch (FileType.of(lower)) {
             case IQL -> Kind.IQL;
-            case DAT -> Kind.DAT;
+            // A dataset is data; a model is its weights, binary; a checkpoint a saved state, as a backup is.
+            case DAT, DS -> Kind.DAT;
+            case MDL -> Kind.BIN;
+            case CKPT -> Kind.BUNDLE;
             case EXE, SH -> Kind.EXE;
             case PKG -> Kind.PKG;
             case INF, INI -> Kind.INF;

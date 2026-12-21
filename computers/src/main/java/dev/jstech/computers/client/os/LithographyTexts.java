@@ -71,6 +71,20 @@ final class LithographyTexts {
             "No Lithography Station is linked to this computer");
     static final TextKey NO_STATION_HINT = TextKey.of("jsc.lithography.no_station_hint",
             "Cable a Legacy or later station's peripheral port to this computer");
+    // The Models tab: a trained model cast into a Tallas die (computers/docs/design/ai.md).
+    static final TextKey MODELS_TAB = TextKey.of("jsc.lithography.models", "Models");
+    static final TextKey FITS = TextKey.of("jsc.lithography.models.fits", "fits");
+    static final TextKey TOO_BIG = TextKey.of("jsc.lithography.models.too_big", "too big, 9 B max");
+    static final TextKey UNTRAINED = TextKey.of("jsc.lithography.models.untrained", "untrained");
+    static final TextKey CAST_NOTE = TextKey.of("jsc.lithography.models.note",
+            "Cast into a Tallas die: one die, one model, for good. It serves it fast and on little power, and never"
+                    + " trains or changes.");
+    static final TextKey DIE_LINE = TextKey.of("jsc.lithography.models.die", "Die  %s mm2,  mask set  %s layers");
+    static final TextKey WRITE_MASK_SET = TextKey.of("jsc.lithography.models.write", "Write mask set");
+    static final TextKey NO_MODELS = TextKey.of("jsc.lithography.models.none",
+            "No model files on this network: generate or train one in the Neural Manager");
+    static final TextKey CAST_HINT = TextKey.of("jsc.lithography.models.hint",
+            "Write mask set writes the picked model's weights as a Tallas die's masks");
 
     private LithographyTexts() {
     }

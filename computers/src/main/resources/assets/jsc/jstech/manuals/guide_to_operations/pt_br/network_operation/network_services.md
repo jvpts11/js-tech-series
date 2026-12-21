@@ -15,7 +15,7 @@ Table: Os serviços de uma baia de servidores
 
 | Serviço | O que faz | Era |
 | --- | --- | --- |
-| Cache Preditivo | Mantém os itens mais procurados da baia preparados na memória, reduzindo a latência de leitura em 15%. | Standard |
+| Cache Preditivo | Mantém os itens mais procurados da baia preparados na memória, reduzindo a latência de leitura em 15%, ou 20% com um modelo de previsão carregado. | Standard |
 | Balanceador de Carga | Distribui as escritas pelos discos da baia, em vez de enchê-los um após o outro. | Legacy |
 | Monitor de Integridade | Relê a baia depois de uma troca a quente, para que o índice da rede não duvide dela. | Standard |
 | Serviço de Mensagens | Mantém as conversas da rede. | Standard |
@@ -24,7 +24,7 @@ Table: Os serviços de uma baia de servidores
 | Compressor de Dados | Aperta os itens da baia: os seus discos guardam um quinto a mais, e cada leitura espera dois ticks a mais. | Standard |
 | Serviço de Backup | Faz o backup da rede numa Biblioteca de Fitas ou no disco de outro servidor, e a devolve. | Legacy |
 
-O Cache Preditivo reduz a latência de leitura da sua baia em 15%, e uma leitura nunca leva menos de um tick. Uma placa de cache de leitura no mesmo servidor soma o seu próprio corte a esse.
+O Cache Preditivo reduz a latência de leitura da sua baia em 15%, ou em 20% com um modelo de previsão escolhido nas suas Propriedades carregado na sua máquina ([](jsc:ai_forecasts)), e uma leitura nunca leva menos de um tick. Uma placa de cache de leitura no mesmo servidor soma o seu próprio corte a esse.
 
 > [!DEFINE] Cache Preditivo
 > Um serviço de uma baia de servidores que mantém os itens mais procurados da baia prontos na memória, para que você os leia 15% mais rápido.

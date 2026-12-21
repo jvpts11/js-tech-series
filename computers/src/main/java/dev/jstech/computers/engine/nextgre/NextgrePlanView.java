@@ -65,6 +65,8 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
     /** Items read straight from the servers that hold them. */
     public static final byte SEEK = 6;
 
+    /** The mark a step carries among its hints when a statistic, such as a learned estimator, reckoned its time. */
+    public static final String LEARNED = "learned";
     /** The most nodes a plan is shown with, so a craft of hundreds of steps still fits in one packet. */
     public static final int MAX_NODES = 96;
     /** The most plans weighed that are kept. */

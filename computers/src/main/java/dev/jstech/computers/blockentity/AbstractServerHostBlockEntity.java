@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.backup.BackupJobs;
 import dev.jstech.computers.backup.LossCause;
@@ -36,6 +37,7 @@ import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
@@ -81,8 +83,10 @@ import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.player.SystemRun;
@@ -254,6 +258,21 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     public static final int UNIT_CXL_SWITCH = 72;
     public static final int UNIT_CXL_MEMORY_POOL = 73;
     public static final int UNIT_ACCELERATOR_POOL = 74;
+    /*
+     * The AI Rack's (computers/docs/design/ai.md), each in the Standard's, the Advanced's and the Exa's version: the AI
+     * Server, the GPU Interconnect Switch, the rack's CDU (the Exa's last of all, after the rest), the Power Shelf and
+     * the High Compute Switch.
+     */
+    public static final int UNIT_AI_SERVER_STANDARD = 75;
+    public static final int UNIT_AI_SERVER_EXA = 77;
+    public static final int UNIT_GPU_SWITCH_STANDARD = 78;
+    public static final int UNIT_RACK_CDU_STANDARD = 81;
+    public static final int UNIT_RACK_CDU_ADVANCED = 82;
+    public static final int UNIT_POWER_SHELF_STANDARD = 83;
+    public static final int UNIT_HC_SWITCH_STANDARD = 86;
+    public static final int UNIT_RACK_CDU_EXA = 89;
+    /* The Cerebrum Systems CS-3, three bays tall, the Advanced's wafer-scale engine. */
+    public static final int UNIT_CEREBRUM_CS3 = 90;
     /** The most a Tape Library's drive keeps queued for the Backup Service, the one at the drive among them. */
     public static final int MOST_TAPE_WORK = 8;
     /* Where a server's Mining Pool rides on its item. */
@@ -314,7 +333,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             "tape_library_vintage", "tape_library_legacy", "tape_library_transition", "tape_library_standard",
             "tape_library_advanced", "server_1u_exa", "storage_2u_exa", "compute_2u_exa", "node_2u_exa",
             "kvm_switch_exa", "rack_ups_exa", "cooling_unit_exa", "fibre_interface_exa", "ups_battery_exa", "pdu_exa",
-            "vent_panel_exa", "tape_library_exa", "cxl_switch", "cxl_memory_pool", "accelerator_pool"};
+            "vent_panel_exa", "tape_library_exa", "cxl_switch", "cxl_memory_pool", "accelerator_pool",
+            "ai_server_standard", "ai_server_advanced", "ai_server_exa", "gpu_switch_standard", "gpu_switch_advanced",
+            "gpu_switch_exa", "cdu_standard", "cdu_advanced", "power_shelf_standard", "power_shelf_advanced",
+            "power_shelf_exa", "hc_switch_standard", "hc_switch_advanced", "hc_switch_exa", "cdu_exa", "cs3_advanced"};
 
     /*
      * What the client copy knows about the cabinet: it holds no inventory, so the server sends the unit
@@ -348,6 +370,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                         eraUnit(UNIT_COMPUTE_2U, UNIT_COMPUTE_2U_VINTAGE, chassis.era()));
                 case QSERVE -> Math.max(UNIT_QSERVE_LEGACY,
                         UNIT_QSERVE_LEGACY - 1 + HardwareEra.partsIndex(chassis.era()));
+                case AI -> aiUnit(UNIT_AI_SERVER_STANDARD, chassis.era());
             };
         }
         if (!(stack.getItem() instanceof RackUnitItem unit)) {
@@ -372,7 +395,21 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             case CXL_SWITCH -> UNIT_CXL_SWITCH;
             case CXL_MEMORY_POOL -> UNIT_CXL_MEMORY_POOL;
             case ACCELERATOR_POOL -> UNIT_ACCELERATOR_POOL;
+            case GPU_SWITCH -> aiUnit(UNIT_GPU_SWITCH_STANDARD, era);
+            case POWER_SHELF -> aiUnit(UNIT_POWER_SHELF_STANDARD, era);
+            case HC_SWITCH -> aiUnit(UNIT_HC_SWITCH_STANDARD, era);
+            case RACK_CDU -> era.isAtLeast(HardwareEra.EXA) ? UNIT_RACK_CDU_EXA
+                    : era.isAtLeast(HardwareEra.ADVANCED) ? UNIT_RACK_CDU_ADVANCED : UNIT_RACK_CDU_STANDARD;
+            case CEREBRUM_CS3 -> UNIT_CEREBRUM_CS3;
         };
+    }
+
+    /** An AI unit's code in its era's version: the Standard's, the Advanced's or the Exa's, {@code base} on. */
+    private static int aiUnit(final int base, final Era era) {
+        if (era.isAtLeast(HardwareEra.EXA)) {
+            return base + 2;
+        }
+        return era.isAtLeast(HardwareEra.ADVANCED) ? base + 1 : base;
     }
 
     /** Whether a unit code is a supercomputer node, of any era: the rows whose chassis bands light. */
@@ -385,7 +422,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return unitCode > UNIT_NONE && unitCode <= UNIT_NODE_2U_ADVANCED
                 || unitCode >= UNIT_STORAGE_2U_VINTAGE && unitCode < UNIT_UPS_BATTERY_VINTAGE
                 || unitCode >= UNIT_QSERVE_LEGACY && unitCode <= UNIT_QSERVE_ADVANCED
-                || unitCode >= UNIT_SERVER_EXA && unitCode <= UNIT_NODE_2U_EXA;
+                || unitCode >= UNIT_SERVER_EXA && unitCode <= UNIT_NODE_2U_EXA
+                || unitCode >= UNIT_AI_SERVER_STANDARD && unitCode <= UNIT_AI_SERVER_EXA;
     }
 
     /** Whether the bay at {@code slot} is switched on, on either side. */
@@ -470,6 +508,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     public static final int CAPACITY_U = 8;
+    /*
+     * What an AI Rack's Power Shelf gives each AI Server through its busbar: redundant units that size themselves to
+     * what the server draws, as a rack's shelf of supplies does, so no server's own supply is too small for its cards.
+     */
+    private static final PsuSpec SHELF_SUPPLY = new PsuSpec(12_000, 94, true, PsuSpec.DEFAULT_LIFE_DAYS, 4);
 
     private final RackLayout layout = new RackLayout(CAPACITY_U);
 
@@ -582,7 +625,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
              * console state the old occupant left in memory dies with the swap.
              */
             unitStates.remove(slot);
-            buildCached[slot] = false;
+            // A Power Shelf seated or taken out changes how every AI Server of the rack is fed.
+            Arrays.fill(buildCached, false);
             mountedCache = null;
             /*
              * A machine mounted with a failed supply sits dark, its switch off, until the supply is replaced; one
@@ -1064,6 +1108,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 case TAPE -> fitsTapeSlot(slot, stack);
                 case MODULE -> fitsPoolModule(stack);
                 case CARD -> fitsPoolCard(stack);
+                case MEDIA -> fitsMediaSlot(stack);
                 case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> false;
             };
         }
@@ -1281,7 +1326,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (!buildCached[slot]) {
             final ComputerBuild own = ServerItem.build(servers.getStackInSlot(slot));
             // The cards the rack's Accelerator Pools lend it over CXL stand behind the switch, beside its own.
-            buildCache[slot] = own == null ? null : own.withCardsBehindSwitch(pooledCardSpecs(slot));
+            final ComputerBuild lent = own == null ? null : own.withCardsBehindSwitch(pooledCardSpecs(slot));
+            buildCache[slot] = lent != null && shelfFed(slot) ? lent.withSupply(SHELF_SUPPLY) : lent;
             buildCached[slot] = true;
         }
         return buildCache[slot];
@@ -1374,6 +1420,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final ComputerHeat heat = new ComputerHeat();
     /* A Supercomputer or AI rack's liquid cooling: cold water in at one top port, hot water out at the other. */
     private final RackCoolant coolant = new RackCoolant();
+    /*
+     * Whether an AI Server drove the rack's CS-3s this tick, and whether one did the tick before: what their wafers
+     * draw and shed is read from the last whole tick, whichever order the work and the cabinet tick in.
+     */
+    private boolean waferWorking;
+    private boolean waferWorked;
     /* The chunks round the cabinet its servers' Network Anchor Cards keep loaded while they run. */
     private final ChunkAnchor anchor = new ChunkAnchor();
     /* What its servers moved for the network since its section's router last read it. */
@@ -1921,7 +1973,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * hard it worked its last tick.
      */
     public double drawnWatts() {
-        double drawn = 0.0;
+        double drawn = waferWatts();
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final ComputerBuild build = buildAt(slot);
             if (bayWatts(build, bayPowerOn(slot)) > 0.0) {
@@ -2201,7 +2253,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** What every machine switched on in this rack draws now, in watts, each by how hard it worked its last tick. */
     public int thermalLoadWatts() {
-        double watts = 0.0;
+        double watts = waferWatts();
         for (int i = 0; i < CAPACITY_U; i++) {
             final ComputerBuild build = buildAt(i);
             if (build != null && bayPowerOn(i)) {
@@ -2254,13 +2306,82 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return part.equals(ServerRackStructure.at(worldPosition, facing, 1, top, 0)) ? coolant.outlet() : null;
     }
 
+    /*
+     * The water the cabinet moves at most each second: twice the rest's in an AI Rack whose CDU takes the water
+     * straight onto the chips (computers/docs/design/ai.md).
+     */
+    private int waterPerSecond() {
+        if (rackType() != RackChassis.RackType.AI) {
+            return RackCoolant.MOST_A_SECOND;
+        }
+        return holdsUnit(RackUnitItem.Kind.RACK_CDU) ? 2 * RackCoolant.MOST_A_SECOND : RackCoolant.MOST_A_SECOND;
+    }
+
+    /** Whether a unit of {@code kind} is seated in the cabinet. */
+    public boolean holdsUnit(final RackUnitItem.Kind kind) {
+        return unitsHeld(kind) > 0;
+    }
+
+    /** How many units of {@code kind} are seated in the cabinet. */
+    public int unitsHeld(final RackUnitItem.Kind kind) {
+        int held = 0;
+        for (int i = 0; i < CAPACITY_U; i++) {
+            if (servers.getStackInSlot(i).getItem() instanceof RackUnitItem unit && unit.kind() == kind) {
+                held++;
+            }
+        }
+        return held;
+    }
+
+    /** How many AI Servers in the cabinet are running: those that share its CS-3s' wafers. */
+    public int runningAiServers() {
+        int running = 0;
+        for (final int row : computerSlots()) {
+            if (aiServerAt(row) && new RackUnitHost(this, row).isRunning()) {
+                running++;
+            }
+        }
+        return running;
+    }
+
+    /** Says an AI Server drove the cabinet's CS-3s this tick: their wafers draw from the line and heat the cabinet. */
+    public void reportWaferWork() {
+        waferWorking = true;
+    }
+
+    /* What the cabinet's CS-3s draw and shed now, in watts: each one's while a server drove them the last tick. */
+    private int waferWatts() {
+        return waferWorked ? unitsHeld(RackUnitItem.Kind.CEREBRUM_CS3) * WaferScale.WATTS : 0;
+    }
+
+    /** Whether the server seated at {@code row} is an AI Server, whose baseboard pools its cards. */
+    public boolean aiServerAt(final int row) {
+        final RackChassis chassis = row >= 0 && row < CAPACITY_U
+                ? ServerItem.chassisOf(servers.getStackInSlot(row)) : null;
+        return chassis != null && chassis.isAiServer();
+    }
+
+    /**
+     * Whether the AI Server at {@code row} is fed by its rack's Power Shelf through the busbar rather than by its own
+     * supply (computers/docs/design/ai.md): its own supply neither limits nor wears while the shelf is there.
+     */
+    public boolean shelfFed(final int row) {
+        return rackType() == RackChassis.RackType.AI && aiServerAt(row) && holdsUnit(RackUnitItem.Kind.POWER_SHELF);
+    }
+
+    /** The supply units of this rack's Power Shelf, which share its AI Servers' load; none without a shelf. */
+    public int shelfUnits() {
+        return rackType() == RackChassis.RackType.AI && holdsUnit(RackUnitItem.Kind.POWER_SHELF)
+                ? SHELF_SUPPLY.units() : 0;
+    }
+
     /* What the cabinet sheds by air: its own, its Cooling Units', its Vent Panels'. */
     private int airBudgetWatts() {
         int cooling = 0;
         for (int i = 0; i < CAPACITY_U; i++) {
             cooling += RackUnitItem.coolingWattsOf(servers.getStackInSlot(i));
         }
-        return RackThermals.budgetWatts(cooling);
+        return RackThermals.budgetWatts(rackType() == RackChassis.RackType.AI, cooling);
     }
 
     /** How much of its capacity a machine in this rack delivers, in percent: what the cabinet's heat leaves it. */
@@ -2314,6 +2435,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * era follows the same rule; a fibre interface serves only a cabinet on the backbone.
          */
         if (stack.getItem() instanceof RackUnitItem unit) {
+            // An AI Rack takes only AI Servers and their units, with its vents, power and CXL; no other rack those.
+            final boolean ai = rackType() == RackChassis.RackType.AI;
+            if (ai ? !unit.kind().fitsAiRack() : unit.kind().aiOnly()) {
+                return false;
+            }
             return unit.fitsRackOf(hostEra()) && (unit.kind() != RackUnitItem.Kind.FIBRE_INTERFACE
                     || rackType() == RackChassis.RackType.SERVER);
         }
@@ -2361,8 +2487,20 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             case TAPE -> TapeItem.formatOf(stack) != null ? PartRefusals.TAPE_OF_ITS_ERA : PartRefusals.TAPE_SLOT;
             case MODULE -> PartRefusals.POOL_MODULE;
             case CARD -> PartRefusals.POOL_CARD;
+            case MEDIA -> PartRefusals.MEDIA_SLOT;
             case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> null;
         };
+    }
+
+    /*
+     * An AI Server's media slot, like a DGX's USB ports and front bays (computers/docs/design/ai.md): a USB stick, an
+     * optical disc or a disk in a caddy, holding a dataset or a model, read at the medium's speed.
+     */
+    private boolean fitsMediaSlot(final ItemStack stack) {
+        if (stack.getItem() instanceof FormattedMediaItem media) {
+            return media.format() != MediaFormat.FLOPPY;
+        }
+        return DriveVolumes.isDisk(stack);
     }
 
     /* A Memory Pool's tray: a DDR5 or a DDR6 module, the memory CXL lends. */
@@ -3364,14 +3502,24 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     @Override
     public NodeUuid nodeUuid() {
-        final ItemStack stack = soleServerStack();
-        if (stack.getItem() instanceof ServerItem) {
-            return new NodeUuid(ensureNodeUuid(stack));
+        final NodeUuid acting = actingNode();
+        if (acting != null) {
+            return acting;
         }
         if (fallbackNode == null) {
             fallbackNode = NodeUuid.random();
         }
         return fallbackNode;
+    }
+
+    /**
+     * The node of the server the rack acts for now, the one its screen is turned to or its only one; null when it acts
+     * for none, where {@link #nodeUuid()} answers with a node of the cabinet's own.
+     */
+    @Nullable
+    public NodeUuid actingNode() {
+        final ItemStack stack = soleServerStack();
+        return stack.getItem() instanceof ServerItem ? new NodeUuid(ensureNodeUuid(stack)) : null;
     }
 
     @Override
@@ -4008,6 +4156,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             if (ticks <= 0L || build == null) {
                 continue;
             }
+            if (shelfFed(slot)) {
+                continue; // the Power Shelf feeds it: its own supply carries nothing
+            }
             final ItemStack server = servers.getStackInSlot(slot);
             final ItemStack psu = ServerItem.psu(server);
             final PsuWearing.Outcome worn = PsuWearing.wear(psu, build.powerDraw(), ticks,
@@ -4043,9 +4194,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * its red page at once, and no switch brings one up until it has cooled.
      */
     private void tickHeat(final ServerLevel level) {
+        waferWorked = waferWorking;
+        waferWorking = false;
         final int load = thermalLoadWatts();
         if (liquidCooled()) {
-            coolant.tick(load - airBudgetWatts());
+            coolant.tick(load - airBudgetWatts(), waterPerSecond());
         }
         if (!heat.tick(level, worldPosition, level.getGameTime(), load > 0, load, thermalBudgetWatts())) {
             return;
@@ -4065,7 +4218,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /* Whether the server in {@code slot} has a power supply whose every unit has failed. */
     private boolean psuFailed(final int slot) {
-        return PsuConditions.failed(ServerItem.psu(servers.getStackInSlot(slot)));
+        return !shelfFed(slot) && PsuConditions.failed(ServerItem.psu(servers.getStackInSlot(slot)));
     }
 
     /* The bay's switch went on or off: the server seated there is a machine, and its network writes that down. */

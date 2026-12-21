@@ -11,6 +11,7 @@ import static dev.jstech.computers.registry.ComputingContent.shelf;
 
 import dev.jstech.computers.abandoned.AbandonedBuildings;
 import dev.jstech.computers.advancement.JscTriggers;
+import dev.jstech.computers.neural.PretrainedModelFunction;
 import dev.jstech.computers.audio.ChainSounds;
 import dev.jstech.computers.audio.ComputingAudioDevices;
 import dev.jstech.computers.audio.ComputingSounds;
@@ -48,6 +49,7 @@ import dev.jstech.computers.block.RedstoneInterfaceBlock;
 import dev.jstech.computers.block.RepeaterBlock;
 import dev.jstech.computers.block.RouterBlock;
 import dev.jstech.computers.block.ImmersionTankBlock;
+import dev.jstech.computers.block.AiRackBlock;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackPartBlock;
 import dev.jstech.computers.block.ServerRouterBlock;
@@ -1175,13 +1177,21 @@ public final class ComputingModule {
             serverRack("exa_server_rack", HardwareEra.EXA).named("Exa Server Rack").register();
     public static final BlockEntry<SupercomputerRackBlock> EXA_SUPERCOMPUTER_RACK =
             supercomputerRack("exa_supercomputer_rack", HardwareEra.EXA).named("Exa Supercomputer Rack").register();
+    // The AI Racks (computers/docs/design/ai.md): the cabinet with its posts lit, honeycomb sides, water at its roof.
+    public static final BlockEntry<AiRackBlock> AI_RACK =
+            aiRack("ai_rack", HardwareEra.STANDARD).named("AI Rack").register();
+    public static final BlockEntry<AiRackBlock> ADVANCED_AI_RACK =
+            aiRack("advanced_ai_rack", HardwareEra.ADVANCED).named("Advanced AI Rack").register();
+    public static final BlockEntry<AiRackBlock> EXA_AI_RACK =
+            aiRack("exa_ai_rack", HardwareEra.EXA).named("Exa AI Rack").register();
     public static final BlockEntry<ServerRackPartBlock> SERVER_RACK_PART =
             CONTENT.block("server_rack_part", ServerRackPartBlock::new).properties(ComputingModule::rackProperties)
                     .named("Server Rack").look(RACK_BODY).register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRackBlockEntity>> SERVER_RACK_BE =
             CONTENT.blockEntity("server_rack", ServerRackBlockEntity::new,
                     SERVER_RACK, SUPERCOMPUTER_RACK, LEGACY_SERVER_RACK, VINTAGE_SERVER_RACK, TRANSITION_SERVER_RACK,
-                    ADVANCED_SERVER_RACK, ADVANCED_SUPERCOMPUTER_RACK, EXA_SERVER_RACK, EXA_SUPERCOMPUTER_RACK);
+                    ADVANCED_SERVER_RACK, ADVANCED_SUPERCOMPUTER_RACK, EXA_SERVER_RACK, EXA_SUPERCOMPUTER_RACK,
+                    AI_RACK, ADVANCED_AI_RACK, EXA_AI_RACK);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRackPartBlockEntity>>
             SERVER_RACK_PART_BE = CONTENT.blockEntity("server_rack_part", ServerRackPartBlockEntity::new,
                     SERVER_RACK_PART);
@@ -1434,6 +1444,19 @@ public final class ComputingModule {
     public static final ItemEntry<ServerItem> EXA_SUPERCOMPUTER_NODE =
             server("exa_supercomputer_node", RackChassis.EXA_SUPERCOMPUTER_NODE).named("Exa Supercomputer Node")
                     .register();
+    // The AI Servers (computers/docs/design/ai.md): seated only in an AI Rack, shown with the racks that seat them.
+    public static final ItemEntry<ServerCaseItem> AI_SERVER_CASE =
+            serverCase("ai_server_case", RackChassis.AI_SERVER).named("AI Server Case").register();
+    public static final ItemEntry<ServerItem> AI_SERVER =
+            server("ai_server", RackChassis.AI_SERVER).named("AI Server").register();
+    public static final ItemEntry<ServerCaseItem> ADVANCED_AI_SERVER_CASE = serverCase("advanced_ai_server_case",
+            RackChassis.ADVANCED_AI_SERVER).named("Advanced AI Server Case").register();
+    public static final ItemEntry<ServerItem> ADVANCED_AI_SERVER =
+            server("advanced_ai_server", RackChassis.ADVANCED_AI_SERVER).named("Advanced AI Server").register();
+    public static final ItemEntry<ServerCaseItem> EXA_AI_SERVER_CASE = serverCase("exa_ai_server_case",
+            RackChassis.EXA_AI_SERVER).named("Exa AI Server Case").register();
+    public static final ItemEntry<ServerItem> EXA_AI_SERVER =
+            server("exa_ai_server", RackChassis.EXA_AI_SERVER).named("Exa AI Server").register();
 
     // Rack equipment: rack units spend the cabinet's unit budget.
 
@@ -1556,6 +1579,37 @@ public final class ComputingModule {
             RackUnitItem.Kind.CXL_MEMORY_POOL, HardwareEra.EXA).named("CXL Memory Pool").register();
     public static final ItemEntry<RackUnitItem> ACCELERATOR_POOL = rackUnit("accelerator_pool",
             RackUnitItem.Kind.ACCELERATOR_POOL, HardwareEra.EXA).named("Accelerator Pool").register();
+    // The AI Rack's own units (computers/docs/design/ai.md), each of the Standard, the Advanced and the Exa.
+    public static final ItemEntry<RackUnitItem> GPU_INTERCONNECT_SWITCH = rackUnit("gpu_interconnect_switch",
+            RackUnitItem.Kind.GPU_SWITCH, HardwareEra.STANDARD).named("GPU Interconnect Switch").register();
+    public static final ItemEntry<RackUnitItem> ADVANCED_GPU_INTERCONNECT_SWITCH = rackUnit(
+            "advanced_gpu_interconnect_switch", RackUnitItem.Kind.GPU_SWITCH, HardwareEra.ADVANCED)
+            .named("Advanced GPU Interconnect Switch").register();
+    public static final ItemEntry<RackUnitItem> EXA_GPU_INTERCONNECT_SWITCH = rackUnit("exa_gpu_interconnect_switch",
+            RackUnitItem.Kind.GPU_SWITCH, HardwareEra.EXA).named("Exa GPU Interconnect Switch").register();
+    public static final ItemEntry<RackUnitItem> AI_POWER_SHELF = rackUnit("ai_power_shelf",
+            RackUnitItem.Kind.POWER_SHELF, HardwareEra.STANDARD).named("AI Power Shelf").register();
+    public static final ItemEntry<RackUnitItem> ADVANCED_AI_POWER_SHELF = rackUnit("advanced_ai_power_shelf",
+            RackUnitItem.Kind.POWER_SHELF, HardwareEra.ADVANCED).named("Advanced AI Power Shelf").register();
+    public static final ItemEntry<RackUnitItem> EXA_AI_POWER_SHELF = rackUnit("exa_ai_power_shelf",
+            RackUnitItem.Kind.POWER_SHELF, HardwareEra.EXA).named("Exa AI Power Shelf").register();
+    public static final ItemEntry<RackUnitItem> HIGH_COMPUTE_SWITCH = rackUnit("high_compute_switch",
+            RackUnitItem.Kind.HC_SWITCH, HardwareEra.STANDARD).named("High Compute Switch").register();
+    public static final ItemEntry<RackUnitItem> ADVANCED_HIGH_COMPUTE_SWITCH = rackUnit(
+            "advanced_high_compute_switch", RackUnitItem.Kind.HC_SWITCH, HardwareEra.ADVANCED)
+            .named("Advanced High Compute Switch").register();
+    public static final ItemEntry<RackUnitItem> EXA_HIGH_COMPUTE_SWITCH = rackUnit("exa_high_compute_switch",
+            RackUnitItem.Kind.HC_SWITCH, HardwareEra.EXA).named("Exa High Compute Switch").register();
+    public static final ItemEntry<RackUnitItem> RACK_CDU = rackUnit("rack_cdu", RackUnitItem.Kind.RACK_CDU,
+            HardwareEra.STANDARD).named("Rack Coolant Distribution Unit").register();
+    public static final ItemEntry<RackUnitItem> ADVANCED_RACK_CDU = rackUnit("advanced_rack_cdu",
+            RackUnitItem.Kind.RACK_CDU, HardwareEra.ADVANCED).named("Advanced Rack Coolant Distribution Unit")
+            .register();
+    public static final ItemEntry<RackUnitItem> EXA_RACK_CDU = rackUnit("exa_rack_cdu", RackUnitItem.Kind.RACK_CDU,
+            HardwareEra.EXA).named("Exa Rack Coolant Distribution Unit").register();
+    /** The Cerebrum Systems CS-3: a wafer-scale engine, three bays of an AI Rack (computers/docs/design/ai.md). */
+    public static final ItemEntry<RackUnitItem> CEREBRUM_CS3 = rackUnit("cerebrum_cs3",
+            RackUnitItem.Kind.CEREBRUM_CS3, HardwareEra.ADVANCED).named("Cerebrum Systems CS-3").register();
 
     /*
      * The parts of the first machines, Standard era; the rest of every era is in HardwareItems. The Mainframe's
@@ -1817,6 +1871,8 @@ public final class ComputingModule {
         CONTENT.register(modEventBus);
         ComputingComponents.register(modEventBus);
         ComputingIngredients.register(modEventBus);
+        // The loot function that puts a pre-trained model on a medium in a chest.
+        PretrainedModelFunction.register(modEventBus);
         ComputingMenus.register(modEventBus);
         JscTriggers.register(modEventBus);
         AbandonedBuildings.register(modEventBus);
@@ -2388,6 +2444,10 @@ public final class ComputingModule {
 
     private static BlockBuilder<SupercomputerRackBlock> supercomputerRack(final String id, final Era era) {
         return rack(id, era, properties -> new SupercomputerRackBlock(properties, era));
+    }
+
+    private static BlockBuilder<AiRackBlock> aiRack(final String id, final Era era) {
+        return rack(id, era, properties -> new AiRackBlock(properties, era));
     }
 
     /* A Floor Server: the block shows only its particles, its block entity draws it, its item carries its server. */

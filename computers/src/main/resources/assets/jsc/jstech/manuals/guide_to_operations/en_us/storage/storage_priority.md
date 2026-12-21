@@ -44,7 +44,7 @@ A bus with a negative priority fills after the network's own storage, and a bus 
 
 ## Faster reads and writes
 
-A read cache card, the Vaultis Cache of the era, in a server's expansion slot cuts the read latency of the server's disks, by more in each newer era ([](jsc:raid_arrays)). The Predictive Cache service cuts it by 15%. Their cuts add together.
+A read cache card, the Vaultis Cache of the era, in a server's expansion slot cuts the read latency of the server's disks, by more in each newer era ([](jsc:raid_arrays)). The Predictive Cache service cuts it by 15%, or by 20% with a forecasting model. Their cuts add together.
 
 Inside one server, the Load Balancer service changes the write order. New items go to the emptiest disk first, instead of filling the disks in turn ([](jsc:network_services)).
 

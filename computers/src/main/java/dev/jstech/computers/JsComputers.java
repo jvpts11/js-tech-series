@@ -36,6 +36,7 @@ import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.database.RowRunner;
+import dev.jstech.computers.database.VectorIndexes;
 import dev.jstech.computers.datagen.JscDataGenerators;
 import dev.jstech.computers.dialup.DialUpCalls;
 import dev.jstech.computers.dialup.TelephoneDirectory;
@@ -57,6 +58,9 @@ import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.mirror.MirrorJobs;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.supercomputer.SupercomputerUses;
+import dev.jstech.computers.synthetic.SyntheticFlow;
+import dev.jstech.computers.neural.AiSlop;
+import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.remote.TeamPeekerNags;
 import dev.jstech.computers.teracoin.TeracoinCommand;
@@ -191,6 +195,8 @@ public class JsComputers {
         CoolingPlant.declare();
         ChainDeposits.declare();
         ChainParts.declare();
+        // What an INFER's misses come out as.
+        AiSlop.declare();
         ChainChips.declare();
         ChipWafers.declare();
         BoardParts.declare();
@@ -259,6 +265,10 @@ public class JsComputers {
         // The supercomputers' job queue and the kinds of work it runs.
         Slurry.listen();
         SupercomputerUses.declare();
+        // The AI: the synthetic items followed through the stores, and the models being made and loaded.
+        SyntheticFlow.listen();
+        VectorIndexes.listen();
+        NeuralWork.listen();
         RowRunner.listen();
         // A query reads an item by the name the game shows it by too: WHERE item = 'Oak Planks'.
         QueryEvaluator.showItemsBy(ShownNames::of);

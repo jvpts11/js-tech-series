@@ -17,4 +17,4 @@ Table: Os quadrados
 
 O Seismic Viewer abre a estação pelo seu nome. O Volume mostra os corpos de minério em 3D; os Cortes mostram o chão bloco a bloco, de lado e de cima; os Minérios listam cada corpo com o seu centro, profundidade, extensão, blocos e certeza; o Levantamento guarda os dados e as vistas guardadas.
 
-"Exportar mapa..." imprime a faixa do corte como um Mapa Sísmico, que mostra a sua figura na mão e numa moldura.
+"Exportar mapa..." imprime a faixa do corte como um Mapa Sísmico, que mostra a sua figura na sua mão e numa moldura.

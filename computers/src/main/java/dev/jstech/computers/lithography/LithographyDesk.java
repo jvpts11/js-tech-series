@@ -137,6 +137,15 @@ public final class LithographyDesk {
         return MaskWriting.write((WaferMachineBlockEntity) stations.get(index), computer.displayEra(), item);
     }
 
+    /** The Lithography Station {@code index} among the machines {@code computer} works for, if that one is one. */
+    public static Optional<WaferMachineBlockEntity> stationAt(final ServerLevel level,
+                                                              final AbstractComputerBlockEntity computer,
+                                                              final int index) {
+        final List<BlockEntity> machines = worksFor(level, computer);
+        return index >= 0 && index < machines.size() && machines.get(index) instanceof WaferMachineBlockEntity station
+                ? Optional.of(station) : Optional.empty();
+    }
+
     /* The machines {@code computer} works for: the stations and moulders linked to it, then its printers. */
     private static List<BlockEntity> worksFor(final ServerLevel level, final AbstractComputerBlockEntity computer) {
         final List<BlockEntity> out = new ArrayList<>(LithoStations.of(level, computer));

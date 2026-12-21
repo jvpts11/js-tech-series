@@ -43,6 +43,18 @@ final class FramesServicesTexts {
     static final TextKey SYSTEM_PATH = TextKey.of("jsc.services.system_path", "Part of the system");
     static final TextKey OK = TextKey.of("jsc.services.ok", "OK");
     static final TextKey CANCEL = TextKey.of("jsc.services.cancel", "Cancel");
+    // The Predictive Cache's forecast model (computers/docs/design/ai.md).
+    static final TextKey FORECAST_MODEL = TextKey.of("jsc.services.forecast_model", "Forecast model:");
+    static final TextKey NO_FORECAST = TextKey.of("jsc.services.no_forecast", "none");
+    static final TextKey STAGES = TextKey.of("jsc.services.stages", "Stages:");
+    static final TextKey HITS = TextKey.of("jsc.services.hits", "Hits:");
+    static final TextKey READS = TextKey.of("jsc.services.reads", "Reads:");
+    static final TextKey STAGES_VALUE = TextKey.of("jsc.services.stages_value",
+            "the next 30 min of reads, as forecast");
+    static final TextKey HITS_MODEL = TextKey.of("jsc.services.hits_model", "81% of reads (64% without a model)");
+    static final TextKey HITS_NONE = TextKey.of("jsc.services.hits_none", "64% of reads");
+    static final TextKey READS_MODEL = TextKey.of("jsc.services.reads_model", "20% sooner (15% without a model)");
+    static final TextKey READS_NONE = TextKey.of("jsc.services.reads_none", "15% sooner");
 
     private FramesServicesTexts() {
     }

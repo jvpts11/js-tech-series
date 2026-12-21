@@ -44,7 +44,7 @@ Um barramento com prioridade negativa é preenchido depois do armazenamento pró
 
 ## Leituras e escritas mais rápidas
 
-Uma placa de cache de leitura, a Vaultis Cache da era, num slot de expansão de um servidor reduz a latência de leitura dos discos do servidor, mais a cada era mais nova ([](jsc:raid_arrays)). O serviço Cache Preditivo reduz em 15%. Os cortes se somam.
+Uma placa de cache de leitura, a Vaultis Cache da era, num slot de expansão de um servidor reduz a latência de leitura dos discos do servidor, mais a cada era mais nova ([](jsc:raid_arrays)). O serviço Cache Preditivo reduz em 15%, ou em 20% com um modelo de previsão. Os cortes se somam.
 
 Dentro de um servidor, o serviço Balanceador de Carga muda a ordem de gravação. Os itens novos vão primeiro para o disco mais vazio, em vez de encher os discos um após o outro ([](jsc:network_services)).
 

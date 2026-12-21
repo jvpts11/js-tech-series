@@ -66,8 +66,8 @@ public final class AutomationManagerApp implements IDesktopApp {
     private static final String DEFAULT_LEVEL = "256";
     private static final int FIELD_MAX = 48;
 
-    private static final TextKey[] TYPE_LABELS =
-            {AutomationTexts.RESTOCK_BELOW, AutomationTexts.BATCH_CRAFT, AutomationTexts.MOVE, AutomationTexts.IQL};
+    private static final TextKey[] TYPE_LABELS = {AutomationTexts.RESTOCK_BELOW, AutomationTexts.BATCH_CRAFT,
+        AutomationTexts.MOVE, AutomationTexts.IQL, AutomationTexts.FORECAST};
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -168,13 +168,15 @@ public final class AutomationManagerApp implements IDesktopApp {
                 ? AutomationTexts.ITEM_OR_ALL : AutomationTexts.ITEM_ID), Label.Tone.DIM));
         itemField = root.add(new TokenField());
         amountCaption = root.add(new Label(() -> GameText.resolve(
-                newType == CreateAutomationJobPayload.TYPE_RESTOCK_BELOW ? AutomationTexts.WHEN_BELOW
+                newType == CreateAutomationJobPayload.TYPE_RESTOCK_BELOW
+                        || newType == CreateAutomationJobPayload.TYPE_FORECAST ? AutomationTexts.WHEN_BELOW
                         : AutomationTexts.AMOUNT), Label.Tone.DIM));
         amountField = root.add(new DigitField());
         restockNote = root.add(new Label(GameText.resolve(AutomationTexts.RESTOCK_NOTE), Label.Tone.DIM));
         // Who wants a level held, counting what is on its way, is pointed at the engine whose word "keep" is.
         prophetTip = root.add(new Label(this::tipText, Label.Tone.DIM));
-        intervalCaption = root.add(new Label(GameText.resolve(AutomationTexts.EVERY), Label.Tone.DIM));
+        intervalCaption = root.add(new Label(() -> GameText.resolve(newType == CreateAutomationJobPayload.TYPE_FORECAST
+                ? AutomationTexts.DAYS_AHEAD : AutomationTexts.EVERY), Label.Tone.DIM));
         intervalField = root.add(new TokenField());
         fromCaption = root.add(new Label(GameText.resolve(AutomationTexts.FROM), Label.Tone.DIM));
         fromField = root.add(new TokenField());
@@ -349,6 +351,12 @@ public final class AutomationManagerApp implements IDesktopApp {
                     scriptCaption.setVisible(true);
                     scriptCaption.setBounds(x, rowY + 22, w, 8);
                     layoutScripts(font, x, rowY + 31, w, rowY + 44);
+                }
+                // What a forecasting model predicts the stock will be, some days ahead, under the amount.
+                case CreateAutomationJobPayload.TYPE_FORECAST -> {
+                    field(itemCaption, itemField, right, rowY, colW);
+                    field(amountCaption, amountField, x, rowY + 24, colW);
+                    field(intervalCaption, intervalField, right, rowY + 24, colW);
                 }
                 default -> { }
             }

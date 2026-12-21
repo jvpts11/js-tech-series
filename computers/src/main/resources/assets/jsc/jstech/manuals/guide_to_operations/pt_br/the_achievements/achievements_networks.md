@@ -13,6 +13,7 @@ Table: As conquistas de rede e de Operações
 | --- | --- | --- |
 | Redes e Operações (raiz) | Coloque um Mainframe em uma rede. | Um Mainframe entra em uma rede pela primeira vez. |
 | Uma Série de Tubos (tarefa) | Conecte um computador à rede de um Mainframe. | Um computador entra em uma rede que tem um Mainframe. |
+| Colapso do Modelo (desafio) | Treine um modelo que colapse, num dataset mais da metade sintético. | Um treino termina com o modelo passando da metade sintético ([](jsc:ai_datasets)). |
 | SELECT \* FROM chest (tarefa) | Tire itens do armazenamento de rede com uma Operação. | Uma Operação SELECT termina. |
 | DROP DATABASE production_database (tarefa) | Execute uma instrução IQL. | Uma instrução IQL que você digita termina sem erro. |
 | Configure e Esqueça (meta) | Faça um JOB do IQL rodar sozinho. | Um JOB do IQL roda sozinho, e o operador do Mainframe recebe o crédito. |

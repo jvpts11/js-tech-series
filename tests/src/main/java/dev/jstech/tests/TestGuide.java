@@ -81,7 +81,8 @@ public final class TestGuide {
      */
     public static final List<String> BOOK_STYLES = List.of("frames_resource_kit", "linux_desk_reference",
             "linux_by_hand", "daemon_handbook", "secure_by_default", "wireless_handbook", "borderlink_guide",
-            "learning_iql", "book_of_sigma", "tech_larper_manual", "programmers_survival_guide");
+            "learning_iql", "book_of_sigma", "tech_larper_manual", "programmers_survival_guide",
+            "embarrassingly_parallel", "teach_your_graphics_card", "paying_more_for_less");
 
     private static final ModGuide GUIDE = TestSounds.CONTENT.guide();
 

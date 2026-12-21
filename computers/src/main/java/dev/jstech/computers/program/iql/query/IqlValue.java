@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.iql.query;
 
+import java.util.Arrays;
 import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public sealed interface IqlValue extends Comparable<IqlValue>
         permits IqlValue.Null, IqlValue.Int, IqlValue.Real, IqlValue.Text, IqlValue.Bool, IqlValue.Time,
-        IqlValue.Item, IqlValue.File {
+        IqlValue.Item, IqlValue.File, IqlValue.Vector {
 
     /** No value, SQL's NULL. */
     Null NULL = new Null();
@@ -261,6 +262,65 @@ public sealed interface IqlValue extends Comparable<IqlValue>
         @Override
         public double number() {
             return bytes;
+        }
+    }
+
+    /**
+     * A vector of real numbers, an embedding of an item: shown as its first few values and its length. Two vectors are
+     * the same when every value is.
+     */
+    record Vector(float[] values) implements IqlValue {
+
+        /** How many of its values a result shows before its length. */
+        public static final int SHOWN = 3;
+
+        public Vector {
+            values = values.clone();
+        }
+
+        @Override
+        public float[] values() {
+            return values.clone();
+        }
+
+        /** How many values it has. */
+        public int size() {
+            return values.length;
+        }
+
+        /** Its {@code index}th value. */
+        public float at(final int index) {
+            return values[index];
+        }
+
+        @Override
+        public IqlType type() {
+            return IqlType.VECTOR;
+        }
+
+        @Override
+        public String shown() {
+            final StringBuilder out = new StringBuilder("[");
+            for (int i = 0; i < Math.min(SHOWN, values.length); i++) {
+                out.append(i == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%.2f", values[i]));
+            }
+            return out.append(values.length > SHOWN ? ", ..." : "").append("] (").append(values.length).append(')')
+                    .toString();
+        }
+
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof Vector vector && Arrays.equals(values, vector.values);
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(values);
+        }
+
+        @Override
+        public String toString() {
+            return shown();
         }
     }
 }

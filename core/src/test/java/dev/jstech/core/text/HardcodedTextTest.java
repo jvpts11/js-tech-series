@@ -101,6 +101,8 @@ class HardcodedTextTest {
     private static final String ORIGIN = "the name an Operation's origin is logged under, an identifier of what asked";
     private static final String LOGO = "a product's name and maker, drawn as part of its logo";
     private static final String QUERY = "statements of the query language, which read the same in every language";
+    private static final String ANSWERS = "what a query answers in columns of its own, which read the same in every "
+            + "language as a database's own answers do, so a query can compare against them";
     private static final String COMMANDS = "commands a player types, or that a program types at the shell";
     private static final String BUILD_LOG = "a data generator's name, for the build log";
     private static final String PRODUCTS = "names of fictional products, systems and makers";
@@ -148,9 +150,24 @@ class HardcodedTextTest {
                     QUERY + ": the studio's templates, the statements its explorer writes, and its reference"),
             data(COMPUTERS + "client/os/IsmsDatabaseDialogs.java", 2,
                     QUERY + ": the CREATE DATABASE the studio's New Database writes for its Script"),
-            data(COMPUTERS + "client/os/ProphetDeveloperApp.java", 19,
+            data(COMPUTERS + "client/os/ProphetDeveloperApp.java", 24,
                     QUERY + ": the Prophet Database's statements its studio writes and runs, and the open modes its"
                             + " catalogues answer with"),
+            data(COMPUTERS + "engine/prophet/ProphetVectors.java", 2,
+                    QUERY + ": SHOW VECTOR INDEXES and the columns it answers with"),
+            data(COMPUTERS + "program/iql/query/QueryEvaluator.java", 1, ANSWERS),
+            data(COMPUTERS + "ai/ItemVectors.java", 3, ANSWERS + ": what made two items alike"),
+            data(COMPUTERS + "program/iql/IqlAiStatement.java", 6,
+                    QUERY + ": the AI's statements as the Operations log keeps them"),
+            data(COMPUTERS + "machine/OperationsCalls.java", 3,
+                    QUERY + ": the AI's statements the Sigma calls run"),
+            data(COMPUTERS + "neural/InferOperation.java", 1, ORIGIN + ": AI Slop, where an INFER's misses came from"),
+            data(COMPUTERS + "operation/payload/neural/NeuralPayloads.java", 1, ORIGIN),
+            data(COMPUTERS + "ai/ModelFile.java", 1, FILES),
+            data(COMPUTERS + "ai/DatasetFile.java", 1, FILES),
+            data(COMPUTERS + "ai/CheckpointFile.java", 1, FILES),
+            data(COMPUTERS + "chain/ChainChips.java", 1,
+                    "the English name a whole-wafer die is declared with, as the other dies are with named"),
             data(COMPUTERS + "database/DatabaseFiles.java", 2,
                     "the folders each engine keeps its files in on Frames, as its original installs them"),
             data(COMPUTERS + "database/SystemTables.java", 10,
@@ -296,7 +313,7 @@ class HardcodedTextTest {
                     + " system starts from"),
             data(COMPUTERS + "os/OsBootstrap.java", 23, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 66, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 68, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
             data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),
@@ -342,7 +359,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 3,
                     "the marks for who declares a candidate, which are never drawn"),
             data(COMPUTERS + "sigma/sem/BareFunctions.java", 70, SIGNATURES),
-            data(COMPUTERS + "sigma/SigmaVersions.java", 21, SIGNATURES + ", keyed by the version they came in"),
+            data(COMPUTERS + "sigma/SigmaVersions.java", 26, SIGNATURES + ", keyed by the version they came in"),
             data(COMPUTERS + "vm/program/NumberFunctions.java", 4, SIGNATURES),
             data(COMPUTERS + "vm/system/SystemApi.java", 2, SIGNATURES),
             data(COMPUTERS + "machine/IqlCalls.java", 1, SIGNATURES),

@@ -359,6 +359,30 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
+                  "Value": "jsc:opencompute"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
                   "Value": "jsc:ores_blog"
                 }
               },
@@ -384,6 +408,30 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:ores_wiki"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:theia"
                 }
               },
               "function": "minecraft:set_components"

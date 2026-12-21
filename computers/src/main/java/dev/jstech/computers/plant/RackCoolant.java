@@ -50,11 +50,19 @@ public final class RackCoolant {
      * water's room let it.
      */
     public void tick(final int overWatts) {
+        tick(overWatts, MOST_A_SECOND);
+    }
+
+    /**
+     * As {@link #tick(int)}, moving at most {@code mostASecond} millibuckets: an AI Rack whose water reaches its chips
+     * straight moves twice what another cabinet does (computers/docs/design/ai.md).
+     */
+    public void tick(final int overWatts, final int mostASecond) {
         if (++this.ticks < SECOND) {
             return;
         }
         this.ticks = 0;
-        final int need = Math.min(MOST_A_SECOND, Math.max(0, (overWatts + WATTS_A_MILLIBUCKET - 1)
+        final int need = Math.min(mostASecond, Math.max(0, (overWatts + WATTS_A_MILLIBUCKET - 1)
                 / WATTS_A_MILLIBUCKET));
         final int moved = Math.min(need, Math.min(this.cold.getFluidAmount(), this.hot.getSpace()));
         if (moved > 0) {

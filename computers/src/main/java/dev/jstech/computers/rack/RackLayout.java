@@ -58,7 +58,12 @@ public final class RackLayout {
         /** A CXL Memory Pool, whose front slots are trays of memory lent to the rack's servers. */
         MEMORY_POOL,
         /** An Accelerator Pool, whose front slots are sleds of cards lent to the rack's servers. */
-        ACCELERATOR_POOL
+        ACCELERATOR_POOL,
+        /**
+         * An AI Server, a machine that runs: its front slots are its drive bays and, last, its media slot
+         * (computers/docs/design/ai.md).
+         */
+        AI_SERVER
     }
 
     /** What one front-panel slot is, and, when blocked, why. */
@@ -71,6 +76,8 @@ public final class RackLayout {
         MODULE,
         /** An Accelerator Pool's sled, which takes a graphics or compute card. */
         CARD,
+        /** An AI Server's media slot: a USB stick, an optical disc or a disk in a caddy, with a dataset or a model. */
+        MEDIA,
         /** No unit occupies this row, so the slot has nothing to cable it. */
         BLOCKED_NO_UNIT,
         /** A unit occupies the row but its chassis does not cable this many slots. */
@@ -197,6 +204,10 @@ public final class RackLayout {
         final int ordinal = (uRow - unit.topU()) * SLOTS_PER_U + index;
         if (ordinal >= unit.driveSlots()) {
             return SlotRole.BLOCKED_BUDGET;
+        }
+        // An AI Server's last front slot is its media slot; the ones before it are its drive bays.
+        if (unit.role() == Role.AI_SERVER) {
+            return ordinal == unit.driveSlots() - 1 ? SlotRole.MEDIA : SlotRole.DRIVE;
         }
         return SLOT_ROLES.getOrDefault(unit.role(), SlotRole.DRIVE);
     }

@@ -170,7 +170,7 @@ height: 150
 
 Every chest draws 4 to 8 items from the table of its building and its era. Every block of every building is one you can get back by breaking it: the signs are the game's signs, the lights sea lanterns and lanterns, the cables the real cables of J's Computers.
 
-The electronics factory holds six of the chain's machines, formed and working, or broken back into their blocks in a ruin ([](jsc:fab_from_ore)). The crypto mining farm holds Mining Computers, the rigs, mining where it works. The hacker's den lies in the basement of an ordinary house, the Midsoft office holds Midsoft's software, or has been looted, and the game studio holds games and its era's best graphics card.
+The electronics factory holds six of the chain's machines, formed and working, or broken back into their blocks in a ruin ([](jsc:fab_from_ore)). The crypto mining farm holds Mining Computers, the rigs, mining where it works. The hacker's den lies in the basement of an ordinary house, the Midsoft office holds Midsoft's software, or has been looted, and the game studio holds games and its era's best graphics card. A university lab or a datacenter of the Standard on sometimes keeps a USB flash drive with a pretrained model on it, its tooltip saying which ([](jsc:tallas_hx1)).
 
 ## Settings
 

@@ -161,6 +161,7 @@ public final class StorageVolumes extends SavedData {
             if (items != null) {
                 one.put("Items", items);
             }
+            saveSynthetic(entry.getValue(), one, ops);
             list.add(one);
         }
         // A snapshot let go, or on a volume dropped, needs its encoding no more.
@@ -199,6 +200,7 @@ public final class StorageVolumes extends SavedData {
                 }
             }
             loadCorruption(volume, one, ops, id);
+            loadSynthetic(volume, one, ops);
             store.loadSnapshots(volume, one, ops);
             store.volumes.put(id, volume);
         }
@@ -228,6 +230,40 @@ public final class StorageVolumes extends SavedData {
         }
         if (volume.dead()) {
             one.putBoolean("Dead", true);
+        }
+    }
+
+    /*
+     * How many of each key are synthetic (computers/docs/design/ai.md), written beside the contents only when there
+     * are any, with the fraction each key's takes carry.
+     */
+    private static void saveSynthetic(final StorageVolume volume, final CompoundTag one, final RegistryOps<Tag> ops) {
+        final Map<StorageKey, Long> synthetic = volume.syntheticItems();
+        if (synthetic.isEmpty()) {
+            return;
+        }
+        final ListTag list = new ListTag();
+        for (final Map.Entry<StorageKey, Long> entry : synthetic.entrySet()) {
+            StorageKey.CODEC.encodeStart(ops, entry.getKey()).result().ifPresent(key -> {
+                final CompoundTag line = new CompoundTag();
+                line.put("Key", key);
+                line.putLong("Count", entry.getValue());
+                line.putLong("Carried", volume.syntheticCarried(entry.getKey()));
+                list.add(line);
+            });
+        }
+        one.put("Synthetic", list);
+    }
+
+    private static void loadSynthetic(final StorageVolume volume, final CompoundTag one, final RegistryOps<Tag> ops) {
+        for (final Tag element : one.getList("Synthetic", Tag.TAG_COMPOUND)) {
+            final CompoundTag line = (CompoundTag) element;
+            final Tag saved = line.get("Key");
+            if (saved == null) {
+                continue;
+            }
+            StorageKey.CODEC.parse(ops, saved).result().ifPresent(key ->
+                    volume.restoreSynthetic(key, line.getLong("Count"), line.getLong("Carried")));
         }
     }
 

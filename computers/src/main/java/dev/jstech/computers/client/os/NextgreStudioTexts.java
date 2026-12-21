@@ -35,6 +35,8 @@ public final class NextgreStudioTexts {
     public static final TextKey STATISTICS_HEAD = TextKey.of("jsc.nextgre_studio.statistics_head", "STATISTICS");
     public static final TextKey EST_ACTUAL = TextKey.of("jsc.nextgre_studio.est_actual", "est %s, actual %s");
     public static final TextKey EST_ONLY = TextKey.of("jsc.nextgre_studio.est_only", "est %s");
+    public static final TextKey EST_LEARNED = TextKey.of("jsc.nextgre_studio.est_learned", "est %s, learned");
+    public static final TextKey LEARNED_BY = TextKey.of("jsc.nextgre_studio.learned_by", "learned: Plan Coach");
     public static final TextKey SECONDS = TextKey.of("jsc.nextgre_studio.seconds", "%s s");
     public static final TextKey SO_FAR = TextKey.of("jsc.nextgre_studio.so_far", "%s so far");
 

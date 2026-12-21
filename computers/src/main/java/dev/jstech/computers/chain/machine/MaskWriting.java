@@ -159,6 +159,19 @@ public final class MaskWriting {
         return Optional.empty();
     }
 
+    /**
+     * Has {@code station} write {@code mask} from the model file {@code model}, the mask then carrying it: a Tallas
+     * die's mask set (computers/docs/design/ai.md). Refused as {@link #write} refuses.
+     */
+    public static Optional<TextKey> writeFrom(final WaferMachineBlockEntity station, final Era computer,
+                                              final Item mask, final String model) {
+        final Optional<TextKey> refused = write(station, computer, mask);
+        if (refused.isEmpty()) {
+            station.write(mask, model);
+        }
+        return refused;
+    }
+
     /** What the program calls the list of {@code kind}. */
     public static Text title(final Kind kind) {
         return switch (kind) {

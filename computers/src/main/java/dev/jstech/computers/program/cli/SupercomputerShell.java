@@ -10,6 +10,7 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.cluster.ClusterBook;
+import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.Slurry;
@@ -58,6 +59,10 @@ final class SupercomputerShell {
             "admin password set: a Cluster Manager must give it to manage this server");
     private static final TextKey CLEARED = TextKey.of("jsc.cli.passwd.cleared",
             "admin password cleared: any Cluster Manager on the network may manage this server");
+    private static final TextKey GUARDED = TextKey.of("jsc.cli.passwd.guarded",
+            "this server has an admin password: a Cluster Manager must give it to manage the server");
+    private static final TextKey OPEN = TextKey.of("jsc.cli.passwd.open",
+            "this server has no admin password: any Cluster Manager on the network may manage it");
     private static final int TICKS_PER_SECOND = 20;
 
     private SupercomputerShell() {
@@ -78,27 +83,44 @@ final class SupercomputerShell {
         }
     }
 
-    /** {@code passwd --admin [password]} on a server: the password a Cluster Manager must give. */
+    /**
+     * {@code passwd --admin [password]} on a server: the password a Cluster Manager must give. Typed alone it changes
+     * nothing and says how the machine stands, as a system's own passwd names the account it would change.
+     */
     static void passwd(final CliContext ctx, final String name, final Text usage) {
+        if (ctx.argCount() == 0) {
+            final ServerLevel level = level(ctx);
+            final NodeUuid node = serverNode(ctx);
+            if (level == null || node == null) {
+                ctx.out().info(ONLY_SERVERS);
+            } else {
+                ctx.out().line(ClusterBook.guarded(level.getServer(), node) ? GUARDED : OPEN);
+            }
+            ctx.out().info(CliTexts.USAGE.with(name, usage));
+            return;
+        }
         if (!ADMIN.equals(ctx.arg(0))) {
             ctx.out().error(CliTexts.SAID_BY.with(name, CliTexts.USAGE.with(name, usage)));
             return;
         }
         final ServerLevel level = level(ctx);
-        if (!(ctx.computer().hostBlock() instanceof AbstractServerHostBlockEntity) || level == null) {
-            ctx.out().error(CliTexts.SAID_BY.with(name, ONLY_SERVERS));
-            return;
-        }
-        final NodeUuid node;
-        try {
-            node = new NodeUuid(UUID.fromString(ctx.computer().nodeId()));
-        } catch (final IllegalArgumentException e) {
+        final NodeUuid node = serverNode(ctx);
+        if (level == null || node == null) {
             ctx.out().error(CliTexts.SAID_BY.with(name, ONLY_SERVERS));
             return;
         }
         final String password = ctx.rest(1);
         ClusterBook.setAdmin(level.getServer(), node, password);
         ctx.out().ok(password.isEmpty() ? CLEARED : SET);
+    }
+
+    /*
+     * The node of the server {@code ctx} runs on, as its rack answers for the server on its screen; null on a machine
+     * that is no server. The shell's own node id is the short form a prompt shows, which names no node.
+     */
+    @Nullable
+    private static NodeUuid serverNode(final CliContext ctx) {
+        return ctx.computer().hostBlock() instanceof AbstractServerHostBlockEntity rack ? rack.actingNode() : null;
     }
 
     /* A job sent: its kind, what it works on, and the supercomputer named after --on, or the network's first. */
@@ -122,6 +144,12 @@ final class SupercomputerShell {
                     null);
             case "hpl", "linpack" -> Top500.run(level, network, hub.get(), null);
             case "seismic" -> SeismicSurveys.image(level, network, number(ctx.arg(1), 0), hub.get(), null);
+            // A model taught a dataset across the nodes; a path with no host in it is on this computer's disks.
+            case "train" -> {
+                final NodeUuid here = ctx.computer().hostNode();
+                yield here == null ? null : SupercomputerTraining.run(level, network, hub.get(), ctx.arg(1),
+                        ctx.arg(2), here, number(ctx.arg(3), SupercomputerTraining.NODES), null);
+            }
             default -> null;
         };
         if (sent == null) {

@@ -8,6 +8,8 @@
 package dev.jstech.computers.api;
 
 import dev.jstech.computers.api.language.LanguageRegistry;
+import dev.jstech.computers.api.ai.IDatasetType;
+import dev.jstech.computers.api.ai.IModelType;
 import dev.jstech.computers.api.planner.IExplainNode;
 import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
@@ -164,6 +166,18 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     /** Adds a statistic to the planner of the engines that take extensions. */
     public void plannerStatistic(final IPlannerStatistic statistic) {
         JsComputersApi.registerPlannerStatistic(statistic);
+    }
+
+    /** Adds a kind of dataset a TRAIN teaches models on (computers/docs/design/ai.md). */
+    @ApiStatus.Experimental
+    public void datasetType(final IDatasetType type) {
+        JsComputersApi.registerDatasetType(type);
+    }
+
+    /** Adds a kind of model, trained on the add-on's own kinds of dataset. */
+    @ApiStatus.Experimental
+    public void modelType(final IModelType type) {
+        JsComputersApi.registerModelType(type);
     }
 
     /** Adds notes the planners of the engines that take extensions show under a plan's steps. */

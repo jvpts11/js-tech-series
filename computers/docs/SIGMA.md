@@ -235,7 +235,8 @@ they gained, the rest of `printf`'s holes, `int Main` and `Main(string[] args)`,
 `ComponentAction` among them. Version 3 brings to both `const`, labels and `goto`, INTERCAL's `comefrom`,
 `abstainfrom`, `reinstate`, `ignore` and `remember`, the directives from `#if` to `#warning`, and pointers with
 raw memory, and to Σ# alone exceptions, tuples, extension methods, operators and indexers, `unsafe` and
-`stackalloc`, `sealed`, static classes, `params`, local functions, `nameof`, `Operations.OnSettled`,
+`stackalloc`, `sealed`, static classes, `params`, local functions, `nameof`, `Operations.OnSettled`, the AI's
+`Operations.Sample`, `Train`, `Infer`, `Load` and `Unload`,
 `Network.OnEvent`, the machine's own readings in `System.Machine` (`Power`, `Thermal`, `Wireless`,
 `DiskHealth`, `Settings`, `Sensors` and `Signals`), `System.Text`, `Path`, `Directory` and the file calls
 `File.Size`, `File.Changed` and `File.Watch`, `Queue<T>`, `Stack<T>` and `Set<T>`, `List.Find` and `List.Sort` with
@@ -499,6 +500,17 @@ same goes as `Operations.Update(item, action, qty)`, the action written as it is
 ```
 Operations.Update("raw_iron", "SMELT", 64) -> AskResult { Ok, Message }
 Operations.Update("diamond_sword", "ENCHANT OFFER 2", 1)
+```
+
+From version 3 a program also asks for the AI's work, each call written as its IQL statement is
+(computers/docs/design/ai.md): a dataset sampled, a model trained, items generated, a model loaded and let go.
+
+```
+Operations.Sample("diamond", 64, "C:/data/diamonds.ds")    -> AskResult   (SAMPLE 64 diamond INTO '...')
+Operations.Train("C:/models/forge.mdl", "C:/data/diamonds.ds") (TRAIN MODEL '...' ON '...')
+Operations.Infer("diamond", 16)                            (INFER 16 diamond)
+Operations.Load("forge", "ai-1")                           (LOAD MODEL 'forge' ON ai-1)
+Operations.Unload("forge", "ai-1")                         (UNLOAD MODEL 'forge' FROM ai-1)
 ```
 
 ## The buses: `Bus`

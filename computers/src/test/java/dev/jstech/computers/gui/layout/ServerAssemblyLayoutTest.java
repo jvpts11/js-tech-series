@@ -53,6 +53,28 @@ class ServerAssemblyLayoutTest {
     }
 
     @Test
+    void layout_isCleanForAnAiServerItsBaseboardAndItsBays() {
+        // The Standard's and the Exa's four bays and media slot, and the Advanced's eight and media slot.
+        for (final int bays : new int[] {5, 9}) {
+            final GuiLayout l = ServerAssemblyLayout.layout(bays, true);
+            assertTrue(l.isClean(), () -> bays + " bays: overlaps " + l.overlaps() + ", out of bounds "
+                    + l.outOfBounds());
+        }
+    }
+
+    @Test
+    void layout_seatsAnAiServersEightCardsOnItsBaseboard() {
+        final AssemblyGeometry geo = ServerAssemblyLayout.geometry(5, true);
+        final GuiLayout l = ServerAssemblyLayout.layout(5, true);
+        assertTrue(geo.baseboard(), "an AI Server's cards sit on its baseboard");
+        assertEquals(8, geo.seats(SeatKind.CARD).size(), "eight seats");
+        for (int i = 0; i < 8; i++) {
+            assertEquals(at(geo.seats(SeatKind.CARD).get(i)), l.slotAt("gpu_" + i), "seat " + i);
+        }
+        assertEquals(6, ServerAssemblyLayout.geometry(5).seats(SeatKind.CARD).size(), "a server keeps its six");
+    }
+
+    @Test
     void layout_seatsEachDriveSlotWhereItsBayIsDrawn() {
         final AssemblyGeometry geo = ServerAssemblyLayout.geometry(10);
         final GuiLayout l = ServerAssemblyLayout.layout(10);

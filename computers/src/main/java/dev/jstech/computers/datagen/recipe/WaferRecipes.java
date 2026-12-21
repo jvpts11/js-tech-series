@@ -14,6 +14,7 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 
+import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipWafers;
@@ -60,6 +61,10 @@ final class WaferRecipes {
     private static final int BIG_DIES = 4;
     /* One epoxy plate, or one copper foil, packages this many chips. */
     private static final int CHIPS_A_SHARE = 4;
+    /* What packages a whole wafer as one engine: its copper plates, its solder and its epoxy. */
+    private static final int WHOLE_COPPER = 2;
+    private static final int WHOLE_SOLDER = 16;
+    private static final int WHOLE_EPOXY = 2;
     private static final int TICKS_A_SECOND = 20;
 
     private WaferRecipes() {
@@ -87,6 +92,15 @@ final class WaferRecipes {
             final Item chip = wafers.made().get();
             if (wafers.light()) {
                 cut.builder().output(chip, wafers.cut());
+                cut.save(output);
+                continue;
+            }
+            // A wafer-scale engine is the whole wafer, never cut: one engine on its copper, soldered and sealed.
+            if (ChainChips.dieOf(chip).map(ChainChips.Die::whole).orElse(false)) {
+                cut.builder().input(of(Element.COPPER, Forms.PLATE), WHOLE_COPPER)
+                        .input(of(SeriesAlloys.LEAD_FREE_SOLDER, Forms.NUGGET), WHOLE_SOLDER)
+                        .input(of(SeriesCompounds.EPOXY_RESIN, Forms.PLATE), WHOLE_EPOXY)
+                        .output(chip, 1);
                 cut.save(output);
                 continue;
             }

@@ -1,0 +1,67 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.os.media;
+
+import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.neural.PretrainedModelFunction;
+import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * What a medium carrying a model found in the world says of it (computers/docs/design/ai.md): the model's name and
+ * file, its architecture and size, what it knows and how well, whether it learned from synthetic samples, and where
+ * it is loaded from.
+ */
+@TextHolder
+public final class ModelTooltip {
+
+    public static final TextKey MODEL = TextKey.of("jsc.tooltip.model", "Model: %s (%s)");
+    public static final TextKey SHAPE = TextKey.of("jsc.tooltip.model_shape", "%s, %s parameters");
+    public static final TextKey KNOWS = TextKey.of("jsc.tooltip.model_knows", "Knows %s");
+    public static final TextKey NON_SYNTHETIC = TextKey.of("jsc.tooltip.model_non_synthetic", "Non-synthetic");
+    public static final TextKey SYNTHETIC = TextKey.of("jsc.tooltip.model_synthetic", "%s%% synthetic");
+    public static final TextKey LOAD = TextKey.of("jsc.tooltip.model_load",
+            "Load it from an AI Server's media slot");
+
+    private ModelTooltip() {
+    }
+
+    /** Adds the model's lines to {@code tooltip} when {@code stack} carries one. */
+    public static void append(final ItemStack stack, final List<Component> tooltip) {
+        final String carried = stack.get(ComputingComponents.CARRIED_MODEL.get());
+        final ModelFile model = carried == null ? null : ModelFile.read(carried);
+        if (model == null) {
+            return;
+        }
+        final String file = PretrainedModelFunction.fileStem(model.known().isEmpty() ? model.name()
+                : model.known().getFirst().item(), model.architecture());
+        tooltip.add(GameText.component(MODEL.with(model.name(), file)).withStyle(ChatFormatting.GRAY));
+        tooltip.add(GameText.component(SHAPE.with(model.architecture().serializedName().toUpperCase(Locale.ROOT),
+                UnitFormatter.forCurrentLocale().compact(model.parameters()))).withStyle(ChatFormatting.GRAY));
+        final List<String> knows = new ArrayList<>();
+        for (final ModelFile.Known known : model.known()) {
+            final int colon = known.item().indexOf(':');
+            knows.add((colon < 0 ? known.item() : known.item().substring(colon + 1)) + " "
+                    + known.accuracyBp() / 100 + "%");
+        }
+        tooltip.add(GameText.component(KNOWS.with(String.join(", ", knows))).withStyle(ChatFormatting.GREEN));
+        tooltip.add(GameText.component(model.syntheticBp() == 0 ? NON_SYNTHETIC.text()
+                : SYNTHETIC.with(model.syntheticBp() / 100)).withStyle(model.syntheticBp() >= 5_000
+                ? ChatFormatting.RED : ChatFormatting.GREEN));
+        tooltip.add(GameText.component(LOAD.text()).withStyle(ChatFormatting.BLUE));
+    }
+}

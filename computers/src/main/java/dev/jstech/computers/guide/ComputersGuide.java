@@ -49,6 +49,10 @@ public final class ComputersGuide {
     /** The binder of WAN Gateway Computers and BorderLink: lines, ports and rights, and federated networks at work. */
     public static final String BORDERLINK_GUIDE = "jsc:borderlink_guide";
     public static final String EMBARRASSINGLY_PARALLEL = "jsc:embarrassingly_parallel";
+    /** The AI's paperback: the machines, the Neural Manager, datasets, the statements and what models are good for. */
+    public static final String TEACH_YOUR_GRAPHICS_CARD = "jsc:teach_your_graphics_card";
+    /** Quince's owner's handbook: its computers, what may be opened, its systems, its portables, its servers. */
+    public static final String PAYING_MORE_FOR_LESS = "jsc:paying_more_for_less";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

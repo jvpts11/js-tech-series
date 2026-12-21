@@ -7,8 +7,10 @@
  */
 package dev.jstech.computers.storage;
 
+import dev.jstech.computers.ai.SyntheticLedger;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.synthetic.SyntheticFlow;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -43,6 +45,8 @@ public final class StorageVolume {
     private final boolean readOnly;
     private final Map<StorageKey, Long> items = new LinkedHashMap<>();
     private final Map<StorageKey, Long> corrupted = new LinkedHashMap<>();
+    /* How many of each key are synthetic, by the key's full id; nothing of it is written on the items. */
+    private final SyntheticLedger synthetic = new SyntheticLedger();
     private long usedWeight;
     /*
      * Running totals per kind, kept alongside the map so the usage summary never walks the contents:
@@ -144,8 +148,51 @@ public final class StorageVolume {
         final long now = items.merge(key, amount, Long::sum);
         tally(key, amount);
         reweigh(key, now - amount, now);
+        SyntheticFlow.added(this, key, amount);
         dirty.run();
         return now;
+    }
+
+    /** How many of the volume's {@code key} are synthetic, made by models (computers/docs/design/ai.md). */
+    public long synthetic(final StorageKey key) {
+        return Math.min(count(key), synthetic.synthetic(key.fullId()));
+    }
+
+    /** Every key of the volume with synthetic ones, and how many. */
+    public Map<StorageKey, Long> syntheticItems() {
+        final Map<StorageKey, Long> out = new LinkedHashMap<>();
+        if (synthetic.isEmpty()) {
+            return out;
+        }
+        for (final StorageKey key : items.keySet()) {
+            final long count = synthetic(key);
+            if (count > 0L) {
+                out.put(key, count);
+            }
+        }
+        return out;
+    }
+
+    /** The fraction a take of {@code key} carries to the next, as the volume saves it. */
+    public long syntheticCarried(final StorageKey key) {
+        return synthetic.carriedMicro(key.fullId());
+    }
+
+    /** Counts {@code amount} more of the volume's {@code key} as synthetic, never more than it holds. */
+    public void creditSynthetic(final StorageKey key, final long amount) {
+        if (readOnly || amount <= 0L) {
+            return;
+        }
+        final long room = count(key) - synthetic(key);
+        if (room > 0L) {
+            synthetic.add(key.fullId(), Math.min(room, amount));
+            dirty.run();
+        }
+    }
+
+    /** Puts back a key's synthetic count as the volume saved it. */
+    void restoreSynthetic(final StorageKey key, final long amount, final long carriedMicro) {
+        synthetic.restore(key.fullId(), Math.min(count(key), amount), carriedMicro);
     }
 
     /** Takes up to {@code amount} of {@code key}; returns how many came out. */
@@ -165,6 +212,7 @@ public final class StorageVolume {
         }
         tally(key, -taken);
         reweigh(key, have, have - taken);
+        SyntheticFlow.taken(key, taken, synthetic.take(key.fullId(), taken, have));
         dirty.run();
         return taken;
     }
@@ -175,6 +223,7 @@ public final class StorageVolume {
             return;
         }
         items.clear();
+        dropSyntheticBeyondContents();
         resetTallies();
         reweighAll();
         dirty.run();
@@ -201,6 +250,7 @@ public final class StorageVolume {
                 tally(entry.getKey(), count);
             }
         }
+        dropSyntheticBeyondContents();
         reweighAll();
         dirty.run();
     }
@@ -439,9 +489,31 @@ public final class StorageVolume {
         return off;
     }
 
+    /*
+     * Keeps the synthetic counts within the contents after they were replaced or cleared: a key that is gone takes its
+     * count along, and one with fewer than its count is cut to what it holds.
+     */
+    private void dropSyntheticBeyondContents() {
+        if (synthetic.isEmpty()) {
+            return;
+        }
+        final Map<String, StorageKey> byId = new HashMap<>();
+        for (final StorageKey key : items.keySet()) {
+            byId.put(key.fullId(), key);
+        }
+        for (final Map.Entry<String, Long> entry : new ArrayList<>(synthetic.all().entrySet())) {
+            final StorageKey key = byId.get(entry.getKey());
+            final long held = key == null ? 0L : count(key);
+            if (entry.getValue() > held) {
+                synthetic.restore(entry.getKey(), held, synthetic.carriedMicro(entry.getKey()));
+            }
+        }
+    }
+
     /* Takes {@code amount} of a key out of the contents, which hold at least that much. */
     private void removeIntact(final StorageKey key, final long amount) {
         final long have = count(key);
+        synthetic.take(key.fullId(), Math.min(amount, have), have); // corrupted ones are no longer counted
         if (amount >= have) {
             items.remove(key);
         } else {

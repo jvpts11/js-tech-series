@@ -225,6 +225,8 @@ public final class ProgramClient {
         register(rl("storage_insights"), (host, mon, os) -> new StorageInsightsApp(host, mon));
         register(rl("craft_planner"), (host, mon, os) -> new CraftPlannerApp(host, mon));
         register(rl("automation_manager"), (host, mon, os) -> new AutomationManagerApp(host, mon));
+        // The Neural Manager draws its classic face on the older desktops and its rich one on the newer.
+        register(rl("neural_manager"), NeuralManagerApp::new);
         register(rl("remote_control"), (host, mon, os) -> new RemoteControlApp(host, mon));
         register(rl("virtual_studio"), (host, mon, os) -> new VirtualStudioApp(host));
         register(rl("virtual_studio_code"), (host, mon, os) -> new VirtualStudioCodeApp(host));

@@ -106,6 +106,8 @@ public final class JscEvents {
     public static final String SELECT_DONE = "select_done";
     public static final String IQL_QUERY = "iql_query";
     public static final String IQL_JOB = "iql_job";
+    /** A model trained past half synthetic collapsed (computers/docs/design/ai.md). */
+    public static final String MODEL_COLLAPSE = "model_collapse";
     public static final String PATTERN_ENCODED = "pattern_encoded";
     public static final String AUTOCRAFT_DONE = "autocraft_done";
     public static final String MACHINE_AUTOCRAFT = "machine_autocraft";

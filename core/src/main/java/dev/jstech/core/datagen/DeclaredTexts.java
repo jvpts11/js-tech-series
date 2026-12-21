@@ -64,15 +64,18 @@ public final class DeclaredTexts {
 
     private static List<TextKey> declaredIn(final String className) {
         final Class<?> holder;
+        final Field[] fields;
         try {
             holder = Class.forName(className, true, DeclaredTexts.class.getClassLoader());
+            // Listing the fields loads their types, which can reach the client's classes too.
+            fields = holder.getDeclaredFields();
         } catch (final ClassNotFoundException | RuntimeException | LinkageError unreadable) {
             // A holder that reaches the client's classes cannot be read on a server; the message says which one.
             throw new IllegalStateException("the sentences of " + className + " could not be read: "
                     + unreadable.getMessage(), unreadable);
         }
         final List<TextKey> keys = new ArrayList<>();
-        for (final Field field : holder.getDeclaredFields()) {
+        for (final Field field : fields) {
             if (field.getType() != TextKey.class) {
                 continue;
             }

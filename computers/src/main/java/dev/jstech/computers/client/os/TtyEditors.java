@@ -44,6 +44,8 @@ public final class TtyEditors {
         register("msd", MsdKeys::new);
         // Midsoft Lithography takes it to show its station and the masks it writes, worked with the keys.
         register("litho", LithoKeys::new);
+        // The Neural Manager takes it to show the network's AI, its keys opening a line for a statement.
+        register("neuralmgr", NeuralKeys::new);
         // AutodeckCAD takes it on a computer with no desktop, drawing in the phosphor's green as the Vintage's did.
         register("adk", AutodeckKeys::new);
         // MC-DOS's DEFRAG takes it to draw its map of clusters in colour while it repairs a disk.

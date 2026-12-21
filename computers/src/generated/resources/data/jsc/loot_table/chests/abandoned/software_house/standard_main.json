@@ -304,6 +304,18 @@
         {
           "type": "minecraft:item",
           "name": "jsc:borderlink_guide"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:embarrassingly_parallel"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:teach_your_graphics_card"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:paying_more_for_less"
         }
       ],
       "rolls": {

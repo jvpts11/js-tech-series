@@ -110,6 +110,8 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse STUTTGARD_LAB = new SoftwareHouse("Stuttgard Lab", "");
     /** OpenCompute's house, the compute toolkit for every maker's cards. */
     public static final SoftwareHouse CHRONOS_GROUP = new SoftwareHouse("Chronos Group", "the Chronos Group");
+    /** vServe's: an open project, its inference service kept by whoever works on it. */
+    public static final SoftwareHouse VSERVE_PROJECT = new SoftwareHouse("vServe Project", "the vServe Project");
     /** NetBSD's house. */
     public static final SoftwareHouse FLAGSTAFF_FOUNDATION =
             new SoftwareHouse("Flagstaff Foundation", "the Flagstaff Foundation");

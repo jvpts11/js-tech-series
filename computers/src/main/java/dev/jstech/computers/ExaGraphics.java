@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.Microarchitectures;
 import dev.jstech.computers.hardware.NpuCardSpec;
 import dev.jstech.computers.hardware.PcieGeneration;
+import dev.jstech.computers.neural.Hx1Cards;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -206,6 +207,12 @@ public final class ExaGraphics {
     public static final DeferredItem<Item> NPU_DOODLE_TPX_10 = card("npu_doodle_tpx_10",
             new NpuCardSpec(HardwareEra.EXA, PcieGeneration.PCIE_8_0, 55000, 1179648, 1600), HardwareEra.EXA)
             .named("Doodle TPX 10").register();
+    /*
+     * The Tallas HX1: one model cast into its silicon at the lithography, which it serves very fast on little power
+     * and never changes (computers/docs/design/ai.md). The model rides on the card.
+     */
+    public static final DeferredItem<Item> TALLAS_HX1 = card("tallas_hx1", Hx1Cards.SPEC, HardwareEra.EXA)
+            .named("Tallas HX1").register();
 
     private ExaGraphics() {
     }

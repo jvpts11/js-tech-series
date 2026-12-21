@@ -13,6 +13,7 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.caseFan;
 import static dev.jstech.computers.datagen.recipe.BenchItems.chip;
 import static dev.jstech.computers.datagen.recipe.BenchItems.controller;
+import static dev.jstech.computers.datagen.recipe.BenchItems.copperFoil;
 import static dev.jstech.computers.datagen.recipe.BenchItems.copperWire;
 import static dev.jstech.computers.datagen.recipe.BenchItems.coreItem;
 import static dev.jstech.computers.datagen.recipe.BenchItems.index;
@@ -30,10 +31,12 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.steelRod;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelSheet;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
 
+import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.BoardJigs;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.hardware.FloorServer;
 import dev.jstech.computers.hardware.FloorServers;
 import dev.jstech.computers.hardware.HouseWorkstation;
@@ -377,6 +380,7 @@ final class ComputerRecipes {
                     part("expansion_slot_pcie"), 6, ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(), 2,
                     ChainParts.OPTICAL_FIBRE.get(), 2);
         }
+        aiRacks(output, rod, wire);
         made(output, s, item("drive_shelf"), steelPlate(), 4, board(s), 1, part("storage_sata"), 10, caseFan(s), 2);
         for (final Era era : List.of(HardwareEra.TRANSITION, s, a)) {
             final Item mainframe = item("quince_mainframe_" + era.path());
@@ -434,6 +438,39 @@ final class ComputerRecipes {
 
     private static Item bay(final Era era) {
         return part(era.isAtMost(HardwareEra.LEGACY) ? "storage_ide" : "storage_sata");
+    }
+
+    /*
+     * The AI Racks and their units, of the Standard and the Advanced, on their benches (computers/docs/design/ai.md):
+     * the AI Server built as every server is, its case first and then what cools it, the two together the AI Server's
+     * whole recipe; the rack's water through a Liquid Inlet and a Liquid Outlet, the same as the machines'.
+     */
+    private static void aiRacks(final RecipeOutput output, final Item rod, final Item wire) {
+        final Item inlet = ChainMachineBlocks.LIQUID_INLET.get().asItem();
+        final Item outlet = ChainMachineBlocks.LIQUID_OUTLET.get().asItem();
+        final Item pipe = coreItem("copper_pipe");
+        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
+            final boolean standard = era.equals(HardwareEra.STANDARD);
+            final Item serverCase = ofEra(era, "ai_server_case");
+            made(output, era, serverCase, steelPlate(), 4, board(era), 2, controller(era), 2,
+                    part("expansion_slot_pcie"), 8, part("power_eps"), 4);
+            made(output, era, ofEra(era, "ai_server"), serverCase, 1, standard ? caseFan(era) : pipe, standard ? 4 : 2);
+            made(output, era, ofEra(era, "gpu_interconnect_switch"), steelPlate(), 2, board(era), 1, controller(era), 8,
+                    wire, 8, caseFan(era), 2);
+            made(output, era, ofEra(era, "rack_cdu"), steelPlate(), 2, pipe, 4, ChainParts.ELECTRIC_MOTOR.get(), 2,
+                    board(era), 1, controller(era), 1, inlet, 1, outlet, 1);
+            made(output, era, ofEra(era, "ai_power_shelf"), steelPlate(), 2, ChainParts.TRANSFORMER.get(), 6,
+                    controller(era), 1, wire, 8, board(era), 1);
+            made(output, era, ofEra(era, "high_compute_switch"), steelPlate(), 2, board(era), 1, controller(era), 4,
+                    copperFoil(), 8, caseFan(era), 2);
+            made(output, era, ofEra(era, "ai_rack"), steelPlate(), 12, rod, 4, board(era), 1, pipe, 4, inlet, 1,
+                    outlet, 1, ChainParts.LED.get(), 4);
+        }
+        // The Cerebrum CS-3: its wafer-scale engine in a water-cooled frame, the water through an inlet and outlet.
+        final Era advanced = HardwareEra.ADVANCED;
+        made(output, advanced, ComputingModule.CEREBRUM_CS3.get(), chip(ChainChips.PROCESSORS, advanced, "wse_3"), 1,
+                steelPlate(), 8, pipe, 4, inlet, 1, outlet, 1, controller(advanced), 4, board(advanced), 2,
+                ChainParts.TRANSFORMER.get(), 4, ChainParts.OPTICAL_FIBRE.get(), 4);
     }
 
     private static Ingredient empty(final Item computer) {

@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
 import dev.jstech.computers.api.planner.IPlannerStatistic;
+import dev.jstech.computers.neural.PlanCoach;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
@@ -289,6 +290,11 @@ public final class NextgreEngine implements INetworkEngine {
         state.toggle(id);
         save(core, state);
         return true;
+    }
+
+    /** How many recipes the engine timed on {@code core}: what SAMPLE PLANS OF reads (computers/docs/design/ai.md). */
+    public int timedPlans(final MainframeBlockEntity core) {
+        return state(core).timings().size();
     }
 
     /** What the planner reckons with, as the Statistics tab lists it. */
@@ -570,10 +576,16 @@ public final class NextgreEngine implements INetworkEngine {
             }
         }
         final NextgreState state = state(core);
+        // A Plan Coach loaded on the network reckons the steps first, from the times it learned.
+        final List<IPlannerStatistic> statistics = new ArrayList<>();
+        if (core.getLevel() instanceof ServerLevel serverLevel) {
+            PlanCoach.of(serverLevel, core, state.perRun(), NextgreState::timingKey).ifPresent(statistics::add);
+        }
+        statistics.addAll(NextgreExtensions.statistics());
         return new Gathered(new NextgrePlanner.Inputs(key, quantity, partial, patterns, machines, stock, sources,
                 Math.max(1L, benchSpeed), Math.max(1, lanes), state.perRun(), state.off(), statement,
                 new CraftRouting(prefer, avoid, maxParallel), NextgreExtensions.rules(), operators,
-                NextgreExtensions.statistics()), Text.EMPTY);
+                statistics), Text.EMPTY);
     }
 
     /* The inputs with the sources of {@code key} added, for a read of an item no pattern uses. */

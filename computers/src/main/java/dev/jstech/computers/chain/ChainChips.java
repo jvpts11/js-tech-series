@@ -123,7 +123,9 @@ public final class ChainChips {
             processor(HardwareEra.ADVANCED, "q4").named("Quince Q4"),
             processor(HardwareEra.ADVANCED, "q5").named("Quince Q5"),
             processor(HardwareEra.ADVANCED, "oryon").named("Snapdrake Oryon"),
-            processor(HardwareEra.ADVANCED, "a76").named("Snapdrake SQ (A76)"));
+            processor(HardwareEra.ADVANCED, "a76").named("Snapdrake SQ (A76)"),
+            // The Cerebrum CS-3's engine: the whole wafer packaged uncut (computers/docs/design/ai.md).
+            processor(HardwareEra.ADVANCED, "wse_3").wholeWafer("Cerebrum WSE-3", "wafer_scale_engine"));
 
     /** The graphics dies, each era's from the oldest, in the order the catalogue first builds on them. */
     public static final List<Die> GRAPHICS = List.of(
@@ -278,8 +280,10 @@ public final class ChainChips {
      * @param english its name: its microarchitecture's or its family's
      * @param chip    its chip
      * @param mask    the mask a Lithography Station exposes its wafers through
+     * @param whole   whether its finished wafer is packaged whole, uncut, as one wafer-scale engine
      */
-    public record Die(Kind kind, Era era, String path, String english, ItemEntry<Item> chip, ItemEntry<Item> mask) {
+    public record Die(Kind kind, Era era, String path, String english, ItemEntry<Item> chip, ItemEntry<Item> mask,
+                      boolean whole) {
     }
 
     /**
@@ -323,7 +327,19 @@ public final class ChainChips {
                     mask = part("mask_mobile_" + suffix, era()).named("Mobile Mask (" + english + ", " + eraName + ")");
                 }
             }
-            return new Die(kind, era(), path, english, chip.register(), mask.register());
+            return new Die(kind, era(), path, english, chip.register(), mask.register(), false);
+        }
+
+        /*
+         * A processor die whose wafer is never cut: the Packaging Line makes the whole of it one engine, the part
+         * {@code engine} named {@code english}, with no classes to sort it into.
+         */
+        Die wholeWafer(final String english, final String engine) {
+            final String suffix = era().path() + "_" + path;
+            final ItemEntry<Item> chip = part(engine, era()).named(english).register();
+            final ItemEntry<Item> mask = part("mask_processor_" + suffix, era()).named("Processor Mask (" + english
+                    + ", " + englishName(era()) + ")").register();
+            return new Die(kind, era(), path, english, chip, mask, true);
         }
     }
 

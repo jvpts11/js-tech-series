@@ -48,6 +48,12 @@ public final class ProphetDeveloperLayout {
     /** The share of a table's width each column takes, in hundredths, for the catalogues and for a plan. */
     public static final int[] CATALOGUE_COLUMNS = {24, 12, 24, 12, 14, 14};
     public static final int[] PLAN_COLUMNS = {37, 18, 14, 31};
+    /** A vector index's page: its facts, a line each, their labels this wide; its Rebuild and Drop. */
+    public static final int VECTOR_FACTS = 7;
+    public static final int VECTOR_LABEL_W = 56;
+    public static final int[] VECTOR_BUTTONS = {44, 34};
+    /** The lines under its buttons: the statement that makes such an index, and what the search is. */
+    public static final int VECTOR_NOTES = 4;
 
     private static final String MENU = "menu";
     private static final String TREE = "tree";
@@ -163,6 +169,28 @@ public final class ProphetDeveloperLayout {
 
     public static int guardButtonsY() {
         return factsY() + 5 * ROW_H + PAD;
+    }
+
+    /** Where a vector index's Rebuild and Drop are, under its facts. */
+    public static int vectorButtonsY() {
+        return pageY() + VECTOR_FACTS * LINE_H + PAD;
+    }
+
+    /** Where the lines under them begin. */
+    public static int vectorNotesY() {
+        return vectorButtonsY() + BUTTON_H + PAD;
+    }
+
+    /** A vector index's page laid out: its facts, its buttons and its notes, at {@code w} by {@code h}. */
+    public static GuiLayout vector(final int w, final int h) {
+        final GuiLayout l = new GuiLayout(w, h);
+        l.box("facts", pageX(), pageY(), pageW(w), VECTOR_FACTS * LINE_H);
+        final int[] xs = buttons(pageX(), VECTOR_BUTTONS);
+        for (int i = 0; i < xs.length; i++) {
+            l.box("button" + i, xs[i], vectorButtonsY(), VECTOR_BUTTONS[i], BUTTON_H);
+        }
+        l.box("notes", pageX(), vectorNotesY(), pageW(w), VECTOR_NOTES * LINE_H);
+        return l;
     }
 
     /** Where each button of a row begins, from {@code x}, each as wide as {@code widths} says. */

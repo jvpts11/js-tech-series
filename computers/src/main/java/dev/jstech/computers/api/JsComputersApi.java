@@ -9,6 +9,8 @@ package dev.jstech.computers.api;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.language.LanguageRegistry;
+import dev.jstech.computers.api.ai.IDatasetType;
+import dev.jstech.computers.api.ai.IModelType;
 import dev.jstech.computers.api.planner.IExplainNode;
 import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
@@ -16,6 +18,7 @@ import dev.jstech.computers.api.planner.IPlannerStatistic;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.nextgre.NextgreExtensions;
+import dev.jstech.computers.neural.AiTypes;
 import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.CoolerSpec;
@@ -75,7 +78,7 @@ public final class JsComputersApi {
      * <p>How settled it is, and how long something lives once it is marked as going, are the series'
      * answers rather than this mod's: see the Core's.
      */
-    public static final int VERSION = 31;
+    public static final int VERSION = 32;
 
     /* The languages the computers of a world can be programmed in. */
     private static final LanguageRegistry LANGUAGES = new LanguageRegistry();
@@ -212,6 +215,18 @@ public final class JsComputersApi {
     /** Adds a statistic those planners show, and may reckon a step's time with. */
     public static void registerPlannerStatistic(final IPlannerStatistic statistic) {
         NextgreExtensions.addStatistic(statistic);
+    }
+
+    /** Adds a kind of dataset a TRAIN teaches models on (computers/docs/design/ai.md). */
+    @ApiStatus.Experimental
+    public static void registerDatasetType(final IDatasetType type) {
+        AiTypes.addDataset(type);
+    }
+
+    /** Adds a kind of model, trained on its add-on's own kinds of dataset. */
+    @ApiStatus.Experimental
+    public static void registerModelType(final IModelType type) {
+        AiTypes.addModel(type);
     }
 
     /** Adds notes those planners show under the steps of a plan. */

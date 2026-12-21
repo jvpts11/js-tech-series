@@ -1,5 +1,6 @@
 {
   "values": [
+    "jsc:ai_slop",
     "jsc:memory_chip_vintage",
     "jsc:controller_chip_vintage",
     "jsc:mask_plate",
@@ -1198,6 +1199,8 @@
     "jsc:mask_processor_advanced_oryon",
     "jsc:processor_chip_advanced_a76",
     "jsc:mask_processor_advanced_a76",
+    "jsc:wafer_scale_engine",
+    "jsc:mask_processor_advanced_wse_3",
     "jsc:graphics_chip_advanced_pascal",
     "jsc:mask_graphics_advanced_pascal",
     "jsc:graphics_chip_advanced_gcn",
@@ -1366,6 +1369,10 @@
     "jsc:etched_wafer_processor_advanced_a76",
     "jsc:doped_wafer_processor_advanced_a76",
     "jsc:finished_wafer_processor_advanced_a76",
+    "jsc:exposed_wafer_processor_advanced_wse_3",
+    "jsc:etched_wafer_processor_advanced_wse_3",
+    "jsc:doped_wafer_processor_advanced_wse_3",
+    "jsc:finished_wafer_processor_advanced_wse_3",
     "jsc:exposed_wafer_graphics_advanced_pascal",
     "jsc:etched_wafer_graphics_advanced_pascal",
     "jsc:doped_wafer_graphics_advanced_pascal",

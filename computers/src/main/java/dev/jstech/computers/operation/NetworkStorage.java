@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.bus.BusSettings;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.util.Loaded;
@@ -398,7 +399,8 @@ public final class NetworkStorage {
             if (destroyed >= amount) {
                 break;
             }
-            destroyed += entry.store().extract(key, amount - destroyed);
+            final long want = amount - destroyed;
+            destroyed += SyntheticFlow.destroying(() -> entry.store().extract(key, want));
         }
         return destroyed;
     }

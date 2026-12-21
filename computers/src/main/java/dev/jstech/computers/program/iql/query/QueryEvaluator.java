@@ -47,6 +47,9 @@ public final class QueryEvaluator {
     public static final int INNER_MOST_ROWS = 10_000_000;
     /* How deep subqueries go inside one another. */
     private static final int MOST_DEPTH = 16;
+    /* The columns a vector search adds after its own: each row's distance, and what made it alike. */
+    private static final String DISTANCE_COLUMN = "distance";
+    private static final String ALIKE_COLUMN = "alike in";
 
     /**
      * A query run over {@code source}'s tables, its parameters given by {@code parameters} (by name, without the @),
@@ -72,6 +75,14 @@ public final class QueryEvaluator {
      */
     public static <T> T readingFilesBy(final ToLongFunction<String> sizes, final Supplier<T> work) {
         return QueryFunctions.readingFilesBy(sizes, work);
+    }
+
+    /**
+     * Runs {@code work} with VECTOR_DISTANCE and its fellows reading items' vectors from {@code search}: the vector
+     * indexes of the database the statement runs in, through their models (computers/docs/design/ai.md).
+     */
+    public static <T> T searchingBy(final IVectorSearch search, final Supplier<T> work) {
+        return QueryFunctions.searchingBy(search, work);
     }
 
     /** What {@code query} answers. */
@@ -144,10 +155,20 @@ public final class QueryEvaluator {
             }
             final Frame frame = from(query.from(), ctes, outer);
             final List<Scope> units = units(query, frame, ctes, outer);
-            final List<String> names = names(query.columns(), frame);
+            // A vector search shows what it ordered by: each row's distance, and what made it alike.
+            final IqlExpr.Call vector = depth == 1 ? vectorOrder(query) : null;
+            final List<String> names = new ArrayList<>(names(query.columns(), frame));
+            if (vector != null) {
+                names.add(DISTANCE_COLUMN);
+                names.add(ALIKE_COLUMN);
+            }
             final List<Projected> projected = new ArrayList<>(units.size());
             for (final Scope unit : units) {
-                final List<IqlValue> values = project(query.columns(), unit);
+                final List<IqlValue> values = new ArrayList<>(project(query.columns(), unit));
+                if (vector != null) {
+                    values.add(eval(vector, unit));
+                    values.add(eval(new IqlExpr.Call(QueryFunctions.VECTOR_ALIKE, vector.arguments()), unit));
+                }
                 projected.add(new Projected(values, sortKeys(query.orderBy(), names, values, unit)));
             }
             final List<Projected> kept = query.distinct() ? distinct(projected) : projected;
@@ -171,6 +192,24 @@ public final class QueryEvaluator {
         } finally {
             depth = Math.max(0, depth - 1);
         }
+    }
+
+    /*
+     * The VECTOR_DISTANCE a query is first ordered by and does not show itself, as the Prophet Database's vector search
+     * writes it ({@code ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe')}); none for any other query.
+     */
+    @Nullable
+    private static IqlExpr.Call vectorOrder(final IqlSelect query) {
+        if (query.orderBy().isEmpty() || !(query.orderBy().getFirst().expr() instanceof IqlExpr.Call call)
+                || !QueryFunctions.VECTOR_DISTANCE.equals(call.function())) {
+            return null;
+        }
+        for (final IqlSelect.Item item : query.columns()) {
+            if (item.expr().equals(call)) {
+                return null;
+            }
+        }
+        return call;
     }
 
     /* The rows WHERE keeps, as scopes: each row, or each group of them HAVING keeps when the query sums. */

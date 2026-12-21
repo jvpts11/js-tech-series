@@ -50,6 +50,8 @@ public final class IqlParser {
 
     private final List<Token> tokens;
     private int pos;
+    /* AI Slop's full name, which a bare ai_slop is read as: the item is the Computers' own, not the game's. */
+    private static final String SLOP = "jsc:ai_slop";
 
     private IqlParser(final List<Token> tokens) {
         this.tokens = tokens;
@@ -98,6 +100,14 @@ public final class IqlParser {
         if (IqlRunStatement.isRun(input)) {
             try {
                 return IqlParseResult.okRun(IqlRunStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
+        // The AI's statements: SAMPLE, TRAIN, INFER, LOAD and UNLOAD, each with clauses of its own.
+        if (IqlAiStatement.isAi(input)) {
+            try {
+                return IqlParseResult.okAi(IqlAiStatement.parse(input));
             } catch (final IllegalArgumentException e) {
                 return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
             }
@@ -208,10 +218,11 @@ public final class IqlParser {
             if (!clauses.from.isEmpty()) {
                 throw IqlError.of(IqlError.INVENTORY_FROM_THIS_COMPUTER);
             }
-        } else {
+        } else if (!(verb == IqlVerb.DELETE && clauses.to.isEmpty() && isSlop(item))) {
+            // AI Slop is junk: a DELETE with nowhere to send it clears it (computers/docs/design/ai.md).
             validateFlow(verb, clauses.from, clauses.to);
         }
-        return new IqlOperation(verb, quantity, item, clauses.from, clauses.to, clauses.where,
+        return new IqlOperation(verb, quantity, isSlop(item) ? SLOP : item, clauses.from, clauses.to, clauses.where,
                 clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern,
                 clauses.fromInventory, clauses.toInventory);
     }
@@ -515,6 +526,12 @@ public final class IqlParser {
         final IIqlCondition condition = conditionParser.parseCondition();
         pos = conditionParser.position();
         return condition;
+    }
+
+    /* Whether {@code item} names AI Slop, which a DELETE clears with no destination. */
+    private static boolean isSlop(final String item) {
+        final String name = item == null ? "" : item.toLowerCase(Locale.ROOT);
+        return name.equals("ai_slop") || name.equals("jsc:ai_slop");
     }
 
     /** Enforces the five item flows: who needs a destination and who forbids one. */

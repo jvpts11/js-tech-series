@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.HouseParts;
 import dev.jstech.computers.item.ServerHardwareHandler;
+import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.registry.ComputingComponents;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.Item;
@@ -38,9 +39,33 @@ public final class ServerStacks {
         return built(ComputingModule.STORAGE_SERVER.get(), true, false);
     }
 
+    /** A Standard AI Server ready to run: the default server's board, CPU, RAM and supply, its baseboard empty. */
+    public static ItemStack defaultAiServer() {
+        return built(ComputingModule.AI_SERVER.get(), true, false);
+    }
+
     /** The default build of {@code machine} with {@code card} in its first card slot. */
     public static ItemStack withCard(final Item machine, final Item card) {
         return built(machine, true, card);
+    }
+
+    /**
+     * An AI Server of {@code machine} built as the default one, with {@code cards} of {@code card} seated in its card
+     * slots and then on its baseboard, as many as it has seats for.
+     */
+    public static ItemStack aiServerWithCards(final Item machine, final Item card, final int cards) {
+        final ItemStack stack = built(machine, true, null);
+        final NonNullList<ItemStack> hardware = NonNullList.withSize(ServerHardwareHandler.SLOTS, ItemStack.EMPTY);
+        final ItemContainerContents held = stack.get(ComputingComponents.SERVER_HARDWARE.get());
+        if (held != null) {
+            held.copyInto(hardware);
+        }
+        final int[] seats = ServerHardwareHandler.cardSlots(ServerItem.chassisOf(stack));
+        for (int i = 0; i < Math.min(cards, seats.length); i++) {
+            hardware.set(seats[i], new ItemStack(card));
+        }
+        stack.set(ComputingComponents.SERVER_HARDWARE.get(), ItemContainerContents.fromItems(hardware));
+        return stack;
     }
 
     /** The default storage server with a Vaultis Array PCI-e 3.0 in its first card slot, so its drives form arrays. */

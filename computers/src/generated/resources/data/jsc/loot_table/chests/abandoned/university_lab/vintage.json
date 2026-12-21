@@ -115,6 +115,18 @@
         {
           "type": "minecraft:item",
           "name": "jsc:borderlink_guide"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:embarrassingly_parallel"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:teach_your_graphics_card"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:paying_more_for_less"
         }
       ],
       "rolls": {
@@ -359,6 +371,54 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:minesweeper"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:floppy_disk"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:neural_manager"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:floppy_disk"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:neurosim"
                 }
               },
               "function": "minecraft:set_components"

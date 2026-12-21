@@ -10,7 +10,6 @@ package dev.jstech.computers;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.MainframeBlock;
-import dev.jstech.computers.block.SupercomputerRackBlock;
 import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.AsicBlockEntity;
@@ -264,6 +263,8 @@ public final class ComputingLooks {
             .from(HardwareEra.EXA, "exa_server_rack");
     private static final EraTable<String> SUPERCOMPUTER_RACKS = EraTable.of("supercomputer_rack")
             .from(HardwareEra.ADVANCED, "advanced_supercomputer_rack").from(HardwareEra.EXA, "exa_supercomputer_rack");
+    private static final EraTable<String> AI_RACKS = EraTable.of("ai_rack")
+            .from(HardwareEra.ADVANCED, "advanced_ai_rack").from(HardwareEra.EXA, "exa_ai_rack");
 
     private ComputingLooks() {
     }
@@ -402,8 +403,12 @@ public final class ComputingLooks {
 
     /** The model of a rack's cabinet: by kind first, then by era. */
     public static String rack(final ServerRackBlockEntity rack) {
-        return (rack.getBlockState().getBlock() instanceof SupercomputerRackBlock ? SUPERCOMPUTER_RACKS : SERVER_RACKS)
-                .get(rack.rackEra());
+        final EraTable<String> models = switch (rack.rackType()) {
+            case SUPERCOMPUTER -> SUPERCOMPUTER_RACKS;
+            case AI -> AI_RACKS;
+            case SERVER, FLOOR -> SERVER_RACKS;
+        };
+        return models.get(rack.rackEra());
     }
 
     /* Adds the nine hookups named from {@code prefix}, one for each lane of the cable block, to {@code out}. */

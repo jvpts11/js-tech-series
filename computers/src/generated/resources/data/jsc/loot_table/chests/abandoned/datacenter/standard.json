@@ -338,6 +338,15 @@
             }
           ],
           "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "jsc:pretrained_model"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_64g"
         }
       ],
       "rolls": {
@@ -420,6 +429,30 @@
             }
           ],
           "name": "jsc:usb_flash_drive"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:espresso"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
         },
         {
           "type": "minecraft:item",
@@ -918,6 +951,54 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:storage_insights"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:tensorserve"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:tensorstream"
                 }
               },
               "function": "minecraft:set_components"

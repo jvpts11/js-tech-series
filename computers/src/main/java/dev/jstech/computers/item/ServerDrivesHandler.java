@@ -9,6 +9,8 @@ package dev.jstech.computers.item;
 
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.os.media.FormattedMediaItem;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -103,10 +105,18 @@ public final class ServerDrivesHandler implements IItemHandlerModifiable {
         return 1;
     }
 
-    /* A drive of the server's era or an earlier one, as its rack's bays take: the server mounts only where it fits. */
+    /*
+     * A drive of the server's era or an earlier one, as its rack's bays take: the server mounts only where it fits. An
+     * AI Server's last one is its media slot, which takes a USB stick or an optical disc as well
+     * (computers/docs/design/ai.md).
+     */
     @Override
     public boolean isItemValid(final int slot, final ItemStack stack) {
         final RackChassis chassis = ServerItem.chassisOf(server.get());
+        if (chassis != null && chassis.isAiServer() && slot == chassis.driveSlots() - 1
+                && stack.getItem() instanceof FormattedMediaItem media) {
+            return media.format() != MediaFormat.FLOPPY;
+        }
         final DiskSpec disk = HardwareRegistry.disk(stack);
         return chassis != null && disk != null && PartFitting.diskFits(disk, chassis.era());
     }

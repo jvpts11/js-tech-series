@@ -1,0 +1,11 @@
+{
+  "amber": "#FFE8A33A",
+  "black": "#FF101216",
+  "dieEdge": "#FF4678C8",
+  "dieMiddle": "#FFBED6F2",
+  "green": "#FF4AD06A",
+  "metal": "#FF9AA0A8",
+  "returnPipe": "#FFD03A2A",
+  "supplyPipe": "#FF2A62D0",
+  "wafer": "#FF2C3440"
+}

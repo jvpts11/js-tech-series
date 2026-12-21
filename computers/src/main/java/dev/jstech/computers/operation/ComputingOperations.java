@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
+import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.workshop.UpdateRequest;
@@ -61,6 +62,10 @@ public final class ComputingOperations {
     public static final String VACUUM = OperationTypeId.VACUUM.registryId();
     public static final String DROP = OperationTypeId.DROP.registryId();
     public static final String UPDATE = OperationTypeId.UPDATE.registryId();
+    public static final String SAMPLE = OperationTypeId.SAMPLE.registryId();
+    public static final String TRAIN = OperationTypeId.TRAIN.registryId();
+    public static final String INFER = OperationTypeId.INFER.registryId();
+    public static final String LOAD = OperationTypeId.LOAD.registryId();
 
     /* The rest read as a kind the log already has: a craft, however the network goes about it. */
     public static final String PROCESSING = NAMESPACE + ":processing";
@@ -87,6 +92,10 @@ public final class ComputingOperations {
     public static final TextKey DROP_NAME = TextKey.of("jsc.operation.kind.drop", "DROP");
     public static final TextKey LOCK_NAME = TextKey.of("jsc.operation.kind.lock", "LOCK");
     public static final TextKey UNLOCK_NAME = TextKey.of("jsc.operation.kind.unlock", "UNLOCK");
+    public static final TextKey SAMPLE_NAME = TextKey.of("jsc.operation.kind.sample", "SAMPLE");
+    public static final TextKey TRAIN_NAME = TextKey.of("jsc.operation.kind.train", "TRAIN");
+    public static final TextKey INFER_NAME = TextKey.of("jsc.operation.kind.infer", "INFER");
+    public static final TextKey LOAD_NAME = TextKey.of("jsc.operation.kind.load", "LOAD");
 
     private ComputingOperations() {
     }
@@ -136,6 +145,29 @@ public final class ComputingOperations {
                            @Nullable Set<NodeUuid> sources) implements IOperationArgs {
     }
 
+    /**
+     * A SAMPLE of {@code demand} of {@code key} into the dataset at {@code path}, as node {@code via} reaches it, from
+     * the server called {@code from} or, when it is empty, the whole network (computers/docs/design/ai.md).
+     */
+    public record SampleArgs(MainframeBlockEntity mainframe, StorageKey key, long demand, String from, NodeUuid via,
+                             String path, String label, OperationPriority priority) implements IOperationArgs {
+    }
+
+    /** A TRAIN of the model called {@code model} on the dataset at {@code dataset}, on {@code on} or the fastest. */
+    public record TrainArgs(MainframeBlockEntity mainframe, String model, String dataset, NodeUuid via, String on,
+                            long checkpointTicks, String label, OperationPriority priority) implements IOperationArgs {
+    }
+
+    /** An INFER of {@code demand} of {@code key}, with {@code model} when given, into {@code into} when given. */
+    public record InferArgs(MainframeBlockEntity mainframe, StorageKey key, long demand, @Nullable String model,
+                            String into, String label, OperationPriority priority) implements IOperationArgs {
+    }
+
+    /** A LOAD of the model called {@code model} on the machine called {@code on}. */
+    public record LoadArgs(MainframeBlockEntity mainframe, String model, String on, String label,
+                           OperationPriority priority) implements IOperationArgs {
+    }
+
     /** Declares every type once; safe to call again (a second registration is refused by the registry). */
     public static void register(final OperationTypeRegistry registry) {
         if (registry.contains(SELECT)) {
@@ -169,6 +201,18 @@ public final class ComputingOperations {
             a.mainframe().networkIndex().analyzeIncremental(a.level(), a.mainframe().networkUuid());
             return OperationStatus.COMPLETED;
         }));
+        // The AI's: a SAMPLE reads stored items away; a TRAIN, an INFER and a LOAD are the machines' work.
+        registry.register(timed(SAMPLE, SAMPLE_NAME, SampleArgs.class, OperationCategory.STORAGE, a -> accepted(
+                NeuralWork.sample(a.mainframe(), a.key(), a.demand(), a.from(), a.via(), a.path(), a.label())
+                        .operation(), a.priority())));
+        registry.register(timed(TRAIN, TRAIN_NAME, TrainArgs.class, OperationCategory.NETWORK, a -> accepted(
+                NeuralWork.train(a.mainframe(), a.model(), a.dataset(), a.via(), a.on(), a.checkpointTicks(),
+                        a.label()).operation(), a.priority())));
+        registry.register(timed(INFER, INFER_NAME, InferArgs.class, OperationCategory.STORAGE, a -> accepted(
+                NeuralWork.infer(a.mainframe(), a.key(), a.demand(), a.model(), a.into(), a.label()).operation(),
+                a.priority())));
+        registry.register(timed(LOAD, LOAD_NAME, LoadArgs.class, OperationCategory.NETWORK, a -> accepted(
+                NeuralWork.load(a.mainframe(), a.model(), a.on(), a.label()).operation(), a.priority())));
         registry.register(instant(REINDEX, REINDEX_NAME, IndexArgs.class, OperationCategory.NETWORK, a -> {
             a.mainframe().networkIndex().rebuild(a.level(), a.mainframe().networkUuid());
             return OperationStatus.COMPLETED;

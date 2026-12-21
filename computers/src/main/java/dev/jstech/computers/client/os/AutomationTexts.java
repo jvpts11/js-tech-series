@@ -35,6 +35,9 @@ final class AutomationTexts {
     static final TextKey BATCH_CRAFT = TextKey.of("jsc.automation.form.batch_craft", "Batch Craft");
     static final TextKey MOVE = TextKey.of("jsc.automation.form.move", "Move");
     static final TextKey IQL = TextKey.of("jsc.automation.form.iql", "IQL");
+    /** A craft before a forecasting model predicts the stock drops under the amount (computers/docs/design/ai.md). */
+    static final TextKey FORECAST = TextKey.of("jsc.automation.form.forecast", "Forecast");
+    static final TextKey DAYS_AHEAD = TextKey.of("jsc.automation.form.days_ahead", "Days ahead (1-3)");
     static final TextKey NAME = TextKey.of("jsc.automation.form.name", "Name");
     static final TextKey ITEM_OR_ALL = TextKey.of("jsc.automation.form.item_or_all", "Item (blank=all)");
     static final TextKey ITEM_ID = TextKey.of("jsc.automation.form.item_id", "Item id");

@@ -1274,7 +1274,8 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                 && board.pcieGeneration().family() == ExpansionBus.PCIE) || bridgeShown()) {
             return;
         }
-        final String bus = GameText.resolve(BUS_LABELS.get(era));
+        // An AI Server's cards sit on its GPU baseboard, which the board names where a server's bus is printed.
+        final String bus = GameText.resolve(geo.baseboard() ? AssemblyTexts.GPU_BASEBOARD : BUS_LABELS.get(era));
         JsTechTheme.textS(g, font, bus, x + geo.busX(), y + geo.busY(), boardIn ? SILK.get().of(era) : dim);
     }
 

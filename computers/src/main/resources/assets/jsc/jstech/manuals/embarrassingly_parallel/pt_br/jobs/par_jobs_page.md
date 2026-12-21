@@ -19,7 +19,7 @@ Table: Até onde vê
 
 ## O LINPACK
 
-Um trabalho HPL corre o LINPACK durante três minutos na máquina toda e põe-na na lista TOP500 do servidor pelo seu Rmax. O primeiro lugar dá a conquista "Número Um".
+Um trabalho HPL corre o LINPACK durante três minutos na máquina toda e põe-na na lista TOP500 do servidor pelo seu Rmax. O primeiro lugar dá a você a conquista "Número Um".
 
 ## Consultas grandes
 

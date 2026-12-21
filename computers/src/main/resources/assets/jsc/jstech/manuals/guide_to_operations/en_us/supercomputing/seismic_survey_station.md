@@ -3,6 +3,7 @@ section: supercomputing
 order: 40
 icon: jsc:seismic_survey_station
 shows: [jsc:seismic_survey_station, jsc:geophone]
+covers: [jsc:seismic_survey_station, jsc:geophone]
 ---
 # The Seismic Survey Station
 

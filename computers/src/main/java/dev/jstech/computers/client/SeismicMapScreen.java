@@ -11,8 +11,6 @@ import dev.jstech.computers.seismic.SeismicMapData;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.text.TextHolder;
-import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,14 +24,10 @@ import net.minecraft.resources.ResourceLocation;
  * A Seismic Map read (computers/docs/design/servers-and-racks.md): its parchment as large as the screen allows, the x
  * along its foot, the title it was printed with and the ores it shows under it.
  */
-@TextHolder
 public final class SeismicMapScreen extends Screen {
 
     private final SeismicMapData map;
 
-    static final TextKey SHOWS = TextKey.of("jsc.seismic_map.shows", "%s at %s %s %s");
-    static final TextKey AND_NEAR = TextKey.of("jsc.seismic_map.and_near", "%s; %s near");
-    static final TextKey NO_ORE = TextKey.of("jsc.seismic_map.no_ore", "no ore in this band");
     private static final int TITLE_GAP = 6;
     private static final int TICKS = 3;
 
@@ -82,12 +76,12 @@ public final class SeismicMapScreen extends Screen {
                     : BuiltInRegistries.BLOCK.get(key).getName().getString().toLowerCase(Locale.ROOT));
         }
         if (names.isEmpty()) {
-            return GameText.resolve(NO_ORE);
+            return GameText.resolve(SeismicMapTexts.NO_ORE);
         }
         final int[] at = firstCell(0);
-        final String first = GameText.resolve(SHOWS.with(names.getFirst(), String.format(Locale.ROOT, "%,d", at[0]),
-                (map.yLow() + map.yHigh()) / 2, at[1]));
-        return names.size() == 1 ? first : GameText.resolve(AND_NEAR.with(first,
+        final String first = GameText.resolve(SeismicMapTexts.SHOWS.with(names.getFirst(),
+                String.format(Locale.ROOT, "%,d", at[0]), (map.yLow() + map.yHigh()) / 2, at[1]));
+        return names.size() == 1 ? first : GameText.resolve(SeismicMapTexts.AND_NEAR.with(first,
                 String.join(", ", names.subList(1, names.size()))));
     }
 

@@ -96,6 +96,13 @@ public class ServerItem extends Item
         return chassis == null ? 0 : chassis.driveSlots();
     }
 
+    /** What it is to the rack: an AI Server's one front slot is its media slot, every other server's are drive bays. */
+    @Override
+    public RackLayout.Role rackRole() {
+        final RackChassis chassis = chassis();
+        return chassis != null && chassis.isAiServer() ? RackLayout.Role.AI_SERVER : RackLayout.Role.COMPUTER;
+    }
+
     /** The physical chassis of this server type, its rack-unit height and front-slot budgets; null if undeclared. */
     @Nullable
     public RackChassis chassis() {

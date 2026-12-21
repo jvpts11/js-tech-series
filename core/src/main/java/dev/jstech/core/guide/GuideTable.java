@@ -312,13 +312,17 @@ final class GuideTable {
     private static GuideTable stacked(final List<String> heads, final List<List<String>> cells,
                                       final TextSize[] sizes, final int width, final IGuideText text) {
         int widest = 0;
+        int widestPiece = 0;
         for (final List<String> row : cells) {
             widest = Math.max(widest, text.width(row.getFirst(), sizes[0]));
+            widestPiece = Math.max(widestPiece, widestPiece(row.getFirst(), sizes[0], text));
         }
         for (int column = 2; column < heads.size(); column++) {
             widest = Math.max(widest, text.width(heads.get(column), TextSize.SMALL_BOLD));
         }
-        final int indent = Math.min(width / 2, PAD + widest + INDENT_GAP);
+        // Half the width for the first cells, more (up to two thirds) when a name in them would otherwise be cut.
+        final int indent = Math.max(Math.min(width / 2, PAD + widest + INDENT_GAP),
+                Math.min(width * 2 / 3, PAD + widestPiece + INDENT_GAP));
         final int headRoom = indent - PAD - INDENT_GAP;
         final int cellRoom = width - indent;
         final List<String> cut = new ArrayList<>();

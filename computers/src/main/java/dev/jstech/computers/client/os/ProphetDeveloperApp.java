@@ -59,6 +59,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private final List<Button> catalogueButtons = new ArrayList<>();
     private final List<Button> worksheetButtons = new ArrayList<>();
     private final List<Button> guardButtons = new ArrayList<>();
+    private final List<Button> vectorButtons = new ArrayList<>();
     private final List<Hit> hits = new ArrayList<>();
     private OsSkin skin = OsSkin.fallback();
     private Page page = Page.CATALOGUES;
@@ -69,6 +70,10 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private Answer guard = Answer.NONE;
     private Answer list = Answer.NONE;
     private Answer results = Answer.NONE;
+    /* The vector indexes of the database in use, the one shown, and whether the worksheet's last query searched. */
+    private Answer vectors = Answer.NONE;
+    private String vectorShown = "";
+    private boolean searched;
     private String selected = "";
     private Text status = Text.EMPTY;
     private int asking;
@@ -89,6 +94,17 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     private static final int ASK_LIST = 4;
     private static final int ASK_WORKSHEET = 5;
     private static final int ASK_ACTION = 6;
+    private static final int ASK_VECTORS = 7;
+    private static final String SHOW_VECTORS = "SHOW VECTOR INDEXES";
+    private static final String VECTOR_DISTANCE = "VECTOR_DISTANCE";
+    /* SHOW VECTOR INDEXES's columns, by their places: the facts the page shows, then the status bar's bare ones. */
+    private static final int[] VECTOR_FACT_CELLS = {1, 2, 3, 4, 5, 6, 7};
+    private static final int VECTOR_BUILT = 8;
+    private static final int VECTOR_COUNT = 9;
+    private static final int VECTOR_EMBEDDER = 10;
+    private static final int VECTOR_MACHINE = 11;
+    private static final String CREATE_VECTOR = "CREATE VECTOR INDEX %s ON %s (item)";
+    private static final String USING_MODEL = "  USING MODEL '%s';";
     private static final int REFRESH_FRAMES = 80;
     private static final float SMALL = 0.75f;
     private static final String EXPLAIN_PLAN = "EXPLAIN PLAN FOR ";
@@ -146,6 +162,10 @@ public final class ProphetDeveloperApp implements IDesktopApp {
                 () -> act("FAILOVER"))));
         guardButtons.add(root.add(new Button(GameText.resolve(ProphetDeveloperTexts.VALIDATE),
                 () -> act("VALIDATE STANDBY"))));
+        vectorButtons.add(root.add(new Button(GameText.resolve(ProphetDeveloperTexts.REBUILD),
+                () -> alterVector("ALTER INDEX %s REBUILD")).setPrimary(true)));
+        vectorButtons.add(root.add(new Button(GameText.resolve(ProphetDeveloperTexts.DROP),
+                () -> alterVector("DROP INDEX %s"))));
         OPEN.add(this);
     }
 
@@ -242,6 +262,7 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             case CATALOGUES -> drawCatalogues(g, font, c, x, y, pw);
             case WORKSHEET -> drawWorksheet(g, font, c, x, y, pw, h);
             case GUARD -> drawGuard(g, font, c, x, y, w);
+            case VECTOR -> drawVector(g, font, c, px, y, pw);
             default -> drawTable(g, font, c, px, y + ProphetDeveloperLayout.pageY(), pw,
                     ProphetDeveloperLayout.pageH(h), list, false);
         }
@@ -298,9 +319,21 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             case REPORTS -> askList("SHOW FEATURES");
             case GUARD -> ask(ASK_GUARD, "SHOW DATA GUARD");
             case CATALOGUES -> ask(ASK_CATALOGUES, "SHOW PDBS");
+            case VECTOR -> ask(ASK_VECTORS, SHOW_VECTORS);
             case WORKSHEET -> {
             }
         }
+    }
+
+    /** Shows the vector index {@code name}, as a click on its row of the tree does. */
+    public void showVector(final String name) {
+        vectorShown = name;
+        open(Page.VECTOR);
+    }
+
+    /** Each vector index as the engine answered it, its cells joined. */
+    public List<String> vectorLines() {
+        return lines(vectors);
     }
 
     /** Writes {@code text} in the worksheet, as typing it does. */
@@ -311,10 +344,16 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     /** Runs the worksheet's statements in order. */
     public void runWorksheet() {
         page = Page.WORKSHEET;
+        searched = false;
         for (final IqlScript.Statement statement : IqlScript.split(editor.text())) {
             if (!statement.text().isBlank()) {
+                // A vector search's status bar names its index, its items and its model.
+                searched |= statement.text().toUpperCase(Locale.ROOT).contains(VECTOR_DISTANCE);
                 ask(ASK_WORKSHEET, statement.text().strip());
             }
+        }
+        if (searched) {
+            ask(ASK_VECTORS, SHOW_VECTORS);
         }
     }
 
@@ -380,6 +419,12 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             case ASK_STATES -> states = answer;
             case ASK_GUARD -> guard = answer;
             case ASK_LIST -> list = answer;
+            case ASK_VECTORS -> {
+                vectors = answer;
+                if (vectorRow() == null && !answer.rows().isEmpty()) {
+                    vectorShown = cell(answer.rows().getFirst(), 0);
+                }
+            }
             case ASK_WORKSHEET -> {
                 results = answer;
                 status = payload.message();
@@ -396,6 +441,25 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         ask(ASK_CATALOGUES, "SHOW PDBS");
         ask(ASK_STATES, "SHOW STATES");
         ask(ASK_GUARD, "SHOW DATA GUARD");
+        ask(ASK_VECTORS, SHOW_VECTORS);
+    }
+
+    /* Rebuild or Drop on the vector index shown: {@code statement} with its name. */
+    private void alterVector(final String statement) {
+        if (!vectorShown.isEmpty()) {
+            act(String.format(Locale.ROOT, statement, vectorShown));
+        }
+    }
+
+    /* The row of the vector index shown, or none. */
+    @Nullable
+    private List<Text> vectorRow() {
+        for (final List<Text> row : vectors.rows()) {
+            if (cell(row, 0).equals(vectorShown)) {
+                return row;
+            }
+        }
+        return null;
     }
 
     private void askList(final String statement) {
@@ -453,12 +517,25 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         if (asking > 0 && page != Page.WORKSHEET) {
             return ProphetDeveloperTexts.ASKING.text();
         }
+        final List<Text> vector = vectorRow();
         return switch (page) {
             case GUARD -> ProphetDeveloperTexts.STATUS_GUARD.with(guard.said(), Text.EMPTY);
-            case WORKSHEET -> status;
+            case WORKSHEET -> searched && vector != null ? searchStatus(vector) : status;
+            case VECTOR -> vector == null ? ProphetDeveloperTexts.NO_VECTOR_INDEX.text()
+                    : ProphetDeveloperTexts.STATUS_VECTOR.with(vectorShown, cell(vector, VECTOR_BUILT),
+                            cell(vector, VECTOR_COUNT));
             default -> ProphetDeveloperTexts.STATUS.with(connection(), version(), catalogues.rows().size(),
                     openCatalogues());
         };
+    }
+
+    /* A vector search's status bar: its index, its items, its model and where that is loaded, or that it waits. */
+    private Text searchStatus(final List<Text> vector) {
+        final String machine = cell(vector, VECTOR_MACHINE);
+        return machine.isEmpty() ? ProphetDeveloperTexts.STATUS_SEARCH_WAITS.with(vectorShown,
+                cell(vector, VECTOR_COUNT), cell(vector, VECTOR_EMBEDDER))
+                : ProphetDeveloperTexts.STATUS_SEARCH.with(vectorShown, cell(vector, VECTOR_COUNT),
+                        cell(vector, VECTOR_EMBEDDER), machine);
     }
 
     private int openCatalogues() {
@@ -496,6 +573,12 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             guardButtons.get(i).setVisible(onGuard).setBounds(gx[i], y + ProphetDeveloperLayout.guardButtonsY(),
                     ProphetDeveloperLayout.GUARD_BUTTONS[i], ProphetDeveloperLayout.BUTTON_H);
         }
+        final boolean onVector = page == Page.VECTOR && vectorRow() != null;
+        final int[] vx = ProphetDeveloperLayout.buttons(px, ProphetDeveloperLayout.VECTOR_BUTTONS);
+        for (int i = 0; i < vectorButtons.size(); i++) {
+            vectorButtons.get(i).setVisible(onVector).setBounds(vx[i], y + ProphetDeveloperLayout.vectorButtonsY(),
+                    ProphetDeveloperLayout.VECTOR_BUTTONS[i], ProphetDeveloperLayout.BUTTON_H);
+        }
     }
 
     // Drawing.
@@ -525,6 +608,15 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         final int procedures = schema == null ? 0 : schema.procedures().size();
         row = treeRow(g, font, x, row, 2, "> " + GameText.resolve(ProphetDeveloperTexts.VIEWS.with(views)),
                 page == Page.VIEWS, skin.text(), () -> open(Page.VIEWS));
+        // The AI Vector Search's indexes, each its own row under them.
+        row = treeRow(g, font, x, row, 2, (vectors.rows().isEmpty() ? "> " : "v ")
+                + GameText.resolve(ProphetDeveloperTexts.VECTOR_INDEXES), page == Page.VECTOR && vectorRow() == null,
+                skin.text(), () -> open(Page.VECTOR));
+        for (final List<Text> vector : vectors.rows()) {
+            final String name = cell(vector, 0);
+            row = treeRow(g, font, x, row, 3, name.toUpperCase(Locale.ROOT), page == Page.VECTOR
+                    && name.equals(vectorShown), skin.text(), () -> showVector(name));
+        }
         row = treeRow(g, font, x, row, 2, "> " + GameText.resolve(ProphetDeveloperTexts.STATES.with(
                 states.rows().size())), page == Page.STATES, skin.text(), () -> open(Page.STATES));
         row = treeRow(g, font, x, row, 2, "> " + GameText.resolve(ProphetDeveloperTexts.PLIQL.with(procedures)),
@@ -614,6 +706,46 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         drawTable(g, font, c, px, ry, pw, rh, results, isPlan(results));
         paragraph(g, font, GameText.resolve(results.said()), px, ry + rh + 2, pw, results.ok() ? c.text()
                 : c.onServer(), c.card());
+    }
+
+    /*
+     * A vector index's page: its facts a line each (its table and column, its model and where it is loaded, what it
+     * reads, its items, what it weighs), Rebuild and Drop, then the statement that makes such an index and what the
+     * search is.
+     */
+    private void drawVector(final GuiGraphics g, final Font font, final ProphetDeveloperPalette.Colours c,
+                            final int px, final int y, final int pw) {
+        final List<Text> vector = vectorRow();
+        if (vector == null) {
+            paragraph(g, font, GameText.resolve(ProphetDeveloperTexts.NO_VECTOR_INDEX), px,
+                    y + ProphetDeveloperLayout.pageY(), pw, c.text(), c.card());
+            return;
+        }
+        final TextKey[] labels = {ProphetDeveloperTexts.FACT_TABLE, ProphetDeveloperTexts.FACT_COLUMN,
+            ProphetDeveloperTexts.FACT_MODEL, ProphetDeveloperTexts.FACT_LOADED, ProphetDeveloperTexts.FACT_READS,
+            ProphetDeveloperTexts.FACT_ITEMS, ProphetDeveloperTexts.FACT_SIZE};
+        int ly = y + ProphetDeveloperLayout.pageY();
+        final int valueX = px + ProphetDeveloperLayout.VECTOR_LABEL_W;
+        for (int i = 0; i < labels.length; i++) {
+            Draw.text(g, font, GameText.resolve(labels[i]), px, ly, c.dim(), c.card());
+            Draw.text(g, font, Texts.clip(font, cell(vector, VECTOR_FACT_CELLS[i]), px + pw - valueX), valueX, ly,
+                    c.text(), c.card());
+            ly += ProphetDeveloperLayout.LINE_H;
+        }
+        int ny = y + ProphetDeveloperLayout.vectorNotesY();
+        // The statement is the query language's own words, the same in every language of the game.
+        final String statement = String.format(Locale.ROOT, CREATE_VECTOR, vectorShown.toLowerCase(Locale.ROOT),
+                cell(vector, 1));
+        final String using = String.format(Locale.ROOT, USING_MODEL, cell(vector, VECTOR_EMBEDDER));
+        Draw.text(g, font, Texts.clip(font, statement, pw), px, ny, c.statement(), c.card());
+        ny += ProphetDeveloperLayout.LINE_H;
+        Draw.text(g, font, Texts.clip(font, using, pw), px, ny, c.statement(), c.card());
+        ny += ProphetDeveloperLayout.LINE_H;
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(ProphetDeveloperTexts.VECTOR_NOTE_1), pw), px, ny,
+                c.text(), c.card());
+        ny += ProphetDeveloperLayout.LINE_H;
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(ProphetDeveloperTexts.VECTOR_NOTE_2), pw), px, ny,
+                c.text(), c.card());
     }
 
     private void drawGuard(final GuiGraphics g, final Font font, final ProphetDeveloperPalette.Colours c,
@@ -782,7 +914,8 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         VIEWS(ProphetDeveloperTexts.PAGE_VIEWS),
         STATES(ProphetDeveloperTexts.PAGE_STATES),
         PLIQL(ProphetDeveloperTexts.PAGE_PLIQL),
-        REPORTS(ProphetDeveloperTexts.PAGE_REPORTS);
+        REPORTS(ProphetDeveloperTexts.PAGE_REPORTS),
+        VECTOR(ProphetDeveloperTexts.PAGE_VECTOR);
 
         private final TextKey title;
 

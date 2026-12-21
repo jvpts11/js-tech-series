@@ -1,0 +1,156 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.neural;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.SampleAccuracy;
+import dev.jstech.computers.os.fs.DiskFiles;
+import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.registry.ComputingComponents;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * {@code jsc:pretrained_model} (computers/docs/design/ai.md): the loot function any mod or data pack puts on a medium
+ * in a loot table, so a chest holds "a USB stick with a model". The model's architecture, the items it knows (always
+ * on the AI's list), its accuracy and its size are as the table says, or chosen at random. The model is written on the
+ * medium as a file, which an AI Server's media slot loads.
+ *
+ * <pre>
+ * {"function": "jsc:pretrained_model", "architecture": "moe", "items": ["minecraft:iron_ingot"],
+ *  "accuracy": 0.95, "parameters": 47000000000}
+ * </pre>
+ */
+public final class PretrainedModelFunction extends LootItemConditionalFunction {
+
+    private final Optional<String> architecture;
+    private final List<String> items;
+    private final Optional<Float> accuracy;
+    private final Optional<Long> parameters;
+
+    public static final MapCodec<PretrainedModelFunction> CODEC = RecordCodecBuilder.mapCodec(instance ->
+            commonFields(instance).and(instance.group(
+                    Codec.STRING.optionalFieldOf("architecture").forGetter(f -> f.architecture),
+                    Codec.STRING.listOf().optionalFieldOf("items", List.of()).forGetter(f -> f.items),
+                    Codec.floatRange(0F, 1F).optionalFieldOf("accuracy").forGetter(f -> f.accuracy),
+                    Codec.LONG.optionalFieldOf("parameters").forGetter(f -> f.parameters)))
+                    .apply(instance, PretrainedModelFunction::new));
+    /** The folder a found model is written in on its medium. */
+    public static final String FOLDER = "models";
+
+    private static final DeferredRegister<LootItemFunctionType<?>> FUNCTIONS =
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, JsComputers.MODID);
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<PretrainedModelFunction>> TYPE =
+            FUNCTIONS.register("pretrained_model", () -> new LootItemFunctionType<>(CODEC));
+    /* The architectures a found model is of when the table says none: the ones that generate. */
+    private static final List<Architecture> FOUND = List.of(Architecture.CNN, Architecture.DBN, Architecture.VAE,
+            Architecture.GAN, Architecture.TRANSFORMER, Architecture.MOE, Architecture.SSM);
+
+    private PretrainedModelFunction(final List<LootItemCondition> conditions, final Optional<String> architecture,
+                                    final List<String> items, final Optional<Float> accuracy,
+                                    final Optional<Long> parameters) {
+        super(conditions);
+        this.architecture = architecture;
+        this.items = List.copyOf(items);
+        this.accuracy = accuracy;
+        this.parameters = parameters;
+    }
+
+    /** Registers the function's type on the mod bus. */
+    public static void register(final IEventBus modBus) {
+        FUNCTIONS.register(modBus);
+    }
+
+    /** The function as a table gives it with nothing said: every part of the model chosen at random. */
+    public static LootItemConditionalFunction.Builder<?> builder() {
+        return simpleBuilder(conditions -> new PretrainedModelFunction(conditions, Optional.empty(), List.of(),
+                Optional.empty(), Optional.empty()));
+    }
+
+    /** The name a found model's file goes by: its first item and its architecture, {@code iron-ingot-moe}. */
+    public static String fileStem(final String item, final Architecture architecture) {
+        return shortName(item) + "-" + architecture.serializedName();
+    }
+
+    @Override
+    public LootItemFunctionType<PretrainedModelFunction> getType() {
+        return TYPE.get();
+    }
+
+    @Override
+    protected ItemStack run(final ItemStack stack, final LootContext context) {
+        final RandomSource random = context.getRandom();
+        final Architecture built = architecture.map(Architecture::named).filter(Architecture::generates)
+                .orElse(FOUND.get(random.nextInt(FOUND.size())));
+        final List<String> listed = new ArrayList<>(AiSettings.list().all().keySet());
+        final List<String> known = new ArrayList<>();
+        for (final String item : items) {
+            if (AiSettings.list().has(item)) {
+                known.add(item);
+            }
+        }
+        if (known.isEmpty() && !listed.isEmpty()) {
+            known.add(listed.get(random.nextInt(listed.size())));
+        }
+        if (known.isEmpty()) {
+            return stack;
+        }
+        final long size = parameters.orElse(Math.max(1L, built.paramsPerItem() * known.size()
+                * (2L + random.nextInt(8))));
+        final int bp = accuracy.map(a -> Math.round(a * 10_000F)).orElse(SampleAccuracy.bp(256L
+                + random.nextInt(4_096)));
+        final List<ModelFile.Known> knows = new ArrayList<>();
+        for (final String item : known) {
+            knows.add(new ModelFile.Known(item, Math.min(built.ceilingBp(), bp), 1_024L));
+        }
+        final String stem = fileStem(known.getFirst(), built);
+        final ModelFile model = new ModelFile(UUID.randomUUID(), title(known.getFirst()), "item:" + known.getFirst(),
+                "#e8e0f6", built, size, built.largestWindow(), knows, 1_024L * known.size(), 0L, "",
+                ModelFile.WRITTEN);
+        final ItemStack out = stack.copy();
+        out.set(ComputingComponents.CARRIED_MODEL.get(), model.write());
+        DiskFiles.set(out, DiskFiles.of(out).with(new StoredFile(FOLDER + "/" + stem + "." + ModelFile.EXTENSION,
+                FileType.MDL, model.write())));
+        return out;
+    }
+
+    private static String shortName(final String item) {
+        final int colon = item.indexOf(':');
+        return (colon < 0 ? item : item.substring(colon + 1)).replace('_', '-');
+    }
+
+    /* A found model's name, after what it knows: "Iron Ingot Model". */
+    private static String title(final String item) {
+        final StringBuilder out = new StringBuilder();
+        for (final String word : shortName(item).split("-")) {
+            if (!word.isEmpty()) {
+                out.append(word.substring(0, 1).toUpperCase(Locale.ROOT)).append(word.substring(1)).append(' ');
+            }
+        }
+        return out.append("Model").toString();
+    }
+}

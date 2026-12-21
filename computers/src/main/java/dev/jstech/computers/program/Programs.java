@@ -178,6 +178,43 @@ public final class Programs {
     public static final ResourceLocation MINING_POOL =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mining_pool");
 
+    /** Neural Manager: JSC Technologies' AI management program of every era (computers/docs/design/ai.md). */
+    public static final ResourceLocation NEURAL_MANAGER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "neural_manager");
+
+    /** NeuroSim: Stuttgard Lab's neural network simulator, the Vintage's AI framework. */
+    public static final ResourceLocation NEUROSIM =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "neurosim");
+
+    /** Lantern: Stuttgard Lab's AI framework of the Legacy. */
+    public static final ResourceLocation LANTERN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lantern");
+
+    /** Theia: Stuttgard Lab's AI framework of the Transition. */
+    public static final ResourceLocation THEIA = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "theia");
+
+    /** Espresso: Stuttgard Lab's AI framework of the Standard. */
+    public static final ResourceLocation ESPRESSO =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "espresso");
+
+    /** OpenCompute: the Chronos Group's toolkit, which puts any maker's graphics cards to AI work. */
+    public static final ResourceLocation OPENCOMPUTE =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "opencompute");
+
+    /** TensorStream: Doodle's AI framework of the Standard. */
+    public static final ResourceLocation TENSORSTREAM =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "tensorstream");
+
+    /** TensorServe: Doodle's inference service, which loads and serves models. */
+    public static final ResourceLocation TENSORSERVE =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "tensorserve");
+
+    /** PyLantern: Metta's AI framework of the Advanced, Lantern's heir. */
+    public static final ResourceLocation PYLANTERN =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "pylantern");
+
+    /** vServe: the open inference service of the Advanced. */
+    public static final ResourceLocation VSERVE = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "vserve");
+
     /** Predictive Cache: a server service that keeps its bay's most-wanted items staged, so reads come back sooner. */
     public static final ResourceLocation PREDICTIVE_CACHE =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "predictive_cache");

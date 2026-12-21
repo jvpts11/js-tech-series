@@ -1,0 +1,47 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:wafer_scale_engine"
+    },
+    {
+      "count": 8,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_pipe"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_inlet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_outlet"
+    },
+    {
+      "count": 4,
+      "item": "jsc:controller_chip_advanced"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_advanced"
+    },
+    {
+      "count": 4,
+      "item": "jsc:transformer"
+    },
+    {
+      "count": 4,
+      "item": "jsc:optical_fibre"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:cerebrum_cs3"
+    }
+  ]
+}

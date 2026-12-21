@@ -173,6 +173,18 @@ public enum FileType {
      * terms, sealed by its maker, so it is read by the program it is for and never edited by hand.
      */
     LIC("lic", false, false, FileTypeNames.LIC),
+    /**
+     * A dataset (computers/docs/design/ai.md): the samples a SAMPLE read of an item, or an item's stock day by day,
+     * weighing what it holds (see {@code DatasetFile}). Written by SAMPLE, never by hand.
+     */
+    DS("ds", false, false, FileTypeNames.DS),
+    /**
+     * A model: its architecture, size and window, the items it knows and the name and icon the player gave it, weighing
+     * its parameters times two bytes from the moment it is made (see {@code ModelFile}).
+     */
+    MDL("mdl", false, false, FileTypeNames.MDL),
+    /** A training's checkpoint, next to its model, weighing what the model weighs (see {@code CheckpointFile}). */
+    CKPT("ckpt", false, false, FileTypeNames.CKPT),
 
     /**
      * A file of a kind the machines do not know: whatever a player or a program chose to call it, such as

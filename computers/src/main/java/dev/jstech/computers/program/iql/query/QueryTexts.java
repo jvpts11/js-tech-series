@@ -21,6 +21,9 @@ public final class QueryTexts {
     public static final TextKey AN_EXPRESSION = TextKey.of("jsc.iql.query.an_expression", "a value or a column");
     public static final TextKey A_NAME = TextKey.of("jsc.iql.query.a_name", "a name");
     public static final TextKey A_NUMBER = TextKey.of("jsc.iql.query.a_number", "a number");
+    // The Prophet Database's AI Vector Search (computers/docs/design/ai.md).
+    public static final TextKey NO_VECTOR = TextKey.of("jsc.iql.query.no_vector",
+            "no vector index with its model loaded reads %s: the query waits for one");
     public static final TextKey TOP_NOT_HERE = TextKey.of("jsc.iql.query.top_not_here",
             "TOP is the Midsoft IQL Server's; this engine limits with LIMIT");
     public static final TextKey FETCH_NOT_HERE = TextKey.of("jsc.iql.query.fetch_not_here",

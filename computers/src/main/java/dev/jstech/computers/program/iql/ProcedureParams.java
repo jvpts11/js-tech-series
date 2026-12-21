@@ -207,6 +207,8 @@ public final class ProcedureParams {
             case BOOL -> bare.equalsIgnoreCase("true") || bare.equalsIgnoreCase("false");
             case ITEM -> WORD.matcher(bare).matches();
             case TEXT, FILEPOINTER -> true;
+            // A vector is what an embedding model makes, never a value written out for a procedure.
+            case VECTOR -> false;
         };
         if (!ok || bare.isEmpty() && type != IqlType.TEXT) {
             throw IqlError.of(IqlError.PARAM_TYPE, value, type.serializedName().toUpperCase(Locale.ROOT), name);

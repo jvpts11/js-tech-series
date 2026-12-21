@@ -37,11 +37,12 @@ public final class OperationPalette {
         final Colours c = PALETTE.get();
         // A craft and a machine's own kind of work each have a colour of their own: as writes they read as inserts.
         return switch (type) {
-            case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_UPDATE -> c.write();
+            // An INFER writes items in; a SAMPLE reads them away; a TRAIN and a LOAD are work on a machine.
+            case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_UPDATE, OperationRecord.TYPE_INFER -> c.write();
             case OperationRecord.TYPE_CRAFT -> c.craft();
-            case OperationRecord.TYPE_RUN -> c.run();
+            case OperationRecord.TYPE_RUN, OperationRecord.TYPE_TRAIN, OperationRecord.TYPE_LOAD -> c.run();
             case OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE -> c.federated();
-            case OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP -> c.destroy();
+            case OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP, OperationRecord.TYPE_SAMPLE -> c.destroy();
             case OperationRecord.TYPE_MOVE -> c.move();
             case OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM -> c.upkeep();
             default -> c.read();
@@ -72,6 +73,10 @@ public final class OperationPalette {
             case OperationRecord.TYPE_RUN -> "RUN";
             case OperationRecord.TYPE_FETCH -> "FETCH";
             case OperationRecord.TYPE_STORE -> "STORE";
+            case OperationRecord.TYPE_SAMPLE -> "SAMPLE";
+            case OperationRecord.TYPE_TRAIN -> "TRAIN";
+            case OperationRecord.TYPE_INFER -> "INFER";
+            case OperationRecord.TYPE_LOAD -> "LOAD";
             default -> "OP";
         };
     }

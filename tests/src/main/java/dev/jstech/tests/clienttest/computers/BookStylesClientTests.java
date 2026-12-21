@@ -34,7 +34,9 @@ public final class BookStylesClientTests {
             ComputersGuide.LINUX_DESK_REFERENCE, ComputersGuide.LINUX_BY_HAND, ComputersGuide.DAEMON_HANDBOOK,
             ComputersGuide.SECURE_BY_DEFAULT, ComputersGuide.WIRELESS_HANDBOOK,
             ComputersGuide.BORDERLINK_GUIDE, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA,
-            ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE);
+            ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE,
+            ComputersGuide.EMBARRASSINGLY_PARALLEL, ComputersGuide.TEACH_YOUR_GRAPHICS_CARD,
+            ComputersGuide.PAYING_MORE_FOR_LESS);
     /* The styles bound in a ring binder, as a router's administrator's guide is; the rest are glued. */
     private static final Set<String> RING_BOUND = Set.of("borderlink_guide");
 

@@ -13,6 +13,7 @@ import dev.jstech.computers.crafting.CraftingDispatch;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.NetworkMultiStageOperation;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
+import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MemberOperation;
 import dev.jstech.computers.operation.NetworkStatistics;
@@ -609,9 +610,11 @@ final class MainframeScheduler {
      * other operation occupies a queue.
      */
     private static boolean occupiesQueue(final INetworkOperation operation) {
+        // An AI Operation's work is the accelerators' of the machines it went to: the Mainframe only dispatches it.
         return !(operation instanceof NetworkProcessingOperation proc && proc.isNested())
                 && !(operation instanceof MemberOperation member && member.handedOff())
-                && !(operation instanceof FederatedOperation federated && federated.followsFarWork());
+                && !(operation instanceof FederatedOperation federated && federated.followsFarWork())
+                && !(operation instanceof IMachineWork);
     }
 
     private void countTick(final INetworkOperation operation, final int slot) {

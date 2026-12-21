@@ -7,9 +7,11 @@
  */
 package dev.jstech.computers.chain.machine;
 
+import com.mojang.serialization.Codec;
 import dev.jstech.computers.advancement.HardwareMilestones;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.chain.ChipWafers;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -37,6 +39,11 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
 
     /* The mask the lithography program or the Masks tab asked for, kept till it is written; none when none was. */
     private final ValueField<Item> writes;
+    /*
+     * The model file a Tallas die's mask set is written from, carried by the mask it writes (computers/docs/design/
+     * ai.md); empty for any other mask.
+     */
+    private final ValueField<String> casts;
     /* The Masks tab's family, rows and pick, on the Vintage station. */
     private final HandPicks picks;
     /* Whether it holds a Mask Blank, as the Masks tab shows it. */
@@ -50,6 +57,7 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
     public WaferMachineBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
         super(machine, pos, state);
         this.writes = fields().nullable("Writes", BuiltInRegistries.ITEM.byNameCodec()).save().toClient();
+        this.casts = fields().value("Casts", Codec.STRING, "").save();
         this.picks = new HandPicks(fields());
         this.holdsBlank = fields().derived("HoldsBlank", () -> MaskWriting.blankIn(inputs()) >= 0).toClient();
     }
@@ -136,6 +144,13 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
     /** Has it write {@code mask} on the blank it holds, as soon as it may ({@link MaskWriting#write}). */
     void write(final Item mask) {
         writes.set(mask);
+        casts.set("");
+    }
+
+    /** Has it write {@code mask} from the model file {@code model}, which the mask then carries. */
+    void write(final Item mask, final String model) {
+        writes.set(mask);
+        casts.set(model);
     }
 
     /* Its recipes, a wafer's step among them; with none to work, the mask asked for when its blank is held. */
@@ -191,7 +206,13 @@ public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
         for (int i = 0; i < layout().outputs(); i++) {
             final int out = layout().laneOutput(0, i);
             if (getInventory().getStackInSlot(out).is(written.mask())) {
-                getInventory().setStackInSlot(slot, getInventory().extractItem(out, 1, false));
+                final ItemStack mask = getInventory().extractItem(out, 1, false);
+                // A Tallas die's mask set carries the model its weights were written from.
+                if (!casts.get().isEmpty()) {
+                    mask.set(ComputingComponents.CAST_MODEL.get(), casts.get());
+                    casts.set("");
+                }
+                getInventory().setStackInSlot(slot, mask);
                 return;
             }
         }

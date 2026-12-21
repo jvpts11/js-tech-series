@@ -18,4 +18,4 @@ Table: O Slurry num prompt Linux
 
 A aba Trabalhos do Gerenciador de Cluster faz o mesmo com botões: Reter guarda o lugar e o progresso de um trabalho, Liberar deixa-o continuar, Cancelar acaba com ele.
 
-Um trabalho corre tão rápido quanto os nós que ocupa. O dobro dos nós, metade do tempo: é por isso que o problema se chama embaraçosamente paralelo.
+Um trabalho corre tão rápido quanto os nós que você lhe dá. O dobro dos nós, metade do tempo: é por isso que o problema se chama embaraçosamente paralelo.

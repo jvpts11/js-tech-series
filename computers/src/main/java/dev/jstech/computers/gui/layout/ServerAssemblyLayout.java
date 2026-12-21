@@ -30,7 +30,12 @@ public final class ServerAssemblyLayout {
 
     /** Where everything stands on the screen of a server with {@code bays} drive bays of its own. */
     public static AssemblyGeometry geometry(final int bays) {
-        return AssemblyGeometry.server(READOUTS, bays);
+        return geometry(bays, false);
+    }
+
+    /** As {@link #geometry(int)}, an AI Server's ({@code ai}) with its cards on its GPU baseboard. */
+    public static AssemblyGeometry geometry(final int bays, final boolean ai) {
+        return ai ? AssemblyGeometry.aiServer(READOUTS, bays) : AssemblyGeometry.server(READOUTS, bays);
     }
 
     /** The layout the menu seats its slots from: every seat, the panels, the inventory and the captions. */
@@ -40,6 +45,11 @@ public final class ServerAssemblyLayout {
 
     /** As {@link #layout()}, for a server with {@code bays} drive bays of its own: their slots {@code disk_<i>}. */
     public static GuiLayout layout(final int bays) {
-        return geometry(bays).layout("gpu");
+        return layout(bays, false);
+    }
+
+    /** As {@link #layout(int)}, an AI Server's ({@code ai}): its baseboard seats {@code gpu_0} to {@code gpu_7}. */
+    public static GuiLayout layout(final int bays, final boolean ai) {
+        return geometry(bays, ai).layout("gpu");
     }
 }

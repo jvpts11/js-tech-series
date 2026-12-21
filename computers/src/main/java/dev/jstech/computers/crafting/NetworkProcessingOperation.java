@@ -22,6 +22,7 @@ import dev.jstech.computers.storage.IDataPort;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.WatchedDataPort;
+import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.machine.MachineBlockEntity;
@@ -64,6 +65,8 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class NetworkProcessingOperation implements IPersistentOperation {
 
+    /* The ingredients' synthetic share, which the machine's products carry (computers/docs/design/ai.md). */
+    private final SyntheticFlow.CraftShare synthetic = new SyntheticFlow.CraftShare();
     private final ServerLevel level;
     private final NetworkUuid network;
     private final ProcessingPattern pattern;
@@ -196,6 +199,14 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
 
     @Override
     public void tick(final long throughputBudget) {
+        // What goes out to the machine are its ingredients and what comes back its products, with their share.
+        SyntheticFlow.crafting(synthetic, () -> {
+            tickProcessing(throughputBudget);
+            return null;
+        });
+    }
+
+    private void tickProcessing(final long throughputBudget) {
         if (done) {
             return;
         }

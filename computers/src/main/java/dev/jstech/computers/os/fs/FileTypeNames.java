@@ -45,6 +45,9 @@ final class FileTypeNames {
     static final TextKey ENCH = TextKey.of("jsc.file_type.ench", "Enchanted book");
     static final TextKey MAP = TextKey.of("jsc.file_type.map", "Map");
     static final TextKey LIC = TextKey.of("jsc.file_type.lic", "Licence");
+    static final TextKey DS = TextKey.of("jsc.file_type.ds", "Dataset");
+    static final TextKey MDL = TextKey.of("jsc.file_type.mdl", "AI model");
+    static final TextKey CKPT = TextKey.of("jsc.file_type.ckpt", "Training checkpoint");
 
     private FileTypeNames() {
     }

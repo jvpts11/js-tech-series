@@ -173,8 +173,26 @@ public final class Database {
      *
      * @param table   the table it finds rows of
      * @param columns the columns it finds them by
+     * @param model   for the Prophet Database's vector index, the embedding model that turns its items into vectors
+     *                (computers/docs/design/ai.md); empty for any other index
+     * @param builtAt when a vector index was built or last rebuilt, in game ticks
      */
-    public record Index(String table, List<String> columns) {
+    public record Index(String table, List<String> columns, String model, long builtAt) {
+
+        /** An index of rows by their columns, no vector index. */
+        public Index(final String table, final List<String> columns) {
+            this(table, columns, "", 0L);
+        }
+
+        /** Whether it is a vector index. */
+        public boolean vector() {
+            return !model.isEmpty();
+        }
+
+        /** The same index, built again at {@code now}. */
+        public Index rebuilt(final long now) {
+            return new Index(table, columns, model, now);
+        }
     }
 
     /**

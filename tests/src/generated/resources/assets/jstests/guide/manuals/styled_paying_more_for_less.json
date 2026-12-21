@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_paying_more_for_less.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_paying_more_for_less",
+  "priority": -3,
+  "style": "jsc:paying_more_for_less",
+  "title": "jstests.guide.manual.styled_paying_more_for_less.title"
+}

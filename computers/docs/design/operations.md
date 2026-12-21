@@ -87,7 +87,8 @@ goes in as a bucket); a right click with a full container hands over its content
 fills it from the fluid or chemical input (a bucket only with 1,000 mB).
 
 **DELETE** (key, amount, external destination) takes items out of the network to an outside inventory, the one the
-Export Bus faces. It destroys nothing.
+Export Bus faces. It destroys nothing, with one exception: AI Slop, junk, which a DELETE with no destination clears
+([Artificial intelligence](ai.md)).
 
 **DROP** (key, server or everything) **destroys** what is stored: one type (on the servers where that is allowed), one
 server, or the whole network. It can't be undone. DROP doesn't drop items on the floor: it destroys them, for good.

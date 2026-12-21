@@ -150,6 +150,30 @@ public final class BookPalettes {
                     0xFFF1F4F8, 0xFFDFE6EF, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF646D7A, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFF39C6D6));
 
+    /**
+     * Teach Your Graphics Card to Hallucinate's, the AI's glossy paperback: a night-violet board, white pages, its
+     * headings and links in violet, and thumb tabs in the violet and a magenta by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> TEACH_YOUR_GRAPHICS_CARD = Palettes.declare(JsComputers.MODID,
+            "guide/teach_your_graphics_card", new GuidePalettes.Binder(
+                    0xFF170C24, 0xFF3A2160, 0xFFFCFBFE, 0xFFECE8F2, 0xFF1E1A26, 0xFF6B6478, 0xFF6A2FA0, 0xFF6A2FA0,
+                    0xFFC6BAD8, 0xFFECE3F6, 0xFFF3EEF9, 0xFFC8C8C8, 0xFFFCFBFE, 0xFF1E1A26, 0xFF6A2FA0, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF6A2FA0, 0xFF1E1A26, 0xFFE0369A, 0xFFEEE8F4, 0xFF0B0612, 0xFF0B0612,
+                    0xFFF5F2F9, 0xFFE6DEF0, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6B6478, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFE0369A));
+
+    /**
+     * Paying More for Less's, Quince's owner's handbook: a pale grey board, white pages, its headings in a soft grey,
+     * and thumb tabs in a light grey and the quince's yellow by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> PAYING_MORE_FOR_LESS = Palettes.declare(JsComputers.MODID,
+            "guide/paying_more_for_less", new GuidePalettes.Binder(
+                    0xFFEFEFEC, 0xFFD9D9D5, 0xFFFFFFFF, 0xFFEFEFEC, 0xFF1C1C1E, 0xFF8A8A8E, 0xFF5A5A60, 0xFF5A5A60,
+                    0xFFD6D6D2, 0xFFF2F2F0, 0xFFF7F7F5, 0xFFC8C8C8, 0xFFFFFFFF, 0xFF1C1C1E, 0xFFC9C9C5, 0xFF1C1C1E,
+                    0xFF8A3A12, 0xFF5A5A60, 0xFF1C1C1E, 0xFFE7C64A, 0xFFF0F0EE, 0xFFD6D6D2, 0xFFB4B4B8,
+                    0xFFF7F7F5, 0xFFECECEA, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF8A8A8E, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFE7C64A));
+
     private BookPalettes() {
     }
 }

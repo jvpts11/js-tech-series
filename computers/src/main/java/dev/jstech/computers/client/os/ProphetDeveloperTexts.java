@@ -87,6 +87,28 @@ final class ProphetDeveloperTexts {
             "%s  Prophet Database %s  %s catalogues, %s open");
     static final TextKey STATUS_GUARD = TextKey.of("jsc.prophet_dev.status_guard", "Data Guard: %s  %s");
     static final TextKey STATUS_PLAN = TextKey.of("jsc.prophet_dev.status_plan", "%s  %s");
+    // The AI Vector Search's indexes (computers/docs/design/ai.md).
+    static final TextKey PAGE_VECTOR = TextKey.of("jsc.prophet_dev.page.vector", "Vector index");
+    static final TextKey VECTOR_INDEXES = TextKey.of("jsc.prophet_dev.vector_indexes", "Vector indexes");
+    static final TextKey REBUILD = TextKey.of("jsc.prophet_dev.rebuild", "Rebuild");
+    static final TextKey DROP = TextKey.of("jsc.prophet_dev.drop", "Drop");
+    static final TextKey FACT_TABLE = TextKey.of("jsc.prophet_dev.vector.table", "Table");
+    static final TextKey FACT_COLUMN = TextKey.of("jsc.prophet_dev.vector.column", "Column");
+    static final TextKey FACT_MODEL = TextKey.of("jsc.prophet_dev.vector.model", "Model");
+    static final TextKey FACT_LOADED = TextKey.of("jsc.prophet_dev.vector.loaded", "Loaded on");
+    static final TextKey FACT_READS = TextKey.of("jsc.prophet_dev.vector.reads", "Reads");
+    static final TextKey FACT_ITEMS = TextKey.of("jsc.prophet_dev.vector.items", "Items");
+    static final TextKey FACT_SIZE = TextKey.of("jsc.prophet_dev.vector.size", "Size");
+    static final TextKey VECTOR_NOTE_1 = TextKey.of("jsc.prophet_dev.vector.note_1",
+            "Only the Prophet Database searches by vector;");
+    static final TextKey VECTOR_NOTE_2 = TextKey.of("jsc.prophet_dev.vector.note_2",
+            "the model is any of the network's that knows items.");
+    static final TextKey NO_VECTOR_INDEX = TextKey.of("jsc.prophet_dev.vector.none",
+            "No vector index: CREATE VECTOR INDEX makes one over an item table.");
+    static final TextKey STATUS_VECTOR = TextKey.of("jsc.prophet_dev.status_vector", "%s: built %s, %s items");
+    static final TextKey STATUS_SEARCH = TextKey.of("jsc.prophet_dev.status_search", "%s: %s items, model %s on %s");
+    static final TextKey STATUS_SEARCH_WAITS = TextKey.of("jsc.prophet_dev.status_search_waits",
+            "%s: %s items, model %s not loaded: the query waits");
 
     private ProphetDeveloperTexts() {
     }

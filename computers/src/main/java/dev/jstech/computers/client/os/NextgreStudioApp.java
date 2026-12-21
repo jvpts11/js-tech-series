@@ -574,14 +574,19 @@ public final class NextgreStudioApp implements IDesktopApp {
             g.fill(x + 3, y + 23, x + 3 + (int) (barW * Math.min(1.0, node.actual() / (double) most)), y + 25,
                     c.actual());
         }
+        final boolean learned = node.hints().contains(NextgrePlanView.LEARNED);
         final String times = GameText.resolve(node.actual() < 0
-                ? NextgreStudioTexts.EST_ONLY.with(seconds(node.estimate()))
+                ? (learned ? NextgreStudioTexts.EST_LEARNED : NextgreStudioTexts.EST_ONLY)
+                        .with(seconds(node.estimate()))
                 : NextgreStudioTexts.EST_ACTUAL.with(seconds(node.estimate()), node.finished()
                         ? seconds(node.actual()) : NextgreStudioTexts.SO_FAR.with(seconds(node.actual()))));
         Draw.text(g, font, Texts.clip(font, times, (int) ((w - 6) / SMALL)), x + 3, y + 27, c.boxDim(), ground,
                 SMALL);
         int chipX = x + 3;
         for (final String hint : node.hints()) {
+            if (NextgrePlanView.LEARNED.equals(hint)) {
+                continue;
+            }
             final int chipW = (int) (font.width(hint) * SMALL) + 4;
             if (chipX + chipW > x + w - 3) {
                 break;
@@ -767,6 +772,10 @@ public final class NextgreStudioApp implements IDesktopApp {
             right.add(GameText.resolve(data.network()));
         }
         if (plan != null) {
+            // Steps reckoned by a learned cost estimator say who reckoned them.
+            if (plan.nodes().stream().anyMatch(node -> node.hints().contains(NextgrePlanView.LEARNED))) {
+                right.add(GameText.resolve(NextgreStudioTexts.LEARNED_BY));
+            }
             right.add(GameText.resolve(NextgreStudioTexts.PLANNING.with(String.format(Locale.ROOT, "%.1f",
                     plan.planningMicros() / 1000.0))));
             right.add(plan.state() == NextgrePlanView.RUNNING ? GameText.resolve(NextgreStudioTexts.EXECUTING)

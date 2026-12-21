@@ -20,6 +20,7 @@ import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
+import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.item.ServerHardwareHandler;
@@ -34,14 +35,17 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.cable.CableEntry;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
@@ -50,6 +54,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +64,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -95,6 +101,8 @@ public final class ClusterManagerGameTests {
     private static final BlockPos SERVER_RACK = new BlockPos(6, 2, 3);
 
     private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
+    /* The columns of a shell a test types at. */
+    private static final int WIDTH = 80;
     private static final ResourceLocation MINESWEEPER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "minesweeper");
     private static final ResourceLocation MC_DOS = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mc_dos");
@@ -485,6 +493,67 @@ public final class ClusterManagerGameTests {
     }
 
     /**
+     * passwd on a server (computers/docs/design/servers-and-racks.md): typed alone it says, with no error, whether a
+     * Cluster Manager needs a password to manage the server; with --admin it sets the password, and with none clears
+     * it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void passwd_setsAndClearsTheServersAdminPasswordAndSaysWhichItHas(final GameTestHelper helper) {
+        NetworkFixtures.storageNetwork(helper);
+        final ServerRackBlockEntity rack = NetworkFixtures.seededRack(helper);
+        helper.assertTrue(rack.unitHost(0).installOs(DEBIAN), "Debian goes on the server");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rack.unitHost(0).isRunning()
+                        && rack.unitHost(0).nodeUuid() != null, "the server is up"))
+                // Typed as at the rack's terminal: the rack acts for the server its screen is turned to.
+                .thenExecute(() -> rack.asUnit(0, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(rack, helper.getLevel());
+                    final NodeUuid node = rack.unitHost(0).nodeUuid();
+                    final MinecraftServer server = helper.getLevel().getServer();
+                    helper.assertTrue(said(cli, "passwd").contains("no admin password") && !erred(cli, "passwd"),
+                            "alone it says the server has no password, with no error: " + said(cli, "passwd"));
+                    helper.assertTrue(said(cli, "passwd --admin secret").contains("admin password set")
+                            && ClusterBook.guarded(server, node), "--admin with a password sets it");
+                    helper.assertTrue(said(cli, "passwd").contains("has an admin password"),
+                            "and alone it now says so: " + said(cli, "passwd"));
+                    helper.assertTrue(said(cli, "passwd --admin").contains("cleared")
+                            && !ClusterBook.guarded(server, node), "--admin with none clears it");
+                    return null;
+                }))
+                .thenSucceed();
+    }
+
+    /**
+     * A datacenter section whose cabinet is an AI Rack is an AI cluster as well (computers/docs/design/ai.md): the
+     * manager lists it both as the section and as the AI cluster, its AI Server the cluster's node.
+     */
+    @GameTest(template = ARENA)
+    public static void manager_listsASectionWithAnAiRackAsAnAiCluster(final GameTestHelper helper) {
+        final ClusterManagementComputerBlockEntity manager = placeBackbone(helper, fabricHostAdapter());
+        helper.setBlock(ROUTER, ComputingModule.SERVER_ROUTER.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST)); // its front, its input, on the backbone
+        TestCables.lay(helper, SECTION_CABLE, ComputingModule.HBW_CABLE);
+        helper.setBlock(SERVER_RACK, ComputingModule.AI_RACK.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // rear meets the section cable
+        rackAt(helper, SERVER_RACK).getServers().setStackInSlot(0, ServerStacks.aiServerWithCards(
+                ComputingModule.AI_SERVER.get(), HardwareItems.GPU_TESSERA_K40.get(), 2));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 6, () -> {
+                    final ClusterManagerStatePayload state = ClusterManagerStateBuilder.buildClusterManagerState(
+                            manager, helper.getLevel(), ClusterManagerStatePayload.KIND_AI, 0, Text.EMPTY);
+                    final Optional<ClusterManagerStatePayload.WireCluster> ai = state.clusters().stream()
+                            .filter(c -> c.kind() == ClusterManagerStatePayload.KIND_AI).findFirst();
+                    helper.assertTrue(ai.isPresent(), "the section with an AI Rack is an AI cluster; got kinds "
+                            + state.clusters().stream().map(c -> c.kind()).toList());
+                    helper.assertTrue(ai.get().nodes() == 1, "its AI Server is its node; got " + ai.get().nodes());
+                    helper.assertTrue(state.clusters().stream()
+                                    .anyMatch(c -> c.kind() == ClusterManagerStatePayload.KIND_DATACENTER),
+                            "and it is still listed as the datacenter section");
+                })
+                .thenSucceed();
+    }
+
+    /**
      * The manager has to say what each machine is doing, not just what is on its disk: a bay the player
      * switched off, a machine with no system yet, and one that is up all look the same on a disk listing.
      */
@@ -855,5 +924,16 @@ public final class ClusterManagerGameTests {
 
     private static String text(final CliShell.Response response) {
         return response.lines().stream().map(CliLine::text).collect(Collectors.joining("\n"));
+    }
+
+    /* What {@code line} typed at {@code cli} answers. */
+    private static String said(final ServerCliComputer cli, final String line) {
+        return text(CliCommands.shellFor(cli, WIDTH).run(line, cli));
+    }
+
+    /* Whether {@code line} typed at {@code cli} answers with an error. */
+    private static boolean erred(final ServerCliComputer cli, final String line) {
+        return CliCommands.shellFor(cli, WIDTH).run(line, cli).lines().stream()
+                .anyMatch(each -> each.spans().stream().anyMatch(span -> span.style() == CliStyle.ERROR));
     }
 }

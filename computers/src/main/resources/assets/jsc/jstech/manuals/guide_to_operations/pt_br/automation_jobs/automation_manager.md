@@ -24,22 +24,22 @@ Table: As colunas da lista de jobs
 | Coluna | O que mostra |
 | --- | --- |
 | JOB | O nome do job. |
-| TYPE | O tipo de job: Repor abaixo de, Fabricação em Lote, Mover Periodicamente ou Personalizado. |
+| TYPE | O tipo de job: Repor abaixo de, Fabricação em Lote, Mover Periodicamente, Previsão ou Personalizado. |
 | TRIGGER | O intervalo, como every 5m, ou a condição. |
 | ACT | = pausa o job, > retoma um job pausado, e x apaga o job na hora, sem perguntar. |
 
-A janela descobre o tipo de um job pela sua instrução e pelo seu gatilho, então um job que você digita em IQL aparece da mesma forma. Uma instrução que começa com CRAFT é Repor abaixo de quando o gatilho é WHEN, e Fabricação em Lote nos outros casos. Uma instrução que não começa nem com CRAFT nem com MOVE é Personalizado.
+A janela descobre o tipo de um job pela sua instrução e pelo seu gatilho, então um job que você digita em IQL aparece da mesma forma. Uma instrução que começa com CRAFT é Previsão quando o gatilho é um WHEN sobre forecast(...), Repor abaixo de quando é outro WHEN, e Fabricação em Lote nos outros casos. Uma instrução que não começa nem com CRAFT nem com MOVE é Personalizado.
 
 ## Criando um job
 
 1. Digite um nome em Name. Use uma palavra só, sem espaços.
-2. Escolha o tipo: Repor abaixo de, Fabricação em Lote, Mover ou IQL.
+2. Escolha o tipo: Repor abaixo de, Fabricação em Lote, Mover, IQL ou Previsão.
 3. Preencha os campos que o tipo mostra.
 4. Clique em Criar job. Os campos são limpos, e o novo job aparece na lista.
 
-A {{table}} mostra os quatro tipos.
+A {{table}} mostra os cinco tipos.
 
-Table: Os quatro tipos
+Table: Os cinco tipos
 
 | Tipo | Campos | O que o job faz |
 | --- | --- | --- |
@@ -47,6 +47,7 @@ Table: Os quatro tipos
 | Fabricação em Lote | Name, Item id, Amount, Every | Fabrica a quantidade do item a cada intervalo. |
 | Mover | Name, Item (blank=all), Amount, From, To, Every | Move a quantidade do item de um lugar para o outro a cada intervalo; um item em branco move tudo. |
 | IQL | Name, Script (on Mainframe disk), Every | Executa um arquivo .iql do disco de sistema do Mainframe a cada intervalo. |
+| Previsão | Name, Item id, When below, Days ahead (1-3) | Fabrica a quantidade do item antes que um modelo de previsão carregado preveja que o estoque cai abaixo dela, tantos dias à frente ([](jsc:ai_forecasts)). |
 
 O campo Script lista os arquivos .iql do disco de sistema do Mainframe. Se o disco não tiver nenhum, o campo diz "nenhum arquivo .iql no disco de sistema do Mainframe".
 
@@ -72,6 +73,12 @@ Criar um job com o nome de um job existente substitui esse job pelo novo.
 
 > [!PROBLEM] O chat diz "Mover Periodicamente precisa de DE, PARA e um intervalo válido (ex.: 30s)."
 > Digite as posições From e To, e um intervalo como 30s.
+
+> [!PROBLEM] O chat diz "Um job Previsão precisa de um item e de quantos dias à frente ele olha, de 1 a 3."
+> Digite um item, e 1, 2 ou 3 em Days ahead.
+
+> [!PROBLEM] Um job Previsão nunca dispara.
+> Ele espera enquanto nenhum modelo de previsão que conheça o item estiver carregado na rede. Carregue um ([](jsc:ai_forecasts)).
 
 > [!PROBLEM] O chat diz "Um job de Script IQL precisa de um arquivo .iql e um intervalo válido (ex.: 30s)."
 > Escolha um script na lista, e digite um intervalo como 30s.

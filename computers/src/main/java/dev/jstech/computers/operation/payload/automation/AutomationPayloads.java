@@ -97,7 +97,8 @@ public final class AutomationPayloads {
             if (rows.size() >= AutomationPayload.MAX_JOBS) {
                 break;
             }
-            rows.add(new AutomationPayload.JobRow(job.name(), inferJobType(job.body(), job.triggerKind()),
+            rows.add(new AutomationPayload.JobRow(job.name(), inferJobType(job.body(), job.triggerKind(),
+                    job.triggerSpec()),
                     triggerSummary(job.triggerKind(), job.triggerSpec()), mf.isJobPaused(job.name())));
         }
         // The .iql scripts saved on the Mainframe's system disk, so an IQL-Script job can pick one.
@@ -115,10 +116,15 @@ public final class AutomationPayloads {
     }
 
     private static Text inferJobType(final String body,
-            final IqlDefinition.TriggerKind kind) {
+            final IqlDefinition.TriggerKind kind, final String spec) {
         final String b = body.trim().toUpperCase(Locale.ROOT);
         if (b.startsWith("MOVE")) {
             return AutomationPayload.PERIODIC_MOVE.text();
+        }
+        // A craft fired by what a forecasting model predicts is predictive autocrafting.
+        if (b.startsWith("CRAFT") && kind == IqlDefinition.TriggerKind.WHEN
+                && spec.trim().toLowerCase(Locale.ROOT).startsWith("forecast(")) {
+            return AutomationPayload.FORECAST.text();
         }
         if (b.startsWith("CRAFT")) {
             return (kind == IqlDefinition.TriggerKind.WHEN ? AutomationPayload.RESTOCK_BELOW
@@ -181,6 +187,16 @@ public final class AutomationPayloads {
                 return IqlDefinition.create(
                         type, name, "CRAFT " + amount + " " + item, when, "qty(" + item + ") < " + amount);
             }
+            // Predictive autocrafting: a craft before the stock a forecasting model predicts drops under the amount.
+            case CreateAutomationJobPayload.TYPE_FORECAST -> {
+                final int days = forecastDays(p.interval());
+                if (!isIqlWord(item) || days <= 0) {
+                    jobError(player, CreateAutomationJobPayload.FORECAST_NEEDS.text());
+                    return null;
+                }
+                return IqlDefinition.create(type, name, "CRAFT " + amount + " " + item, when,
+                        "forecast(" + item + ", " + days + ") < " + amount);
+            }
             case CreateAutomationJobPayload.TYPE_BATCH_CRAFT -> {
                 if (!isIqlWord(item) || !validInterval(p.interval())) {
                     jobError(player, CreateAutomationJobPayload.BATCH_CRAFT_NEEDS.text());
@@ -234,6 +250,16 @@ public final class AutomationPayloads {
             return IqlDuration.toTicks(spec.trim()) > 0;
         } catch (final RuntimeException e) {
             return false;
+        }
+    }
+
+    /* The days a Forecast job looks ahead, one to three, or 0 for words that are not such a count. */
+    private static int forecastDays(final String spec) {
+        try {
+            final int days = Integer.parseInt(spec.trim());
+            return days >= 1 && days <= CreateAutomationJobPayload.MOST_FORECAST_DAYS ? days : 0;
+        } catch (final NumberFormatException notDays) {
+            return 0;
         }
     }
 

@@ -19,7 +19,7 @@ Table: How far it sees
 
 ## LINPACK
 
-An HPL job runs LINPACK for three minutes on the whole machine and puts it on the server's TOP500 list by its Rmax. First place makes the advancement "Number One".
+An HPL job runs LINPACK for three minutes on the whole machine and puts it on the server's TOP500 list by its Rmax. First place earns you the advancement "Number One".
 
 ## Big queries
 

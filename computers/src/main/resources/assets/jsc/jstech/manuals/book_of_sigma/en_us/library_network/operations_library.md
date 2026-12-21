@@ -24,8 +24,13 @@ Table: Operations members
 | `Operations.List()` | Every Operation in flight, as a list of OperationInfo. |
 | `Operations.OnSettled(handler)` | Calls the handler with the OperationInfo of each Operation of the network that settles. Added in version 3. |
 | `Operations.OnSettled(id, handler)` | Calls the handler once, when the Operation with that id settles. Added in version 3. |
+| `Operations.Sample(item, amount, path)` | Takes that many of the item into a dataset at the path (SAMPLE); the items are used up. Added in version 3. |
+| `Operations.Train(model, dataset)` | Teaches the model at its path the dataset, on the network's fastest trainer (TRAIN). Added in version 3. |
+| `Operations.Infer(item, amount)` | Generates that many of the item with a loaded model (INFER). Added in version 3. |
+| `Operations.Load(model, machine)` | Loads the model into the named machine's memory (LOAD). Added in version 3. |
+| `Operations.Unload(model, machine)` | Takes the model out of that machine's memory (UNLOAD). Added in version 3. |
 
-Pull, Push, Craft, Cancel, Reprioritise and Update give an AskResult. Get and List give OperationInfo. Cancel accepts the start of an id, provided that start is at least as long as the short form of the id. Get needs the whole id, and ignores case.
+Pull, Push, Craft, Cancel, Reprioritise, Update and the AI's five give an AskResult. Get and List give OperationInfo. Cancel accepts the start of an id, provided that start is at least as long as the short form of the id. Get needs the whole id, and ignores case.
 
 ## What the results hold
 

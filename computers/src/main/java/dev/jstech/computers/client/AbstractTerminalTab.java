@@ -141,6 +141,10 @@ abstract class AbstractTerminalTab implements ITerminalTab {
             case OperationRecord.TYPE_RUN -> "RUN";
             case OperationRecord.TYPE_FETCH -> "FETCH";
             case OperationRecord.TYPE_STORE -> "STORE";
+            case OperationRecord.TYPE_SAMPLE -> "SAMPLE";
+            case OperationRecord.TYPE_TRAIN -> "TRAIN";
+            case OperationRecord.TYPE_INFER -> "INFER";
+            case OperationRecord.TYPE_LOAD -> "LOAD";
             default -> "SELECT";
         };
     }

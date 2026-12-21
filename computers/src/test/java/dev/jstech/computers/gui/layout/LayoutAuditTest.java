@@ -83,7 +83,7 @@ class LayoutAuditTest {
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
-            "IsmsDatabaseLayout", "ProphetDeveloperLayout", "AutodeckLayout",
+            "NeuralManagerLayout", "IsmsDatabaseLayout", "ProphetDeveloperLayout", "AutodeckLayout",
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
             "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
@@ -334,6 +334,15 @@ class LayoutAuditTest {
                 ProphetConsoleLayout.MIN_H), false));
         c.add(new AuditCase("ProphetConsoleLayout", ProphetConsoleLayout.layout(), false));
         c.add(new AuditCase("ProphetConsoleLayout(large)", ProphetConsoleLayout.layout(640, 420), false));
+        // The Neural Manager's two faces and its dialogs, at their smallest and as they open.
+        c.add(new AuditCase("NeuralManagerLayout", NeuralManagerLayout.layout(NeuralManagerLayout.DEFAULT_W,
+                NeuralManagerLayout.DEFAULT_H), false));
+        c.add(new AuditCase("NeuralManagerLayout(min)", NeuralManagerLayout.layout(NeuralManagerLayout.MIN_W,
+                NeuralManagerLayout.MIN_H), false));
+        c.add(new AuditCase("NeuralManagerLayout(classic)", NeuralManagerLayout.classic(
+                NeuralManagerLayout.CLASSIC_MIN_W, NeuralManagerLayout.CLASSIC_MIN_H), false));
+        c.add(new AuditCase("NeuralManagerLayout(dialog)", NeuralManagerLayout.dialog(NeuralManagerLayout.MIN_W,
+                NeuralManagerLayout.MIN_H, 7), false));
         // The studio's database dialogs at their worst: the most servers and files, at the studio's smallest width.
         c.add(new AuditCase("IsmsDatabaseLayout.newDatabase", IsmsDatabaseLayout.newDatabase(IsmsLayout.MIN_W,
                 IsmsDatabaseLayout.MOST_SERVERS, IsmsDatabaseLayout.MOST_FILES), true));
@@ -345,6 +354,8 @@ class LayoutAuditTest {
         c.add(new AuditCase("ProphetDeveloperLayout", ProphetDeveloperLayout.layout(), false));
         c.add(new AuditCase("ProphetDeveloperLayout(large)", ProphetDeveloperLayout.layout(640, 400), false));
         c.add(new AuditCase("ProphetDeveloperLayout.worksheet", ProphetDeveloperLayout.worksheet(
+                ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
+        c.add(new AuditCase("ProphetDeveloperLayout.vector", ProphetDeveloperLayout.vector(
                 ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));
         c.add(new AuditCase("ProphetDeveloperLayout.guard", ProphetDeveloperLayout.guard(
                 ProphetDeveloperLayout.MIN_W, ProphetDeveloperLayout.MIN_H), false));

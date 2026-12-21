@@ -174,6 +174,8 @@ public class FormattedMediaItem extends MediaItem {
                     : FREE.with(MediaSizes.label(EraStorage.bytesOfWeight(format.era(), free))))
                     .withStyle(ChatFormatting.GRAY));
         }
+        // A model found in the world says what it is before the files it is in (computers/docs/design/ai.md).
+        ModelTooltip.append(stack, tooltip);
 
         /*
          * Files written on the medium (e.g. .craft recipes from the Pattern Encoder) take priority: a

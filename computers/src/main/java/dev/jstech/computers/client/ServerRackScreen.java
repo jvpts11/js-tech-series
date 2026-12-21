@@ -22,6 +22,7 @@ import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.hardware.CpuSpec;
@@ -391,7 +392,17 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         final int cabled = unit.driveSlots();
         final int ventLeft = x + ServerRackLayout.frontItemX(Math.min(ServerRackLayout.FRONT_SLOTS, cabled)) + 2;
         final int ventRight = x + ventEnd(kind);
-        if (kind == RackUnitItem.Kind.VENT_PANEL) {
+        final RackChassis seated = ServerItem.chassisOf(menu.serverInBay(row));
+        if (seated != null && seated.isAiServer()) {
+            // An AI Server's second row shows its cards' sleds and its tray where vents would be, after its bays there.
+            final ComputerBuild build = ServerItem.build(menu.serverInBay(row));
+            final int cards = build == null ? 0 : Math.min(RackChassis.AI_BASEBOARD_CARDS, build.gpus().size()
+                    + build.cardsOfKind(ExpansionCardKind.NPU).size());
+            final int lower = Math.max(0,
+                    Math.min(ServerRackLayout.FRONT_SLOTS, cabled - ServerRackLayout.FRONT_SLOTS));
+            final int fromX = x + ServerRackLayout.frontItemX(lower) + (lower > 0 ? 2 : 0);
+            AiUnitFaces.server(g, x, ry + PITCH, fromX, cards, on, seated.era().isAtLeast(HardwareEra.EXA));
+        } else if (kind == RackUnitItem.Kind.VENT_PANEL) {
             // A Vent Panel is perforated all across its face, its holes staggered row to row.
             final int hole = AssemblyPainter.mix(face, JsTechTheme.screen(), 0.6f);
             for (int vy = ry + 3, line = 0; vy < ry + h - 3; vy += 2, line++) {
@@ -453,8 +464,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         return switch (kind) {
             case RACK_UPS -> ServerRackLayout.DISPLAY_X - 3;
             case UPS_BATTERY -> ServerRackLayout.CELLS_X - 3;
-            // A PDU's faceplate is its outlets, a shelf's its bays: neither has vents.
-            case PDU, DRIVE_SHELF -> 0;
+            // A PDU's faceplate is its outlets, a shelf's its bays: neither has vents; nor have the AI Rack's units.
+            case PDU, DRIVE_SHELF, GPU_SWITCH, HC_SWITCH, POWER_SHELF, RACK_CDU, CEREBRUM_CS3 -> 0;
             // A Vent Panel is all holes, to the rail.
             case VENT_PANEL -> ServerRackLayout.RAIL_R - 4;
             default -> ServerRackLayout.PWR_X - 2;
@@ -523,9 +534,28 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.TAPE_DRIVE),
                         px + ServerRackLayout.PWR_LABEL_DX, py + 3, JsTechTheme.text());
             }
+            // The AI Rack's units wear the marks of their faces in the world (computers/docs/design/ai.md).
+            case GPU_SWITCH, HC_SWITCH -> AiUnitFaces.ports(g, x, y + ServerRackLayout.rowY(row),
+                    kind == RackUnitItem.Kind.GPU_SWITCH, menu.networkLinked());
+            case POWER_SHELF -> {
+                AiUnitFaces.powerShelf(g, x, y + ServerRackLayout.rowY(row), menu.drawnWatts() > 0);
+                final UnitFormatter.Scaled watts = UnitFormatter.forCurrentLocale().si(menu.drawnWatts());
+                drawReadout(g, x, y, row, heightU, GameText.resolve(ServerRackTexts.WATTS_SHORT.with(watts.number(),
+                        watts.prefix())), JsTechTheme.amber(), false);
+            }
+            case RACK_CDU -> AiUnitFaces.rackCdu(g, x, y + ServerRackLayout.rowY(row), coolantPermille(),
+                    menu.coolingWatts() > 0);
+            case CEREBRUM_CS3 -> AiUnitFaces.cs3(g, x, y + ServerRackLayout.rowY(row), menu.drawnWatts() > 0,
+                    menu.coolingWatts() > 0);
             default -> {
             }
         }
+    }
+
+    /* How full the rack CDU's reservoir shows: the share of the water asked for that came, full with none asked. */
+    private int coolantPermille() {
+        final int asked = menu.coolingAskedWatts();
+        return asked <= 0 ? 1_000 : (int) Math.min(1_000L, 1_000L * menu.coolingWatts() / asked);
     }
 
     /* The colour a tape drive's lamp and card line take: amber winding, green at work, dim with nothing to do. */
@@ -597,6 +627,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             }
             // A Tape Library's slot is a plain slot for a tape: its drive, not the slot, shows what it does.
             case TAPE -> JsTechTheme.slot(g, cx, cy);
+            // An AI Server's media slot is a plain slot at its front, for the stick, disc or disk it reads.
+            case MEDIA -> JsTechTheme.slot(g, cx, cy);
             // A pool's tray or sled is a plain slot too, its lamp lit while what it holds is lent out.
             case MODULE, CARD -> {
                 JsTechTheme.slot(g, cx, cy);
@@ -1104,6 +1136,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 g.renderTooltip(font, GameText.component(ServerRackTexts.POOL_TRAY), mouseX, mouseY);
             } else if (role == RackLayout.SlotRole.CARD) {
                 g.renderTooltip(font, GameText.component(ServerRackTexts.POOL_SLED), mouseX, mouseY);
+            } else if (role == RackLayout.SlotRole.MEDIA) {
+                g.renderTooltip(font, GameText.component(ServerRackTexts.MEDIA_SLOT), mouseX, mouseY);
             }
             return;
         }

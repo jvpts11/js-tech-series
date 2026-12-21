@@ -9,6 +9,7 @@ package dev.jstech.computers.datagen.advancement;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.neural.AiSlop;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
@@ -73,5 +74,7 @@ public final class NetworkAdvancements extends JscAdvancementTab {
                 on(JscEvents.MESSAGE_SENT));
         this.task("thin_client", "series_of_tubes", ComputingModule.ETHERNET_CABLE.item(), "Thin Client",
                 "Boot a computer over the network", on(JscEvents.NETWORK_BOOT));
+        this.challenge("model_collapse", "series_of_tubes", AiSlop.ITEM.get(), "Model Collapse",
+                "Train a model that collapses, on a dataset more than half synthetic", on(JscEvents.MODEL_COLLAPSE));
     }
 }

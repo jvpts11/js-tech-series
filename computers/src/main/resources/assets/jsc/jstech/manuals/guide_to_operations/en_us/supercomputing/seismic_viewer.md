@@ -19,7 +19,7 @@ Table: The tabs
 > [!DEFINE] View
 > A .svw file that keeps the survey a Seismic Viewer looks at, the tab, the camera or the slice, the depth and the ores shown.
 
-"Save view..." writes a view to a file; "Open view..." opens one on any computer that reaches the survey. "Export map..." prints the slice's band as a Seismic Map on the network's printer ([](jsc:seismic_maps)).
+"Save view..." writes a view to a file; "Open view..." opens one on any of your computers that reaches the survey. "Export map..." prints the slice's band as a Seismic Map on the network's printer ([](jsc:seismic_maps)).
 
 The number of blocks of each body is an estimate from the echoes: more nodes make it surer.
 

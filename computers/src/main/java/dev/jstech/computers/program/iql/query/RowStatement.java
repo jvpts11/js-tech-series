@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 public sealed interface RowStatement permits RowStatement.CreateDatabase, RowStatement.AlterDatabase,
         RowStatement.DropDatabase, RowStatement.TruncateDatabase, RowStatement.Use, RowStatement.CreateTable,
         RowStatement.AlterTable, RowStatement.DropTable, RowStatement.TruncateTable, RowStatement.CreateIndex,
+        RowStatement.DropIndex, RowStatement.RebuildIndex,
         RowStatement.Insert, RowStatement.Update, RowStatement.Delete, RowStatement.Transaction,
         RowStatement.CreateTrigger, RowStatement.DropTrigger {
 
@@ -85,7 +86,20 @@ public sealed interface RowStatement permits RowStatement.CreateDatabase, RowSta
     }
 
     /** CREATE INDEX: rows found by these columns at once. */
-    record CreateIndex(String name, TableName table, List<String> columns) implements RowStatement {
+    record CreateIndex(String name, TableName table, List<String> columns, String model) implements RowStatement {
+
+        /** Whether it is the Prophet Database's vector index, made by the embedding model {@link #model}. */
+        public boolean vector() {
+            return !model.isEmpty();
+        }
+    }
+
+    /** DROP INDEX: an index forgotten. */
+    record DropIndex(String name) implements RowStatement {
+    }
+
+    /** ALTER INDEX ... REBUILD: a vector index made again, its items read afresh. */
+    record RebuildIndex(String name) implements RowStatement {
     }
 
     /** INSERT INTO: rows written, as values or as a query answers them, into the columns named (all when none). */

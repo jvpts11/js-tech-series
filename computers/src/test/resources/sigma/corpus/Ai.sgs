@@ -1,0 +1,14 @@
+using System.*;
+using System.Operations.*;
+namespace Corpus;
+class AiCorpus {
+    static void Main() {
+        AskResult sampled = Operations.Sample("minecraft:diamond", 64, "C:/data/diamonds.ds");
+        AskResult trained = Operations.Train("forge", "C:/data/diamonds.ds");
+        AskResult inferred = Operations.Infer("minecraft:diamond", 16);
+        AskResult loaded = Operations.Load("forge", "ai-1");
+        AskResult unloaded = Operations.Unload("forge", "ai-1");
+        Console.PrintLine("" + sampled.Ok + trained.Ok + inferred.Ok + loaded.Ok + unloaded.Ok);
+        Console.PrintLine(sampled.Id + trained.Message + inferred.Id + loaded.Message + unloaded.Id);
+    }
+}

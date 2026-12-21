@@ -19,6 +19,7 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.program.iql.query.IVectorSearch;
 import dev.jstech.computers.program.iql.query.IqlDialect;
 import dev.jstech.computers.program.iql.query.IqlExpr;
 import dev.jstech.computers.program.iql.query.IqlValue;
@@ -189,6 +190,8 @@ public final class RowRunner {
             case RowStatement.DropTable drop -> dropTable(drop.name());
             case RowStatement.TruncateTable truncate -> truncateTable(truncate.name());
             case RowStatement.CreateIndex index -> createIndex(index);
+            case RowStatement.DropIndex drop -> dropIndex(drop.name());
+            case RowStatement.RebuildIndex rebuild -> rebuildIndex(rebuild.name());
             case RowStatement.Insert insert -> insert(insert);
             case RowStatement.Update update -> update(update);
             case RowStatement.Delete delete -> delete(delete);
@@ -471,9 +474,53 @@ public final class RowRunner {
                 return Done.refused(DatabaseTexts.NO_COLUMN.with(column));
             }
         }
-        found.database().indexes().put(index.name(), new Database.Index(found.table().name(), index.columns()));
+        // A vector index is the Prophet Database's, over a table's item column (computers/docs/design/ai.md).
+        if (index.vector()) {
+            if (dialect != IqlDialect.PROPHET) {
+                return Done.refused(DatabaseTexts.VECTOR_PROPHET_ONLY.text());
+            }
+            if (index.columns().size() != 1
+                    || !DbTable.ITEM_COLUMNS.getFirst().equalsIgnoreCase(index.columns().getFirst())) {
+                return Done.refused(DatabaseTexts.VECTOR_ITEMS_ONLY.text());
+            }
+            found.database().indexes().put(index.name(), new Database.Index(found.table().name(), index.columns(),
+                    index.model(), level.getGameTime()));
+        } else {
+            found.database().indexes().put(index.name(), new Database.Index(found.table().name(), index.columns()));
+        }
         store().changed();
         return Done.ok(DatabaseTexts.INDEX_CREATED.with(index.name(), index.table().shown()));
+    }
+
+    /**
+     * What a statement's VECTOR_DISTANCE reads: the vector indexes of the database in use, while their models are
+     * loaded on the network (computers/docs/design/ai.md).
+     */
+    public IVectorSearch vectors() {
+        return VectorIndexes.of(level, network, databaseOf(null, false));
+    }
+
+    private Done dropIndex(final String name) {
+        final Database database = databaseOf(null, false);
+        final Database.Index gone = database == null ? null : database.indexes().remove(name);
+        if (gone == null) {
+            return Done.refused(DatabaseTexts.NO_INDEX.with(name));
+        }
+        store().changed();
+        return Done.ok(DatabaseTexts.INDEX_DROPPED.with(name));
+    }
+
+    /* A vector index built again: every item of its table read afresh through its model. */
+    private Done rebuildIndex(final String name) {
+        final Database database = databaseOf(null, false);
+        final Database.Index index = database == null ? null : database.indexes().get(name);
+        if (index == null) {
+            return Done.refused(DatabaseTexts.NO_INDEX.with(name));
+        }
+        database.indexes().put(name, index.rebuilt(level.getGameTime()));
+        VectorIndexes.forget();
+        store().changed();
+        return Done.ok(DatabaseTexts.INDEX_REBUILT.with(name));
     }
 
     private Done insert(final RowStatement.Insert insert) {

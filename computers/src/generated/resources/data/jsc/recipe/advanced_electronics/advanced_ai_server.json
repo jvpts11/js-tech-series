@@ -1,0 +1,19 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:advanced_ai_server_case"
+    },
+    {
+      "count": 2,
+      "item": "jscore:copper_pipe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:advanced_ai_server"
+    }
+  ]
+}

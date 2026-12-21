@@ -1249,6 +1249,17 @@ public final class SystemApi {
         // The item, the action as the network's language writes it after SET, and how many.
         operations.onType("AskResult", "Update", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING,
                 LONG);
+        /*
+         * The AI's asks (computers/docs/design/ai.md), each as its statement writes it: SAMPLE an amount of an item
+         * into a dataset's path, TRAIN a model on a dataset, INFER an amount of an item, LOAD a model on a machine,
+         * UNLOAD it from one.
+         */
+        operations.onType("AskResult", "Sample", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, LONG,
+                STRING);
+        operations.onType("AskResult", "Train", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING);
+        operations.onType("AskResult", "Infer", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, LONG);
+        operations.onType("AskResult", "Load", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING);
+        operations.onType("AskResult", "Unload", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING);
         operations.onType("OperationInfo", "Get", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING);
         operations.onType("List<OperationInfo>", "List", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         /*

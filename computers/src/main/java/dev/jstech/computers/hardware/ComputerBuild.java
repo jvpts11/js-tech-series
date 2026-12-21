@@ -112,6 +112,11 @@ public record ComputerBuild(MotherboardSpec motherboard,
         this(motherboard, cpus, pcieCards, rams, psu, List.of());
     }
 
+    /** The same build fed by {@code supply} instead of its own: an AI Server on its rack's Power Shelf. */
+    public ComputerBuild withSupply(final PsuSpec supply) {
+        return new ComputerBuild(motherboard, cpus, pcieCards, rams, supply, disks, frontDisks, cardSeats, bridge);
+    }
+
     /**
      * The same build with {@code more} cards beside its own, each behind a switch past the board's own slots, as a
      * rack's Accelerator Pool lends them over CXL: each runs at the board's best slot of its bus, and none of them

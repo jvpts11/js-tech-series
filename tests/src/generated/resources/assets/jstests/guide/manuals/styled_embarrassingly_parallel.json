@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_embarrassingly_parallel.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_embarrassingly_parallel",
+  "priority": -3,
+  "style": "jsc:embarrassingly_parallel",
+  "title": "jstests.guide.manual.styled_embarrassingly_parallel.title"
+}

@@ -71,6 +71,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   what lies more than a day ahead is drawn again each day; `Forecasts.ahead(level, ticks)` says what the sky will do,
   each spell with how sure it is, the further the less sure, and the world events coming.
 
+### Changed
+- Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
+  cut a long name of code in two.
+
 ### Fixed
 - Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world
   changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player

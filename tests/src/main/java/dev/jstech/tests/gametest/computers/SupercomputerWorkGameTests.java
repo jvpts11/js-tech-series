@@ -10,6 +10,9 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.SeismicDevices;
+import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.DatasetFile;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.block.SeismicStationBlock;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -17,6 +20,9 @@ import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.neural.NeuralFiles;
+import dev.jstech.computers.neural.NeuralState;
+import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
 import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
 import dev.jstech.computers.os.IOsHost;
@@ -36,6 +42,7 @@ import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -82,6 +89,14 @@ public final class SupercomputerWorkGameTests {
     private static final BlockPos STATION_FRONT = new BlockPos(3, 2, 1);
 
     private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
+    // A model trained on the supercomputer, and the files it and its dataset lie in on the Mainframe's disk.
+    private static final String TRAINED = "slurried";
+    private static final String MODEL_FILE = "models/slurried.mdl";
+    private static final String DATASET_FILE = "datasets/slurried.ds";
+    private static final String STONE = "minecraft:cobblestone";
+    /* A dataset small enough to train within the queue's shortest job, three of its four samples synthetic. */
+    private static final long SAMPLES = 4L;
+    private static final long SYNTHETIC = 3L;
 
     private SupercomputerWorkGameTests() {
     }
@@ -141,9 +156,9 @@ public final class SupercomputerWorkGameTests {
                             "5", NODES + 1, TINY_WORK, "", null);
                     helper.assertTrue(!big.queued() && big.refusal() == Slurry.Refusal.TOO_SMALL,
                             "a job wanting more nodes than the machine has is refused as too small");
-                    final Slurry.Submission train = Slurry.submit(level, network(helper), hubAt(helper),
-                            JobKind.TRAIN, "", 1, TINY_WORK, "", null);
-                    helper.assertTrue(!train.queued() && train.refusal() == Slurry.Refusal.NOT_YET,
+                    final Slurry.Submission research = Slurry.submit(level, network(helper), hubAt(helper),
+                            JobKind.RESEARCH, "", 1, TINY_WORK, "", null);
+                    helper.assertTrue(!research.queued() && research.refusal() == Slurry.Refusal.NOT_YET,
                             "a kind the queue does not take yet is refused as such");
                     helper.assertTrue(Slurry.jobs(level, network(helper)).isEmpty(), "nothing refused is queued");
                 })
@@ -301,6 +316,54 @@ public final class SupercomputerWorkGameTests {
                 .thenSucceed();
     }
 
+    // Training a model
+
+    /**
+     * A TRAIN sent to the supercomputer runs as a Slurry job on its nodes, and when it is done the model knows the
+     * dataset's item. Trained on a dataset more than half synthetic, the model collapses, and whoever sent the job
+     * watched it: Model Collapse (computers/docs/design/ai.md).
+     */
+    @GameTest(template = ARENA, timeoutTicks = 2 * TIMEOUT)
+    public static void slurry_trainsAModelOnItsNodesAndOneOnASyntheticDatasetCollapses(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        final ServerPlayer owner = GameTestPlayers.join(helper, "trainer");
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final MainframeBlockEntity mainframe = mainframe(helper);
+                    final ModelFile model = ModelFile.create(UUID.randomUUID(), TRAINED, "", "", Architecture.MLP,
+                            100_000L, 4_096L).writing(ModelFile.WRITTEN);
+                    helper.assertTrue(NeuralFiles.write(level, network(helper), mainframe.nodeUuid(), MODEL_FILE,
+                            model.write()), "the model is written on the Mainframe's disk");
+                    NeuralState.of(level.getServer()).seeModel(network(helper), mainframe.nodeUuid(), MODEL_FILE,
+                            model);
+                    helper.assertTrue(NeuralFiles.write(level, network(helper), mainframe.nodeUuid(), DATASET_FILE,
+                            DatasetFile.ofItems(STONE, SAMPLES, SYNTHETIC, "").write()),
+                            "and the dataset beside it, more than half synthetic");
+                    final Slurry.Submission sent = SupercomputerTraining.run(level, network(helper), hubAt(helper),
+                            TRAINED, DATASET_FILE, mainframe.nodeUuid(), NODES, owner.getUUID());
+                    helper.assertTrue(sent != null && sent.queued() && sent.job() != null,
+                            "the TRAIN is queued as a job on two nodes; got "
+                                    + (sent == null ? "nothing" : sent.refusal()));
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE,
+                        "the TRAIN ran on the nodes and finished; it is " + state(helper, id[0])))
+                .thenExecute(() -> {
+                    final ModelFile trained = NeuralState.of(helper.getLevel().getServer())
+                            .model(network(helper), TRAINED).orElseThrow().model();
+                    helper.assertTrue(trained.knows(STONE) && trained.collapsed(),
+                            "the model learned cobblestone and collapsed on the synthetic dataset; knows "
+                                    + trained.known());
+                    helper.assertTrue(done(owner, "networks/model_collapse"),
+                            "whoever sent the job watched it collapse: Model Collapse");
+                    GameTestPlayers.leave(owner);
+                })
+                .thenSucceed();
+    }
+
     // fixtures
 
     /** A running Mainframe and the two bandwidth cables of the backbone. */
@@ -356,6 +419,10 @@ public final class SupercomputerWorkGameTests {
 
     /* The computer asking, for an answer that reads only the network: the Mainframe. */
     private static IOsHost asking(final GameTestHelper helper) {
+        return mainframe(helper);
+    }
+
+    private static MainframeBlockEntity mainframe(final GameTestHelper helper) {
         if (!(helper.getBlockEntity(MAINFRAME) instanceof MainframeBlockEntity mainframe)) {
             throw new IllegalStateException("no Mainframe at " + MAINFRAME);
         }

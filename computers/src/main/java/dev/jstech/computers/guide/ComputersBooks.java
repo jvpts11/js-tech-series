@@ -62,6 +62,12 @@ public final class ComputersBooks {
             ComputersGuide.BORDERLINK_GUIDE).named("BorderLink Administrator's Guide").register();
     public static final ItemEntry<ManualItem> EMBARRASSINGLY_PARALLEL = book("embarrassingly_parallel",
             ComputersGuide.EMBARRASSINGLY_PARALLEL).named("Embarrassingly Parallel").register();
+    /** The AI's glossy paperback (computers/docs/design/ai.md). */
+    public static final ItemEntry<ManualItem> TEACH_YOUR_GRAPHICS_CARD = book("teach_your_graphics_card",
+            ComputersGuide.TEACH_YOUR_GRAPHICS_CARD).named("Teach Your Graphics Card to Hallucinate").register();
+    /** Quince's owner's handbook, its computers and its systems. */
+    public static final ItemEntry<ManualItem> PAYING_MORE_FOR_LESS = book("paying_more_for_less",
+            ComputersGuide.PAYING_MORE_FOR_LESS).named("Paying More for Less").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -79,7 +85,8 @@ public final class ComputersBooks {
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
-                WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL));
+                WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL, TEACH_YOUR_GRAPHICS_CARD,
+                PAYING_MORE_FOR_LESS));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -111,6 +118,93 @@ public final class ComputersBooks {
         wirelessHandbook(guide);
         borderLinkGuide(guide);
         embarrassinglyParallel(guide);
+        teachYourGraphicsCard(guide);
+        payingMoreForLess(guide);
+    }
+
+    /*
+     * The AI's glossy hype paperback: a night-violet board; above, the diamond it was asked for melting from the bottom
+     * into AI Slop's smears; a graphics card whose three fans glow; the title in white and magenta, what it covers, a
+     * magenta band with the roast, and the maker.
+     */
+    private static void teachYourGraphicsCard(final ModGuide guide) {
+        final String magenta = "#FFE0369A";
+        final String lilac = "#FFC6B4E0";
+        final String[] slop = {"#FFC9A3B3", "#FF39D6C4", "#FFF0B23A", "#FFD83A3A", "#FF5FD16A", "#FF8E5CC4"};
+        final List<CoverPart> parts = board("#FF170C24", "#FF2E1A48", "#FF0B0612");
+        final String[] diamond = {"...##...", "..####..", ".######.", "########", ".######.", "..####..", "...##..."};
+        for (int row = 0; row < diamond.length; row++) {
+            for (int col = 0; col < diamond[row].length(); col++) {
+                if (diamond[row].charAt(col) == '#') {
+                    parts.add(CoverPart.fill(84 + col * 4, 16 + row * 4, 4, 4,
+                            (row + col) % 5 == 0 ? "#FFBFF7F3" : "#FF4FE0E0"));
+                }
+            }
+        }
+        for (int col = 0; col < 8; col++) {
+            final int drip = 3 + (col * 7) % 5;
+            for (int d = 0; d < drip; d++) {
+                parts.add(CoverPart.fill(84 + col * 4, 44 + d * 3, 4, 3, slop[(col + d) % slop.length]));
+            }
+        }
+        parts.add(CoverPart.fill(34, 60, 132, 30, "#FF2B2B33"));
+        parts.add(CoverPart.fill(34, 60, 132, 2, "#FF4A4A56"));
+        parts.add(CoverPart.fill(34, 88, 132, 2, "#FF16161C"));
+        for (int fan = 0; fan < 3; fan++) {
+            final int x = 44 + fan * 40;
+            parts.add(CoverPart.fill(x, 65, 28, 20, "#FF16161C"));
+            parts.add(CoverPart.fill(x + 2, 67, 24, 16, "#FF256C67"));
+            parts.add(CoverPart.fill(x + 11, 72, 6, 6, "#FF39D6C4"));
+        }
+        parts.add(CoverPart.fill(166, 56, 4, 38, "#FF9AA0AA"));
+        parts.add(CoverPart.fill(42, 90, 90, 4, "#FFC9A23A"));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 104, 150, 0, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 120, 150, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 136, 150, 2, 1.5F, magenta));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 152, 150, 3, 1, lilac));
+        parts.add(CoverPart.fill(20, 164, 168, 24, magenta));
+        parts.add(CoverPart.fill(20, 164, 168, 2, "#FFF07AC0"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 170, 150, 4, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 178, 150, 5, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 6, 1, lilac));
+        guide.style("teach_your_graphics_card", style("jsc:guide/teach_your_graphics_card",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
+    }
+
+    /*
+     * Quince's owner's handbook, in the minimal luxury it laughs at: a white board almost bare, one small quince in the
+     * middle, a thin grey title and a rule, and a red price sticker in the corner that costs more than the book.
+     */
+    private static void payingMoreForLess(final ModGuide guide) {
+        final String grey = "#FF8A8A8E";
+        final String ink = "#FF3A3A3E";
+        final List<CoverPart> parts = board("#FFF7F7F5", WHITE, "#FFD6D6D2");
+        final String[] fruit = {"....###....", "...#####...", "...#####...", "..#######..", ".#########.",
+            "###########", "###########", "###########", ".#########.", "..#######.."};
+        for (int row = 0; row < fruit.length; row++) {
+            for (int col = 0; col < fruit[row].length(); col++) {
+                if (fruit[row].charAt(col) == '#') {
+                    final String colour = row < 5 && col < 5 ? "#FFF4DD7C"
+                            : row > 7 || col > 8 ? "#FFB8962A" : "#FFE7C64A";
+                    parts.add(CoverPart.fill(81 + col * 4, 40 + (row + 2) * 4, 4, 4, colour));
+                }
+            }
+        }
+        parts.add(CoverPart.fill(101, 40, 4, 8, "#FF6B4A2A"));
+        parts.add(CoverPart.fill(105, 40, 12, 4, "#FF5D9A4A"));
+        parts.add(CoverPart.fill(109, 36, 8, 4, "#FF5D9A4A"));
+        parts.add(CoverPart.words(PartKind.WORDS, 52, 104, 140, 0, 1.5F, ink));
+        parts.add(CoverPart.words(PartKind.WORDS, 66, 120, 120, 1, 1.5F, ink));
+        parts.add(CoverPart.fill(74, 138, 60, 1, "#FFB4B4B8"));
+        parts.add(CoverPart.words(PartKind.SMALL, 46, 146, 140, 2, 1, grey));
+        parts.add(CoverPart.fill(132, 12, 46, 20, "#FFD83A3A"));
+        parts.add(CoverPart.fill(132, 12, 46, 2, "#FFF07070"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 15, 40, 3, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 23, 40, 4, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 52, 182, 140, 5, 1, grey));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 6, 1, "#FFB4B4B8"));
+        guide.style("paying_more_for_less", style("jsc:guide/paying_more_for_less",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

@@ -24,8 +24,13 @@ Table: Membros de Operations
 | `Operations.List()` | Cada Operação em andamento, como uma lista de OperationInfo. |
 | `Operations.OnSettled(handler)` | Chama o manipulador com o OperationInfo de cada Operação da rede que termina. Adicionado na versão 3. |
 | `Operations.OnSettled(id, handler)` | Chama o manipulador uma vez, quando a Operação com esse id termina. Adicionado na versão 3. |
+| `Operations.Sample(item, amount, path)` | Pega essa quantidade do item para um dataset no caminho (SAMPLE); os itens são gastos. Adicionado na versão 3. |
+| `Operations.Train(model, dataset)` | Ensina ao modelo no seu caminho o dataset, no treinador mais rápido da rede (TRAIN). Adicionado na versão 3. |
+| `Operations.Infer(item, amount)` | Gera essa quantidade do item com um modelo carregado (INFER). Adicionado na versão 3. |
+| `Operations.Load(model, machine)` | Carrega o modelo na memória da máquina nomeada (LOAD). Adicionado na versão 3. |
+| `Operations.Unload(model, machine)` | Tira o modelo da memória dessa máquina (UNLOAD). Adicionado na versão 3. |
 
-Pull, Push, Craft, Cancel, Reprioritise e Update devolvem um AskResult. Get e List devolvem OperationInfo. Cancel aceita o início de um id, desde que esse início tenha pelo menos o tamanho da forma curta do id. Get precisa do id inteiro e ignora maiúsculas e minúsculas.
+Pull, Push, Craft, Cancel, Reprioritise, Update e os cinco da IA devolvem um AskResult. Get e List devolvem OperationInfo. Cancel aceita o início de um id, desde que esse início tenha pelo menos o tamanho da forma curta do id. Get precisa do id inteiro e ignora maiúsculas e minúsculas.
 
 ## O que os resultados guardam
 

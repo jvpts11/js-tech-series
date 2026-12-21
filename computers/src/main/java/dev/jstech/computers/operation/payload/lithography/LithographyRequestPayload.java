@@ -29,6 +29,8 @@ public record LithographyRequestPayload(IHostAddress hostPos, int action, int st
 
     public static final int LOOK = 0;
     public static final int WRITE = 1;
+    /** A Tallas die's mask set written from a model, the model's place in the Models tab as the mask's path. */
+    public static final int CAST = 2;
 
     public static final CustomPacketPayload.Type<LithographyRequestPayload> TYPE = new CustomPacketPayload.Type<>(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lithography_request"));

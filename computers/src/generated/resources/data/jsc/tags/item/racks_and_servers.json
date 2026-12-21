@@ -39,6 +39,7 @@
     "jsc:transition_compute_server",
     "jsc:server_rack",
     "jsc:supercomputer_rack",
+    "jsc:ai_rack",
     "jsc:floor_server_machine",
     "jsc:floor_server",
     "jsc:server_case",
@@ -50,10 +51,13 @@
     "jsc:compute_server_case",
     "jsc:compute_server",
     "jsc:supercomputer_node",
+    "jsc:ai_server_case",
+    "jsc:ai_server",
     "jsc:cdu",
     "jsc:seismic_survey_station",
     "jsc:advanced_server_rack",
     "jsc:advanced_supercomputer_rack",
+    "jsc:advanced_ai_rack",
     "jsc:floor_server_advanced_machine",
     "jsc:floor_server_advanced",
     "jsc:advanced_server_case",
@@ -65,8 +69,11 @@
     "jsc:advanced_compute_server_case",
     "jsc:advanced_compute_server",
     "jsc:advanced_supercomputer_node",
+    "jsc:advanced_ai_server_case",
+    "jsc:advanced_ai_server",
     "jsc:exa_server_rack",
     "jsc:exa_supercomputer_rack",
+    "jsc:exa_ai_rack",
     "jsc:immersion_tank",
     "jsc:floor_server_exa_machine",
     "jsc:floor_server_exa",
@@ -76,6 +83,8 @@
     "jsc:exa_storage_server",
     "jsc:exa_compute_server_case",
     "jsc:exa_compute_server",
-    "jsc:exa_supercomputer_node"
+    "jsc:exa_supercomputer_node",
+    "jsc:exa_ai_server_case",
+    "jsc:exa_ai_server"
   ]
 }

@@ -14,6 +14,7 @@ stable 23
 5 dev.jstech.computers.api.ComputersRegisterEvent  void componentKind(ComponentKind)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void computer(Block, ComputerDef)
 11 dev.jstech.computers.api.ComputersRegisterEvent  void cooler(ItemLike, CoolerSpec)
+32 dev.jstech.computers.api.ComputersRegisterEvent  void datasetType(IDatasetType)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void desktop(DesktopEnvironmentDef)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void disk(ItemLike, DiskSpec)
 3 dev.jstech.computers.api.ComputersRegisterEvent  void engine(EngineDef)
@@ -29,6 +30,7 @@ stable 23
 8 dev.jstech.computers.api.ComputersRegisterEvent  void machine(HostScope)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void memory(ItemLike, RamSpec)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void memoryGeneration(RamGeneration)
+32 dev.jstech.computers.api.ComputersRegisterEvent  void modelType(IModelType)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void motherboard(ItemLike, MotherboardSpec)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSpace(OperatingSpaceDef)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSystem(OsDef)
@@ -54,6 +56,7 @@ stable 23
 5 dev.jstech.computers.api.JsComputersApi  static void registerComponentKind(ComponentKind)
 8 dev.jstech.computers.api.JsComputersApi  static void registerComputer(Block, ComputerDef)
 11 dev.jstech.computers.api.JsComputersApi  static void registerCooler(ItemLike, CoolerSpec)
+32 dev.jstech.computers.api.JsComputersApi  static void registerDatasetType(IDatasetType)
 1 dev.jstech.computers.api.JsComputersApi  static void registerDesktop(DesktopEnvironmentDef)
 8 dev.jstech.computers.api.JsComputersApi  static void registerDisk(ItemLike, DiskSpec)
 3 dev.jstech.computers.api.JsComputersApi  static void registerEngine(EngineDef)
@@ -69,6 +72,7 @@ stable 23
 8 dev.jstech.computers.api.JsComputersApi  static void registerMachine(HostScope)
 8 dev.jstech.computers.api.JsComputersApi  static void registerMemory(ItemLike, RamSpec)
 8 dev.jstech.computers.api.JsComputersApi  static void registerMemoryGeneration(RamGeneration)
+32 dev.jstech.computers.api.JsComputersApi  static void registerModelType(IModelType)
 8 dev.jstech.computers.api.JsComputersApi  static void registerMotherboard(ItemLike, MotherboardSpec)
 1 dev.jstech.computers.api.JsComputersApi  static void registerOperatingSystem(OsDef)
 4 dev.jstech.computers.api.JsComputersApi  static void registerPlannerOperator(IPlannerOperator)
@@ -82,6 +86,15 @@ stable 23
 8 dev.jstech.computers.api.JsComputersApi  static void registerSlotGeneration(PcieGeneration)
 1 dev.jstech.computers.api.JsComputersApi  static void registerSpace(OperatingSpaceDef)
 15 dev.jstech.computers.api.JsComputersApi  static void registerTranslator(IsaTranslator)
+32 dev.jstech.computers.api.ai.IDatasetType  type interface
+32 dev.jstech.computers.api.ai.IDatasetType  abstract ResourceLocation id()
+32 dev.jstech.computers.api.ai.IDatasetType  abstract String name()
+32 dev.jstech.computers.api.ai.IDatasetType  abstract long tokensPerSample()
+32 dev.jstech.computers.api.ai.IModelType  type interface
+32 dev.jstech.computers.api.ai.IModelType  abstract ResourceLocation id()
+32 dev.jstech.computers.api.ai.IModelType  abstract Set<ResourceLocation> learns()
+32 dev.jstech.computers.api.ai.IModelType  abstract String architecture()
+32 dev.jstech.computers.api.ai.IModelType  abstract String name()
 5 dev.jstech.computers.api.client.ComponentRenderers  type final class
 5 dev.jstech.computers.api.client.ComponentRenderers  static IComponentRenderer get(String)
 5 dev.jstech.computers.api.client.ComponentRenderers  static void register(ResourceLocation, IComponentRenderer)
@@ -669,6 +682,7 @@ stable 23
 20 dev.jstech.computers.os.media.MediaFormat  long capacityBytes()
 8 dev.jstech.computers.rack.RackChassis  type record(ComputerDef computer, int heightU, RackType rackType, Look look)
 8 dev.jstech.computers.rack.RackChassis  Era era()
+32 dev.jstech.computers.rack.RackChassis  boolean isAiServer()
 8 dev.jstech.computers.rack.RackChassis  boolean isSupercomputerNode()
 30 dev.jstech.computers.rack.RackChassis  boolean neverstop()
 8 dev.jstech.computers.rack.RackChassis  int driveSlots()
@@ -677,11 +691,14 @@ stable 23
 25 dev.jstech.computers.rack.RackChassis  static RackChassis floor(Set<FormFactor>, int, Era)
 8 dev.jstech.computers.rack.RackChassis  static RackChassis of(Look, int, int, int, int, RackType, Era)
 25 dev.jstech.computers.rack.RackChassis  static Set<FormFactor> serverBoards()
+32 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_AI_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_COMPUTE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_STORAGE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis ADVANCED_SUPERCOMPUTER_NODE
+32 dev.jstech.computers.rack.RackChassis  static final RackChassis AI_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis COMPUTE_SERVER
+32 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_AI_SERVER
 28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_COMPUTE_SERVER
 28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_SERVER
 28 dev.jstech.computers.rack.RackChassis  static final RackChassis EXA_STORAGE_SERVER
@@ -703,8 +720,10 @@ stable 23
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis VINTAGE_COMPUTE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis VINTAGE_SERVER
 8 dev.jstech.computers.rack.RackChassis  static final RackChassis VINTAGE_STORAGE_SERVER
+32 dev.jstech.computers.rack.RackChassis  static final int AI_BASEBOARD_CARDS
 8 dev.jstech.computers.rack.RackChassis  static final int MEMORY
 8 dev.jstech.computers.rack.RackChassis.Look  type enum
+32 dev.jstech.computers.rack.RackChassis.Look  AI
 8 dev.jstech.computers.rack.RackChassis.Look  COMPUTE
 8 dev.jstech.computers.rack.RackChassis.Look  NODE
 14 dev.jstech.computers.rack.RackChassis.Look  QSERVE

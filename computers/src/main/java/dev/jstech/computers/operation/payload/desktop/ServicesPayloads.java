@@ -11,6 +11,7 @@ import dev.jstech.computers.client.os.FramesServicesApp;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.FramesServices;
+import dev.jstech.computers.neural.PredictiveForecasts;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
@@ -25,6 +26,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class ServicesPayloads {
 
+    /** The verb the Predictive Cache's dialog chooses its forecast model with, the model's name as its word. */
+    public static final String FORECAST = "forecast";
+
     private ServicesPayloads() {
     }
 
@@ -37,12 +41,18 @@ public final class ServicesPayloads {
                 ComputerAccess.machine(ServicesPayload.Act::hostPos), ServicesPayloads::handleAct);
         registrar.playToClient(ServicesPayload.TYPE, ServicesPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> FramesServicesApp.accept(payload)));
+        registrar.playToClient(ForecastPayload.TYPE, ForecastPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> FramesServicesApp.acceptForecast(payload)));
     }
 
     private static void handleAct(final ServicesPayload.Act payload, final ServerPlayer player,
                                   final ServerLevel level) {
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) {
-            FramesServices.act(machine, payload.verb(), payload.name(), payload.arg());
+            if (FORECAST.equals(payload.verb())) {
+                PredictiveForecasts.choose(level, machine, payload.arg());
+            } else {
+                FramesServices.act(machine, payload.verb(), payload.name(), payload.arg());
+            }
         }
         tell(player, level, payload.hostPos());
     }
@@ -50,6 +60,8 @@ public final class ServicesPayloads {
     private static void tell(final ServerPlayer player, final ServerLevel level, final IHostAddress host) {
         if (Hosts.at(level, host) instanceof IOsHost machine) {
             PacketDistributor.sendToPlayer(player, new ServicesPayload(host, FramesServices.of(machine)));
+            PacketDistributor.sendToPlayer(player, new ForecastPayload(host, PredictiveForecasts.models(level,
+                    machine), PredictiveForecasts.current(level, machine)));
         }
     }
 }

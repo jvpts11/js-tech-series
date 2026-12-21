@@ -61,6 +61,8 @@ public final class ComputingComponents {
 
     /* The longest a Seismic Map's text gets: the largest square's cells, its title and its kinds. */
     private static final int SEISMIC_MAP_CHARS = 256 * 256 + 4096;
+    /* The longest model file a card or a mask set carries: its header, its numbers and what it knows. */
+    private static final int CAST_MODEL_CHARS = 8192;
 
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(JsComputers.MODID);
@@ -288,6 +290,20 @@ public final class ComputingComponents {
     /* What a Seismic Map carries: its title, its square and band, and the ore of each cell, as written. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
             SEISMIC_MAP = saved("seismic_map", Codec.STRING, ByteBufCodecs.stringUtf8(SEISMIC_MAP_CHARS));
+
+    /*
+     * The model a Tallas HX1 has cast into its silicon, or a mask set carries to cast, as its file reads: the card
+     * serves only that model and never changes it (computers/docs/design/ai.md).
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            CAST_MODEL = saved("cast_model", Codec.STRING, ByteBufCodecs.stringUtf8(CAST_MODEL_CHARS));
+
+    /*
+     * The model a medium found in the world carries, as its file reads, beside the file itself on the medium: what its
+     * tooltip says it holds, read where the files are not.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
+            CARRIED_MODEL = saved("carried_model", Codec.STRING, ByteBufCodecs.stringUtf8(CAST_MODEL_CHARS));
 
     /*
      * The bench recipes a Crafting Card's own ROM keeps: they travel with the card, so a card moved to another

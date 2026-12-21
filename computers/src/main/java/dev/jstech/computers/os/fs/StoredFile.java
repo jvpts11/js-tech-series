@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.os.fs;
 
+import dev.jstech.computers.ai.CheckpointFile;
+import dev.jstech.computers.ai.DatasetFile;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.Sizes;
@@ -54,6 +57,19 @@ public record StoredFile(String path, FileType type, String content, long modifi
         if (type == FileType.BAK) {
             final BackupFile backup = BackupFile.read(content);
             return backup == null ? text : backup.bytes();
+        }
+        // An AI's file weighs what it holds: a dataset its samples, a model and its checkpoints the model's weights.
+        if (type == FileType.DS) {
+            final DatasetFile dataset = DatasetFile.read(content);
+            return dataset == null ? text : dataset.bytes();
+        }
+        if (type == FileType.MDL) {
+            final ModelFile model = ModelFile.read(content);
+            return model == null ? text : model.bytes();
+        }
+        if (type == FileType.CKPT) {
+            final CheckpointFile checkpoint = CheckpointFile.read(content);
+            return checkpoint == null ? text : checkpoint.bytes();
         }
         // A network engine's file weighs what the engine wrote into it, whatever its extension.
         final DatabaseFile data = DatabaseFile.read(content);

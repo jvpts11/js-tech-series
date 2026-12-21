@@ -14,6 +14,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.neural.NeuralDemand;
 import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.rack.CxlLending;
@@ -191,7 +192,9 @@ final class RackCxl {
             final long ownMb = build.ramBuffer() * RamLedger.MB_PER_BUFFER_ITEM;
             final long usedMb = MachineMemory.ledgerOf(rack.unitHost(row)).usedMb();
             final Reserve reserve = reserveOf(row);
-            out.add(new CxlLending.Borrower(row, ownMb, usedMb, 0, reserve.mb(), reserve.cards()));
+            // A server with models loaded asks for the pool's idle cards, to serve its INFERs faster.
+            final int wants = NeuralDemand.serving(rack.getLevel(), rack.unitHost(row)) ? cardsHeld().size() : 0;
+            out.add(new CxlLending.Borrower(row, ownMb, usedMb, wants, reserve.mb(), reserve.cards()));
         }
         return out;
     }

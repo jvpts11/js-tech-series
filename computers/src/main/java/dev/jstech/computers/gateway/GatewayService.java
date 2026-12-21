@@ -747,6 +747,10 @@ public final class GatewayService {
             case OperationRecord.TYPE_RUN -> "run";
             case OperationRecord.TYPE_FETCH -> "fetch";
             case OperationRecord.TYPE_STORE -> "store";
+            case OperationRecord.TYPE_SAMPLE -> "sample";
+            case OperationRecord.TYPE_TRAIN -> "train";
+            case OperationRecord.TYPE_INFER -> "infer";
+            case OperationRecord.TYPE_LOAD -> "load";
             default -> "operation";
         };
     }

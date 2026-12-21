@@ -539,4 +539,12 @@ class IqlParserTest {
         assertFalse(op.byPattern());
         assertEquals("pattern", op.item());
     }
+
+    @Test
+    void parse_deleteOfAiSlopNeedsNoDestinationAndReadsTheBareNameAsTheComputersOwn() {
+        final IqlOperation op = IqlParser.parse("DELETE 3 ai_slop");
+        assertEquals("jsc:ai_slop", op.item());
+        assertEquals("jsc:ai_slop", IqlParser.parse("DELETE 3 jsc:ai_slop").item());
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("DELETE 3 cobblestone"));
+    }
 }

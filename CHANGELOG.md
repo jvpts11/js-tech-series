@@ -50,7 +50,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- (Computers) Versions: J's Computers' API is at version 31. The entries below say what versions 24 to 31 brought.
+- (Computers) Versions: J's Computers' API is at version 32. The entries below say what versions 24 to 32 brought.
+- (Computers) AI (version 32): `IDatasetType` and `IModelType` let another mod add a kind of dataset (what SAMPLE reads
+  for it) and a kind of model (what TRAIN teaches from it and what INFER makes of it), registered through
+  `ComputersRegisterEvent.datasetType`/`modelType` or `JsComputersApi.registerDatasetType`/`registerModelType`; a
+  type declared twice stops the game with what to fix. `RackChassis` gains the AI Servers of the Standard, the
+  Advanced and the Exa. Experimental.
 - (Computers) Engines (version 31): `EngineCapability.NEAR_DATA`, an engine that runs a query's filtering and sums on
   the computational drives and its steps in memory on PIM memory, so only the answer crosses the cable. Experimental.
 - (Computers) Neverstop (version 30): `RackChassis.NS16200`, the Pakard NS16200's chassis, and
@@ -540,14 +545,59 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   alone.
 - (Computers) The Cluster Manager's window, reworked: Inventory lists every machine, the supercomputers, the datacenter
   sections, the AI clusters and groups of any servers you make, each taken with its admin password (set with
-  `passwd --admin`), a federated one by BorderLink's call right; Jobs is Slurry's queue; Images installs, updates and
+  `passwd --admin`; `passwd` alone says whether a server has one), a federated one by BorderLink's call right; Jobs is
+  Slurry's queue; Images installs, updates and
   removes systems and programs from the network's Mirrors on a whole group or cluster, a system by network boot;
   Monitoring shows each managed machine's load, heat and draw; Alerts lists what needs a look; Research, with J's
   Industrial, its research groups.
 - (Computers) A new book, "Embarrassingly Parallel": supercomputers, Slurry, jobs, seismic surveys and groups of
   servers.
+- (Computers) Artificial intelligence: the AI Rack, a cabinet of the Standard, the Advanced and the Exa that takes AI
+  Servers and their units only, with water at its top. An AI Server is two bays tall, its baseboard pooling eight
+  graphics, compute and neural processor cards (Doodle's TPX, Amazone's Trainium, Midsoft's Maia) with no slot cut.
+  The GPU Interconnect Switch adds the rack's video memory up, the Power Shelf feeds its AI Servers on a busbar
+  whatever their own supplies give, the High Compute Switch joins racks, and the Rack CDU takes water onto the chips;
+  without it a hot AI Rack's servers slow.
+- (Computers) The Cerebrum Systems CS-3, the Advanced's wafer-scale engine, three bays of an AI Rack: a whole wafer
+  with 44 GB on it, lent to the rack's running AI Servers, the fastest tokens of all while a model fits on the wafer.
+  It runs only with a Rack CDU in its rack. Its engine, the Cerebrum WSE-3, is a whole wafer the Packaging Line seals
+  uncut, through the Advanced's lithography from its own mask.
+- (Computers) AI software: the frameworks Lantern, Theia, Espresso, TensorStream and PyLantern, with OpenCompute for
+  any maker's cards, the NeuroSim simulator, and the inference services TensorServe and vServe.
+- (Computers) The Neural Manager: the network's AI in one window on every desktop and on MC-DOS (neuralmgr), its
+  pages Overview, Models, Datasets, Trainings, Servers and This PC; Servers heads each AI Rack's machines with a
+  strip of its CDU's water, its Power Shelf and its Interconnect. Models are made with a name, an icon and a tile,
+  their weights written over time, trained, fine-tuned, carried into a next generation, loaded and unloaded; a
+  training writes checkpoints, goes back to the last one when its machine loses power, pauses and stops.
+- (Computers) The AI's statements, at any IQL prompt, in scripts and jobs: SAMPLE (items, STOCK OF an item, PLANS OF a
+  database) INTO a dataset, TRAIN, INFER, LOAD and UNLOAD, each with a priority; TRAIN, INFER and LOAD are Operations
+  of their own in the Mainframe's log and terminal that hold no queue. From Sigma 3, Operations.Sample, Train, Infer,
+  Load and Unload.
+- (Computers) Synthetic items: the network counts, store by store, how many of its items models made; moving them
+  between servers carries the count, and items that leave the network leave it. A model trained past half synthetic
+  collapses, and what INFER fails to make comes out as AI Slop, which a composter takes; the Model Collapse challenge.
+  The server config's [ai] section lists what INFER may make and what each item costs, and turns AI Slop off.
+- (Computers) Forecasts: a forecasting model trained on a stock predicts it days ahead. The Automation Manager's
+  Forecast job crafts before a stock runs out (CRAFT n item WHEN forecast(item, days) < n), and the Predictive Cache
+  takes a forecasting model in its Properties, reads coming 20% sooner with it.
+- (Computers) The Plan Coach: a model trained on a database's timed plans and loaded on the network reckons
+  NextgreIQL's plans; Nextgre Planner Studio marks the steps it reckoned learned and lists it among its statistics.
+- (Computers) AI Vector Search in the Prophet Database: CREATE VECTOR INDEX ... USING MODEL over an item table, the
+  VECTOR type, VECTOR_DISTANCE and VECTOR_EMBEDDING, a query ordered by distance showing what made each row alike,
+  DROP INDEX, ALTER INDEX ... REBUILD and SHOW VECTOR INDEXES; Prophet IQL Developer lists the vector indexes with a
+  page each.
+- (Computers) The Tallas HX1, an Exa card with one model cast into its silicon, serving only it, fast and on little
+  power; the lithography program's Models tab writes a trained model's mask set on an Exa station.
+- (Computers) Supercomputers train models too (sbatch train), the Cluster Manager lists the datacenter sections that
+  hold AI Racks as AI clusters, and an Accelerator Pool lends its sleds to the AI Servers that serve models.
+- (Computers) Pretrained models on USB flash drives, now and then in university labs and datacenters of the Standard
+  on, their tooltip saying what model each holds.
+- (Computers) Two new books: "Teach Your Graphics Card to Hallucinate", the AI; and "Paying More for Less", Quince's
+  computers and systems.
 
 ### Changed
+- (Core) Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
+  cut a long name of code in two.
 - (Computers) The Network Manager's Map is redrawn: the machines as icons by kind in rings for their state (up, busy,
   down, off, a NAME CONFLICT in red) on a dark grid, each hanging by its cable from the Mainframe, an optical router
   or its datacenter section, the cables in their family's colour with dots running along them with the traffic;
@@ -633,8 +683,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Reactive Console needs Prophet Database.
 - (Computers) A supercomputer's speed is worked out from each processor's own work per cycle, by its
   microarchitecture, and its graphics cards' shaders, rather than from its year.
+- (Computers) A server's file listings show datasets, models and checkpoints with icons of their own kind.
 
 ### Fixed
+- (Computers) The Daemon Handbook named Quince OS 9's browser Expedition; it is Netscope.
 - (Computers) Task Manager: on Frames 10 and 11 its Processes page drew its columns at fixed places, so the names
   vanished and the headings ran over its side at the window's usual width; the columns now start from the right, and
   a narrow page leaves out Power, GPU, Network, Status and Disk before the name. Its Apps rows named the programs by

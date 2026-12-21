@@ -67,9 +67,12 @@ public final class RowParser {
             return words.size() <= 4;
         }
         if (first.is("CREATE")) {
+            return second.is("DATABASE") || second.is("TABLE") || second.is("INDEX") || second.is("VECTOR");
+        }
+        if (first.is("ALTER") || first.is("DROP")) {
             return second.is("DATABASE") || second.is("TABLE") || second.is("INDEX");
         }
-        if (first.is("ALTER") || first.is("DROP") || first.is("TRUNCATE")) {
+        if (first.is("TRUNCATE")) {
             return second.is("DATABASE") || second.is("TABLE");
         }
         if (first.is("USE")) {
@@ -150,11 +153,23 @@ public final class RowParser {
             }
             return new RowStatement.CreateDatabase(name, on, logOn);
         }
-        if (in.accept("INDEX")) {
+        // The Prophet Database's vector index: CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed'.
+        final boolean vector = in.accept("VECTOR");
+        if (vector || in.accept("INDEX")) {
+            if (vector) {
+                in.word("INDEX");
+            }
             final String name = in.name();
             in.word("ON");
             final RowStatement.TableName table = tableName();
-            return new RowStatement.CreateIndex(name, table, names());
+            final List<String> columns = names();
+            String model = "";
+            if (vector) {
+                in.word("USING");
+                in.word("MODEL");
+                model = in.name();
+            }
+            return new RowStatement.CreateIndex(name, table, columns, model);
         }
         in.word("TABLE");
         final RowStatement.TableName name = tableName();
@@ -232,6 +247,11 @@ public final class RowParser {
     }
 
     private RowStatement alter() {
+        if (in.accept("INDEX")) {
+            final String name = in.name();
+            in.word("REBUILD");
+            return new RowStatement.RebuildIndex(name);
+        }
         if (in.accept("DATABASE")) {
             final String name = in.name();
             in.word("ADD");
@@ -251,6 +271,9 @@ public final class RowParser {
     }
 
     private RowStatement drop() {
+        if (in.accept("INDEX")) {
+            return new RowStatement.DropIndex(in.name());
+        }
         if (in.accept("DATABASE")) {
             final String name = in.name();
             return new RowStatement.DropDatabase(name, withItems());

@@ -143,6 +143,13 @@ abstract class ServerCliShell implements ICliComputer {
         return this.session;
     }
 
+    /** The machine this shell is, on its network, or null for one with no node yet. */
+    @Nullable
+    @Override
+    public NodeUuid hostNode() {
+        return host instanceof IOsHost machine ? machine.nodeUuid() : null;
+    }
+
     @Override
     public void report(final String event, final String detail) {
         if (typist != null) {

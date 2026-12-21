@@ -17,4 +17,4 @@ Table: The squares
 
 The Seismic Viewer opens the station by its name. The Volume shows the ore bodies in 3D; the Slices show the ground block by block, from the side and from above; the Ores list each body with its centre, depth, spans, blocks and how sure; the Survey keeps the facts and the saved views.
 
-"Export map..." prints the slice's band as a Seismic Map, which shows its picture in the hand and in an item frame.
+"Export map..." prints the slice's band as a Seismic Map, which shows its picture in your hand and in an item frame.

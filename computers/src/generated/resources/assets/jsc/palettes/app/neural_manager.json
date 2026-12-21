@@ -1,0 +1,20 @@
+{
+  "accent": "#FF8E5BC7",
+  "amber": "#FF9A6A00",
+  "blankTile": "#FFECECEC",
+  "checkpoint": "#FF2AA7E0",
+  "chosenInk": "#FFFFFFFF",
+  "edge": "#FFD5D5DC",
+  "fill": "#FFEDE6F7",
+  "freeCard": "#FFF4F4F4",
+  "green": "#FF2E7D32",
+  "ground": "#FFFFFFFF",
+  "iconCell": "#FFF2F2F2",
+  "quietChip": "#FFF0F0F0",
+  "red": "#FFC62828",
+  "terminal": "#FF0E1116",
+  "terminalInk": "#FF5FE07A",
+  "tint": "#FFE9E1F7",
+  "veil": "#40000000",
+  "wash": "#FFFFFFFF"
+}

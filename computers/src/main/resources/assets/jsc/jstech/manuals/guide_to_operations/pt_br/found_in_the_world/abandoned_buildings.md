@@ -170,7 +170,7 @@ height: 150
 
 Cada baú sorteia de 4 a 8 itens da tabela da sua construção e da sua era. Todo bloco de toda construção é um que você pode recuperar ao quebrá-lo: as placas são as placas do jogo, as luzes lanternas marinhas e lanternas, os cabos os cabos de verdade do J's Computers.
 
-A fábrica de eletrônicos guarda seis máquinas da cadeia, formadas e funcionando, ou desfeitas nos seus blocos numa ruína ([](jsc:fab_from_ore)). A fazenda de mineração de cripto guarda Computadores de Mineração, os rigs, minerando onde ela funciona. O covil de hacker fica no porão de uma casa comum, o escritório da Midsoft guarda software da Midsoft, ou já foi saqueado, e o estúdio de jogos guarda jogos e a melhor placa de vídeo da sua era.
+A fábrica de eletrônicos guarda seis máquinas da cadeia, formadas e funcionando, ou desfeitas nos seus blocos numa ruína ([](jsc:fab_from_ore)). A fazenda de mineração de cripto guarda Computadores de Mineração, os rigs, minerando onde ela funciona. O covil de hacker fica no porão de uma casa comum, o escritório da Midsoft guarda software da Midsoft, ou já foi saqueado, e o estúdio de jogos guarda jogos e a melhor placa de vídeo da sua era. Um laboratório de universidade ou um datacenter do Standard em diante às vezes guarda um pen drive USB com um modelo pré-treinado, cuja dica diz qual ([](jsc:tallas_hx1)).
 
 ## Configurações
 

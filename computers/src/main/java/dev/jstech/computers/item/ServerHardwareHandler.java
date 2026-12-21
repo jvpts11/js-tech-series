@@ -12,7 +12,9 @@ import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.NpuCardSpec;
 import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.neural.Hx1Cards;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
 import dev.jstech.computers.hardware.RamSpec;
@@ -49,7 +51,13 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
     public static final int GPU_START = 13;
     public static final int GPU = 6;
     public static final int PSU = 19;
-    public static final int SLOTS = 20;
+    /*
+     * The two more seats of an AI Server's GPU baseboard, after the supply so every other server's slots keep their
+     * places: its eight cards are the six expansion slots and these two (computers/docs/design/ai.md).
+     */
+    public static final int BASEBOARD_START = 20;
+    public static final int BASEBOARD = 2;
+    public static final int SLOTS = 22;
 
     private final Supplier<ItemStack> server;
     /* Told after every write, so whatever holds the server reads it afresh. */
@@ -171,9 +179,30 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
                 final RackChassis chassis = ServerItem.chassisOf(held());
                 return chassis != null && chassis.isSupercomputerNode() && !holdsCoprocessorOutside(slot);
             }
+            if (aiServer()) {
+                return isBaseboardCard(card) && PartFitting.cardFits(card, board, HostScope.SERVER);
+            }
             return isServerCard(card) && PartFitting.cardFits(card, board, HostScope.SERVER);
         }
+        if (slot >= BASEBOARD_START && slot < BASEBOARD_START + BASEBOARD) {
+            // Only an AI Server has the baseboard's last two seats, and they take its accelerator cards.
+            final IExpansionCardSpec card = HardwareRegistry.card(stack);
+            return aiServer() && isBaseboardCard(card) && PartFitting.cardFits(card, board, HostScope.SERVER);
+        }
         return false;
+    }
+
+    /** The slots a server of {@code chassis} seats its cards in: an AI Server's baseboard holds two more. */
+    public static int[] cardSlots(@Nullable final RackChassis chassis) {
+        final boolean ai = chassis != null && chassis.isAiServer();
+        final int[] slots = new int[GPU + (ai ? BASEBOARD : 0)];
+        for (int i = 0; i < GPU; i++) {
+            slots[i] = GPU_START + i;
+        }
+        for (int i = 0; ai && i < BASEBOARD; i++) {
+            slots[GPU + i] = BASEBOARD_START + i;
+        }
+        return slots;
     }
 
     /**
@@ -200,14 +229,35 @@ public final class ServerHardwareHandler implements IItemHandlerModifiable {
                 final RackChassis chassis = ServerItem.chassisOf(held());
                 return chassis != null && chassis.isSupercomputerNode() ? PartRefusals.ONE_PHI : PartRefusals.PHI;
             }
+            if (aiServer()) {
+                return isBaseboardCard(card) ? PartRefusals.CARD_BUS : PartRefusals.BASEBOARD_CARD;
+            }
             return isServerCard(card) ? PartRefusals.CARD_BUS : PartRefusals.SERVER_CARD;
         }
+        if (slot >= BASEBOARD_START && slot < BASEBOARD_START + BASEBOARD && aiServer()) {
+            return isBaseboardCard(HardwareRegistry.card(stack)) ? PartRefusals.CARD_BUS
+                    : PartRefusals.BASEBOARD_CARD;
+        }
         return PartRefusals.NOT_THIS_SLOT;
+    }
+
+    /* Whether the server being built is an AI Server, whose cards sit on a GPU baseboard. */
+    private boolean aiServer() {
+        final RackChassis chassis = ServerItem.chassisOf(held());
+        return chassis != null && chassis.isAiServer();
     }
 
     /* The kinds of card a server's expansion slots take, a bus that fits the board aside. */
     private static boolean isServerCard(final @Nullable IExpansionCardSpec card) {
         return card instanceof GpuSpec || card instanceof StorageCardSpec;
+    }
+
+    /*
+     * The cards an AI Server's baseboard takes (computers/docs/design/ai.md): graphics and compute cards, and the
+     * neural processor cards made for it; a Tallas HX1 serves its one model in a computer, not on a baseboard.
+     */
+    private static boolean isBaseboardCard(final @Nullable IExpansionCardSpec card) {
+        return card instanceof GpuSpec || card instanceof NpuCardSpec npu && !Hx1Cards.isHx1(npu);
     }
 
     /**

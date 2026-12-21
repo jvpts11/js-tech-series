@@ -204,6 +204,13 @@ public final class AssemblyGeometry {
     public static final int CAGE_Y = TOP + 2 * PITCH + 10;
     /** The risers of the two cages, three to a cage. */
     public static final int[] CAGE_X = {36, 56, 76, 110, 130, 150};
+    /**
+     * An AI Server's case pictures, and the seats of its GPU baseboard where a server's cages stand: two groups of
+     * four, the link chips between them, as an HGX's (computers/docs/design/ai.md).
+     */
+    public static final String AI_SERVER = "ai_server";
+    public static final int[] BASEBOARD_X = {42, 63, 138, 159};
+    public static final int[] BASEBOARD_Y = {86, 109};
     /** The front panel's width, its power button's height and a readout's. */
     public static final int RIGHT_W = 72;
     public static final int POWER_Y = 26;
@@ -521,6 +528,20 @@ public final class AssemblyGeometry {
     }
 
     /**
+     * An AI Server's geometry: a rack server's, drawn with its own pictures, its eight cards seated on its GPU
+     * baseboard where a server's two cages stand, and its {@code bays} front bays, the last its media slot.
+     */
+    public static AssemblyGeometry aiServer(final int readouts, final int bays) {
+        return new AssemblyGeometry(Kind.SERVER, 0, false, false, CaseCooling.NONE, readouts, false, 0, BRIDGE_DX,
+                false, TowerSeats.tower(false), AI_SERVER, null, bays);
+    }
+
+    /** Whether its cards sit on an AI Server's GPU baseboard rather than on risers. */
+    public boolean baseboard() {
+        return AI_SERVER.equals(picture);
+    }
+
+    /**
      * A Mining Computer's geometry: its open frame with {@code risers} risers on the rail (four, six or eight, as its
      * era's), no cooling face, since it stands open in the air, and two switches, auto start and mine at start.
      */
@@ -719,7 +740,7 @@ public final class AssemblyGeometry {
 
     /** Where the board's bus is printed: between the first two slots of a tower, over the cages otherwise. */
     public int busX() {
-        return kind == Kind.TOWER ? BOARD_X + 20 : CAGE_X[0];
+        return kind == Kind.TOWER ? BOARD_X + 20 : baseboard() ? BASEBOARD_X[0] - 5 : CAGE_X[0];
     }
 
     public int busY() {
@@ -1081,8 +1102,15 @@ public final class AssemblyGeometry {
             for (int i = 0; i < BIG_RAM; i++) {
                 out.add(new Seat(SeatKind.RAM, i, dimmX + (i % 4) * PITCH, TOP + (i / 4) * PITCH));
             }
-            for (int k = 0; k < BIG_CARDS; k++) {
-                out.add(new Seat(SeatKind.CARD, k, CAGE_X[k], CAGE_Y));
+            if (baseboard()) {
+                for (int k = 0; k < BASEBOARD_X.length * BASEBOARD_Y.length; k++) {
+                    out.add(new Seat(SeatKind.CARD, k, BASEBOARD_X[k % BASEBOARD_X.length],
+                            BASEBOARD_Y[k / BASEBOARD_X.length]));
+                }
+            } else {
+                for (int k = 0; k < BIG_CARDS; k++) {
+                    out.add(new Seat(SeatKind.CARD, k, CAGE_X[k], CAGE_Y));
+                }
             }
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, CAGE_Y));
             if (kind == Kind.MAINFRAME) {

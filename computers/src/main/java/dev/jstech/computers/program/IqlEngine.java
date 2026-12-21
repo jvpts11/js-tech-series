@@ -18,6 +18,8 @@ import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.operation.MemberRuns;
 import dev.jstech.computers.operation.OperationStatements;
+import dev.jstech.computers.neural.IqlAiRunner;
+import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
@@ -36,6 +38,7 @@ import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.program.iql.IqlWait;
 import dev.jstech.computers.program.iql.ProcedureParams;
 import dev.jstech.computers.program.iql.query.ITableSource;
+import dev.jstech.computers.program.iql.query.IVectorSearch;
 import dev.jstech.computers.program.iql.query.IqlDialect;
 import dev.jstech.computers.program.iql.query.IqlSelect;
 import dev.jstech.computers.program.iql.query.IqlType;
@@ -51,6 +54,7 @@ import dev.jstech.computers.wan.FederatedSends;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -163,7 +167,8 @@ public final class IqlEngine {
         final QueryReads reads = new QueryReads();
         try {
             final IqlSelect query = QueryParser.parse(statement, dialect());
-            final QueryTable answer = new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query, reads);
+            final QueryTable answer = QueryEvaluator.searchingBy(vectorsNow(),
+                    () -> new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query, reads));
             final int count = answer.rows().size();
             return new Measured(new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(),
                     tableOf(answer)), reads, answer);
@@ -214,6 +219,11 @@ public final class IqlEngine {
             @Override
             public long fileSize(final String path) {
                 return computer.fileSize(path);
+            }
+
+            @Override
+            public NodeUuid node() {
+                return computer instanceof ServerCliShell shell ? shell.hostNode() : null;
             }
         };
     }
@@ -362,6 +372,13 @@ public final class IqlEngine {
             final MemberRuns.Outcome given = mainframe.networkOperations().run(parsed.run());
             return new Outcome(given.ok(), given.said(), List.of());
         }
+        // The AI's statements go through the AI's door, as the Neural Manager's and Sigma's do.
+        if (parsed.isAi()) {
+            final String job = RUNNING_JOB.get();
+            final NeuralWork.Outcome done = IqlAiRunner.run(mainframe, parsed.ai(), computer.node(),
+                    job == null ? "" : job);
+            return new Outcome(done.ok(), done.said(), List.of());
+        }
         // What this network keeps goes across a federation to the network the MOVE names.
         if (parsed.isFederated()) {
             return sendAcross(parsed.federated());
@@ -379,13 +396,20 @@ public final class IqlEngine {
         try {
             final IqlSelect query = QueryParser.parse(statement, dialect());
             final QueryReads reads = new QueryReads();
-            final QueryTable answer = new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query, reads);
+            final QueryTable answer = QueryEvaluator.searchingBy(vectorsNow(),
+                    () -> new QueryEvaluator(tablesNow(), Map.of(), this.queryRowLimit).run(query, reads));
             final int count = answer.rows().size();
             return new Outcome(true, (count == 1 ? ROWS_ONE : ROWS_MANY).with(count), List.of(), tableOf(answer),
                     reads.scannedRows());
         } catch (final QueryError wrong) {
             return Outcome.fail(SYNTAX.with(wrong.said()));
         }
+    }
+
+    /* The vector indexes a QUERY's VECTOR_DISTANCE reads: the database in use's, through their loaded models. */
+    private IVectorSearch vectorsNow() {
+        final RowRunner runner = runner(0);
+        return runner == null ? IVectorSearch.NONE : runner.vectors();
     }
 
     /* The tables a QUERY reads: the running engine's own first, then the network's databases' and system tables. */
@@ -409,9 +433,10 @@ public final class IqlEngine {
             return Outcome.fail(EngineMessages.said(dialect(), DatabaseTexts.NO_ENGINE.text()));
         }
         try {
-            // A FILE literal is a file of the computer that ran the statement.
+            // A FILE literal is a file of the computer that ran the statement; a vector, its database's index's.
             final RowRunner.Done done = QueryEvaluator.readingFilesBy(this.computer::fileSize,
-                    () -> runner.run(RowParser.parse(statement, dialect())));
+                    () -> QueryEvaluator.searchingBy(runner.vectors(),
+                            () -> runner.run(RowParser.parse(statement, dialect()))));
             return new Outcome(done.ok(), EngineMessages.said(dialect(), done.said()), List.of());
         } catch (final QueryError wrong) {
             return Outcome.fail(SYNTAX.with(wrong.said()));

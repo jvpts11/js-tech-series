@@ -356,8 +356,17 @@ public final class FileService {
      * <p>A name of a kind the machine only ever shows of what is installed (an {@code .exe}, a {@code .bin}, an
      * {@code .inf}) keeps what was made under it as what it holds: a built program, a system's boot sector and its
      * setup's files are real files, the listing they are or text.
+     *
+     * <p>A network path is written on the machine that shares it, as that machine would make it: a dataset a SAMPLE
+     * fills or a model a TRAIN writes goes to {@code \\data\datasets} as well as to a folder of this machine.
      */
     public ICliComputer.FsResult installFile(final String path, final String content) {
+        final NetPath net = NetPath.parse(path);
+        if (net != null) {
+            final NetworkPathResolver.Reached reached = this.network.reach(net);
+            final ICliComputer.FsResult refused = unwritable(net, reached);
+            return refused != null ? refused : reached.remote().writeMade(reached.path(), content);
+        }
         return this.store(path, content, FileType.madeAs(path.replace('\\', '/'), content));
     }
 

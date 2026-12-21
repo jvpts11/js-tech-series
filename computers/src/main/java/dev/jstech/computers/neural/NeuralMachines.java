@@ -1,0 +1,142 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.neural;
+
+import dev.jstech.computers.ai.Offload;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.RackUnitHost;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.item.RackUnitItem;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The machines of a network that do AI work (computers/docs/design/ai.md): every running computer and server with an
+ * AI framework or an inference service, read as {@link AiMachine}s, with what their memory has room for.
+ */
+public final class NeuralMachines {
+
+    /** The longest a duration is said in, in whole minutes, before it is said in hours. */
+    private static final long MINUTES_SAID = 120L;
+
+    private NeuralMachines() {
+    }
+
+    /** Every machine of {@code network} that trains, generates or serves, running or not. */
+    public static List<Found> on(final ServerLevel level, final NetworkUuid network) {
+        final List<Found> out = new ArrayList<>();
+        for (final NetworkHosts.Host host : NetworkHosts.on(level, network)) {
+            final Optional<IOsHost> os = host.osHost();
+            final AiMachine machine = os.map(AiMachine::of).orElse(null);
+            if (machine != null && (machine.framework() || machine.serves())) {
+                out.add(new Found(host, os.get(), machine));
+            }
+        }
+        return out;
+    }
+
+    /** The machine of {@code network} called {@code name}, or with node id {@code name}. */
+    public static Optional<Found> named(final ServerLevel level, final NetworkUuid network, final String name) {
+        for (final Found found : on(level, network)) {
+            if (found.host().hostname().equalsIgnoreCase(name)
+                    || found.machine().node().value().toString().equalsIgnoreCase(name)) {
+                return Optional.of(found);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The machine of {@code network} that is node {@code node}. */
+    public static Optional<Found> at(final ServerLevel level, final NetworkUuid network, final NodeUuid node) {
+        for (final Found found : on(level, network)) {
+            if (found.machine().node().equals(node)) {
+                return Optional.of(found);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Where a model of {@code bytes} (its weights and its window) would go on {@code found}, after what is loaded
+     * there already: video memory first, the rest in system memory; null when it fits in neither.
+     */
+    @Nullable
+    public static Offload placing(final NeuralState state, final ServerLevel level, final NetworkUuid network,
+                                  final Found found, final long bytes) {
+        long usedVram = 0L;
+        long usedMemory = 0L;
+        for (final NodeUuid node : pool(level, network, found)) {
+            for (final NeuralState.Loaded loaded : state.loaded(node)) {
+                usedVram += loaded.offload().vramBytes();
+                if (node.equals(found.machine().node())) {
+                    usedMemory += loaded.offload().memoryBytes();
+                }
+            }
+        }
+        return Offload.place(bytes, Math.max(0L, found.machine().vramBytes() - usedVram),
+                Math.max(0L, found.machine().memoryBytes() - usedMemory));
+    }
+
+    /** Says {@code found} worked at full this tick: its accelerators draw their watts and heat it. */
+    public static void worked(final Found found) {
+        if (found.os() instanceof RackUnitHost unit) {
+            unit.rack().reportLoad(unit.row(), 1.0);
+            if (found.machine().drivesWafer()) {
+                unit.rack().reportWaferWork();
+            }
+        } else if (found.host().block() instanceof AbstractComputerBlockEntity computer) {
+            computer.reportLoad(1.0);
+        }
+    }
+
+    /** A duration of {@code ticks}, as a person says it: seconds, minutes, or hours. */
+    public static String duration(final long ticks) {
+        final long seconds = Math.max(1L, ticks / 20L);
+        if (seconds < 60L) {
+            return seconds + " s";
+        }
+        final long minutes = seconds / 60L;
+        return minutes <= MINUTES_SAID ? minutes + " min" : minutes / 60L + " h";
+    }
+
+    /* The machines whose video memory one shares: the AI Servers of a rack a GPU Interconnect Switch joins. */
+    private static List<NodeUuid> pool(final ServerLevel level, final NetworkUuid network, final Found found) {
+        if (!(found.os() instanceof RackUnitHost unit) || !found.machine().aiServer()
+                || !unit.rack().holdsUnit(RackUnitItem.Kind.GPU_SWITCH)) {
+            return List.of(found.machine().node());
+        }
+        final List<NodeUuid> out = new ArrayList<>();
+        for (final Found other : on(level, network)) {
+            if (other.os() instanceof RackUnitHost peer && peer.rack() == unit.rack() && other.machine().aiServer()) {
+                out.add(other.machine().node());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One machine that does AI work.
+     *
+     * @param host    how the network knows it
+     * @param os      the machine itself
+     * @param machine what it brings to AI work now
+     */
+    public record Found(NetworkHosts.Host host, IOsHost os, AiMachine machine) {
+
+        /** The name the network knows it by. */
+        public String name() {
+            return host.hostname();
+        }
+    }
+}

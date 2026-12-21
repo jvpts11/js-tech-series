@@ -24,6 +24,8 @@ public final class RackThermals {
 
     /** What a cabinet sheds with no help, in watts. */
     public static final int PASSIVE_BUDGET_W = 1000;
+    /** What an AI Rack sheds with no help, in watts: its optimised cooling (computers/docs/design/ai.md). */
+    public static final int AI_BUDGET_W = 5_000;
     /** What a Vent Panel adds, in watts: the cheap partner of the Cooling Unit. */
     public static final int VENT_PANEL_W = 500;
 
@@ -46,6 +48,11 @@ public final class RackThermals {
 
     /** The heat a cabinet can shed with units mounted in it that shed {@code coolingWatts} in all. */
     public static int budgetWatts(final int coolingWatts) {
-        return PASSIVE_BUDGET_W + Math.max(0, coolingWatts);
+        return budgetWatts(false, coolingWatts);
+    }
+
+    /** The heat a cabinet sheds, an AI Rack ({@code aiRack}) from its larger base, with {@code coolingWatts} more. */
+    public static int budgetWatts(final boolean aiRack, final int coolingWatts) {
+        return (aiRack ? AI_BUDGET_W : PASSIVE_BUDGET_W) + Math.max(0, coolingWatts);
     }
 }

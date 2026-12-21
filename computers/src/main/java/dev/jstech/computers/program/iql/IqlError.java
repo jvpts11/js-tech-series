@@ -202,6 +202,18 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey UPLINK_NEEDS_SETTING = TextKey.of("jsc.iql.error.uplink_needs_setting",
             "SET UPLINK 'name' takes KEEP and a number, ORDERS TAKE or REFUSE, or CRAFTS ON or OFF");
 
+    // The AI's statements (computers/docs/design/ai.md).
+    static final TextKey SAMPLE_NEEDS_INTO = TextKey.of("jsc.iql.error.sample_needs_into",
+            "SAMPLE takes an amount and an item, or STOCK OF or PLANS OF and a name, then INTO and a dataset's path");
+    static final TextKey TRAIN_NEEDS_ON = TextKey.of("jsc.iql.error.train_needs_on",
+            "TRAIN takes MODEL and a model's name, then ON and a dataset's path");
+    static final TextKey INFER_NEEDS_ITEM = TextKey.of("jsc.iql.error.infer_needs_item",
+            "INFER takes an amount and an item, then INTO a server or USING MODEL a model if wanted");
+    static final TextKey LOAD_NEEDS_MACHINE = TextKey.of("jsc.iql.error.load_needs_machine",
+            "%s takes MODEL and a model's name, then the machine it goes %s");
+    static final TextKey CHECKPOINT_RANGE = TextKey.of("jsc.iql.error.checkpoint_range",
+            "a checkpoint is written every 1 minute to 2 hours: %s");
+
     // A duration.
     static final TextKey EMPTY_DURATION = TextKey.of("jsc.iql.error.empty_duration", "empty duration");
     static final TextKey NOT_A_DURATION = TextKey.of("jsc.iql.error.not_a_duration", "not a duration: %s");

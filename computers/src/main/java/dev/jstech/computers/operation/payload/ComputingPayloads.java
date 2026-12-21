@@ -25,6 +25,7 @@ import dev.jstech.computers.operation.payload.desktop.WorkstationInfoPayloads;
 import dev.jstech.computers.operation.payload.files.ArchivePayloads;
 import dev.jstech.computers.operation.payload.files.FileEditPayloads;
 import dev.jstech.computers.operation.payload.lithography.LithographyPayloads;
+import dev.jstech.computers.operation.payload.neural.NeuralPayloads;
 import dev.jstech.computers.operation.payload.sheet.SheetPayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundryCoverPayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundryPagePayloads;
@@ -120,6 +121,7 @@ public final class ComputingPayloads {
         WalletPayloads.register(registrar);
         MiningPanelPayloads.register(registrar);
         LithographyPayloads.register(registrar);
+        NeuralPayloads.register(registrar);
         AsicAddressPayload.register(registrar);
         MediaPayloads.register(registrar);
         SoundfoundryPayloads.register(registrar);

@@ -8,13 +8,12 @@
 package dev.jstech.computers.slurry;
 
 /**
- * What a job in Slurry's queue does, named as the queue shows it. Training a model across the nodes and simulating
- * research for J's Industrial are named here already, so the queue reads them, but they are taken only once the
- * programs that send them exist.
+ * What a job in Slurry's queue does, named as the queue shows it. Simulating research for J's Industrial is named here
+ * already, so the queue reads it, but it is taken only once the program that sends it exists.
  */
 public enum JobKind {
     /** Training an artificial intelligence model across the nodes and their cards. */
-    TRAIN(false),
+    TRAIN(true),
     /** Working out the world's weather ahead. */
     WEATHER(true),
     /** Imaging a seismic survey into the ore bodies under the ground. */

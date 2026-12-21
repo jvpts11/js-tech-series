@@ -7,12 +7,15 @@
  */
 package dev.jstech.computers.item;
 
+import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.block.FibreReach;
 import dev.jstech.computers.block.UpsBlock;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
+import dev.jstech.core.format.Unit;
+import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
@@ -66,7 +69,23 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
         /** Ten trays of memory lent over CXL to the rack's servers short of it. */
         CXL_MEMORY_POOL("cxl_memory_pool", 2, RackLayout.Role.MEMORY_POOL, 10),
         /** Eight sleds of graphics and compute cards lent over CXL to the rack's servers whose work asks for them. */
-        ACCELERATOR_POOL("accelerator_pool", 2, RackLayout.Role.ACCELERATOR_POOL, 8);
+        ACCELERATOR_POOL("accelerator_pool", 2, RackLayout.Role.ACCELERATOR_POOL, 8),
+        /**
+         * Joins the GPUs of every AI Server in an AI Rack into one, their video memory added up, for bigger models
+         * (computers/docs/design/ai.md).
+         */
+        GPU_SWITCH("gpu_interconnect_switch", 1),
+        /** Powers an AI Rack through a busbar, with redundant supplies. */
+        POWER_SHELF("ai_power_shelf", 1),
+        /** Joins an AI Rack to the High compute line, to train with several racks as one. */
+        HC_SWITCH("high_compute_switch", 1),
+        /** Water straight onto an AI Rack's chips: the rack's water carries twice the heat. */
+        RACK_CDU("rack_cdu", 2),
+        /**
+         * The Cerebrum Systems CS-3, three bays tall: a whole wafer of cores lent to the rack's AI Servers, cooled by
+         * the rack's CDU (computers/docs/design/ai.md).
+         */
+        CEREBRUM_CS3("cerebrum_cs3", 3);
 
         private final String id;
         private final int heightU;
@@ -100,6 +119,18 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
         /** How many of its rows' front slots it takes: drives, tapes, pool trays or sleds; none for most. */
         public int slots() {
             return slots;
+        }
+
+        /** Whether only an AI Rack seats it: the units made for the AI Servers. */
+        public boolean aiOnly() {
+            return this == GPU_SWITCH || this == POWER_SHELF || this == HC_SWITCH || this == RACK_CDU
+                    || this == CEREBRUM_CS3;
+        }
+
+        /** Whether an AI Rack seats it besides its own units: the vents, the power and the Exa's CXL. */
+        public boolean fitsAiRack() {
+            return aiOnly() || this == VENT_PANEL || this == PDU || this == CXL_SWITCH || this == CXL_MEMORY_POOL
+                    || this == ACCELERATOR_POOL;
         }
     }
 
@@ -147,6 +178,21 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             "Ten trays of memory, lent to the rack's servers that run short; pooled memory runs at half speed");
     private static final TextKey ACCELERATOR_POOL_TOOLTIP = TextKey.of("item.jsc.accelerator_pool.tooltip",
             "Eight sleds of graphics and compute cards, lent to the rack's servers whose work asks for them");
+    private static final TextKey GPU_SWITCH_TOOLTIP = TextKey.of("item.jsc.gpu_interconnect_switch.tooltip",
+            "Joins the rack's AI Servers' GPUs, video memory added up");
+    private static final TextKey POWER_SHELF_TOOLTIP = TextKey.of("item.jsc.ai_power_shelf.tooltip",
+            "Powers the AI Rack on a busbar, redundant supplies");
+    private static final TextKey HC_SWITCH_TOOLTIP = TextKey.of("item.jsc.high_compute_switch.tooltip",
+            "Joins the AI Rack to the High compute line");
+    private static final TextKey RACK_CDU_TOOLTIP = TextKey.of("item.jsc.rack_cdu.tooltip",
+            "Water onto the chips: the rack's water takes twice the heat");
+    private static final TextKey AI_ONLY = TextKey.of("item.jsc.rack_unit.ai_only", "Fits only an AI Rack");
+    private static final TextKey CS3_TOOLTIP = TextKey.of("item.jsc.cerebrum_cs3.tooltip",
+            "A wafer-scale engine: the fastest tokens of all while a model fits on its wafer");
+    private static final TextKey CS3_WAFER = TextKey.of("item.jsc.cerebrum_cs3.wafer",
+            "%s on the wafer, lent to the rack's AI Servers; bigger models stream their weights in");
+    private static final TextKey CS3_NEEDS_CDU = TextKey.of("item.jsc.cerebrum_cs3.needs_cdu",
+            "Water-cooled: runs only with a Rack CDU in the rack");
 
     public RackUnitItem(final Properties properties, final Kind kind, final Era era) {
         super(properties.stacksTo(1));
@@ -251,8 +297,21 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             case CXL_SWITCH -> CXL_SWITCH_TOOLTIP;
             case CXL_MEMORY_POOL -> MEMORY_POOL_TOOLTIP;
             case ACCELERATOR_POOL -> ACCELERATOR_POOL_TOOLTIP;
+            case GPU_SWITCH -> GPU_SWITCH_TOOLTIP;
+            case POWER_SHELF -> POWER_SHELF_TOOLTIP;
+            case HC_SWITCH -> HC_SWITCH_TOOLTIP;
+            case RACK_CDU -> RACK_CDU_TOOLTIP;
+            case CEREBRUM_CS3 -> CS3_TOOLTIP;
         };
         tooltip.add(GameText.component(what).withStyle(ChatFormatting.GRAY));
+        if (kind.aiOnly()) {
+            tooltip.add(GameText.component(AI_ONLY).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (kind == Kind.CEREBRUM_CS3) {
+            tooltip.add(GameText.component(CS3_WAFER.with(UnitFormatter.forCurrentLocale().compact(
+                    WaferScale.WAFER_BYTES, Unit.BYTES))).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(GameText.component(CS3_NEEDS_CDU).withStyle(ChatFormatting.DARK_GRAY));
+        }
         if (kind == Kind.RACK_UPS) {
             tooltip.add(GameText.component(UpsBlock.holds(UpsRating.RACK)).withStyle(ChatFormatting.DARK_GRAY));
         }

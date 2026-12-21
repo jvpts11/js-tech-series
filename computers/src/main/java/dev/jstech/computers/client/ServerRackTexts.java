@@ -46,6 +46,8 @@ final class ServerRackTexts {
     static final TextKey POOL_TRAY = TextKey.of("jsc.rack.pool_tray", "Memory Pool tray: a DDR5 or DDR6 module");
     static final TextKey POOL_SLED = TextKey.of("jsc.rack.pool_sled",
             "Accelerator Pool sled: a graphics or compute card");
+    static final TextKey MEDIA_SLOT = TextKey.of("jsc.rack.media_slot",
+            "Media slot: a USB stick, an optical disc or a disk with a dataset or a model");
     static final TextKey CARD_MEMORY = TextKey.of("jsc.rack.card_memory", "MEMORY");
     static final TextKey CARD_POOLED_GPUS = TextKey.of("jsc.rack.card_pooled_gpus", "POOLED GPUS");
     static final TextKey CARD_RESERVE = TextKey.of("jsc.rack.card_reserve", "RESERVE");

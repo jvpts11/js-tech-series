@@ -118,6 +118,16 @@ public final class DatabaseTexts {
             "Commands completed successfully: trigger %s dropped.");
     public static final TextKey NO_TRIGGER = TextKey.of("jsc.database.no_trigger",
             "Cannot drop the trigger '%s', because it does not exist.");
+    // Indexes dropped and rebuilt, and the Prophet Database's vector index (computers/docs/design/ai.md).
+    public static final TextKey INDEX_DROPPED = TextKey.of("jsc.database.index_dropped",
+            "Commands completed successfully: index %s dropped.");
+    public static final TextKey INDEX_REBUILT = TextKey.of("jsc.database.index_rebuilt",
+            "Index %s altered: rebuilt, its items read afresh.");
+    public static final TextKey NO_INDEX = TextKey.of("jsc.database.no_index", "There is no index %s.");
+    public static final TextKey VECTOR_PROPHET_ONLY = TextKey.of("jsc.database.vector_prophet_only",
+            "Only the Prophet Database searches by vector.");
+    public static final TextKey VECTOR_ITEMS_ONLY = TextKey.of("jsc.database.vector_items_only",
+            "A vector index reads a table's item column: ON table (item).");
     public static final TextKey TRIGGER_FAILED = TextKey.of("jsc.database.trigger_failed",
             "the trigger %s stopped: %s");
     public static final TextKey STATEMENT_UNDONE = TextKey.of("jsc.database.statement_undone",

@@ -26,6 +26,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +44,12 @@ public interface ICliMachine {
     /** The name the computer is known by, or empty when it has none. */
     default String name() {
         return "";
+    }
+
+    /** The computer's node on its network, or null for one with no node yet. */
+    @Nullable
+    default NodeUuid hostNode() {
+        return null;
     }
 
     /**

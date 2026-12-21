@@ -18,4 +18,4 @@ Table: Slurry at a Linux prompt
 
 The Cluster Manager's Jobs tab does the same with buttons: Hold keeps a job's place and progress, Release lets it go on, Cancel ends it.
 
-A job runs as fast as the nodes it holds. Twice the nodes, half the time: that is why the problem is called embarrassingly parallel.
+A job runs as fast as the nodes you give it. Twice the nodes, half the time: that is why the problem is called embarrassingly parallel.

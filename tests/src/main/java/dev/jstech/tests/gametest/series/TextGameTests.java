@@ -56,7 +56,12 @@ public final class TextGameTests {
     @GameTest(template = ARENA)
     public static void declared_findsEverySentenceAModDeclares(final GameTestHelper helper) {
         for (final String mod : List.of(JsCore.MODID, JsComputers.MODID, JsIndustrial.MODID)) {
-            DeclaredTexts.of(mod);
+            try {
+                DeclaredTexts.of(mod);
+            } catch (final IllegalStateException unreadable) {
+                // The game's report shows only the deepest cause; this message names the holder that failed.
+                helper.fail(unreadable.getMessage());
+            }
         }
         final Collection<TextKey> core = DeclaredTexts.of(JsCore.MODID);
         helper.assertTrue(core.stream().anyMatch(key -> key.key().equals(CONFIRM) && key.english().equals("Confirm")),

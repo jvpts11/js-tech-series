@@ -9,6 +9,7 @@ package dev.jstech.computers.program.iql;
 
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,5 +65,14 @@ public interface IIqlView {
      */
     default long fileSize(final String path) {
         return -1L;
+    }
+
+    /**
+     * The machine running the statement, on its network, whose own disks a path with no host in it is on (a SAMPLE's
+     * dataset, a TRAIN's); null for a job, which runs on no computer, and paths are then the Mainframe's.
+     */
+    @Nullable
+    default NodeUuid node() {
+        return null;
     }
 }

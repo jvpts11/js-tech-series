@@ -38,6 +38,9 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
 
     /** The memory modules every server's board area has room for. */
     public static final int MEMORY = 8;
+    /** The cards an AI Server's GPU baseboard seats, pooling their video memory. */
+    @ApiStatus.Experimental
+    public static final int AI_BASEBOARD_CARDS = 8;
     /* A Floor Server's two processors under their heat sinks and its two cards on the riser, as its model shows. */
     private static final int FLOOR_PROCESSORS = 2;
     private static final int FLOOR_CARDS = 2;
@@ -159,6 +162,23 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     public static final RackChassis EXA_SUPERCOMPUTER_NODE = of(Look.NODE, 2, 3, 2, 4, RackType.SUPERCOMPUTER,
             HardwareEra.EXA);
 
+    /**
+     * The Standard's AI Server, after the DGX-1 (computers/docs/design/ai.md): 2U, two sockets, the eight cards of its
+     * GPU baseboard pooling their video memory, and in the rack's front its four drive bays, which its system boots
+     * from, then its media slot. Seated only in an AI Rack.
+     */
+    @ApiStatus.Experimental
+    public static final RackChassis AI_SERVER = of(Look.AI, 2, 4 + 1, 2, AI_BASEBOARD_CARDS, RackType.AI,
+            HardwareEra.STANDARD);
+    /** The Advanced's AI Server, after the DGX H100: its eight NVMe bays, then its media slot. */
+    @ApiStatus.Experimental
+    public static final RackChassis ADVANCED_AI_SERVER = of(Look.AI, 2, 8 + 1, 2, AI_BASEBOARD_CARDS, RackType.AI,
+            HardwareEra.ADVANCED);
+    /** The Exa's AI Server, a liquid-cooled compute tray: its four E3.S bays, then its media slot. */
+    @ApiStatus.Experimental
+    public static final RackChassis EXA_AI_SERVER = of(Look.AI, 2, 4 + 1, 2, AI_BASEBOARD_CARDS, RackType.AI,
+            HardwareEra.EXA);
+
     public RackChassis {
         Objects.requireNonNull(computer, "computer");
         Objects.requireNonNull(rackType, "rackType");
@@ -189,7 +209,10 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
         /** The 2U node of a supercomputer. */
         NODE,
         /** Quince's 1U qServe. */
-        QSERVE
+        QSERVE,
+        /** The 2U AI Server, its GPU baseboard behind its face (computers/docs/design/ai.md). */
+        @ApiStatus.Experimental
+        AI
     }
 
     /**
@@ -224,6 +247,12 @@ public record RackChassis(ComputerDef computer, int heightU, RackType rackType, 
     @ApiStatus.Experimental
     public boolean neverstop() {
         return this == NS16200;
+    }
+
+    /** Whether this is an AI Server: its cards on a baseboard that pools their video memory and takes no slot cut. */
+    @ApiStatus.Experimental
+    public boolean isAiServer() {
+        return rackType == RackType.AI;
     }
 
     /** Whether this is a supercomputer's node: the chassis the fabric surveys and the co-processor goes in. */

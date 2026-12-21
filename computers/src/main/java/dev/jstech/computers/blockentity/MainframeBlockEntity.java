@@ -42,6 +42,7 @@ import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.QueueSpeeds;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.neural.TrainOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.MemberOperation;
 import dev.jstech.computers.operation.OperationStatements;
@@ -112,6 +113,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -935,6 +937,23 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     }
 
     /**
+     * Takes on an AI Operation (computers/docs/design/ai.md) that {@code make} builds for this Mainframe's level and
+     * network: a SAMPLE, a TRAIN, an INFER, a LOAD. Refused, as every timed Operation, while the Mainframe is not
+     * running; {@code make} gives null to refuse too.
+     */
+    @Nullable
+    public <T extends INetworkOperation> T submitNeural(final BiFunction<ServerLevel, NetworkUuid, T> make) {
+        if (!isRunning() || !hasOs() || !(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
+            return null;
+        }
+        final T operation = make.apply(serverLevel, networkUuid());
+        if (operation != null) {
+            track(operation);
+        }
+        return operation;
+    }
+
+    /**
      * Takes on a request of another mod's kind for the machine of this network standing at {@code machinePos}: it
      * waits for a queue at {@code priority}, then goes to the machine. Refused, like every timed Operation, without
      * a booted system to run it.
@@ -1389,6 +1408,14 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
                 if (op != null) {
                     track(op);
                     restored.pipelines().add(op);
+                    restored.byId().put(savedId, op);
+                }
+            }
+            // A training picks up where it was saved: its machine goes on from the work it had done.
+            case TrainOperation.KIND -> {
+                final var op = expired ? null : TrainOperation.restore(tag, level, networkUuid());
+                if (op != null) {
+                    track(op);
                     restored.byId().put(savedId, op);
                 }
             }

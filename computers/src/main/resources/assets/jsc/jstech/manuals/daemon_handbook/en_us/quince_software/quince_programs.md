@@ -9,8 +9,8 @@ Beside the programs every desktop has, Quince's systems come with programs of th
 > [!DEFINE] qTunes
 > The music player, from Quince OS 9. It plays the computer's songs with the same player every music program on the computer shares.
 
-> [!DEFINE] Expedition
-> The web browser, from Quince OS 9. The world has no web yet, so it shows a page that says so.
+> [!DEFINE] Netscope
+> The web browser, on Quince OS 9; the Quince System has Mosaik before it, and Quince OS X Safaro after it.
 
 > [!DEFINE] Preview
 > The picture viewer, from Quince OS X. Open a picture in the Seeker to see it.

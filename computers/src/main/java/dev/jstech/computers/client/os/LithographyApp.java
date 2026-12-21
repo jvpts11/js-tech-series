@@ -7,11 +7,15 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.lithography.FilmPrinting;
 import dev.jstech.computers.lithography.LithographyLook;
+import dev.jstech.computers.lithography.ModelCasting;
+import dev.jstech.computers.operation.payload.lithography.LithographyModelsPayload;
+import dev.jstech.computers.operation.payload.lithography.LithographyPayloads;
 import dev.jstech.computers.operation.payload.lithography.LithographyRequestPayload;
 import dev.jstech.computers.operation.payload.lithography.LithographyStatePayload;
 import dev.jstech.core.client.gui.component.Button;
@@ -23,6 +27,11 @@ import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.guide.TextTable;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -40,8 +49,11 @@ import org.jetbrains.annotations.Nullable;
  * The lithography program's window on the desktop systems (computers/docs/design/survival.md, "Masks"): the station
  * linked to its computer on the left, with what it is doing, its liquids and gases, what its computer holds for it and
  * what stands in its mask slot; on the right the masks it writes for this computer, a tab a kind of chip, and Write
- * Mask, which has it write the one picked on the Mask Blank in its slot; the writing's progress in the status bar.
+ * Mask, which has it write the one picked on the Mask Blank in its slot; the writing's progress in the status bar. A
+ * station's last tab is Models: the network's model files, and Write mask set, which writes a trained model's weights
+ * as a Tallas die's masks on an Exa station (computers/docs/design/ai.md).
  */
+@PaletteHolder
 public final class LithographyApp implements IDesktopApp {
 
     private final IHostAddress host;
@@ -56,6 +68,9 @@ public final class LithographyApp implements IDesktopApp {
     private int tab;
     private @Nullable ResourceLocation picked;
     private long lastRequestMillis;
+    /* The Models tab: the network's model files, and whether the station looked at casts a Tallas die's masks. */
+    private List<LithographyModelsPayload.Row> models = List.of();
+    private boolean casts;
 
     private static final int MENU_ITEM_W = 92;
     /* The window and where things stand in it, as the approved mock lays them out. */
@@ -80,6 +95,16 @@ public final class LithographyApp implements IDesktopApp {
     private static final int BAR_W = 146;
     private static final long REFRESH_MILLIS = 1000L;
     private static final double PERMILLE = 1000.0;
+    /* The Models tab's list name, and the room its note and its die's line take under the list. */
+    private static final String MODELS = "models";
+    private static final int NOTES_H = 46;
+    private static final int NOTE_PITCH = 10;
+    /* Where a model's parameters and whether a die takes it stand in its row, as shares of the row. */
+    private static final double PARAMS_AT = 0.56;
+    private static final double STATE_AT = 0.72;
+    /** The colours of a model a die takes and of one it does not. */
+    private static final Palette<Fit> FIT = Palettes.declare(JsComputers.MODID, "app/lithography_models",
+            new Fit(0xFF1E7A1E, 0xFFA01E1E));
 
     private static @Nullable LithographyApp active;
 
@@ -95,9 +120,10 @@ public final class LithographyApp implements IDesktopApp {
         }));
         this.list = root.add(new ListView<>(this::shownPicks, ROW_H, this::renderPick)
                 .setOnClick((index, button, mx, my) -> pick(index)));
-        // Write Mask for a station, Cut Mould for an Injection Moulder, as the machine shown is.
-        this.write = root.add(new Button(() -> GameText.resolve(LithoWords.button(state == null
-                ? LithographyLook.NONE : state.look())), this::writeMask));
+        // Write Mask for a station, Cut Mould for an Injection Moulder, as the machine shown is; on Models, its set.
+        this.write = root.add(new Button(() -> modelsShown() ? GameText.resolve(LithographyTexts.WRITE_MASK_SET)
+                : GameText.resolve(LithoWords.button(state == null ? LithographyLook.NONE : state.look())),
+                this::writeMask));
         active = this;
         request(LithographyRequestPayload.LOOK, null);
     }
@@ -107,6 +133,14 @@ public final class LithographyApp implements IDesktopApp {
         if (active != null && payload.hostPos().equals(active.host)) {
             active.state = payload;
             active.station = payload.look().shown();
+        }
+    }
+
+    /** Routes the Models tab's list to the open window of that computer. */
+    public static void acceptModels(final LithographyModelsPayload payload) {
+        if (active != null && payload.hostPos().equals(active.host)) {
+            active.models = payload.models();
+            active.casts = payload.casts();
         }
     }
 
@@ -177,8 +211,13 @@ public final class LithographyApp implements IDesktopApp {
             skin.panel(g, x + MASKS_X, y + GROUP_TOP + TAB_H, width - MASKS_X - PAD, paneBottom - (y + GROUP_TOP
                     + TAB_H));
             layoutMasks(look, x, y, width, paneBottom);
-            Draw.text(g, font, GameText.resolve(LithoWords.neverUsedUp(look, shownKind())), x + MASKS_X + LIST_INSET,
-                    paneBottom - BUTTON_FOOT + 4, skin.dim());
+            if (modelsShown()) {
+                renderModelNotes(g, font, x + MASKS_X + LIST_INSET, paneBottom - BUTTON_FOOT - 6 - NOTES_H,
+                        width - MASKS_X - PAD - LIST_INSET * 2);
+            } else {
+                Draw.text(g, font, GameText.resolve(LithoWords.neverUsedUp(look, shownKind())),
+                        x + MASKS_X + LIST_INSET, paneBottom - BUTTON_FOOT + 4, skin.dim());
+            }
         } else if (state != null) {
             final String none = GameText.resolve(LithographyTexts.NO_STATION);
             Draw.text(g, font, none, x + (width - font.width(none)) / 2, y + height / 2 - ROW_PITCH, skin.text());
@@ -251,12 +290,22 @@ public final class LithographyApp implements IDesktopApp {
         }
     }
 
-    /** Presses Write Mask. */
+    /** Presses Write Mask, or on the Models tab Write mask set. */
     public void writeMask() {
         final LithographyLook.Pick pick = currentPick();
         if (pick != null) {
-            request(LithographyRequestPayload.WRITE, pick.mask());
+            request(modelsShown() ? LithographyRequestPayload.CAST : LithographyRequestPayload.WRITE, pick.mask());
         }
+    }
+
+    /** The model files the Models tab lists. */
+    public List<LithographyModelsPayload.Row> models() {
+        return models;
+    }
+
+    /** Shows the Models tab, its first model picked. */
+    public void showModels() {
+        showList(MODELS);
     }
 
     /* Shows the list named {@code kind}, its first pick picked, when the window has one. */
@@ -328,14 +377,50 @@ public final class LithographyApp implements IDesktopApp {
         tabs.setSelected(tab);
         tabs.setBounds(mx, top, mw, TAB_H);
         final int listTop = top + TAB_H + LIST_TOP;
-        list.setBounds(mx + LIST_INSET, listTop, mw - LIST_INSET * 2, bottom - BUTTON_FOOT - 6 - listTop);
+        final int notes = modelsShown() ? NOTES_H : 0;
+        list.setBounds(mx + LIST_INSET, listTop, mw - LIST_INSET * 2, bottom - BUTTON_FOOT - 6 - notes - listTop);
         final List<LithographyLook.Pick> shown = shownPicks();
         if (currentPick() == null && !shown.isEmpty()) {
             picked = shown.getFirst().mask();
         }
         list.setSelected(indexOfPicked(shown));
         write.setBounds(mx + mw - LIST_INSET - BUTTON_W, bottom - BUTTON_FOOT, BUTTON_W, BUTTON_H);
-        write.setEnabled(!look.writes());
+        // A model is cast only on an Exa station, and only one a die takes.
+        final LithographyModelsPayload.Row model = pickedModel();
+        write.setEnabled(!look.writes() && (!modelsShown() || casts && model != null
+                && model.state() == LithographyModelsPayload.Row.FITS));
+    }
+
+    /* Under the Models tab's list: what casting does, and the picked model's die and its mask set. */
+    private void renderModelNotes(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
+        if (models.isEmpty()) {
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(LithographyTexts.NO_MODELS), w), x, y, skin.dim());
+            return;
+        }
+        int line = y;
+        for (final String part : TextTable.wrap(GameText.resolve(LithographyTexts.CAST_NOTE), w, font::width)) {
+            Draw.text(g, font, part, x, line, skin.dim());
+            line += NOTE_PITCH;
+        }
+        final LithographyModelsPayload.Row model = pickedModel();
+        if (model != null) {
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(LithographyTexts.DIE_LINE.with(model.dieMm2(),
+                    model.layers())), w), x, line + 2, skin.text());
+        }
+    }
+
+    /* The model picked on the Models tab, or none. */
+    private LithographyModelsPayload.@Nullable Row pickedModel() {
+        if (!modelsShown()) {
+            return null;
+        }
+        final int at = indexOfPicked(shownPicks());
+        return at < 0 || at >= models.size() ? null : models.get(at);
+    }
+
+    /* Whether the Models tab is the one shown. */
+    private boolean modelsShown() {
+        return MODELS.equals(shownKind());
     }
 
     /* The status bar: what was refused, the writing and how far it is, or what Write Mask would do. */
@@ -348,6 +433,8 @@ public final class LithographyApp implements IDesktopApp {
             line = said;
         } else if (look.stations() == 0) {
             line = "";
+        } else if (modelsShown() && !look.writes()) {
+            line = GameText.resolve(casts ? LithographyTexts.CAST_HINT : ModelCasting.NEEDS_EXA);
         } else if (look.writes()) {
             line = GameText.resolve(LithoWords.making(look).with(look.writing()));
             skin.progress(g, x + width - BAR_W - PAD, y + 2, BAR_W, STATUS_H - 4,
@@ -368,6 +455,22 @@ public final class LithographyApp implements IDesktopApp {
                             final int index, final int x, final int y, final int w, final int h,
                             final boolean hovered, final boolean selected) {
         ctx.skin().listRow(g, x, y, w, h, hovered, selected);
+        if (MODELS.equals(pick.kind()) && index < models.size()) {
+            // A model's row: its file, its parameters, and whether a Tallas die takes it.
+            final LithographyModelsPayload.Row model = models.get(index);
+            final int paramsX = x + (int) (w * PARAMS_AT);
+            final int stateX = x + (int) (w * STATE_AT);
+            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), model.name(), paramsX - x - 8), x + 4, y + 2,
+                    skin.listRowText(selected));
+            Draw.text(g, ctx.font(), UnitFormatter.forCurrentLocale().compact(model.parameters()), paramsX, y + 2,
+                    skin.listRowText(selected));
+            final boolean fits = model.state() == LithographyModelsPayload.Row.FITS;
+            final TextKey said = fits ? LithographyTexts.FITS : model.state() == LithographyModelsPayload.Row.TOO_BIG
+                    ? LithographyTexts.TOO_BIG : LithographyTexts.UNTRAINED;
+            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), GameText.resolve(said), x + w - stateX - 4), stateX,
+                    y + 2, selected ? skin.listRowText(true) : fits ? FIT.get().fits() : FIT.get().refused());
+            return;
+        }
         Draw.text(g, ctx.font(), Texts.clip(ctx.font(), GameText.resolve(pick.name()), w - 8), x + 4, y + 2,
                 skin.listRowText(selected));
     }
@@ -394,13 +497,21 @@ public final class LithographyApp implements IDesktopApp {
         return -1;
     }
 
-    /* The masks of the kind shown. */
+    /* The masks of the kind shown; on the Models tab, the models, each asked for by its place. */
     private List<LithographyLook.Pick> shownPicks() {
         final List<String> kinds = kinds();
         if (state == null || kinds.isEmpty()) {
             return List.of();
         }
         final String kind = kinds.get(Math.min(tab, kinds.size() - 1));
+        if (MODELS.equals(kind)) {
+            final List<LithographyLook.Pick> out = new ArrayList<>();
+            for (int i = 0; i < models.size(); i++) {
+                out.add(new LithographyLook.Pick(MODELS, LithographyPayloads.modelId(i),
+                        Text.literal(models.get(i).name())));
+            }
+            return out;
+        }
         return state.look().picks().stream().filter(pick -> pick.kind().equals(kind)).toList();
     }
 
@@ -410,18 +521,26 @@ public final class LithographyApp implements IDesktopApp {
         return kinds.isEmpty() ? "" : kinds.get(Math.min(tab, kinds.size() - 1));
     }
 
-    /* The kinds the station writes masks of, in the order of the program's lists, as the picks come. */
+    /*
+     * The kinds the station writes masks of, in the order of the program's lists, as the picks come; a station's last
+     * tab is Models, the model files a Tallas die's masks are written from.
+     */
     private List<String> kinds() {
         if (state == null) {
             return List.of();
         }
-        return state.look().picks().stream().map(LithographyLook.Pick::kind).distinct().toList();
+        final List<String> out = new ArrayList<>(state.look().picks().stream().map(LithographyLook.Pick::kind)
+                .distinct().toList());
+        if (state.look().machine() == LithographyLook.MachineKind.STATION && state.look().stations() > 0) {
+            out.add(MODELS);
+        }
+        return out;
     }
 
     private List<String> tabLabels() {
         final List<String> out = new ArrayList<>();
         for (final String kind : kinds()) {
-            out.add(GameText.resolve(LithoWords.kind(kind)));
+            out.add(GameText.resolve(MODELS.equals(kind) ? LithographyTexts.MODELS_TAB.text() : LithoWords.kind(kind)));
         }
         return out;
     }
@@ -451,5 +570,9 @@ public final class LithographyApp implements IDesktopApp {
 
     private static String[] row(final TextKey label, final Text value) {
         return new String[] {GameText.resolve(label), GameText.resolve(value)};
+    }
+
+    /* The Models tab's colours: a model a die takes, and one it does not. */
+    private record Fit(int fits, int refused) {
     }
 }

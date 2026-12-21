@@ -34,6 +34,10 @@ public final class FramesServicesLayout {
     public static final int DIALOG_H = 156;
     public static final int DIALOG_ROW = 15;
     public static final int DIALOG_ROWS = 7;
+    /** The Predictive Cache's rows: its forecast model, what it stages, its hits and its reads. */
+    public static final int FORECAST_ROWS = 4;
+    /** The Predictive Cache's dialog, the forecast rows and a gap taller. */
+    public static final int FORECAST_H = DIALOG_H + FORECAST_ROWS * DIALOG_ROW + 4;
     public static final int LABEL_W = 86;
     public static final int BUTTON_H = 14;
     public static final int BUTTONS_W = 50;
@@ -70,7 +74,16 @@ public final class FramesServicesLayout {
      * "recovery", "ok" and "cancel". The window places the dialog's parts from it and its test checks it.
      */
     public static GuiLayout dialog() {
-        final GuiLayout layout = new GuiLayout(DIALOG_W, DIALOG_H);
+        return dialog(false);
+    }
+
+    /**
+     * The properties dialog; for the Predictive Cache ({@code forecast}) taller, its forecast model and what the model
+     * gives it in four rows between its status and the recovery box (computers/docs/design/ai.md).
+     */
+    public static GuiLayout dialog(final boolean forecast) {
+        final int height = forecast ? FORECAST_H : DIALOG_H;
+        final GuiLayout layout = new GuiLayout(DIALOG_W, height);
         final int top = MmcLayout.DIALOG_TOP;
         final int pad = MmcLayout.PAD;
         final int valueX = pad + LABEL_W;
@@ -86,9 +99,26 @@ public final class FramesServicesLayout {
         layout.textBox("status", valueX, dialogRowY(top, STATUS_ROW) + 2, statusW, MmcLayout.LINE_H_TEXT);
         layout.box("start", valueX + statusW + pad, dialogRowY(top, STATUS_ROW), BUTTONS_W, BUTTON_H);
         layout.box("stop", valueX + statusW + 2 * pad + BUTTONS_W, dialogRowY(top, STATUS_ROW), BUTTONS_W, BUTTON_H);
-        layout.box("recovery", valueX, dialogRowY(top, DIALOG_ROWS - 1), valueW, MmcLayout.LINE_H_TEXT);
-        layout.box("ok", DIALOG_W - 2 * pad - 2 * BUTTONS_W, DIALOG_H - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
-        layout.box("cancel", DIALOG_W - pad - BUTTONS_W, DIALOG_H - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
+        if (forecast) {
+            for (int row = 0; row < FORECAST_ROWS; row++) {
+                final int y = forecastRowY(top, row);
+                layout.textBox("forecastLabel" + row, pad, y + 2, LABEL_W - pad, MmcLayout.LINE_H_TEXT);
+                if (row == 0) {
+                    layout.box("forecast", valueX, y, valueW, BUTTON_H);
+                } else {
+                    layout.textBox("forecastValue" + row, valueX, y + 2, valueW, MmcLayout.LINE_H_TEXT);
+                }
+            }
+        }
+        final int recoveryY = forecast ? forecastRowY(top, FORECAST_ROWS) : dialogRowY(top, DIALOG_ROWS - 1);
+        layout.box("recovery", valueX, recoveryY, valueW, MmcLayout.LINE_H_TEXT);
+        layout.box("ok", DIALOG_W - 2 * pad - 2 * BUTTONS_W, height - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
+        layout.box("cancel", DIALOG_W - pad - BUTTONS_W, height - pad - BUTTON_H, BUTTONS_W, BUTTON_H);
         return layout;
+    }
+
+    /** The y of the forecast row {@code row}, below the status, a gap between, in a dialog starting at {@code top}. */
+    public static int forecastRowY(final int top, final int row) {
+        return dialogRowY(top, DIALOG_ROWS - 1) + 4 + row * DIALOG_ROW;
     }
 }

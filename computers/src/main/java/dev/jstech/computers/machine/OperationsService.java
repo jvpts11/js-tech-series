@@ -13,6 +13,8 @@ import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.engine.EngineVerb;
+import dev.jstech.computers.neural.IqlAiRunner;
+import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
@@ -21,6 +23,8 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliNetwork;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.iql.IqlAiStatement;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.LocalStore;
@@ -37,6 +41,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -210,6 +215,23 @@ public final class OperationsService {
         final String started = this.lastStarted;
         this.lastStarted = "";
         return started;
+    }
+
+    /**
+     * Asks one of the AI's statements of the network (computers/docs/design/ai.md), a SAMPLE, a TRAIN, an INFER, a
+     * LOAD or an UNLOAD, through the AI's door, with a path with no host in it on this machine's own disks.
+     */
+    public ICliComputer.OpResult ai(final IqlAiStatement statement, final String label) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        final NodeUuid here = this.terminal instanceof IOsHost machine ? machine.nodeUuid() : null;
+        final NeuralWork.Outcome done = IqlAiRunner.run(mainframe, statement, here, label);
+        if (done.operation() != null) {
+            this.lastStarted = ShortId.of(done.operation().operationId().toString());
+        }
+        return done.ok() ? ICliComputer.OpResult.ok(done.said()) : ICliComputer.OpResult.fail(done.said());
     }
 
     /** Asks the network to bring an item into the machine's own storage. */

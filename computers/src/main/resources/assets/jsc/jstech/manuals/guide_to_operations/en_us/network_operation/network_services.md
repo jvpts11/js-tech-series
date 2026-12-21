@@ -15,7 +15,7 @@ Table: The services of a server bay
 
 | Service | What it does | Era |
 | --- | --- | --- |
-| Predictive Cache | Keeps the bay's most-wanted items staged in memory, cutting read latency by 15%. | Standard |
+| Predictive Cache | Keeps the bay's most-wanted items staged in memory, cutting read latency by 15%, or 20% with a forecasting model loaded. | Standard |
 | Load Balancer | Spreads writes across the bay's drives instead of filling them one after another. | Legacy |
 | Integrity Monitor | Re-reads the bay after a hot swap, so the network index does not doubt it. | Standard |
 | Messenger Service | Keeps the network's conversations. | Standard |
@@ -24,7 +24,7 @@ Table: The services of a server bay
 | Data Compressor | Packs the bay's items tighter: its drives hold a fifth more, and every read waits two ticks longer. | Standard |
 | Backup Service | Backs the network up to a Tape Library or another server's drive, and puts it back. | Legacy |
 
-Predictive Cache cuts the read latency of its bay by 15%, and a read never takes less than one tick. A read cache card in the same server adds its own cut on top of it.
+Predictive Cache cuts the read latency of its bay by 15%, or by 20% with a forecasting model it is given in its Properties loaded on its machine ([](jsc:ai_forecasts)), and a read never takes less than one tick. A read cache card in the same server adds its own cut on top of it.
 
 > [!DEFINE] Predictive Cache
 > A service of a server bay that keeps the bay's most-wanted items ready in memory, so you read them 15% sooner.

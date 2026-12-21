@@ -10,7 +10,9 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.gui.layout.FramesServicesLayout;
 import dev.jstech.computers.gui.layout.MmcLayout;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.desktop.ForecastPayload;
 import dev.jstech.computers.operation.payload.desktop.ServicesPayload;
+import dev.jstech.computers.operation.payload.desktop.ServicesPayloads;
 import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -67,6 +69,14 @@ public final class FramesServicesApp implements IDesktopApp {
     /* What the dialog has set, applied when it is closed with OK. */
     private int dialogStartup;
     private boolean dialogRecovery;
+    /* The Predictive Cache's forecast model chosen in the dialog: 0 for none, else one past its place in the list. */
+    private int dialogForecast;
+    /* The forecasting models the computer's cache can load, and the one it has (computers/docs/design/ai.md). */
+    @Nullable
+    private ForecastPayload forecast;
+    private final List<Label> forecastLabels = new ArrayList<>();
+    private final List<Label> forecastValues = new ArrayList<>();
+    private final Button forecastButton;
     private int lastX;
     private int lastY;
     private int lastW;
@@ -77,6 +87,10 @@ public final class FramesServicesApp implements IDesktopApp {
     private static final long REFRESH_MS = 2000L;
     /* Where the properties dialog's parts stand, from its pure layout. */
     private static final GuiLayout DIALOG_PLACES = FramesServicesLayout.dialog();
+    /* The same for the Predictive Cache's taller dialog. */
+    private static final GuiLayout FORECAST_PLACES = FramesServicesLayout.dialog(true);
+    /* The Predictive Cache's name, as sc takes it. */
+    private static final String PREDICTIVE_CACHE = "predcache";
     /** The startup types the dialog turns through. */
     private static final List<ServiceUnit.Startup> STARTUPS = List.of(ServiceUnit.Startup.AUTOMATIC,
             ServiceUnit.Startup.MANUAL, ServiceUnit.Startup.DISABLED);
@@ -116,6 +130,16 @@ public final class FramesServicesApp implements IDesktopApp {
                 : GameText.resolve(stateWord(pickedService().state()))));
         startButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.START), () -> act("start", "")));
         stopButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.STOP), () -> act("stop", "")));
+        for (final TextKey label : List.of(FramesServicesTexts.FORECAST_MODEL, FramesServicesTexts.STAGES,
+                FramesServicesTexts.HITS, FramesServicesTexts.READS)) {
+            forecastLabels.add(dialog.add(new Label(() -> GameText.resolve(label))));
+        }
+        forecastButton = dialog.add(new Button(this::forecastChoice, this::nextForecast));
+        forecastValues.add(dialog.add(new Label(() -> GameText.resolve(FramesServicesTexts.STAGES_VALUE))));
+        forecastValues.add(dialog.add(new Label(() -> GameText.resolve(dialogForecast == 0
+                ? FramesServicesTexts.HITS_NONE : FramesServicesTexts.HITS_MODEL))));
+        forecastValues.add(dialog.add(new Label(() -> GameText.resolve(dialogForecast == 0
+                ? FramesServicesTexts.READS_NONE : FramesServicesTexts.READS_MODEL))));
         recoveryBox = dialog.add(new Checkbox(() -> GameText.resolve(FramesServicesTexts.RECOVERY),
                 () -> dialogRecovery, () -> dialogRecovery = !dialogRecovery));
         okButton = dialog.add(new Button(GameText.resolve(FramesServicesTexts.OK), this::finishDialog)
@@ -131,6 +155,13 @@ public final class FramesServicesApp implements IDesktopApp {
         if (active != null && active.host.equals(payload.hostPos())) {
             active.data = payload;
             active.pickedOne = active.find(active.picked);
+        }
+    }
+
+    /** Takes the forecasting models the computer's Predictive Cache can load, if they are this window's computer's. */
+    public static void acceptForecast(final ForecastPayload payload) {
+        if (active != null && active.host.equals(payload.hostPos())) {
+            active.forecast = payload;
         }
     }
 
@@ -430,8 +461,29 @@ public final class FramesServicesApp implements IDesktopApp {
         dialogStartup = Math.max(0, STARTUPS.indexOf(ServiceUnit.Startup.byId(one.startup())
                 .orElse(ServiceUnit.Startup.MANUAL)));
         dialogRecovery = one.restarts();
+        // The Predictive Cache's dialog is taller: its forecast model and what it gives the cache.
+        final boolean caching = caching();
+        dialogForecast = forecast == null ? 0 : forecast.models().indexOf(forecast.current()) + 1;
+        dialog.setPreferredSize(FramesServicesLayout.DIALOG_W, caching ? FramesServicesLayout.FORECAST_H
+                : FramesServicesLayout.DIALOG_H);
         dialog.open();
         dialog.placeIn(lastX, lastY, lastW, lastH);
+    }
+
+    /* Whether the service picked is the Predictive Cache, whose dialog chooses a forecast model. */
+    private boolean caching() {
+        final ServicesPayload.Service one = pickedService();
+        return one != null && PREDICTIVE_CACHE.equals(one.name());
+    }
+
+    private void nextForecast() {
+        final int choices = forecast == null ? 1 : forecast.models().size() + 1;
+        dialogForecast = (dialogForecast + 1) % choices;
+    }
+
+    private String forecastChoice() {
+        return forecast == null || dialogForecast == 0 || dialogForecast > forecast.models().size()
+                ? GameText.resolve(FramesServicesTexts.NO_FORECAST) : forecast.models().get(dialogForecast - 1);
     }
 
     private void nextStartup() {
@@ -444,6 +496,13 @@ public final class FramesServicesApp implements IDesktopApp {
             act("startup", STARTUPS.get(dialogStartup).id());
             act("recovery", dialogRecovery ? "on" : "off");
         }
+        if (caching() && forecast != null) {
+            final String chosen = dialogForecast == 0 || dialogForecast > forecast.models().size() ? ""
+                    : forecast.models().get(dialogForecast - 1);
+            if (!chosen.equals(forecast.current())) {
+                act(ServicesPayloads.FORECAST, chosen);
+            }
+        }
         dialog.close();
     }
 
@@ -455,18 +514,36 @@ public final class FramesServicesApp implements IDesktopApp {
 
     /* The dialog's parts where its layout puts them, the same places its test checks. */
     private void layoutDialog(final Popup p, final Button cancel) {
+        final boolean caching = caching();
+        final GuiLayout places = caching ? FORECAST_PLACES : DIALOG_PLACES;
         for (int row = 0; row < labels.size(); row++) {
-            DialogPlaces.place(labels.get(row), DIALOG_PLACES, "label" + row, p);
+            DialogPlaces.place(labels.get(row), places, "label" + row, p);
         }
         for (int row = 0; row < values.size(); row++) {
-            DialogPlaces.place(values.get(row), DIALOG_PLACES, "value" + row, p);
+            DialogPlaces.place(values.get(row), places, "value" + row, p);
         }
-        DialogPlaces.place(startupButton, DIALOG_PLACES, "startup", p);
-        DialogPlaces.place(statusValue, DIALOG_PLACES, "status", p);
-        DialogPlaces.place(startButton, DIALOG_PLACES, "start", p);
-        DialogPlaces.place(stopButton, DIALOG_PLACES, "stop", p);
-        DialogPlaces.place(recoveryBox, DIALOG_PLACES, "recovery", p);
-        DialogPlaces.place(okButton, DIALOG_PLACES, "ok", p);
-        DialogPlaces.place(cancel, DIALOG_PLACES, "cancel", p);
+        DialogPlaces.place(startupButton, places, "startup", p);
+        DialogPlaces.place(statusValue, places, "status", p);
+        DialogPlaces.place(startButton, places, "start", p);
+        DialogPlaces.place(stopButton, places, "stop", p);
+        for (int row = 0; row < forecastLabels.size(); row++) {
+            forecastLabels.get(row).setVisible(caching);
+            if (caching) {
+                DialogPlaces.place(forecastLabels.get(row), places, "forecastLabel" + row, p);
+            }
+        }
+        forecastButton.setVisible(caching);
+        if (caching) {
+            DialogPlaces.place(forecastButton, places, "forecast", p);
+        }
+        for (int row = 0; row < forecastValues.size(); row++) {
+            forecastValues.get(row).setVisible(caching);
+            if (caching) {
+                DialogPlaces.place(forecastValues.get(row), places, "forecastValue" + (row + 1), p);
+            }
+        }
+        DialogPlaces.place(recoveryBox, places, "recovery", p);
+        DialogPlaces.place(okButton, places, "ok", p);
+        DialogPlaces.place(cancel, places, "cancel", p);
     }
 }

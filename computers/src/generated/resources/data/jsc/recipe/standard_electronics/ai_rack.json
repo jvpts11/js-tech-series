@@ -1,0 +1,39 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 12,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_rod"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_standard"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_pipe"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_inlet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_outlet"
+    },
+    {
+      "count": 4,
+      "item": "jscore:led"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:ai_rack"
+    }
+  ]
+}

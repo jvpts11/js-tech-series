@@ -71,6 +71,22 @@ IQL, in the AI program or in Σ#). The file grows with the samples. Quality foll
 | 1,024 | 90% |
 | 4,096 | 99% |
 
+**Synthetic and non-synthetic.** An item an INFER makes is the same item as any other (a diamond it makes is a
+diamond: it stacks, crafts and counts for every other mod; nothing is written on the stack), but the network keeps how
+many of each item are **synthetic**, made by models. Each server keeps the count of its own; taking or moving items
+takes the synthetic part in its share, exactly (the remainder carried, as an INFER's hits are); crafting inside the
+network passes the ingredients' share to the product. What leaves the network keeps its record: its synthetic part goes
+to the world's **outside balance** of that item, and whatever enters any network counts as synthetic first until that
+balance is spent, so taking items out and putting them back, or passing them between networks, never makes them
+non-synthetic again (compressing and decompressing them outside, blocks and nuggets, is followed through the recipes
+that undo each other). A SAMPLE takes the synthetic share of where it reads (`SAMPLE ... FROM srv-store` reads one
+server), and the dataset records it. The player keeps them apart: an INFER delivers into one server (`INTO srv-ai`).
+
+**Model collapse.** A model trained on synthetic samples learns the models' mistakes: its highest accuracy falls with
+the dataset's synthetic share (a quarter takes it to about 0.85 of its ceiling) and, past half, the model **collapses**:
+what it misses comes out as AI Slop, and the program says so. Each generation retrained on what another made carries the
+share on. The numbers are estimates.
+
 **Making a model from scratch**, in the AI program ("New Model"): choose the **architecture**, the **size** (the number
 of parameters) and the **context window** (below). The file weighs the number of parameters times the bytes of each,
 fixed from the moment the model is made, trained or not: an MLP weighs a few KB; an empty Transformer of a few billion
@@ -109,7 +125,8 @@ computer running the framework). It reads the dataset, trains, and writes the mo
   train (NPUs don't train).
 - It only moves forward with the AI Server loaded: with its chunk unloaded it pauses and resumes (for long trainings,
   the Network Anchor Card or the Space Persistor, [The network](network.md)).
-- **Checkpoints:** training writes a checkpoint, a file next to the model, at every interval chosen in the TRAIN;
+- **Checkpoints:** training writes a checkpoint, a file next to the model, at every interval the player chooses in the
+  TRAIN (from 1 minute to 2 hours, 10 minutes unless chosen; `CHECKPOINT EVERY 10m` in IQL);
   writing stops training for the time it takes (the model's size divided by the disk's speed) and takes disk. On a
   sudden shutdown ([Power](power.md)), training resumes from the last checkpoint and loses what it did since; a thermal
   trip can corrupt the checkpoint itself ([Temperature](temperature.md)). On a clean shutdown, it writes a checkpoint
@@ -157,11 +174,16 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
 
 - A dataset can also be made from the **network's data**, without using up items (`SAMPLE STOCK OF iron_ingot`: the
   series of stock and demand, taken from the Operations log and the event log).
-- A **forecasting model** (RNN, LSTM, Transformer, SSM) predicts demand. The **Predictive Cache** loads it and gets more
-  of the items that will be asked for right; and **predictive autocrafting** is an Automation Engine job that crafts
-  before something runs out, when the model predicts the stock will drop under a threshold.
+- A **forecasting model** (RNN, LSTM, Transformer, SSM) predicts demand, an RNN a week ahead and the others a month.
+  The **Predictive Cache** takes one in its Properties in Frames' Services (Forecast model), loaded on the cache's
+  machine: it stages the next half hour of reads as forecast, and a read comes 20% sooner instead of 15%. **Predictive
+  autocrafting** is the Automation Manager's Forecast job, one to three days ahead: `CRAFT n item WHEN forecast(item,
+  days) < n`; with no forecasting model loaded that knows the item, the job waits.
 - **NextgreIQL** can use a model as a learned cost estimator, through its planner's API ([Operations](operations.md),
-  [The API](api.md)). The Midsoft IQL Server and Prophet can't.
+  [The API](api.md)): the **Plan Coach**, a model trained on a database's timed plans (`SAMPLE PLANS OF`) and loaded on
+  the network. It reckons each step from the times the network measured, off by what its accuracy leaves; Nextgre
+  Planner Studio marks those steps and plans learned, and lists the coach among its statistics. The Midsoft IQL Server
+  and Prophet can't.
 - There is no assistant in J's Computers, but Frames 12's Autopilot ([Operating systems](operating-systems.md)).
 
 ### The software
@@ -250,23 +272,40 @@ program of every era, by JSC Technologies. The Exa gets extrapolated frameworks.
 - **A neural processor in every processor**: a small one in the Advanced's, by their real dates, and one in every
   Exa processor (the servers' at half the desktops'): INFER runs on any PC, its model loaded in the system's memory;
   Frames 12 asks for a strong one ([Operating systems](operating-systems.md)). J's Agents' agents run locally on it.
-- **The neural processor cards** of the AI Servers, by house: Doodle's TPX, Amazone's Trainium, Midsoft's Maia; and the
+- **The neural processor cards** of the AI Servers, by house: Doodle's TPX, Amazone's Trainium, Midsoft's Maia (they
+  sit on an AI Server's baseboard with its graphics and compute cards, and in computers by their board's rules); and the
   compute cards of the Exa (Rubin, Rubin Ultra and on, the Radiance MI line), their memory in HBM stacks
   ([New parts](new-parts.md)). The AI Rack also comes in the Exa ([Servers and racks](servers-and-racks.md)).
 - **The Cerebrum Systems CS-3** (Advanced), a wafer-scale engine as an AI Rack unit three bays tall, water-cooled through
   the rack's CDU: a whole wafer of cores with 44 GB of memory on the wafer, the fastest tokens of all while a model fits
-  on the wafer, its weights streamed from memory beyond it.
+  on the wafer, its weights streamed from memory beyond it. It has no node of its own: it lends its wafer to the rack's
+  running AI Servers, split evenly between them (about twice a full Advanced AI Server's tokens, a balancing estimate);
+  a model bigger than the wafer runs at the share the wafer holds, never under a tenth; with no CDU in the rack it sits
+  idle, and while a server drives it, it draws and sheds 7.5 kW. Its engine, the Cerebrum WSE-3, is a whole wafer the
+  Packaging Line seals uncut.
 - **The Tallas HX1** (Exa), a PCI Express card with one model cast into its silicon, up to 9 billion parameters: the
   player casts a trained model at the lithography (the lithography program's Models tab writes the mask set from the
   model's file), and the card then serves only that model, very fast and on little power, in Workstation Computers and
-  strong computers; it never trains nor changes.
+  strong computers; it never trains nor changes. The Models tab lists the network's model files with whether a die takes
+  each (fits, too big, untrained) and the die and mask set it would make; writing the set needs an Exa station, and the
+  mask carries the model to the die and the card. An HX1 does not sit on an AI Server's baseboard.
 
 ### AI Slop
 
 Each item an INFER fails to make comes out as one **AI Slop** into the network's storage (worked out per batch, as
 today), a melted, glitching blob, animated: junk the composter takes (as bone meal) and DELETE clears. A dataset SAMPLEd
-from slop teaches a model to make slop (model collapse, with its advancement). A server setting turns it off, and the
-failures then give nothing.
+from slop teaches a model to make slop, and a model trained past half synthetic collapses (above), with its
+advancement. A server setting turns it off, and the failures then give nothing.
+
+### The Neural Manager
+
+The AI management program, every era (JSC Technologies): a sidebar of pages (Overview, Models, Datasets, Trainings,
+Servers) and a command bar (Generate, Train, Sample, search). The Overview shows the tokens of the last hour, the
+synthetic share in storage item by item and the outside balance, the AI Servers' heat and what needs a look. Every model
+has the **name and icon the player gives it** (any item of the game or a symbol, on a coloured tile; the file keeps its
+name) and shows what it knows, its synthetic share and its lineage generation by generation; Servers shows each card of
+each AI Server painted by the model in its memory, the machines rack by rack under each AI Rack's strip: the water its
+CDU carries away, its Power Shelf's supply units and the cards its GPU Interconnect Switch joins. Generate (an INFER) chooses where the items go.
 
 ### J's Agents
 

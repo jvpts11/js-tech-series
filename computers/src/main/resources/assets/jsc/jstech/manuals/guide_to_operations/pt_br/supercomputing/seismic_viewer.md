@@ -19,7 +19,7 @@ Table: As abas
 > [!DEFINE] Vista
 > Um arquivo .svw que guarda o levantamento que um Seismic Viewer mostra, a aba, a câmera ou o corte, a profundidade e os minérios mostrados.
 
-"Guardar vista..." escreve uma vista num arquivo; "Abrir vista..." abre-a em qualquer computador que alcance o levantamento. "Exportar mapa..." imprime a faixa do corte como um Mapa Sísmico na impressora da rede ([](jsc:seismic_maps)).
+"Guardar vista..." escreve uma vista num arquivo; "Abrir vista..." abre-a em qualquer computador seu que alcance o levantamento. "Exportar mapa..." imprime a faixa do corte como um Mapa Sísmico na impressora da rede ([](jsc:seismic_maps)).
 
 O número de blocos de cada corpo é uma estimativa pelos ecos: mais nós tornam-na mais segura.
 

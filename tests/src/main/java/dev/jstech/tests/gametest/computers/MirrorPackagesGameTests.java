@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -132,6 +133,14 @@ public final class MirrorPackagesGameTests {
                         if (belongs != HostScope.ANY && belongs != HostScope.PERSONAL_COMPUTER) {
                             if (installed(cli, name)) {
                                 failures.add(name + " went onto a Personal Computer though it belongs on " + belongs);
+                            }
+                            continue;
+                        }
+                        // Software of a later era than the machine's is refused, as the gate says.
+                        if (spec != null && !OsGating.canInstall(spec.minEra(), computer.displayEra())) {
+                            if (installed(cli, name)) {
+                                failures.add(name + " went onto a " + computer.displayEra() + " machine though it"
+                                        + " needs " + spec.minEra());
                             }
                             continue;
                         }

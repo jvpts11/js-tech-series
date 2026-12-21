@@ -7,16 +7,19 @@
  */
 package dev.jstech.computers.operation.payload.lithography;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.LithoKeys;
 import dev.jstech.computers.client.os.LithographyApp;
 import dev.jstech.computers.lithography.LithographyDesk;
+import dev.jstech.computers.lithography.ModelCasting;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -27,6 +30,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * station linked to it, or has the station write a mask, and is answered with what it shows.
  */
 public final class LithographyPayloads {
+
+    /* How a cast names the model it asks for: its place on the Models tab after this. */
+    private static final String MODEL_PATH = "model/";
 
     private LithographyPayloads() {
     }
@@ -40,6 +46,8 @@ public final class LithographyPayloads {
                     LithographyApp.accept(payload);
                     LithoKeys.accept(payload);
                 }));
+        registrar.playToClient(LithographyModelsPayload.TYPE, LithographyModelsPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> LithographyApp.acceptModels(payload)));
     }
 
     private static void handle(final LithographyRequestPayload payload, final ServerPlayer player,
@@ -47,10 +55,36 @@ public final class LithographyPayloads {
         if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
-        final Optional<TextKey> refused = payload.action() == LithographyRequestPayload.WRITE
-                ? LithographyDesk.write(level, computer, payload.station(), payload.mask()) : Optional.empty();
+        final Optional<TextKey> refused = switch (payload.action()) {
+            case LithographyRequestPayload.WRITE -> LithographyDesk.write(level, computer, payload.station(),
+                    payload.mask());
+            case LithographyRequestPayload.CAST -> ModelCasting.cast(level, computer, payload.station(),
+                    modelIndex(payload.mask()));
+            default -> Optional.empty();
+        };
+        PacketDistributor.sendToPlayer(player, new LithographyModelsPayload(payload.hostPos(),
+                ModelCasting.rows(level, computer),
+                ModelCasting.casts(LithographyDesk.stationAt(level, computer, payload.station()))));
         PacketDistributor.sendToPlayer(player, new LithographyStatePayload(payload.hostPos(),
                 LithographyDesk.look(level, computer, payload.station()),
                 refused.map(TextKey::text).orElse(Text.EMPTY), refused.isPresent()));
+    }
+
+    /** The id a model listed {@code index}th on the Models tab is asked for by. */
+    public static ResourceLocation modelId(final int index) {
+        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, MODEL_PATH + index);
+    }
+
+    /* The model's place a cast asks for, read off its id; -1 for an id that names none. */
+    private static int modelIndex(final ResourceLocation id) {
+        final String path = id.getPath();
+        if (!path.startsWith(MODEL_PATH)) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(path.substring(MODEL_PATH.length()));
+        } catch (final NumberFormatException notAPlace) {
+            return -1;
+        }
     }
 }

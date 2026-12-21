@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_teach_your_graphics_card.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_teach_your_graphics_card",
+  "priority": -3,
+  "style": "jsc:teach_your_graphics_card",
+  "title": "jstests.guide.manual.styled_teach_your_graphics_card.title"
+}

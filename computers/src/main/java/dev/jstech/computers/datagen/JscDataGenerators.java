@@ -51,6 +51,7 @@ public final class JscDataGenerators {
         data.server(new ComputersRecipes(data.output(), data.lookup()));
         data.server(new JobSiteTagsProvider(data.output(), data.lookup(), data.existingFiles()));
         data.server(new IntegrationPartTags(data.output(), data.lookup(), data.existingFiles()));
+        data.server(new ComputersDataMaps(data.output(), data.lookup()));
         data.alsoLoot(AbandonedLootTables::new, LootContextParamSets.CHEST);
         data.check();
     }

@@ -12,6 +12,6 @@ Um supercomputador são muitos servidores que trabalham como um só: Supercomput
 > [!DEFINE] Rmax
 > O que ela de fato alcança, como o LINPACK mede: cerca de 0,7 do seu Rpeak.
 
-A velocidade de um nó vem dos seus processadores (os seus núcleos, o seu clock e quanto cada ciclo faz) e das suas placas de vídeo. Um nó desligado, ou ainda por configurar, não soma nada.
+A velocidade de um nó vem dos seus processadores (os seus núcleos, o seu clock e quanto cada ciclo faz) e das suas placas de vídeo. Um nó desligado, ou que você ainda não configurou, não soma nada.
 
 O nome da máquina é o que a sua HBW Interface recebeu; sem ele é SC- e o seu número.

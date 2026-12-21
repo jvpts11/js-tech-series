@@ -51,6 +51,7 @@ public final class RackCoolingClientTests {
 
     @ClientTest(timeoutTicks = 600)
     public static void supercomputerRack_showsItsPortsAndItsDrop(final ClientTestContext ctx) {
+        final String[] heat = {"not read"};
         ctx.thenGive(0).thenServer(0, level -> {
             final BlockPos origin = ctx.origin().offset(RACK);
             final Block block = ComputingModule.SUPERCOMPUTER_RACK.get();
@@ -86,11 +87,17 @@ public final class RackCoolingClientTests {
                 .thenRightClick(SETTLE, RACK)
                 .thenAwaitScreen(ServerRackScreen.class, SCREEN_WAIT)
                 .thenScreenshot(SETTLE, "rack-cooled")
+                .thenServer(0, level -> {
+                    if (level.getBlockEntity(ctx.origin().offset(RACK)) instanceof ServerRackBlockEntity rack) {
+                        heat[0] = rack.thermalLoadWatts() + " W of heat, " + rack.thermalBudgetWatts()
+                                + " W shed, " + rack.liquidCooledWatts() + " W by water";
+                    }
+                })
                 .then(1, () -> {
                     final int drop = dropPixels(ctx);
                     if (drop < DROP_PIXELS) {
                         throw new ClientTestFailure("the window shows the blue drop of its liquid cooling: " + drop
-                                + " pixels of the cold water's blue in its header");
+                                + " pixels of the cold water's blue in its header; the rack: " + heat[0]);
                     }
                 });
     }

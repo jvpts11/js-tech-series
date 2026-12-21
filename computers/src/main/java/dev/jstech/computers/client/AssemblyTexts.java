@@ -80,6 +80,9 @@ final class AssemblyTexts {
     static final TextKey CPU = TextKey.of("jsc.assembly.cpu", "CPU");
     static final TextKey RAM = TextKey.of("jsc.assembly.ram", "RAM");
     static final TextKey DISK = TextKey.of("jsc.assembly.disk", "DISK");
+    static final TextKey GPU_BASEBOARD = TextKey.of("jsc.assembly.gpu_baseboard", "GPU BASEBOARD");
+    static final TextKey VIDEO_MEMORY = TextKey.of("jsc.assembly.video_memory", "VIDEO MEMORY");
+    static final TextKey VIDEO_MEMORY_POOLED = TextKey.of("jsc.assembly.video_memory_pooled", "%s pooled");
     static final TextKey GPU = TextKey.of("jsc.assembly.gpu", "GPU");
     static final TextKey PCIE = TextKey.of("jsc.assembly.pcie", "PCIE");
 

@@ -10,6 +10,7 @@ package dev.jstech.computers.program;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
+import dev.jstech.computers.neural.NeuralForecasts;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
@@ -34,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalLong;
 
 /**
  * The IQL Engine's job agent, the "SQL Server Agent". Each Mainframe owns one; it runs on the Mainframe
@@ -212,6 +214,24 @@ public final class IqlJobAgent {
         if (lower.startsWith("qty(") && lower.endsWith(")")) {
             final String itemName = field.substring(4, field.length() - 1).strip();
             return Long.toString(networkQuantity(mainframe, level, itemName));
+        }
+        // An item's stock some days ahead, as a loaded forecasting model predicts it (computers/docs/design/ai.md).
+        if (lower.startsWith("forecast(") && lower.endsWith(")")) {
+            final String[] parts = field.substring(9, field.length() - 1).split(",");
+            final StorageKey key = StorageKey.byName(parts[0].strip());
+            if (key == null) {
+                return null;
+            }
+            int days = 1;
+            if (parts.length > 1) {
+                try {
+                    days = Math.max(1, Integer.parseInt(parts[1].strip()));
+                } catch (final NumberFormatException notDays) {
+                    return null;
+                }
+            }
+            final OptionalLong ahead = NeuralForecasts.ahead(level, mainframe, key, days);
+            return ahead.isPresent() ? Long.toString(ahead.getAsLong()) : null;
         }
         final long dayTime = level.getDayTime();
         if (lower.equals(CLOCK)) {

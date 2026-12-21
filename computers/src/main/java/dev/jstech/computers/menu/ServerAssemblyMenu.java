@@ -93,7 +93,8 @@ public class ServerAssemblyMenu extends CoreMenu {
         this.drives = new ServerDrivesHandler(server, changed);
         this.driveBays = drives.getSlots();
 
-        final GuiLayout layout = ServerAssemblyLayout.layout(driveBays);
+        final RackChassis held = ServerItem.chassisOf(server.get());
+        final GuiLayout layout = ServerAssemblyLayout.layout(driveBays, held != null && held.isAiServer());
         final List<Slot> hardwareSlots = new ArrayList<>();
         hardwareSlots.add(slot(hw, ServerHardwareHandler.MOBO, layout.slotAt("mobo")));
         hardwareSlots.add(slot(hw, ServerHardwareHandler.PSU, layout.slotAt("psu")));
@@ -107,10 +108,11 @@ public class ServerAssemblyMenu extends CoreMenu {
             hardwareSlots.add(new BoardSlot(hw, ServerHardwareHandler.RAM_START + i, at.x(), at.y(), i,
                     this::boardRamSlots));
         }
-        for (int i = 0; i < ServerHardwareHandler.GPU; i++) {
+        // The expansion slots, and on an AI Server the two more seats of its GPU baseboard after them.
+        final int[] cardSlots = ServerHardwareHandler.cardSlots(held);
+        for (int i = 0; i < cardSlots.length; i++) {
             final GuiLayout.SlotPosition at = layout.slotAt("gpu_" + i);
-            hardwareSlots.add(new BoardSlot(hw, ServerHardwareHandler.GPU_START + i, at.x(), at.y(), i,
-                    this::boardGpuSlots));
+            hardwareSlots.add(new BoardSlot(hw, cardSlots[i], at.x(), at.y(), i, this::boardGpuSlots));
         }
         // Its drives after its parts, so the parts' slots keep their places in the menu.
         for (int i = 0; i < driveBays; i++) {
@@ -169,8 +171,20 @@ public class ServerAssemblyMenu extends CoreMenu {
 
     public int boardGpuSlots() {
         final MotherboardSpec spec = boardSpec();
-        return spec == null ? 0
-                : Math.min(Math.min(ServerHardwareHandler.GPU, spec.pcieSlots()), chassis().maxPcie());
+        if (spec == null) {
+            return 0;
+        }
+        // An AI Server's cards sit on its GPU baseboard, which has its eight seats whatever slots the board has.
+        if (aiServer()) {
+            return RackChassis.AI_BASEBOARD_CARDS;
+        }
+        return Math.min(Math.min(ServerHardwareHandler.GPU, spec.pcieSlots()), chassis().maxPcie());
+    }
+
+    /** Whether the server being built is an AI Server, its cards on a GPU baseboard. */
+    public boolean aiServer() {
+        final RackChassis chassis = chassis();
+        return chassis != null && chassis.isAiServer();
     }
 
     /** What the player's game is sent to open the assembly of the server in {@code hand}. */

@@ -1148,19 +1148,24 @@ public final class RackUnitGameTests {
                     helper.assertTrue(rack.rackType() == RackChassis.RackType.SERVER,
                             "the Server Rack is the general cabinet");
                     /*
-                     * The server chassis belong to this cabinet; the supercomputer nodes, of every era, do not, and a
-                     * Floor Server's own chassis belongs to no rack at all.
+                     * The server chassis belong to this cabinet; the supercomputer nodes and the AI Servers, of every
+                     * era, do not, and a Floor Server's own chassis belongs to no rack at all.
                      */
                     for (final RackChassis chassis : ComputerRegistry.servers().stream().map(ComputerRegistry::chassis)
                             .toList()) {
                         if (chassis.rackType() == RackChassis.RackType.FLOOR) {
                             continue;
                         }
-                        final boolean server = !chassis.isSupercomputerNode();
+                        final boolean server = !chassis.isSupercomputerNode() && !chassis.isAiServer();
                         helper.assertTrue((chassis.rackType() == RackChassis.RackType.SERVER) == server,
                                 chassis + (server ? " belongs in the Server Rack"
-                                        : " belongs in the Supercomputer Rack"));
+                                        : " belongs in the Supercomputer Rack or the AI Rack"));
                     }
+                    helper.assertTrue(!rack.acceptsChassis(new ItemStack(ComputingModule.AI_SERVER.get())),
+                            "an AI Server is refused by the general cabinet");
+                    final ItemStack aiUnit = new ItemStack(ComputingModule.GPU_INTERCONNECT_SWITCH.get());
+                    helper.assertTrue(!rack.acceptsChassis(aiUnit),
+                            "an AI Rack's own unit is refused by the general cabinet");
                     helper.assertTrue(!rack.acceptsChassis(ServerStacks.defaultSupercomputerNode()),
                             "a node is refused by the general cabinet");
                     helper.assertTrue(!rack.acceptsChassis(new ItemStack(ComputingModule.FLOOR_SERVER_MACHINE.get())),

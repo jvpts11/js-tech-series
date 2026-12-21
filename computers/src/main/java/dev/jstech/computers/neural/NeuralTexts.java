@@ -1,0 +1,75 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.neural;
+
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+
+/** What the AI's Operations say, as they answer and as they fail (computers/docs/design/ai.md). */
+@TextHolder
+public final class NeuralTexts {
+
+    public static final TextKey NOT_ON_LIST = TextKey.of("jsc.neural.not_on_list",
+            "%s is not on the AI's list: it cannot be generated");
+    public static final TextKey NO_SUCH_MODEL = TextKey.of("jsc.neural.no_such_model", "No model called %s");
+    public static final TextKey NO_SUCH_DATASET = TextKey.of("jsc.neural.no_such_dataset", "No dataset at %s");
+    public static final TextKey NOT_A_DATASET = TextKey.of("jsc.neural.not_a_dataset",
+            "%s holds no dataset of items to train on");
+    public static final TextKey NOT_MADE = TextKey.of("jsc.neural.not_made",
+            "%s is still being written (%s%%)");
+    public static final TextKey NO_LOADED_MODEL = TextKey.of("jsc.neural.no_loaded_model",
+            "No loaded model knows %s: load one that does");
+    public static final TextKey WINDOW_TOO_SMALL = TextKey.of("jsc.neural.window_too_small",
+            "%s takes %s tokens, more than the window of %s (%s)");
+    public static final TextKey NOTHING_TO_SAMPLE = TextKey.of("jsc.neural.nothing_to_sample",
+            "Nothing of %s to sample there");
+    public static final TextKey NOT_WRITTEN = TextKey.of("jsc.neural.not_written", "Could not write %s");
+    public static final TextKey NO_MACHINE = TextKey.of("jsc.neural.no_machine",
+            "No machine to train on: an AI Server, or a computer with an AI framework, on and on the network");
+    public static final TextKey NO_SUCH_MACHINE = TextKey.of("jsc.neural.no_such_machine",
+            "No machine called %s with an AI framework or an inference service");
+    public static final TextKey DOES_NOT_FIT = TextKey.of("jsc.neural.does_not_fit",
+            "%s (%s) does not fit in %s's video memory and memory");
+    public static final TextKey MACHINE_GONE = TextKey.of("jsc.neural.machine_gone", "%s went off");
+    public static final TextKey STORAGE_FULL = TextKey.of("jsc.neural.storage_full",
+            "Storage is full: generation waits for room");
+    public static final TextKey NO_TRAINING_DATA = TextKey.of("jsc.neural.no_training_data",
+            "%s has no timed plans to sample");
+    public static final TextKey NOT_A_FORECASTER = TextKey.of("jsc.neural.not_a_forecaster",
+            "%s is a %s, which does not forecast");
+    public static final TextKey NOT_A_GENERATOR = TextKey.of("jsc.neural.not_a_generator",
+            "%s is a %s, which only forecasts");
+    public static final TextKey COLLAPSED = TextKey.of("jsc.neural.collapsed",
+            "%s collapsed: %s%% of what it learned was synthetic, and what it misses comes out as AI Slop");
+    public static final TextKey INTERRUPTED = TextKey.of("jsc.neural.interrupted",
+            "%s lost power: training goes back to its last checkpoint");
+    public static final TextKey CORRUPT_CHECKPOINT = TextKey.of("jsc.neural.corrupt_checkpoint",
+            "%s's checkpoint was corrupted by its heat: training starts over");
+    public static final TextKey NOT_AN_AI_STATEMENT = TextKey.of("jsc.neural.not_an_ai_statement",
+            "Type SAMPLE, TRAIN, INFER, LOAD or UNLOAD");
+
+    public static final TextKey SAMPLE_QUEUED = TextKey.of("jsc.neural.sample_queued",
+            "SAMPLE %s %s into %s queued (%s)");
+    public static final TextKey SAMPLED_SERIES = TextKey.of("jsc.neural.sampled_series",
+            "Sampled %s days of %s into %s");
+    public static final TextKey SAMPLED_PLANS = TextKey.of("jsc.neural.sampled_plans",
+            "Sampled %s timed plans of %s into %s");
+    public static final TextKey TRAIN_QUEUED = TextKey.of("jsc.neural.train_queued",
+            "TRAIN %s on %s: %s tokens, about %s (%s)");
+    public static final TextKey INFER_QUEUED = TextKey.of("jsc.neural.infer_queued",
+            "INFER %s %s queued on %s (%s)");
+    public static final TextKey LOAD_QUEUED = TextKey.of("jsc.neural.load_queued",
+            "LOAD %s on %s: %s in video memory, %s in memory (%s)");
+    public static final TextKey UNLOADED = TextKey.of("jsc.neural.unloaded", "Unloaded %s from %s");
+    public static final TextKey NOT_LOADED = TextKey.of("jsc.neural.not_loaded", "%s is not loaded on %s");
+    public static final TextKey CREATING = TextKey.of("jsc.neural.creating",
+            "Writing %s's weights (%s) on %s: about %s");
+
+    private NeuralTexts() {
+    }
+}

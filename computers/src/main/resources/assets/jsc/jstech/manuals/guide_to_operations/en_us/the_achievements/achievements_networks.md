@@ -13,6 +13,7 @@ Table: The network and Operations achievements
 | --- | --- | --- |
 | Networks & Operations (root) | Bring a Mainframe onto a network. | A Mainframe joins a network for the first time. |
 | Series of Tubes (task) | Join a computer to a Mainframe's network. | A computer joins a network that has a Mainframe. |
+| Model Collapse (challenge) | Train a model that collapses, on a dataset more than half synthetic. | A training ends with its model past half synthetic ([](jsc:ai_datasets)). |
 | SELECT \* FROM chest (task) | Take items out of network storage with an Operation. | A SELECT Operation completes. |
 | DROP DATABASE production_database (task) | Run an IQL statement. | An IQL statement you type completes without error. |
 | Set It and Forget It (goal) | Have an IQL JOB run on its own. | An IQL job runs on its own, and the Mainframe's operator is credited. |

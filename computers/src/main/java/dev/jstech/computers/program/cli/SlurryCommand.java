@@ -26,7 +26,7 @@ public final class SlurryCommand implements ICliCommand {
     private static final TextKey SBATCH_SUMMARY = TextKey.of("jsc.cli.sbatch.summary",
             "send a job to the network's supercomputers (Slurry)");
     private static final TextKey SBATCH_USAGE = TextKey.of("jsc.cli.sbatch.usage",
-            "weather [days] | hpl | seismic <survey>  [--on <supercomputer>]");
+            "weather [days] | hpl | seismic <survey> | train <model> <dataset> [nodes]  [--on <supercomputer>]");
     private static final TextKey SQUEUE_SUMMARY = TextKey.of("jsc.cli.squeue.summary",
             "list the jobs in the Slurry queue");
     private static final TextKey SCANCEL_SUMMARY = TextKey.of("jsc.cli.scancel.summary", "cancel a Slurry job");

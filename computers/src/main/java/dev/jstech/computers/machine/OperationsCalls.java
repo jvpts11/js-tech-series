@@ -14,6 +14,7 @@ import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.vm.program.Halt;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.vm.system.MemberId;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Locale;
@@ -80,6 +81,34 @@ final class OperationsCalls {
                     }
                     return started(services.operations(), services.iql().update(parsed.operation()));
                 }, STRING, STRING, LONG);
+        // The AI's asks, each written as its statement is, so a program asks exactly what IQL would.
+        operations(bindings, "Sample", (ops, call, target, arguments, line) -> ai(ops, "SAMPLE "
+                + amount(arguments) + " " + item(arguments) + " INTO '" + text(arguments, 2) + "'",
+                MoveLabels.sigma(call.caller())), STRING, LONG, STRING);
+        operations(bindings, "Train", (ops, call, target, arguments, line) -> ai(ops, "TRAIN MODEL '"
+                + item(arguments) + "' ON '" + text(arguments, 1) + "'", MoveLabels.sigma(call.caller())),
+                STRING, STRING);
+        operations(bindings, "Infer", (ops, call, target, arguments, line) -> ai(ops, "INFER "
+                + amount(arguments) + " " + item(arguments), MoveLabels.sigma(call.caller())), STRING, LONG);
+        operations(bindings, "Load", (ops, call, target, arguments, line) -> ai(ops, "LOAD MODEL '"
+                + item(arguments) + "' ON " + text(arguments, 1), MoveLabels.sigma(call.caller())), STRING, STRING);
+        operations(bindings, "Unload", (ops, call, target, arguments, line) -> ai(ops, "UNLOAD MODEL '"
+                + item(arguments) + "' FROM " + text(arguments, 1), MoveLabels.sigma(call.caller())),
+                STRING, STRING);
+    }
+
+    /* One of the AI's asks, read as its statement and asked through the AI's door. */
+    private static Values.Obj ai(final OperationsService ops, final String statement, final String label) {
+        final IqlParseResult parsed = IqlParser.tryParse(statement);
+        if (!parsed.ok() || !parsed.isAi()) {
+            return asked(ICliComputer.OpResult.fail(parsed.ok() ? Text.literal(statement) : parsed.error()));
+        }
+        return started(ops, ops.ai(parsed.ai(), label));
+    }
+
+    /* The argument at {@code index} as words, empty when it was not given. */
+    private static String text(final Object[] arguments, final int index) {
+        return arguments.length > index && arguments[index] != null ? String.valueOf(arguments[index]) : "";
     }
 
     /** Binds one of the calls, every one of which needs the machine to be on a network. */

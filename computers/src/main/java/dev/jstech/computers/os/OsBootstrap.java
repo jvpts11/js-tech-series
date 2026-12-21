@@ -22,6 +22,7 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 
+import static dev.jstech.core.jstechseries.tier.HardwareEra.ADVANCED;
 import static dev.jstech.core.jstechseries.tier.HardwareEra.LEGACY;
 import static dev.jstech.core.jstechseries.tier.HardwareEra.STANDARD;
 import static dev.jstech.core.jstechseries.tier.HardwareEra.TRANSITION;
@@ -1443,6 +1444,60 @@ public final class OsBootstrap {
                     .named("Automation Manager").described("Write and supervise the jobs the Automation Engine runs.")
                     .withEra(LEGACY).withHouse(SoftwareHouse.RED_CAP).withRam(96),
             /*
+             * The AI (computers/docs/design/ai.md). The Neural Manager, the AI management program of every era: a
+             * screen of its own on MC-DOS, a window on the desktops.
+             */
+            ProgramSpec.of(rl("neural_manager"), "neuralmgr", false, ALL_PLATFORMS, 16, ProgramKind.HYBRID, 0,
+                            HostScope.ANY)
+                    .named("Neural Manager")
+                    .described("Makes, trains, loads and runs the network's models: datasets, trainings, the models"
+                            + " loaded on each machine, and the synthetic share of what is stored.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.JSC).withRam(16),
+            // Each era's AI framework, which brings SAMPLE, TRAIN and INFER to the machine: no window of its own.
+            ProgramSpec.of(rl("neurosim"), "neurosim", false, ALL_PLATFORMS, 2, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("NeuroSim")
+                    .described("A neural network simulator: trains and runs small models on the processor.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.STUTTGARD_LAB).withRam(2),
+            ProgramSpec.of(rl("lantern"), "lantern", false, ALL_PLATFORMS, 8, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Lantern")
+                    .described("An AI framework: trains and runs models on the processors.")
+                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.STUTTGARD_LAB).withRam(16),
+            ProgramSpec.of(rl("theia"), "theia", false, ALL_PLATFORMS, 32, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Theia")
+                    .described("An AI framework of the first deep models: trains and runs them, on the graphics"
+                            + " cards with a GPU toolkit.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.STUTTGARD_LAB).withRam(64),
+            ProgramSpec.of(rl("espresso"), "espresso", false, ALL_PLATFORMS, 128, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Espresso")
+                    .described("An AI framework that drives the graphics and compute cards itself.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.STUTTGARD_LAB).withRam(256),
+            // The GPU toolkit for every maker's cards, which puts them to AI work.
+            ProgramSpec.of(rl("opencompute"), "opencompute", false, ALL_PLATFORMS, 64, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("OpenCompute")
+                    .described("The compute toolkit that puts any maker's graphics cards to AI work.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.CHRONOS_GROUP).withRam(32),
+            ProgramSpec.of(rl("tensorstream"), "tensorstream", false, ALL_PLATFORMS, 512, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("TensorStream")
+                    .described("An AI framework that trains and runs models across the graphics and compute cards.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.DOODLE).withRam(512),
+            ProgramSpec.of(rl("pylantern"), "pylantern", false, ALL_PLATFORMS, 1024, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("PyLantern")
+                    .described("Lantern's heir: the AI framework of the modern architectures.")
+                    .withMinEra(ADVANCED).withEra(ADVANCED).withHouse(SoftwareHouse.METTA).withRam(1024),
+            // The inference services, which load models into video memory and serve them.
+            ProgramSpec.of(rl("tensorserve"), "tensorserve", false, ALL_PLATFORMS, 256, ProgramKind.SERVICE, 0,
+                            HostScope.ANY)
+                    .named("TensorServe")
+                    .described("Loads models into video memory and serves them to the network's INFERs.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.DOODLE).withRam(256),
+            ProgramSpec.of(rl("vserve"), "vserve", false, ALL_PLATFORMS, 256, ProgramKind.SERVICE, 0, HostScope.ANY)
+                    .named("vServe")
+                    .described("An inference service that packs many models into video memory and serves them fast.")
+                    .withMinEra(ADVANCED).withEra(ADVANCED).withHouse(SoftwareHouse.VSERVE_PROJECT).withRam(512),
+            /*
              * Server services: headless daemons that only make sense on a machine mounted in a rack,
              * which is what gives a server its ROLE: hardware decides capacity, software decides job.
              * Predictive Cache keeps the hot items staged, so queries this bay serves come back sooner.
@@ -1450,8 +1505,8 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("predictive_cache"), "predcache", false, ALL_PLATFORMS, 32, ProgramKind.SERVICE, 0,
                             HostScope.SERVER)
                     .named("Predictive Cache")
-                    .described("Keeps this bay's most-wanted items staged in memory, cutting read latency by 15%."
-                            + " Stacks with a read cache card.")
+                    .described("Keeps this bay's most-wanted items staged in memory, cutting read latency by 15%, or"
+                            + " 20% with a forecasting model loaded. Stacks with a read cache card.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.VAULTIS).withRam(128),
             // Load Balancer spreads writes across the bay's drives instead of filling them in order.
             ProgramSpec.of(rl("load_balancer"), "loadbal", false, ALL_PLATFORMS, 32, ProgramKind.SERVICE, 0,

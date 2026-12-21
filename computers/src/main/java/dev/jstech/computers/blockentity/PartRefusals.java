@@ -78,6 +78,8 @@ public final class PartRefusals {
             "The gateway has four ports: a WAN Interface Card for each");
     public static final TextKey SERVER_CARD = TextKey.of("jsc.part_refusal.server_card",
             "A server's slots take a graphics card or a storage card");
+    public static final TextKey BASEBOARD_CARD = TextKey.of("jsc.part_refusal.baseboard_card",
+            "An AI Server's baseboard takes graphics, compute and neural processor cards");
     public static final TextKey DISK_TOO_NEW = TextKey.of("jsc.part_refusal.disk_too_new",
             "This disk is of a later era than the machine");
     public static final TextKey NO_BAY = TextKey.of("jsc.part_refusal.no_bay",
@@ -92,6 +94,8 @@ public final class PartRefusals {
             "A Memory Pool's tray takes only a DDR5 or DDR6 module");
     public static final TextKey POOL_CARD = TextKey.of("jsc.part_refusal.pool_card",
             "An Accelerator Pool's sled takes only a graphics or compute card");
+    public static final TextKey MEDIA_SLOT = TextKey.of("jsc.part_refusal.media_slot",
+            "An AI Server's media slot takes a USB stick, an optical disc or a disk");
     public static final TextKey COOLER_TOO_NEW = TextKey.of("jsc.part_refusal.cooler_too_new",
             "This cooler is of a later era than the case: its mount has nothing to hold it");
     public static final TextKey NO_RADIATOR_ROOM = TextKey.of("jsc.part_refusal.no_radiator_room",

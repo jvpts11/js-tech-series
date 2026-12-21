@@ -24,6 +24,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
@@ -315,6 +316,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     public static final int DEFAULT_WAIT_TIMEOUT_TICKS =
             OperationBalance.DEFAULT_WAITING_TIMEOUT_TICKS;
 
+    /* The ingredients' synthetic share, which the products carry (computers/docs/design/ai.md). */
+    private final SyntheticFlow.CraftShare synthetic = new SyntheticFlow.CraftShare();
     private final ServerLevel level;
     private final NetworkUuid network;
     private final StorageKey resultKey;
@@ -490,6 +493,14 @@ public final class NetworkCraftOperation implements IPersistentOperation {
 
     @Override
     public void tick(final long throughputBudget) {
+        // What it takes from the stores are its ingredients and what it puts in its products, with their share.
+        SyntheticFlow.crafting(synthetic, () -> {
+            tickCraft(throughputBudget);
+            return null;
+        });
+    }
+
+    private void tickCraft(final long throughputBudget) {
         if (done) {
             return;
         }

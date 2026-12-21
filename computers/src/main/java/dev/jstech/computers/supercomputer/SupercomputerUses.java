@@ -9,6 +9,7 @@ package dev.jstech.computers.supercomputer;
 
 import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.cluster.GroupInstalls;
+import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.Slurry;
@@ -33,6 +34,8 @@ public final class SupercomputerUses {
         Slurry.work(JobKind.IQL, ParallelQueries.WORK);
         SeismicSurveys.listen();
         Slurry.work(JobKind.SEISMIC, SeismicSurveys.WORK);
+        // A model trained across the nodes (computers/docs/design/ai.md).
+        Slurry.work(JobKind.TRAIN, SupercomputerTraining.WORK);
         // The Cluster Manager's groups, servers' admin passwords and alerts, and its installs on a group.
         ClusterBook.listen();
         GroupInstalls.listen();

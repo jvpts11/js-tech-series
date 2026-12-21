@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.gui.layout.ServerAssemblyLayout;
 import dev.jstech.computers.hardware.BuildValidation;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
 import dev.jstech.computers.rack.RackChassis;
@@ -69,7 +70,7 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
 
     @Override
     protected AssemblyGeometry makeGeometry() {
-        return ServerAssemblyLayout.geometry(menu.driveBays());
+        return ServerAssemblyLayout.geometry(menu.driveBays(), menu.aiServer());
     }
 
     @Override
@@ -124,11 +125,19 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
                         build == null ? "0" : fmt.compact(build.totalCapacity(), Unit.IT_PER_TICK), JsTechTheme.text()),
                 new Readout(GameText.resolve(AssemblyTexts.QUEUES),
                         build == null ? "0" : String.valueOf(build.parallelQueues()), JsTechTheme.text()),
-                new Readout(GameText.resolve(AssemblyTexts.RAM_BUFFER),
+                menu.aiServer() ? videoMemoryReadout(build) : new Readout(GameText.resolve(AssemblyTexts.RAM_BUFFER),
                         build == null ? "0" : JsTechTheme.fmt(build.ramBuffer()) + " "
                                 + GameText.resolve(AssemblyTexts.ITEMS), JsTechTheme.text()),
                 drawReadout(menu.powerShown(), menu.psu()),
                 storage);
+    }
+
+    /* An AI Server's baseboard pools its cards' video memory (computers/docs/design/ai.md): the pool, in its place. */
+    private Readout videoMemoryReadout(@Nullable final ComputerBuild build) {
+        final long mb = build == null ? 0L : build.gpus().stream().mapToLong(GpuSpec::vramMb).sum();
+        return new Readout(GameText.resolve(AssemblyTexts.VIDEO_MEMORY), GameText.resolve(
+                AssemblyTexts.VIDEO_MEMORY_POOLED.with(fmt.compact(mb * 1024L * 1024L, Unit.BYTES))),
+                mb > 0 ? JsTechTheme.accent() : JsTechTheme.dim());
     }
 
     @Override

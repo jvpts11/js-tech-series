@@ -171,7 +171,7 @@ public class ServerRackMenu extends CoreMenu {
         for (int row = 0; row < RACK_SLOTS; row++) {
             cooling += RackUnitItem.coolingWattsOf(serverInBay(row));
         }
-        return RackThermals.budgetWatts(cooling);
+        return RackThermals.budgetWatts(rackType() == RackChassis.RackType.AI, cooling);
     }
 
     /** Rebuild progress of the unit's array in permille, or 0 when it is not rebuilding. */
@@ -483,7 +483,8 @@ public class ServerRackMenu extends CoreMenu {
         @Override
         public boolean isActive() {
             final RackLayout.SlotRole role = frontSlotRole(getSlotIndex());
-            return hasItem() || role == RackLayout.SlotRole.DRIVE || role == RackLayout.SlotRole.TAPE;
+            return hasItem() || role == RackLayout.SlotRole.DRIVE || role == RackLayout.SlotRole.TAPE
+                    || role == RackLayout.SlotRole.MEDIA;
         }
     }
 }

@@ -37,6 +37,13 @@ public record CreateAutomationJobPayload(IHostAddress host, IHostAddress monitor
     public static final int TYPE_PERIODIC_MOVE = 2;
     /** Runs a stored .iql script (its name in {@code item}) every {@code interval}. */
     public static final int TYPE_IQL_SCRIPT = 3;
+    /**
+     * Crafts {@code amount} of {@code item} before a forecasting model predicts its stock drops under it, looking
+     * {@code interval} days ahead, one to three (computers/docs/design/ai.md).
+     */
+    public static final int TYPE_FORECAST = 4;
+    /** The most days a Forecast job looks ahead. */
+    public static final int MOST_FORECAST_DAYS = 3;
 
     // Why a form did not make a job.
     public static final TextKey NEEDS_NAME = TextKey.of("jsc.automation.error.needs_name", "Give the job a name.");
@@ -48,6 +55,8 @@ public record CreateAutomationJobPayload(IHostAddress host, IHostAddress monitor
             "Periodic Move needs FROM, TO, and a valid interval (e.g. 30s).");
     public static final TextKey SCRIPT_JOB_NEEDS = TextKey.of("jsc.automation.error.script_job_needs",
             "An IQL Script job needs a .iql file and a valid interval (e.g. 30s).");
+    public static final TextKey FORECAST_NEEDS = TextKey.of("jsc.automation.error.forecast_needs",
+            "A Forecast job needs an item and how many days ahead it looks, 1 to 3.");
     public static final TextKey SCRIPT_NOT_FOUND =
             TextKey.of("jsc.automation.error.script_not_found", "Script not found on the Mainframe disk: %s");
 

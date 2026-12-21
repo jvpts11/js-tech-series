@@ -1,0 +1,18 @@
+{
+  "busbar": "#FFC87A3A",
+  "cold": "#FF4A8CE8",
+  "exaFoamDark": "#FF7D828A",
+  "exaFoamLight": "#FFB9BDC4",
+  "foamDark": "#FFA8842C",
+  "foamLight": "#FFD8B04A",
+  "gpuLamp": "#FF8CD03A",
+  "handle": "#FF5D6269",
+  "hcLamp": "#FF3A8EEA",
+  "idle": "#FF26303C",
+  "port": "#FF0C0E12",
+  "rim": "#FF393B41",
+  "supply": "#FFA7ABB2",
+  "supplyEdge": "#FF6D7178",
+  "warm": "#FFE07A3A",
+  "water": "#FF4A8CE8"
+}

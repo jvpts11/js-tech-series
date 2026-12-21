@@ -104,6 +104,10 @@ public final class SigmaVersions {
             // The two more sources of events.
             Map.entry("Operations.OnSettled(Action<OperationInfo>)", 3),
             Map.entry("Operations.OnSettled(string, Action<OperationInfo>)", 3),
+            // The AI's asks.
+            Map.entry("Operations.Sample(string, long, string)", 3), Map.entry("Operations.Train(string, string)", 3),
+            Map.entry("Operations.Infer(string, long)", 3), Map.entry("Operations.Load(string, string)", 3),
+            Map.entry("Operations.Unload(string, string)", 3),
             // What the operations log keeps of an Operation beside, for a program that keeps a log of its own.
             Map.entry("OperationInfo.Cause()", 3), Map.entry("OperationInfo.Waited()", 3),
             Map.entry("OperationInfo.Ran()", 3), Map.entry("OperationInfo.Settled()", 3),

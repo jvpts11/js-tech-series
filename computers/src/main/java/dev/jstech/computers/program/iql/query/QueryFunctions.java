@@ -27,6 +27,14 @@ final class QueryFunctions {
     private static final String MINECRAFT = "minecraft:";
     /* The files a FILE literal is read from while a statement runs: its computer's, by path. */
     private static final ThreadLocal<ToLongFunction<String>> FILES = new ThreadLocal<>();
+    /* The vector indexes items' vectors are read from while a statement runs: its database's. */
+    private static final ThreadLocal<IVectorSearch> VECTORS = new ThreadLocal<>();
+    /** The vector search's functions: how far apart, an item's vector, what made two alike. */
+    static final String VECTOR_DISTANCE = "VECTOR_DISTANCE";
+    static final String VECTOR_EMBEDDING = "VECTOR_EMBEDDING";
+    static final String VECTOR_ALIKE = "VECTOR_ALIKE";
+    /* A distance is told to two places. */
+    private static final double DISTANCE_PLACES = 100.0;
 
     private QueryFunctions() {
     }
@@ -159,10 +167,87 @@ final class QueryFunctions {
             case QueryParser.FILE -> {
                 return file(first(args).shown());
             }
+            case VECTOR_DISTANCE -> {
+                return distance(args);
+            }
+            case VECTOR_EMBEDDING -> {
+                return new IqlValue.Vector(vectorOf(first(args)));
+            }
+            case VECTOR_ALIKE -> {
+                return args.size() < 2 ? IqlValue.NULL : IqlValue.text(search().alikeIn(itemId(args.get(0)),
+                        itemId(args.get(1))));
+            }
             default -> {
                 return single(name, args);
             }
         }
+    }
+
+    /**
+     * Runs {@code work} with items' vectors read from {@code search}, the vector indexes of the database the statement
+     * runs in (computers/docs/design/ai.md).
+     */
+    static <T> T searchingBy(final IVectorSearch search, final Supplier<T> work) {
+        final IVectorSearch before = VECTORS.get();
+        VECTORS.set(search);
+        try {
+            return work.get();
+        } finally {
+            if (before == null) {
+                VECTORS.remove();
+            } else {
+                VECTORS.set(before);
+            }
+        }
+    }
+
+    /** How far apart two vectors point: nought for the same way, one for unrelated, two for opposite ways. */
+    static double cosineDistance(final float[] a, final float[] b) {
+        double dot = 0.0;
+        double aa = 0.0;
+        double bb = 0.0;
+        for (int i = 0; i < Math.min(a.length, b.length); i++) {
+            dot += (double) a[i] * b[i];
+            aa += (double) a[i] * a[i];
+            bb += (double) b[i] * b[i];
+        }
+        if (aa == 0.0 || bb == 0.0) {
+            return 1.0;
+        }
+        return 1.0 - dot / (Math.sqrt(aa) * Math.sqrt(bb));
+    }
+
+    /* VECTOR_DISTANCE: how far apart two items, or two vectors, are, to two places. */
+    private static IqlValue distance(final List<IqlValue> args) {
+        if (args.size() < 2 || args.get(0).isNull() || args.get(1).isNull()) {
+            return IqlValue.NULL;
+        }
+        final double far = cosineDistance(vectorOf(args.get(0)), vectorOf(args.get(1)));
+        return IqlValue.of(Math.round(far * DISTANCE_PLACES) / DISTANCE_PLACES);
+    }
+
+    /* A vector as given, or an item's as its vector index reads it; an error when no index with a model loaded does. */
+    private static float[] vectorOf(final IqlValue value) {
+        if (value instanceof IqlValue.Vector vector) {
+            return vector.values();
+        }
+        final String item = itemId(value);
+        final float[] read = search().vectorOf(item);
+        if (read == null) {
+            throw new QueryError(QueryTexts.NO_VECTOR.with(withoutMinecraft(item)));
+        }
+        return read;
+    }
+
+    /* An item by its id, Minecraft's namespace added when the text leaves it out: {@code diamond_pickaxe}. */
+    private static String itemId(final IqlValue value) {
+        final String written = value.shown().strip().toLowerCase(Locale.ROOT);
+        return written.indexOf(':') >= 0 ? written : MINECRAFT + written;
+    }
+
+    private static IVectorSearch search() {
+        final IVectorSearch search = VECTORS.get();
+        return search == null ? IVectorSearch.NONE : search;
     }
 
     /* The functions of one value (and a few more of its options), none of none. */

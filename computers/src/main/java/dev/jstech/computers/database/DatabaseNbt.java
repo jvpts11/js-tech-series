@@ -37,6 +37,9 @@ final class DatabaseNbt {
     private static final String BODY = "Body";
     private static final String ITEMS = "Items";
     private static final String COLUMNS = "Columns";
+    /* A vector index's embedding model, and when it was built. */
+    private static final String MODEL = "Model";
+    private static final String BUILT = "Built";
     private static final String KEY = "Key";
     private static final String ROWS = "Rows";
     private static final String HELD = "Held";
@@ -86,6 +89,10 @@ final class DatabaseNbt {
             one.putString(NAME, index.getKey());
             one.putString(TABLE, index.getValue().table());
             one.put(COLUMNS, strings(index.getValue().columns()));
+            if (index.getValue().vector()) {
+                one.putString(MODEL, index.getValue().model());
+                one.putLong(BUILT, index.getValue().builtAt());
+            }
             indexes.add(one);
         }
         tag.put(INDEXES, indexes);
@@ -118,7 +125,7 @@ final class DatabaseNbt {
         for (final Tag entry : tag.getList(INDEXES, Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) entry;
             database.indexes().put(one.getString(NAME), new Database.Index(one.getString(TABLE),
-                    readStrings(one.getList(COLUMNS, Tag.TAG_STRING))));
+                    readStrings(one.getList(COLUMNS, Tag.TAG_STRING)), one.getString(MODEL), one.getLong(BUILT)));
         }
         for (final Tag entry : tag.getList(TRIGGERS, Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) entry;
@@ -222,6 +229,13 @@ final class DatabaseNbt {
                 tag.putString(VALUE, file.path());
                 tag.putLong(QTY, file.bytes());
             }
+            case IqlValue.Vector vector -> {
+                final int[] bits = new int[vector.size()];
+                for (int i = 0; i < bits.length; i++) {
+                    bits[i] = Float.floatToIntBits(vector.at(i));
+                }
+                tag.putIntArray(VALUE, bits);
+            }
         }
         return tag;
     }
@@ -239,6 +253,14 @@ final class DatabaseNbt {
             case TIME -> new IqlValue.Time(tag.getLong(VALUE));
             case ITEM -> new IqlValue.Item(tag.getString(VALUE));
             case FILEPOINTER -> new IqlValue.File(tag.getString(VALUE), tag.getLong(QTY));
+            case VECTOR -> {
+                final int[] bits = tag.getIntArray(VALUE);
+                final float[] values = new float[bits.length];
+                for (int i = 0; i < bits.length; i++) {
+                    values[i] = Float.intBitsToFloat(bits[i]);
+                }
+                yield new IqlValue.Vector(values);
+            }
         };
     }
 

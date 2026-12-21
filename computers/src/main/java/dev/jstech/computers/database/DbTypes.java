@@ -46,6 +46,7 @@ public final class DbTypes {
             case TIME -> read.type() == IqlType.INT ? new IqlValue.Time((long) read.number()) : null;
             case ITEM -> value.type() == IqlType.TEXT ? new IqlValue.Item(value.shown()) : null;
             case FILEPOINTER -> value instanceof IqlValue.File ? value : null;
+            case VECTOR -> value instanceof IqlValue.Vector ? value : null;
         };
     }
 
@@ -62,6 +63,7 @@ public final class DbTypes {
                 case IqlValue.Text text -> text.value().getBytes(StandardCharsets.UTF_8).length;
                 case IqlValue.Item item -> item.id().length();
                 case IqlValue.File file -> file.path().length() + NUMBER_BYTES;
+                case IqlValue.Vector vector -> (long) vector.size() * Float.BYTES;
             };
         }
         return total;

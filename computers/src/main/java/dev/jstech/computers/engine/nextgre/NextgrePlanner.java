@@ -185,6 +185,9 @@ public final class NextgrePlanner {
             rootHints.add(new NextgreStatement.Hint(use.operator().keyword(), use.value()).written());
         }
         final CraftPlanner.Step last = plan.steps().get(root);
+        if (reckoning.learned().contains(root)) {
+            rootHints.add(0, NextgrePlanView.LEARNED);
+        }
         nodes.add(new NextgrePlanView.Node(-1, root, NextgrePlanView.ROOT, stepTitle(last),
                 plan.steps().size() == 1 ? NextgreTexts.ONE_STEP.text()
                         : NextgreTexts.IN_PARALLEL.with(plan.steps().size(), reckoning.lanes()), reckoning.total(),
@@ -278,8 +281,14 @@ public final class NextgrePlanner {
         final long[] whole = new long[n];
         final int lanes = in.on(PARALLEL_STEPS) ? routing.capped(in.lanes()) : 1;
         final List<List<Long>> pullTimes = new ArrayList<>();
+        final Set<Integer> learned = new HashSet<>();
         for (int i = 0; i < n; i++) {
-            final long own = ownTime(plan.steps().get(i), in);
+            final long reckoned = reckonedTime(plan.steps().get(i), in);
+            final long stated = statisticTime(plan.steps().get(i), in, reckoned);
+            if (stated >= 0L) {
+                learned.add(i);
+            }
+            final long own = stated >= 0L ? stated : reckoned;
             final List<Long> under = new ArrayList<>();
             for (final int child : shape.children().get(i)) {
                 under.add(whole[child]);
@@ -297,33 +306,37 @@ public final class NextgrePlanner {
         for (final long time : whole) {
             wholeTimes.add(time);
         }
-        return new Reckoning(List.copyOf(wholeTimes), pullTimes, lanes, routing, n == 0 ? 0L : whole[n - 1]);
+        return new Reckoning(List.copyOf(wholeTimes), pullTimes, lanes, routing, n == 0 ? 0L : whole[n - 1],
+                Set.copyOf(learned));
     }
 
-    /* What a step takes on its own: what another mod measured, what this network measured, or a fair guess. */
-    private static long ownTime(final CraftPlanner.Step step, final Inputs in) {
+    /* What a step takes on its own by the engine's own reckoning: what this network measured, or a fair guess. */
+    private static long reckonedTime(final CraftPlanner.Step step, final Inputs in) {
         final StorageKey made = step.resultKey();
         final String id = made == null ? "" : made.id();
         final long guess = step.isMachine()
                 ? NextgreCosts.machine(step.runs(), NextgreCosts.DEFAULT_MACHINE_TICKS, 1)
                 : NextgreCosts.bench(step.runs(), step.unitsPerRun(), in.benchSpeed());
-        long reckoned = guess;
         final Long measured = in.on(MEASURED_TIMES) ? in.perRun().get(NextgreState.timingKey(id, step.isMachine()))
                 : null;
-        if (measured != null && measured > 0L) {
-            reckoned = measured * step.runs();
+        return measured != null && measured > 0L ? measured * step.runs() : guess;
+    }
+
+    /* What a statistic, another mod's or a learned estimator, says a step takes, or -1 when none says. */
+    private static long statisticTime(final CraftPlanner.Step step, final Inputs in, final long reckoned) {
+        final StorageKey made = step.resultKey();
+        if (made == null) {
+            return -1L;
         }
-        if (made != null) {
-            final PlanStep view = new PlanStep(made.registryId(), step.runs(), step.produced(), step.isMachine(),
-                    reckoned);
-            for (final IPlannerStatistic statistic : in.statistics()) {
-                final long estimate = statistic.estimate(view);
-                if (estimate >= 0L) {
-                    return estimate;
-                }
+        final PlanStep view = new PlanStep(made.registryId(), step.runs(), step.produced(), step.isMachine(),
+                reckoned);
+        for (final IPlannerStatistic statistic : in.statistics()) {
+            final long estimate = statistic.estimate(view);
+            if (estimate >= 0L) {
+                return estimate;
             }
         }
-        return reckoned;
+        return -1L;
     }
 
     private static void addChildren(final List<NextgrePlanView.Node> nodes, final int parentNode, final int step,
@@ -366,6 +379,9 @@ public final class NextgrePlanner {
             }
             final CraftPlanner.Step under = plan.steps().get(child);
             final List<String> hints = new ArrayList<>();
+            if (reckoning.learned().contains(child)) {
+                hints.add(NextgrePlanView.LEARNED);
+            }
             if (bothMakeIt(under.resultKey(), in)) {
                 if (in.statement().has(NextgreStatement.PREFER_MACHINE)) {
                     hints.add(NextgreStatement.PREFER_MACHINE);
@@ -530,7 +546,9 @@ public final class NextgrePlanner {
 
         /** The plan as the list of plans weighed shows it. */
         NextgrePlanView.Alternative alternative(final boolean chosen) {
-            return new NextgrePlanView.Alternative(number, description, cost,
+            // A plan reckoned by a learned estimator says so before what sets it apart.
+            return new NextgrePlanView.Alternative(number, reckoning.anyLearned()
+                    ? NextgreTexts.LEARNED.with(description) : description, cost,
                     setAside == null ? Text.EMPTY : setAside, chosen, notes);
         }
     }
@@ -571,7 +589,12 @@ public final class NextgrePlanner {
      * @param total   the whole plan's
      */
     public record Reckoning(List<Long> whole, List<List<Long>> pulls, int lanes, CraftRouting routing,
-                            long total) {
+                            long total, Set<Integer> learned) {
+
+        /** Whether any step's time came from a statistic, such as a learned cost estimator. */
+        public boolean anyLearned() {
+            return !learned.isEmpty();
+        }
     }
 
     /**

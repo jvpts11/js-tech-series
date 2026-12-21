@@ -9,8 +9,8 @@ Além dos programas que toda área de trabalho tem, os sistemas da Quince trazem
 > [!DEFINE] qTunes
 > O tocador de música, a partir do Quince OS 9. Toca as músicas do computador com o mesmo tocador que todo programa de música do computador compartilha.
 
-> [!DEFINE] Expedition
-> O navegador web, a partir do Quince OS 9. O mundo ainda não tem web, então ele mostra uma página que diz isso.
+> [!DEFINE] Netscope
+> O navegador web, no Quince OS 9; o Quince System tem o Mosaik antes dele, e o Quince OS X o Safaro depois.
 
 > [!DEFINE] Preview
 > O visualizador de imagens, a partir do Quince OS X. Abra uma imagem no Seeker para vê-la.

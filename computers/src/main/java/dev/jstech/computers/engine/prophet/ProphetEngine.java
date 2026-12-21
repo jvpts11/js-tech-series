@@ -108,6 +108,10 @@ public final class ProphetEngine implements INetworkEngine {
         if (command != null) {
             return ProphetEnterprise.run(ctx, command);
         }
+        // The AI Vector Search's indexes, as its studio lists them (computers/docs/design/ai.md).
+        if (ProphetVectors.isShow(statement)) {
+            return ProphetVectors.show(ctx);
+        }
         final IProphetStatement parsed = IProphetStatement.parse(statement);
         if (parsed == null) {
             return core(ctx, statement);

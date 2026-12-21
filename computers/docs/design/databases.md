@@ -154,6 +154,19 @@ and tables sit beside it. Every number on it is a first estimate.
   drive", "in memory", "in memory (PIM)", "on the server") and how many rows crossed the cable. It is shown, not
   timed: an answer comes back as fast either way.
 
+## AI Vector Search
+
+The Prophet Database searches items by vector, "items like this one" by their recipes and their tags, as 23ai does
+([AI](ai.md)). `CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed'` makes an index over an item
+table's item column, naming the embedding model; only Prophet takes it. While that model is loaded on a machine of the
+network, `VECTOR_DISTANCE(a, b)` says how far apart two items (or two `VECTOR` values) are, and a query ordered by it
+shows each row's distance and what made it alike (its ingredients, its tags, its recipe's shape, one made from the
+other): `QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe') FETCH FIRST 6`.
+`VECTOR_EMBEDDING(item)` gives the vector itself, a value of the `VECTOR` type (384 numbers). With no model loaded the
+query waits. Prophet IQL Developer lists the vector indexes in its tree, each with its page (table, column, model and
+where it is loaded, items, size, Rebuild with `ALTER INDEX ... REBUILD` and Drop with `DROP INDEX`). The vectors are
+read from the game's recipes and tags; the model only has to be there.
+
 ## To build
 
 - The databases' own views, procedures and jobs (today a network's views, procedures and jobs are its own, and a
@@ -168,5 +181,5 @@ and tables sit beside it. Every number on it is a first estimate.
 - Σ# connections to a federated network's engine by its full name.
 - Near-data timing: a query that scans much and returns little bound by the drives' compute (more watts) rather than
   the cable, and the memory buffer counting double for PIM's steps.
-- AI Vector Search (23ai, "items like this one" by recipe and tags), with the AI's models; the Prophet Database's
-  encryption and vault, with network security; a shop's item table with a `price` the Crypto Shop Terminal reads.
+- The Prophet Database's encryption and vault, with network security; a shop's item table with a `price` the Crypto
+  Shop Terminal reads.

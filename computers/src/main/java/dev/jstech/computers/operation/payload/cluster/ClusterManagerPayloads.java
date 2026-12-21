@@ -225,7 +225,8 @@ public final class ClusterManagerPayloads {
                             hubs.get(index).getBlockPos(), null)
                     : null;
         }
-        if (kind == ClusterManagerStatePayload.KIND_DATACENTER) {
+        // An AI cluster is a datacenter section with AI Racks: its servers are reached the same way.
+        if (kind == ClusterManagerStatePayload.KIND_DATACENTER || kind == ClusterManagerStatePayload.KIND_AI) {
             final var sections = cmc.datacenterSections();
             return index >= 0 && index < sections.size()
                     ? new ClusterManagementComputerBlockEntity.ClusterRef(

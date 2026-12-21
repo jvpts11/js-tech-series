@@ -30,6 +30,8 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.neural.NeuralDemand;
+import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -75,6 +77,11 @@ public final class NetworkIndex {
 
     /** How much read latency the Predictive Cache service saves its bay, in percent. */
     private static final int PREDICTIVE_CACHE_CUT_PERCENT = 15;
+    /**
+     * The same with a forecasting model loaded on the bay's machine (computers/docs/design/ai.md): the cache gets 81%
+     * of what is asked for right instead of 64%, and reads come back 20% sooner.
+     */
+    private static final int PREDICTIVE_CACHE_MODEL_CUT_PERCENT = 20;
     /* Another mod's storage network reads as slowly as an External Storage Bus's inventory: ten times a hard disk. */
     private static final int FOREIGN_LATENCY = StorageTier.HDD.latencyTicks() * 10;
     private static final double TICKS_PER_SECOND = 20.0;
@@ -392,7 +399,8 @@ public final class NetworkIndex {
     private static int latencyOf(final IServerHost host, final int slot, final StorageTier tier) {
         int cut = host.cacheCutPercent(slot);
         if (host.serviceUp(slot, Programs.PREDICTIVE_CACHE)) {
-            cut += PREDICTIVE_CACHE_CUT_PERCENT;
+            cut += NeuralDemand.forecasting(host.getLevel(), host.unitHost(slot))
+                    ? PREDICTIVE_CACHE_MODEL_CUT_PERCENT : PREDICTIVE_CACHE_CUT_PERCENT;
         }
         final int fetch = cut <= 0 ? tier.latencyTicks()
                 : Math.max(1, tier.latencyTicks() * Math.max(0, 100 - cut) / 100);
@@ -969,8 +977,9 @@ public final class NetworkIndex {
 
     // DROP (destruction, irreversible; only the Mainframe Maintenance tab calls this)
 
+    /** The store of the server that is node {@code server}, or null when its rack is not loaded. */
     @Nullable
-    private static ServerStore storeOf(final ServerLevel level, final NodeUuid server) {
+    public static ServerStore storeOf(final ServerLevel level, final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
                 .map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof IServerHost host
                         ? host.getServerStorage(loc.slot()) : null)
@@ -993,7 +1002,8 @@ public final class NetworkIndex {
             }
             final ServerStore store = storeOf(level, server.nodeUuid());
             if (store != null) {
-                destroyed += store.extract(key, store.count(key));
+                // Destroyed, not left: its synthetic ones go with it, not to the outside balance.
+                destroyed += SyntheticFlow.destroying(() -> store.extract(key, store.count(key)));
             }
         }
         NetworkLosses.lost(level, network, Map.of(key, destroyed), LossCause.DROP, by, -1);
@@ -1009,7 +1019,7 @@ public final class NetworkIndex {
         final Map<StorageKey, Long> destroyed = new HashMap<>();
         // Copy the keys first: extract mutates the store's view as it goes.
         for (final StorageKey key : new ArrayList<>(store.view().keySet())) {
-            destroyed.merge(key, store.extract(key, store.count(key)), Long::sum);
+            destroyed.merge(key, SyntheticFlow.destroying(() -> store.extract(key, store.count(key))), Long::sum);
         }
         NetworkLosses.lost(level, network, destroyed, LossCause.DROP, by, -1);
         long total = 0L;
