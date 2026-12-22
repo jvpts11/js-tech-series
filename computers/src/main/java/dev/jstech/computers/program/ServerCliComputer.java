@@ -24,6 +24,7 @@ import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PackageService;
+import dev.jstech.computers.mirror.MirrorConsole;
 import dev.jstech.computers.mirror.MirrorReach;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.machine.PlayerBuilds;
@@ -48,6 +49,7 @@ import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -196,6 +198,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     @Nullable
+    public LightkeepConsole lightkeep() {
+        return host instanceof IOsHost machine && machine.console() != null
+                ? new LightkeepConsole(machine, level) : null;
+    }
+
+    @Override
+    @Nullable
     public ICliKnot knot() {
         final KnotHubs.Reach reach = KnotHubs.of(level, host.networkUuid());
         if (reach == null) {
@@ -259,6 +268,11 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public String mirrorAddress() {
+        return packages().mirror().address();
+    }
+
+    @Override
     public List<SourceState> mirrorSources() {
         final List<SourceState> out = new ArrayList<>();
         for (final MirrorReach.Answered source : packages().reach().sources()) {
@@ -269,8 +283,10 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
-    public OpResult mirrorControl(final String action) {
-        return packages().mirror().control(action);
+    @Nullable
+    public MirrorConsole mirrorServer() {
+        return host instanceof IOsHost machine && machine.console() != null
+                ? new MirrorConsole(machine, level) : null;
     }
 
     @Override

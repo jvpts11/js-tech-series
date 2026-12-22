@@ -5,7 +5,7 @@ icon: jsc:cd_rom
 ---
 # Installing packages with pacman
 
-Inside the new system, pacman -S installs programs from the Mirror, so that they are on the new system when it starts. A program you install this way is a package, with its files and the names of what it needs.
+Inside the new system, pacman -S installs programs, so that they are on the new system when it starts. The packages grub and efibootmgr are on the CD; any other comes from a Mirror ([](jsc:mirror)), and needs a network that has one. A program you install this way is a package, with its files and the names of what it needs.
 
 Type pacman -S, a space, and then the names of the programs you want. Each name is the command name of a program that the Mirror has for Linux.
 
@@ -55,7 +55,7 @@ id: jsc:command/linux/pacman
 > [!PROBLEM] The screen says "error: you cannot perform this operation unless you are root in the new" and then "system (arch-chroot /mnt first)".
 > You are on the live medium. Step in first with arch-chroot /mnt ([](jsc:arch_chroot)).
 
-> [!PROBLEM] The screen says "error: failed retrieving file 'core.db' from mirror://mainframe : Could not resolve host: mainframe".
-> This computer cannot reach a Mirror. Put it on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+> [!PROBLEM] The screen says "error: failed retrieving file 'extra.db' from mirror://network : Could not resolve host: network".
+> The program is not on the CD, and this computer cannot reach a Mirror. Finish the install without it, and add it once the computer is on a network with a Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:programs

@@ -14,6 +14,7 @@ import dev.jstech.computers.SeismicDevices;
 import dev.jstech.computers.block.SeismicStationBlock;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.SeismicStationScreen;
 import dev.jstech.computers.client.os.ClusterManagerApp;
@@ -21,6 +22,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SeismicViewerApp;
 import dev.jstech.computers.client.os.WeatherApp;
+import dev.jstech.computers.gui.layout.SeismicStationLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.program.Programs;
@@ -121,6 +123,14 @@ public final class SupercomputerAppsClientTests {
                 .thenAwaitScreen(SeismicStationScreen.class, SCREEN_WAIT)
                 .then(SETTLE * 10, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "seismic-station");
+        // Each square a click away: the largest, then the smallest.
+        for (final int side : new int[] {SeismicStationLayout.SIDES - 1, 0}) {
+            ctx.then(SETTLE, () -> ctx.clickGui(SeismicStationLayout.RIGHT_X + SeismicStationLayout.COLUMN_W / 2,
+                            SeismicStationLayout.rowY(SeismicStationLayout.TOP_Y, side)
+                                    + SeismicStationLayout.ROW_PITCH / 2))
+                    .thenWaitUntilServer(level -> station(ctx, level).sideIndex() == side, SCREEN_WAIT,
+                            "a click to choose square " + side, level -> "side=" + station(ctx, level).sideIndex());
+        }
     }
 
     /** Each tab of the reworked Cluster Manager, a datacenter section on its network. */
@@ -183,6 +193,10 @@ public final class SupercomputerAppsClientTests {
 
     private static MainframeBlockEntity mainframe(final ClientTestContext ctx, final ServerLevel level) {
         return (MainframeBlockEntity) level.getBlockEntity(ctx.abs(MAINFRAME));
+    }
+
+    private static SeismicStationBlockEntity station(final ClientTestContext ctx, final ServerLevel level) {
+        return (SeismicStationBlockEntity) level.getBlockEntity(ctx.abs(STATION_REAR));
     }
 
     private static ClusterManagerApp manager(final ClientTestContext ctx) {

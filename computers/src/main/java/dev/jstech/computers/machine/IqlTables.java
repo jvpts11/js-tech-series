@@ -19,6 +19,8 @@ import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.database.SystemTables;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.neural.NeuralMachines;
+import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.crafting.CraftPlaces;
@@ -110,7 +112,8 @@ public final class IqlTables {
      */
     public static final List<String> LOCAL = List.of("item", "qty", "tag", "enchant");
     /** What is locked on the network, which no Operation takes until it is unlocked: the item and how many. */
-    public static final List<String> LOCKS = List.of("item", "qty", "tag", "enchant");
+    public static final List<String> LOCKS = List.of("item", "qty", "tag", "enchant", "name", "owner", "left", "warm",
+            "network");
     /** The table of what the computer asking holds, which a studio counts on the computer it runs on. */
     public static final String LOCAL_TABLE = "local";
     /**
@@ -304,7 +307,7 @@ public final class IqlTables {
             case "power" -> powerBays(level, network).size();
             case "locks" -> {
                 final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
-                yield mainframe == null ? 0 : mainframe.lockedTypes().size();
+                yield mainframe == null ? 0 : mainframe.networkIndex().handLocks().all().size();
             }
             // What a computer holds is counted on that computer; the network alone has no answer.
             case LOCAL_TABLE -> 0;
@@ -517,10 +520,29 @@ public final class IqlTables {
         return rows;
     }
 
-    /* What is locked on the network, read where the Mainframe keeps it. */
+    /*
+     * What is locked on the network by hand, read where the Mainframe keeps it: a row for each lock, with its name, who
+     * took it, the time it has left and what of it a copy keeps warm in memory.
+     */
     private static List<Map<String, Text>> locks(final ServerLevel level, final NetworkUuid network) {
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
-        return mainframe == null ? List.of() : held(mainframe.lockedTypes());
+        if (mainframe == null) {
+            return List.of();
+        }
+        final HandLocks locks = mainframe.networkIndex().handLocks();
+        final long now = level.getGameTime();
+        final List<Map<String, Text>> rows = new ArrayList<>();
+        for (final HandLocks.HandLock lock : locks.all()) {
+            final Map<String, Text> row = storedRow(lock.key(), lock.amount());
+            row.put("name", Text.literal(lock.name()));
+            row.put("owner", Text.literal(lock.ownerName()));
+            final long left = lock.ticksLeft(now);
+            row.put("left", Text.literal(left == HandLocks.FOREVER ? "" : NeuralMachines.duration(left)));
+            row.put("warm", Text.literal(Long.toString(locks.copies().warmOf(lock))));
+            row.put("network", Text.literal(lock.forNetwork()));
+            rows.add(row);
+        }
+        return rows;
     }
 
     private static List<Map<String, Text>> operations(final ServerLevel level, final NetworkUuid network,

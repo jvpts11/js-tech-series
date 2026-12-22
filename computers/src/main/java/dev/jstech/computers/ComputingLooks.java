@@ -14,6 +14,7 @@ import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.AsicBlockEntity;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
+import dev.jstech.computers.blockentity.CryptoShopTerminalBlockEntity;
 import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
@@ -162,6 +163,9 @@ public final class ComputingLooks {
     public static final List<String> DOCK_AT_REST = List.of(DOCK_POWER_LAMP, "lamp_bay_hdd", "lamp_bay_ssd",
             "lamp_bay_nvme");
     /** The drives, one model each: a floppy drive, a CD drive and a DVD drive are different machines. */
+    /** The Crypto Shop Terminal: the payment kiosk as approved, two blocks tall, its front to the north. */
+    public static final GeoLook<CryptoShopTerminalBlockEntity> CRYPTO_SHOP_TERMINAL = GeoLook.of(JsComputers.MODID,
+            "crypto_shop_terminal", "crypto_shop_terminal", terminal -> "crypto_shop_terminal");
     public static final GeoLook<MediaReaderBlockEntity> MEDIA_DRIVE = GeoLook.of(JsComputers.MODID, "media_drive",
             "media_drive", drive -> drive.driveType().serializedName());
     /** The Redstone Interfaces, one model each era: the sensor of its day, its housing and the bezel of its lens. */

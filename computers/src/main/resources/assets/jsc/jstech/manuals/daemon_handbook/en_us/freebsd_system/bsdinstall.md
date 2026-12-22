@@ -67,7 +67,7 @@ Before the installer erases a disk, it asks "Erase ada0?" and names what it eras
 
 ## The services and the Mirror
 
-The Mirror Selection page asks where pkg and ports fetch from. The row mirror://mainframe appears only when a Mirror answers ([](jsc:mirror)). Otherwise you install from the CD.
+The Mirror Selection page asks where pkg and ports fetch from. The mirror:// row, with the name of the Mirror, appears only when one answers ([](jsc:mirror)). Otherwise you install from the CD.
 
 When the copy is done, your answers become settings. Ticking cron turns cron on, and ticking sshd turns remote on. Both are the settings you can change later ([](jsc:rc_services)). With the ports box ticked and a Mirror in use, the whole ports tree is laid onto the disk now. Without a Mirror, the installer leaves an empty /usr/ports folder for portsnap to fill.
 
@@ -82,7 +82,7 @@ At the end, the computer restarts into the new system once you take the CD out.
 > No Mirror answered, or this computer's era is older than the desktop's minimum. Connect to a network with a Mirror, or use a newer computer.
 
 > [!PROBLEM] The Mirror Selection page has no mirror:// row.
-> No Mainframe on this network runs the Mirror service. A Mainframe has to run it ([](jsc:mirror)).
+> This network has no Mirror. Start a Mirror Server on one of its computers ([](jsc:mirror)).
 
 > [!PROBLEM] You want to change an answer, and there is no Back button.
 > Press Cancel, then start the installer again.

@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Starting through the network
 
-From the Legacy era on, the firmware can start the installer of a system through the network, from the Mirror of the network's Mainframe ([](jsc:mirror)). You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium.
+From the Legacy era on, the firmware can start the installer of a system through the network, from the network's Mirror, which starts the systems whose boot images it holds ([](jsc:mirror)). You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium.
 
 {{table}} shows the network boot of each era.
 
@@ -28,9 +28,9 @@ The menu lists only the systems this machine runs, for its era and its processor
 ## If something goes wrong
 
 > [!PROBLEM] It says "No Mirror answered on the network".
-> No Mainframe of this machine's network serves a Mirror. Connect the machine to the network, and turn the Mirror on in the Mainframe ([](jsc:mirror)).
+> This machine's network has no Mirror with systems to start. Connect the machine to the network, and upload the disc of a system into the boot repository of a Mirror Server ([](jsc:mirror)).
 
 > [!PROBLEM] A system is not in the list.
-> It does not run on this machine. Check the system's era and processor against the machine's.
+> It does not run on this machine: check the system's era and processor against the machine's. Or the network's Mirror Server does not hold its boot image yet.
 
 > [!SEE] jsc:boot_menu, jsc:player_systems, jsc:mirror

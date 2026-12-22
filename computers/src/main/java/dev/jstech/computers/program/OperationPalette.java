@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.operation.OperationTypeId;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -38,13 +39,18 @@ public final class OperationPalette {
         // A craft and a machine's own kind of work each have a colour of their own: as writes they read as inserts.
         return switch (type) {
             // An INFER writes items in; a SAMPLE reads them away; a TRAIN and a LOAD are work on a machine.
-            case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_UPDATE, OperationRecord.TYPE_INFER -> c.write();
+            case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_UPDATE, OperationRecord.TYPE_INFER,
+                 OperationRecord.TYPE_RESTORE -> c.write();
             case OperationRecord.TYPE_CRAFT -> c.craft();
-            case OperationRecord.TYPE_RUN, OperationRecord.TYPE_TRAIN, OperationRecord.TYPE_LOAD -> c.run();
-            case OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE -> c.federated();
+            case OperationRecord.TYPE_RUN, OperationRecord.TYPE_TRAIN, OperationRecord.TYPE_LOAD,
+                 OperationRecord.TYPE_COMPOSED -> c.run();
+            case OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE, OperationRecord.TYPE_SEND,
+                 OperationRecord.TYPE_RECEIVE -> c.federated();
             case OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP, OperationRecord.TYPE_SAMPLE -> c.destroy();
-            case OperationRecord.TYPE_MOVE -> c.move();
-            case OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM -> c.upkeep();
+            case OperationRecord.TYPE_MOVE, OperationRecord.TYPE_MIGRATE -> c.move();
+            case OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM,
+                 OperationRecord.TYPE_LOCK, OperationRecord.TYPE_UNLOCK, OperationRecord.TYPE_BACKUP,
+                 OperationRecord.TYPE_SCRUB -> c.upkeep();
             default -> c.read();
         };
     }
@@ -57,28 +63,29 @@ public final class OperationPalette {
         return row.type() == 0 ? row.server() : labelFor(row.type()) + " " + row.server();
     }
 
-    /** The short upper-case label for an Operation type, matching the network terminal. */
+    /** The short upper-case label for an Operation type, the word every view of the network shows for it. */
     public static String labelFor(final byte type) {
+        return OperationTypeId.verbOf(type);
+    }
+
+    /**
+     * Whether an Operation of {@code type} in flight may be paused: what moves items here, a craft, a composed one, a
+     * LOCK warming its copy, a MIGRATE and a SCRUB. What crosses to a federated network is on the line and cannot.
+     */
+    public static boolean pausable(final byte type) {
         return switch (type) {
-            case OperationRecord.TYPE_SELECT -> "SELECT";
-            case OperationRecord.TYPE_INSERT -> "INSERT";
-            case OperationRecord.TYPE_DELETE -> "DELETE";
-            case OperationRecord.TYPE_MOVE -> "MOVE";
-            case OperationRecord.TYPE_ANALYZE -> "ANALYZE";
-            case OperationRecord.TYPE_REINDEX -> "REINDEX";
-            case OperationRecord.TYPE_VACUUM -> "VACUUM";
-            case OperationRecord.TYPE_DROP -> "DROP";
-            case OperationRecord.TYPE_CRAFT -> "CRAFT";
-            case OperationRecord.TYPE_UPDATE -> "UPDATE";
-            case OperationRecord.TYPE_RUN -> "RUN";
-            case OperationRecord.TYPE_FETCH -> "FETCH";
-            case OperationRecord.TYPE_STORE -> "STORE";
-            case OperationRecord.TYPE_SAMPLE -> "SAMPLE";
-            case OperationRecord.TYPE_TRAIN -> "TRAIN";
-            case OperationRecord.TYPE_INFER -> "INFER";
-            case OperationRecord.TYPE_LOAD -> "LOAD";
-            default -> "OP";
+            case OperationRecord.TYPE_SELECT, OperationRecord.TYPE_MOVE, OperationRecord.TYPE_INSERT,
+                 OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP, OperationRecord.TYPE_CRAFT,
+                 OperationRecord.TYPE_COMPOSED, OperationRecord.TYPE_LOCK, OperationRecord.TYPE_MIGRATE,
+                 OperationRecord.TYPE_SCRUB -> true;
+            default -> false;
         };
+    }
+
+    /** Whether a settled Operation that ended {@code status} may run again: it did not go through whole. */
+    public static boolean retriable(final byte status) {
+        return status == OperationRecord.STATUS_FAILED || status == OperationRecord.STATUS_RESOURCE_LOCKED
+                || status == OperationRecord.STATUS_DISCARDED || status == OperationRecord.STATUS_PARTIAL;
     }
 
     /**

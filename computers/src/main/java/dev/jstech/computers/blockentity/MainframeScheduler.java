@@ -13,6 +13,7 @@ import dev.jstech.computers.crafting.CraftingDispatch;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.NetworkMultiStageOperation;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
+import dev.jstech.computers.operation.DeadlockWatch;
 import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MemberOperation;
@@ -87,6 +88,9 @@ final class MainframeScheduler {
     /** What the network is carrying out right now, in the order it was taken on. */
     private final List<INetworkOperation> inFlight = new ArrayList<>();
 
+    /** The same by its id: a composed Operation looks each of its steps up every tick. */
+    private final Map<UUID, INetworkOperation> byId = new HashMap<>();
+
     /** Work an Operation's settle asked for that has to wait a tick, until the index has caught up. */
     private final List<Runnable> deferredWork = new ArrayList<>();
 
@@ -134,6 +138,7 @@ final class MainframeScheduler {
      */
     void track(final INetworkOperation operation) {
         inFlight.add(operation);
+        byId.put(operation.operationId(), operation);
         Acting.current().ifPresent(player -> askedBy.put(operation, player));
         final String statement = OperationStatements.current();
         if (statement != null) {
@@ -145,12 +150,7 @@ final class MainframeScheduler {
 
     /** Who asked for the Operation with that id, when it is in flight and somebody did. */
     Optional<UUID> askedBy(final UUID operationId) {
-        for (final INetworkOperation operation : inFlight) {
-            if (operation.operationId().equals(operationId)) {
-                return Optional.ofNullable(askedBy.get(operation));
-            }
-        }
-        return Optional.empty();
+        return Optional.ofNullable(find(operationId)).map(askedBy::get);
     }
 
     /**
@@ -249,7 +249,8 @@ final class MainframeScheduler {
     int runningCount(final int slots) {
         int used = 0;
         for (final INetworkOperation operation : inFlight) {
-            if (!operation.isDone() && !operation.isWaiting() && occupiesQueue(operation) && used < slots) {
+            if (!operation.isDone() && !operation.isWaiting() && !operation.paused() && occupiesQueue(operation)
+                    && used < slots) {
                 used++;
             }
         }
@@ -280,12 +281,7 @@ final class MainframeScheduler {
     /** The in-flight Operation with this id, or null when it has settled or never existed. */
     @Nullable
     INetworkOperation find(final UUID id) {
-        for (final INetworkOperation operation : inFlight) {
-            if (id.equals(operation.operationId())) {
-                return operation;
-            }
-        }
-        return null;
+        return byId.get(id);
     }
 
     /**
@@ -335,7 +331,7 @@ final class MainframeScheduler {
              * view only reports it. A machine stage keeps its live status (PROCESSING while it runs): it is
              * gated by its Crafting Computer's threads, not a Mainframe queue, so it is never forced to PENDING.
              */
-            if (!operation.isDone() && !operation.isWaiting() && occupiesQueue(operation)
+            if (!operation.isDone() && !operation.isWaiting() && !operation.paused() && occupiesQueue(operation)
                     && !lastGranted.contains(operation)) {
                 record = record.withStatus(OperationRecord.STATUS_PENDING);
             }
@@ -366,6 +362,7 @@ final class MainframeScheduler {
     /** Forgets everything without telling any of them, for the caller that has already dealt with them. */
     void clear() {
         inFlight.clear();
+        byId.clear();
         timing.clear();
         deferredTicks.clear();
         askedBy.clear();
@@ -398,6 +395,13 @@ final class MainframeScheduler {
         }
         // Progress lives in the Operations themselves and is saved with the block entity.
         mainframe.markDirtyOnly();
+        // Operations waiting on one another are found and one gives way, rather than all waiting out the server's time.
+        if (mainframe.gameTime() % DeadlockWatch.LOOK_EVERY == 0L) {
+            final List<INetworkOperation> gave = DeadlockWatch.check(mainframe.networkIndex(), List.copyOf(inFlight));
+            if (gave.size() > 1) {
+                mainframe.logDeadlock(gave.get(0), gave.get(1));
+            }
+        }
         /*
          * A queue processes at most the RAM buffer per tick: a buffer smaller than the CPU leaves the CPU idle
          * waiting on RAM, so the effective rate is the lesser of the two. Subframes pool their share of
@@ -452,7 +456,7 @@ final class MainframeScheduler {
          */
         final List<QueueArbiter.Candidate<INetworkOperation>> ready = new ArrayList<>();
         for (final INetworkOperation operation : snapshot) {
-            if (!operation.isDone() && !operation.isWaiting() && occupiesQueue(operation)) {
+            if (!operation.isDone() && !operation.isWaiting() && !operation.paused() && occupiesQueue(operation)) {
                 ready.add(new QueueArbiter.Candidate<>(
                         operation, operation.priority(), deferredTicks.getOrDefault(operation, 0)));
             }
@@ -486,7 +490,11 @@ final class MainframeScheduler {
             if (operation.isDone()) {
                 continue;
             }
-            if (operation.isWaiting()) {
+            if (operation.paused()) {
+                // Paused: it gives up its queue and keeps what it holds until resumed.
+                countTick(operation, WAITED);
+                operation.tick(0L);
+            } else if (operation.isWaiting()) {
                 countTick(operation, WAITED);
                 operation.tick(0L); // lock retry + timeout only; holds no queue slot
             } else if (!occupiesQueue(operation)) {
@@ -548,6 +556,7 @@ final class MainframeScheduler {
                                 && pipeline.hasMachineStage());
             }
             it.remove();
+            byId.remove(operation.operationId(), operation);
         }
     }
 

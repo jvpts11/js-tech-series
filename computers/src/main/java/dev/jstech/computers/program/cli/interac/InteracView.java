@@ -43,6 +43,8 @@ public final class InteracView {
     private static final TextKey MAINFRAME_UP = TextKey.of("jsc.cli.interac.view.mainframe_up", "Mainframe up");
     private static final TextKey NO_MAINFRAME = TextKey.of("jsc.cli.interac.view.no_mainframe", "no Mainframe");
     private static final TextKey PERCENT_FULL = TextKey.of("jsc.cli.interac.view.percent_full", "%s%% full");
+    private static final TextKey LOCK_DETAIL = TextKey.of("jsc.cli.interac.view.lock_detail", "%s · %s · %s");
+    private static final TextKey LOCK_FOREVER = TextKey.of("jsc.cli.interac.view.lock_forever", "until unlocked");
     private static final TextKey STARRED = TextKey.of("jsc.cli.interac.view.starred", "starred");
     private static final TextKey NOTHING_HERE = TextKey.of("jsc.cli.interac.view.nothing_here", "nothing here");
     private static final TextKey HOLDING = TextKey.of("jsc.cli.interac.view.holding", "holding");
@@ -122,7 +124,7 @@ public final class InteracView {
     private static List<InteracScreen.Row> rowsOf(final ICliComputer computer, final InteracState state) {
         return switch (state.tab()) {
             case InteracState.TAB_SERVERS -> servers(computer, state.search());
-            case InteracState.TAB_LOCKED -> items(computer.locks(), state.search());
+            case InteracState.TAB_LOCKED -> locks(computer, state.search());
             case InteracState.TAB_OPS -> operations(computer, state.search());
             case InteracState.TAB_STARRED -> favourites(computer, state.search());
             default -> items(InteracRows.search(computer, state.search(), "count", MOST_ROWS), "");
@@ -135,6 +137,21 @@ public final class InteracView {
         for (final ICliComputer.StoredItem row : InteracRows.filtered(stock, search, "count")) {
             rows.add(new InteracScreen.Row(english(row.name()), CliText.group(row.quantity()), english(row.detail()),
                     row.id()));
+        }
+        return rows;
+    }
+
+    /* A row for each lock taken by hand: what and how much, and beside it its name, who took it and its time left. */
+    private static List<InteracScreen.Row> locks(final ICliComputer computer, final String search) {
+        final List<InteracScreen.Row> rows = new ArrayList<>();
+        for (final ICliComputer.LockRow lock : computer.lockRows()) {
+            final String item = english(lock.item());
+            if (!matches(item, search) && !matches(lock.name(), search)) {
+                continue;
+            }
+            rows.add(new InteracScreen.Row(item, CliText.group(lock.quantity()), english(LOCK_DETAIL.with(
+                    lock.name().isEmpty() ? "-" : lock.name(), lock.owner().isEmpty() ? "-" : lock.owner(),
+                    lock.left().isEmpty() ? english(LOCK_FOREVER.text()) : lock.left()))));
         }
         return rows;
     }

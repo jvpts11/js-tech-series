@@ -12,6 +12,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.install.MirrorPackage.Piece;
+import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.nio.charset.StandardCharsets;
@@ -47,8 +48,9 @@ final class PortsTree {
     /* The tree each family keeps that is not the ports tree. */
     private static final Map<Platform, Layout> LAYOUTS = new EnumMap<>(Map.of(Platform.NETBSD, PKGSRC));
 
-    private static final String MASTER_SITES = "mirror://mainframe/distfiles/";
-    private static final String MAINTAINER = "ports@mainframe";
+    private static final String MASTER_SITES = FetchVoice.MIRROR + "/distfiles/";
+    private static final String PORTS_SITE = FetchVoice.MIRROR + "/ports/";
+    private static final String MAINTAINER = "ports@" + FetchVoice.ANY_MIRROR;
     private static final String PREFIX = "/usr/local";
 
     /** How much of a program's installed size its source comes to, the usual kind of estimate. */
@@ -86,6 +88,11 @@ final class PortsTree {
             Map.entry("mining_panel", new Known("net-p2p", "")),
             Map.entry("miner", new Known("net-p2p", "")),
             Map.entry("mining_pool", new Known("net-p2p", "")),
+            Map.entry("staking_pool", new Known("net-p2p", "")),
+            Map.entry("opensouk", new Known("www", "")),
+            Map.entry("shop_manager", new Known("net-p2p", "")),
+            Map.entry("staking_panel", new Known("net-p2p", "")),
+            Map.entry("lightkeep", new Known("net-p2p", "Apache-2.0")),
             Map.entry("kde_plasma", new Known("x11", "LGPL21")),
             Map.entry("gnome", new Known("x11", "GPLv2")),
             Map.entry("cinnamon", new Known("x11", "GPLv2")),
@@ -233,7 +240,7 @@ final class PortsTree {
                 + "\n"
                 + "MAINTAINER=\t" + MAINTAINER + "\n"
                 + "COMMENT=\t" + port.displayName() + "\n"
-                + "WWW=\t\tmirror://mainframe/ports/" + origin(port) + "/\n"
+                + "WWW=\t\t" + PORTS_SITE + origin(port) + "/\n"
                 + "\n"
                 + (license.isEmpty() ? "" : "LICENSE=\t" + license + "\n\n")
                 + layout.include() + "\n";
@@ -249,14 +256,14 @@ final class PortsTree {
     private static String descr(final ProgramSpec port) {
         return DESCRIPTION.with(port.displayName()).english() + "\n"
                 + "\n"
-                + "WWW: mirror://mainframe/ports/" + origin(port) + "/\n";
+                + "WWW: " + PORTS_SITE + origin(port) + "/\n";
     }
 
     /** One port's line of the index, in the fields and the order the real index keeps. */
     private static String indexLine(final ProgramSpec port, final Layout layout) {
         return String.join("|", pkgName(port), "/" + dir(port, layout), PREFIX, port.displayName(),
                 "/" + dir(port, layout) + "/pkg-descr", MAINTAINER, category(port), "", "",
-                "mirror://mainframe/ports/" + origin(port) + "/", "", "", "");
+                PORTS_SITE + origin(port) + "/", "", "", "");
     }
 
     /** A real checksum of the text, so the same port always has the same one. */

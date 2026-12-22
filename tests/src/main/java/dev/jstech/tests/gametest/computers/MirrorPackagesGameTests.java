@@ -23,6 +23,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TerminalHand;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +76,7 @@ public final class MirrorPackagesGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
                         "the computer is up on the network"))
                 .thenExecute(() -> {
-                    network.mainframe().installMirror();
+                    TestMirrors.whole(network.mainframe());
                     final List<String> failures = new ArrayList<>();
                     for (final String[] pair : pairs) {
                         computer.togglePower();
@@ -104,7 +105,7 @@ public final class MirrorPackagesGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
                         "the computer is up on the network"))
                 .thenExecute(() -> {
-                    network.mainframe().installMirror();
+                    TestMirrors.whole(network.mainframe());
                     computer.togglePower();
                     computer.formatDisk(0);
                     helper.assertTrue(computer.installOs(os), distro + " installs");

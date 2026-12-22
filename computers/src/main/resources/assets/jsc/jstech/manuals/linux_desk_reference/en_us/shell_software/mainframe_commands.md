@@ -73,7 +73,7 @@ id: jsc:command/linux/vacuum
 
 ## The Mirror
 
-mirror install puts the Mirror on the Mainframe: the service your package manager fetches packages from ([](jsc:mirror)). mirror status says whether it serves. It answers serving, installed (Mainframe off) or not installed.
+mirror looks after the Mirror Server of the computer you type it on, once the program is installed there ([](jsc:mirror)). mirror alone shows what it holds, mirror upload lists what the disc in the drive can bring, and mirror upload with a repository brings it.
 
 ```command
 id: jsc:command/linux/mirror
@@ -118,7 +118,7 @@ id: jsc:command/linux/msgsvc
 > [!PROBLEM] iqlengine says the Midsoft IQL Server is already stopped.
 > Type iqlengine start to start it.
 
-> [!PROBLEM] mirror says the Mirror is already installed.
-> Type mirror status to see whether it serves.
+> [!PROBLEM] mirror says the Mirror Server is not serving.
+> Join the computer to a network, or start the service again if it was stopped.
 
 > [!SEE] jsc:mainframes, jsc:engine_services, jsc:mirror

@@ -100,6 +100,8 @@ public final class MirrorServerApp implements IDesktopApp {
     private long askedAt;
     private int left;
     private int top;
+    /** How tall the content is, which the table and the foot follow: less than it asked for on a small desktop. */
+    private int tall = MirrorServerLayout.HEIGHT;
 
     static final TextKey SERVING = TextKey.of("jsc.mirror_server.serving",
             "  -  serving %s repositories  -  on the server %s, %s");
@@ -305,6 +307,29 @@ public final class MirrorServerApp implements IDesktopApp {
         return view;
     }
 
+    /** The middle of the {@code n}th button at the foot (upload, sync, new repository, restore), for the tests. */
+    public int[] footPoint(final int n) {
+        return buttons[n].center();
+    }
+
+    /** The middle of the open dialog's Cancel, or null with none open, for the client tests. */
+    @Nullable
+    public int[] cancelPoint() {
+        final Button[] cancels = {uploadCancel, syncCancel, restoreCancel, createCancel};
+        for (int i = 0; i < cancels.length; i++) {
+            if (popups().get(i).isOpen()) {
+                return cancels[i].center();
+            }
+        }
+        return null;
+    }
+
+    /** The middle of the dialog's Upload, or null until it says there is something new to upload. */
+    @Nullable
+    public int[] uploadGoPoint() {
+        return upload.isOpen() && offers != null && chosen(offers).fresh() > 0 ? uploadGo.center() : null;
+    }
+
     /** Opens the repository {@code id} under its row, for the client tests. */
     public void openRepository(final String id) {
         open = id;
@@ -326,12 +351,12 @@ public final class MirrorServerApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return MirrorServerLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(MirrorServerLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return MirrorServerLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(MirrorServerLayout.HEIGHT);
     }
 
     @Override
@@ -349,6 +374,7 @@ public final class MirrorServerApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
+        this.tall = height;
         if (System.currentTimeMillis() - askedAt > ASK_EVERY_MS) {
             ask();
         }
@@ -406,7 +432,7 @@ public final class MirrorServerApp implements IDesktopApp {
                 }
                 return;
             }
-            rowY += MirrorServerLayout.ROW + (repo.id().equals(open) ? MirrorServerLayout.OPEN_H : 0);
+            rowY += MirrorServerLayout.ROW + (repo.id().equals(open) ? MirrorServerLayout.openH(tall) : 0);
         }
     }
 
@@ -502,7 +528,7 @@ public final class MirrorServerApp implements IDesktopApp {
             rowY += MirrorServerLayout.ROW;
             if (isOpen) {
                 drawOpen(g, font, repo, c, x, rowY);
-                rowY += MirrorServerLayout.OPEN_H;
+                rowY += MirrorServerLayout.openH(tall);
             }
         }
     }
@@ -526,8 +552,9 @@ public final class MirrorServerApp implements IDesktopApp {
         }
         final int listY = y + MirrorServerLayout.SUMMARY_H + MirrorServerLayout.CONTROLS_H;
         final int listW = MirrorServerLayout.OPEN_W;
-        g.fill(ox, listY, ox + listW, listY + MirrorServerLayout.LIST_H, c.list());
-        frame(g, ox, listY, listW, MirrorServerLayout.LIST_H, c.frame());
+        final int listH = MirrorServerLayout.listH(tall);
+        g.fill(ox, listY, ox + listW, listY + listH, c.list());
+        frame(g, ox, listY, listW, listH, c.frame());
         g.fill(ox + 1, listY + 1, ox + listW - 1, listY + MirrorServerLayout.LIST_HEAD, c.head());
         final TextKey[] heads = {PACKAGE, VERSION, SECTION, SIZE, WHERE};
         final int[] at = {4, MirrorServerLayout.VERSION_X, MirrorServerLayout.MISSING_SECTION_X,
@@ -536,9 +563,10 @@ public final class MirrorServerApp implements IDesktopApp {
             Draw.text(g, font, GameText.resolve(heads[i]), ox + at[i], listY + 2, skin.dim());
         }
         final List<MirrorPayload.Row> rows = filtered(m);
-        missingScroll = Math.min(missingScroll, Math.max(0, rows.size() - MirrorServerLayout.LIST_ROWS));
+        final int fit = MirrorServerLayout.listRows(tall);
+        missingScroll = Math.min(missingScroll, Math.max(0, rows.size() - fit));
         final String system = repo.name().split(" ")[0];
-        for (int i = 0; i < MirrorServerLayout.LIST_ROWS && missingScroll + i < rows.size(); i++) {
+        for (int i = 0; i < fit && missingScroll + i < rows.size(); i++) {
             final MirrorPayload.Row row = rows.get(missingScroll + i);
             final int ry = listY + MirrorServerLayout.LIST_HEAD + 2 + i * MirrorServerLayout.LIST_ROW;
             Draw.text(g, font, font.plainSubstrByWidth(row.name(), MirrorServerLayout.VERSION_X - 8), ox + 4, ry,
@@ -561,7 +589,7 @@ public final class MirrorServerApp implements IDesktopApp {
             {GameText.resolve(ADDRESS), "http://" + v.address() + "/" + repo},
             {GameText.resolve(LAST_CHANGE), v.job().total() > 0 ? jobText(v.job()) : changeText(v.last())}};
         for (int i = 0; i < facts.length; i++) {
-            final int fy = y + MirrorServerLayout.FACTS_Y + i * MirrorServerLayout.FACT;
+            final int fy = y + MirrorServerLayout.factsY(tall) + i * MirrorServerLayout.FACT;
             Draw.text(g, font, facts[i][0], x + MirrorServerLayout.PAD + 2, fy, skin.dim());
             Draw.text(g, font, font.plainSubstrByWidth(facts[i][1], MirrorServerLayout.WIDTH
                     - MirrorServerLayout.FACT_VALUE_X - MirrorServerLayout.PAD), x + MirrorServerLayout.FACT_VALUE_X,
@@ -573,7 +601,7 @@ public final class MirrorServerApp implements IDesktopApp {
     private void drawUploadFacts(final GuiGraphics g, final Font font, final Popup popup) {
         final MirrorPayload.Offers o = offers;
         final int x = popup.x() + 10;
-        int y = popup.y() + popup.contentTop() + 4 * POPUP_ROW + 8;
+        int y = popup.contentTop() + 4 * POPUP_ROW + 8;
         if (o == null) {
             return;
         }
@@ -605,7 +633,7 @@ public final class MirrorServerApp implements IDesktopApp {
     private void drawRestoreFacts(final GuiGraphics g, final Font font, final Popup popup) {
         final MirrorPayload.View v = view;
         final int x = popup.x() + 10;
-        int y = popup.y() + popup.contentTop() + 4;
+        int y = popup.contentTop() + 4;
         if (v == null || v.tape().label().isEmpty()) {
             Draw.text(g, font, GameText.resolve(NO_TAPE), x, y, skin.dim());
             return;
@@ -664,7 +692,7 @@ public final class MirrorServerApp implements IDesktopApp {
     private void layoutNewRepository(final Popup p) {
         final int x = p.x() + 10 + LABEL_W;
         final int w = p.width() - 20 - LABEL_W;
-        final int y = p.y() + p.contentTop() + 2;
+        final int y = p.contentTop() + 2;
         repoName.setBounds(x, y, w, MirrorServerLayout.FIELD_H + 1);
         publishers.setBounds(x, y + 3 * POPUP_ROW, w, MirrorServerLayout.FIELD_H + 1);
         syncable.setBounds(p.x() + 10, y + 4 * POPUP_ROW, p.width() - 20, MirrorServerLayout.FIELD_H + 1);
@@ -675,7 +703,7 @@ public final class MirrorServerApp implements IDesktopApp {
     /* The new repository's fixed rows, its address, and how each system adds it as a source. */
     private void drawNewRepositoryFacts(final GuiGraphics g, final Font font, final Popup p) {
         final int x = p.x() + 10;
-        final int y = p.y() + p.contentTop() + 4;
+        final int y = p.contentTop() + 4;
         final String name = MirrorRepositories.player(repoName.edit().isBlank() ? "name" : repoName.edit()).id();
         final String address = (view == null ? "" : view.address()) + "/" + name;
         Draw.text(g, font, GameText.resolve(REPO_NAME), x, y, skin.text());
@@ -727,13 +755,13 @@ public final class MirrorServerApp implements IDesktopApp {
         final boolean busy = v != null && v.job().total() > 0 && !v.job().stopped();
         for (int n = 0; n < buttons.length; n++) {
             buttons[n].setVisible(serving);
-            buttons[n].setBounds(left + MirrorServerLayout.buttonX(n), top + MirrorServerLayout.BUTTON_Y,
+            buttons[n].setBounds(left + MirrorServerLayout.buttonX(n), top + MirrorServerLayout.buttonY(tall),
                     MirrorServerLayout.BUTTON_W, MirrorServerLayout.BUTTON_H);
         }
         buttons[3].setEnabled(v != null && !v.tape().label().isEmpty());
         stop.setVisible(serving && busy);
-        stop.setBounds(left + MirrorServerLayout.STOP_X, top + MirrorServerLayout.STOP_Y, MirrorServerLayout.STOP_W,
-                MirrorServerLayout.STOP_H);
+        stop.setBounds(left + MirrorServerLayout.STOP_X, top + MirrorServerLayout.stopY(tall),
+                MirrorServerLayout.STOP_W, MirrorServerLayout.STOP_H);
         final boolean shown = serving && !open.isEmpty() && missing != null && rowOf(open) >= 0;
         search.setVisible(shown);
         section.setVisible(shown);
@@ -754,7 +782,7 @@ public final class MirrorServerApp implements IDesktopApp {
     private void layoutUpload(final Popup p) {
         final int x = p.x() + 10;
         final int w = p.width() - 20;
-        int y = p.y() + p.contentTop() + 2;
+        int y = p.contentTop() + 2;
         into.setBounds(x, y, w, MirrorServerLayout.FIELD_H + 1);
         y += POPUP_ROW + 2;
         fromDrive.setBounds(x, y, w, MirrorServerLayout.FIELD_H + 1);
@@ -766,7 +794,7 @@ public final class MirrorServerApp implements IDesktopApp {
     }
 
     private void layoutSync(final Popup p) {
-        address.setBounds(p.x() + 10, p.y() + p.contentTop() + 4, p.width() - 20, MirrorServerLayout.FIELD_H + 1);
+        address.setBounds(p.x() + 10, p.contentTop() + 4, p.width() - 20, MirrorServerLayout.FIELD_H + 1);
         placeFoot(p, syncGo, syncCancel);
         syncNow.setBounds(p.x() + 10, p.y() + p.height() - MirrorServerLayout.BUTTON_H - 6, POPUP_BUTTON_W,
                 MirrorServerLayout.BUTTON_H);
@@ -893,13 +921,18 @@ public final class MirrorServerApp implements IDesktopApp {
         return out;
     }
 
-    /* The repositories shown from the scroll on, as many as fit. */
+    /* The repositories shown from the scroll on, as many as fit, the open one always among them. */
     private List<MirrorPayload.Repo> shownRepos() {
         final MirrorPayload.View v = view;
         if (v == null) {
             return List.of();
         }
-        final int fit = MirrorServerLayout.rowsThatFit(!open.isEmpty());
+        final int fit = MirrorServerLayout.rowsThatFit(tall, !open.isEmpty());
+        for (int i = 0; i < v.repositories().size(); i++) {
+            if (v.repositories().get(i).id().equals(open)) {
+                scroll = Math.max(i - fit + 1, Math.min(scroll, i));
+            }
+        }
         scroll = Math.min(scroll, Math.max(0, v.repositories().size() - fit));
         return v.repositories().subList(scroll, Math.min(v.repositories().size(), scroll + fit));
     }

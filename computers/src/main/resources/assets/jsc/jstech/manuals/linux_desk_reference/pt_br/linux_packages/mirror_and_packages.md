@@ -4,29 +4,22 @@ order: 293
 ---
 # O Mirror e os pacotes nele
 
-O Mirror é o servidor de pacotes da rede. Ele guarda os programas e as áreas de trabalho que apt e dnf buscam, e roda como serviço no Mainframe da rede ([](jsc:mainframes)). Um computador Linux alcança o Mirror por um cabo de dados até esse Mainframe. O Guia de Operações tem uma página própria sobre o Mirror ([](jsc:mirror)).
+O Mirror é o servidor de pacotes da rede. Ele guarda os programas e as áreas de trabalho que apt e dnf buscam. É um Mirror Server, um programa num dos computadores da rede, e guarda o que você trouxe para ele ([](jsc:mirror_servers)). Um computador Linux alcança o Mirror pelo cabo de dados. O Guia de Operações tem uma página própria sobre o Mirror ([](jsc:mirror)).
 
-## Colocando o Mirror no Mainframe
+## Fazendo de um computador Linux o Mirror
 
-1. Fique no console do Mainframe.
-2. Digite mirror install e depois pressione ENTER.
-3. Leia a resposta: "Mirror instalado no Mainframe e servindo pacotes".
+1. Coloque o disco do Mirror Server numa unidade ligada ao computador, e digite install mirror-server.
+2. Coloque o disco da sua distribuição na unidade, e digite mirror upload para ver o que ele traz.
+3. Digite mirror upload e o repositório, como em mirror upload debian. As áreas de trabalho da distribuição vêm com ele, e uma parte dos programas.
+4. Faça o mesmo com o disco de cada programa que você quer na rede.
 
-Digite mirror status a qualquer momento para ver se o Mirror está rodando. Se aparecer "não foi possível resolver mirror://", verifique isso primeiro.
+Digite mirror a qualquer momento para ver o que ele guarda, e mirror missing debian para ver o que falta. Se aparecer "não foi possível resolver mirror://", confira se o computador dele está ligado.
 
-Table: A linha de status do Mirror
-
-| Linha de status | O que significa |
-| --- | --- |
-| `Mirror: not installed` | O Mirror ainda não está neste Mainframe. |
-| `Mirror: serving` | O Mirror roda e responde aos computadores da rede. |
-| `Mirror: installed (Mainframe off)` | O Mirror está instalado, mas o Mainframe está desligado. |
-
-Quando o Mainframe está servindo, a inicialização imprime "Pacote mirror encontrado em" e o nome do Mainframe.
+Quando um Mirror responde, a inicialização de um computador imprime "Found package mirror on" e o nome dele.
 
 ## O que há para instalar
 
-A tabela lista os programas que apt e dnf oferecem no Linux. Para cada um, ela dá o disco que ocupa, a memória que mantém enquanto roda e a era mais antiga que consegue rodá-lo. O nome da primeira coluna é o que você digita depois de install. Programas que vêm com todo sistema, como o programa Arquivos e as Configurações, não estão na tabela.
+A tabela lista os programas que apt e dnf oferecem no Linux, depois que o Mirror os guarda. Para cada um, ela dá o disco que ocupa, a memória que mantém enquanto roda e a era mais antiga que consegue rodá-lo. O nome da primeira coluna é o que você digita depois de install. Programas que vêm com todo sistema, como o programa Arquivos e as Configurações, não estão na tabela.
 
 Table: Programas que o Mirror oferece ao Linux
 
@@ -41,7 +34,7 @@ Table: Programas que o Mirror oferece ao Linux
 | `sgsc` | Compilador Sigma# | 8 MB de disco, 16 MB de RAM | Legacy |
 | `scc` | Compilador Sigma | 4 MB de disco, 2 MB de RAM | Vintage |
 | `sigma` | Runtime Sigma, um serviço em segundo plano | 12 MB de disco, 24 MB de RAM | Legacy |
-| `mirror` | Serviço Mirror, apenas no Mainframe | 64 MB de disco, 32 MB de RAM | Vintage |
+| `mirror-server` | Mirror Server | 128 MB de disco, 64 MB de RAM | Legacy |
 | `mines` | Campo Minado | 16 MB de disco, 1 MB de RAM | Vintage |
 | `solitaire` | Paciência | 16 MB de disco, 1 MB de RAM | Vintage |
 | `snake` | Snake | 8 MB de disco, 1 MB de RAM | Vintage |
@@ -66,11 +59,11 @@ Remover um programa leva um quinto do tempo que a instalação leva. Programas q
 
 ## Se algo der errado
 
-> [!PROBLEM] E: não foi possível resolver mirror://: conecte este computador a uma rede cujo Mainframe roda o serviço Mirror
-> Conecte o cabo de dados do computador ao Mainframe da rede. Se o Mirror ainda não estiver instalado, digite mirror install no console do Mainframe.
+> [!PROBLEM] E: não foi possível resolver mirror://: conecte este computador a uma rede com um Mirror
+> Conecte o cabo de dados do computador à rede. Se a rede ainda não tiver um Mirror, faça de um dos computadores dela o Mirror, como acima.
 
-> [!PROBLEM] o Mirror está cheio (64 pacotes)
-> O Mirror guarda no máximo 64 pacotes que os jogadores publicam, então um precisa sair antes que outro possa entrar ([](jsc:sigma_unpublish)).
+> [!PROBLEM] não foi possível localizar o pacote
+> O Mirror ainda não o guarda. Envie o disco em que ele vem: mirror missing debian diz qual.
 
 > [!PROBLEM] este computador não pode armazenar programas instalados
 > Este computador não tem onde guardar programas instalados. Instale o programa em um computador com disco.

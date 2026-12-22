@@ -46,6 +46,6 @@ Quando a cópia termina, responda Exit to (S)hell, (H)alt or (R)eboot? com r, e 
 > Digite o nome do disco como a pergunta o lista, como wd0.
 
 > [!PROBLEM] Os sets por http não são encontrados.
-> O computador não está numa rede cujo Mainframe roda o Mirror. Responda cd0, e os sets vêm do CD.
+> O computador não está numa rede com um Mirror. Responda cd0, e os sets vêm do CD.
 
 > [!SEE] jsc:installing, jsc:openbsd_install_disk, jsc:openbsd_boot_prompt

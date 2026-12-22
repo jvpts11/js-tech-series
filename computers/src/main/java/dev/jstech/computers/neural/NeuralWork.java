@@ -404,9 +404,10 @@ public final class NeuralWork {
             }
             final long delta = switch (record.type()) {
                 case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_STORE, OperationRecord.TYPE_CRAFT,
-                     OperationRecord.TYPE_FETCH, OperationRecord.TYPE_INFER -> record.moved();
+                     OperationRecord.TYPE_FETCH, OperationRecord.TYPE_INFER, OperationRecord.TYPE_RECEIVE,
+                     OperationRecord.TYPE_RESTORE -> record.moved();
                 case OperationRecord.TYPE_SELECT, OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP,
-                     OperationRecord.TYPE_SAMPLE -> -record.moved();
+                     OperationRecord.TYPE_SAMPLE, OperationRecord.TYPE_SEND -> -record.moved();
                 default -> 0L;
             };
             if (delta != 0L) {

@@ -39,8 +39,8 @@ Uma instalação no Fedora mostra suas próprias linhas, nesta ordem ({{table}})
 > [!PROBLEM] comando não encontrado: dnf
 > Este é o Ubuntu ou o Debian, que usam apt. Digite apt no lugar ([](jsc:apt)).
 
-> [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede cujo Mainframe executa o serviço Mirror
-> O computador não está em uma rede cujo Mainframe executa o Mirror. Conecte-o, como explica [](jsc:mirror_and_packages).
+> [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
+> O computador não está em uma rede com um Mirror. Conecte-o, como explica [](jsc:mirror_and_packages).
 
 > [!PROBLEM] E: não foi possível localizar o pacote <name>
 > O nome está errado, ou o programa não é oferecido no Linux. Encontre o nome correto com dnf search.

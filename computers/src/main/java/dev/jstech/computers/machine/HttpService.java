@@ -17,6 +17,7 @@ import dev.jstech.computers.internet.PortProtocol;
 import dev.jstech.computers.internet.PortRoutes;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -139,6 +140,18 @@ public final class HttpService implements IHttpRequester {
         final List<String> sent = HttpHeaders.withHost(headers, to.hostHeader(), body);
         final Refusal refusal = refusalOf(level, caller, found, to, verify);
         final boolean own = route != null && route.network().equals(caller.network());
+        final int port = found.portOr(to.port());
+        // A service with a site of its own answers on a port none of the server's programs holds.
+        if (route != null && there != null && refusal.kind() == HttpRefusal.NONE
+                && !there.portTaken(port, false, 0)) {
+            final HttpDelivery built = BuiltInSites.answer(level, route.host(), port, method, to.target(), sent,
+                    body);
+            if (built != null) {
+                return HttpTraffic.answered(level.getServer(), caller.programs(), program, receiver, found.ticks(),
+                        method, to.host(), port, built.status(), HttpHeaders.withLength(built.headers(),
+                                built.body()), built.body());
+            }
+        }
         return HttpTraffic.request(level.getServer(), caller.programs(), program, receiver, there,
                 found.portOr(to.port()), found.ticks(), method, to.target(), sent, body, found.from(), to.host(),
                 to.secure(), own, refusal.text(), refusal.kind());

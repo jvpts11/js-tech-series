@@ -48,6 +48,19 @@ class SourcesListsTest {
     @Test
     void fileOf_namesEachManagersFile() {
         assertEquals("/etc/apt/sources.list", SourcesLists.fileOf(PackageManagerKind.APT, Platform.LINUX));
+        assertEquals("/etc/pacman.d/mirrorlist", SourcesLists.fileOf(PackageManagerKind.PACMAN, Platform.LINUX));
+        assertEquals("/etc/portage/make.conf", SourcesLists.fileOf(PackageManagerKind.EMERGE, Platform.LINUX));
         assertEquals(SourcesLists.PCKMGR, SourcesLists.fileOf(PackageManagerKind.NONE, Platform.FRAMES));
+    }
+
+    /* Portage keeps its mirror among its build options, whose other lines are no sources. */
+    @Test
+    void read_ofMakeConf_findsTheMirrorAmongTheBuildOptions() {
+        assertEquals(List.of(new SourcesLists.Source("mirror.lighthouse.fed", "gentoo")), SourcesLists.read("""
+                # Please consult /usr/share/portage/config/make.conf.example
+                COMMON_FLAGS="-O2 -pipe"
+                MAKEOPTS="-j8"
+                GENTOO_MIRRORS="http://mirror.lighthouse.fed/gentoo"
+                """));
     }
 }

@@ -28,6 +28,7 @@ import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.TerminalHand;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -208,8 +209,8 @@ public final class LiveInstallMatrixGameTests {
         final EraNetwork network = network(helper, kit);
         final MainframeBlockEntity lone = lone(helper, kit);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(lone.networkUuid() != null && lone.isMirrorActive(),
-                        "the lone Mainframe to serve its own Mirror"))
+                .thenWaitUntil(() -> helper.assertTrue(lone.networkUuid() != null && lone.isRunning(),
+                        "the lone Mainframe to be up"))
                 .thenExecuteAfter(SETTLE, () -> {
                     final List<String> failures = new ArrayList<>();
                     for (final String esp : ESPS) {
@@ -249,7 +250,7 @@ public final class LiveInstallMatrixGameTests {
     private static EraNetwork network(final GameTestHelper helper, final EraKit kit) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final EraNetwork network = EraNetwork.lay(world, kit);
-        network.mainframe().installMirror();
+        TestMirrors.whole(network.mainframe());
         world.setBlock(PC_DRIVE, ComputingModule.CD_DRIVE.get());
         return network;
     }
@@ -326,8 +327,10 @@ public final class LiveInstallMatrixGameTests {
         if (!table.contains(config.distro == LiveInstallState.Distro.ARCH ? "# /dev/" + dev + "2" : "UUID=")) {
             failures.add(config + ": the filesystem table on the disk is " + table);
         }
-        if (!machine.console().isInstalled("jsc:screenfetch")) {
-            failures.add(config + ": the program installed on the way is not there");
+        // A program is a Mirror's, and the lone Mainframe has none: its system comes off the disc alone.
+        if (machine.console().isInstalled("jsc:screenfetch") == config.mainframe) {
+            failures.add(config + (config.mainframe ? ": a program came from no Mirror"
+                    : ": the program installed on the way is not there"));
         }
         if (config.distro == LiveInstallState.Distro.GENTOO && !config.makeOpts.isEmpty()) {
             final String options = disk == null || disk.files().get(MakeOpts.ON_DISK) == null ? ""
@@ -390,7 +393,8 @@ public final class LiveInstallMatrixGameTests {
         if (!config.makeOpts.isEmpty()) {
             hand.type("echo 'MAKEOPTS=\"" + config.makeOpts + "\"' >> /etc/portage/make.conf");
         }
-        hand.type(config.webrsync ? "emerge-webrsync" : "emerge --sync");
+        // The disc has a snapshot of the tree; syncing it asks a Mirror, which the lone Mainframe has none of.
+        hand.type(config.webrsync || config.mainframe ? "emerge-webrsync" : "emerge --sync");
         // The whole handbook asks for a profile, and the first is what a player who reads no further takes.
         final String profile = config.profile.isEmpty() && config.handbook ? "1" : config.profile;
         if (!profile.isEmpty() && config.left != Step.PROFILE) {
@@ -422,14 +426,13 @@ public final class LiveInstallMatrixGameTests {
         }
     }
 
-    /* The disks made, the root mounted, the stage 3 fetched and unpacked, the firmware's partition mounted in it. */
+    /* The disks made, the root mounted, the disc's stage 3 unpacked, the firmware's partition mounted in it. */
     private static void gentooBase(final TerminalHand hand, final String dev, final String esp) {
         hand.type("mkfs.fat -F 32 /dev/" + dev + "1");
         hand.type("mkfs.ext4 /dev/" + dev + "2");
         hand.type("mount /dev/" + dev + "2 /mnt/gentoo");
         hand.type("cd /mnt/gentoo");
-        hand.type("wget mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz");
-        hand.type("tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner");
+        hand.type("tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner");
         hand.type("mkdir -p /mnt/gentoo" + esp);
         hand.type("mount /dev/" + dev + "1 /mnt/gentoo" + esp);
     }
@@ -501,7 +504,6 @@ public final class LiveInstallMatrixGameTests {
         if (!mainframe.installOs(UBUNTU)) {
             throw new IllegalStateException("the lone " + kit + " Mainframe took no system");
         }
-        mainframe.installMirror();
         world.setBlock(LONE_MAINFRAME.east(), ComputingModule.CD_DRIVE.get());
         return mainframe;
     }

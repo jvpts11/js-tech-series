@@ -13,7 +13,9 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.uuid.NodeUuid;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -112,4 +114,22 @@ public interface INetworkOperation {
     }
 
     OperationRecord liveRecord();
+
+    /** What it waits for because other Operations hold it; nothing for one that waits for nothing held. */
+    default Set<StorageKey> waitsOn() {
+        return Set.of();
+    }
+
+    /** The holds of the index's lock table that are its own, beside the one under its own id. */
+    default List<UUID> ownHolds() {
+        return List.of();
+    }
+
+    /**
+     * Gives up as the one a deadlock with the Operation {@code with} names to give way: lets go of what it holds and
+     * ends RESOURCE_LOCKED; whether it could, for one that holds while it waits.
+     */
+    default boolean deadlocked(final String with) {
+        return false;
+    }
 }

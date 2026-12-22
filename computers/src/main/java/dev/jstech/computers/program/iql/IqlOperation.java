@@ -46,7 +46,8 @@ public record IqlOperation(IqlVerb verb,
                            IqlUpdate update,
                            String pattern,
                            boolean fromInventory,
-                           boolean toInventory) {
+                           boolean toInventory,
+                           IqlOptions options) {
 
     /** Quantity sentinel for {@code ALL}. */
     public static final long ALL = -1L;
@@ -88,6 +89,19 @@ public record IqlOperation(IqlVerb verb,
         if (pattern == null) {
             pattern = "";
         }
+        if (options == null) {
+            options = IqlOptions.NONE;
+        }
+    }
+
+    /** The same, saying nothing beyond what every request says ({@link IqlOptions#NONE}). */
+    public IqlOperation(final IqlVerb verb, final long quantity, final String item, final String from, final String to,
+                        final IIqlCondition where, final IIqlCondition guard, final String orderBy,
+                        final boolean orderByDescending, final int limit, final OperationPriority priority,
+                        final IqlUpdate update, final String pattern, final boolean fromInventory,
+                        final boolean toInventory) {
+        this(verb, quantity, item, from, to, where, guard, orderBy, orderByDescending, limit, priority, update,
+                pattern, fromInventory, toInventory, IqlOptions.NONE);
     }
 
     /** A bare action: a verb, a quantity ({@link #ALL}/{@link #NONE} or a count), and an item. */
@@ -104,19 +118,31 @@ public record IqlOperation(IqlVerb verb,
     /** The same statement about {@code other}: what an item named as the game shows it becomes once found. */
     public IqlOperation withItem(final String other) {
         return new IqlOperation(verb, quantity, other, from, to, where, guard, orderBy, orderByDescending, limit,
-                priority, update, pattern, fromInventory, toInventory);
+                priority, update, pattern, fromInventory, toInventory, options);
     }
 
     /** The same statement taking from {@code other}: a server's name, or none for the whole network. */
     public IqlOperation withFrom(final String other) {
         return new IqlOperation(verb, quantity, item, other, to, where, guard, orderBy, orderByDescending, limit,
-                priority, update, pattern, fromInventory, toInventory);
+                priority, update, pattern, fromInventory, toInventory, options);
     }
 
     /** The same statement for {@code other} of its item. */
     public IqlOperation withQuantity(final long other) {
         return new IqlOperation(verb, other, item, from, to, where, guard, orderBy, orderByDescending, limit,
-                priority, update, pattern, fromInventory, toInventory);
+                priority, update, pattern, fromInventory, toInventory, options);
+    }
+
+    /** The same statement saying {@code other} beyond what every request says. */
+    public IqlOperation withOptions(final IqlOptions other) {
+        return new IqlOperation(verb, quantity, item, from, to, where, guard, orderBy, orderByDescending, limit,
+                priority, update, pattern, fromInventory, toInventory, other);
+    }
+
+    /** The same statement as {@code other} verb, saying all else as it was: a step of a composed Operation. */
+    public IqlOperation withVerb(final IqlVerb other) {
+        return new IqlOperation(other, quantity, item, from, to, where, guard, orderBy, orderByDescending, limit,
+                priority, update, pattern, fromInventory, toInventory, options);
     }
 
     /** Whether it asks for what a pattern of the network makes, by the pattern's name, rather than for an item. */

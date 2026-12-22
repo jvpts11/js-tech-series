@@ -283,8 +283,11 @@ public final class ConfigFileGameTests {
         }
         computers.addAll(List.of("villagers.programmer", "villagers.it_technician", "villagers.computer_shop"));
         computers.addAll(List.of("teracoin.target_minutes", "teracoin.reward", "teracoin.halving",
-                "teracoin.halving_blocks", "teracoin.floor_days", "teracoin.rare_item_chance", "teracoin.rare_items",
-                "teracoin.printer.prices", "ai.list", "ai.slop"));
+                "teracoin.halving_blocks", "teracoin.floor_days", "teracoin.adjust_difficulty",
+                "teracoin.fixed_difficulty", "teracoin.most_adjustment", "teracoin.adjust_blocks",
+                "teracoin.rare_item_chance", "teracoin.rare_items",
+                "teracoin.printer.prices", "ethera.target_seconds", "ethera.reward", "ethera.merge_height",
+                "ai.list", "ai.slop"));
         same(helper, computers, ComputersServerConfig.FILE.keys().stream().map(ConfigKey::dottedPath).toList(),
                 "the computers' settings");
         same(helper, "jstech-audio.json", AudioSettings.FILE.fileName(), "the player's sound file");

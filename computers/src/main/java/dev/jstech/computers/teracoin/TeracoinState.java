@@ -28,6 +28,9 @@ import org.jetbrains.annotations.Nullable;
 public final class TeracoinState extends SavedData {
 
     private final TeracoinChain chain = new TeracoinChain();
+    /* Ethera, the second chain, and its proof of stake. */
+    private final TeracoinChain ethera = new TeracoinChain(Coin.ETA, EtheraSettings.rules(15, Trc.of(2)));
+    private final Staking staking = new Staking();
     /* Who made each wallet, by its address. */
     private final Map<String, UUID> owners = new HashMap<>();
     /* Since when, in game ticks, each wallet has held enough without sending any. */
@@ -38,6 +41,7 @@ public final class TeracoinState extends SavedData {
     public static TeracoinState of(final MinecraftServer server) {
         final TeracoinState state = server.overworld().getDataStorage().computeIfAbsent(factory(), FILE);
         state.chain.useRules(TeracoinSettings.rules());
+        state.ethera.useRules(EtheraSettings.rules());
         return state;
     }
 
@@ -48,6 +52,21 @@ public final class TeracoinState extends SavedData {
     /** The chain. Whoever changes it marks it changed ({@link #setDirty()}), so it is saved. */
     public TeracoinChain chain() {
         return chain;
+    }
+
+    /** The chain of {@code coin}. */
+    public TeracoinChain chain(final Coin coin) {
+        return coin == Coin.ETA ? ethera : chain;
+    }
+
+    /** Ethera's chain. Whoever changes it marks it changed, so it is saved. */
+    public TeracoinChain ethera() {
+        return ethera;
+    }
+
+    /** Ethera's validators and staking pools. Whoever changes them marks it changed, so they are saved. */
+    public Staking staking() {
+        return staking;
     }
 
     /** Who made the wallet of {@code address}, or null when nobody is known to. */
@@ -85,6 +104,8 @@ public final class TeracoinState extends SavedData {
     @Override
     public CompoundTag save(final CompoundTag tag, final HolderLookup.Provider registries) {
         tag.put("Chain", TeracoinNbt.save(chain));
+        tag.put("Ethera", TeracoinNbt.save(ethera));
+        tag.put("Staking", EtheraNbt.save(staking));
         final ListTag made = new ListTag();
         for (final Map.Entry<String, UUID> owner : owners.entrySet()) {
             final CompoundTag one = new CompoundTag();
@@ -103,6 +124,10 @@ public final class TeracoinState extends SavedData {
     private static TeracoinState load(final CompoundTag tag, final HolderLookup.Provider registries) {
         final TeracoinState state = new TeracoinState();
         TeracoinNbt.load(state.chain, tag.getCompound("Chain"));
+        if (tag.contains("Ethera")) {
+            TeracoinNbt.load(state.ethera, tag.getCompound("Ethera"));
+        }
+        EtheraNbt.load(state.staking, tag.getCompound("Staking"));
         for (final Tag element : tag.getList("Owners", Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) element;
             if (one.hasUUID("Player")) {

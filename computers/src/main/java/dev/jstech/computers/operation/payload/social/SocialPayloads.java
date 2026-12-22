@@ -70,8 +70,8 @@ public final class SocialPayloads {
         final ServerServices.Host host = serviceFor(player, level, payload.hostPos(), payload.monitorPos(),
                 Programs.MESSENGER_SERVICE);
         // The window is at the service's own server when the machine it is on is that very unit of that rack.
-        final boolean atServer = host != null && host.holder().getBlockPos().equals(payload.hostPos())
-                && host.holder().shownRow() == host.slot();
+        final boolean atServer = host != null && host.holder().shownRow() == host.slot()
+                && IHostAddress.of(host.holder().getBlockPos()).equals(payload.hostPos());
         if (payload.action() >= MessengerActionPayload.KEPT) {
             if (atServer) {
                 keep(player, level, host, payload.action(), payload.room());

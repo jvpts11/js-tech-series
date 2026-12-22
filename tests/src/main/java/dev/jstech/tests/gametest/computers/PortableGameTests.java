@@ -21,6 +21,7 @@ import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
 import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
+import dev.jstech.computers.mirror.MirrorServers;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileSystem;
@@ -45,6 +46,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.testkit.gametest.GameTestPlayers;
@@ -310,9 +312,9 @@ public final class PortableGameTests {
                     install(helper, player, id, MobileApp.CRYPTO_WALLET);
                     helper.assertFalse(devices.find(id).installed().contains(MobileApp.CRYPTO_WALLET),
                             "no Mirror, nothing installs");
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(mainframe.isMirrorActive(), "the Mirror serves"))
+                .thenWaitUntil(() -> helper.assertTrue(MirrorServers.serves(mainframe), "the Mirror serves"))
                 .thenExecute(() -> {
                     install(helper, player, id, MobileApp.CRYPTO_WALLET);
                     install(helper, player, id, MobileApp.MESSENGER);

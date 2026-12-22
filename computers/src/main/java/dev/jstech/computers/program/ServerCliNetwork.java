@@ -14,6 +14,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.supercomputer.ParallelQueries;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.program.iql.IIqlCondition;
+import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
@@ -322,6 +323,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     }
 
     @Override
+    public List<LockRow> lockRows() {
+        return operations().lockRows();
+    }
+
+    @Override
     public List<ActiveOp> activeOps() {
         return operations().list();
     }
@@ -382,6 +388,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     }
 
     @Override
+    public OpResult request(final IIqlRequest request) {
+        return iql().request(request);
+    }
+
+    @Override
     public OpResult setRedstone(final IqlRedstoneStatement statement, final String by) {
         return IqlRedstoneSetter.apply(level, host, statement, by);
     }
@@ -421,6 +432,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
             public OpResult execute(final IqlOperation operation) {
                 return operation.playersOwn() ? ServerCliNetwork.this.execute(operation)
                         : machine.execute(operation);
+            }
+
+            @Override
+            public OpResult request(final IIqlRequest request) {
+                return machine.request(request);
             }
 
             @Override

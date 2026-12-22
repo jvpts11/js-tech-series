@@ -12,6 +12,9 @@ import dev.jstech.computers.ExaGraphics;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.hardware.PsuCondition;
+import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
@@ -209,6 +212,36 @@ public final class AiRackGameTests {
                             new ItemStack(ComputingModule.AI_POWER_SHELF.get()), false).isEmpty(), "the shelf seats");
                     helper.assertTrue(rack.shelfFed(0) && rack.buildIn(0).isPowered(),
                             "fed through the shelf's busbar, it runs");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The Power Shelf wears as a redundant supply of four units: with one unit failed the others carry its AI Servers;
+     * with all four failed it feeds nothing, and an AI Server it feeds does not come up until the shelf is replaced.
+     */
+    @GameTest(template = ARENA)
+    public static void powerShelf_wornOutFeedsNothingUntilReplaced(final GameTestHelper helper) {
+        final BlockPos at = new BlockPos(2, 2, 2);
+        helper.setBlock(at, ComputingModule.AI_RACK.get());
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerRackBlockEntity rack = rack(helper, at);
+                    final ItemStack oneDown = new ItemStack(ComputingModule.AI_POWER_SHELF.get());
+                    PsuConditions.set(oneDown, new PsuCondition(1f, List.of(1f, 0.1f, 0.1f, 0.1f)));
+                    helper.assertTrue(rack.getServers().insertItem(2, oneDown, false).isEmpty(), "the shelf seats");
+                    helper.assertFalse(rack.shelfFailed(), "one unit down, the other three carry the load");
+                    helper.assertTrue(rack.shelfCondition().failedUnits(RackUnitItem.SHELF_SUPPLY) == 1,
+                            "and the rack reads one unit failed");
+                    rack.getServers().extractItem(2, 1, false);
+                    final ItemStack worn = new ItemStack(ComputingModule.AI_POWER_SHELF.get());
+                    PsuConditions.set(worn, new PsuCondition(1f, List.of(1f, 1f, 1f, 1f)));
+                    helper.assertTrue(rack.getServers().insertItem(2, worn, false).isEmpty(), "a worn-out shelf");
+                    helper.assertTrue(rack.shelfFailed(), "with every unit failed, it feeds nothing");
+                    helper.assertTrue(rack.getServers().insertItem(0, ServerStacks.aiServerWithCards(
+                            ComputingModule.AI_SERVER.get(), HardwareItems.GPU_TESSERA_K40.get(),
+                            RackChassis.AI_BASEBOARD_CARDS), false).isEmpty(), "the AI Server seats");
+                    helper.assertFalse(rack.setBayPower(0, true), "and does not come up on it");
                 })
                 .thenSucceed();
     }

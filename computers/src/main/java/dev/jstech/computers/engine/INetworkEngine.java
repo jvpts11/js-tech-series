@@ -73,6 +73,13 @@ public interface INetworkEngine {
         return core.submitNetworkDelete(key, demand, to, label);
     }
 
+    /** Destroys {@code demand} of {@code key}, read out of storage into {@code destroying}, which ends it. */
+    @Nullable
+    default NetworkSelectOperation drop(final MainframeBlockEntity core, final StorageKey key, final long demand,
+                                        final IDataSink destroying, final String label) {
+        return core.submitNetworkDrop(key, demand, destroying, label);
+    }
+
     /** Fills a held container, through {@code to}, with {@code demand} of {@code key}. */
     @Nullable
     default NetworkSelectOperation fill(final MainframeBlockEntity core, final StorageKey key, final long demand,

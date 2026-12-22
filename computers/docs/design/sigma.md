@@ -185,7 +185,7 @@ At most 256 calls wait their turn, with 64 KB between them; a click that finds n
 | `System.Utils` | `Math`, `Convert`, `Random`, `Time` |
 | `System.Machine` | `Computer`, `Redstone` |
 | `System.Network` | `Network`, `Mainframe`, `RemoteComputer`, `Iql`, `Bus`, `BusItem`, `CraftInterface`, `CraftRouter` |
-| `System.Operations` | `Operations`: `Pull`, `Push`, `Craft`, `Update`, `Cancel`, `Get` |
+| `System.Operations` | `Operations`: `Pull`, `Push`, `Craft`, `Update`, `Cancel`, `Get`, `Send`, `Receive`, `Lock`, `Unlock`, `Pause`, `Resume`, `Retry`, `Compose` |
 | `System.Execution` | `Program`, `Process`, `ProcessMessage` |
 | `System.Threading` | `Thread` and `lock` |
 | `System.Sound` | `Sound` (beeps, melodies, songs), `Speaker` |
@@ -201,8 +201,11 @@ read only or also write); what is written weighs like any file, and files from a
 
 - `Network`: queries to the index, the network's computers, the watches.
 - `Operations`: Pull, Push, Craft, Update (a Personal Computer's personal-use card changes an item: smelt, enchant,
-  repair, combine, rename), Cancel and Get, with the eight states ([Operations](operations.md)). Everything submitted
-  goes through the same entry points on the Mainframe that the Interactor uses, with the program's provenance.
+  repair, combine, rename), Cancel and Get, with the eight states ([Operations](operations.md)). Send and Receive
+  (network, item, amount; an empty network is the first that has it), Lock (item, amount, name) and Unlock (a lock's name
+  or an item), Pause, Resume and Retry (an Operation's Id), and Compose (a composed statement as IQL writes it, THEN and
+  all), each answering as an ask does. Everything submitted goes through the same entry points on the Mainframe that
+  the Interactor uses, with the program's provenance.
 - `Mainframe`: Online, today's peak and the statistics per Operation type.
 - `Computer`: name, processor, system, free memory, disks, programs and processes.
 - `Iql`: an IQL statement as from the prompt, on the program's behalf; views, procedures and jobs need an engine that

@@ -32,7 +32,7 @@ final class LiveChecklist {
 
     /* Each item names what is missing, and in brackets the step that provides it, typed as it is typed. */
     private static final TextKey NO_BASE_GENTOO = TextKey.of("jsc.install.live_checklist.no_base_gentoo",
-            "no base system installed (wget the stage 3, then tar)");
+            "no base system installed (tar the stage 3 in /mnt/cdrom/stages)");
     private static final TextKey NO_BASE_ARCH = TextKey.of("jsc.install.live_checklist.no_base_arch",
             "no base system installed (pacstrap)");
     private static final TextKey NO_ROOT_IN_FSTAB = TextKey.of("jsc.install.live_checklist.no_root_in_fstab",

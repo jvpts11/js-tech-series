@@ -20,6 +20,7 @@ import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -71,6 +72,12 @@ public interface ICliMachine {
     /** The machine's Teracoin miner, or null where the machine cannot mine. */
     @Nullable
     default MinerConsole miner() {
+        return null;
+    }
+
+    /** The machine's Lightkeep, Ethera's validator client, or null where the machine cannot run one. */
+    @Nullable
+    default LightkeepConsole lightkeep() {
         return null;
     }
 

@@ -95,20 +95,20 @@ final class PackageCommands {
                 "-iA nixos.<package> | -e <package> | -q | -qa [term] | -u");
         /* What OpenBSD's tools say of a repository they could not read. */
         private static final TextKey PKG_ADD_NO_MIRROR = TextKey.of("jsc.cli.package.pkg_add.no_mirror",
-                "https://mirror.mainframe/pub/OpenBSD/7.5/packages/: no route to the Mirror");
+                "https://mirror.network/pub/OpenBSD/7.5/packages/: no route to the Mirror");
         /* How the apt family opens a line about a repository it could not read, and one about a refusal. */
         private static final TextKey ERR = TextKey.of("jsc.cli.package.err", "Err: %s");
         private static final TextKey REFUSED = TextKey.of("jsc.cli.package.refused", "E: %s");
         private static final TextKey NO_MIRROR = TextKey.of("jsc.cli.package.no_mirror",
                 "could not resolve mirror://");
         private static final TextKey NOT_ON_A_MIRROR = TextKey.of("jsc.cli.package.not_on_a_mirror",
-                "  This computer is not on a network whose Mainframe runs the Mirror service.");
+                "  This computer is not on a network with a Mirror.");
         private static final TextKey ALL_UP_TO_DATE = TextKey.of("jsc.cli.package.pkg.all_up_to_date",
                 "All repositories are up to date.");
         private static final TextKey SYNCHRONIZING = TextKey.of("jsc.cli.package.pacman.synchronizing",
-                ":: Synchronizing package databases (mirror://mainframe) ... done");
+                ":: Synchronizing package databases (%s) ... done");
         private static final TextKey READING_LISTS = TextKey.of("jsc.cli.package.reading_lists",
-                "Reading package lists from mirror://mainframe ... Done");
+                "Reading package lists from %s ... Done");
         private static final TextKey SOURCE_HIT = TextKey.of("jsc.cli.package.source_hit",
                 "Hit:%s http://%s InRelease");
         private static final TextKey SOURCE_ERR = TextKey.of("jsc.cli.package.source_err",
@@ -122,7 +122,7 @@ final class PackageCommands {
         private static final TextKey CATALOGUE_UP_TO_DATE = TextKey.of("jsc.cli.package.pkg.catalogue_up_to_date",
                 "Mirror repository is up to date.");
         private static final TextKey RESOLVING = TextKey.of("jsc.cli.package.resolving",
-                "Resolving mirror://mainframe ...");
+                "Resolving %s ...");
         /* A package's name, marked when this computer has it or another player wrote it. */
         private static final TextKey INSTALLED_TAG = TextKey.of("jsc.cli.package.installed_tag", "%s  [installed]");
         private static final TextKey COMMUNITY_TAG = TextKey.of("jsc.cli.package.community_tag", "%s  [community]");
@@ -402,7 +402,7 @@ final class PackageCommands {
                     ctx.out().dim((source.up() ? SOURCE_HIT : SOURCE_ERR).with(i + 1, source.host()));
                 }
             }
-            ctx.out().dim(kind == PackageManagerKind.PACMAN ? SYNCHRONIZING : READING_LISTS);
+            ctx.out().dim(readingLists(ctx));
             // What the first mirror lacks, and where the rest come from (computers/docs/design/internet.md).
             final ICliPackages.SourceState first = sources.isEmpty() ? null : sources.getFirst();
             if (first != null && first.up() && first.held() < first.total()) {
@@ -426,7 +426,7 @@ final class PackageCommands {
             if (kind == PackageManagerKind.PKG) {
                 catalogue(ctx);
             } else if (kind != PackageManagerKind.PKG_ADD) {
-                ctx.out().dim(kind == PackageManagerKind.PACMAN ? SYNCHRONIZING : READING_LISTS);
+                ctx.out().dim(readingLists(ctx));
             }
             final ICliComputer.OpResult updated = ctx.computer().packageUpdate();
             if (!updated.ok()) {
@@ -453,6 +453,12 @@ final class PackageCommands {
             for (final Text line : PackageManagerVoices.upgradable(kind, computer.packageUpdates(), arch)) {
                 ctx.out().line(line);
             }
+        }
+
+        /** What this manager says as it reads the lists of the Mirror that answers, by the Mirror's address. */
+        private Text readingLists(final CliContext ctx) {
+            return (kind == PackageManagerKind.PACMAN ? SYNCHRONIZING : READING_LISTS)
+                    .with(ctx.computer().mirrorAddress());
         }
 
         /** What pkg says before anything that reads the repository, which is that it looked at it first. */
@@ -512,7 +518,7 @@ final class PackageCommands {
                 }
             } else if (kind != PackageManagerKind.PKG_ADD) {
                 // pkg_add opens with the line its own voice gives, which says what it read first.
-                ctx.out().dim(RESOLVING);
+                ctx.out().dim(RESOLVING.with(ctx.computer().mirrorAddress()));
             }
             if (result.ok()) {
                 done(ctx, result.message());

@@ -11,6 +11,7 @@ import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.block.ScannerBlock;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.client.ScannerScreen;
+import dev.jstech.computers.gui.layout.ScannerLayout;
 import dev.jstech.core.content.BlockEntry;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
@@ -93,7 +94,7 @@ public final class ScannerClientTests {
 
     /*
      * A scanner of one era facing the player beside a running computer, {@code item} on its glass; its window opened,
-     * the scan started, and the window shot {@code reading} ticks into the scan.
+     * Scan pressed, and the window shot {@code reading} ticks into the scan.
      */
     private static void scanning(final ClientTestContext ctx, final BlockEntry<ScannerBlock> block,
                                  final Function<ServerLevel, ItemStack> item, final int reading, final String label) {
@@ -108,7 +109,8 @@ public final class ScannerClientTests {
                 .thenTeleport(SETTLE * 5, PLAYER, Direction.NORTH)
                 .thenRightClick(SETTLE, SCANNER)
                 .thenAwaitScreen(ScannerScreen.class, SCREEN_WAIT)
-                .thenServer(SETTLE, level -> scanner(ctx, level).scan())
+                .then(SETTLE, () -> ctx.clickGui(ScannerLayout.SCAN_X + ScannerLayout.BUTTON_W / 2,
+                        ScannerLayout.BUTTON_Y + ScannerLayout.BUTTON_H / 2))
                 .thenWaitUntilServer(level -> scanner(ctx, level).scanning(), SCREEN_WAIT,
                         "the scanner to read what is on its glass", level -> "problem="
                                 + scanner(ctx, level).problem())

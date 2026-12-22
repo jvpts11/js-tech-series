@@ -66,7 +66,13 @@ public record LedgerEntry(long id, Kind kind, String from, String to, long amoun
         /** A pool paid its owner its fee from a block it found. */
         FEE(3, "fee"),
         /** A wallet paid a 3D printer for an item; the TRC left circulation. */
-        PRINT(4, "print");
+        PRINT(4, "print"),
+        /** A wallet staked it into a validator's deposit or a staking pool. */
+        DEPOSIT(5, "deposit"),
+        /** A validator's reward above its stake, swept to its withdrawal address, or a pool's share of one. */
+        STAKING_REWARD(6, "staking_reward"),
+        /** A stake that came back from a validator that left, or from a staking pool. */
+        WITHDRAWAL(7, "withdrawal");
 
         private final int id;
         private final String serializedName;

@@ -65,8 +65,8 @@ public final class CarbonAdvancementGameTests {
                         Collectors.counting()));
         // Talking to the Neighbours is earned with CC: Tweaked, and is there only while it is.
         final long networks = ModList.get().isLoaded(COMPUTERCRAFT) ? NETWORKS : NETWORKS - 1;
-        helper.assertTrue(perTab.equals(Map.of("fab", 14L, "hardware", 25L, "systems", 45L, "networks", networks,
-                "sigma", 14L, "teracoin", 9L)), "130 in six tabs, 129 with no CC: Tweaked: " + perTab);
+        helper.assertTrue(perTab.equals(Map.of("fab", 14L, "hardware", 25L, "systems", 46L, "networks", networks,
+                "sigma", 14L, "teracoin", 9L)), "131 in six tabs, 130 with no CC: Tweaked: " + perTab);
         for (final String hidden : List.of("hardware/magic_smoke", "hardware/cpu_over_temperature",
                 "systems/not_properly_shut_down", "teracoin/the_halvening")) {
             helper.assertTrue(display(helper, hidden).isHidden(), hidden + " stays hidden until earned");

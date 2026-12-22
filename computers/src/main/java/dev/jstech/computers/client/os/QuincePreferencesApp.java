@@ -46,9 +46,9 @@ public final class QuincePreferencesApp implements IDesktopApp {
     private static final TextKey SHOW_ALL = TextKey.of("jsc.quince.prefs.show_all", "Show All");
     private static final TextKey MEMORY_USED = TextKey.of("jsc.quince.prefs.memory_used", "%s MB of %s MB in use");
     private static final TextKey MIRROR_IS = TextKey.of("jsc.quince.prefs.mirror_is",
-            "Programs come from the Mirror at mirror://mainframe.");
+            "Programs come from the network's Mirror.");
     private static final TextKey MIRROR_ON = TextKey.of("jsc.quince.prefs.mirror_on",
-            "This computer is on a network, and asks its Mainframe's Mirror for programs.");
+            "This computer is on a network, and asks its Mirror for programs.");
     private static final TextKey MIRROR_OFF = TextKey.of("jsc.quince.prefs.mirror_off",
             "This computer is on no network, so no Mirror answers it.");
     private static final TextKey PERSONAL = TextKey.of("jsc.quince.prefs.personal", "Personal");

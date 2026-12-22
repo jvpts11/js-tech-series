@@ -8,19 +8,27 @@
 package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.client.os.CryptoWalletApp;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.souk.SoukPayments;
+import dev.jstech.computers.teracoin.Coin;
+import dev.jstech.computers.teracoin.Coldkeys;
 import dev.jstech.computers.teracoin.LedgerEntry;
-import dev.jstech.computers.teracoin.TeracoinAddress;
+import dev.jstech.computers.teracoin.Staking;
+import dev.jstech.computers.teracoin.StakingPool;
+import dev.jstech.computers.teracoin.StakingPools;
 import dev.jstech.computers.teracoin.TeracoinAwards;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
+import dev.jstech.computers.teracoin.Validator;
+import dev.jstech.computers.teracoin.ValidatorKeys;
 import dev.jstech.computers.teracoin.WalletFiles;
 import dev.jstech.computers.teracoin.WalletPrinting;
-import dev.jstech.computers.host.Hosts;
-import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.core.id.StableIds;
 import dev.jstech.core.time.GameCalendar;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -31,11 +39,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The Crypto Wallet's requests, answered by the computer it runs on (computers/docs/design/teracoin.md): the wallets
- * the computer sees, a new wallet written to its disk, a send, and printing paid from a wallet. The computer reads the
- * wallet's key from its file for every request; the key never leaves the server.
+ * the computer sees, a new wallet written to its disk, a send, printing paid from a wallet, and on Ethera its staking:
+ * a new validator with its key file, a staking pool joined or left, a validator sent out. The computer reads the
+ * wallet's keys from its file for every request; no key leaves the server.
  */
 public final class WalletPayloads {
 
@@ -46,6 +56,11 @@ public final class WalletPayloads {
     private static final RandomGenerator RANDOM = new SecureRandom();
     /* The movements a wallet's history lists at most. */
     private static final int HISTORY = WalletStatePayload.MOST_MOVES;
+    private static final StableIds<Coin> COINS = StableIds.of(Coin.class);
+    /** A send's count when the Coldkey it comes from was signed on its buttons. */
+    public static final int SIGNED = 1;
+    /** A send's count when the Coldkey's left button rejected it. */
+    public static final int REJECTED = 2;
 
     private WalletPayloads() {
     }
@@ -59,26 +74,48 @@ public final class WalletPayloads {
 
     /**
      * The wallet at {@code path} on {@code host}, the computer at {@code hostPos}, or its first when the path holds
-     * none, as its window shows it.
+     * none, on {@code coin}, as its window shows it. A wallet first shown on Ethera gets its Ethera address then,
+     * written into its file.
      */
     public static WalletStatePayload state(final ServerLevel level, final IHostAddress hostPos, final IOsHost host,
-                                           final FileService files, final String path, final int note) {
-        final TeracoinChain chain = TeracoinState.of(level.getServer()).chain();
-        final List<WalletFiles.Wallet> found = WalletFiles.all(files, host);
-        Optional<WalletFiles.Wallet> shown = path.isEmpty() ? Optional.empty() : WalletFiles.read(files, path);
+                                           final FileService files, final String path, final int note,
+                                           final Coin coin) {
+        final TeracoinState state = TeracoinState.of(level.getServer());
+        final TeracoinChain chain = state.chain(coin);
+        List<WalletFiles.Wallet> found = all(files, host, state);
+        Optional<WalletFiles.Wallet> shown = path.isEmpty() ? Optional.empty() : read(host, files, path, state);
         if (shown.isEmpty() && !found.isEmpty()) {
             shown = Optional.of(found.get(0));
         }
+        // A Coldkey keeps a Teracoin key alone: on Ethera it is not a wallet at all.
+        if (coin == Coin.ETA && shown.isPresent() && !shown.get().hasEthera()
+                && !Coldkeys.names(shown.get().path())) {
+            final TeracoinChain.Keys keys = state.ethera().createWallet(RANDOM);
+            final Optional<WalletFiles.Wallet> written = WalletFiles.addEthera(files, shown.get(), keys);
+            if (written.isEmpty()) {
+                state.ethera().forget(keys.address());
+            } else {
+                shown = written;
+                found = all(files, host, state);
+            }
+            state.setDirty();
+        }
+        if (shown.isPresent() && Coldkeys.names(shown.get().path())) {
+            Coldkeys.saw(host, shown.get().path(), state.chain().balance(shown.get().address()));
+        }
         final List<WalletStatePayload.Wallet> wallets = new ArrayList<>();
         for (final WalletFiles.Wallet wallet : found) {
-            wallets.add(new WalletStatePayload.Wallet(wallet.path(), wallet.file(), wallet.address(),
-                    chain.balance(wallet.address())));
+            final String address = wallet.addressOf(coin);
+            wallets.add(new WalletStatePayload.Wallet(wallet.path(), wallet.file(), address,
+                    address.isEmpty() ? 0L : chain.balance(address)));
         }
         final String newFolder = FileService.shown(host, WalletFiles.folder(host));
-        final WalletStatePayload.Current current = shown.map(wallet -> new WalletStatePayload.Current(wallet.path(),
-                        wallet.file(), FileService.shown(host, WalletFiles.folderOf(wallet.path())), wallet.address(),
-                        chain.balance(wallet.address()), chain.pendingIn(wallet.address()), newFolder,
-                        WalletFiles.copyDrive(files), note))
+        final WalletStatePayload.Current current = shown.filter(wallet -> !wallet.addressOf(coin).isEmpty())
+                .map(wallet -> new WalletStatePayload.Current(wallet.path(), wallet.file(),
+                        Coldkeys.names(wallet.path()) ? "USB " + Coldkeys.portOf(wallet.path())
+                                : FileService.shown(host, WalletFiles.folderOf(wallet.path())), wallet.addressOf(coin),
+                        chain.balance(wallet.addressOf(coin)), chain.pendingIn(wallet.addressOf(coin)), newFolder,
+                        WalletFiles.copyDrive(files), note, Coldkeys.portOf(wallet.path())))
                 .orElse(new WalletStatePayload.Current("", "", "", "", 0L, 0L, newFolder, WalletFiles.copyDrive(files),
                         note));
         final List<WalletStatePayload.Move> moves = new ArrayList<>();
@@ -88,19 +125,29 @@ public final class WalletPayloads {
             }
         }
         final long worldDays = level.getServer().overworld().getDayTime() / GameCalendar.DAY_TICKS;
+        final WalletStatePayload.Staking staking = coin == Coin.ETA && current.any()
+                ? staking(level, host, state.staking(), current.address()) : WalletStatePayload.Staking.NONE;
         return new WalletStatePayload(hostPos,
                 new WalletStatePayload.Chain(chain.height(), chain.difficulty(worldDays), chain.nextReward(),
                         chain.blocksToHalving()), current, wallets, moves,
-                shown.map(wallet -> WalletPrinting.state(level, host, wallet)).orElse(WalletStatePayload.Print.NONE));
+                shown.map(wallet -> WalletPrinting.state(level, host, wallet)).orElse(WalletStatePayload.Print.NONE),
+                coin.id(), staking);
     }
 
-    private static void handle(final WalletRequestPayload payload, final ServerPlayer player, final ServerLevel level) {
+    /**
+     * Does what {@code payload} asks of the computer it names, for {@code player}, and the wallet's state after; null
+     * when the computer is gone or has no files.
+     */
+    @Nullable
+    public static WalletStatePayload answer(final WalletRequestPayload payload, final ServerPlayer player,
+                                            final ServerLevel level) {
         if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost host) || host.services() == null
                 || host.services().files() == null) {
-            return;
+            return null;
         }
         final FileService files = host.services().files();
         final TeracoinState state = TeracoinState.of(level.getServer());
+        final Coin coin = COINS.byId(payload.coin(), Coin.TRC);
         String path = payload.wallet();
         int note = WalletStatePayload.NOTE_NONE;
         switch (payload.action()) {
@@ -128,31 +175,61 @@ public final class WalletPayloads {
                     TeracoinAwards.walletMade(player, keys.address());
                 }
             }
-            case WalletRequestPayload.SEND -> note = send(level, player, files, state, payload);
+            case WalletRequestPayload.SEND -> note = send(level, player, host, files, state, payload, coin);
             case WalletRequestPayload.PRINT, WalletRequestPayload.AUTO_PRINT ->
                     note = WalletPrinting.act(level, host, files, payload);
+            case WalletRequestPayload.DEPOSIT -> note = deposit(level, files, state, payload);
+            case WalletRequestPayload.JOIN_POOL -> note = joinPool(level, player, host, files, state, payload);
+            case WalletRequestPayload.LEAVE_POOL -> note = leavePool(level, files, state, payload);
+            case WalletRequestPayload.EXIT -> note = exit(level, files, state, payload);
+            case WalletRequestPayload.PAY -> note = switch (SoukPayments.pay(level, payload.hostPos(), host, files,
+                    payload.amount(), payload.wallet(), payload.text(), payload.count())) {
+                case PAID -> WalletStatePayload.NOTE_PAID;
+                case GONE -> WalletStatePayload.NOTE_PAY_GONE;
+                case NOT_YOURS -> WalletStatePayload.NOTE_NOT_YOURS;
+                case SIGN_ON_COLDKEY -> WalletStatePayload.NOTE_SIGN_ON_COLDKEY;
+                case REJECTED -> WalletStatePayload.NOTE_REJECTED;
+                case NO_PIN -> WalletStatePayload.NOTE_NO_PIN;
+                case WRONG_PIN -> WalletStatePayload.NOTE_WRONG_PIN;
+                case NOT_WRITTEN -> WalletStatePayload.NOTE_NOT_WRITTEN;
+                case TOO_MUCH -> WalletStatePayload.NOTE_TOO_MUCH;
+            };
             default -> {
             }
         }
-        PacketDistributor.sendToPlayer(player, state(level, payload.hostPos(), host, files, path, note));
+        return state(level, payload.hostPos(), host, files, path, note, coin);
     }
 
-    private static int send(final ServerLevel level, final ServerPlayer player, final FileService files,
-                            final TeracoinState state, final WalletRequestPayload payload) {
-        final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
-        if (wallet.isEmpty()) {
+    private static void handle(final WalletRequestPayload payload, final ServerPlayer player, final ServerLevel level) {
+        final WalletStatePayload answered = answer(payload, player, level);
+        if (answered != null) {
+            PacketDistributor.sendToPlayer(player, answered);
+        }
+    }
+
+    private static int send(final ServerLevel level, final ServerPlayer player, final IOsHost host,
+                            final FileService files, final TeracoinState state, final WalletRequestPayload payload,
+                            final Coin coin) {
+        final Optional<WalletFiles.Wallet> wallet = read(host, files, payload.wallet(), state);
+        if (wallet.isEmpty() || wallet.get().addressOf(coin).isEmpty()) {
             return WalletStatePayload.NOTE_NOT_YOURS;
         }
+        // A Coldkey signs on the device: a send not yet signed on its buttons waits for them.
+        if (Coldkeys.names(wallet.get().path()) && payload.count() != SIGNED) {
+            return payload.count() == REJECTED ? WalletStatePayload.NOTE_REJECTED
+                    : WalletStatePayload.NOTE_SIGN_ON_COLDKEY;
+        }
         final String to = payload.text().trim();
-        if (!TeracoinAddress.valid(to)) {
+        if (!coin.valid(to)) {
             return WalletStatePayload.NOTE_BAD_ADDRESS;
         }
-        final TeracoinChain.SendResult sent = state.chain().send(wallet.get().address(), wallet.get().key(), to,
+        final String from = wallet.get().addressOf(coin);
+        final TeracoinChain.SendResult sent = state.chain(coin).send(from, wallet.get().keyOf(coin), to,
                 payload.amount(), payload.other().trim(), level.getServer().overworld().getGameTime(),
                 level.getServer().overworld().getDayTime());
         state.setDirty();
-        if (sent == TeracoinChain.SendResult.SENT) {
-            TeracoinAwards.sent(player, wallet.get().address(), to);
+        if (sent == TeracoinChain.SendResult.SENT && coin == Coin.TRC) {
+            TeracoinAwards.sent(player, from, to);
         }
         return switch (sent) {
             case SENT -> WalletStatePayload.NOTE_SENT;
@@ -163,13 +240,124 @@ public final class WalletPayloads {
         };
     }
 
+    /* Stakes 32 ETA from the wallet as a new validator and writes its key file beside the wallet. */
+    private static int deposit(final ServerLevel level, final FileService files, final TeracoinState state,
+                               final WalletRequestPayload payload) {
+        final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
+        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+            return WalletStatePayload.NOTE_NOT_YOURS;
+        }
+        final String address = wallet.get().etaAddress();
+        final int number = state.staking().nextNumber(address);
+        final Validator made = state.staking().deposit(state.ethera(), address, wallet.get().etaKey(), number,
+                level.getServer().overworld().getGameTime(), level.getServer().overworld().getDayTime(), RANDOM);
+        if (made == null) {
+            return WalletStatePayload.NOTE_CANNOT_STAKE;
+        }
+        state.setDirty();
+        ValidatorKeys.write(files, WalletFiles.folderOf(wallet.get().path()), number, made.index(), made.secret());
+        return WalletStatePayload.NOTE_DEPOSITED;
+    }
+
+    private static int joinPool(final ServerLevel level, final ServerPlayer player, final IOsHost host,
+                                final FileService files, final TeracoinState state,
+                                final WalletRequestPayload payload) {
+        final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
+        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+            return WalletStatePayload.NOTE_NOT_YOURS;
+        }
+        if (!poolOnNetwork(level, host, payload.text())) {
+            return WalletStatePayload.NOTE_NO_POOL;
+        }
+        // The pool's panel names its stakers by the player who staked, as its owner knows them.
+        state.own(wallet.get().etaAddress(), player.getUUID());
+        final boolean joined = state.staking().join(state.ethera(), payload.text(), wallet.get().etaAddress(),
+                wallet.get().etaKey(), payload.amount(), level.getServer().overworld().getGameTime(),
+                level.getServer().overworld().getDayTime(), RANDOM);
+        state.setDirty();
+        return joined ? WalletStatePayload.NOTE_JOINED : WalletStatePayload.NOTE_CANNOT_STAKE;
+    }
+
+    private static int leavePool(final ServerLevel level, final FileService files, final TeracoinState state,
+                                 final WalletRequestPayload payload) {
+        final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
+        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+            return WalletStatePayload.NOTE_NOT_YOURS;
+        }
+        final boolean leaving = state.staking().leave(state.ethera(), payload.text(), wallet.get().etaAddress(),
+                level.getServer().overworld().getGameTime(), level.getServer().overworld().getDayTime());
+        state.setDirty();
+        return leaving ? WalletStatePayload.NOTE_LEAVING : WalletStatePayload.NOTE_NO_POOL;
+    }
+
+    private static int exit(final ServerLevel level, final FileService files, final TeracoinState state,
+                            final WalletRequestPayload payload) {
+        final Optional<WalletFiles.Wallet> wallet = WalletFiles.read(files, payload.wallet());
+        if (wallet.isEmpty() || !wallet.get().hasEthera()) {
+            return WalletStatePayload.NOTE_NOT_YOURS;
+        }
+        final boolean out = state.staking().exit(payload.count(), wallet.get().etaAddress(),
+                level.getServer().overworld().getGameTime());
+        state.setDirty();
+        return out ? WalletStatePayload.NOTE_EXITING : WalletStatePayload.NOTE_CANNOT_EXIT;
+    }
+
+    /** The computer's wallets: its wallets' files, then the Coldkeys in its USB ports. */
+    public static List<WalletFiles.Wallet> all(final FileService files, final IOsHost host,
+                                               final TeracoinState state) {
+        final List<WalletFiles.Wallet> out = new ArrayList<>(WalletFiles.all(files, host));
+        out.addAll(Coldkeys.on(host, state.chain(), RANDOM));
+        return out;
+    }
+
+    /** The wallet at {@code path}: a Coldkey in a USB port, or a wallet's file. */
+    public static Optional<WalletFiles.Wallet> read(final IOsHost host, final FileService files, final String path,
+                                                    final TeracoinState state) {
+        return Coldkeys.names(path) ? Coldkeys.read(host, path, state.chain(), RANDOM) : WalletFiles.read(files, path);
+    }
+
+    /* Whether the pool {@code id} runs on a server of the computer's network. */
+    private static boolean poolOnNetwork(final ServerLevel level, final IOsHost host, final String id) {
+        for (final StakingPool pool : StakingPools.of(level, host.networkUuid())) {
+            if (pool.id().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* What the Staking tab shows for the wallet of {@code address}. */
+    private static WalletStatePayload.Staking staking(final ServerLevel level, final IOsHost host,
+                                                      final Staking staking, final String address) {
+        final long now = level.getServer().overworld().getGameTime();
+        final List<WalletStatePayload.ValidatorRow> rows = new ArrayList<>();
+        for (final Validator one : staking.of(address)) {
+            rows.add(new WalletStatePayload.ValidatorRow(one.number(), one.index(), one.signer(),
+                    one.signerAddress(), one.balance(), one.status().id(), staking.queueAhead(one.index()),
+                    one.uptimePermille(), one.leavesAt() < 0L ? -1L : Math.max(0L, one.leavesAt() - now),
+                    one.slashedSlot(), one.slashedBy(), staking.epochReward(one.balance())));
+        }
+        final List<WalletStatePayload.PoolRow> pools = new ArrayList<>();
+        for (final StakingPool pool : StakingPools.of(level, host.networkUuid())) {
+            boolean leaving = false;
+            for (final StakingPool.Leaving one : pool.leaving()) {
+                leaving |= one.address().equals(address);
+            }
+            pools.add(new WalletStatePayload.PoolRow(pool.id(), pool.shownName(), pool.server(), pool.feePermille(),
+                    pool.staked(), pool.stakeOf(address), pool.earnedBy(address), leaving));
+        }
+        return new WalletStatePayload.Staking(staking.merged(), staking.mergedHeight(), Staking.epochOf(now),
+                Staking.slotOf(now), staking.onChainCount(), (int) Math.round(staking.rateWithProposals() * 10_000),
+                rows, pools);
+    }
+
     /* One movement as the wallet at {@code address} lists it. */
     private static WalletStatePayload.Move move(final TeracoinChain chain, final LedgerEntry entry,
                                                 final String address) {
         final String other = switch (entry.kind()) {
             case SEND -> entry.from().equals(address) ? entry.to() : entry.from();
             case PAYOUT, FEE -> entry.label();
-            case REWARD, PRINT -> "";
+            case REWARD, PRINT, DEPOSIT, STAKING_REWARD, WITHDRAWAL -> "";
         };
         final String label = entry.kind() == LedgerEntry.Kind.PAYOUT || entry.kind() == LedgerEntry.Kind.FEE ? ""
                 : entry.label();

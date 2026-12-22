@@ -31,7 +31,25 @@ public final class TeracoinAddress {
 
     /** A new address, drawn at random. */
     public static String create(final RandomGenerator random) {
-        return PREFIX + letters(random, LENGTH - PREFIX.length());
+        return create(PREFIX, random);
+    }
+
+    /** A new address starting with {@code prefix}, as long as a Teracoin address, drawn at random. */
+    public static String create(final String prefix, final RandomGenerator random) {
+        return prefix + letters(random, LENGTH - prefix.length());
+    }
+
+    /** Whether {@code text} is written as an address starting with {@code prefix} is. */
+    public static boolean validWith(final String prefix, final String text) {
+        if (text.length() != LENGTH || !text.startsWith(prefix)) {
+            return false;
+        }
+        for (int i = prefix.length(); i < text.length(); i++) {
+            if (ALPHABET.indexOf(text.charAt(i)) < 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A new key, drawn at random. */
@@ -41,15 +59,7 @@ public final class TeracoinAddress {
 
     /** Whether {@code text} is written as an address is, whether or not the chain knows it. */
     public static boolean valid(final String text) {
-        if (text.length() != LENGTH || !text.startsWith(PREFIX)) {
-            return false;
-        }
-        for (int i = PREFIX.length(); i < text.length(); i++) {
-            if (ALPHABET.indexOf(text.charAt(i)) < 0) {
-                return false;
-            }
-        }
-        return true;
+        return validWith(PREFIX, text);
     }
 
     /** Whether {@code text} is written as a key is. */

@@ -144,8 +144,8 @@ integrations are decided when there is a concrete reason, always behind a guard.
   registry, the disks' volumes ([Storage devices](storage-devices.md)) and the chunks loaded per owner.
 - **Block entities:** the installed hardware, the programs and the system state of every computer (the files, the open
   windows, the Σ# processes with their memory and threads), in NBT with the version of what was written. The Mainframe
-  also keeps the Operations log and the Operations under way ([Operations](operations.md)), and the Mirror's shelf of
-  packages.
+  also keeps the Operations log and the Operations under way ([Operations](operations.md)). A Mirror Server's
+  repositories are files on its computer's disk.
 - **Items:** data components, never raw NBT. A disk carries its volume's id and a summary of its use; small media carry
   their contents.
 - A save from an older version is read or refused with a message; breaking worlds between alpha versions is acceptable.

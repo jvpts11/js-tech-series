@@ -55,6 +55,16 @@ public final class Trc {
         return full.charAt(end - 1) == '.' ? full.substring(0, end - 1) : full.substring(0, end);
     }
 
+    /**
+     * {@code units} as a shop writes a sum or a balance: a whole amount bare, a fraction with its cents and any places
+     * past them: {@code 4,120}, {@code 3.20}, {@code 0.125}.
+     */
+    public static String money(final long units) {
+        final String plain = plain(units);
+        final int point = plain.indexOf('.');
+        return point >= 0 && plain.length() - point == 2 ? plain + "0" : plain;
+    }
+
     /** {@code units} with its sign always written, as a history shows money coming and going: {@code +41.43000000}. */
     public static String signed(final long units, final int places) {
         return (units >= 0 ? "+" : "") + format(units, places);

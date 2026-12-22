@@ -623,34 +623,4 @@ final class SoftwareCommands {
             ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
         }
     }
-
-    /** Installs or reports the Mirror, the Mainframe's package repository the Linux package managers use. */
-    @TextHolder
-    static final class MirrorCommand implements ICliCommand {
-
-        private static final TextKey SUMMARY = TextKey.of("jsc.cli.software.mirror.summary",
-                "install or check the Mirror package service on the Mainframe");
-
-        @Override public CommandScope scope() {
-            return MAINFRAME_SERVICE;
-        }
-
-        @Override public String name() { return "mirror"; }
-
-        @Override public CommandGroup group() { return CommandGroup.SOFTWARE; }
-
-        @Override public Text summary() { return SUMMARY.text(); }
-
-        /** Nothing but the words it takes, which are typed as they are in every language. */
-        @Override public Text usage() { return Text.literal("install|status"); }
-
-        @Override public void run(final CliContext ctx) {
-            final ICliComputer.OpResult result = ctx.computer().mirrorControl(ctx.hasArgs() ? ctx.arg(0) : "status");
-            if (result.ok()) {
-                ctx.out().ok(result.message());
-            } else {
-                ctx.out().error(result.message());
-            }
-        }
-    }
 }

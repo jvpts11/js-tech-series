@@ -67,6 +67,8 @@ public final class Workloads {
             Map.entry("messenger", new Workload(20, 0, "", 0, 0, 120, 1)),
             Map.entry("knot", new Workload(30, 0, "", 0, 100, 200, 1)),
             Map.entry("mining_panel", new Workload(25, 0, "", 0, 0, 100, 1)),
+            Map.entry("staking_panel", new Workload(25, 0, "", 0, 0, 100, 1)),
+            Map.entry("shop_manager", new Workload(20, 0, "", 0, 0, 80, 1)),
             Map.entry("crypto_wallet", new Workload(20, 0, "", 0, 0, 80, 1)),
             Map.entry("defrag", new Workload(120, 0, "", 0, 4_000, 0, 1)),
             Map.entry("backup_console", new Workload(60, 0, "", 0, 2_500, 400, 1)),

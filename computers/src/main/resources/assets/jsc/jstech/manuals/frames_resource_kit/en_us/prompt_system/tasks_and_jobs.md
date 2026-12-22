@@ -79,6 +79,12 @@ The Blockwright miner mines Teracoin at the prompt or behind it ([](jsc:mining))
 id: jsc:command/mc_dos/miner
 ```
 
+Lightkeep, Ethera's validator client, also runs behind the prompt ([](jsc:staking)): LIGHTKEEP VALIDATOR START signs, whenever the computer is on, for every validator key file it holds, LIGHTKEEP VALIDATOR STATUS shows each validator, and LIGHTKEEP VALIDATOR STOP ends it.
+
+```command
+id: jsc:command/mc_dos/lightkeep
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] tasklist says No tasks are running.

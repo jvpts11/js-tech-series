@@ -146,12 +146,12 @@ public final class SoftwareManagerApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return SoftwareManagerLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(SoftwareManagerLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return SoftwareManagerLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(SoftwareManagerLayout.HEIGHT);
     }
 
     @Override

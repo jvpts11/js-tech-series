@@ -38,10 +38,6 @@ id: jsc:command/mc_net/borderlink
 ```
 
 ```command
-id: jsc:command/mc_net/mirror
-```
-
-```command
 id: jsc:command/mc_net/ping
 ```
 

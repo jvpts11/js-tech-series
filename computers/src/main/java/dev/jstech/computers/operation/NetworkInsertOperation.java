@@ -260,7 +260,7 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
 
     @Override
     public OperationRecord liveRecord() {
-        return buildRecord(settled() ? status() : OperationRecord.STATUS_PROCESSING, true);
+        return pausedAs(buildRecord(settled() ? status() : OperationRecord.STATUS_PROCESSING, true));
     }
 
     private OperationRecord buildRecord(final byte recordStatus, final boolean includeSubs) {

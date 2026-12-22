@@ -8,6 +8,7 @@
 package dev.jstech.computers.supercomputer;
 
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.slurry.ISlurryWork;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.Slurry;
@@ -32,12 +33,25 @@ public final class ParallelQueries {
     public static final long BIG = 1_000_000L;
     /** The most nodes a query is split across. */
     public static final int MOST_NODES = 32;
+    /**
+     * The most joined rows a query reads where a supercomputer works it: as many as make a big query, so a single
+     * table can reach the parallel plan as well as many tables together.
+     */
+    public static final int PARALLEL_MOST_SCANNED = (int) BIG;
     /** What a query does with its answer when its job is done: the prompt that waited for it shows it. */
     public static final ISlurryWork WORK = (level, network, job) -> {
     };
     private static final int TICKS_PER_SECOND = 20;
 
     private ParallelQueries() {
+    }
+
+    /**
+     * The most joined rows a query on {@code network} reads: a million where a supercomputer's nodes are ready to take
+     * it as an IQL job, the hundred thousand the machine that runs it scans alone elsewhere.
+     */
+    public static int mostScanned(final ServerLevel level, @Nullable final NetworkUuid network) {
+        return roomiest(level, network) != null ? PARALLEL_MOST_SCANNED : QueryEvaluator.MOST_SCANNED;
     }
 
     /**

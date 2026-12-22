@@ -67,7 +67,7 @@ Antes de o instalador apagar um disco, ele pergunta "Apagar ada0?" e diz o que v
 
 ## Os serviços e o Mirror
 
-A página Seleção de Mirror pergunta de onde pkg e ports buscam. A linha mirror://mainframe aparece só quando um Mirror responde ([](jsc:mirror)). Caso contrário, você instala pelo CD.
+A página Seleção de Mirror pergunta de onde pkg e ports buscam. A linha mirror://, com o nome do Mirror, aparece só quando um responde ([](jsc:mirror)). Caso contrário, você instala pelo CD.
 
 Quando a cópia termina, as suas respostas viram configurações. Marcar cron liga o cron, e marcar sshd liga o remote. Ambas são configurações que você pode mudar depois ([](jsc:rc_services)). Com a caixa de ports marcada e um Mirror em uso, toda a árvore de ports é copiada para o disco agora. Sem um Mirror, o instalador deixa uma pasta /usr/ports vazia para o portsnap preencher.
 
@@ -82,7 +82,7 @@ No fim, o computador reinicia no sistema novo assim que você tirar o CD.
 > Nenhum Mirror respondeu, ou a era deste computador é mais antiga que o mínimo da área de trabalho. Conecte-se a uma rede com um Mirror, ou use um computador mais novo.
 
 > [!PROBLEM] A página Seleção de Mirror não tem nenhuma linha mirror://.
-> Nenhum Mainframe nesta rede roda o serviço Mirror. Um Mainframe precisa rodá-lo ([](jsc:mirror)).
+> Esta rede não tem Mirror. Inicie um Mirror Server num dos computadores dela ([](jsc:mirror)).
 
 > [!PROBLEM] Você quer mudar uma resposta, e não há botão Back.
 > Pressione Cancel, depois inicie o instalador de novo.

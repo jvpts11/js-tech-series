@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/crypto_shop_terminal_body"
+    }
+  }
+}

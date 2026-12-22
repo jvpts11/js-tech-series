@@ -47,7 +47,7 @@ The **AI Rack** (Standard, Advanced and Exa) is the third type of rack, next to 
 | AI Server | the GPU server: its baseboard pools the video memory | DGX / HGX |
 | GPU Interconnect Switch | joins the GPUs of **every** AI Server in the rack into one, with their video memory added up, for bigger models | NVLink Switch (NVL72) |
 | Coolant Distribution Unit | water cooling straight onto the chips: adds a lot to the thermal budget | CDU |
-| Power Shelf | powers the whole rack through a busbar, with redundant units (power supply failure applies to each one, [Power](power.md)) | busbar power shelf |
+| Power Shelf | powers the whole rack through a busbar, with four redundant units of 12 kW in all that wear for what its AI Servers draw, as a redundant supply's do (power supply failure applies to each one, [Power](power.md)); when the last fails, every AI Server it feeds goes down and none comes up until the shelf is replaced | busbar power shelf |
 | High Compute Switch | joins the rack to the High compute line, to train with several racks as one | InfiniBand leaf switch |
 
 Every bay has a **media slot** at the front (like the USB ports and front disk bays of a DGX): a USB stick, an optical

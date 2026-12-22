@@ -1398,6 +1398,36 @@ public final class OsBootstrap {
                     .described("Mines with this network's miners together and shares each block it finds by the"
                             + " work each gave.")
                     .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(32),
+            // Ethera's staking: Blockwright's pool and its panel, and Lightkeep, the validator client.
+            ProgramSpec.of(rl("staking_pool"), "stakingpool", false, ALL_PLATFORMS, 32, ProgramKind.SERVICE, 2,
+                            HostScope.SERVER)
+                    .named("Staking Pool")
+                    .described("Stakes Ethera for those with less than 32 ETA: every 32 ETA pooled becomes a"
+                            + " validator this server signs for, its rewards shared by stake.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(32),
+            ProgramSpec.of(rl("staking_panel"), "stakingpanel", false, DESKTOPS, 48, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("Staking Panel")
+                    .described("Watches this network's Staking Pools: their stakers, their validators and their"
+                            + " rewards.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(48),
+            ProgramSpec.of(rl("lightkeep"), "lightkeep", false, ALL_PLATFORMS, 24, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Lightkeep")
+                    .described("Ethera's validator client: signs, every epoch, for the validator keys this computer"
+                            + " holds, at the prompt.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withRam(16),
+            // The shop of a network's Crypto Shop Terminals, and OpenSouk, the marketplace site a server keeps.
+            ProgramSpec.of(rl("shop_manager"), "shopmgr", false, DESKTOPS, 40, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Shop Manager")
+                    .described("What this network's Crypto Shop Terminals sell and buy, at what prices in TRC, and"
+                            + " what they sold.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withRam(32),
+            ProgramSpec.of(rl("opensouk"), "opensouk", false, ALL_PLATFORMS, 96, ProgramKind.SERVICE, 2,
+                            HostScope.SERVER)
+                    .named("OpenSouk")
+                    .described("A marketplace website on this server: items, files and anything else, sold for TRC"
+                            + " and held by the site until delivered.")
+                    .withMinEra(STANDARD).withEra(STANDARD).withRam(64),
             // KnotHub keeps the source a network is still arguing over; Knot is what a computer reads it with.
             ProgramSpec.of(rl("knothub"), "knothub", false, ALL_PLATFORMS, 64, ProgramKind.SERVICE, 2, HostScope.SERVER)
                     .named("KnotHub")
@@ -1566,15 +1596,6 @@ public final class OsBootstrap {
                     .named("Remote Control")
                     .described("Take over another machine on the network and use it on this screen.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.MIDSOFT).withRam(48),
-            /*
-             * The Mirror: the package repository service every Linux computer on the network installs from
-             * (apt/dnf/pacman/emerge resolve against it). A headless Mainframe service on any platform.
-             */
-            ProgramSpec.of(rl("mirror"), "mirror", false, ALL_PLATFORMS, 64, ProgramKind.SERVICE, 0,
-                            HostScope.MAINFRAME)
-                    .named("Mirror")
-                    .described("The network's package repository. Every package manager installs from it.")
-                    .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(32),
             /*
              * The Mirror Server (computers/docs/design/internet.md): a server that hosts repositories, a system's
              * packages, Midsoft's updates, a store, boot images or a player's programs, filled from media, from

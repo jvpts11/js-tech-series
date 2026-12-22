@@ -24,6 +24,7 @@ class SoftwareSourcesLayoutTest {
 
     @Test
     void layout_theChecksEndAboveTheButton() {
-        assertTrue(SoftwareSourcesLayout.CHECK_Y + 2 * SoftwareSourcesLayout.CHECK <= SoftwareSourcesLayout.BUTTON_Y);
+        assertTrue(SoftwareSourcesLayout.CHECK_Y + 2 * SoftwareSourcesLayout.CHECK
+                <= SoftwareSourcesLayout.buttonY(SoftwareSourcesLayout.HEIGHT));
     }
 }

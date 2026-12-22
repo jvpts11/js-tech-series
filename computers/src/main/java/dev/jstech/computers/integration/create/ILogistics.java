@@ -42,6 +42,12 @@ public interface ILogistics {
                              final IItemHandler ours) {
             return false;
         }
+
+        @Override
+        public int send(final ServerLevel level, final BlockPos uplink, final Direction face, final UUID network,
+                        final ItemStack item, final int amount, final String address) {
+            return 0;
+        }
     };
 
     /**
@@ -59,6 +65,14 @@ public interface ILogistics {
      * never from {@code ours}: whether the order went out.
      */
     boolean order(UUID network, ItemStack item, int amount, String address, IItemHandler ours);
+
+    /**
+     * Packs {@code amount} of {@code item} for {@code address} through the Packager standing against {@code face} of
+     * the uplink at {@code uplink}, out of what it packs from, this network, and from nowhere else of the logistics
+     * network {@code network}: how many it took to pack.
+     */
+    int send(ServerLevel level, BlockPos uplink, Direction face, UUID network, ItemStack item, int amount,
+             String address);
 
     /**
      * A logistics network an uplink is joined to.

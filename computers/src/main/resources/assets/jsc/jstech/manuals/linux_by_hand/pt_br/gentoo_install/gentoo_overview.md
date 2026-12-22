@@ -33,7 +33,7 @@ Table: Quais passos são pedidos a você
 | `false` | Apenas os passos marcados com um asterisco (o padrão). |
 | `true` | Todos os passos do manual, inclusive os opcionais. |
 
-Todo download e todo pacote vem do [Mirror](jsc:mirror). Um [Mainframe](jsc:mainframes) na mesma rede precisa rodar o Mirror, ou os passos de busca falham.
+Tudo de que o sistema base é feito está no CD, então você pode instalar o Gentoo sem rede nenhuma, até no primeiro [Mainframe](jsc:mainframes) de uma rede. Ambientes gráficos, outros programas e versões mais novas vêm de um [Mirror](jsc:mirror), durante a instalação ou depois dela.
 
 O novo sistema é construído em /mnt/gentoo, no seu disco. A mídia ao vivo roda na memória, e esquece todo arquivo escrito fora de /mnt/gentoo quando reinicia.
 

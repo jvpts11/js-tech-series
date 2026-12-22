@@ -51,6 +51,48 @@ class IqlWaitTest {
     }
 
     @Test
+    void read_waitForOperationNamesTheOperationAndHasNoTimeout() {
+        final IqlWait.Wait wait = IqlWait.read("WAIT FOR OPERATION @last");
+        assertEquals(IqlWait.Until.Kind.OPERATION, wait.until().kind());
+        assertEquals("@last", wait.until().operation());
+        assertEquals(IqlWait.NO_TIMEOUT, wait.ticks());
+    }
+
+    @Test
+    void read_waitUntilStockReadsTheItemComparisonAmountAndTimeout() {
+        final IqlWait.Wait wait = IqlWait.read("wait until stock iron_ingot >= 64 timeout 10m");
+        assertEquals(IqlWait.Until.Kind.STOCK, wait.until().kind());
+        assertEquals("iron_ingot", wait.until().item());
+        assertEquals(IqlWait.Compare.AT_LEAST, wait.until().compare());
+        assertEquals(64L, wait.until().amount());
+        assertEquals(12_000L, wait.ticks());
+    }
+
+    @Test
+    void read_aTimedWaitHasNoCondition() {
+        final IqlWait.Wait wait = IqlWait.read("WAIT 30");
+        assertEquals(600L, wait.ticks());
+        assertEquals(null, wait.until());
+    }
+
+    @Test
+    void read_refusesAnUnknownComparisonAndWordsAfterTheTimeout() {
+        assertThrows(IqlError.class, () -> IqlWait.read("WAIT UNTIL STOCK coal ~ 5"));
+        assertThrows(IqlError.class, () -> IqlWait.read("WAIT FOR OPERATION 3f2a TIMEOUT 5m AND MORE"));
+        assertThrows(IqlError.class, () -> IqlWait.read("WAIT FOR 3f2a"));
+    }
+
+    @Test
+    void compare_holdsAsItsSymbolSays() {
+        assertTrue(IqlWait.Compare.AT_LEAST.holds(64L, 64L));
+        assertFalse(IqlWait.Compare.MORE.holds(64L, 64L));
+        assertTrue(IqlWait.Compare.AT_MOST.holds(3L, 64L));
+        assertTrue(IqlWait.Compare.LESS.holds(3L, 4L));
+        assertTrue(IqlWait.Compare.EQUAL.holds(0L, 0L));
+        assertEquals(IqlWait.Compare.MORE, IqlWait.Compare.read(">"));
+    }
+
+    @Test
     void paused_keepsItsOwnCopyOfTheStatements() {
         final List<String> rest = new ArrayList<>(List.of("CRAFT 64 torch"));
         final IqlWait.Paused paused = new IqlWait.Paused(1200L, "restock", rest, "job:auto");

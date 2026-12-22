@@ -5,7 +5,7 @@ icon: jsc:cd_rom
 ---
 # Mirror Servers and software sources
 
-A Mirror Server is a program on a server that hosts repositories of packages for the network, so its computers install by name with no media ([](jsc:programs)). It runs on Linux, Frames and the BSDs, from the Legacy era on. A mirror starts empty and fills as you bring it what you find in the world, or copy it from another mirror. A network whose Mainframe runs the Mirror service is served whole by it ([](jsc:mirror)).
+A Mirror Server is a program on a server that hosts repositories of packages for the network, so its computers install by name with no media ([](jsc:programs)). It runs on Linux, Frames and the BSDs, from the Legacy era on. A mirror starts empty and fills as you bring it what you find in the world, or copy it from another mirror. The Mirror's own page says how to start your first one, at a prompt ([](jsc:mirror)).
 
 > [!DEFINE] Mirror Server
 > The server program that hosts the network's repositories of packages, filled from media, from other mirrors and from tapes.
@@ -16,7 +16,7 @@ Its table lists each repository it hosts: the packages of a system, a maker's up
 
 ## Filling a mirror
 
-- Upload from media... copies into a repository what the disc in the server's drive carries, or what a computer of the network installed from media. The dialog says how many packages are new to the mirror and how complete it is after.
+- Upload from media... copies into a repository what the disc in the server's drive carries, or what a computer of the network installed from media. The disc of a system carries every desktop of it and a part of its programs; the disc of a program, that program. The dialog says how many packages are new to the mirror and how complete it is after.
 - Sync from... copies a repository from another mirror, of your network or of a federated one, by its address, as `mirror.lighthouse.fed`. Sync now asks it again later, and Sync the N, in an open row, copies only what is missing. A mirror that others may sync serves them the same way.
 - Restore from tape... restores a whole repository at once from a backup tape of a complete mirror. Such tapes are found in abandoned datacenters; load one in a tape library linked to the network. The packages already in the mirror are not read again.
 
@@ -28,14 +28,15 @@ New repository... makes a repository for programs players publish in Sigma#. Giv
 
 ## Where a computer installs from
 
-With no sources listed, a computer asks the Mirror Servers of its network. To ask others, list them in the system's own sources:
+With no sources listed, a computer asks the Mirror Servers of its network. So does an installer: it offers the desktops they hold, and the firmware starts over the network the boot images they hold ([](jsc:network_boot)). To ask others, list them in the system's own sources:
 
 Table: The sources of each system
 
 | System | Where its sources are |
 | --- | --- |
 | Debian, Ubuntu, Mint | `/etc/apt/sources.list`, one `deb http://host/...` line each |
-| Arch | the `Server =` lines of `/etc/pacman.conf` |
+| Arch | the `Server =` lines of `/etc/pacman.d/mirrorlist` |
+| Gentoo | the `GENTOO_MIRRORS="http://host/gentoo"` line of `/etc/portage/make.conf` |
 | FreeBSD | the repository files of `pkg` |
 | Frames | `pckmgr source list`, `pckmgr source add <name> <address>`, `pckmgr source remove <name>` |
 

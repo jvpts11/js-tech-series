@@ -19,7 +19,7 @@ Table: Always checked
 
 | Missing item | What the machine says |
 | --- | --- |
-| No base | no base system installed (wget the stage 3, then tar) |
+| No base | no base system installed (tar the stage 3 in /mnt/cdrom/stages) |
 | No root in fstab | no root filesystem in /etc/fstab (blkid, then write the line) |
 | No kernel | no kernel (genkernel all, or make in /usr/src/linux) |
 | No bootloader | no bootloader (grub-install) |

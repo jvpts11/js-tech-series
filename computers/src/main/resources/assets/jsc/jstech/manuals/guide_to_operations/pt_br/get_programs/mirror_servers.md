@@ -5,7 +5,7 @@ icon: jsc:cd_rom
 ---
 # Mirror Servers e fontes de software
 
-Um Mirror Server é um programa num servidor que hospeda repositórios de pacotes para a rede, para que os computadores dela instalem pelo nome sem mídia ([](jsc:programs)). Ele roda no Linux, no Frames e nos BSDs, da era Legacy em diante. Um espelho começa vazio e se enche conforme você traz o que acha no mundo, ou copia de outro espelho. Uma rede cujo Mainframe roda o serviço Mirror é servida inteira por ele ([](jsc:mirror)).
+Um Mirror Server é um programa num servidor que hospeda repositórios de pacotes para a rede, para que os computadores dela instalem pelo nome sem mídia ([](jsc:programs)). Ele roda no Linux, no Frames e nos BSDs, da era Legacy em diante. Um espelho começa vazio e se enche conforme você traz o que acha no mundo, ou copia de outro espelho. A página do Mirror diz como iniciar o seu primeiro, num prompt ([](jsc:mirror)).
 
 > [!DEFINE] Mirror Server
 > O programa de servidor que hospeda os repositórios de pacotes da rede, enchidos com mídia, com outros espelhos e com fitas.
@@ -16,7 +16,7 @@ A tabela lista cada repositório que ele hospeda: os pacotes de um sistema, as a
 
 ## Enchendo um espelho
 
-- Enviar de mídia... copia para um repositório o que o disco no drive do servidor traz, ou o que um computador da rede instalou de mídia. O diálogo diz quantos pacotes são novos no espelho e quão completo ele fica depois.
+- Enviar de mídia... copia para um repositório o que o disco no drive do servidor traz, ou o que um computador da rede instalou de mídia. O disco de um sistema traz todas as áreas de trabalho dele e uma parte dos programas; o disco de um programa, aquele programa. O diálogo diz quantos pacotes são novos no espelho e quão completo ele fica depois.
 - Sincronizar de... copia um repositório de outro espelho, da sua rede ou de uma federada, pelo endereço dele, como `mirror.lighthouse.fed`. Sincronizar agora pergunta de novo mais tarde, e Sincronizar o N, numa linha aberta, copia só o que falta. Um espelho que outros podem sincronizar os serve do mesmo jeito.
 - Restaurar da fita... restaura um repositório inteiro de uma vez a partir de uma fita de backup de um espelho completo. Essas fitas são achadas em datacenters abandonados; coloque uma numa biblioteca de fitas ligada à rede. Os pacotes que já estão no espelho não são lidos de novo.
 
@@ -28,14 +28,15 @@ Novo repositório... cria um repositório para programas que jogadores publicam 
 
 ## De onde um computador instala
 
-Sem fontes listadas, um computador pergunta aos Mirror Servers da sua rede. Para perguntar a outros, liste-os nas fontes do próprio sistema:
+Sem fontes listadas, um computador pergunta aos Mirror Servers da sua rede. Um instalador também: ele oferece as áreas de trabalho que eles guardam, e o firmware inicia pela rede as imagens de boot que eles guardam ([](jsc:network_boot)). Para perguntar a outros, liste-os nas fontes do próprio sistema:
 
 Table: As fontes de cada sistema
 
 | Sistema | Onde ficam as fontes |
 | --- | --- |
 | Debian, Ubuntu, Mint | `/etc/apt/sources.list`, uma linha `deb http://host/...` cada |
-| Arch | as linhas `Server =` de `/etc/pacman.conf` |
+| Arch | as linhas `Server =` de `/etc/pacman.d/mirrorlist` |
+| Gentoo | a linha `GENTOO_MIRRORS="http://host/gentoo"` de `/etc/portage/make.conf` |
 | FreeBSD | os arquivos de repositório do `pkg` |
 | Frames | `pckmgr source list`, `pckmgr source add <nome> <endereço>`, `pckmgr source remove <nome>` |
 

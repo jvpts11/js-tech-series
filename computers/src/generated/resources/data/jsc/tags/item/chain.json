@@ -881,6 +881,7 @@
     "jsc:mask_controller_standard",
     "jsc:laser_diode_gallium_nitride",
     "jsc:led_screen",
+    "jsc:payment_terminal",
     "jsc:etched_board_standard",
     "jsc:phototool_standard",
     "jsc:populated_board_standard",

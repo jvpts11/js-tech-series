@@ -20,6 +20,6 @@ Qualquer jogador da rede pode tirar qualquer pacote do Mirror. O Mirror não gua
 > O nome não está no Mirror. Confira a grafia e tente de novo.
 
 > [!PROBLEM] O comando diz que não foi possível resolver mirror://.
-> Nenhum Mirror atende esta rede. Conecte-se a uma rede cujo Mainframe execute o Mirror ([](jsc:mirror)).
+> Nenhum Mirror atende esta rede. Conecte-se a uma rede com um Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:sigma_publish_mirror

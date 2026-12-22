@@ -33,7 +33,7 @@ The greeting names three ways to find your way. The last section of this chapter
 You add a desktop later, or choose one during the installation. A desktop is offered only when the network's Mirror answers and your computer's hardware is new enough for it.
 
 > [!DEFINE] Mirror
-> The package server of the network, run by a Mainframe that runs the Mirror service.
+> The package server of the network: a Mirror Server on one of its computers.
 
 ```drawing jsc:desktop 97 GNOME on FreeBSD, the daemon on its wallpaper.
 {"system":"jsc:freebsd","desktop":"jsc:gnome"}

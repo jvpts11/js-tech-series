@@ -24,6 +24,7 @@ import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -118,7 +119,7 @@ public final class MintGameTests {
                             "an older Cinnamon is an update");
                     helper.assertTrue(UpdatePayloads.apply(mainframe, helper.getLevel(), List.of(CINNAMON)) == 0,
                             "with no Mirror nothing is installed");
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     helper.assertTrue(UpdatePayloads.apply(mainframe, helper.getLevel(), List.of(CINNAMON)) == 1,
                             "with one it is");
                     final String now = mainframe.console().installedVersion(CINNAMON);

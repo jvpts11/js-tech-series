@@ -83,18 +83,14 @@ public final class PortageVoices {
     private static final String REPOSITORY = "gentoo";
     private static final String REPOSITORY_PATH = "/var/db/repos/gentoo";
     private static final String SIGNING_KEYS = "/usr/share/openpgp-keys/gentoo-release.asc";
-    private static final String RSYNC_SOURCE = "rsync://mainframe/gentoo-portage";
+    private static final String RSYNC_SOURCE = "rsync://" + FetchVoice.ANY_MIRROR + "/gentoo-portage";
 
     /** The blank room that pushes what follows it to the right-hand edge of the glass. */
     private static final CliSpan TO_THE_EDGE =
             new CliSpan(Text.EMPTY, CliStyle.PLAIN, new CliSpan.Fill(Bars.COLUMNS, true, true));
 
-    private static final TextKey LATEST_SNAPSHOT =
-            TextKey.of("jsc.install.portage_voices.latest_snapshot", "Latest snapshot date: day %s");
-    private static final TextKey TRYING = TextKey.of("jsc.install.portage_voices.trying",
-            "Trying to retrieve the day %s snapshot from %s ...");
-    private static final TextKey FETCHING_FILE =
-            TextKey.of("jsc.install.portage_voices.fetching_file", "Fetching file %s ...");
+    private static final TextKey USING_SNAPSHOT =
+            TextKey.of("jsc.install.portage_voices.using_snapshot", "Using the snapshot in %s ...");
     private static final TextKey CHECKING_DIGEST =
             TextKey.of("jsc.install.portage_voices.checking_digest", "Checking digest ...");
     private static final TextKey CHECKING_SIGNATURE =
@@ -136,6 +132,10 @@ public final class PortageVoices {
     private static final TextKey MERGE_QUESTION =
             TextKey.of("jsc.install.portage_voices.merge_question", "Would you like to merge these packages?");
     private static final TextKey QUITTING = TextKey.of("jsc.install.portage_voices.quitting", "Quitting.");
+    private static final TextKey NOTHING_TO_MERGE =
+            TextKey.of("jsc.install.portage_voices.nothing_to_merge", "Nothing to merge; quitting.");
+    private static final TextKey NO_DOWNLOADS =
+            TextKey.of("jsc.install.portage_voices.no_downloads", "Total: %s packages, Size of downloads: %s");
     private static final TextKey VERIFYING_MANIFESTS =
             TextKey.of("jsc.install.portage_voices.verifying_manifests", "Verifying ebuild manifests");
     private static final TextKey JOBS = TextKey.of("jsc.install.portage_voices.jobs", "Jobs: %s of %s complete");
@@ -211,11 +211,31 @@ public final class PortageVoices {
      * @param archive    the file its source comes in
      * @param flagsOn    the flags it is built with
      * @param flagsOff   the flags it is built without, each with its minus
-     * @param fetchTicks how long the machine's connection takes over its source
+     * @param fetchTicks how long the machine takes to have its source: over its connection, or off its disk
      * @param buildTicks how long the machine's processor takes to build it, or none for one that only unpacks
+     * @param atHand     whether its source is on the machine already, so nothing is downloaded
      */
     public record Merge(String atom, String version, String was, String archive, double sizeMb, String flagsOn,
-                        String flagsOff, int fetchTicks, int buildTicks) {
+                        String flagsOff, int fetchTicks, int buildTicks, boolean atHand) {
+
+        /** A package whose source comes down from the Mirror. */
+        public Merge(final String atom, final String version, final String was, final String archive,
+                     final double sizeMb, final String flagsOn, final String flagsOff, final int fetchTicks,
+                     final int buildTicks) {
+            this(atom, version, was, archive, sizeMb, flagsOn, flagsOff, fetchTicks, buildTicks, false);
+        }
+
+        /** A new package whose source is on the machine already, read there in {@code readTicks}. */
+        public static Merge atHand(final String atom, final String version, final String archive, final double sizeMb,
+                                   final String flagsOn, final String flagsOff, final int readTicks,
+                                   final int buildTicks) {
+            return new Merge(atom, version, "", archive, sizeMb, flagsOn, flagsOff, readTicks, buildTicks, true);
+        }
+
+        /** How much of it is downloaded, in megabytes. */
+        double downloadedMb() {
+            return this.atHand ? 0.0 : this.sizeMb;
+        }
 
         String full() {
             return this.atom + "-" + this.version;
@@ -230,26 +250,19 @@ public final class PortageVoices {
         }
     }
 
-    /** Fetching the whole package tree as one snapshot, checked and laid out. */
-    public static TtyScript webrsync(final double sizeMb, final int fetchTicks, final int unpackTicks,
-                                     final int files, final WorldStamp stamp, final Runnable synced) {
-        final String snapshot = "gentoo-day" + stamp.day() + ".tar.xz";
-        final String digest = snapshot + ".md5sum";
-        final String signature = snapshot + ".gpgsig";
-        final double seconds = Math.max(1, fetchTicks) / 20.0;
+    /**
+     * Laying out the whole package tree from the snapshot the installation's disc brought, checked first.
+     *
+     * @param snapshot   where the snapshot is, as the new system names it
+     * @param readTicks  how long the machine takes to read it
+     */
+    public static TtyScript webrsync(final String snapshot, final int readTicks, final int unpackTicks,
+                                     final int files, final Runnable synced) {
         return TtyScript.script()
-                .say(star(LATEST_SNAPSHOT.with(stamp.day())))
-                .say(star(Text.EMPTY))
-                .say(star(TRYING.with(stamp.day(), FetchVoice.MIRROR)))
+                .say(star(USING_SNAPSHOT.with(snapshot)))
                 .pause(5)
-                .say(star(FETCHING_FILE.with(digest)))
-                .pause(4)
-                .say(star(FETCHING_FILE.with(signature)))
-                .pause(4)
-                .say(star(FETCHING_FILE.with(snapshot)))
-                .redraw(fetchTicks, p -> Bars.fetch(snapshot, p, sizeMb, sizeMb / seconds, seconds))
                 .say(star(CHECKING_DIGEST.text()))
-                .pause(8)
+                .pause(8 + readTicks)
                 .say(star(CHECKING_SIGNATURE.text()))
                 .pause(10)
                 .say(Text.literal("gpg: Good signature from \"Gentoo ebuild repository signing key\""))
@@ -356,6 +369,26 @@ public final class PortageVoices {
     }
 
     /**
+     * A merge that finds nothing to do, every package being as new as the tree: the calculation, the empty total and
+     * the end of it, with no question asked.
+     *
+     * @param settled what being as new as the tree means to the machine
+     */
+    public static TtyScript nothingToMerge(final Runnable settled) {
+        return TtyScript.script()
+                .redraw(20, p -> p >= 1.0 ? CliLine.plain(CALCULATED.text())
+                        : Tint.line(CALCULATING, ".".repeat(1 + (int) (p * 12) % 4)))
+                .say(RESOLUTION_TOOK.with("1.90"))
+                .say("")
+                .say(NO_DOWNLOADS.with(0, "0 KiB"))
+                .say("")
+                .say(NOTHING_TO_MERGE.text())
+                .effect(settled)
+                .say("")
+                .done();
+    }
+
+    /**
      * The closing count of jobs with the load beside it, the load pushed to the right-hand edge of the glass
      * the way the real one pushes it to the edge of the terminal it finds itself in.
      */
@@ -373,7 +406,7 @@ public final class PortageVoices {
         int fresh = 0;
         for (final Merge merge : merges) {
             fresh += merge.was().isEmpty() ? 1 : 0;
-            total += merge.sizeMb();
+            total += merge.downloadedMb();
             script.say(ebuild(merge));
         }
         final int upgrades = merges.size() - fresh;
@@ -391,7 +424,7 @@ public final class PortageVoices {
     /** One package in that list, the way the real one sets it out, which reads the same in every language. */
     private static CliLine ebuild(final Merge merge) {
         final boolean isNew = merge.was().isEmpty();
-        final String size = String.format(Locale.ROOT, "%,d KiB", Math.round(merge.sizeMb() * 1024));
+        final String size = String.format(Locale.ROOT, "%,d KiB", Math.round(merge.downloadedMb() * 1024));
         return Tint.line("[", Tint.green(Text.literal("ebuild")), isNew ? "  " : "     ",
                 isNew ? Tint.green(Text.literal("N")) : Tint.cyan(Text.literal("U")), isNew ? "     ] " : "  ] ",
                 Tint.green(merge.full()), isNew ? "" : Tint.line(" ", Tint.blue("[" + merge.was() + "]")),
@@ -441,16 +474,23 @@ public final class PortageVoices {
                 .pause(6);
     }
 
-    /** The source coming down the wire, checked, unpacked and patched, which every package with a source does. */
+    /**
+     * The source, checked, unpacked and patched, which every package with a source does: down the wire first, unless
+     * the machine has it already, when reading it is the wait.
+     */
     private static void fetched(final TtyScript.Builder script, final Merge merge, final String source,
                                 final String unpackedAs) {
         final double seconds = Math.max(1, merge.fetchTicks()) / 20.0;
         final String address = FetchVoice.MIRROR + "/distfiles/" + merge.archive();
         final String patch = unpackedAs + "-gentoo-patchset.patch";
-        script.say(arrowed(DOWNLOADING.with(address)))
-                .redraw(merge.fetchTicks(), p -> Bars.fetch(merge.archive(), p, merge.sizeMb(),
-                        merge.sizeMb() / seconds, seconds))
-                .say(Bars.ok(Text.literal(merge.archive() + " BLAKE2B SHA512 size ;-) ...")))
+        if (merge.atHand()) {
+            script.pause(merge.fetchTicks());
+        } else {
+            script.say(arrowed(DOWNLOADING.with(address)))
+                    .redraw(merge.fetchTicks(), p -> Bars.fetch(merge.archive(), p, merge.sizeMb(),
+                            merge.sizeMb() / seconds, seconds));
+        }
+        script.say(Bars.ok(Text.literal(merge.archive() + " BLAKE2B SHA512 size ;-) ...")))
                 .pause(5)
                 .say(arrowed(UNPACKING_SOURCE.text()))
                 .say(arrowed(UNPACKING.with(merge.archive(), merge.work())))

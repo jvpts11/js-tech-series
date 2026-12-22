@@ -86,7 +86,7 @@ Disk and memory in MB, estimates, as for every system ([Operating systems](opera
   slot, the installer asking for the next and ejecting the last, Quince OS 9 guided from its CD. Quince OS X installs
   `.pkg` packages and programs dragged into Applications; from the Standard, the **Quince Store** (served by the
   Mirror) and `keg`, after Homebrew. Everything in the Quince Store is free, and it lists the mod's own programs;
-  `keg` installs only from the Mirror (`mirror://mainframe`). The phones' qOS installs only from the Quince Store.
+  `keg` installs only from the Mirror. The phones' qOS installs only from the Quince Store.
 - **The desktop:** Quince's skin, with the menu bar at the top, the **Seeker** (after the Finder) and, from Quince OS X,
   the Dock. Each system has its look: the Quince System in black and white, Quince OS 9 in Platinum, Quince OS X in
   **Pulp** (after Aqua) in the Legacy and the Transition, then flat in the Standard, and quinceOS's own in the
@@ -99,8 +99,7 @@ Disk and memory in MB, estimates, as for every system ([Operating systems](opera
   ([Programs](programs.md)).
 - **System Preferences** has the panels of its real one, with Memory and Mirror among them. quinceOS starts into its
   **recovery** from the start-up choices: Startup Disk, Reinstall quinceOS and Disk Utility. **Quince OS X Server**
-  runs its services from **Server Admin**: the Mainframe's, which are the Mirror, the IQL Engine and the Automation
-  Engine.
+  runs its services from **Server Admin**: the Mainframe's, which are the IQL Engine and the Automation Engine.
 
 ## Crashes and memory
 

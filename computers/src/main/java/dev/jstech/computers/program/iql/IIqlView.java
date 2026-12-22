@@ -54,6 +54,14 @@ public interface IIqlView {
     ICliComputer.OpResult execute(IqlOperation operation);
 
     /**
+     * Carries out a request about the network's Operations or the upkeep of its storage (an Operation's life, MIGRATE,
+     * SCRUB, RESTORE, EXPORT, CHECK CRAFT, a composed Operation), and says how it went; refused where nothing takes it.
+     */
+    default ICliComputer.OpResult request(final IIqlRequest request) {
+        return ICliComputer.OpResult.fail(IqlError.REQUEST_NOT_HERE.text());
+    }
+
+    /**
      * Makes one of this machine's own Redstone Interfaces read or emit, marked with {@code by}, and says how it went.
      * An interface is the machine's, not the network's, so the machine that runs the statement is the one asked.
      */

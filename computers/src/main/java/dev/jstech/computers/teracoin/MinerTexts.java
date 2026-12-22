@@ -15,9 +15,9 @@ import dev.jstech.core.text.TextKey;
 public final class MinerTexts {
 
     public static final TextKey SUMMARY = TextKey.of("jsc.miner.summary",
-            "Mines Teracoin with this computer's processors and graphics cards");
+            "Mines Teracoin with this computer's processors and graphics cards, or Ethera on its cards");
     public static final TextKey USAGE = TextKey.of("jsc.miner.usage",
-            "miner [--address ADDRESS] [--pool NAME | --alone] | status | start | stop");
+            "miner [--coin trc|eta] [--address ADDRESS] [--pool NAME | --alone] | status | start | stop");
     public static final TextKey DESCRIPTION = TextKey.of("jsc.miner.description",
             "Run alone, it mines in front of the terminal until Q is typed. It pays the address given, for the pool"
                     + " named, the network's first pool when none is named, or alone.");
@@ -108,6 +108,47 @@ public final class MinerTexts {
     public static final TextKey MINUTES = TextKey.of("jsc.miner.minutes", "%s minutes");
     public static final TextKey HOURS = TextKey.of("jsc.miner.hours", "%s hours");
     public static final TextKey DAYS = TextKey.of("jsc.miner.days", "%s days");
+    public static final TextKey OPTION_COIN = TextKey.of("jsc.miner.option.coin",
+            "the coin mined: trc for Teracoin, eta for Ethera until its Merge; each keeps its own address");
+    public static final TextKey EXAMPLE_ETHERA = TextKey.of("jsc.miner.example.ethera",
+            "mine Ethera on this computer's graphics cards, as long as their memory holds its DAG");
+    public static final TextKey BAD_COIN = TextKey.of("jsc.miner.bad_coin", "%s is not a coin: trc or eta");
+    public static final TextKey BAD_ANY_ADDRESS = TextKey.of("jsc.miner.bad_any_address",
+            "%s is not a Teracoin or an Ethera address");
+    public static final TextKey COIN_SET = TextKey.of("jsc.miner.coin_set", "Mining %s from now on.");
+    public static final TextKey ETA_BANNER = TextKey.of("jsc.miner.eta_banner",
+            "Blockwright miner %s, Ethera (proof of work until block %s)");
+    public static final TextKey ETA_BANNER_MERGED = TextKey.of("jsc.miner.eta_banner_merged",
+            "Blockwright miner %s, Ethera");
+    public static final TextKey MERGED_AT = TextKey.of("jsc.miner.merged_at",
+            "Ethera merged to proof of stake at block %s, on day %s.");
+    public static final TextKey MERGED_NOTHING = TextKey.of("jsc.miner.merged_nothing",
+            "There is nothing left to mine: its blocks are made by validators now.");
+    public static final TextKey MERGED_STAKE = TextKey.of("jsc.miner.merged_stake",
+            "Stake it from the Crypto Wallet (32 ETA a validator) or in a staking pool.");
+    public static final TextKey MERGED_TRC = TextKey.of("jsc.miner.merged_trc",
+            "Your cards still mine Teracoin:  miner --coin trc");
+    public static final TextKey DAG_LINE = TextKey.of("jsc.miner.dag_line",
+            "DAG for epoch %s: %s GB, it grows about 8 MB every epoch");
+    public static final TextKey CARD = TextKey.of("jsc.miner.card", "%s  %s GB");
+    public static final TextKey DAG_FITS = TextKey.of("jsc.miner.dag_fits", "DAG fits");
+    public static final TextKey DAG_TOO_BIG = TextKey.of("jsc.miner.dag_too_big", "DAG too big");
+    public static final TextKey DAG_OUTGROWS = TextKey.of("jsc.miner.dag_outgrows",
+            "the DAG outgrows %s GB at epoch %s: GPU%s stops then");
+    public static final TextKey ETA_CPU = TextKey.of("jsc.miner.eta_cpu",
+            "CPU   %s: Ethera is memory-hard, no use here");
+    public static final TextKey ETA_BLOCK_LINE = TextKey.of("jsc.miner.eta_block_line",
+            "block %s, difficulty %s, reward %s ETA");
+    public static final TextKey ETA_HASHING_WATTS = TextKey.of("jsc.miner.eta_hashing_watts",
+            "hashing %s, %s W; ASICs cannot mine Ethera");
+    public static final TextKey ETA_ALONE = TextKey.of("jsc.miner.eta_alone",
+            "Mining Ethera alone, paying %s; pools are Teracoin's");
+    public static final TextKey NO_ETA_ADDRESS = TextKey.of("jsc.miner.no_eta_address",
+            "No Ethera address to pay: give one with --address, from a Crypto Wallet switched to ETA");
+    public static final TextKey NO_CARD_FITS = TextKey.of("jsc.miner.no_card_fits",
+            "No graphics card here holds Ethera's DAG of %s GB: it needs one with more video memory");
+    public static final TextKey NO_CARD = TextKey.of("jsc.miner.no_card",
+            "Ethera is mined on graphics cards only, and this machine has none");
 
     private MinerTexts() {
     }

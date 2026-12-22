@@ -35,12 +35,20 @@ Table: Todas as Operações
 | `ANALYZE` | Mantém o índice atualizado. Olha apenas os servidores que mudaram e descarta as entradas dos servidores que saíram. | `ANALYZE` |
 | `REINDEX` | Reconstrói o índice inteiro a partir de todos os discos. | `REINDEX` |
 | `VACUUM` | Remove as entradas do índice que não guardam nada ou que apontam para um servidor que não está mais na rede. | `VACUUM` |
-| `LOCK` | Reserva itens, para que outras Operações esperem por eles. | `LOCK 64 iron_ingot` |
-| `UNLOCK` | Libera uma reserva. | `UNLOCK iron_ingot` |
+| `LOCK` | Reserva itens, para que outras Operações esperem por eles, com nome, tempo e cópia na memória, se você quiser. | `LOCK 64 iron_ingot AS 'rocket' FOR 30m` |
+| `UNLOCK` | Libera uma reserva, pelo nome ou pelo item. | `UNLOCK 'rocket'` |
+| `SEND` | Envia itens para uma rede federada, ou para a rede de outro mod. | `SEND 64 iron_ingot TO NETWORK 'Base B'` |
+| `RECEIVE` | Pede itens a uma rede federada, ou à rede de outro mod. | `RECEIVE 64 iron_ingot FROM NETWORK 'Base B'` |
+| `MIGRATE` | Move itens para os discos de um tier. | `MIGRATE HOT 50 TO TIER nvme` |
+| `SCRUB` | Lê todos os discos e conserta o que uma cópia ou paridade consegue consertar. | `SCRUB` |
+| `BACKUP` | Um backup que os jobs do Backup Service fizeram. | Nenhum: o Backup Service o inicia. |
+| `RESTORE` | Coloca um backup de volta. | `RESTORE BACKUP 'nightly'` |
+| `EXPORT` | Grava uma tabela ou um log num arquivo. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
+| `COMPOSED` | Uma Operação feita de passos, como uma trava, um craft e um envio. | `LOCK FETCH CRAFT 64 torch` |
 | `FETCH` | Traz itens de uma rede federada, para um pedido que não os tem em quantidade suficiente. | Nenhum: a rede a inicia. |
 | `STORE` | Guarda numa rede federada itens para os quais a rede não tem espaço. | Nenhum: a rede a inicia. |
 
-Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto FETCH e STORE: nenhuma instrução os digita, porque a rede os inicia sozinha para pedidos e excedentes ([](jsc:wan_gateways)). QUERY e COUNT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), e LOCK em [](jsc:lock_unlock).
+Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto BACKUP, COMPOSED, FETCH e STORE. O BACKUP vem do Backup Service, uma Operação composta se escreve como seus passos, e a rede inicia FETCH e STORE sozinha para pedidos e excedentes ([](jsc:wan_gateways)). QUERY, COUNT e CHECK CRAFT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), LOCK em [](jsc:lock_unlock), SEND e RECEIVE em [](jsc:send_receive), as compostas em [](jsc:composed_operations), MIGRATE e o resto da manutenção em [](jsc:upkeep_requests), e pausar e repetir em [](jsc:operation_life).
 
 O programa Rede envia a maioria delas para você quando você clica, então você não precisa digitá-las. No IQL você pode dizer exatamente o que quer ([](jsc:iql)).
 

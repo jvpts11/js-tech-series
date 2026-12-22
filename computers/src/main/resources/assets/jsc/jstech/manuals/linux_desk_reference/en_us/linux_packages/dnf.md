@@ -39,8 +39,8 @@ An install on Fedora prints its own lines, in this order ({{table}}).
 > [!PROBLEM] command not found: dnf
 > This is Ubuntu or Debian, which use apt. Type apt in its place ([](jsc:apt)).
 
-> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service
-> The computer is not on a network whose Mainframe runs the Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
+> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
+> The computer is not on a network with a Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
 
 > [!PROBLEM] E: unable to locate package <name>
 > The name is wrong, or the program is not offered on Linux. Find the right name with dnf search.

@@ -12,6 +12,8 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.operation.DeadlockWatch;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.tests.JsTests;
@@ -66,6 +68,8 @@ public final class PerformanceGameTests {
 
     /** A single Mainframe tick over this many milliseconds cannot sustain 20 TPS, so treat it as a failure. */
     private static final double CATASTROPHE_MS = 50.0;
+    /** How many looks for a deadlock are timed. */
+    private static final int LOOKS = 20;
 
     // the measurement core
 
@@ -92,6 +96,21 @@ public final class PerformanceGameTests {
         helper.assertTrue(usPerTick / 1000.0 < CATASTROPHE_MS,
                 label + " exceeded " + CATASTROPHE_MS + " ms/tick: "
                         + String.format(Locale.ROOT, "%.2f", usPerTick / 1000.0) + " ms");
+    }
+
+    /**
+     * Times the look for Operations that wait on one another, which a tick takes only once a second: the ticks timed
+     * above all fall on one game time, so they take it every one of them or, far more often, none.
+     */
+    private static void lookBench(final GameTestHelper helper, final String label, final MainframeBlockEntity mf) {
+        final List<INetworkOperation> live = mf.liveOperations();
+        final long start = System.nanoTime();
+        for (int i = 0; i < LOOKS; i++) {
+            DeadlockWatch.check(mf.networkIndex(), live);
+        }
+        final double ms = (System.nanoTime() - start) / 1_000_000.0 / LOOKS;
+        System.out.printf(Locale.ROOT, "[JSC-BENCH] %-32s %9.3f ms a look, of %d%n", label, ms, live.size());
+        helper.assertTrue(ms < CATASTROPHE_MS, String.format(Locale.ROOT, "%s took %.2f ms a look", label, ms));
     }
 
     /** Places a powered Mainframe, a rear-facing rack on a cable behind it, and a default server in the rack. */
@@ -198,6 +217,7 @@ public final class PerformanceGameTests {
                             submitted++;
                         }
                         tickBench(helper, target + " waiting SELECTs", level, absM, stateM, mf, 10, 80);
+                        lookBench(helper, target + " looked over for a deadlock", mf);
                     }
                 })
                 // The SELECTs wait for ever: the Mainframe and its rack go, so they do not run into the next bench.

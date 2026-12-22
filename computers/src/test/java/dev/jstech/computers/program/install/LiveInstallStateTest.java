@@ -34,7 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LiveInstallStateTest {
 
-    private static final String STAGE3_URL = "mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz";
+    private static final String STAGE3_URL = "mirror://web01/gentoo/stage3-vel64-openrc.tar.xz";
+    private static final String UNPACK_FROM_THE_DISC =
+            "tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner";
     private static final String ROOT_LINE = "UUID=3a492b72-77a7-483c-b412-d1f4c7d62a48  /  ext4  defaults  0 1";
 
     private long clock;
@@ -123,10 +125,14 @@ class LiveInstallStateTest {
         step(st, "mkfs.ext4 /dev/sdb");
         step(st, "mount /dev/sdb /mnt/gentoo");
         step(st, "cd /mnt/gentoo");
-        step(st, "wget " + STAGE3_URL);
-        step(st, "tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner");
+        step(st, UNPACK_FROM_THE_DISC);
         step(st, "chroot /mnt/gentoo /bin/bash");
         return st;
+    }
+
+    /** One line on a machine that reaches no Mirror, on the older firmware, what it asks answered yes. */
+    private LiveTurn alone(final LiveInstallState st, final String line) {
+        return this.step(st, line, this.env(false, false, false), "y", "y");
     }
 
     @Test
@@ -163,6 +169,83 @@ class LiveInstallStateTest {
         assertEquals(1, st.targetIndex());
     }
 
+    /** The disc carries the base system, the kernel and the bootloader, so a machine alone installs from it. */
+    @Test
+    void arch_withNoMirrorAtAll_isInstalledFromItsDisc() {
+        final LiveInstallState st = new LiveInstallState(LiveInstallState.Distro.ARCH);
+        alone(st, "mkfs.ext4 /dev/sdb");
+        alone(st, "mount /dev/sdb /mnt");
+        assertTrue(alone(st, "pacstrap -K /mnt base linux linux-firmware").ok());
+        assertTrue(seen().contains("installing linux-firmware"), seen());
+        assertFalse(seen().contains("Retrieving packages") || seen().contains("Download Size"),
+                "nothing is downloaded: " + seen());
+        alone(st, "genfstab -U /mnt >> /mnt/etc/fstab");
+        alone(st, "arch-chroot /mnt");
+        assertTrue(alone(st, "pacman -S grub efibootmgr").ok(), "the bootloader is on the disc as well");
+        assertTrue(alone(st, "grub-install /dev/sdb").ok());
+        alone(st, "grub-mkconfig -o /boot/grub/grub.cfg");
+        alone(st, "exit");
+        final LiveTurn last = alone(st, "reboot");
+        assertTrue(last.complete(), last.text());
+    }
+
+    /** Gentoo's disc carries the stage 3, the package tree and the sources of the kernel and the bootloader. */
+    @Test
+    void gentoo_withNoMirrorAtAll_isInstalledFromItsDisc() {
+        final LiveInstallState st = new LiveInstallState(LiveInstallState.Distro.GENTOO);
+        assertTrue(alone(st, "ls /mnt/cdrom/stages").text().contains("stage3-vel64-openrc.tar.xz"),
+                "the archive is on the disc to see");
+        alone(st, "mkfs.ext4 /dev/sdb");
+        alone(st, "mount /dev/sdb /mnt/gentoo");
+        alone(st, "cd /mnt/gentoo");
+        assertTrue(alone(st, UNPACK_FROM_THE_DISC).ok());
+        alone(st, "chroot /mnt/gentoo /bin/bash");
+        assertTrue(alone(st, "ls /var/cache/distfiles").text().contains("linux-6.11.tar.xz"),
+                "the sources came with it, where the package manager looks for them");
+        assertTrue(alone(st, "emerge-webrsync").ok());
+        assertFalse(seen().contains("mirror://"), "the tree is the disc's: " + seen());
+        assertTrue(alone(st, "emerge --ask --verbose --update --deep --newuse @world").ok());
+        assertTrue(seen().contains("Nothing to merge; quitting."), seen());
+        assertTrue(alone(st, "emerge sys-kernel/gentoo-sources").ok());
+        assertFalse(seen().contains(">>> Downloading"), "its source is there already: " + seen());
+        alone(st, "genkernel all");
+        alone(st, "echo '" + ROOT_LINE + "' >> /etc/fstab");
+        assertTrue(alone(st, "emerge --ask sys-boot/grub").ok());
+        assertTrue(seen().contains("Size of downloads: 0 KiB"), seen());
+        assertTrue(alone(st, "grub-install /dev/sdb").ok());
+        alone(st, "grub-mkconfig -o /boot/grub/grub.cfg");
+        alone(st, "exit");
+        final LiveTurn last = alone(st, "reboot");
+        assertTrue(last.complete(), last.text());
+    }
+
+    /** A world that asks for the whole handbook asks for a machine alone too, and it can do every step. */
+    @Test
+    void gentoo_withNoMirrorInAWorldThatAsksForEveryStep_isUpToDateWithItsTree() {
+        final LiveInstallState st = gentooInsideTheNewSystem();
+        alone(st, "emerge-webrsync");
+        alone(st, "emerge --update --deep --newuse @world");
+        alone(st, "exit");
+        assertFalse(step(st, "reboot", env(false, false, true)).text().contains("not brought up to date"));
+    }
+
+    /** What is not of the base comes from a Mirror, and with none in reach each tool says so in its own words. */
+    @Test
+    void aProgramWithNoMirror_isRefusedInTheToolsOwnWords() {
+        final LiveInstallState arch = archWithABase();
+        alone(arch, "arch-chroot /mnt");
+        final LiveTurn pacman = alone(arch, "pacman -S grub screenfetch");
+        assertFalse(pacman.ok());
+        assertTrue(pacman.text().contains("'extra.db'") && pacman.text().contains("Could not resolve host"),
+                pacman.text());
+        final LiveInstallState gentoo = gentooInsideTheNewSystem();
+        assertFalse(alone(gentoo, "emerge --sync").ok(), "a newer tree is a Mirror's");
+        alone(gentoo, "emerge-webrsync");
+        final LiveTurn emerge = alone(gentoo, "emerge app-misc/screenfetch");
+        assertFalse(emerge.ok());
+        assertTrue(emerge.text().contains("Could not resolve mirror://network"), emerge.text());
+    }
+
     /** What a tool is for happens when it ends, so until it has been played out the step has not happened. */
     @Test
     void aStepThatTakesTime_hasNotHappenedUntilItsToolEnds() {
@@ -194,16 +277,6 @@ class LiveInstallStateTest {
         final LiveTurn r = step(st, "pacstrap -K /mnt base linux");
         assertFalse(r.ok());
         assertTrue(r.text().contains("is not a mountpoint"), r.text());
-    }
-
-    @Test
-    void arch_pacstrapWithoutTheMirror_cannotResolveHost() {
-        final LiveInstallState st = new LiveInstallState(LiveInstallState.Distro.ARCH);
-        step(st, "mkfs.ext4 /dev/sda");
-        step(st, "mount /dev/sda /mnt");
-        final LiveTurn r = step(st, "pacstrap -K /mnt base linux", env(false, false, false));
-        assertFalse(r.ok());
-        assertTrue(r.text().contains("Could not resolve host"), r.text());
     }
 
     @Test
@@ -300,9 +373,10 @@ class LiveInstallStateTest {
         step(st, "mount /dev/sdb /mnt/gentoo");
         step(st, "cd /mnt/gentoo");
         assertTrue(step(st, "tar xpvf stage3-*.tar.xz").text().contains("Cannot open: No such file"),
-                "there is nothing to unpack until it has been fetched");
+                "it is not in the folder the session stands in until it has been fetched there");
         step(st, "wget " + STAGE3_URL);
-        assertTrue(seen().contains("mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz"), seen());
+        assertTrue(seen().contains(STAGE3_URL), seen());
+        assertTrue(seen().contains("Resolving web01... done."), "the mirror the address names is the one asked");
         assertTrue(seen().contains("100%["), seen());
         assertTrue(step(st, "ls").text().contains("stage3-vel64-openrc.tar.xz"), "and then it is there to see");
         step(st, "tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner");
@@ -423,6 +497,9 @@ class LiveInstallStateTest {
         back.run("exit", env(true, false, false));
         assertTrue(back.run("cat /root/install.txt", env(true, false, false)).ok(),
                 "and the medium's own guide, which is never written down, is back with the medium");
+        assertFalse(st.serialize().contains("/mnt/cdrom"), "nor is anything else the disc holds");
+        assertTrue(back.run("ls /mnt/cdrom/stages", env(true, false, false)).text().contains("stage3"),
+                "which is on the disc whenever the session is");
     }
 
     @Test
@@ -443,7 +520,8 @@ class LiveInstallStateTest {
     void cat_theGuideOnTheMedium_namesTheStepsAndMarksTheOnesABootNeeds() {
         final LiveInstallState st = new LiveInstallState(LiveInstallState.Distro.GENTOO);
         final String guide = step(st, "cat /root/install.txt").text();
-        assertTrue(guide.contains(" * wget mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz"), guide);
+        assertTrue(guide.contains(" * tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*'"), guide);
+        assertFalse(guide.contains("wget"), "the archive is on the disc: " + guide);
         assertTrue(guide.contains("   eselect profile list"), guide);
         assertFalse(guide.contains("http"), guide);
     }

@@ -46,7 +46,11 @@ public enum IqlVerb {
     /** Run one of the network's Backup Service jobs now, by its name: what a timed backup's job does. */
     BACKUP,
     /** Cancel Operations in flight: one by its id, or every one a WHERE keeps with {@code *}. */
-    CANCEL;
+    CANCEL,
+    /** Send items to a network this one is federated with, or to another mod's network joined to it. */
+    SEND,
+    /** Ask a network this one is federated with, or another mod's network joined to it, for items. */
+    RECEIVE;
 
     /** Resolves a keyword to a verb, case-insensitively; {@code SHOW} is an alias of {@link #QUERY}. */
     public static Optional<IqlVerb> fromKeyword(final String keyword) {

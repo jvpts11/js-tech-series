@@ -61,7 +61,7 @@ Table: Onde alguns programas ficam na árvore
 ## Se algo der errado
 
 > [!PROBLEM] portsnap diz que não encontrou nenhum para o Mirror.
-> Conecte a rede a um Mainframe que rode o serviço Mirror.
+> Conecte este computador a uma rede com um Mirror ([](jsc:mirror)).
 
 > [!PROBLEM] portsnap diz que não há snapshot disponível.
 > Digite primeiro portsnap fetch, depois extract ou update.

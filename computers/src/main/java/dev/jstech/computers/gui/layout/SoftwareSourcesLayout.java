@@ -18,7 +18,7 @@ import dev.jstech.core.gui.layout.GuiLayout;
 public final class SoftwareSourcesLayout {
 
     public static final int WIDTH = 480;
-    public static final int HEIGHT = 290;
+    public static final int HEIGHT = 234;
     public static final int SIDE_W = 132;
     public static final int PAGE_ROW = 16;
     public static final int PAGES = 5;
@@ -27,7 +27,7 @@ public final class SoftwareSourcesLayout {
     public static final int RIGHT_W = WIDTH - RIGHT_X - 8;
     public static final int TITLE_Y = 8;
     public static final int LINE_Y = 26;
-    public static final int LINE = 20;
+    public static final int LINE = 18;
     public static final int FIELD_X = RIGHT_X + 72;
     public static final int FIELD_W = WIDTH - FIELD_X - 8;
     public static final int FIELD_H = 13;
@@ -38,14 +38,13 @@ public final class SoftwareSourcesLayout {
     public static final int WHERE_X = RIGHT_X + 150;
     public static final int PERCENT_X = RIGHT_X + 250;
     public static final int PING_X = RIGHT_X + 290;
-    public static final int OPTIONAL_Y = CHOICES_Y + CHOICES * CHOICE + 10;
-    public static final int CHECK_Y = OPTIONAL_Y + 16;
+    public static final int OPTIONAL_Y = CHOICES_Y + CHOICES * CHOICE + 6;
+    public static final int CHECK_Y = OPTIONAL_Y + 14;
     public static final int CHECK = 14;
     public static final int BOX = 9;
     public static final int BUTTON_W = 104;
     public static final int BUTTON_H = 14;
     public static final int BUTTON_X = WIDTH - 8 - BUTTON_W;
-    public static final int BUTTON_Y = HEIGHT - 8 - BUTTON_H;
     private static final int PAGE_CHARS = 21;
     private static final int LABEL_CHARS = 11;
     private static final int NOTE_CHARS = 54;
@@ -53,6 +52,11 @@ public final class SoftwareSourcesLayout {
     private static final int CHECK_CHARS = 30;
 
     private SoftwareSourcesLayout() {
+    }
+
+    /** Where Update the cache stands in a window whose content is {@code height} tall: always at its foot. */
+    public static int buttonY(final int height) {
+        return height - 8 - BUTTON_H;
     }
 
     /** Every piece of the Official Repositories page, the longest words in each place. */
@@ -73,7 +77,7 @@ public final class SoftwareSourcesLayout {
             l.box("box-" + check, RIGHT_X, CHECK_Y + check * CHECK, BOX, BOX);
             l.text("check-" + check, RIGHT_X + BOX + 5, CHECK_Y + check * CHECK + 1, CHECK_CHARS, 1.0f);
         }
-        l.box("update", BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H);
+        l.box("update", BUTTON_X, buttonY(HEIGHT), BUTTON_W, BUTTON_H);
         return l;
     }
 }

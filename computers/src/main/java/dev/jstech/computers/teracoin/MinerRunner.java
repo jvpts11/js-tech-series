@@ -63,6 +63,10 @@ public final class MinerRunner {
             return;
         }
         final ComputerBuild build = host.currentBuild();
+        if (miner.coin() == Coin.ETA) {
+            mineEthera(host, level, at, onRisers, miner, build);
+            return;
+        }
         final long hashes = build == null ? 0L : TeracoinHashrate.of(build, onRisers);
         if (hashes <= 0L) {
             miner.stalled(MinerSettings.Status.NOTHING_HASHES, "");
@@ -132,5 +136,36 @@ public final class MinerRunner {
             return host.nodeUuid().value().toString();
         }
         return level == null || at == null ? "" : level.dimension().location() + " " + at.toShortString();
+    }
+
+    /**
+     * A second of the miner set to Ethera: its graphics cards whose memory holds the DAG offer their hashrate, alone,
+     * until the Merge, after which nothing is left to mine (computers/docs/design/teracoin.md, "Ethera").
+     */
+    private static void mineEthera(final IOsHost host, final ServerLevel level, final BlockPos at,
+                                   final boolean onRisers, final MinerSettings miner,
+                                   @Nullable final ComputerBuild build) {
+        if (EtheraMining.merged(level.getServer())) {
+            miner.stalled(MinerSettings.Status.MERGED, "");
+            return;
+        }
+        if (!Coin.ETA.valid(miner.etaAddress())) {
+            miner.stalled(MinerSettings.Status.NO_ADDRESS, "");
+            return;
+        }
+        if (build == null || build.graphics().isEmpty()) {
+            miner.stalled(MinerSettings.Status.NOTHING_HASHES, "");
+            return;
+        }
+        final int height = TeracoinState.of(level.getServer()).ethera().height();
+        final long hashes = EtheraHashrate.of(build, onRisers, height);
+        if (hashes <= 0L) {
+            miner.stalled(MinerSettings.Status.DAG_TOO_BIG, "");
+            return;
+        }
+        miner.mined(hashes, "", "", 0);
+        EtheraMining.offer(new EtheraMining.Offer(new MinerOffer(machineKey(host, level, at),
+                Printers.machineName(host), kindOf(host, build), miner.etaAddress(), hashes, ""),
+                found -> JscEvents.awardHost(host, JscEvents.BLOCK_FOUND, "")));
     }
 }

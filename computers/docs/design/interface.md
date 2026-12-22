@@ -84,7 +84,8 @@ tabs:
   links, the backbone and the slowest link.
 - **Map:** the network's topology, draggable and zoomable, every link drawn by its cable line.
 - **Log** and **Stats** (below).
-- **Services:** the network engine and the network's software (Subframes, the Automation Engine, the Mirror).
+- **Services:** the network engine and the network's software (Subframes, the Automation Engine, a Mirror Server
+  on any of its computers).
 
 On the Mainframe's terminal, the **Tasks** header does the same (Processes, Hardware, Devices) and **Upkeep** has the
 index's upkeep (ANALYZE, VACUUM, REINDEX, DROP) with its health view ([Operations](operations.md)). To use another

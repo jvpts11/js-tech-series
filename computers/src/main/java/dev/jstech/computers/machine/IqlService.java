@@ -25,6 +25,8 @@ import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.Ipv4;
+import dev.jstech.computers.operation.HandLocks;
+import dev.jstech.computers.operation.HeldItems;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
@@ -37,8 +39,10 @@ import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.ConnectionString;
 import dev.jstech.computers.program.iql.IIqlCondition;
+import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
+import dev.jstech.computers.program.iql.IqlOptions;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
@@ -68,6 +72,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -169,7 +174,12 @@ public final class IqlService {
             "only the player typing at a prompt has an inventory to take from or hand to; a script or a job has none");
     /** The verbs whose item may be written as the game shows it. */
     private static final Set<IqlVerb> NAMED_ITEM_VERBS = EnumSet.of(IqlVerb.SELECT, IqlVerb.INSERT, IqlVerb.DELETE,
-            IqlVerb.DROP, IqlVerb.MOVE, IqlVerb.CRAFT, IqlVerb.LOCK, IqlVerb.UNLOCK, IqlVerb.UPDATE);
+            IqlVerb.DROP, IqlVerb.MOVE, IqlVerb.CRAFT, IqlVerb.LOCK, IqlVerb.UNLOCK, IqlVerb.UPDATE, IqlVerb.SEND,
+            IqlVerb.RECEIVE);
+    private static final TextKey NO_SUCH_LOCK = TextKey.of("jsc.service.iql.no_such_lock",
+            "no lock called %s holds anything on this network");
+    private static final TextKey SEVERAL_NAMED = TextKey.of("jsc.service.iql.several_named",
+            "several things go by the name %s: write the id of the one you mean, one of %s");
     private static final TextKey ONLY_IQL =
             TextKey.of("jsc.service.iql.only_iql", "%s: only .iql files can be run (got .%s)");
     private static final TextKey NO_EXTENSION = TextKey.of("jsc.service.iql.no_extension", "<none>");
@@ -196,6 +206,8 @@ public final class IqlService {
     private final OperationsService operations;
     /** The network a statement reads, for the servers it names and the rows a query brings back. */
     private final NetworkReadService network;
+    /** The statements that reach beyond this network, and a LOCK with its name and time. */
+    private final IqlReach reach;
 
     public IqlService(final IComputerTerminalHost terminal, final ServerLevel level, final FileService files,
                       final OperationsService operations, final NetworkReadService network) {
@@ -204,6 +216,7 @@ public final class IqlService {
         this.files = files;
         this.operations = operations;
         this.network = network;
+        this.reach = new IqlReach(terminal, level, network, operations, this::serverSink);
     }
 
     /**
@@ -403,8 +416,11 @@ public final class IqlService {
             if (stock.getOrDefault(key, 0L) <= 0L) {
                 continue;
             }
-            final NetworkSelectOperation export = mainframe.networkOperations().export(key,
-                    OperationsService.demand(op.quantity()), target, this.terminal.originLabel(MoveLabels.IQL));
+            final long demand = OperationsService.demand(op.quantity());
+            final String label = this.terminal.originLabel(MoveLabels.IQL);
+            final NetworkSelectOperation export = "DROP".equals(verb)
+                    ? mainframe.networkOperations().drop(key, demand, target, label)
+                    : mainframe.networkOperations().export(key, demand, target, label);
             if (export != null) {
                 export.deliveringTo(deliveredTo);
             }
@@ -756,22 +772,87 @@ public final class IqlService {
      * work the prompt asks for through the same doors, and a read is refused, because a read is not an operation.
      */
     public ICliComputer.OpResult execute(final IqlOperation asked) {
+        final List<StorageKey> several = this.sharingTheName(asked);
+        if (several.size() > 1) {
+            // A name several things go by is not guessed at: the player writes the id of the one they mean.
+            final List<String> ids = new ArrayList<>();
+            for (final StorageKey each : several.subList(0, Math.min(several.size(), ItemNames.MOST_MATCHES))) {
+                ids.add(each.registryId().toString());
+            }
+            return ICliComputer.OpResult.fail(SEVERAL_NAMED.with(asked.item(), String.join(", ", ids)));
+        }
         final IqlOperation op = this.byShownName(asked);
+        final String spends = op.options().usingLock();
+        // A RECEIVE spends a hold on the network it asks, which that network's own half spends.
+        if (spends.isEmpty() || op.verb() == IqlVerb.RECEIVE) {
+            return HeldItems.during(heldPolicy(op.options()), () -> this.run(op));
+        }
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
+        }
+        final HandLocks locks = mainframe.networkIndex().handLocks();
+        if (locks.named(spends) == null) {
+            return ICliComputer.OpResult.fail(NO_SUCH_LOCK.with(spends));
+        }
+        // What the request takes as it is made comes out of the hold; a craft, which takes its items later, is let.
+        final UUID before = this.operations.lastStartedId();
+        final ICliComputer.OpResult result = locks.spending(spends,
+                () -> HeldItems.during(heldPolicy(op.options()), () -> this.run(op)));
+        final UUID started = this.operations.lastStartedId();
+        if (started != null && !started.equals(before)) {
+            locks.letSpend(started, spends);
+        }
+        return result;
+    }
+
+    /**
+     * Carries out a request about the network's Operations or the upkeep of its storage: an Operation's life, MIGRATE,
+     * SCRUB, RESTORE, EXPORT, CHECK CRAFT, a composed Operation.
+     */
+    public ICliComputer.OpResult request(final IIqlRequest request) {
+        return new IqlRequests(this.terminal, this.level, this.operations, this).run(request);
+    }
+
+    /** Where items moved into the server {@code node} of this network go: its storage. */
+    IDataSink serverSinkOf(final NodeUuid node) {
+        return this.serverSink(node);
+    }
+
+    /** Who asks through this machine's statements, as the log names it: the machine and IQL. */
+    String originLabel() {
+        return this.terminal.originLabel(MoveLabels.IQL);
+    }
+
+    /* What a statement said about held items, as the Operations it makes read it. */
+    private static HeldItems.Policy heldPolicy(final IqlOptions options) {
+        return switch (options.held()) {
+            case NOWAIT -> new HeldItems.Policy(HeldItems.Mode.NOWAIT, 0L);
+            case SKIP_LOCKED -> new HeldItems.Policy(HeldItems.Mode.SKIP_LOCKED, 0L);
+            case WAIT -> options.waitTicks() > 0L ? new HeldItems.Policy(HeldItems.Mode.WAIT, options.waitTicks())
+                    : HeldItems.WAIT_THE_SERVERS_TIME;
+        };
+    }
+
+    /* The statement's own work, the hold it spends and what it does with held items already set. */
+    private ICliComputer.OpResult run(final IqlOperation op) {
         return switch (op.verb()) {
             case SELECT -> this.select(op);
             case INSERT -> this.insert(op);
-            case CRAFT -> op.byPattern()
+            case CRAFT -> op.options().place().given() ? this.reach.craftThere(op) : op.byPattern()
                     ? this.operations.craftPattern(op.pattern(), op.quantity(), op.priority(), MoveLabels.IQL)
                     : this.operations.craft(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
             case DELETE -> this.destroy(op, "DELETE");
             case DROP -> this.destroy(op, "DROP");
             case MOVE -> this.move(op);
-            case LOCK -> this.operations.lock(op.item(), op.quantity());
+            case LOCK -> this.reach.lock(op);
             case UNLOCK -> this.operations.unlock(op.item());
             case ANALYZE, VACUUM, REINDEX -> this.operations.maintenance(op.verb());
             case UPDATE -> this.update(op);
             case BACKUP -> this.backup(op);
             case CANCEL -> this.operations.cancel(op);
+            case SEND -> this.reach.send(op);
+            case RECEIVE -> this.reach.receive(op);
             case QUERY, COUNT -> ICliComputer.OpResult.fail(READ_IS_NO_OPERATION);
         };
     }
@@ -782,14 +863,32 @@ public final class IqlService {
      * pattern, the player's own inventory or a name nothing has is left as typed, and an unknown one is said as before.
      */
     private IqlOperation byShownName(final IqlOperation op) {
-        if (!NAMED_ITEM_VERBS.contains(op.verb()) || op.item().isEmpty() || op.isAnyItem() || op.byPattern()
-                || op.playersOwn() || StorageKey.byName(op.item()) != null) {
+        if (!takesAShownName(op)) {
             return op;
         }
-        final NetworkUuid net = this.terminal.networkUuid();
-        final Map<StorageKey, Long> held = net == null ? Map.of() : NetworkStorage.of(this.level, net).query();
-        final StorageKey key = ItemNames.exactly(op.item(), held);
+        final StorageKey key = ItemNames.exactly(op.item(), this.held());
         return key == null ? op : op.withItem(key.id());
+    }
+
+    /*
+     * The things the shown name a statement wrote goes by, when the network holds none of that name: more than one
+     * is a name the statement cannot act on. Empty for an id, the wildcard, a pattern, or a name the network settles.
+     */
+    private List<StorageKey> sharingTheName(final IqlOperation op) {
+        return takesAShownName(op) ? ItemNames.sharingTheName(op.item(), this.held()) : List.of();
+    }
+
+    private boolean takesAShownName(final IqlOperation op) {
+        // An UNLOCK of a lock's name names the lock, not an item.
+        return NAMED_ITEM_VERBS.contains(op.verb()) && !op.item().isEmpty() && !op.isAnyItem() && !op.byPattern()
+                && !op.playersOwn() && StorageKey.byName(op.item()) == null
+                && (op.verb() != IqlVerb.UNLOCK || this.reach.lockNamed(op.item()) == null);
+    }
+
+    /* What this machine's network holds, by kind; nothing off a network. */
+    private Map<StorageKey, Long> held() {
+        final NetworkUuid net = this.terminal.networkUuid();
+        return net == null ? Map.of() : NetworkStorage.of(this.level, net).query();
     }
 
     /* Runs one of the Backup Service's jobs by its name now, as a timed backup's Automation Engine job does. */
@@ -963,6 +1062,11 @@ public final class IqlService {
             @Override
             public ICliComputer.OpResult execute(final IqlOperation operation) {
                 return IqlService.this.execute(operation);
+            }
+
+            @Override
+            public ICliComputer.OpResult request(final IIqlRequest request) {
+                return IqlService.this.request(request);
             }
 
             @Override

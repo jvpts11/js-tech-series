@@ -761,6 +761,14 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
         return List.of();
     }
 
+    /**
+     * The megabytes its network's locks kept IN MEMORY hold in this machine's memory, as hot copies of their items
+     * (computers/docs/design/operations.md). None unless the machine says.
+     */
+    default int lockCopiesMb() {
+        return 0;
+    }
+
     /** Everything the session holds before the player opens a window: the system, its desktop, its services. */
     default int ramReservedMb() {
         return MachineMemory.reservedMb(this);

@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.mirror.MirrorServers;
 import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ShellFamily;
@@ -26,6 +27,7 @@ import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.TerminalHand;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -198,7 +200,7 @@ public final class PortsMatrixGameTests {
         final PersonalComputerBlockEntity computer = network.computer();
         final MainframeBlockEntity lone = lone(helper, kit);
         onFreeBsd(helper, network, computer)
-                .thenWaitUntil(() -> helper.assertTrue(lone.networkUuid() != null && lone.isMirrorActive(),
+                .thenWaitUntil(() -> helper.assertTrue(lone.networkUuid() != null && MirrorServers.serves(lone),
                         "the lone Mainframe to serve its own Mirror"))
                 .thenExecute(() -> {
                     final List<String> failures = new ArrayList<>();
@@ -226,6 +228,10 @@ public final class PortsMatrixGameTests {
             final String dir = line.split("\\|")[1];
             final String name = dir.substring(dir.lastIndexOf('/') + 1);
             final ProgramSpec spec = programOf(name);
+            // The lone Mainframe is the mirror its own ports come from: its server is a package, not one built here.
+            if (spec != null && MirrorServers.PROGRAM.equals(spec.id()) && installed(machine, spec.id().toString())) {
+                continue;
+            }
             hand.type("cd " + dir);
             final String made = hand.yes("make install clean");
             final boolean tooNew = spec != null && machine.displayEra() != null
@@ -272,7 +278,7 @@ public final class PortsMatrixGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
                         "the computer is up on the network"))
                 .thenExecute(() -> {
-                    network.mainframe().installMirror();
+                    TestMirrors.whole(network.mainframe());
                     computer.togglePower();
                     computer.formatDisk(0);
                     helper.assertTrue(computer.installOs(FREEBSD), "FreeBSD installs on the computer");
@@ -301,7 +307,7 @@ public final class PortsMatrixGameTests {
         if (!mainframe.installOs(FREEBSD)) {
             throw new IllegalStateException("the lone " + kit + " Mainframe took no FreeBSD");
         }
-        mainframe.installMirror();
+        TestMirrors.whole(mainframe);
         return mainframe;
     }
 

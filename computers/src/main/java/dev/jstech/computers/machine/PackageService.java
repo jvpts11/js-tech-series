@@ -143,17 +143,12 @@ public final class PackageService {
 
     /**
      * The packages a manager on THIS machine can offer: what the mirrors its sources list reaches hold of its
-     * system's repository (computers/docs/design/internet.md), or everything for its platform when the network's
-     * Mainframe keeps the complete Mirror of older networks.
+     * system's repository (computers/docs/design/internet.md).
      */
     public List<ProgramSpec> offered() {
-        final List<ProgramSpec> all = this.platformPrograms();
-        if (this.mirror.serving() != null) {
-            return all;
-        }
         final Map<String, MirrorIndex.Entry> held = this.reach().held();
         final List<ProgramSpec> out = new ArrayList<>();
-        for (final ProgramSpec spec : all) {
+        for (final ProgramSpec spec : this.platformPrograms()) {
             if (held.containsKey(spec.commandName())) {
                 out.add(spec);
             }
@@ -200,12 +195,17 @@ public final class PackageService {
              * rule every other way of installing keeps is kept here too.
              */
             if (spec.installable() && !spec.kind().runsInBackground() && spec.platforms().contains(Platform.LINUX)
-                    && named(typed, spec, hasATree) && this.gates.machine(spec) == null
+                    && named(typed, spec, hasATree) && this.served(spec) && this.gates.machine(spec) == null
                     && this.gates.era(spec) == null) {
                 return SourceChains.packageOf(spec);
             }
         }
         return null;
+    }
+
+    /** Whether a Mirror Server this machine reaches holds the program: a mirror has what was brought to it. */
+    public boolean served(final ProgramSpec spec) {
+        return this.reach().held().containsKey(spec.commandName());
     }
 
     /**

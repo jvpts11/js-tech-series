@@ -94,10 +94,10 @@ class VoicesTest {
 
     @Test
     void wget_namesTheMirrorAndNeverTheWeb() {
-        final Glass glass = played(FetchVoice.wget("/gentoo/stage3-vel64-openrc.tar.xz", 256, 320,
+        final Glass glass = played(FetchVoice.wget("web01", "/gentoo/stage3-vel64-openrc.tar.xz", 256, 320,
                 NOON_ON_DAY_214, () -> { }));
-        inOrder(glass, "--Day 214 12:00:00--  mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz",
-                "Resolving mainframe... done.", "Connecting to mainframe... connected.",
+        inOrder(glass, "--Day 214 12:00:00--  mirror://web01/gentoo/stage3-vel64-openrc.tar.xz",
+                "Resolving web01... done.", "Connecting to web01... connected.",
                 "Mirror request sent, awaiting response... 200 OK",
                 "Length: 268435456 (256M) [application/x-xz]", "Saving to: 'stage3-vel64-openrc.tar.xz'",
                 "100%[==============]", "saved [268435456/268435456]");
@@ -107,7 +107,8 @@ class VoicesTest {
     /** The bar really fills: it was on the glass part way along before it was on the glass full. */
     @Test
     void wget_theBarFillsRatherThanArrivingFull() {
-        final Glass glass = played(FetchVoice.wget("/gentoo/stage3.tar.xz", 256, 320, NOON_ON_DAY_214, () -> { }));
+        final Glass glass = played(FetchVoice.wget("web01", "/gentoo/stage3.tar.xz", 256, 320, NOON_ON_DAY_214,
+                () -> { }));
         assertTrue(glass.everShown.stream().anyMatch(l -> l.contains(" 50%[") && l.contains("eta ")),
                 "half way along it said so, with the time left");
         assertTrue(glass.all().contains("in 16s"), "and at the end it said how long it had taken:\n" + glass.all());
@@ -138,7 +139,7 @@ class VoicesTest {
                 "[ebuild  N     ] app-editors/vim-9.1.0794", "Total: 2 packages (1 upgrade, 1 new)",
                 "Would you like to merge these packages? [Yes/No] y", ">>> Verifying ebuild manifests",
                 ">>> Emerging (1 of 2) app-shells/bash-5.2_p37::gentoo",
-                ">>> Downloading 'mirror://mainframe/distfiles/bash-5.2.tar.gz'", "BLAKE2B SHA512 size ;-)",
+                ">>> Downloading 'mirror://network/distfiles/bash-5.2.tar.gz'", "BLAKE2B SHA512 size ;-)",
                 ">>> Unpacking source...", ">>> Source prepared.", "checking build system type",
                 ">>> Source configured.", "make -j4", "x86_64-pc-linux-gnu-scc", ">>> Source compiled.",
                 ">>> Installing (1 of 2)", ">>> app-shells/bash-5.2_p37 merged.",
@@ -238,27 +239,50 @@ class VoicesTest {
         inOrder(glass, "==> Creating install root at /mnt", "==> Installing packages to /mnt",
                 ":: Synchronizing package databases...", "resolving dependencies...",
                 "looking for conflicting packages...", "Packages (48) iana-etc-20240814-1",
-                "Total Download Size:", "Total Installed Size:", ":: Proceed with installation? [Y/n]",
-                ":: Retrieving packages...", "linux-firmware-2024", "(48/48) checking keys in keyring",
+                "Total Installed Size:", ":: Proceed with installation? [Y/n]", "(48/48) checking keys in keyring",
                 "(48/48) checking available disk space", ":: Processing package changes...",
                 "( 1/48) installing iana-etc", "(48/48) installing base", ":: Running post-transaction hooks...",
                 "Updating linux initcpios...", "==> Building image from preset: /etc/mkinitcpio.d/linux.preset: "
                         + "'default'", "  -> Running build hook: [autodetect]", "'fallback'",
                 "==> Initcpio image generation successful", "(11/11) Reloading system bus configuration...");
+        assertFalse(glass.all().contains("Download Size") || glass.all().contains("Retrieving"),
+                "the disc has them all, so there is nothing to download:\n" + glass.all());
     }
 
     /** A bar per package that really fills: the big ones were on the glass part way before they were full. */
     @Test
-    void pacstrap_theBigPackagesAreWatchedArriving() {
+    void pacstrap_theBigPackagesAreWatchedGoingOn() {
         final Glass glass = played(PacmanVoices.pacstrap("/mnt", 800, 300, "6.11.5-arch1-1", () -> { }));
         assertTrue(glass.everShown.stream().anyMatch(l -> l.contains("linux-firmware") && l.contains(" 50%")),
                 "the firmware was half way at some point");
     }
 
+    /** Only what the disc lacks is downloaded, and only that is in the download's total. */
+    @Test
+    void pacman_retrievesOnlyWhatTheDiscLacks() {
+        final Glass glass = played(PacmanVoices.install(List.of(PacmanVoices.Package.onTheDisc("grub-2:2.12-3", 7.8),
+                new PacmanVoices.Package("screenfetch-3.9.1-1", 4.0)), 20, 40, 20, () -> { }));
+        inOrder(glass, "Packages (2) grub-2:2.12-3  screenfetch-3.9.1-1", "Total Download Size:       4.00 MiB",
+                ":: Retrieving packages...", " screenfetch-3.9.1-1-x8", "(1/2) installing grub",
+                "(2/2) installing screenfetch");
+        assertFalse(glass.all().contains(" grub-2:2.12-3-x8"), glass.all());
+    }
+
+    /** A source the disc brought is not downloaded: it is checked, unpacked and built like any other. */
+    @Test
+    void emerge_aSourceAtHand_isNotDownloaded() {
+        final Glass glass = played(PortageVoices.emerge(List.of(PortageVoices.Merge.atHand("sys-boot/grub",
+                "2.12-r5", "grub-2.12.tar.xz", 6.4, "fonts nls", "-doc", 20, 40)), true, 4, () -> { }));
+        inOrder(glass, "[ebuild  N     ] sys-boot/grub-2.12-r5  USE=\"fonts nls -doc\" 0 KiB",
+                "Size of downloads: 0 KiB",
+                "grub-2.12.tar.xz BLAKE2B SHA512 size ;-)", ">>> Unpacking source...", ">>> Source compiled.");
+        assertFalse(glass.all().contains("Downloading"), glass.all());
+    }
+
     @Test
     void pacman_insideTheNewSystem_reallyAsks() {
         final TtyScriptProcess tool = new TtyScriptProcess(PacmanVoices.install(
-                List.of(new PacmanVoices.Package("grub-2:2.12-3", 7.8)), 20, 20, () -> { }));
+                List.of(PacmanVoices.Package.onTheDisc("grub-2:2.12-3", 7.8)), 20, 20, 20, () -> { }));
         tool.begin(0);
         final Glass glass = new Glass();
         for (long tick = 0; tick < 200 && tool.asking() == null; tick++) {
@@ -278,7 +302,8 @@ class VoicesTest {
     void everyBarAndCounter_fitsTheTerminal() {
         final List<Glass> all = List.of(
                 played(DiskVoices.mke2fs("sda3", REAL_RUN_MB, 1, 200, () -> { })),
-                played(FetchVoice.wget("/gentoo/stage3-vel64-openrc.tar.xz", 256, 320, NOON_ON_DAY_214, () -> { })),
+                played(FetchVoice.wget("web01", "/gentoo/stage3-vel64-openrc.tar.xz", 256, 320, NOON_ON_DAY_214,
+                        () -> { })),
                 played(PacmanVoices.pacstrap("/mnt", 400, 300, "6.11.5-arch1-1", () -> { })),
                 played(KernelVoices.genkernel("6.11.5", 600, () -> { })));
         for (final Glass glass : all) {

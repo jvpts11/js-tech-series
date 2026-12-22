@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.PatternsByName;
@@ -14,9 +15,13 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.neural.IqlAiRunner;
+import dev.jstech.computers.neural.NeuralMachines;
 import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.IndexUpkeep;
+import dev.jstech.computers.operation.ManualLocking;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
@@ -48,6 +53,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,6 +84,9 @@ public final class OperationsService {
     private final ICliNetwork network;
     /** The short id of the Operation the last ask set going, which a program waits on by it; empty for none. */
     private String lastStarted = "";
+    /** The whole id of the same, which a statement asking more of it reads without taking it; null for none. */
+    @Nullable
+    private UUID lastStartedId;
 
     /* The refusals a statement of the network's language can meet as well, so it answers them in the same words. */
     static final TextKey UNKNOWN_ITEM = TextKey.of("jsc.service.operations.unknown_item", "unknown item: %s");
@@ -148,13 +157,8 @@ public final class OperationsService {
             TextKey.of("jsc.service.operations.takes_none", "what you are holding takes none of it");
     private static final TextKey DOES_NOT_HOLD =
             TextKey.of("jsc.service.operations.does_not_hold", "what you are holding does not hold %s");
-    private static final TextKey ALREADY_LOCKED =
-            TextKey.of("jsc.service.operations.already_locked", "%s is already locked");
-    private static final TextKey NOTHING_TO_LOCK = TextKey.of("jsc.service.operations.nothing_to_lock",
-            "nothing to lock: the network holds no free %s");
     private static final TextKey LOCK_HELD = TextKey.of("jsc.service.operations.lock_held",
             "LOCK held %s %s (concurrent operations will wait)");
-    private static final TextKey NOT_LOCKED = TextKey.of("jsc.service.operations.not_locked", "%s is not locked");
     private static final TextKey UNLOCKED = TextKey.of("jsc.service.operations.unlocked", "UNLOCK released %s %s");
     private static final TextKey MAINFRAME_ONLY =
             TextKey.of("jsc.service.operations.mainframe_only", "maintenance runs on the Mainframe only");
@@ -217,6 +221,12 @@ public final class OperationsService {
         return started;
     }
 
+    /** The whole id of the Operation the last ask set going, left for the program to take; null for none. */
+    @Nullable
+    public UUID lastStartedId() {
+        return this.lastStartedId;
+    }
+
     /**
      * Asks one of the AI's statements of the network (computers/docs/design/ai.md), a SAMPLE, a TRAIN, an INFER, a
      * LOAD or an UNLOAD, through the AI's door, with a path with no host in it on this machine's own disks.
@@ -229,7 +239,7 @@ public final class OperationsService {
         final NodeUuid here = this.terminal instanceof IOsHost machine ? machine.nodeUuid() : null;
         final NeuralWork.Outcome done = IqlAiRunner.run(mainframe, statement, here, label);
         if (done.operation() != null) {
-            this.lastStarted = ShortId.of(done.operation().operationId().toString());
+            this.started(done.operation().operationId());
         }
         return done.ok() ? ICliComputer.OpResult.ok(done.said()) : ICliComputer.OpResult.fail(done.said());
     }
@@ -250,7 +260,7 @@ public final class OperationsService {
      * @param origin what to put on the row of the network's log, from {@link MoveLabels}
      */
     public ICliComputer.OpResult select(final String item, final long quantity, final String origin) {
-        final StorageKey key = StorageKey.byName(item);
+        final StorageKey key = this.keyNamed(item);
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
@@ -263,7 +273,7 @@ public final class OperationsService {
         if (op == null) {
             return ICliComputer.OpResult.fail(SELECT_FAILED);
         }
-        this.lastStarted = ShortId.of(op.operationId().toString());
+        this.started(op.operationId());
         op.abortWhen(this.hostGone());
         return ICliComputer.OpResult.ok(SELECT_QUEUED.with(qtyLabel(quantity), key.displayName().getString()));
     }
@@ -276,7 +286,7 @@ public final class OperationsService {
      */
     public ICliComputer.OpResult insert(final String item, final long quantity, final OperationPriority priority,
                                         final String origin) {
-        final StorageKey key = StorageKey.byName(item);
+        final StorageKey key = this.keyNamed(item);
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
@@ -296,7 +306,7 @@ public final class OperationsService {
             this.terminal.localStore().insert(key, taken); // no dispatcher: put it straight back, never lose it
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
-        this.lastStarted = ShortId.of(op.operationId().toString());
+        this.started(op.operationId());
         op.setPriority(priority);
         op.onSettle(() -> {
             final long leftover = op.leftover();
@@ -315,7 +325,7 @@ public final class OperationsService {
     /** Asks the network to make an item, at the priority given. */
     public ICliComputer.OpResult craft(final String item, final long quantity, final OperationPriority priority,
                                        final String origin) {
-        final StorageKey key = StorageKey.byName(item);
+        final StorageKey key = this.keyNamed(item);
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
@@ -367,7 +377,7 @@ public final class OperationsService {
         if (op == null) {
             return ICliComputer.OpResult.fail(NO_PATTERN.with(key.displayName().getString()));
         }
-        this.lastStarted = ShortId.of(op.operationId().toString());
+        this.started(op.operationId());
         op.setPriority(priority);
         return ICliComputer.OpResult.ok(CRAFT_QUEUED.with(qtyLabel(quantity), key.displayName().getString()));
     }
@@ -607,7 +617,25 @@ public final class OperationsService {
      * @param quantity how much to hold; none given holds everything the network has free of it
      */
     public ICliComputer.OpResult lock(final String item, final long quantity) {
-        final StorageKey key = StorageKey.byName(item);
+        return lock(item, quantity, "", HandLocks.FOREVER);
+    }
+
+    /**
+     * The same, the hold named {@code name} (empty for none) and letting go by itself after {@code forTicks} ticks
+     * ({@link HandLocks#FOREVER} for none), for whoever is asking.
+     */
+    public ICliComputer.OpResult lock(final String item, final long quantity, final String name, final long forTicks) {
+        return lock(item, quantity, name, forTicks, "", "");
+    }
+
+    /**
+     * The same, keeping a hot copy of what it holds in the memory of the machine {@code memoryOn} ({@link
+     * HandLocks#MAINFRAME} for the Mainframe's, empty for none), and set aside for the federated network
+     * {@code forNetwork} (empty for none).
+     */
+    public ICliComputer.OpResult lock(final String item, final long quantity, final String name, final long forTicks,
+                                      final String memoryOn, final String forNetwork) {
+        final StorageKey key = this.keyNamed(item);
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
@@ -616,13 +644,23 @@ public final class OperationsService {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
         final long demand = quantity > 0L ? quantity : Long.MAX_VALUE; // 0 locks everything available
-        final long held = mainframe.lockType(key, demand, null);
-        final String name = key.displayName().getString();
-        if (held <= 0L) {
-            return ICliComputer.OpResult.fail(mainframe.networkIndex().isManuallyLocked(key)
-                    ? ALREADY_LOCKED.with(name) : NOTHING_TO_LOCK.with(name));
+        final UUID owner = Acting.current().orElse(null);
+        final String by = this.terminal.originLabel(MoveLabels.IQL);
+        final long expires = forTicks > 0L ? this.level.getGameTime() + forTicks : HandLocks.FOREVER;
+        if (!memoryOn.isBlank() && LockWarming.machine(mainframe, this.level, memoryOn).isEmpty()) {
+            return ICliComputer.OpResult.fail(LockWarming.NO_MACHINE.with(memoryOn));
         }
-        return ICliComputer.OpResult.ok(LOCK_HELD.with(held, name));
+        final HandLocks.Taken taken = ManualLocking.lock(mainframe, new HandLocks.Request(name, key, demand, null,
+                owner, ManualLocking.ownerName(this.level, owner, by), expires, memoryOn, forNetwork), by);
+        final String shown = key.displayName().getString();
+        if (taken.lock() == null) {
+            return ICliComputer.OpResult.fail(taken.refusal() == HandLocks.Refusal.ALREADY
+                    ? ManualLocking.ALREADY_LOCKED.with(name.isBlank() ? shown : name)
+                    : ManualLocking.NOTHING_TO_LOCK.with(shown));
+        }
+        // Kept in memory, it warms its copy from the disks at their speed, a timed Operation of its own.
+        return taken.lock().inMemory() ? LockWarming.start(mainframe, taken)
+                : ICliComputer.OpResult.ok(LOCK_HELD.with(taken.held(), shown));
     }
 
     /**
@@ -630,7 +668,7 @@ public final class OperationsService {
      * {@code item}, or every item the network keeps, all of each, when {@code item} is null.
      */
     public ICliComputer.OpResult sendAcross(final String network, @Nullable final String item, final long amount) {
-        final StorageKey key = item == null ? null : StorageKey.byName(item);
+        final StorageKey key = item == null ? null : this.keyNamed(item);
         if (item != null && key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
@@ -645,19 +683,31 @@ public final class OperationsService {
                 OperationPriority.DEFAULT);
     }
 
-    /** Lets an item go again, so that what was waiting on it can have it. */
-    public ICliComputer.OpResult unlock(final String item) {
-        final StorageKey key = StorageKey.byName(item);
-        if (key == null) {
-            return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
-        }
+    /**
+     * Lets go of the hold named {@code what}, or of every hold on the item {@code what} names when no hold has that
+     * name, so that what was waiting on it can have it.
+     */
+    public ICliComputer.OpResult unlock(final String what) {
         final MainframeBlockEntity mainframe = this.mainframe();
         if (mainframe == null) {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
-        final long released = mainframe.unlockType(key);
+        final String by = this.terminal.originLabel(MoveLabels.IQL);
+        final HandLocks.HandLock named = mainframe.networkIndex().handLocks().named(what);
+        if (named != null) {
+            ManualLocking.unlockNamed(mainframe, what, by);
+            return ICliComputer.OpResult.ok(UNLOCKED.with(named.amount(), named.key().displayName().getString()));
+        }
+        final StorageKey key = StorageKey.byName(what);
+        if (key == null) {
+            return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(what));
+        }
+        long released = 0L;
+        for (final HandLocks.Released one : ManualLocking.unlockItem(mainframe, key, by)) {
+            released += one.lock().amount();
+        }
         if (released <= 0L) {
-            return ICliComputer.OpResult.fail(NOT_LOCKED.with(key.displayName().getString()));
+            return ICliComputer.OpResult.fail(ManualLocking.NOT_LOCKED.with(key.displayName().getString()));
         }
         return ICliComputer.OpResult.ok(UNLOCKED.with(released, key.displayName().getString()));
     }
@@ -677,19 +727,16 @@ public final class OperationsService {
         if (mainframe == null || net == null) {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
-        final var index = mainframe.networkIndex();
+        final String by = this.terminal.originLabel(MoveLabels.IQL);
         return switch (action) {
-            case ANALYZE -> {
-                index.analyzeIncremental(this.level, net);
-                yield ICliComputer.OpResult.ok(ANALYZED.with(index.catalogSize()));
-            }
+            case ANALYZE -> ICliComputer.OpResult.ok(ANALYZED.with(IndexUpkeep.analyze(mainframe, this.level, by)));
             case REINDEX -> {
                 // The disks are read now; the catalog is built off the tick and swapped in a tick or two later.
-                mainframe.reindexAsync(null);
+                IndexUpkeep.reindex(mainframe, by, null);
                 yield ICliComputer.OpResult.ok(REINDEXING);
             }
             case VACUUM -> {
-                final int freed = index.vacuum(this.level, net);
+                final int freed = IndexUpkeep.vacuum(mainframe, this.level, by);
                 yield ICliComputer.OpResult.ok((freed == 1 ? VACUUMED_ONE : VACUUMED_MANY).with(freed));
             }
             default -> ICliComputer.OpResult.fail(UNKNOWN_MAINTENANCE.with(action.toString()));
@@ -706,6 +753,22 @@ public final class OperationsService {
         mainframe.lockedTypes().forEach((key, amount) ->
                 rows.add(new ICliComputer.StoredItem(GameText.of(key.displayName()), amount, Text.EMPTY,
                         key.registryId().toString())));
+        return rows;
+    }
+
+    /** Every lock taken by hand, oldest first, with its name, who took it and the time it has left. */
+    public List<ICliComputer.LockRow> lockRows() {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return List.of();
+        }
+        final long now = this.level.getGameTime();
+        final List<ICliComputer.LockRow> rows = new ArrayList<>();
+        for (final HandLocks.HandLock lock : mainframe.networkIndex().handLocks().all()) {
+            final long left = lock.ticksLeft(now);
+            rows.add(new ICliComputer.LockRow(GameText.of(lock.key().displayName()), lock.amount(), lock.name(),
+                    lock.ownerName(), left == HandLocks.FOREVER ? "" : NeuralMachines.duration(left)));
+        }
         return rows;
     }
 
@@ -837,7 +900,7 @@ public final class OperationsService {
 
     /** The Mainframe of the machine's network, or null when it is on none, or none is running. */
     @Nullable
-    private MainframeBlockEntity mainframe() {
+    MainframeBlockEntity mainframe() {
         final NetworkUuid net = this.terminal.networkUuid();
         if (net == null) {
             return null;
@@ -901,5 +964,25 @@ public final class OperationsService {
         final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return asked.equalsIgnoreCase(id.toString()) || asked.equalsIgnoreCase(id.getPath())
                 || asked.equalsIgnoreCase(stack.getHoverName().getString());
+    }
+
+    /*
+     * The item a call names: by its id, or by the name the game shows, what the network holds first, as a statement
+     * names one; null for nothing of that name.
+     */
+    @Nullable
+    private StorageKey keyNamed(final String item) {
+        final StorageKey byId = StorageKey.byName(item);
+        if (byId != null || item == null || item.isBlank()) {
+            return byId;
+        }
+        final NetworkUuid net = this.terminal.networkUuid();
+        return ItemNames.exactly(item, net == null ? Map.of() : NetworkStorage.of(this.level, net).query());
+    }
+
+    /* Notes the Operation an ask set going, by its short id for a program and its whole id for a statement. */
+    private void started(final UUID operation) {
+        this.lastStarted = ShortId.of(operation.toString());
+        this.lastStartedId = operation;
     }
 }

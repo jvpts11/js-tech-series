@@ -36,7 +36,7 @@ Table: Mídia de instalação por era
 
 Os sistemas vêm nas mesmas mídias, de acordo com a era: um sistema Vintage em disquete, um sistema Legacy em CD, um sistema Transition em DVD, e um sistema Standard ou Advanced em pen drive USB. Leia mais sobre as unidades na página própria delas ([](jsc:drives)).
 
-Pelo Mirror você instala pelo nome, e o computador precisa de uma rede cujo Mainframe rode o Mirror. O Mirror é o serviço de pacotes desse Mainframe: ele guarda os pacotes da rede, e cada computador instala a partir dele com o seu gerenciador de pacotes. Uma rede também pode hospedar os seus pacotes em Mirror Servers, enchidos com o que você acha no mundo ([](jsc:mirror_servers)).
+Pelo Mirror você instala pelo nome, e o computador precisa de uma rede com um. O Mirror é o serviço de pacotes da rede: um Mirror Server num dos computadores dela, enchido com o que você acha no mundo ([](jsc:mirror)). Cada computador instala a partir dele com o seu gerenciador de pacotes.
 
 > [!DEFINE] Pacote
 > Um programa como o repositório da rede o guarda, pronto para instalar pelo nome.
@@ -107,7 +107,7 @@ Table: O comando que lista as atualizações
 > O computador não tem um processador ou uma placa de vídeo que o programa precisa, ou tem pouco espaço livre no disco. Dê a ele o que falta e instale de novo.
 
 > [!PROBLEM] A instalação diz que não foi possível resolver mirror://.
-> Conecte o computador a uma rede cujo Mainframe rode o Mirror ([](jsc:mirror)).
+> Conecte o computador a uma rede com um Mirror ([](jsc:mirror)).
 
 > [!PROBLEM] A instalação diz que este sistema instala programas a partir de mídia de instalação, não de um gerenciador de pacotes.
 > Coloque a mídia de instalação do programa em uma unidade vinculada e instale a partir dela.

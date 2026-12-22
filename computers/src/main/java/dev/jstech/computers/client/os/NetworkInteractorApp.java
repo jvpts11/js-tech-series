@@ -28,6 +28,8 @@ import dev.jstech.computers.operation.payload.NiSelectPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.PauseOperationPayload;
+import dev.jstech.computers.operation.payload.RetryOperationPayload;
+import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.operation.payload.RequestItemRecipesPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
@@ -480,10 +482,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final Button opCancel;
     private final Button opCopy;
     private final Button opStudio;
+    /* Retry, in the detail of a settled Operation that did not go through whole; for the one it was placed for. */
+    private final Button opRetry;
     /* The statement of the Operation whose detail shows, which Copy query and Open in the studio take. */
     private String opStatement = "";
     @Nullable
     private UUID opButtonsFor;
+    @Nullable
+    private UUID opRetryFor;
     private boolean opButtonsPaused;
     /* The Federated tab's picker of what it shows: every federated network together, or one of them. */
     private final Button networkButton;
@@ -538,6 +544,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opCopy = root.add(new Button(GameText.resolve(NetworkInteractorTexts.COPY_QUERY), this::opCopyPressed)
                 .setLabelScale(Texts.SMALL));
         opStudio = root.add(new Button(GameText.resolve(NetworkInteractorTexts.OPEN_IN_STUDIO), this::opStudioPressed)
+                .setLabelScale(Texts.SMALL));
+        opRetry = root.add(new Button(GameText.resolve(NetworkInteractorTexts.RETRY), this::opRetryPressed)
                 .setLabelScale(Texts.SMALL));
         federation = new InteractorFederation(host, monitorPos);
         networkButton = root.add(new Button(this::networkLabel, this::openNetworkPicker)
@@ -596,7 +604,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opButtonsPaused = op.hold() == OperationRecord.HOLD_PAUSED;
         opPause.setBounds(px, py, bw, OP_BUTTON_H);
         opPause.setVisible(true);
-        opPause.setEnabled(op.type() == OperationRecord.TYPE_CRAFT);
+        opPause.setEnabled(OperationPalette.pausable(op.type()));
         opCancel.setBounds(px + bw + 2, py, bw, OP_BUTTON_H);
         opCancel.setVisible(true);
         return OP_BUTTON_H + 4;
@@ -614,6 +622,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opStudio.setBounds(px + bw + 2, py, bw, OP_BUTTON_H);
         opStudio.setVisible(true);
         return OP_BUTTON_H + 4;
+    }
+
+    /** Places Retry under the query of the settled Operation {@code op}, across the panel; returns how tall it is. */
+    int placeRetryButton(final int px, final int py, final int dw, final OperationRecord op) {
+        opRetryFor = op.id();
+        opRetry.setBounds(px, py, Math.max(30, dw - 10), OP_BUTTON_H);
+        opRetry.setVisible(true);
+        return OP_BUTTON_H + 4;
+    }
+
+    /* Runs the settled Operation whose detail shows again, as RETRY OPERATION would. */
+    private void opRetryPressed() {
+        if (opRetryFor != null) {
+            PacketDistributor.sendToServer(new RetryOperationPayload(host, monitorPos, opRetryFor));
+        }
     }
 
     /* Copies the statement of the Operation whose detail shows. */
@@ -1032,6 +1055,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opCancel.setVisible(false);
         opCopy.setVisible(false);
         opStudio.setVisible(false);
+        opRetry.setVisible(false);
         cardShown = false;
         if (tab == TAB_OPS) {
             renderOpDetails(g, font, x, y, z);
@@ -4146,6 +4170,27 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     public String operationPauseLabel() {
         return opPause.label();
+    }
+
+    /** Whether Retry shows in the detail of a settled Operation, and whether it may be pressed. */
+    public boolean operationRetryShown() {
+        return opRetry.visible();
+    }
+
+    /** Content-local centre of Retry in the detail of a settled Operation. */
+    public int[] operationRetryCenter() {
+        return local(new int[] {opRetry.x() + opRetry.width() / 2, opRetry.y() + opRetry.height() / 2});
+    }
+
+    /** The first row of the Operations list of the kind {@code type}, or -1 for none. */
+    public int operationRowOfType(final byte type) {
+        final List<OperationRecord> all = ops.all();
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).type() == type) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** The word the Operations list ends row {@code index} with, where it has got to. */

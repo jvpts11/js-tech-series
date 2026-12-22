@@ -20,7 +20,7 @@ import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
-import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -86,8 +86,8 @@ public final class MessengerKeptClientTests {
         return EraJourney.lay(ctx, EraKit.STANDARD)
                 .thenBuild(0, world -> {
                     world.placeMonitor(RACK_MONITOR, Direction.SOUTH, EraKit.STANDARD.monitor());
-                    world.blockEntity(EraNetwork.RACK, ServerRackBlockEntity.class).getServers()
-                            .setStackInSlot(SERVER, ServerStacks.defaultServer());
+                    TestWorldBuilder.mountDefaultServer(world.blockEntity(EraNetwork.RACK,
+                            ServerRackBlockEntity.class), SERVER);
                 })
                 .thenServer(EraJourney.SETTLE, level -> {
                     final ServerRackBlockEntity rack = rack(ctx, level);

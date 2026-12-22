@@ -38,14 +38,23 @@ final class PsuWearing {
     @Nullable
     static Outcome wear(final ItemStack psu, final int partsWatts, final long ticks, final boolean hot,
                         final RandomSource random) {
-        final PsuSpec spec = PsuConditions.spec(psu);
-        if (spec == null || ticks <= 0L || !ComputersServerConfig.psuFailures()) {
+        return wear(psu, PsuConditions.spec(psu), partsWatts, ticks, hot, random);
+    }
+
+    /**
+     * The same for a supply that is no supply item of its own, as a rack's Power Shelf, whose units {@code spec} gives:
+     * its wear is written on {@code holder} all the same.
+     */
+    @Nullable
+    static Outcome wear(final ItemStack holder, @Nullable final PsuSpec spec, final int partsWatts, final long ticks,
+                        final boolean hot, final RandomSource random) {
+        if (spec == null || holder.isEmpty() || ticks <= 0L || !ComputersServerConfig.psuFailures()) {
             return null;
         }
-        final PsuCondition before = PsuConditions.of(psu).withLife(PsuWear.drawLife(random.nextDouble()));
+        final PsuCondition before = PsuConditions.of(holder).withLife(PsuWear.drawLife(random.nextDouble()));
         final double multiplier = ComputersServerConfig.psuLifeMultiplier() * (hot ? HOT : 1.0);
         final PsuCondition after = PsuWear.worn(before, spec, partsWatts, ticks, multiplier);
-        PsuConditions.set(psu, after);
+        PsuConditions.set(holder, after);
         return new Outcome(spec, before, after);
     }
 

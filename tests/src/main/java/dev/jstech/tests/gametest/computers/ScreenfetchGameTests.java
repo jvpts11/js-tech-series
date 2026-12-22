@@ -17,6 +17,7 @@ import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliSpan;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -164,7 +165,7 @@ public final class ScreenfetchGameTests {
                                        final String install, final int columns) {
         final ServerCliComputer cli = new ServerCliComputer(machine, helper.getLevel());
         final CliShell shell = CliCommands.shellFor(cli, columns);
-        machine.installMirror();
+        TestMirrors.whole(machine);
         shell.run(install, cli);
         TestWorldBuilder.finishSetup(machine, helper.getLevel(), helper.absolutePos(WHERE));
         return shell.run("screenfetch", cli).lines();

@@ -109,6 +109,9 @@ public final class LiveInstallState {
         this.arch = new ArchSteps(this.files, this.disks, this.progress);
         this.bootloader = new BootloaderSteps(distro, this.files, this.disks, this.progress);
         this.settings = new SettingsSteps(distro, this.files, this.progress);
+        if (distro == Distro.GENTOO) {
+            this.gentoo.mountDisc();
+        }
     }
 
     /** The two distributions that are installed by hand. */
@@ -153,6 +156,7 @@ public final class LiveInstallState {
     /**
      * What the shell needs from the world for one command.
      *
+     * @param mirror    whether a Mirror answers this machine, for what the disc does not have
      * @param cores     how many the processor has, which caps how much of a compile can happen at once
      * @param mhz       how fast it runs, which is the other half of how long a compile takes
      * @param eraFactor how much faster than the earliest machines this one's connection is

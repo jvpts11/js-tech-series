@@ -9,10 +9,13 @@ package dev.jstech.computers.neural;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
+import dev.jstech.computers.machine.ItemNames;
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.program.iql.IqlAiStatement;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NodeUuid;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,7 +38,7 @@ public final class IqlAiRunner {
             case TRAIN -> NeuralWork.train(mainframe, statement.model(), statement.path(), via, statement.machine(),
                     statement.checkpointTicks(), by);
             case INFER -> {
-                final StorageKey key = StorageKey.byName(statement.item());
+                final StorageKey key = keyOf(mainframe, statement.item());
                 yield key == null ? NeuralWork.Outcome.refused(NeuralTexts.NOT_ON_LIST.with(statement.item()))
                         : NeuralWork.infer(mainframe, key, statement.quantity(),
                                 statement.model().isEmpty() ? null : statement.model(), statement.into(), by);
@@ -56,12 +59,22 @@ public final class IqlAiRunner {
                     ? nextgre.timedPlans(mainframe) : 0L;
             return NeuralWork.samplePlans(mainframe, statement.item(), timed, via, statement.path(), by);
         }
-        final StorageKey key = StorageKey.byName(statement.item());
+        final StorageKey key = keyOf(mainframe, statement.item());
         if (key == null) {
             return NeuralWork.Outcome.refused(NeuralTexts.NOTHING_TO_SAMPLE.with(statement.item()));
         }
         return statement.source() == IqlAiStatement.Source.STOCK
                 ? NeuralWork.sampleStock(mainframe, key, via, statement.path(), by)
                 : NeuralWork.sample(mainframe, key, statement.quantity(), statement.from(), via, statement.path(), by);
+    }
+
+    /* The item a statement names, by its id or by the name the game shows, what the network holds first. */
+    @Nullable
+    private static StorageKey keyOf(final MainframeBlockEntity mainframe, final String item) {
+        final StorageKey byId = StorageKey.byName(item);
+        if (byId != null || mainframe.networkUuid() == null || !(mainframe.getLevel() instanceof ServerLevel level)) {
+            return byId;
+        }
+        return ItemNames.exactly(item, NetworkStorage.of(level, mainframe.networkUuid()).query());
     }
 }

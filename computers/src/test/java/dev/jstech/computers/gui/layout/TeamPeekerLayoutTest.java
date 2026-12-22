@@ -37,7 +37,7 @@ class TeamPeekerLayoutTest {
 
     @Test
     void filesLayout_showsSomeFilesInEachList() {
-        assertTrue(TeamPeekerLayout.listRows() >= 8);
+        assertTrue(TeamPeekerLayout.listRows(TeamPeekerLayout.FILES_H) >= 8);
     }
 
     @Test

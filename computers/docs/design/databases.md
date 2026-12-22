@@ -43,7 +43,10 @@ and tables sit beside it. Every number on it is a first estimate.
 - Columns, FROM, JOIN (inner and left), GROUP BY and HAVING, COUNT, SUM, AVG, MIN and MAX, arithmetic, functions, CASE,
   DISTINCT, aliases, WITH; subqueries in WHERE (IN, EXISTS, a comparison) and in FROM.
 - An item is found by its id, the end of its id, or the name the game shows: `WHERE item = 'Oak Planks'`, and LIKE
-  over the same three.
+  over the same three. Every statement that names an item takes the shown name too, in single or double quotes
+  (`DELETE 3 'AI Slop'`, `CRAFT 8 "Piston"`), and so do the AI's SAMPLE and INFER and Σ#'s Operations calls: the id
+  is tried first, then what the network holds, then every item; the names are those the server reads (English on a
+  server of its own). A name several items share, where the network holds none of it, is refused with their ids.
 - **SELECT stays the verb that takes items**: `SELECT * FROM a_table` answers that SELECT takes items out of the
   network, and to read rows, use QUERY.
 - **Transactions** (BEGIN TRANSACTION, COMMIT, ROLLBACK) over table rows only; an item verb inside one is refused.

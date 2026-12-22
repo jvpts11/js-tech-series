@@ -73,10 +73,10 @@ id: jsc:command/mc_dos/vacuum
 
 ## O Mirror
 
-mirror install coloca o Mirror no Mainframe: o serviço do qual o pckmgr busca os pacotes ([](jsc:mirror)). mirror status diz se ele está servindo. Ele responde servindo, instalado (Mainframe desligado) ou não instalado.
+mirror cuida do Mirror Server do computador em que você o digita, depois que o programa está instalado nele ([](jsc:mirror)). mirror sozinho mostra o que ele guarda, mirror upload lista o que o disco na unidade pode trazer, e mirror upload com um repositório traz.
 
 ```command
-id: jsc:command/mc_dos/mirror
+id: jsc:command/frames/mirror
 ```
 
 ## Clusters e gateways
@@ -118,7 +118,7 @@ id: jsc:command/mc_dos/msgsvc
 > [!PROBLEM] iqlengine diz que o Midsoft IQL Server já está parado.
 > Digite iqlengine start para iniciá-lo.
 
-> [!PROBLEM] mirror diz que o Mirror já está instalado.
-> Digite mirror status para ver se ele está servindo.
+> [!PROBLEM] mirror diz que o Mirror Server não está servindo.
+> Ligue o computador a uma rede, ou inicie o serviço de novo se ele foi parado.
 
 > [!SEE] jsc:mainframes, jsc:engine_services, jsc:mirror

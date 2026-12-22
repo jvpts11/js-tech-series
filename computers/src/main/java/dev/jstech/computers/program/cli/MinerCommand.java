@@ -9,11 +9,11 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.MinerTexts;
 import dev.jstech.computers.teracoin.MinerTool;
-import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +21,8 @@ import java.util.Locale;
 /**
  * {@code miner}: Blockwright's miner at the prompt (computers/docs/design/teracoin.md, "Mining"). Alone it mines in
  * front of the terminal until Q; {@code start} keeps it mining in the background, {@code status} says how it does,
- * {@code stop} stops it; {@code --address}, {@code --pool} and {@code --alone} set whom it pays and mines for.
+ * {@code stop} stops it; {@code --address}, {@code --pool} and {@code --alone} set whom it pays and mines for, and
+ * {@code --coin} the coin it mines: Teracoin, or Ethera on its graphics cards until Ethera's Merge.
  */
 public final class MinerCommand implements ICliCommand {
 
@@ -55,14 +56,16 @@ public final class MinerCommand implements ICliCommand {
 
     @Override
     public List<Option> options() {
-        return List.of(new Option("--address ADDRESS", MinerTexts.OPTION_ADDRESS),
+        return List.of(new Option("--coin trc|eta", MinerTexts.OPTION_COIN),
+                new Option("--address ADDRESS", MinerTexts.OPTION_ADDRESS),
                 new Option("--pool NAME", MinerTexts.OPTION_POOL), new Option("--alone", MinerTexts.OPTION_ALONE));
     }
 
     @Override
     public List<Example> examples() {
         return List.of(new Example("miner start", MinerTexts.EXAMPLE_FIRST),
-                new Example("miner status", MinerTexts.EXAMPLE_STATUS));
+                new Example("miner status", MinerTexts.EXAMPLE_STATUS),
+                new Example("miner --coin eta", MinerTexts.EXAMPLE_ETHERA));
     }
 
     @Override
@@ -81,21 +84,40 @@ public final class MinerCommand implements ICliCommand {
         String verb = "";
         boolean changed = false;
         boolean addressGiven = false;
+        boolean mergedAsked = false;
         Text told = Text.EMPTY;
         for (int i = 0; i < ctx.argCount(); i++) {
             final String arg = ctx.arg(i);
             switch (arg.toLowerCase(Locale.ROOT)) {
+                case "--coin" -> {
+                    final Coin coin = Coin.named(ctx.arg(++i));
+                    if (coin == null) {
+                        ctx.out().error(CliTexts.SAID_BY.with(name(), MinerTexts.BAD_COIN.with(ctx.arg(i))));
+                        if (changed) {
+                            console.changed();
+                        }
+                        return;
+                    }
+                    if (coin == Coin.ETA && console.etheraMerged()) {
+                        // Ethera has nothing left to mine: the miner keeps mining what it mined, and says so.
+                        mergedAsked = true;
+                        continue;
+                    }
+                    miner.setCoin(coin);
+                    changed = true;
+                    told = MinerTexts.COIN_SET.with(coin == Coin.ETA ? "Ethera" : "Teracoin");
+                }
                 case "--address" -> {
                     final String address = ctx.arg(++i).toLowerCase(Locale.ROOT);
-                    if (!TeracoinAddress.valid(address)) {
-                        ctx.out().error(CliTexts.SAID_BY.with(name(), MinerTexts.BAD_ADDRESS.with(address)));
+                    if (Coin.of(address) == null) {
+                        ctx.out().error(CliTexts.SAID_BY.with(name(), MinerTexts.BAD_ANY_ADDRESS.with(address)));
                         // What was set before the wrong word stays set, and is kept so.
                         if (changed) {
                             console.changed();
                         }
                         return;
                     }
-                    miner.setAddress(address);
+                    miner.setPaying(address);
                     changed = true;
                     addressGiven = true;
                     told = MinerTexts.ADDRESS_SET.text();
@@ -124,10 +146,16 @@ public final class MinerCommand implements ICliCommand {
         if (changed) {
             console.changed();
         }
+        if (mergedAsked && verb.isEmpty()) {
+            for (final CliLine line : console.mergedLines()) {
+                ctx.out().line(line);
+            }
+            return;
+        }
         switch (verb) {
             case "status" -> status(ctx, console);
             case "start" -> {
-                if (!TeracoinAddress.valid(miner.address())) {
+                if (!miner.coin().valid(miner.paying())) {
                     ctx.out().line(console.stall(MinerSettings.Status.NO_ADDRESS, ""));
                     return;
                 }
@@ -161,8 +189,8 @@ public final class MinerCommand implements ICliCommand {
      * says so in full, since a run that named none read as one mining for no address at all.
      */
     private static void keptAddress(final CliContext ctx, final MinerSettings miner, final boolean addressGiven) {
-        if (!addressGiven && TeracoinAddress.valid(miner.address())) {
-            ctx.out().dim(MinerTexts.ADDRESS_KEPT.with(miner.address()));
+        if (!addressGiven && miner.coin().valid(miner.paying())) {
+            ctx.out().dim(MinerTexts.ADDRESS_KEPT.with(miner.paying()));
         }
     }
 
@@ -177,14 +205,32 @@ public final class MinerCommand implements ICliCommand {
     }
 
     private static void foreground(final CliContext ctx, final MinerConsole console, final boolean addressGiven) {
-        if (!TeracoinAddress.valid(console.settings().address())) {
+        final MinerSettings miner = console.settings();
+        if (miner.coin() == Coin.ETA && console.etheraMerged()) {
+            for (final CliLine line : console.mergedLines()) {
+                ctx.out().line(line);
+            }
+            return;
+        }
+        if (!miner.coin().valid(miner.paying())) {
             ctx.out().line(console.stall(MinerSettings.Status.NO_ADDRESS, ""));
+            return;
+        }
+        if (miner.coin() == Coin.ETA) {
+            final List<CliLine> opening = console.etheraOpening();
+            ctx.out().line(opening.get(0));
+            ctx.out().line(console.whom());
+            keptAddress(ctx, miner, addressGiven);
+            for (final CliLine line : opening.subList(1, opening.size())) {
+                ctx.out().line(line);
+            }
+            ctx.out().start(new MinerTool(console));
             return;
         }
         // Blockwright's gold, which on a terminal is its amber; the extended orange reads as a red there.
         ctx.out().line(new CliLine(MinerTexts.BANNER.with(ProgramVersions.of(Programs.MINER)), CliStyle.WARN));
         ctx.out().line(console.whom());
-        keptAddress(ctx, console.settings(), addressGiven);
+        keptAddress(ctx, miner, addressGiven);
         for (final CliLine line : console.devices()) {
             ctx.out().line(line);
         }

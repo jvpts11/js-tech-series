@@ -23,6 +23,7 @@ import dev.jstech.computers.operation.payload.RequestServerBreakdownPayload;
 import dev.jstech.computers.operation.payload.TerminalDiskPrivacyPayload;
 import dev.jstech.computers.operation.payload.TerminalInsertPayload;
 import dev.jstech.computers.operation.payload.TerminalLocalDepositPayload;
+import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.operation.payload.TerminalMaintenancePayload;
 import dev.jstech.computers.client.os.ProgramClient;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
@@ -1160,25 +1161,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     }
 
     static String opTypeLabel(final byte type) {
-        return switch (type) {
-            case OperationRecord.TYPE_INSERT -> "INSERT";
-            case OperationRecord.TYPE_DELETE -> "DELETE";
-            case OperationRecord.TYPE_MOVE -> "MOVE";
-            case OperationRecord.TYPE_ANALYZE -> "ANALYZE";
-            case OperationRecord.TYPE_REINDEX -> "REINDEX";
-            case OperationRecord.TYPE_VACUUM -> "VACUUM";
-            case OperationRecord.TYPE_DROP -> "DROP";
-            case OperationRecord.TYPE_CRAFT -> "CRAFT";
-            case OperationRecord.TYPE_UPDATE -> "UPDATE";
-            case OperationRecord.TYPE_RUN -> "RUN";
-            case OperationRecord.TYPE_FETCH -> "FETCH";
-            case OperationRecord.TYPE_STORE -> "STORE";
-            case OperationRecord.TYPE_SAMPLE -> "SAMPLE";
-            case OperationRecord.TYPE_TRAIN -> "TRAIN";
-            case OperationRecord.TYPE_INFER -> "INFER";
-            case OperationRecord.TYPE_LOAD -> "LOAD";
-            default -> "SELECT";
-        };
+        return OperationPalette.labelFor(type);
     }
 
     /*

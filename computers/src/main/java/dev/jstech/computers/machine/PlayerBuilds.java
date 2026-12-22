@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.install.Installers;
@@ -32,6 +31,7 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,8 +59,6 @@ public final class PlayerBuilds {
             "nothing was built from %s here: build it with 'sigma build --os %s' first");
     private static final TextKey NO_MIRROR = TextKey.of("jsc.machine.player_builds.no_mirror",
             "no Mirror answers on this network");
-    private static final TextKey SHELF_FULL = TextKey.of("jsc.machine.player_builds.shelf_full",
-            "the Mirror's shelf is full");
 
     private PlayerBuilds() {
     }
@@ -146,30 +144,43 @@ public final class PlayerBuilds {
         if (system == null && desktop == null) {
             return ICliSystems.Published.refused(NOTHING_BUILT.with(folder, folder));
         }
-        final MainframeBlockEntity mainframe = Installers.mirrorOf(machine, level);
-        if (mainframe == null) {
+        final String host = Installers.mirrorHost(machine, level);
+        if (host.isEmpty()) {
             return ICliSystems.Published.refused(NO_MIRROR.text());
         }
-        final String host = Installers.mirrorHost(machine, level);
         final String author = system != null ? system.facts().author() : desktop.facts().author();
         final List<String> published = new ArrayList<>();
         if (system != null) {
             final Manifest manifest = new Manifest(system.facts().packageName(), system.facts().version(),
                     system.facts().author(), system.id().toString(), Manifest.DEFAULT_ICON, system.facts().memoryMb(),
                     List.copyOf(system.files().keySet()), system.facts().label(), Manifest.SYSTEM);
-            if (!mainframe.shelve(manifest.name(), new Packed(manifest, system.files()).write())) {
-                return new ICliSystems.Published(published, SHELF_FULL.text(), host, author);
+            final Text refused = keep(machine, level, manifest, system.files());
+            if (refused != null) {
+                return new ICliSystems.Published(published, refused, host, author);
             }
             published.add(manifest.label());
         }
         if (desktop != null) {
             final Manifest manifest = desktop.manifest();
-            if (!mainframe.shelve(manifest.name(), new Packed(manifest, desktop.files()).write())) {
-                return new ICliSystems.Published(published, SHELF_FULL.text(), host, author);
+            final Text refused = keep(machine, level, manifest, desktop.files());
+            if (refused != null) {
+                return new ICliSystems.Published(published, refused, host, author);
             }
             published.add(manifest.label());
         }
         return new ICliSystems.Published(published, Text.EMPTY, host, author);
+    }
+
+    /*
+     * Keeps one package in a player's repository on a Mirror Server of the network that admits its author. Why it
+     * could not, or null.
+     */
+    @Nullable
+    private static Text keep(final IOsHost machine, final ServerLevel level, final Manifest manifest,
+                             final Map<String, String> files) {
+        final String packed = new Packed(manifest, files).write();
+        return MirrorService.keepInRepository(level, machine.networkUuid(), manifest, packed).isPresent() ? null
+                : MirrorService.NO_REPOSITORY.with(manifest.house());
     }
 
     /* Whether a medium holds nothing: no installer, no files and no items. */

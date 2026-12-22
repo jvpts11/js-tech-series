@@ -16,6 +16,7 @@ import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Optional;
@@ -618,7 +619,7 @@ public final class SigmaApiGameTests {
         final TestWorldBuilder.CraftingNetwork wired =
                 TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
         final CraftingComputerBlockEntity computer = wired.cc();
-        wired.mainframe().installMirror();
+        TestMirrors.whole(computer);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final var shell = new dev.jstech.computers.program.ServerCliComputer(
@@ -640,7 +641,7 @@ public final class SigmaApiGameTests {
 
                     final var published = shell.publishPackage(packed.fileName());
                     helper.assertTrue(published.ok(), "it publishes: " + published.message());
-                    helper.assertTrue(wired.mainframe().shelvedPackage("stockwatch") != null,
+                    helper.assertTrue(TestMirrors.published(computer, "stockwatch") != null,
                             "the Mirror is holding it");
 
                     // Anyone on the network sees it on the shelf, marked as a player's own.
@@ -654,7 +655,7 @@ public final class SigmaApiGameTests {
 
                     // What comes back off the shelf is what went on it, line for line.
                     final var back = dev.jstech.computers.sigma.pack.Packed.read(
-                            wired.mainframe().shelvedPackage("stockwatch"));
+                            TestMirrors.published(computer, "stockwatch"));
                     helper.assertTrue(back != null && back.files().equals(packed.files()),
                             "and it comes back unchanged");
 
@@ -686,8 +687,8 @@ public final class SigmaApiGameTests {
                     helper.assertTrue(shell.packageRemove("stockwatch").ok(), "and comes off again");
 
                     helper.assertTrue(shell.unpublishPackage("stockwatch").ok(), "it comes back off");
-                    helper.assertTrue(wired.mainframe().shelvedPackage("stockwatch") == null,
-                            "and the shelf is clear");
+                    helper.assertTrue(TestMirrors.published(computer, "stockwatch") == null,
+                            "and the repository is clear");
                 })
                 .thenSucceed();
     }

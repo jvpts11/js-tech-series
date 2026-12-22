@@ -195,12 +195,12 @@ public final class RdcApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return RdcLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(RdcLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return RdcLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(RdcLayout.HEIGHT);
     }
 
     @Override
@@ -252,9 +252,10 @@ public final class RdcApp implements IDesktopApp {
         } else {
             drawExperience(g, font, c, x, y + RdcLayout.PAGE_Y);
         }
-        options.setBounds(x + RdcLayout.PAD, y + RdcLayout.BUTTON_Y, RdcLayout.OPTIONS_W, RdcLayout.BUTTON_H);
-        connect.setBounds(x + RdcLayout.buttonX(1), y + RdcLayout.BUTTON_Y, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H);
-        help.setBounds(x + RdcLayout.buttonX(0), y + RdcLayout.BUTTON_Y, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H);
+        final int foot = y + RdcLayout.buttonY(height);
+        options.setBounds(x + RdcLayout.PAD, foot, RdcLayout.OPTIONS_W, RdcLayout.BUTTON_H);
+        connect.setBounds(x + RdcLayout.buttonX(1), foot, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H);
+        help.setBounds(x + RdcLayout.buttonX(0), foot, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H);
         connect.setEnabled(!computer.edit().isBlank());
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
     }

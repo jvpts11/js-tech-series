@@ -60,9 +60,9 @@ public final class TeamPeekerLayout {
     public static final int LICENCE_FIELD_Y = 24;
     public static final int LICENCE_BOX_Y = 58;
     public static final int LICENCE_KEY_W = 92;
-    /** The File transfer window. */
+    /** The File transfer window: its lists take the height a desktop gives it over what was sent. */
     public static final int FILES_W = 480;
-    public static final int FILES_H = 290;
+    public static final int FILES_H = 270;
     public static final int FILES_PAD = 7;
     public static final int FILES_HEAD_Y = 4;
     public static final int FILES_PATH_Y = 16;
@@ -95,14 +95,19 @@ public final class TeamPeekerLayout {
         return FILES_LIST_Y + 40 + n * (FILES_BUTTON_H + 8);
     }
 
-    /** How high each folder's list is in the File transfer window. */
-    public static int listH() {
-        return FILES_H - FILES_LIST_Y - FILES_LOG_H - 2 * FILES_PAD;
+    /** Where what was sent starts, in a File transfer window whose content is {@code height} tall. */
+    public static int logY(final int height) {
+        return height - FILES_PAD - FILES_LOG_H;
     }
 
-    /** How many files a list shows. */
-    public static int listRows() {
-        return (listH() - FILES_ROW) / FILES_ROW;
+    /** How high each folder's list is in that window. */
+    public static int listH(final int height) {
+        return logY(height) - FILES_LIST_Y - FILES_PAD;
+    }
+
+    /** How many files a list shows in that window. */
+    public static int listRows(final int height) {
+        return Math.max(1, (listH(height) - FILES_ROW) / FILES_ROW);
     }
 
     /** The main window. */
@@ -162,13 +167,13 @@ public final class TeamPeekerLayout {
         for (final int x : new int[] {FILES_PAD, remoteX()}) {
             l.text("head-" + x, x, FILES_HEAD_Y, 16, 1.0f);
             l.box("path-" + x, x, FILES_PATH_Y, paneW(), FIELD_H);
-            l.box("list-" + x, x, FILES_LIST_Y, paneW(), listH());
+            l.box("list-" + x, x, FILES_LIST_Y, paneW(), listH(FILES_H));
         }
         final int bx = (FILES_W - FILES_BUTTON_W) / 2;
         for (int n = 0; n < 2; n++) {
             l.box("transfer-" + n, bx, transferButtonY(n), FILES_BUTTON_W, FILES_BUTTON_H);
         }
-        l.box("log", FILES_PAD, FILES_H - FILES_PAD - FILES_LOG_H, FILES_W - 2 * FILES_PAD, FILES_LOG_H);
+        l.box("log", FILES_PAD, logY(FILES_H), FILES_W - 2 * FILES_PAD, FILES_LOG_H);
         return l;
     }
 }

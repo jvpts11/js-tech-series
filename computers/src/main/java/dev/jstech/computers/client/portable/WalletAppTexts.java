@@ -44,6 +44,9 @@ final class WalletAppTexts {
     static final TextKey TOO_MUCH = TextKey.of("jsc.mobile.wallet.too_much", "The wallet does not hold that much");
     static final TextKey NOTHING = TextKey.of("jsc.mobile.wallet.nothing", "Type an amount to send");
     static final TextKey NOT_SENT = TextKey.of("jsc.mobile.wallet.not_sent", "It was not sent");
+    static final TextKey STAKED = TextKey.of("jsc.mobile.wallet.staked", "Staked");
+    static final TextKey STAKING_REWARD = TextKey.of("jsc.mobile.wallet.staking_reward", "Staking reward");
+    static final TextKey STAKE_BACK = TextKey.of("jsc.mobile.wallet.stake_back", "Stake back");
 
     private WalletAppTexts() {
     }

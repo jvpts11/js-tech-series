@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * A Mining Pool, the service a rack server runs (computers/docs/design/teracoin.md). It mines with its miners'
  * hashrate together, and when it finds a block shares the reward in proportion to the work each address gave since
- * its last block (the hashrate times the seconds mined), less its fee, set by its owner from 0 to 5% (1% by default)
+ * its last block (the hashrate times the seconds mined), less its fee, set by its owner from 0 to 100% (1% by default)
  * and paid to the owner's address. Its owner may take only the miners they accept, whose requests wait in its
  * settings. Pure.
  */
@@ -47,8 +47,8 @@ public final class MiningPool {
 
     /** The fee a new pool takes, in thousandths of a block: 1%. */
     public static final int DEFAULT_FEE = 10;
-    /** The most fee a pool may take: 5%. */
-    public static final int MOST_FEE = 50;
+    /** The most fee a pool may take: all of it, the owner's to choose (computers/docs/design/teracoin.md). */
+    public static final int MOST_FEE = 1000;
     /** The requests to join that wait at most; more are not taken until some are answered. */
     public static final int MOST_REQUESTS = 16;
     /** The blocks found that are kept. */

@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,8 @@ class QueryEvaluatorTest {
     private static final String IRON = "minecraft:iron_ingot";
     private static final String PLANKS = "minecraft:oak_planks";
     private static final String GOLD = "minecraft:gold_ingot";
+    /* How far a query taken further, as by a supercomputer, may read. */
+    private static final int FURTHER = 1_000_000;
 
     @Test
     void run_selectsColumnsWhere() {
@@ -182,6 +185,45 @@ class QueryEvaluatorTest {
         final QueryTable answer = new QueryEvaluator(QueryEvaluatorTest::table, Map.of(), 2).run(
                 QueryParser.parse("QUERY item FROM items", IqlDialect.MIDSOFT));
         assertEquals(2, answer.rows().size());
+    }
+
+    @Test
+    void run_refusesATableOfMoreRowsThanItReadsAlone() {
+        final QueryTable numbers = numbers(QueryEvaluator.MOST_SCANNED + 1);
+        assertThrows(QueryError.class, () -> new QueryEvaluator((database, name) -> numbers, Map.of(), 1000)
+                .run(QueryParser.parse("QUERY COUNT(*) FROM numbers", IqlDialect.MIDSOFT)));
+    }
+
+    @Test
+    void run_readsALargerTableWhereTheQueryIsTakenFurther() {
+        final QueryTable numbers = numbers(QueryEvaluator.MOST_SCANNED + 1);
+        final QueryTable answer = new QueryEvaluator((database, name) -> numbers, Map.of(), 1000, () -> FURTHER)
+                .run(QueryParser.parse("QUERY COUNT(*) FROM numbers", IqlDialect.MIDSOFT));
+        assertEquals(String.valueOf(QueryEvaluator.MOST_SCANNED + 1), answer.rows().getFirst().getFirst().shown());
+    }
+
+    @Test
+    void run_asksHowFarOnceAndOnlyOfAQueryThatReadsPastItsOwnLimit() {
+        final int[] asked = {0};
+        final IntSupplier further = () -> {
+            asked[0]++;
+            return FURTHER;
+        };
+        new QueryEvaluator(QueryEvaluatorTest::table, Map.of(), 1000, further)
+                .run(QueryParser.parse("QUERY item FROM items", IqlDialect.MIDSOFT));
+        assertEquals(0, asked[0]);
+        final QueryTable numbers = numbers(QueryEvaluator.MOST_SCANNED + 1);
+        new QueryEvaluator((database, name) -> numbers, Map.of(), 1000, further).run(QueryParser.parse(
+                "WITH copied AS (QUERY n FROM numbers) QUERY COUNT(*) FROM copied", IqlDialect.MIDSOFT));
+        assertEquals(1, asked[0]);
+    }
+
+    private static QueryTable numbers(final int count) {
+        final List<List<IqlValue>> rows = new ArrayList<>(count);
+        for (int n = 0; n < count; n++) {
+            rows.add(List.of(IqlValue.of((long) n)));
+        }
+        return new QueryTable(List.of("n"), List.of(IqlType.INT), rows);
     }
 
     private static QueryTable run(final String statement, final IqlDialect dialect) {

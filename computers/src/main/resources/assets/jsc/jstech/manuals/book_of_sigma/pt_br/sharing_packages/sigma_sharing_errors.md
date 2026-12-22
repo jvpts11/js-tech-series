@@ -18,9 +18,9 @@ Table: Erros do comando sgpack
 | `sgpack: <file> is named in the manifest but not here` | Um arquivo listado está faltando. Copie-o para a pasta, ou remova a linha dele. |
 | `package.cpk: <problem>` | O manifesto ou um arquivo não passa em uma verificação. Corrija a linha que o texto indica ([](jsc:sigma_package_manifest)). |
 | `name the package to publish, or run this beside a package.cpk` | publish não tem arquivo nem manifesto. Informe o arquivo, ou execute o comando na pasta do manifesto. |
-| `could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service` | Nenhum Mirror atende esta rede. Conecte-se a uma rede cujo Mainframe execute o Mirror ([](jsc:mirror)). |
+| `could not resolve mirror:// - connect this computer to a network with a Mirror` | Nenhum Mirror atende esta rede. Conecte-se a uma rede com um Mirror ([](jsc:mirror)). |
 | `mypkg-1.0.0.cpk: this is not a package (build one with 'sgpack build')` | O arquivo não é um pacote compilado. Execute sgpack build e depois publique o arquivo .cpk. |
-| `the Mirror is full (64 packages)` | O Mirror não tem espaço para um nome novo. Tire um pacote do Mirror ([](jsc:sigma_unpublish)). |
+| `no Mirror Server of this network keeps a player's repository <author> may publish to: make one there with New repository, or mirror new at its prompt` | Nenhum repositório de jogadores da rede deixa você publicar. Crie um no mirror, ou peça para entrar num ([](jsc:mirror)). |
 | `usage: sgpack unpublish <name>` | unpublish não tem nome. Digite o nome do pacote depois dele. |
 | `the Mirror is not serving <name>` | O nome não está no Mirror. Confira a grafia. |
 | `could not resolve mirror://` | unpublish não encontra nenhum Mirror que sirva esta rede. Veja [o Mirror](jsc:mirror). |

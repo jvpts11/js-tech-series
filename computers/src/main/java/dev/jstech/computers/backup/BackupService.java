@@ -7,11 +7,17 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
+import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.OperationStatements;
+import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.BackupFile;
@@ -31,8 +37,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -139,7 +147,36 @@ public final class BackupService {
         }
         final int machines = rest.isEmpty() ? 0
                 : BackupContents.restore(level, network, backup.content(), rest, images);
+        logged(level, network, OperationRecord.TYPE_RESTORE, backup.job(), items);
         return new Restored(items, machines);
+    }
+
+    /*
+     * A backup made or put back, written in the network's Operations log as a BACKUP or a RESTORE of the job it was
+     * made by, with the items it kept or gave back (computers/docs/design/operations.md, "What the log shows").
+     */
+    /* The network a Tape Library's host is on: a rack's, or the Mainframe's whose module it is; null for none. */
+    @Nullable
+    private static NetworkUuid networkOf(final ITapeHost host) {
+        if (host instanceof IServerHost rack) {
+            return rack.networkUuid();
+        }
+        if (host instanceof AbstractMainframeModuleBlockEntity module && module.mainframe() != null) {
+            return module.mainframe().networkUuid();
+        }
+        return null;
+    }
+
+    private static void logged(final ServerLevel level, final NetworkUuid network, final byte type, final String job,
+                               final long items) {
+        final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, network);
+        if (mainframe == null) {
+            return;
+        }
+        final OperationRecord made = new OperationRecord(type, StorageKey.of(IndexUpkeep.icon(Items.BARREL,
+                Component.literal(job))), items, items, OperationRecord.STATUS_COMPLETED, List.of());
+        final String statement = OperationStatements.current();
+        mainframe.recordOperation(statement == null || statement.isBlank() ? made : made.withQuery(statement));
     }
 
     /**
@@ -236,6 +273,7 @@ public final class BackupService {
         server.host().setChanged();
         BackupArchive.of(level).put(new BackupArchive.Backup(id, job.name(), level.getGameTime(), level.getDayTime(),
                 job.parts(), captured.weight(), captured.items(), captured.content()));
+        logged(level, network, OperationRecord.TYPE_BACKUP, job.name(), captured.items());
         return new Outcome(BackupJob.RunState.DONE, BackupTexts.WRITTEN.with(job.name()));
     }
 
@@ -300,6 +338,10 @@ public final class BackupService {
                 return;
             }
             BackupArchive.of(level).put(backup);
+            final NetworkUuid where = networkOf(library.host());
+            if (where != null) {
+                logged(level, where, OperationRecord.TYPE_BACKUP, backup.job(), backup.items());
+            }
             stop(level, library.host(), library.row(), work, BackupJob.RunState.DONE);
             return;
         }

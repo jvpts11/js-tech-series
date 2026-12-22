@@ -53,6 +53,10 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
     private boolean ended;
     private int left;
     private int top;
+    /** How tall the content is, which the lists follow. */
+    private int tall = TeamPeekerLayout.FILES_H;
+    /** Whether the pointer is over the remote folder's side, whose list the wheel then rolls. */
+    private boolean overRemote;
     private long nextRefresh;
 
     static final TextKey TITLE = TextKey.of("jsc.teampeeker.files.title", "File transfer - %s");
@@ -141,12 +145,12 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return TeamPeekerLayout.FILES_W;
+        return DesktopWindow.windowWidthFor(TeamPeekerLayout.FILES_W);
     }
 
     @Override
     public int defaultHeight() {
-        return TeamPeekerLayout.FILES_H;
+        return DesktopWindow.windowHeightFor(TeamPeekerLayout.FILES_H);
     }
 
     @Override
@@ -168,13 +172,15 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
+        this.tall = h;
+        this.overRemote = mouseX >= x + TeamPeekerLayout.remoteX();
         if (System.currentTimeMillis() >= nextRefresh) {
             ask();
         }
         final Colours c = PALETTE.get();
         g.fill(x, y, x + w, y + h, c.ground());
-        drawPane(g, font, c, local, GameText.resolve(LOCAL), x + TeamPeekerLayout.FILES_PAD, y);
-        drawPane(g, font, c, remote, GameText.resolve(REMOTE), x + TeamPeekerLayout.remoteX(), y);
+        drawPane(g, font, c, local, GameText.resolve(LOCAL), x + TeamPeekerLayout.FILES_PAD, y, h);
+        drawPane(g, font, c, remote, GameText.resolve(REMOTE), x + TeamPeekerLayout.remoteX(), y, h);
         final int bx = x + (TeamPeekerLayout.FILES_W - TeamPeekerLayout.FILES_BUTTON_W) / 2;
         final TextKey[][] buttons = {{SEND, SEND_GLYPH}, {RECEIVE, RECEIVE_GLYPH}};
         for (int n = 0; n < buttons.length; n++) {
@@ -188,7 +194,7 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
             Draw.text(g, font, label, bx + (TeamPeekerLayout.FILES_BUTTON_W - font.width(label)) / 2, by + 15,
                     c.ink());
         }
-        final int ly = y + TeamPeekerLayout.FILES_H - TeamPeekerLayout.FILES_PAD - TeamPeekerLayout.FILES_LOG_H;
+        final int ly = y + TeamPeekerLayout.logY(h);
         g.fill(x + TeamPeekerLayout.FILES_PAD, ly, x + w - TeamPeekerLayout.FILES_PAD, ly + 11, c.light());
         Draw.text(g, font, GameText.resolve(TRANSFERS), x + TeamPeekerLayout.FILES_PAD + 3, ly + 2, c.ink());
         final int shown = Math.min(log.size(), TeamPeekerLayout.FILES_LOG_LINES);
@@ -223,6 +229,15 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
         remote.click(mouseX, mouseY, left + TeamPeekerLayout.remoteX(), top);
     }
 
+    /** The wheel rolls the list the pointer is over. */
+    @Override
+    public boolean mouseScrolled(final double delta) {
+        final Pane pane = overRemote ? remote : local;
+        final int last = Math.max(0, pane.rows().size() - TeamPeekerLayout.listRows(tall));
+        pane.scroll = Math.max(0, Math.min(last, pane.scroll - (int) Math.signum(delta)));
+        return true;
+    }
+
     /* Asks both folders' listings again, and when to next. */
     private void ask() {
         nextRefresh = System.currentTimeMillis() + REFRESH_MS;
@@ -242,23 +257,25 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
     }
 
     private void drawPane(final GuiGraphics g, final Font font, final Colours c, final Pane pane, final String head,
-                          final int x, final int y) {
+                          final int x, final int y, final int height) {
         final int w = TeamPeekerLayout.paneW();
+        final int listH = TeamPeekerLayout.listH(height);
         Draw.text(g, font, head, x, y + TeamPeekerLayout.FILES_HEAD_Y, c.dark());
         skin.field(g, x, y + TeamPeekerLayout.FILES_PATH_Y, w, TeamPeekerLayout.FIELD_H, false);
         Draw.text(g, font, Texts.clip(font, pane.shown(), w - 6), x + 3, y + TeamPeekerLayout.FILES_PATH_Y + 2,
                 c.ink());
         final int ly = y + TeamPeekerLayout.FILES_LIST_Y;
-        g.fill(x, ly, x + w, ly + TeamPeekerLayout.listH(), c.list());
+        g.fill(x, ly, x + w, ly + listH, c.list());
         g.fill(x, ly, x + w, ly + TeamPeekerLayout.FILES_ROW, c.header());
-        Draw.outline(g, x, ly, w, TeamPeekerLayout.listH(), c.frame());
+        Draw.outline(g, x, ly, w, listH, c.frame());
         final int sizeX = x + w * 58 / 100;
         final int typeX = x + w * 78 / 100;
         Draw.text(g, font, GameText.resolve(NAME), x + 3, ly + 2, c.dim());
         Draw.text(g, font, GameText.resolve(SIZE), sizeX, ly + 2, c.dim());
         Draw.text(g, font, GameText.resolve(TYPE), typeX, ly + 2, c.dim());
         final List<Row> rows = pane.rows();
-        for (int i = pane.scroll; i < rows.size() && i - pane.scroll < TeamPeekerLayout.listRows(); i++) {
+        final int fit = TeamPeekerLayout.listRows(height);
+        for (int i = pane.scroll; i < rows.size() && i - pane.scroll < fit; i++) {
             final Row row = rows.get(i);
             final int ry = ly + TeamPeekerLayout.FILES_ROW + 1 + (i - pane.scroll) * TeamPeekerLayout.FILES_ROW;
             if (i == pane.picked) {
@@ -344,9 +361,10 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
             if (mouseX < x || mouseX >= x + TeamPeekerLayout.paneW() || mouseY < ly) {
                 return;
             }
-            final int index = scroll + (int) ((mouseY - ly) / TeamPeekerLayout.FILES_ROW);
+            final int at = (int) ((mouseY - ly) / TeamPeekerLayout.FILES_ROW);
+            final int index = scroll + at;
             final List<Row> rows = rows();
-            if (index >= rows.size()) {
+            if (index >= rows.size() || at >= TeamPeekerLayout.listRows(tall)) {
                 return;
             }
             final long now = System.currentTimeMillis();

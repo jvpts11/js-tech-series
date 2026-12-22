@@ -18,6 +18,9 @@ import dev.jstech.core.id.IStableId;
 public final class MinerSettings {
 
     private String address = "";
+    /* The Ethera address it pays when it mines Ethera; Teracoin's is kept beside it. */
+    private String etaAddress = "";
+    private Coin coin = Coin.TRC;
     private String pool = "";
     private boolean alone;
     private boolean background;
@@ -38,6 +41,35 @@ public final class MinerSettings {
 
     public String address() {
         return address;
+    }
+
+    /** The Ethera address it pays when it mines Ethera, or empty. */
+    public String etaAddress() {
+        return etaAddress;
+    }
+
+    /** The coin it mines. */
+    public Coin coin() {
+        return coin;
+    }
+
+    /** Mines {@code chosen} from now on; each coin keeps its own address. */
+    public void setCoin(final Coin chosen) {
+        coin = chosen;
+    }
+
+    /** The address it pays on the coin it mines. */
+    public String paying() {
+        return coin == Coin.ETA ? etaAddress : address;
+    }
+
+    /** Sets the address of the coin {@code chosen} is written for: a trc1q address Teracoin's, an eta1q Ethera's. */
+    public void setPaying(final String chosen) {
+        if (Coin.ETA.valid(chosen.trim())) {
+            etaAddress = chosen.trim();
+        } else {
+            setAddress(chosen);
+        }
     }
 
     /** The pool chosen, by its name or its server's; empty for the network's first. */
@@ -149,11 +181,13 @@ public final class MinerSettings {
      * loaded again stopped a miner its player had left mining.
      */
     public Saved saved() {
-        return new Saved(address, pool, alone, background || toolUntil >= 0L);
+        return new Saved(address, pool, alone, background || toolUntil >= 0L, coin, etaAddress);
     }
 
     public void restore(final Saved saved) {
         address = saved.address();
+        etaAddress = saved.etaAddress();
+        coin = saved.coin();
         pool = saved.pool();
         alone = saved.alone();
         background = saved.background();
@@ -176,7 +210,11 @@ public final class MinerSettings {
         /** The pool takes only the miners its owner accepts; this one asked and waits. */
         WAITING_FOR_OWNER(5),
         /** Its machine has nothing that hashes. */
-        NOTHING_HASHES(6);
+        NOTHING_HASHES(6),
+        /** It mines Ethera, which has merged to proof of stake: nothing is left to mine. */
+        MERGED(7),
+        /** It mines Ethera, and no card of its machine holds the DAG. */
+        DAG_TOO_BIG(8);
 
         private final int id;
 
@@ -191,6 +229,12 @@ public final class MinerSettings {
     }
 
     /** The settings as they are saved. */
-    public record Saved(String address, String pool, boolean alone, boolean background) {
+    public record Saved(String address, String pool, boolean alone, boolean background, Coin coin,
+                        String etaAddress) {
+
+        /** Settings saved before the miner knew Ethera: Teracoin's, with no Ethera address. */
+        public Saved(final String address, final String pool, final boolean alone, final boolean background) {
+            this(address, pool, alone, background, Coin.TRC, "");
+        }
     }
 }

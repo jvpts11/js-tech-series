@@ -44,6 +44,7 @@ import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.FetchView;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.interac.InteracState;
 import dev.jstech.computers.program.cli.interac.InteracView;
@@ -431,7 +432,9 @@ public final class FilePayloads {
         boolean exists = false;
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer) {
             final Optional<String> interac = interacScreen(level, computer, player, payload.path());
-            final Optional<String> msd = interac.isPresent() ? interac
+            final Optional<String> shown = interac.isPresent() ? interac
+                    : fetchScreen(level, computer, player, payload.path());
+            final Optional<String> msd = shown.isPresent() ? shown
                     : msdScreen(level, computer, player, payload.path());
             final Optional<String> listed = msd.isPresent() ? msd
                     : menuShellListing(level, computer, player, payload.path());
@@ -478,6 +481,17 @@ public final class FilePayloads {
         }
         final ServerCliComputer shell = new ServerCliComputer(terminal, level, player);
         return Optional.of(String.join("\n", InteracView.screen(shell, InteracState.of(path))));
+    }
+
+    /* fetch's logo and readout of the machine asked, when that is what was asked for; an empty view off a system. */
+    private static Optional<String> fetchScreen(final ServerLevel level, final IOsHost computer,
+                                                final ServerPlayer player, final String path) {
+        if (!FetchView.names(path) || !(computer instanceof IComputerTerminalHost terminal)) {
+            return Optional.empty();
+        }
+        final ServerCliComputer shell = new ServerCliComputer(terminal, level, player);
+        final ICliComputer.SystemInfo info = shell.systemInfo();
+        return Optional.of(info == null ? "" : String.join("\n", FetchView.screen(shell, info)));
     }
 
     /**

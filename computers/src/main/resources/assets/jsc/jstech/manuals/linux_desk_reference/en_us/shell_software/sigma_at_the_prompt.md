@@ -16,7 +16,7 @@ Table: The commands of Sigma
 | `sgpack` | `sigma` | Starts a package, builds it, and puts it on the Mirror or takes it back. |
 | `sgdb` | `sgsc` | Debugs a listing built with sgsc --debug, a line at a time. |
 
-You install a package by its name, with your system's package manager ([](jsc:software_commands)). The packages come from the Mirror, so your computer must be on a network whose Mainframe runs it.
+You install a package by its name, with your system's package manager ([](jsc:software_commands)). The packages come from the Mirror, so your computer must be on a network with one.
 
 1. Install the packages you need, such as sgsc and sigma.
 2. Write your program in a file that ends in .sgs, such as hello.sgs.
@@ -49,6 +49,6 @@ id: jsc:command/linux/sgdb
 > Install the package that brings the command, as the table shows, then type it again.
 
 > [!PROBLEM] The package manager says it could not resolve mirror://.
-> Put the computer on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+> Put the computer on a network with a Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:sigma_installing, jsc:sigma_compile, jsc:sigma_run

@@ -66,7 +66,7 @@ public final class CommandGuidePages {
                 continue;
             }
             for (final ICliCommand command : CliCommands.commandsFor(kernel.shellFamily())) {
-                if (runsOn(command.scope(), os)) {
+                if (runsOn(command.scope(), os) && command.onSystem(os)) {
                     pages.putIfAbsent(id(os.platform(), command.name()), command);
                     found.computeIfAbsent(key(command), key -> new ArrayList<>()).add(new OnSystem(os.displayName(),
                             command.scope().fromAPackage() ? packageName(command.scope().packageId()) : ""));

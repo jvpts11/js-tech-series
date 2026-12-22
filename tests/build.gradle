@@ -234,9 +234,20 @@ neoForge {
         // Launches GameTestServer, runs all registered gametests, then exits. By default the server crashes
         // when no gametests are provided. It runs in a folder of its own: the settings its tests change are written
         // to its config folder, and a development client open on run/ would read them again into the world it plays.
-        gameTestServer {
+        //
+        // The whole battery is quicker shared out: every class of tests goes whole to one of the servers, each in a
+        // folder of its own, so they run side by side.
+        //   .\gradlew.bat runGameTests0 runGameTests1 --parallel -PgtHeap=6g     -PgameTestShards=3 for three
+        def gameTestShards = (providers.gradleProperty('gameTestShards').getOrElse('2')) as int
+        def gameTestRuns = [gameTestServer: 'run/gametest']
+        (0..<gameTestShards).each { shard -> gameTestRuns["gameTests${shard}".toString()] = "run/gametest-${shard}" }
+        gameTestRuns.eachWithIndex { runName, folder, at -> create(runName) {
             type = "gameTestServer"
-            gameDirectory = rootProject.file('run/gametest')
+            gameDirectory = rootProject.file(folder)
+            if (at > 0) {
+                systemProperty 'jsc.gametests.shard', "${at - 1}"
+                systemProperty 'jsc.gametests.shards', "${gameTestShards}"
+            }
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'jsc.gametests.computercraft', withoutComputerCraft ? 'absent' : 'present'
             // -PgtOnly=<TestClass or word>[,...] runs only those GameTests (see GameTestSelection).
@@ -269,7 +280,7 @@ neoForge {
                                 + rootProject.file('local/bench/jfr/scale.jfr').absolutePath,
                         '-XX:FlightRecorderOptions=stackdepth=512')
             }
-        }
+        } }
 
         data {
             data()
@@ -482,8 +493,11 @@ dependencies {
 }
 
 // The test scripts go where KubeJS reads them, the kubejs folder of the run, before a run that has KubeJS; and the
-// CraftTweaker ones where CraftTweaker reads them, the scripts folder. The GameTest server has a folder of its own.
+// CraftTweaker ones where CraftTweaker reads them, the scripts folder. Every GameTest server has a folder of its own.
 def scriptRuns = ['runServer': 'run', 'runClient': 'run', 'runGameTestServer': 'run/gametest']
+(0..<((providers.gradleProperty('gameTestShards').getOrElse('2')) as int)).each { shard ->
+    scriptRuns["runGameTests${shard}".toString()] = "run/gametest-${shard}"
+}
 scriptRuns.each { runTask, folder ->
     var key = runTask.capitalize()
     var copyKubeJs = tasks.register("copyKubeJsScriptsFor${key}", Copy) {

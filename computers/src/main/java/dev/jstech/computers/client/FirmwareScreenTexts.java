@@ -225,7 +225,7 @@ public final class FirmwareScreenTexts {
 
     // The network boot: the help beside its entry, the PXE agent's screen, and the UEFI's HTTP Boot list.
     static final TextKey NET_HELP = TextKey.of("jsc.firmware.screen.net_help",
-            "Boot from the network: the firmware asks the Mainframe's Mirror for the systems it serves, and boots the"
+            "Boot from the network: the firmware asks the network's Mirror for the systems it serves, and boots the"
                     + " installer of the one you choose.");
     static final TextKey PXE_AGENT = TextKey.of("jsc.firmware.screen.pxe_agent", "%s PXE Boot Agent v2.1");
     static final TextKey PXE_CARD = TextKey.of("jsc.firmware.screen.pxe_card", "CLIENT MAC ADDR: %s");

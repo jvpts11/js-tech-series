@@ -17,7 +17,7 @@ Instale o Pool de Mineração num servidor num rack da rede, a partir da Transit
 
 Instalado, ele funciona na hora, sem nada para configurar: aceita todo minerador da rede, e um minerador que não nomeia pool minera para o primeiro da rede. O dono muda isso na aba Settings do Painel de Mineração, no próprio servidor do pool: o nome, a taxa, quem pode entrar e o endereço do dono, para onde vai a taxa; enquanto esse endereço não é definido, o pool não cobra taxa.
 
-Quando o pool acha um bloco, reparte a recompensa pelo trabalho que cada minerador deu desde o último bloco, o hashrate do minerador vezes o tempo que ele minerou, menos a taxa do pool. A taxa vai para o endereço do dono; o dono a define de 0 a 5%, e ela começa em 1%.
+Quando o pool acha um bloco, reparte a recompensa pelo trabalho que cada minerador deu desde o último bloco, o hashrate do minerador vezes o tempo que ele minerou, menos a taxa do pool. A taxa vai para o endereço do dono; o dono a define de 0 a 100%, e ela começa em 1%.
 
 A {{table}} mostra as abas do Painel de Mineração.
 

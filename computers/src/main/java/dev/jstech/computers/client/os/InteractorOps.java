@@ -286,6 +286,10 @@ final class InteractorOps {
             }
             py += 2;
             py += app.placeQueryButtons(px, py, dw, statement);
+            // One that did not go through whole may run again, as RETRY OPERATION runs it.
+            if (!live && OperationPalette.retriable(op.status())) {
+                py += app.placeRetryButton(px, py, dw, op);
+            }
         }
         if (!FederatedOperation.KIND.equals(op.kind()) && op.failureText().isPresent()) {
             // Why it ended as it did, in the status's colour, under it: a craft names its step and its machine.

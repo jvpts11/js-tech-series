@@ -10,6 +10,7 @@ package dev.jstech.computers.item;
 import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.block.FibreReach;
 import dev.jstech.computers.block.UpsBlock;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackLayout;
@@ -138,6 +139,11 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
     /** The era of the unit: a rack seats the units of its own era and of the earlier ones. */
     private final Era era;
 
+    /**
+     * The AI Rack Power Shelf as a supply: 12 kW across four units, each able to carry the load, that wear as a
+     * redundant supply's do (computers/docs/design/ai.md).
+     */
+    public static final PsuSpec SHELF_SUPPLY = new PsuSpec(12_000, 94, true, PsuSpec.DEFAULT_LIFE_DAYS, 4);
     private static final TextKey KVM_TOOLTIP = TextKey.of("item.jsc.kvm_switch.tooltip",
             "Lets one monitor address every machine in the rack");
     private static final TextKey UPS_TOOLTIP = TextKey.of("item.jsc.rack_ups.tooltip",
@@ -314,6 +320,10 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
         }
         if (kind == Kind.RACK_UPS) {
             tooltip.add(GameText.component(UpsBlock.holds(UpsRating.RACK)).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (kind == Kind.POWER_SHELF) {
+            // A redundant supply of its own: its rating, its units, and how worn each is.
+            PowerSupplyTooltip.append(SHELF_SUPPLY, stack, tooltip);
         }
         if (kind == Kind.UPS_BATTERY) {
             tooltip.add(GameText.component(ADDS.with(JsEnergy.ENERGY.amount(UpsRating.EXPANSION_JOULES)))

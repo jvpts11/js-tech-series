@@ -75,7 +75,8 @@ public final class CommandPagesGameTests {
                 continue;
             }
             for (final ICliCommand command : CliCommands.commandsFor(kernel.shellFamily())) {
-                if (!CommandGuidePages.runsOn(command.scope(), os)) {
+                // A command that came with a later system, as fetch did, has no page on the systems before it.
+                if (!CommandGuidePages.runsOn(command.scope(), os) || !command.onSystem(os)) {
                     continue;
                 }
                 pages++;

@@ -115,7 +115,9 @@ public final class MiningPanelApp implements IDesktopApp {
     private static final int LABEL_W = 72;
     private static final int SLIDER_W = 200;
     private static final int SLIDER_H = 11;
-    private static final int FEE_STEPS = 6;
+    /* The fee stops at every whole percent, and its scale is marked every quarter. */
+    private static final int FEE_PERCENT_PERMILLE = 10;
+    private static final int FEE_MARKS = 4;
     private static final int BUTTON_W = 64;
     private static final long REFRESH_MILLIS = 2000L;
     private static final double SECONDS_PER_HOUR = 3_600.0;
@@ -139,7 +141,7 @@ public final class MiningPanelApp implements IDesktopApp {
         nameField = root.add(new TextField(MiningPool.NAME_MOST)
                 .setOnCommit(name -> request(MiningPanelRequestPayload.RENAME, name, 0L)));
         feeSlider = root.add(new Slider(() -> state == null ? 0.0 : state.pool().feePermille()
-                / (double) MiningPool.MOST_FEE, this::feeMoved, fraction -> "", FEE_STEPS));
+                / (double) MiningPool.MOST_FEE, this::feeMoved, fraction -> "", 0));
         ownerField = root.add(new TextField(TeracoinAddress.LENGTH)
                 .setOnCommit(address -> request(MiningPanelRequestPayload.SET_OWNER, address, 0L)));
         who = root.add(new RadioGroup(List.of(() -> GameText.resolve(MiningPanelTexts.ANY_MINER),
@@ -325,7 +327,7 @@ public final class MiningPanelApp implements IDesktopApp {
     }
 
     private void feeMoved(final double fraction) {
-        final int fee = (int) Math.round(fraction * (FEE_STEPS - 1)) * (MiningPool.MOST_FEE / (FEE_STEPS - 1));
+        final int fee = (int) Math.round(fraction * MiningPool.MOST_FEE / FEE_PERCENT_PERMILLE) * FEE_PERCENT_PERMILLE;
         if (fee != sentFee) {
             sentFee = fee;
             request(MiningPanelRequestPayload.SET_FEE, "", fee);
@@ -565,11 +567,12 @@ public final class MiningPanelApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(MiningPanelTexts.FEE), px, feeSlider.y() + 2, skin.text());
         TabbedWindowLook.heading(g, font, percent(pool.feePermille()), feeSlider.right() + 13, feeSlider.y(),
                 skin.text());
-        final int steps = FEE_STEPS - 1;
-        for (int i = 0; i <= steps; i++) {
-            final String label = GameText.resolve(MiningPanelTexts.PERCENT.with(i));
-            final int lx = feeSlider.x() + (feeSlider.width() - 4) * i / steps;
-            Draw.text(g, font, label, lx - font.width(label) / 2 + 2, feeSlider.bottom() + 2, skin.dim());
+        // Its scale, from nothing to the whole reward, a mark and a figure every quarter.
+        for (int i = 0; i <= FEE_MARKS; i++) {
+            final String label = GameText.resolve(MiningPanelTexts.PERCENT.with(i * 100 / FEE_MARKS));
+            final int lx = feeSlider.x() + 4 + (feeSlider.width() - 8) * i / FEE_MARKS;
+            g.fill(lx, feeSlider.bottom() - 2, lx + 1, feeSlider.bottom() + 1, skin.dim());
+            Draw.text(g, font, label, lx - font.width(label) / 2, feeSlider.bottom() + 2, skin.dim());
         }
         Draw.text(g, font, GameText.resolve(MiningPanelTexts.FEE_TO), px, ownerField.y() + 4, skin.text());
         Draw.text(g, font, GameText.resolve(MiningPanelTexts.WHO), px, who.y() + 1, skin.text());

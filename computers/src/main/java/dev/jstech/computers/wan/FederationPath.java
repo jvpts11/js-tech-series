@@ -43,6 +43,11 @@ public record FederationPath(List<NetworkUuid> networks, List<FederationEdge> ou
         return networks.getLast();
     }
 
+    /** The network that asks: where the way starts. */
+    public NetworkUuid source() {
+        return networks.getFirst();
+    }
+
     /** How many lines the way crosses. */
     public int hops() {
         return out.size();

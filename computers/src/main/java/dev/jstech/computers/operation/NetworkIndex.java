@@ -65,6 +65,8 @@ public final class NetworkIndex {
 
     private final Map<StorageKey, List<ItemLocation>> catalog = new LinkedHashMap<>();
     private final StorageLockTable<StorageKey> locks = new StorageLockTable<>();
+    /* The holds players and jobs take by hand, each a hold of its own in the lock table above. */
+    private final HandLocks handLocks = new HandLocks(new HandTable());
     private final Map<NodeUuid, Long> indexedModCounts = new LinkedHashMap<>();
     /* The storage nodes that left the network, until the Mainframe asks which; any caller of a pass may find them. */
     private final Set<NodeUuid> left = new HashSet<>();
@@ -90,13 +92,6 @@ public final class NetworkIndex {
     public IndexHealth health() {
         return health;
     }
-    /*
-     * Player-issued holds: one reservation per item type, kept alive until an explicit unlock so that
-     * every other Operation contending for that type WAITs. Distinct from the per-Operation locks above
-     * (those are keyed by the Operation's id and freed when it settles).
-     */
-    private final Map<StorageKey, ManualLock> manualLocks = new LinkedHashMap<>();
-
     /**
      * How many rebuilds have been asked for, so that only the newest one publishes what it built.
      *
@@ -115,9 +110,6 @@ public final class NetworkIndex {
      * nothing changed since it last looked, and do nothing on a network standing still.
      */
     private long version;
-
-    private record ManualLock(UUID id, long amount) {
-    }
 
     /** A number that changes whenever what the catalog says the network holds does; equal means nothing changed. */
     public long version() {
@@ -822,20 +814,30 @@ public final class NetworkIndex {
 
     public Allocation lock(final UUID operation, final StorageKey key, final long demand,
                            final Set<NodeUuid> allowed) {
-        final List<ItemLocation> sources;
-        if (allowed == null) {
-            sources = locations(key);
-        } else {
-            sources = new ArrayList<>();
-            for (final ItemLocation location : locations(key)) {
-                if (allowed.contains(location.server())) {
-                    sources.add(location);
-                }
-            }
+        // What a hold the request may spend keeps of the item is handed over first; the rest comes from what is free.
+        final Map<NodeUuid, Long> spent = handLocks.spendFor(operation, key, demand);
+        if (spent.isEmpty()) {
+            return lockFree(operation, key, demand, allowed);
         }
-        final Allocation plan = StorageAllocator.allocate(sources, demand);
-        locks.lock(operation, key, plan.perServer());
-        return plan;
+        long spentTotal = 0L;
+        for (final long quantity : spent.values()) {
+            spentTotal += quantity;
+        }
+        final Allocation rest = spentTotal >= demand ? new Allocation(Map.of(), 0L)
+                : lockFree(operation, key, demand - spentTotal, allowed);
+        final Map<NodeUuid, Long> perServer = new LinkedHashMap<>(spent);
+        rest.perServer().forEach((server, quantity) -> perServer.merge(server, quantity, Long::sum));
+        return new Allocation(perServer, spentTotal + rest.allocated());
+    }
+
+    /** The holds taken by hand on this network's storage. */
+    public HandLocks handLocks() {
+        return handLocks;
+    }
+
+    /** Who holds some of each of {@code keys}: the ids of the Operations and holds keeping any of it. */
+    public Map<StorageKey, List<UUID>> holdersOf(final Set<StorageKey> keys) {
+        return locks.holdersOf(keys);
     }
 
     public void release(final UUID operation, final StorageKey key, final NodeUuid server, final long amount) {
@@ -875,50 +877,32 @@ public final class NetworkIndex {
      * @return the amount actually held (0 if the type was already locked or nothing was free to hold)
      */
     public long manualLock(final StorageKey key, final long demand, final Set<NodeUuid> allowed) {
-        if (demand <= 0L || manualLocks.containsKey(key)) {
-            return 0L;
-        }
-        final UUID id = UUID.randomUUID();
-        final Allocation plan = lock(id, key, demand, allowed);
-        if (plan.allocated() <= 0L) {
-            locks.unlock(id); // reserved nothing, leave no empty holder behind
-            return 0L;
-        }
-        manualLocks.put(key, new ManualLock(id, plan.allocated()));
-        return plan.allocated();
+        return handLocks.take(HandLocks.Request.unnamed(key, demand, allowed)).held();
     }
 
     /**
-     * Releases the standing hold on {@code key}.
+     * Releases every standing hold on {@code key}, named or not.
      *
      * @return the amount that was held (0 if the type was not manually locked)
      */
     public long manualUnlock(final StorageKey key) {
-        final ManualLock held = manualLocks.remove(key);
-        if (held == null) {
-            return 0L;
+        long held = 0L;
+        for (final HandLocks.Released released : handLocks.letGoOf(key)) {
+            held += released.lock().amount();
         }
-        locks.unlock(held.id());
-        return held.amount();
+        return held;
     }
 
     public int manualUnlockAll() {
-        final int count = manualLocks.size();
-        for (final ManualLock held : manualLocks.values()) {
-            locks.unlock(held.id());
-        }
-        manualLocks.clear();
-        return count;
+        return handLocks.letGoAll();
     }
 
     public boolean isManuallyLocked(final StorageKey key) {
-        return manualLocks.containsKey(key);
+        return handLocks.holds(key);
     }
 
     public Map<StorageKey, Long> manualLockView() {
-        final Map<StorageKey, Long> out = new LinkedHashMap<>();
-        manualLocks.forEach((key, held) -> out.put(key, held.amount()));
-        return out;
+        return handLocks.totals();
     }
 
     /**
@@ -947,7 +931,7 @@ public final class NetworkIndex {
         catalog.clear();
         locks.clear();
         indexedModCounts.clear();
-        manualLocks.clear();
+        handLocks.clear();
         left.clear();
     }
 
@@ -1038,5 +1022,49 @@ public final class NetworkIndex {
             destroyed += dropServer(level, network, server.nodeUuid(), by);
         }
         return destroyed;
+    }
+
+    /* Holds up to {@code demand} of {@code key} under {@code operation} out of what nothing holds yet. */
+    private Allocation lockFree(final UUID operation, final StorageKey key, final long demand,
+                                @Nullable final Set<NodeUuid> allowed) {
+        final List<ItemLocation> sources;
+        if (allowed == null) {
+            sources = locations(key);
+        } else {
+            sources = new ArrayList<>();
+            for (final ItemLocation location : locations(key)) {
+                if (allowed.contains(location.server())) {
+                    sources.add(location);
+                }
+            }
+        }
+        final Allocation plan = StorageAllocator.allocate(sources, demand);
+        locks.lock(operation, key, plan.perServer());
+        return plan;
+    }
+
+    /* The holds taken by hand are kept in this index's lock table, taken as the index takes its own. */
+    private final class HandTable implements HandLocks.ITable {
+
+        @Override
+        public Allocation lock(final UUID id, final StorageKey key, final long demand,
+                               @Nullable final Set<NodeUuid> allowed) {
+            return lockFree(id, key, demand, allowed);
+        }
+
+        @Override
+        public void unlock(final UUID id) {
+            locks.unlock(id);
+        }
+
+        @Override
+        public Map<NodeUuid, Long> heldOn(final UUID id, final StorageKey key) {
+            return locks.heldOn(id, key);
+        }
+
+        @Override
+        public Map<NodeUuid, Long> transfer(final UUID from, final UUID to, final StorageKey key, final long amount) {
+            return locks.transfer(from, to, key, amount);
+        }
     }
 }

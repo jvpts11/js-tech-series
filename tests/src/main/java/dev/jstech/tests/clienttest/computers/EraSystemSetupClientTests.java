@@ -33,6 +33,7 @@ import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.HashSet;
 import java.util.List;
@@ -233,7 +234,7 @@ public final class EraSystemSetupClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void standard_desktopsGoOnTheDistributionsFromTheMirror(final ClientTestContext ctx) {
         EraJourney.lay(ctx, EraKit.STANDARD)
-                .thenServer(SETTLE, level -> mainframe(ctx, level).installMirror());
+                .thenServer(SETTLE, level -> TestMirrors.whole(mainframe(ctx, level)));
         desktop(ctx, "ubuntu", "apt install kde_plasma", "kde_plasma");
         desktop(ctx, "debian", "apt install gnome", "gnome");
         desktop(ctx, "fedora", "dnf install cinnamon", "cinnamon");

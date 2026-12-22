@@ -81,7 +81,7 @@ Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito;
 > Chegue ao alcance de um access point, ou ponha um na rede perto de você.
 
 > [!PROBLEM] A loja dele não instala nada.
-> O Mainframe da rede tem que rodar o Mirror; um portátil fora da rede não chega até ele.
+> A rede precisa de um Mirror ([](jsc:mirror)); um portátil fora da rede não chega até ele.
 
 > [!PROBLEM] A base não aceita o seu portátil.
 > Uma base segura só um portátil da sua própria era: use a base da era do portátil.

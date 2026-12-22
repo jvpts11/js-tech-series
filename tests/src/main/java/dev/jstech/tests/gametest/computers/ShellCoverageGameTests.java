@@ -21,6 +21,7 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -149,8 +150,8 @@ public final class ShellCoverageGameTests {
         final Fleet fleet = wire(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    // The engine comes with the Mainframe; the Mirror is put on by hand.
-                    fleet.mainframe().installMirror();
+                    // The engine comes with the Mainframe; the Mirror Server is any computer's.
+                    TestMirrors.whole(fleet.desk());
 
                     final List<String> elsewhere = fullShell(helper, fleet.lab(), "iqlengine status");
                     // The lab runs Frames, whose cmd says the word is not recognized, as the real one does.
@@ -206,7 +207,7 @@ public final class ShellCoverageGameTests {
         final Fleet fleet = wire(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    fleet.mainframe().installMirror();
+                    TestMirrors.whole(fleet.desk());
                     final List<String> updated = fullShell(helper, fleet.lab(), "pckmgr update");
                     helper.assertTrue(!says(updated, "could not resolve")
                                     && (says(updated, "up to date") || says(updated, "Updated")),
@@ -230,7 +231,7 @@ public final class ShellCoverageGameTests {
                     final List<String> old = fullShell(helper, fleet.lab(), "sgsc Beeper.sgs");
                     helper.assertTrue(says(old, "Σ# Compiler 1.0") && says(old, "'Sound' needs Σ# 2"),
                             "an sgsc of 1.0 knows Σ# 1; got " + old);
-                    fleet.mainframe().installMirror();
+                    TestMirrors.whole(fleet.desk());
                     final String newest = ProgramVersions.of(SigmaCommands.COMPILER);
                     final List<String> upgraded = fullShell(helper, fleet.lab(), "pckmgr upgrade");
                     helper.assertTrue(says(upgraded, "Setting up sgsc (" + newest + ")"),
@@ -252,7 +253,7 @@ public final class ShellCoverageGameTests {
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    fleet.mainframe().installMirror();
+                    TestMirrors.whole(fleet.desk());
                     linux.console().install(SigmaCommands.COMPILER);
                     linux.console().setInstalledVersion(SigmaCommands.COMPILER, "1.0");
                     final ServerCliComputer cli = new ServerCliComputer(linux, helper.getLevel());

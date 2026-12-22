@@ -121,3 +121,7 @@ earned. Before and after:
   ([Operating systems](operating-systems.md)).
 - **"Model Collapse"**: train a model that collapses, on a dataset more than half synthetic or SAMPLEd from AI Slop
   ([Artificial intelligence](ai.md)).
+- **"The Gigalarper"** (challenge, Systems, after Professional Larper, an item frame): run fetch on every system of
+  the Transition era and after that has a shell: Frames 7, Frames Server 2008, Frames 10, 11 and 12, NixOS, Linux Mint,
+  CachyOS, Solarix 10, 11 and 11.4, PK-UX 11i v3, NonStop OS, Quince OS X Server, QuinceOS and QuinceOS 30. Droidix,
+  which keeps to its Store's apps, has no prompt to run it at ([Programs](programs.md)).

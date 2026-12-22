@@ -21,6 +21,8 @@ Instale o Minerador Blockwright e dê a ele o seu endereço: miner --address e o
 
 O computador guarda o endereço: rode miner de novo e ele paga o mesmo, e diz isso por extenso; miner --address dá outro. Um minerador deixado minerando no prompt continua em segundo plano quando o mundo é carregado de novo, e miner stop o encerra.
 
+miner --coin eta minera Ethera no lugar, só nas placas de vídeo, até o Merge do Ethera, e miner --coin trc volta para o Teracoin; cada moeda guarda o próprio endereço ([](jsc:ethera)).
+
 ```command
 id: jsc:command/mc_net/miner
 ```

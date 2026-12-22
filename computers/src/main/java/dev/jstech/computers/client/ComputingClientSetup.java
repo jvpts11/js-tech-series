@@ -238,6 +238,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.WAN_GATEWAY_MENU.get(), WanGatewayScreen::new);
         event.register(ComputingMenus.MINING_COMPUTER_MENU.get(), MiningComputerScreen::new);
         event.register(ComputingMenus.ASIC_MENU.get(), AsicScreen::new);
+        event.register(ComputingMenus.CRYPTO_SHOP_TERMINAL_MENU.get(), CryptoShopTerminalScreen::new);
         event.register(ComputingMenus.SEISMIC_STATION_MENU.get(), SeismicStationScreen::new);
         event.register(ComputingMenus.PRINTER_3D_MENU.get(), Printer3DScreen::new);
         event.register(ComputingMenus.PERSONAL_COMPUTER_MENU.get(), PersonalComputerScreen::new);
@@ -332,6 +333,8 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(ComputingModule.DOCK_STATION_BE.get(), DockStationRenderer::create);
         // The floppy, CD and DVD drives the same way.
         event.registerBlockEntityRenderer(ComputingModule.MEDIA_READER_BE.get(), MediaDriveRenderer::create);
+        event.registerBlockEntityRenderer(ComputingModule.CRYPTO_SHOP_TERMINAL_BE.get(),
+                CryptoShopTerminalRenderer::create);
         // The Redstone Interfaces: the sensor of each era, its lens and mode lamps showing what it does.
         event.registerBlockEntityRenderer(ComputingModule.REDSTONE_INTERFACE_BE.get(),
                 RedstoneInterfaceRenderer::create);
@@ -368,6 +371,8 @@ public final class ComputingClientSetup {
         final IClientItemExtensions portables = PortableItemRenderer.extensions();
         // A Seismic Map shows its picture in the hand and in a frame, as the game's map does.
         event.registerItem(SeismicMapItemRenderer.extensions(), SeismicDevices.SEISMIC_MAP.get());
+        // A Vaultis Coldkey shows its screen in the hand: its address and the balance it last saw.
+        event.registerItem(ColdkeyItemRenderer.extensions(), ComputingModule.VAULTIS_COLDKEY.get());
         for (final Item item : BuiltInRegistries.ITEM) {
             if (item instanceof CabinetBlockItem) {
                 event.registerItem(cabinets, item);

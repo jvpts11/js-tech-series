@@ -23,8 +23,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The Services tab of an example network, as a manual pictures it: the Midsoft IQL Server running on its Mainframe,
- * NextgreIQL installed beside it, two Subframes lending their share, and the Automation Engine and the Mirror. The
- * names, versions and capabilities come from the programs themselves, so the picture follows them as they change.
+ * NextgreIQL installed beside it, two Subframes lending their share, and the Automation Engine and a Mirror Server.
+ * The names, versions and capabilities come from the programs themselves, so the picture follows them as they change.
  */
 final class ServicesExample {
 
@@ -70,7 +70,7 @@ final class ServicesExample {
                         NetworkServicesPayload.SUBFRAME_LENDS, 480L, 1));
         final List<NetworkServicesPayload.ServiceRow> services = List.of(
                 service(Programs.AUTOMATION_ENGINE, NetworkServicesPayload.SERVICE_RUNNING),
-                service(Programs.MIRROR, NetworkServicesPayload.SERVICE_ABSENT));
+                service(Programs.MIRROR_SERVER, NetworkServicesPayload.SERVICE_ABSENT));
         return new NetworkServicesPayload(host, engine, installed, subframes, services,
                 NetworkServicesPayload.Replacement.NONE);
     }

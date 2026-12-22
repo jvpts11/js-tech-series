@@ -51,6 +51,15 @@ The screenfetch program prints a short summary of the system, with labels such a
 id: jsc:command/linux/screenfetch
 ```
 
+The later systems, NixOS, Linux Mint and CachyOS among them, also come with fetch, with nothing to install. It takes the whole terminal and turns your system's logo in three dimensions, shaded with characters, beside the same kind of summary. Any key gives the terminal back.
+
+> [!DEFINE] fetch
+> A program of the systems of the Transition era and after that turns the system's logo in three dimensions beside a summary of the machine, until you press a key.
+
+```command
+id: jsc:command/linux/fetch
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The install command says no such program.
@@ -60,7 +69,7 @@ id: jsc:command/linux/screenfetch
 > Put the disc in a drive joined to the computer, then run install again.
 
 > [!PROBLEM] A package command says it could not resolve mirror.
-> Connect the computer to a network whose [Mainframe](jsc:mainframes) runs the Mirror.
+> Connect the computer to a network with a Mirror.
 
 > [!PROBLEM] The shell says screenfetch: not found.
 > Run install screenfetch first, then type screenfetch again.

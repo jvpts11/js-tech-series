@@ -18,9 +18,12 @@ import dev.jstech.computers.blockentity.Printer3DBlockEntity;
 import dev.jstech.computers.client.AsicScreen;
 import dev.jstech.computers.client.MiningComputerScreen;
 import dev.jstech.computers.client.Printer3DScreen;
+import dev.jstech.computers.gui.layout.AsicLayout;
+import dev.jstech.computers.gui.layout.Printer3DLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.teracoin.FoundBlock;
+import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.Trc;
@@ -32,6 +35,7 @@ import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
 import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -111,6 +115,7 @@ public final class TeracoinMachinesClientTests {
     /* An ASIC facing the player, paying a new wallet's address alone and fed its watts, its window open. */
     private static void asic(final ClientTestContext ctx, final BlockEntry<AsicBlock> block, final String label) {
         ctx.afterTest(TestComputerEnergy::letGo);
+        final AtomicReference<String> other = new AtomicReference<>("");
         // An empty inventory under the window, as its mock draws it; another test may have left something in it.
         ctx.thenServer(0, level -> ctx.serverPlayer().getInventory().clearContent())
                 .thenBuild(0, world -> world.setBlock(MACHINE, block.get().defaultBlockState()
@@ -128,6 +133,23 @@ public final class TeracoinMachinesClientTests {
                 .thenAwaitScreen(AsicScreen.class, SCREEN_WAIT)
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SHOWN, label)
+                // Another wallet's address typed over the first, and SET.
+                .thenServer(0, level -> other.set(TeracoinState.of(level.getServer()).chain().createWallet(RANDOM)
+                        .address()))
+                .then(SETTLE, () -> {
+                    ctx.clickGui(AsicLayout.ADDRESS_X + AsicLayout.ADDRESS_W / 2,
+                            AsicLayout.ADDRESS_Y + AsicLayout.ADDRESS_H / 2);
+                    // The game's own field reads Ctrl from the keyboard itself, so it is emptied a letter at a time.
+                    ctx.key(GLFW.GLFW_KEY_END);
+                    for (int letter = 0; letter < TeracoinAddress.LENGTH; letter++) {
+                        ctx.key(GLFW.GLFW_KEY_BACKSPACE);
+                    }
+                    ctx.type(other.get());
+                })
+                .then(SETTLE, () -> ctx.clickGui(AsicLayout.SET_X + AsicLayout.SET_W / 2,
+                        AsicLayout.BUTTON_Y + AsicLayout.BUTTON_H / 2))
+                .thenWaitUntilServer(level -> asicAt(ctx, level).address().equals(other.get()), SCREEN_WAIT,
+                        "SET to pay the address typed", level -> "address=" + asicAt(ctx, level).address())
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
     }
@@ -213,6 +235,10 @@ public final class TeracoinMachinesClientTests {
                 .thenAwaitScreen(Printer3DScreen.class, SCREEN_WAIT)
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SHOWN, label)
+                .then(SETTLE, () -> ctx.clickGui(Printer3DLayout.PAUSE_X + Printer3DLayout.KEY_W / 2,
+                        Printer3DLayout.KEYS_Y + Printer3DLayout.KEY_H / 2))
+                .thenWaitUntilServer(level -> printerAt(ctx, level).paused(), SCREEN_WAIT,
+                        "Pause to hold the 3D printer", level -> "phase=" + printerAt(ctx, level).phase())
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
     }

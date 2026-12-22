@@ -7,13 +7,13 @@ icon: jsc:monitor
 
 No Linux e no FreeBSD você tem duas formas de obter uma área de trabalho. Você pode escolher uma durante a instalação do sistema, ou adicioná-la depois pelo terminal. As duas formas consultam o Mirror, a prateleira de pacotes da rede ([](jsc:mirror)).
 
-Um Mirror responde quando o seu computador alcança um Mainframe que o executa, por um cabo de dados. O Mirror é um serviço, então ele deixa de responder quando o cabo é cortado.
+Um Mirror responde quando um cabo de dados liga o seu computador a uma rede que tenha um. Um Mirror Server oferece só as áreas de trabalho que ele guarda ([](jsc:mirror_servers)). O Mirror deixa de responder quando o cabo é cortado.
 
 ## Na hora da instalação
 
 O instalador do Ubuntu, Debian, Fedora e FreeBSD tem uma página Área de trabalho. Gentoo, Arch Linux, UNIX System V e MC-DOS não têm nenhuma. A página Área de trabalho só aparece quando um Mirror responde.
 
-1. Conecte o computador a uma rede cujo Mainframe execute o Mirror.
+1. Conecte o computador a uma rede com um Mirror.
 2. Inicie o instalador do Ubuntu, Debian, Fedora ou FreeBSD.
 3. Na página Área de trabalho, escolha uma área de trabalho ou apenas o terminal.
 4. Deixe o instalador terminar. A área de trabalho escolhida é instalada como uma etapa própria.
@@ -48,10 +48,10 @@ O UNIX System V instala seus programas a partir da mídia de instalação, e nã
 ## Se algo der errado
 
 > [!PROBLEM] A página Área de trabalho não aparece.
-> Nenhum Mirror responde, ou o instalador não oferece área de trabalho. Conecte-se a uma rede cujo Mainframe execute o Mirror, ou adicione uma área de trabalho depois da instalação.
+> Nenhum Mirror responde, ou o instalador não oferece área de trabalho. Conecte-se a uma rede com um Mirror, ou adicione uma área de trabalho depois da instalação.
 
-> [!PROBLEM] não foi possível resolver mirror:// - conecte este computador a uma rede cujo Mainframe execute o serviço Mirror
-> Conecte o computador a uma rede cujo Mainframe execute o Mirror, e tente de novo.
+> [!PROBLEM] não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
+> Conecte o computador a uma rede com um Mirror, e tente de novo.
 
 > [!PROBLEM] O gerenciador de pacotes diz "unable to locate package" e o nome.
 > O nome não é um pacote oferecido a este sistema. Confira o nome: kde-plasma, gnome, cinnamon ou cde.

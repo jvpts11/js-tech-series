@@ -51,6 +51,7 @@ import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -237,8 +238,7 @@ public final class FreeBsdGameTests {
                     final String unreachable = text(shell.run("pkg install iqlengine", cli));
                     helper.assertTrue(unreachable.contains("pkg: ") && unreachable.contains("mirror"),
                             "with no Mirror pkg says so, naming itself as it does; got " + unreachable);
-                    helper.assertTrue(text(shell.run("mirror install", cli)).contains("Mirror installed"),
-                            "the Mirror installs on the Mainframe");
+                    TestMirrors.whole(mainframe);
                     final String installed = text(shell.run("pkg install iqlengine", cli));
                     helper.assertTrue(installed.contains("Updating Mirror repository catalogue...")
                                     && installed.contains("done"),
@@ -268,7 +268,7 @@ public final class FreeBsdGameTests {
                     final CliShell shell = CliCommands.shellFor(cli, TermBuffer.MONITOR_COLUMNS);
                     helper.assertTrue(text(shell.run("screenfetch", cli)).contains("not found"),
                             "screenfetch is a package, absent on a fresh install");
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     final String fetched = text(shell.run("pkg install screenfetch", cli));
                     helper.assertTrue(fetched.contains("New packages to be INSTALLED:")
                                     && fetched.contains("[1/1] Fetching screenfetch-"),
@@ -442,7 +442,7 @@ public final class FreeBsdGameTests {
     public static void bsdinstall_reachesServicesAndDesktopBeforeWritingTheSystem(final GameTestHelper helper) {
         final BlockPos pos = new BlockPos(2, 2, 2);
         final MainframeBlockEntity mainframe = mainframeWithBsdInstallMedia(helper, pos);
-        mainframe.installMirror();
+        TestMirrors.across(TestWorldBuilder.forGameTest(helper), pos);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
                     mainframe.setNeedsPost(false);

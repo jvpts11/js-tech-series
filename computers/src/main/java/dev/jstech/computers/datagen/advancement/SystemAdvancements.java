@@ -39,6 +39,14 @@ public final class SystemAdvancements extends JscAdvancementTab {
     private static final List<String> SCREENFETCH_SYSTEMS = Stream.of(DISTRIBUTIONS,
             List.of("linux_mint", "nixos", "cachyos", "freebsd", "openbsd", "netbsd"), FRAMES_EDITIONS)
             .flatMap(List::stream).toList();
+    /*
+     * Where fetch runs: every system of the Transition era and after that has a shell, Droidix aside, which keeps to
+     * its Store's apps. Frames from 7 and its server, the later Linux systems, Solarix from 10, PK-UX's last release,
+     * NonStop OS, and Quince's from the Server on.
+     */
+    private static final List<String> FETCH_SYSTEMS = List.of("frames_7", "frames_server_2008", "frames_10",
+            "frames_11", "frames_12", "nixos", "linux_mint", "cachyos", "solarix_10", "solarix_11", "solarix_11_4",
+            "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
     /* The five kinds of processor NetBSD has to come up on: its port to each of them is the point of it. */
     private static final List<String> NETBSD_FAMILIES = List.of("x86", "m68k", "powerpc", "sparc", "arm");
 
@@ -95,6 +103,12 @@ public final class SystemAdvancements extends JscAdvancementTab {
         }
         this.challengeOfAll("professional_larper", "distro_hopper", Items.PAINTING, "Professional Larper",
                 "Run screenfetch on every system it installs on", everyScreenfetch);
+        final Map<String, Supplier<Criterion<?>>> everyFetch = new LinkedHashMap<>();
+        for (final String system : FETCH_SYSTEMS) {
+            everyFetch.put(system, on(JscEvents.FETCH, system));
+        }
+        this.challengeOfAll("the_gigalarper", "professional_larper", Items.ITEM_FRAME, "The Gigalarper",
+                "Run fetch on every system from the Transition era on", everyFetch);
 
         this.task("press_del", "root", HardwareItems.MOTHERBOARD_ATX_TRANSITION_AM3.get(), "Press DEL to Enter Setup",
                 "Open a computer's firmware setup", on(JscEvents.FIRMWARE_SETUP));

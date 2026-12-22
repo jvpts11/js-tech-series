@@ -8,10 +8,8 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
-import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.machine.PackageService;
@@ -20,11 +18,17 @@ import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.install.MakeOpts;
 import dev.jstech.computers.program.install.MirrorPackage;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.EraKit;
+import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TerminalAt;
+import dev.jstech.tests.testkit.computers.TestMirrors;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -46,7 +50,10 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class SourceBuildGameTests {
 
     private static final String ARENA = "empty";
+    private static final String BENCH = "bench";
     private static final int SETTLE = 8;
+    /** How long the machines of a network may take to start and find one another. */
+    private static final int NETWORK_UP = 400;
     private static final String MINESWEEPER = "jsc:minesweeper";
 
     /** Well past the fetch and the eight seconds of compiling, with the phases either side of them. */
@@ -61,7 +68,7 @@ public final class SourceBuildGameTests {
         final TerminalAt term = new TerminalAt(machine, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     helper.assertTrue(term.type("emerge mines").contains("Calculating dependencies"),
                             "the manager starts working out what the package needs");
                     helper.assertTrue(term.busy(), "and holds the terminal while it builds");
@@ -88,7 +95,7 @@ public final class SourceBuildGameTests {
         final TerminalAt term = new TerminalAt(machine, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     term.type("emerge --ask mines");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(term.asking().contains("Would you like to merge"),
@@ -107,7 +114,7 @@ public final class SourceBuildGameTests {
         final TerminalAt term = new TerminalAt(machine, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     term.type("emerge mines");
                 })
                 .thenExecuteAfter(60, () -> {
@@ -132,8 +139,8 @@ public final class SourceBuildGameTests {
         final TerminalAt quick = new TerminalAt(fourJobs, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    oneJob.installMirror();
-                    fourJobs.installMirror();
+                    TestMirrors.whole(oneJob);
+                    TestMirrors.whole(fourJobs);
                     final ItemStack disk = fourJobs.systemDisk();
                     final FilesystemContents was = DiskFiles.of(disk);
                     DiskFiles.set(disk, was.withDir("etc").withDir("etc/portage")
@@ -164,7 +171,7 @@ public final class SourceBuildGameTests {
         final TerminalAt term = new TerminalAt(machine, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     // Every core it has, or the test sits through two minutes of one of them compiling a toolkit.
                     final ItemStack disk = machine.systemDisk();
                     final FilesystemContents was = DiskFiles.of(disk);
@@ -191,45 +198,59 @@ public final class SourceBuildGameTests {
     @GameTest(template = ARENA)
     public static void cde_isBuiltFromMotifAndTheKornShellThenItself(final GameTestHelper helper) {
         final MainframeBlockEntity machine = gentooMachine(helper, new BlockPos(2, 2, 2));
-        machine.installMirror();
-        final PackageService packages = machine.services().packages();
-        final MirrorPackage cde = packages == null ? null : packages.whileInstalling("x11-wm/cde", true);
-        helper.assertTrue(cde != null, "the tree knows CDE by its own name");
-        final List<String> atoms = cde.pieces().stream().map(MirrorPackage.Piece::atom).toList();
-        helper.assertTrue(atoms.equals(List.of("x11-libs/motif", "app-shells/ksh", "x11-wm/cde")),
-                "what building it merges, in order: " + atoms);
-        helper.assertTrue(packages.whileInstalling("cde", true) != null, "and by its name alone, as emerge takes it");
-        helper.succeed();
+        // The Mirror is asked for over the network, which the Mainframe founds once it has ticked.
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    TestMirrors.whole(machine);
+                    final PackageService packages = machine.services().packages();
+                    final MirrorPackage cde = packages == null ? null : packages.whileInstalling("x11-wm/cde", true);
+                    helper.assertTrue(cde != null, "the tree knows CDE by its own name");
+                    final List<String> atoms = cde.pieces().stream().map(MirrorPackage.Piece::atom).toList();
+                    helper.assertTrue(atoms.equals(List.of("x11-libs/motif", "app-shells/ksh", "x11-wm/cde")),
+                            "what building it merges, in order: " + atoms);
+                    helper.assertTrue(packages.whileInstalling("cde", true) != null,
+                            "and by its name alone, as emerge takes it");
+                })
+                .thenSucceed();
     }
 
     /**
      * A Linux built by hand on old hardware is offered only what that hardware runs, as every other way of
-     * installing is. The hand-built path used to lay a Legacy desktop onto a Vintage machine's disk.
+     * installing is. The hand-built path used to lay a later era's desktop onto an older machine's disk.
      */
-    @GameTest(template = ARENA)
+    @GameTest(template = BENCH, timeoutTicks = 2 * NETWORK_UP)
     public static void byHand_isOfferedOnlyWhatTheHardwareRuns(final GameTestHelper helper) {
-        final BlockPos at = new BlockPos(2, 2, 2);
-        helper.setBlock(at, ComputingModule.VINTAGE_PERSONAL_COMPUTER.get());
-        if (!(helper.getBlockEntity(at) instanceof PersonalComputerBlockEntity computer)) {
-            helper.fail("no vintage personal computer at " + at);
-            return;
-        }
-        final ItemStackHandler hardware = computer.getHardware();
-        hardware.setStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT,
-                new ItemStack(HardwareItems.MOTHERBOARD_BABYAT_VINTAGE.get()));
-        hardware.setStackInSlot(PersonalComputerBlockEntity.CPU_SLOT,
-                new ItemStack(HardwareItems.CPU_INTEGRA_486SX.get()));
-        hardware.setStackInSlot(PersonalComputerBlockEntity.RAM_SLOTS_START,
-                new ItemStack(HardwareItems.RAM_SIMM_4.get()));
-        hardware.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, new ItemStack(HardwareItems.PSU_300.get()));
-        computer.togglePower();
-
-        final PackageService packages = computer.services().packages();
-        helper.assertTrue(packages != null, "the machine answers for its packages");
-        helper.assertTrue(packages.whileInstalling("gnome", false) == null,
-                "a desktop that needs Legacy hardware is not offered to a Vintage machine");
-        helper.assertTrue(packages.whileInstalling("vim", false) != null, "while one Vintage runs still is");
-        helper.succeed();
+        final EraNetwork network = EraNetwork.lay(TestWorldBuilder.forGameTest(helper), EraKit.LEGACY);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(network.mainframe().isRunning()
+                                && network.mainframe().networkUuid() != null && Objects.equals(
+                                network.computer().networkUuid(), network.mainframe().networkUuid()),
+                        "the Legacy computer is on the Mainframe's network"))
+                .thenExecute(() -> {
+                    network.computer().console().startLiveInstall(LiveInstallState.Distro.ARCH, true);
+                    final PackageService packages = network.computer().services().packages();
+                    helper.assertTrue(packages != null, "the machine answers for its packages");
+                    helper.assertTrue(packages.whileInstalling("vim", false) == null,
+                            "nothing is offered while the network has no Mirror");
+                    TestMirrors.whole(network.mainframe());
+                })
+                // It goes down with the disk it ran on, and is switched on again on the one put in its place.
+                .thenExecuteAfter(SETTLE, () -> {
+                    if (!network.mainframe().isRunning()) {
+                        network.mainframe().togglePower();
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        network.computer().services().packages().mirror().reachable(),
+                        "the Mirror answers the computer"))
+                .thenExecute(() -> {
+                    final PackageService packages = network.computer().services().packages();
+                    helper.assertTrue(packages.whileInstalling("cinnamon", false) == null,
+                            "a desktop that needs Standard hardware is not offered to a Legacy machine");
+                    helper.assertTrue(packages.whileInstalling("gnome", false) != null,
+                            "while one Legacy hardware runs still is");
+                })
+                .thenSucceed();
     }
 
     /** A running machine whose system builds what it installs. */

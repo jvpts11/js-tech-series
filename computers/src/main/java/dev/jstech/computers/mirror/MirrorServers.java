@@ -7,11 +7,11 @@
  */
 package dev.jstech.computers.mirror;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -33,8 +33,7 @@ import org.jetbrains.annotations.Nullable;
 public final class MirrorServers {
 
     /** The Mirror Server program. */
-    public static final ResourceLocation PROGRAM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-            "mirror_server");
+    public static final ResourceLocation PROGRAM = Programs.MIRROR_SERVER;
 
     private MirrorServers() {
     }

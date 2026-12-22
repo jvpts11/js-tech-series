@@ -74,7 +74,14 @@ import dev.jstech.tests.clienttest.computers.EraSystemSetupClientTests;
 import dev.jstech.tests.clienttest.computers.EraSystemsClientTests;
 import dev.jstech.tests.clienttest.computers.ExposureClientTests;
 import dev.jstech.tests.clienttest.computers.ExtendedCdDriveClientTests;
+import dev.jstech.tests.clienttest.computers.ColdkeyClientTests;
+import dev.jstech.tests.clienttest.computers.EtheraClientTests;
+import dev.jstech.tests.clienttest.computers.OpenSoukClientTests;
+import dev.jstech.tests.clienttest.computers.ShopTerminalClientTests;
+import dev.jstech.tests.clienttest.computers.SystemProgramWindowsClientTests;
+import dev.jstech.tests.clienttest.computers.MachineScreensClientTests;
 import dev.jstech.tests.clienttest.computers.ExtremesClientTests;
+import dev.jstech.tests.clienttest.computers.FetchClientTests;
 import dev.jstech.tests.clienttest.computers.FilesSyncClientTests;
 import dev.jstech.tests.clienttest.computers.FramesSevenTenClientTests;
 import dev.jstech.tests.clienttest.computers.FramesXpStartClientTests;
@@ -497,6 +504,13 @@ public final class ClientTestSuite {
             RackCrashClientTests.class,
             MonitorClientTests.class,
             MsdClientTests.class,
+            FetchClientTests.class,
+            EtheraClientTests.class,
+            ColdkeyClientTests.class,
+            OpenSoukClientTests.class,
+            ShopTerminalClientTests.class,
+            SystemProgramWindowsClientTests.class,
+            MachineScreensClientTests.class,
             LithographyClientTests.class,
             ChainFaceClientTests.class,
             ChainMachineRendererClientTests.class,

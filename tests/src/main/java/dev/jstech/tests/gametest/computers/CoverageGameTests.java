@@ -188,7 +188,7 @@ public final class CoverageGameTests {
             }
             for (final ICliCommand command : CliCommands.commandsFor(kernel.shellFamily())) {
                 if (!TEST_COMMANDS.contains(command.name()) && CommandGuidePages.runsOn(command.scope(), os)
-                        && CommandGuidePages.pagesOf(os.platform(),
+                        && command.onSystem(os) && CommandGuidePages.pagesOf(os.platform(),
                         command.name()).stream().noneMatch(printed::contains)) {
                     missing.add(os.displayName() + ": " + command.name());
                 }

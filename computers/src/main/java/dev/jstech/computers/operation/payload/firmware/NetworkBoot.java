@@ -7,14 +7,14 @@
  */
 package dev.jstech.computers.operation.payload.firmware;
 
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.NetworkMirror;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.boot.NetworkAddresses;
-import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.SetupTiming;
@@ -36,10 +36,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Booting from the network: the firmware asks the Mainframe's Mirror for the systems it serves and boots the
- * installer of the one chosen, which then runs as from a medium (computers/docs/design/operating-systems.md).
+ * Booting from the network: the firmware asks the network's Mirror for the systems it serves and boots the
+ * installer of the one chosen, which then runs as from a medium (computers/docs/design/operating-systems.md). A Mirror
+ * Server serves the boot images that were brought to it, and the systems players published to it.
  *
  * <p>The Legacy's BIOS does it through its card's PXE agent and the Standard's UEFI over HTTP; the Vintage cannot.
  * The Mirror lists only what the machine runs, its era and its processor, so nothing on the menu is refused after it
@@ -73,7 +75,8 @@ public final class NetworkBoot {
      */
     @Nullable
     public static Listing listing(final ServerLevel level, final IOsHost machine) {
-        final String mirror = Installers.mirrorHost(machine, level);
+        final NetworkMirror reached = NetworkMirror.of(machine, level);
+        final String mirror = host(level, reached);
         // A JumpStart server that names this machine answers its network boot too, with or without a Mirror.
         final JumpStart.Served jumpStart = JumpStart.serverFor(level, machine).orElse(null);
         if (mirror.isEmpty() && jumpStart == null) {
@@ -91,16 +94,17 @@ public final class NetworkBoot {
             final long seed = seedOf(machine);
             return new Listing(jumpStart.server(), NetworkAddresses.card(seed), NetworkAddresses.host(seed), offers);
         }
+        final Set<String> images = reached.held(level, MirrorRepositories.BOOT).keySet();
         for (final OsDef os : OsRegistry.oses()) {
-            if (OsGating.canInstall(os.platform(), os.minEra(), era) && machine.runsSystem(os)) {
+            if (images.contains(os.id().getPath()) && OsGating.canInstall(os.platform(), os.minEra(), era)
+                    && machine.runsSystem(os)) {
                 offers.add(new Offer(os.id().toString(), os.displayName(), os.house().name(), false,
                         IMAGE.with(InstallMedia.forSystem(os.minEra()).text())));
             }
         }
         // The players' own, as they published them, each under its author.
-        final MainframeBlockEntity mainframe = Installers.mirrorOf(machine, level);
-        for (final String shelved : mainframe == null ? List.<String>of() : mainframe.shelvedPackages().values()) {
-            final Packed packed = Packed.read(shelved);
+        for (final String published : reached.playerPackages(level).values()) {
+            final Packed packed = Packed.read(published);
             final OsDef os = packed == null || !Manifest.SYSTEM.equals(packed.manifest().kind()) ? null
                     : OsRegistry.getOs(ResourceLocation.tryParse(packed.manifest().entry()));
             if (os != null && OsGating.canInstall(os.platform(), os.minEra(), era) && machine.runsSystem(os)) {
@@ -162,7 +166,7 @@ public final class NetworkBoot {
      */
     @Nullable
     public static Text install(final ServerLevel level, final IOsHost machine, final OsDef os, final int targetSlot) {
-        if (Installers.mirrorHost(machine, level).isEmpty()) {
+        if (mirror(level, machine).isEmpty()) {
             return NO_MIRROR.text();
         }
         final Text refused = FirmwarePayloads.refusal(machine, os, eraOf(machine));
@@ -172,6 +176,20 @@ public final class NetworkBoot {
         return FirmwarePayloads.copy(level, machine, os,
                 SetupTiming.networkInstallRate(machine.cpuCores(), machine.maxCpuMhz()), OsInstallJob.NO_READER, 0,
                 targetSlot);
+    }
+
+    /** The Mirror that serves this machine systems to boot, by the name it goes by; empty when none does. */
+    public static String mirror(final ServerLevel level, final IOsHost machine) {
+        return host(level, NetworkMirror.of(machine, level));
+    }
+
+    /*
+     * The one of the network's Mirror Servers that has systems to boot: the first with a boot image, else the first
+     * when any has a player's system or program in one of their repositories.
+     */
+    private static String host(final ServerLevel level, final NetworkMirror reached) {
+        final String holder = reached.holderOf(level, MirrorRepositories.BOOT);
+        return holder.isEmpty() && !reached.playerPackages(level).isEmpty() ? reached.host() : holder;
     }
 
     /* The era the machine installs for, as its installer asks it. */

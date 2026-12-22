@@ -174,6 +174,27 @@ public final class HttpTraffic {
     }
 
     /**
+     * A request a service of the server answers by itself (a {@link BuiltInSites} site): its answer comes back after
+     * the way there and the way back, as one a program gives.
+     *
+     * @return the number the answer comes back under
+     */
+    public static long answered(final MinecraftServer minecraft, @Nullable final MachinePrograms from,
+                                final int program, @Nullable final HttpAnswer.IReceiver receiver, final int ticks,
+                                final String method, final String server, final int port, final int status,
+                                final List<String> headers, final String body) {
+        final long id = nextId++;
+        final Exchange exchange = new Exchange(from, program, receiver, Math.max(1, ticks), method, server, port);
+        exchange.answered = true;
+        EXCHANGES.put(id, exchange);
+        if (from != null) {
+            index(from, program, id);
+        }
+        POSTS.add(reply(id, status, headers, exchange.bodyOf(body)), minecraft.getTickCount() + 2 * exchange.ticks);
+        return id;
+    }
+
+    /**
      * Sends the answer the program numbered {@code program} of {@code from} gives to the request {@code id}; false when
      * there is no such request waiting on it, or it was answered already.
      */

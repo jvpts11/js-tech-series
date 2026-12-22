@@ -74,10 +74,10 @@ class OomKillerTest {
     void plan_saysItDoesNotFitOnceNothingIsLeftToKill() {
         final RamLedger ledger = base(256)
                 .add("loop", 32, 0L, RamLedger.Kind.PROCESS, 1)
-                .add("Mirror", 16, RamLedger.Kind.SERVICE, "jsc:mirror");
+                .add("Mirror Server", 16, RamLedger.Kind.SERVICE, "jsc:mirror_server");
         final OomKiller.Plan plan = OomKiller.plan(ledger, 200);
         assertFalse(plan.fits());
-        assertEquals(List.of("loop", "Mirror"), names(plan));
+        assertEquals(List.of("loop", "Mirror Server"), names(plan));
     }
 
     /* A machine of {@code totalMb} whose system holds 128 of it. */

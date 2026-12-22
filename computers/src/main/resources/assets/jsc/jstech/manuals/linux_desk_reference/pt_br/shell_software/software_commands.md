@@ -51,6 +51,15 @@ O programa screenfetch mostra um resumo curto do sistema, com rótulos como OS, 
 id: jsc:command/linux/screenfetch
 ```
 
+Os sistemas mais novos, entre eles o NixOS, o Linux Mint e o CachyOS, também vêm com o fetch, sem nada para instalar. Ele toma o terminal inteiro e gira o logo do seu sistema em três dimensões, sombreado com caracteres, ao lado do mesmo tipo de resumo. Qualquer tecla devolve o terminal.
+
+> [!DEFINE] fetch
+> Um programa dos sistemas da era Transition em diante que gira o logo do sistema em três dimensões ao lado de um resumo da máquina, até você apertar uma tecla.
+
+```command
+id: jsc:command/linux/fetch
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O comando install diz que o programa não existe.
@@ -60,7 +69,7 @@ id: jsc:command/linux/screenfetch
 > Coloque o disco em uma unidade ligada ao computador, e depois execute install de novo.
 
 > [!PROBLEM] Um comando de pacote diz que não foi possível resolver mirror.
-> Conecte o computador a uma rede cujo [Mainframe](jsc:mainframes) execute o Mirror.
+> Conecte o computador a uma rede com um Mirror.
 
 > [!PROBLEM] O shell diz screenfetch: não encontrado.
 > Execute install screenfetch primeiro, depois digite screenfetch de novo.

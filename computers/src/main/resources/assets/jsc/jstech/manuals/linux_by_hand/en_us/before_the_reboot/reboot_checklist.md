@@ -23,7 +23,7 @@ Table: Always asked for
 
 | Missing item | The shell prints | The step that clears it |
 | --- | --- | --- |
-| Base system (Gentoo) | `no base system installed (wget the stage 3, then tar)` | Unpack the stage 3 archive onto the disk ([](jsc:stage_three)). |
+| Base system (Gentoo) | `no base system installed (tar the stage 3 in /mnt/cdrom/stages)` | Unpack the stage 3 archive onto the disk ([](jsc:stage_three)). |
 | Base system (Arch) | `no base system installed (pacstrap)` | Install the base system with pacstrap ([](jsc:arch_base_system)). |
 | Table of what to mount (Gentoo) | `no root filesystem in /etc/fstab (blkid, then write the line)` | Write the line for the root partition ([](jsc:fstab_by_hand)). |
 | Table of what to mount (Arch) | `no filesystem table (genfstab -U /mnt >> /mnt/etc/fstab)` | Write the table with genfstab ([](jsc:arch_fstab)). |

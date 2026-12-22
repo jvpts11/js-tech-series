@@ -9,7 +9,7 @@ Portage installs programs from recipes. The package tree is the collection of th
 > [!DEFINE] ebuild
 > The build recipe of one program: where to fetch its source, and how to build it.
 
-The tree comes from a dated snapshot of the repository. Portage checks the snapshot against its checksum and its GNU Privacy Guard (GPG) signature. You get the tree with emerge-webrsync, which downloads the snapshot, or with emerge --sync, which copies it over rsync. Either one works with no tree yet.
+The tree comes from a dated snapshot of the repository. Portage checks the snapshot against its checksum and its GNU Privacy Guard (GPG) signature. You get the tree with emerge-webrsync, which lays out the snapshot the CD brought, or with emerge --sync, which copies the newest from a [Mirror](jsc:mirror) over rsync. Either one works with no tree yet, and only the second needs a network.
 
 1. Inside the new system, type emerge-webrsync and press [[Enter]].
 2. Type eselect profile list and press [[Enter]] to see the profiles.
@@ -40,7 +40,7 @@ Choose a profile with eselect profile set, even when profile 1 suits you.
 > [!DEFINE] @world
 > The set of packages the system wants. Updating it brings each one up to date.
 
-The update command compiles every package of the world that is out of date. Each package has USE flags, which are switches that turn its optional features on or off.
+The update command compiles every package of the world that a Mirror has newer than the CD. With no Mirror to ask, the base is as new as its tree, and Portage says Nothing to merge; quitting. Each package has USE flags, which are switches that turn its optional features on or off.
 
 > [!DEFINE] USE flag
 > A switch that turns an optional feature of a program on or off when it is built.
@@ -64,8 +64,8 @@ Each package then goes through its phases. It downloads its archive from the Mir
 > [!PROBLEM] emerge says "The portage tree is empty".
 > Run emerge-webrsync, or emerge --sync, before you merge anything.
 
-> [!PROBLEM] emerge says "Could not resolve mirror://mainframe".
-> No Mainframe running the [Mirror](jsc:mirror) is on this network. Connect to one, then try again.
+> [!PROBLEM] emerge says "Could not resolve mirror://network".
+> The package is not one the CD has, and no Mirror is on this network. Finish the install without it, and add it once the computer is on a network with a Mirror.
 
 > [!PROBLEM] emerge says "command not found" when run outside the new system, since the package manager is the new system's.
 > Step into the new system first: chroot /mnt/gentoo /bin/bash.

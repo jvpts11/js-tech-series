@@ -217,6 +217,8 @@ public final class ProgramClient {
         register(rl("messenger"), (host, mon, os) -> new MessengerApp(host, mon));
         register(rl("crypto_wallet"), (host, mon, os) -> new CryptoWalletApp(host));
         register(rl("mining_panel"), (host, mon, os) -> new MiningPanelApp(host));
+        register(rl("staking_panel"), (host, mon, os) -> new StakingPanelApp(host));
+        register(rl("shop_manager"), (host, mon, os) -> new ShopManagerApp(host));
         register(rl("lithography"), (host, mon, os) -> new LithographyApp(host));
         register(rl("knot"), (host, mon, os) -> new KnotApp(host, mon));
         register(rl("backup_console"), (host, mon, os) -> new BackupConsoleApp(host, mon));

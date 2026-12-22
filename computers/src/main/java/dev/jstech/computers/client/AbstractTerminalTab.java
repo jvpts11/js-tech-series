@@ -128,25 +128,7 @@ abstract class AbstractTerminalTab implements ITerminalTab {
     // Additional shared helpers
 
     protected static String opTypeLabel(final byte type) {
-        return switch (type) {
-            case OperationRecord.TYPE_INSERT -> "INSERT";
-            case OperationRecord.TYPE_DELETE -> "DELETE";
-            case OperationRecord.TYPE_MOVE -> "MOVE";
-            case OperationRecord.TYPE_ANALYZE -> "ANALYZE";
-            case OperationRecord.TYPE_REINDEX -> "REINDEX";
-            case OperationRecord.TYPE_VACUUM -> "VACUUM";
-            case OperationRecord.TYPE_DROP -> "DROP";
-            case OperationRecord.TYPE_CRAFT -> "CRAFT";
-            case OperationRecord.TYPE_UPDATE -> "UPDATE";
-            case OperationRecord.TYPE_RUN -> "RUN";
-            case OperationRecord.TYPE_FETCH -> "FETCH";
-            case OperationRecord.TYPE_STORE -> "STORE";
-            case OperationRecord.TYPE_SAMPLE -> "SAMPLE";
-            case OperationRecord.TYPE_TRAIN -> "TRAIN";
-            case OperationRecord.TYPE_INFER -> "INFER";
-            case OperationRecord.TYPE_LOAD -> "LOAD";
-            default -> "SELECT";
-        };
+        return OperationPalette.labelFor(type);
     }
 
     /* The network's own colour of each kind of Operation, as every other view of them draws it. */

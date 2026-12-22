@@ -23,8 +23,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The steps that are Gentoo's own: fetching the archive of a base system and unpacking it, the package
- * tree, the merges, and the two ways to a kernel.
+ * The steps that are Gentoo's own: unpacking the archive of a base system, the package tree, the merges, and the
+ * two ways to a kernel.
+ *
+ * <p>The disc carries what the base is made of, as Gentoo's universal discs did: the stage 3, a snapshot of the
+ * package tree and the sources of the kernel and the bootloader, so a machine alone installs it. Any other program,
+ * and anything newer, comes from a Mirror (computers/docs/design/operating-systems.md).
  *
  * <p>Each refuses what a real machine would refuse at that point, in the words the real tool uses, and each
  * that takes time is left running in front of the terminal rather than answered: what it is for is done when
@@ -37,8 +41,18 @@ final class GentooSteps {
     private final LiveDisks disks;
     private final LiveProgress progress;
 
-    /** The archive of a base system, as the Mirror names it. */
+    /** The archive of a base system, as the disc and the Mirror name it. */
     static final String STAGE3 = "stage3-vel64-openrc.tar.xz";
+
+    /** Where the medium's disc is mounted, and the folder of it that holds the archive. */
+    private static final String DISC = "/mnt/cdrom";
+    private static final String STAGES = DISC + "/stages";
+
+    /** Where the new system keeps the archives its packages are built from, which the disc's come in. */
+    private static final String DISTFILES = "/var/cache/distfiles";
+    private static final String SNAPSHOT = "gentoo-latest.tar.xz";
+    private static final String KERNEL_SOURCE = "linux-6.11.tar.xz";
+    private static final String GRUB_SOURCE = "grub-2.12.tar.xz";
 
     /** The kernel the sources are of, which the system installed runs and names. */
     static final String KERNEL = KernelNames.GENTOO_KERNEL;
@@ -166,6 +180,11 @@ final class GentooSteps {
         this.progress = progress;
     }
 
+    /** Mounts the medium's disc in the session, its archive of a base system there to unpack. */
+    void mountDisc() {
+        this.files.onTheDisc(DISC, STAGES, STAGE3);
+    }
+
     /** How many jobs the build options ask for, which is one until somebody writes otherwise. */
     int makeJobs() {
         return MakeOpts.jobs(this.buildOptions());
@@ -176,14 +195,17 @@ final class GentooSteps {
         return this.files.read(this.files.inNewSystem(MakeOpts.PATH));
     }
 
-    /** Pulls the archive of a base system down from the Mirror, into wherever the session is standing. */
+    /**
+     * Pulls the archive of a base system down from the Mirror, into wherever the session is standing: the handbook's
+     * own way, for a session whose player would rather have it from the network than off the disc.
+     */
     LiveTurn wget(final String[] parts, final LiveInstallState.Env env) {
         final String url = parts.length > 1 ? parts[parts.length - 1] : "";
         if (url.isEmpty() || url.startsWith("-")) {
             return LiveTurn.refused(WGET_MISSING_URL.text(), WGET_USAGE.text());
         }
         final WorldStamp stamp = WorldStamp.of(env.dayTime());
-        if (!url.startsWith(FetchVoice.MIRROR) || !env.mirror()) {
+        if (!url.startsWith(FetchVoice.SCHEME) || !env.mirror()) {
             /* There is one network in this world, the one the player built, and one thing on it to fetch from. */
             return LiveTurn.running(FetchVoice.unreachable(url, stamp));
         }
@@ -194,21 +216,23 @@ final class GentooSteps {
                     FETCH_ERROR.with(404, Text.literal("Not Found")));
         }
         final String saveAs = this.files.resolve(STAGE3);
-        return LiveTurn.running(FetchVoice.wget("/gentoo/" + STAGE3, STAGE3_MB,
+        return LiveTurn.running(FetchVoice.wget(FetchVoice.hostOf(url), "/gentoo/" + STAGE3, STAGE3_MB,
                 LiveTimes.fetch(STAGE3_MB, env), stamp, () -> {
                     this.progress.fetched = true;
                     this.files.write(saveAs, "");
                 }));
     }
 
-    /** Lays the fetched archive out over the mounted disk, which is what makes the disk a system. */
+    /** Lays the archive out over the mounted disk, which is what makes the disk a system. */
     LiveTurn tar(final String[] parts, final String line, final LiveInstallState.Env env) {
-        if (!line.contains("stage3")) {
+        final String typed = archiveTyped(parts);
+        if (typed.isEmpty()) {
             return LiveTurn.refused(TAR_EMPTY.text(), TAR_TRY_HELP.text());
         }
-        final boolean here = this.files.isFile(this.files.resolve(STAGE3));
-        if (!here) {
-            return LiveTurn.refused(TAR_CANNOT_OPEN.with(STAGE3), TAR_NOT_RECOVERABLE.text());
+        // Typed with a star, as the handbook has it, or whole: the folder is what says which archive is meant.
+        final String archive = this.files.resolve(typed.substring(0, typed.lastIndexOf('/') + 1) + STAGE3);
+        if (!this.files.isFile(archive)) {
+            return LiveTurn.refused(TAR_CANNOT_OPEN.with(typed), TAR_NOT_RECOVERABLE.text());
         }
         final boolean overTheDisk = this.files.resolve("").equals(this.files.root())
                 || line.contains("-C " + this.files.root()) || line.contains("-C" + this.files.root());
@@ -219,8 +243,10 @@ final class GentooSteps {
              */
             return LiveTurn.refused(TAR_OVER_MEDIUM.text(), TAR_CD_FIRST.with(this.files.root()));
         }
-        // The archive lies on the same root it is unpacked over, so the root has to hold both.
-        if (this.disks.sizeOf(this.disks.rootDevice(), env) < (long) STAGE3_MB * (UNPACKED_PER_ARCHIVE + 1)) {
+        // An archive fetched onto the root it is unpacked over leaves the root to hold both.
+        final int archives = archive.startsWith(this.files.root() + "/") ? UNPACKED_PER_ARCHIVE + 1
+                : UNPACKED_PER_ARCHIVE;
+        if (this.disks.sizeOf(this.disks.rootDevice(), env) < (long) STAGE3_MB * archives) {
             return LiveTurn.refused(TAR_NO_SPACE.text(), TAR_FAILED.text());
         }
         final boolean naming = parts.length > 1 && parts[1].replace("-", "").contains("v");
@@ -235,22 +261,17 @@ final class GentooSteps {
         if (!this.files.inside()) {
             return LiveTurn.refused(EMERGE_NOT_YET.text(), CHROOT_FIRST.with(this.files.root()));
         }
-        final WorldStamp stamp = WorldStamp.of(env.dayTime());
-        if (parts[0].equals("emerge-webrsync") || line.contains("--sync")) {
-            if (!env.mirror()) {
-                return LiveTurn.refused(COULD_NOT_RESOLVE.with(FetchVoice.MIRROR), SYNC_FAILED.text());
-            }
-            final Runnable synced = () -> this.progress.synced = true;
-            return LiveTurn.running(parts[0].equals("emerge-webrsync")
-                    ? PortageVoices.webrsync(TREE_MB, LiveTimes.fetch(TREE_MB, env),
-                            LiveTimes.write(TREE_MB * 8, 4), TREE_FILES, stamp, synced)
-                    : PortageVoices.sync(LiveTimes.fetch(TREE_MB / 4.0, env), TREE_FILES, synced));
+        final Runnable synced = () -> this.progress.synced = true;
+        if (parts[0].equals("emerge-webrsync")) {
+            return LiveTurn.running(PortageVoices.webrsync(DISTFILES + "/" + SNAPSHOT,
+                    LiveTimes.read(TREE_MB, env), LiveTimes.write(TREE_MB * 8, 4), TREE_FILES, synced));
+        }
+        if (line.contains("--sync")) {
+            return env.mirror() ? LiveTurn.running(PortageVoices.sync(LiveTimes.fetch(TREE_MB / 4.0, env), TREE_FILES,
+                    synced)) : LiveTurn.refused(COULD_NOT_RESOLVE.with(FetchVoice.MIRROR), SYNC_FAILED.text());
         }
         if (!this.progress.synced) {
             return LiveTurn.refused(TREE_EMPTY.text());
-        }
-        if (!env.mirror()) {
-            return LiveTurn.refused(COULD_NOT_RESOLVE.with(FetchVoice.MIRROR), FETCH_FAILED.text());
         }
         boolean ask = false;
         final List<String> targets = new ArrayList<>();
@@ -271,6 +292,9 @@ final class GentooSteps {
             if (ofTheInstallItself(target)) {
                 continue;
             }
+            if (!env.mirror()) {
+                return LiveTurn.refused(COULD_NOT_RESOLVE.with(FetchVoice.MIRROR), FETCH_FAILED.text());
+            }
             final MirrorPackage found = env.shelf().find(target, true);
             if (found == null) {
                 return LiveTurn.refused(Text.EMPTY, NO_EBUILDS.with(target), Text.EMPTY);
@@ -278,8 +302,20 @@ final class GentooSteps {
             programs.add(found);
         }
         final int jobs = LiveTimes.jobs(this.makeJobs(), env);
-        return LiveTurn.running(PortageVoices.emerge(this.merges(targets, programs, jobs, env), ask, jobs,
-                () -> this.merged(targets, programs)));
+        final List<PortageVoices.Merge> merges = this.merges(targets, programs, jobs, env);
+        final Runnable merged = () -> this.merged(targets, programs);
+        return LiveTurn.running(merges.isEmpty() ? PortageVoices.nothingToMerge(merged)
+                : PortageVoices.emerge(merges, ask, jobs, merged));
+    }
+
+    /** The word of a line that names the archive of a base system, by itself or in a folder; empty for none. */
+    private static String archiveTyped(final String[] parts) {
+        for (final String word : parts) {
+            if (word.substring(word.lastIndexOf('/') + 1).startsWith("stage3")) {
+                return word;
+            }
+        }
+        return "";
     }
 
     /** Whether that target is one of the installation's own steps rather than a program the Mirror keeps. */
@@ -436,18 +472,19 @@ final class GentooSteps {
         final List<PortageVoices.Merge> out = new ArrayList<>();
         for (final String target : targets) {
             if (target.equals("@world")) {
-                for (final String[] one : WORLD) {
+                // What is newer than the disc's base is on a Mirror: with none to ask, the base is as new as its tree.
+                for (final String[] one : env.mirror() ? WORLD : new String[0][]) {
                     final double size = Double.parseDouble(one[4]);
                     out.add(new PortageVoices.Merge(one[0], one[1], one[2], one[3], size, one[5], one[6],
                             LiveTimes.fetch(size, env), LiveTimes.build(size, jobs, env)));
                 }
             } else if (target.contains("gentoo-sources")) {
-                /* Sources are fetched, unpacked and patched, never compiled: that is the next step's job. */
-                out.add(new PortageVoices.Merge("sys-kernel/gentoo-sources", KERNEL, "", "linux-6.11.tar.xz", 140,
-                        "", flags("-build", "-symlink"), LiveTimes.fetch(140, env), 0));
+                /* Sources are unpacked and patched, never compiled: that is the next step's job. */
+                out.add(PortageVoices.Merge.atHand("sys-kernel/gentoo-sources", KERNEL, KERNEL_SOURCE, 140,
+                        "", flags("-build", "-symlink"), LiveTimes.read(140, env), 0));
             } else if (target.endsWith("grub")) {
-                out.add(new PortageVoices.Merge("sys-boot/grub", "2.12-r5", "", "grub-2.12.tar.xz", 6.4,
-                        flags("fonts", "nls", "themes"), flags("-device-mapper", "-doc"), LiveTimes.fetch(6.4, env),
+                out.add(PortageVoices.Merge.atHand("sys-boot/grub", "2.12-r5", GRUB_SOURCE, 6.4,
+                        flags("fonts", "nls", "themes"), flags("-device-mapper", "-doc"), LiveTimes.read(6.4, env),
                         LiveTimes.build(6.4 * 3, jobs, env)));
             }
         }
@@ -491,6 +528,10 @@ final class GentooSteps {
         }
         this.files.write(this.files.inNewSystem(MakeOpts.PATH), MAKE_CONF.english());
         this.files.write(this.files.inNewSystem("/etc/fstab"), FSTAB.english());
+        // The package tree and the sources the disc brings, where the package manager looks before it downloads any.
+        for (final String archive : List.of(SNAPSHOT, KERNEL_SOURCE, GRUB_SOURCE)) {
+            this.files.write(this.files.inNewSystem(DISTFILES + "/" + archive), "");
+        }
     }
 
     /** A package's flags as the package manager lists them, a word each: names of switches, which are data. */

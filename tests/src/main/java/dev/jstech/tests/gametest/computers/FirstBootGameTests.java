@@ -211,7 +211,7 @@ public final class FirstBootGameTests {
 
         final List<String> alone = WelcomeFacts.tips(computer, "", false).stream()
                 .map(tip -> tip.english()).toList();
-        helper.assertTrue(alone.getFirst().contains("once a Mainframe on this network runs the Mirror"),
+        helper.assertTrue(alone.getFirst().contains("once this network has a Mirror"),
                 "with no Mirror it says where software would come from: " + alone.getFirst());
         for (final String tip : alone) {
             helper.assertFalse(tip.startsWith("Network shows"),

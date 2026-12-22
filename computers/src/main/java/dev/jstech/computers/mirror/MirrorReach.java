@@ -45,33 +45,38 @@ public final class MirrorReach {
         final ICliComputer.FsResult read = shell.readFile(SourcesLists.fileOf(system.packageManager(),
                 system.platform()));
         final List<SourcesLists.Source> listed = read.ok() ? SourcesLists.read(read.message().english()) : List.of();
-        final List<Answered> answered = new ArrayList<>();
         if (listed.isEmpty()) {
-            // A list that names no mirror asks the network's own, with every player's repository they keep.
-            for (final MirrorServers.Served served : MirrorServers.on(level, network)) {
-                answered.add(answer(level, served, served.hostname(), own));
-                for (final MirrorRepository player : served.onIt(level, MirrorDisk::players)) {
-                    answered.add(answer(level, served, served.hostname(), player));
-                }
-            }
-        } else {
-            for (final SourcesLists.Source source : listed) {
-                final MirrorRepository asked = MirrorRepositories.byId(source.repository()).orElse(own);
-                final Optional<MirrorServers.Served> served = resolve(level, network, source.host());
-                answered.add(served.map(found -> answer(level, found, source.host(), asked))
-                        .orElseGet(() -> new Answered(source.host(), asked, false, new LinkedHashMap<>(), null)));
+            return ofNetwork(level, network, system);
+        }
+        final List<Answered> answered = new ArrayList<>();
+        for (final SourcesLists.Source source : listed) {
+            final MirrorRepository asked = MirrorRepositories.byId(source.repository()).orElse(own);
+            final Optional<MirrorServers.Served> served = resolve(level, network, source.host());
+            answered.add(served.map(found -> answer(level, found, source.host(), asked))
+                    .orElseGet(() -> new Answered(source.host(), asked, false, new LinkedHashMap<>(), null)));
+        }
+        return gathered(own, answered);
+    }
+
+    /**
+     * What a computer of {@code network} running {@code system} reaches with a list that names no mirror, or no list
+     * at all, as one whose system is still being installed: the network's own Mirror Servers, with every player's
+     * repository they keep.
+     */
+    public static Reach ofNetwork(final ServerLevel level, @Nullable final NetworkUuid network,
+                                  @Nullable final OsDef system) {
+        final MirrorRepository own = MirrorRepositories.forSystem(system);
+        if (own == null) {
+            return Reach.NOTHING;
+        }
+        final List<Answered> answered = new ArrayList<>();
+        for (final MirrorServers.Served served : MirrorServers.on(level, network)) {
+            answered.add(answer(level, served, served.hostname(), own));
+            for (final MirrorRepository player : served.onIt(level, MirrorDisk::players)) {
+                answered.add(answer(level, served, served.hostname(), player));
             }
         }
-        final Map<String, MirrorIndex.Entry> held = new LinkedHashMap<>();
-        final Map<String, String> from = new LinkedHashMap<>();
-        for (final Answered one : answered) {
-            for (final MirrorIndex.Entry entry : one.held().values()) {
-                if (held.putIfAbsent(entry.name(), entry) == null) {
-                    from.put(entry.name(), one.host());
-                }
-            }
-        }
-        return new Reach(own, answered, held, from);
+        return gathered(own, answered);
     }
 
     /** The Mirror Server {@code name} is, asked from {@code network}: by hostname, then as DNS answers it. */
@@ -96,6 +101,20 @@ public final class MirrorReach {
         }
         return Optional.of(new MirrorServers.Served(host.get().hostname(), answer.get().host().ipv4(), host.get(),
                 holder));
+    }
+
+    /* What the sources that answered hold between them, each package from the first that holds it. */
+    private static Reach gathered(final MirrorRepository own, final List<Answered> answered) {
+        final Map<String, MirrorIndex.Entry> held = new LinkedHashMap<>();
+        final Map<String, String> from = new LinkedHashMap<>();
+        for (final Answered one : answered) {
+            for (final MirrorIndex.Entry entry : one.held().values()) {
+                if (held.putIfAbsent(entry.name(), entry) == null) {
+                    from.put(entry.name(), one.host());
+                }
+            }
+        }
+        return new Reach(own, answered, held, from);
     }
 
     private static Answered answer(final ServerLevel level, final MirrorServers.Served served, final String host,

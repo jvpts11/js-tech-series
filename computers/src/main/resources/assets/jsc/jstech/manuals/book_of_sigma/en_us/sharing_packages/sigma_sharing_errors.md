@@ -18,9 +18,9 @@ Table: Errors of the sgpack command
 | `sgpack: <file> is named in the manifest but not here` | A listed file is missing. Copy it into the folder, or remove its file line. |
 | `package.cpk: <problem>` | The manifest or a file fails a check. Fix the line the text names ([](jsc:sigma_package_manifest)). |
 | `name the package to publish, or run this beside a package.cpk` | publish has no file and no manifest. Name the file, or run the command in the manifest's folder. |
-| `could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service` | No Mirror serves this network. Connect to a network whose Mainframe runs the Mirror ([](jsc:mirror)). |
+| `could not resolve mirror:// - connect this computer to a network with a Mirror` | No Mirror serves this network. Connect to a network with a Mirror ([](jsc:mirror)). |
 | `mypkg-1.0.0.cpk: this is not a package (build one with 'sgpack build')` | The file is not a built package. Run sgpack build, then publish the .cpk file. |
-| `the Mirror is full (64 packages)` | The Mirror has no room for a new name. Take a package off the Mirror ([](jsc:sigma_unpublish)). |
+| `no Mirror Server of this network keeps a player's repository <author> may publish to: make one there with New repository, or mirror new at its prompt` | No players' repository of the network lets you publish. Make one on the mirror, or ask to be let in ([](jsc:mirror)). |
 | `usage: sgpack unpublish <name>` | unpublish has no name. Type the package's name after it. |
 | `the Mirror is not serving <name>` | The name is not on the Mirror. Check its spelling. |
 | `could not resolve mirror://` | unpublish finds no Mirror serving this network. See [the Mirror](jsc:mirror). |

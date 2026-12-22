@@ -103,9 +103,12 @@ class MiningPoolTest {
     }
 
     @Test
-    void setFee_keepsItBetweenNothingAndFivePercent() {
-        pool.setFee(80);
+    void setFee_keepsItBetweenNothingAndTheWholeReward() {
+        pool.setFee(800);
+        assertEquals(800, pool.feePermille());
+        pool.setFee(1_500);
         assertEquals(MiningPool.MOST_FEE, pool.feePermille());
+        assertEquals(1_000, MiningPool.MOST_FEE);
         pool.setFee(-3);
         assertEquals(0, pool.feePermille());
     }

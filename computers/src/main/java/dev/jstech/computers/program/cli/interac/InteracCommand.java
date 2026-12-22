@@ -18,6 +18,8 @@ import dev.jstech.computers.program.cli.CommandGroup;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.iql.IqlParseResult;
+import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -138,6 +140,8 @@ public final class InteracCommand implements ICliCommand, CliShell.IHandOver {
     private static final TextKey NOTHING_IN_FLIGHT =
             TextKey.of("jsc.cli.interac.nothing_in_flight", "nothing in flight");
     private static final TextKey NO_LOCKS = TextKey.of("jsc.cli.interac.no_locks", "no items are locked");
+    private static final TextKey LOCK_ROW = TextKey.of("jsc.cli.interac.lock_row", "%s  lock %s  by %s  left %s");
+    private static final TextKey FOREVER = TextKey.of("jsc.cli.interac.lock_forever", "until unlocked");
     private static final TextKey PEAK = TextKey.of("jsc.cli.interac.peak", "peak %s in flight today");
     private static final TextKey NONE_SETTLED =
             TextKey.of("jsc.cli.interac.none_settled", "no operations settled in the last hour");
@@ -432,30 +436,55 @@ public final class InteracCommand implements ICliCommand, CliShell.IHandOver {
         say(ctx, ctx.computer().cancelOperation(words.word(0)));
     }
 
+    /* A lock, with a name after --as and a time after --for when given, as a LOCK statement takes them. */
     private static void lock(final CliContext ctx, final InteracWords words) {
         final ICliComputer.ItemMatch one = resolve(ctx, words.item(), "lock");
         if (one == null) {
             return;
         }
-        say(ctx, ctx.computer().lock(one.id(), Math.max(0L, words.quantity())));
+        final String name = words.option("as", "");
+        final String time = words.option("for", "");
+        if (name.isEmpty() && time.isEmpty()) {
+            say(ctx, ctx.computer().lock(one.id(), Math.max(0L, words.quantity())));
+            return;
+        }
+        final long quantity = Math.max(0L, words.quantity());
+        final String statement = "LOCK " + (quantity > 0L ? quantity : "ALL") + " " + one.id()
+                + (name.isEmpty() ? "" : " AS '" + name.replace("'", "''") + "'")
+                + (time.isEmpty() ? "" : " FOR " + time);
+        final IqlParseResult parsed = IqlParser.tryParse(statement);
+        say(ctx, parsed.ok() && parsed.operation() != null ? ctx.computer().execute(parsed.operation())
+                : ICliComputer.OpResult.fail(parsed.error()));
     }
 
+    /* An unlock by a lock's name, which lets go of that lock alone, or by an item, which lets go of all on it. */
     private static void unlock(final CliContext ctx, final InteracWords words) {
-        final ICliComputer.ItemMatch one = resolve(ctx, words.item(), "unlock");
+        final String named = words.item();
+        final boolean aLock = ctx.computer().lockRows().stream().anyMatch(row -> row.name().equalsIgnoreCase(named));
+        if (aLock) {
+            final IqlParseResult parsed = IqlParser.tryParse("UNLOCK '" + named.replace("'", "''") + "'");
+            say(ctx, parsed.ok() && parsed.operation() != null ? ctx.computer().execute(parsed.operation())
+                    : ICliComputer.OpResult.fail(parsed.error()));
+            return;
+        }
+        final ICliComputer.ItemMatch one = resolve(ctx, named, "unlock");
         if (one == null) {
             return;
         }
         say(ctx, ctx.computer().unlock(one.id()));
     }
 
+    /* Every lock taken by hand: what and how much, its name, who took it and the time it has left. */
     private static void locks(final CliContext ctx) {
-        final List<ICliComputer.StoredItem> held = ctx.computer().locks();
+        final List<ICliComputer.LockRow> held = ctx.computer().lockRows();
         if (held.isEmpty()) {
             ctx.out().dim(NO_LOCKS);
             return;
         }
-        for (final ICliComputer.StoredItem row : held) {
-            ctx.out().row(row.name(), Text.literal(CliText.group(row.quantity())));
+        for (final ICliComputer.LockRow row : held) {
+            ctx.out().row(row.item(), LOCK_ROW.with(CliText.group(row.quantity()),
+                    row.name().isEmpty() ? "-" : row.name(), row.owner().isEmpty() ? "-" : row.owner(),
+                    row.left().isEmpty() ? FOREVER.text() : Text.literal(row.left())));
         }
     }
 

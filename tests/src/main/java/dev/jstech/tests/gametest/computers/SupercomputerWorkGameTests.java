@@ -26,12 +26,14 @@ import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
 import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.supercomputer.ParallelQueries;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.top500.Top500;
 import dev.jstech.computers.weather.NetworkForecasts;
@@ -190,6 +192,30 @@ public final class SupercomputerWorkGameTests {
                     helper.assertFalse(Slurry.cancel(helper.getLevel(), network(helper), id[0]),
                             "a cancelled job cannot be cancelled twice");
                 })
+                .thenSucceed();
+    }
+
+    // Big IQL queries
+
+    /**
+     * A query on a network reads only what its Mainframe reads alone until a supercomputer there is ready to work it
+     * in parallel, and a million rows from then on, so one large table reaches the parallel plan.
+     */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void parallelQueries_aReadySupercomputerLetsAQueryReadAMillionRows(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(network(helper) != null, "the supercomputer joins the network"))
+                .thenExecute(() -> helper.assertTrue(ParallelQueries.mostScanned(helper.getLevel(), network(helper))
+                        == QueryEvaluator.MOST_SCANNED, "with no node ready, a query reads what the Mainframe does"))
+                .thenExecute(() -> {
+                    for (final int row : new int[] {0, 2}) {
+                        helper.assertTrue(rack.unitHost(row).installOs(DEBIAN), "Debian goes on node " + row);
+                    }
+                })
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> helper.assertTrue(ParallelQueries.mostScanned(helper.getLevel(), network(helper))
+                        == ParallelQueries.PARALLEL_MOST_SCANNED, "with its nodes ready, a query reads a million rows"))
                 .thenSucceed();
     }
 

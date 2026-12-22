@@ -87,7 +87,7 @@ class LayoutAuditTest {
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
             "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
-            "Printer3DLayout",
+            "Printer3DLayout", "CryptoShopTerminalLayout",
             "BrowserLayout", "PostieLayout", "SiteSetupLayout", "StudioInstallLayout", "MirrorServerLayout",
             "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
             "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
@@ -415,6 +415,8 @@ class LayoutAuditTest {
         c.add(new AuditCase("PowerStripLayout", PowerStripLayout.layout(), true));
         // A printer's window: the tray, the job and its page, the queue, the output, the buttons, the inventory.
         c.add(new AuditCase("PrinterLayout", PrinterLayout.layout(), true));
+        // The Crypto Shop Terminal's window: its header, the list, the basket, the tray, the stick, the inventory.
+        c.add(new AuditCase("CryptoShopTerminalLayout", CryptoShopTerminalLayout.layout(), true));
         // The Dock Station's window: each tray and the port with what it holds, the note, the inventory.
         c.add(new AuditCase("DockLayout", DockLayout.layout(), true));
         // A scanner's window: the glass and what it makes, where it saves, the page it reads, the inventory.
@@ -640,8 +642,10 @@ class LayoutAuditTest {
         c.add(new AuditCase("SiteSetupLayout(last)", SiteSetupLayout.last(), false));
         c.add(new AuditCase("StudioInstallLayout", StudioInstallLayout.layout(), false));
         // The Mirror: its server's window, every row and a popup open, and Software Sources.
-        c.add(new AuditCase("MirrorServerLayout(open)", MirrorServerLayout.layout(14, true), false));
-        c.add(new AuditCase("MirrorServerLayout(closed)", MirrorServerLayout.layout(14, false), false));
+        c.add(new AuditCase("MirrorServerLayout(open)", MirrorServerLayout.layout(MirrorServerLayout.LOW, 14, true),
+                false));
+        c.add(new AuditCase("MirrorServerLayout(closed)", MirrorServerLayout.layout(MirrorServerLayout.HEIGHT, 14,
+                false), false));
         c.add(new AuditCase("SoftwareSourcesLayout", SoftwareSourcesLayout.layout(), false));
         // The remote control: the bar, Remote Desktop Connection, the far monitor's lock, the Remote tab, the viewers.
         c.add(new AuditCase("RemoteBarLayout(narrowest)", RemoteBarLayout.layout(RemoteBarLayout.MIN_WIDTH), false));

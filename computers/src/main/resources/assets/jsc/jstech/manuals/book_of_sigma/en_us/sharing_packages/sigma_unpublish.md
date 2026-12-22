@@ -20,6 +20,6 @@ Any player on the network can take any package off the Mirror. The Mirror keeps 
 > The name is not on the Mirror. Check its spelling, then try again.
 
 > [!PROBLEM] The command says could not resolve mirror://.
-> No Mirror serves this network. Connect to a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+> No Mirror serves this network. Connect to a network with a Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:sigma_publish_mirror

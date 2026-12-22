@@ -32,6 +32,6 @@ class SiteSetupLayoutTest {
     @Test
     void first_theNoteEndsAboveTheFoot() {
         assertTrue(SiteSetupLayout.NOTE_Y + SiteSetupLayout.NOTE_LINES * SiteSetupLayout.NOTE_LINE
-                <= SiteSetupLayout.FOOT_Y);
+                <= SiteSetupLayout.footY(SiteSetupLayout.HEIGHT));
     }
 }

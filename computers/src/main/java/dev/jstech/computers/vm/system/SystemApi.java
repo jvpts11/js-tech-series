@@ -1260,6 +1260,23 @@ public final class SystemApi {
         operations.onType("AskResult", "Infer", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, LONG);
         operations.onType("AskResult", "Load", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING);
         operations.onType("AskResult", "Unload", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING);
+        /*
+         * Between networks, held items and an Operation's life (computers/docs/design/operations.md): SEND to a
+         * federated network and RECEIVE from one (an empty name is the first that has it), each the network's name,
+         * the item and how many; a LOCK with its name, and UNLOCK by name or item; PAUSE, RESUME and RETRY by an
+         * Operation's Id; and a composed Operation written as its statement is.
+         */
+        operations.onType("AskResult", "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING,
+                LONG);
+        operations.onType("AskResult", "Receive", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING,
+                LONG);
+        operations.onType("AskResult", "Lock", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, LONG,
+                STRING);
+        operations.onType("AskResult", "Unlock", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        operations.onType("AskResult", "Pause", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        operations.onType("AskResult", "Resume", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        operations.onType("AskResult", "Retry", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        operations.onType("AskResult", "Compose", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
         operations.onType("OperationInfo", "Get", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING);
         operations.onType("List<OperationInfo>", "List", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         /*

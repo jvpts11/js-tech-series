@@ -23,6 +23,7 @@ import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
+import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
@@ -465,6 +466,11 @@ public final class ProphetEngine implements INetworkEngine {
             @Override
             public ICliComputer.OpResult execute(final IqlOperation operation) {
                 return made.get().execute(operation);
+            }
+
+            @Override
+            public ICliComputer.OpResult request(final IIqlRequest request) {
+                return made.get().request(request);
             }
 
             @Override

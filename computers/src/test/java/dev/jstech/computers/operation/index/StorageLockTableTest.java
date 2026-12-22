@@ -12,7 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,6 +136,60 @@ class StorageLockTableTest {
     void lockedOn_zeroWhenNothingLocked() {
         assertEquals(0L, table.lockedOn(IRON, A));
         assertEquals(0L, table.totalLocked(IRON));
+    }
+
+    @Test
+    void transfer_handsAHoldOverWithoutLettingAnythingGo() {
+        table.lock(OP1, IRON, Map.of(A, 50L, B, 20L));
+
+        final Map<NodeUuid, Long> moved = table.transfer(OP1, OP2, IRON, 60L);
+
+        assertEquals(60L, moved.values().stream().mapToLong(Long::longValue).sum());
+        assertEquals(60L, table.heldBy(OP2, IRON));
+        assertEquals(10L, table.heldBy(OP1, IRON));
+        assertEquals(70L, table.totalLocked(IRON));
+    }
+
+    @Test
+    void transfer_ofAllThatIsHeldLeavesTheGiverHoldingNothing() {
+        table.lock(OP1, IRON, Map.of(A, 50L));
+
+        table.transfer(OP1, OP2, IRON, 500L);
+
+        assertFalse(table.holdsLocks(OP1));
+        assertEquals(50L, table.heldBy(OP2, IRON));
+        assertEquals(50L, table.lockedOn(IRON, A));
+    }
+
+    @Test
+    void transfer_ofWhatIsNotHeldMovesNothing() {
+        table.lock(OP1, IRON, Map.of(A, 50L));
+
+        assertTrue(table.transfer(OP2, OP1, IRON, 10L).isEmpty());
+        assertTrue(table.transfer(OP1, OP2, "gold", 10L).isEmpty());
+        assertEquals(50L, table.heldBy(OP1, IRON));
+    }
+
+    @Test
+    void holdersOf_namesEveryHolderOfEachKeyAndNoOther() {
+        table.lock(OP1, IRON, Map.of(A, 50L));
+        table.lock(OP2, IRON, Map.of(B, 10L));
+        table.lock(OP2, "gold", Map.of(A, 5L));
+        table.lock(OP2, "tin", Map.of(A, 5L));
+
+        final Map<String, List<UUID>> holders = table.holdersOf(Set.of(IRON, "gold", "coal"));
+
+        assertEquals(Set.of(OP1, OP2), Set.copyOf(holders.get(IRON)));
+        assertEquals(List.of(OP2), holders.get("gold"));
+        assertEquals(Set.of(IRON, "gold"), holders.keySet());
+    }
+
+    @Test
+    void holdersOf_forgetsAHolderOnceItLetsGo() {
+        table.lock(OP1, IRON, Map.of(A, 50L));
+        table.unlock(OP1);
+
+        assertTrue(table.holdersOf(Set.of(IRON)).isEmpty());
     }
 
     private static NodeUuid node(final int id) {

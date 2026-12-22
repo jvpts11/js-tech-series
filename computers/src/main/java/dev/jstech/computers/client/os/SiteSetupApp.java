@@ -81,7 +81,7 @@ public final class SiteSetupApp implements IDesktopApp {
     static final TextKey PORT = TextKey.of("jsc.site_setup.port", "Port");
     static final TextKey FOLDER = TextKey.of("jsc.site_setup.folder", "Folder");
     static final TextKey SERVICE = TextKey.of("jsc.site_setup.service",
-            "Run it as a service (starts with the server, comes back if it falls)");
+            "Run it as a service (starts with the server)");
     static final TextKey SAMPLE = TextKey.of("jsc.site_setup.sample", "Put in the sample content (%s) to edit");
     static final TextKey NOTE = TextKey.of("jsc.site_setup.note",
             "The address is the server's name on the network unless the network's DNS gives the site a name of its"
@@ -235,12 +235,12 @@ public final class SiteSetupApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return SiteSetupLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(SiteSetupLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return SiteSetupLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(SiteSetupLayout.HEIGHT);
     }
 
     @Override
@@ -300,9 +300,9 @@ public final class SiteSetupApp implements IDesktopApp {
         } else {
             drawStopped(g, font, x, y);
         }
-        g.fill(x + SiteSetupLayout.PAD, y + SiteSetupLayout.FOOT_Y, x + width - SiteSetupLayout.PAD,
-                y + SiteSetupLayout.FOOT_Y + 1, colours.rule());
-        placeButtons(x, y);
+        final int foot = y + SiteSetupLayout.footY(height);
+        g.fill(x + SiteSetupLayout.PAD, foot, x + width - SiteSetupLayout.PAD, foot + 1, colours.rule());
+        placeButtons(x, y + SiteSetupLayout.buttonY(height));
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
     }
 
@@ -404,8 +404,7 @@ public final class SiteSetupApp implements IDesktopApp {
         }
     }
 
-    private void placeButtons(final int x, final int y) {
-        final int by = y + SiteSetupLayout.BUTTON_Y;
+    private void placeButtons(final int x, final int by) {
         final int w = SiteSetupLayout.BUTTON_W;
         final int h = SiteSetupLayout.BUTTON_H;
         finish.setBounds(x + SiteSetupLayout.buttonX(0), by, w, h);

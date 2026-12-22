@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -130,7 +131,7 @@ public final class SourceBuildClientTests {
                             new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
                     machine.togglePower();
                     machine.installOs(GENTOO);
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     world.placeMonitor(MONITOR, Direction.EAST);
                 })
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)

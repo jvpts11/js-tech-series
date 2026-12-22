@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.program.iql.IIqlRequest;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlVerb;
@@ -101,6 +102,11 @@ public interface ICliOperations {
         return List.of();
     }
 
+    /** Every lock taken by hand, each with its name, who took it and the time it has left. */
+    default List<ICliComputer.LockRow> lockRows() {
+        return List.of();
+    }
+
     /** The operations currently in flight on the network. */
     default List<ICliComputer.ActiveOp> activeOps() {
         return List.of();
@@ -145,6 +151,14 @@ public interface ICliOperations {
 
     /** Runs a parsed effecting IQL statement (SELECT/INSERT/MOVE/CRAFT/DELETE/DROP/LOCK/...) against the network. */
     default ICliComputer.OpResult execute(final IqlOperation operation) {
+        return ICliComputer.OpResult.fail(Refusals.UNREACHABLE);
+    }
+
+    /**
+     * Runs a request about the network's Operations or the upkeep of its storage (an Operation's life, MIGRATE, SCRUB,
+     * RESTORE, EXPORT, CHECK CRAFT, a composed Operation) against the network.
+     */
+    default ICliComputer.OpResult request(final IIqlRequest request) {
         return ICliComputer.OpResult.fail(Refusals.UNREACHABLE);
     }
 

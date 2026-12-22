@@ -22,7 +22,7 @@ import net.minecraft.world.item.Items;
 /**
  * Teracoin's settings in {@code jscomputers-server.toml} (computers/docs/design/teracoin.md, "Settings"): the chain's
  * numbers, the rare items a block may bring, and the 3D printers' prices, whose list is the list of what can be
- * printed. Teracoin has no switch, only its numbers; they are estimates.
+ * printed. Teracoin's switches are the halving's and the difficulty's adjustment; the rest are numbers, estimates.
  */
 public final class TeracoinSettings {
 
@@ -56,6 +56,28 @@ public final class TeracoinSettings {
                     + "so turning every miner off for days and coming back does not give easy blocks.")
             .named("Floor days")
             .unit("days");
+    public static final ConfigKey<Boolean> ADJUST = ConfigKey.flag(SECTION + ".adjust_difficulty", true)
+            .comment("Whether the difficulty follows the miners. Off, the chain keeps one fixed difficulty, the one "
+                    + "fixed_difficulty names, and a server's TRC an hour then grows with every card mined on, "
+                    + "without limit.")
+            .named("Adjust the difficulty");
+    public static final ConfigKey<Integer> FIXED_DIFFICULTY = ConfigKey.whole(SECTION + ".fixed_difficulty", 0)
+            .range(0, Integer.MAX_VALUE)
+            .comment("The difficulty kept while adjust_difficulty is off; 0 keeps the chain's start, 8,000,000. "
+                    + "Each second a miner's chance of a block is its hashrate over this.")
+            .named("Fixed difficulty");
+    public static final ConfigKey<Double> MOST_ADJUSTMENT = ConfigKey.number(SECTION + ".most_adjustment", 4.0)
+            .range(1.1, 16.0)
+            .comment("The most one adjustment moves the difficulty, up or down: higher follows the miners faster and "
+                    + "swings TRC an hour further, lower is steadier and slower to catch up.")
+            .named("Most adjustment");
+    public static final ConfigKey<Integer> ADJUST_BLOCKS = ConfigKey.whole(SECTION + ".adjust_blocks", 10)
+            .range(1, 2_016)
+            .comment("Every how many blocks the difficulty is adjusted to keep the target time. A window run four "
+                    + "times its time without its blocks lowers it at once, by four at most, so a server that lost "
+                    + "its big miners does not wait hours for its next block.")
+            .named("Blocks to an adjustment")
+            .unit("blocks");
     public static final ConfigKey<Double> RARE_ITEM_CHANCE = ConfigKey.number(SECTION + ".rare_item_chance", 0.05)
             .range(0.0, 1.0)
             .comment("The share of blocks that also bring a rare item, into the network storage of the machine whose "
@@ -88,6 +110,7 @@ public final class TeracoinSettings {
                 .sectionNamed(PRINTER, "3D printers")
                 .sectionComment(PRINTER, "What the 3D printers print, and for how many TRC.")
                 .key(TARGET_MINUTES).key(REWARD).key(HALVING).key(HALVING_BLOCKS).key(FLOOR_DAYS)
+                .key(ADJUST).key(FIXED_DIFFICULTY).key(MOST_ADJUSTMENT).key(ADJUST_BLOCKS)
                 .key(RARE_ITEM_CHANCE).key(RARE_ITEMS).key(PRICES);
     }
 
@@ -96,7 +119,8 @@ public final class TeracoinSettings {
         final ConfigFile file = ComputersServerConfig.FILE;
         return new TeracoinRules(file.get(TARGET_MINUTES) * TeracoinRules.TICKS_PER_MINUTE,
                 Trc.of(file.get(REWARD)), file.get(HALVING), file.get(HALVING_BLOCKS), file.get(FLOOR_DAYS),
-                file.get(RARE_ITEM_CHANCE));
+                file.get(RARE_ITEM_CHANCE), file.get(ADJUST), file.get(FIXED_DIFFICULTY),
+                file.get(MOST_ADJUSTMENT), file.get(ADJUST_BLOCKS));
     }
 
     /** The rare items a block may bring, the names no item has left out. */

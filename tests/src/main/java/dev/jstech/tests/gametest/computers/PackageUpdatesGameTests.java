@@ -22,6 +22,7 @@ import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestShell;
 import java.util.List;
 import java.util.Map;
@@ -107,7 +108,7 @@ public final class PackageUpdatesGameTests {
     @GameTest(template = ARENA)
     public static void update_installsOnlyWhatIsAnUpdate(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframe(helper, "ubuntu");
-        mainframe.installMirror();
+        TestMirrors.whole(mainframe);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     outdate(mainframe);
@@ -141,18 +142,20 @@ public final class PackageUpdatesGameTests {
                 .thenSucceed();
     }
 
-    /* A package of files past what one string of a save holds is kept whole with its Mainframe, saved and loaded. */
+    /* A package of files past what one string of a save holds is kept whole on its mirror's disk, saved and loaded. */
     @GameTest(template = ARENA)
-    public static void mirrorShelf_keepsAPackageLargerThanAStringOfASave(final GameTestHelper helper) {
+    public static void mirrorRepository_keepsAPackageLargerThanAStringOfASave(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframe(helper, "ubuntu");
-        mainframe.installMirror();
-        final String large = "x".repeat(70_000);
-        helper.assertTrue(mainframe.shelve(THEIRS, large), "the Mirror takes the package");
+        TestMirrors.whole(mainframe);
+        final String large = new Packed(new Manifest(THEIRS, FIRST, "jvpts11", THEIRS + ".asm", "bell", 1,
+                List.of(THEIRS + ".asm"), "A long one"), Map.of(THEIRS + ".asm", "x".repeat(70_000))).write();
+        helper.assertTrue(TestMirrors.publish(mainframe, large), "the Mirror takes the package");
         final CompoundTag saved = mainframe.saveWithFullMetadata(helper.getLevel().registryAccess());
         final MainframeBlockEntity again = (MainframeBlockEntity) BlockEntity.loadStatic(mainframe.getBlockPos(),
                 mainframe.getBlockState(), saved, helper.getLevel().registryAccess());
-        helper.assertTrue(again != null && large.equals(again.shelvedPackage(THEIRS)),
-                "and loads it back whole");
+        helper.assertTrue(again != null, "the Mainframe loads");
+        again.setLevel(helper.getLevel());
+        helper.assertTrue(large.equals(TestMirrors.published(again, THEIRS)), "and the package with it, whole");
         helper.succeed();
     }
 
@@ -163,17 +166,17 @@ public final class PackageUpdatesGameTests {
     @GameTest(template = ARENA)
     public static void playerPackage_publishedAgainIsAnUpdate(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframe(helper, "ubuntu");
-        mainframe.installMirror();
+        TestMirrors.whole(mainframe);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
                     mainframe.console().install(SigmaCommands.RUNTIME);
-                    helper.assertTrue(mainframe.shelve(THEIRS, theirs(FIRST)), "the Mirror takes the package");
+                    helper.assertTrue(TestMirrors.publish(mainframe, theirs(FIRST)), "the Mirror takes the package");
                     final ICliPackages.Installing installed = cli.packageInstall(THEIRS, false);
                     helper.assertTrue(installed.ok(), "it installs: " + installed.message().english());
                     helper.assertTrue(updateOf(helper, mainframe, THEIRS) == null, "at the Mirror's version");
 
-                    helper.assertTrue(mainframe.shelve(THEIRS, theirs(NEXT)), "the player publishes it again");
+                    helper.assertTrue(TestMirrors.publish(mainframe, theirs(NEXT)), "the player publishes it again");
                     final ICliPackages.PackageUpdate update = updateOf(helper, mainframe, THEIRS);
                     helper.assertTrue(update != null && FIRST.equals(update.installed())
                             && NEXT.equals(update.available()), "the next version is an update; got " + update);
@@ -194,7 +197,7 @@ public final class PackageUpdatesGameTests {
     private static void listed(final GameTestHelper helper, final String system, final String command,
                                final List<String> expected) {
         final MainframeBlockEntity mainframe = mainframe(helper, system);
-        mainframe.installMirror();
+        TestMirrors.whole(mainframe);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     outdate(mainframe);

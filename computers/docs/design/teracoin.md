@@ -48,7 +48,7 @@ history: graphics cards take over from the processors in the Transition, and ASI
   It gathers the network's miners that choose it and pays each address its share of the work: a steady income instead
   of a block now and then. The pool mines with its miners' hashrate together; when it finds a block, the reward is
   shared in proportion to the work each miner gave (its hashrate × the time it mined) since the pool's last block,
-  less the pool's fee, set by its owner from 0 to 5% (1% by default) and paid to the owner's address. The owner may
+  less the pool's fee, set by its owner from 0 to 100% (1% by default) and paid to the owner's address. The owner may
   take only the miners they accept: the requests wait in the pool's settings, which are set on the pool's own server
   alone.
 - **The Mining Panel:** a desktop program that runs on any computer on the network and connects to its pools (the same
@@ -73,7 +73,10 @@ Managing a fleet of rigs is this software, not a computer of its own ([Computers
   1,500 TRC an hour once the difficulty has caught up with its miners). Each second, each miner's chance of finding it
   is its hashrate divided by the difficulty.
 - The difficulty adjusts every 10 blocks to keep the target time: it is multiplied by the time those blocks should have
-  taken over the time they took, never by more than 4 or less than a quarter at once, as the real one is. It starts at
+  taken over the time they took, never by more than 4 or less than a quarter at once, as the real one is (both
+  settings). When a window has run four times its expected time without its blocks, it is lowered at once, judged on
+  the time gone and four times at most, so the difficulty follows a hashrate that fell. A switch turns the adjustment
+  off, the chain keeping one fixed difficulty. It starts at
   8,000,000 (one Transition rig of four cards, a block every ten minutes) and has a **floor** that grows with the
   world's days, the start × (1 + days / 100): turning everything off for days and coming back doesn't give easy blocks.
 - The **reward** is 50 TRC a block, halving every 2,100 blocks (about two weeks of a server running), for the whole
@@ -128,6 +131,11 @@ reward = 50                              # TRC a block, before any halving
 halving = true
 halving_blocks = 2100
 floor_days = 100                         # the difficulty floor grows by its start every this many world days
+adjust_difficulty = true                 # off, the chain keeps one fixed difficulty, and TRC an hour grows with
+                                         # every card mined on, without limit
+fixed_difficulty = 0                     # the difficulty kept with the adjustment off; 0 keeps the start
+most_adjustment = 4.0                    # the most one adjustment moves it, 1.1 to 16
+adjust_blocks = 10                       # every how many blocks it is adjusted, 1 to 2,016
 rare_item_chance = 0.05                  # the share of blocks that bring a rare item
 rare_items = ["minecraft:diamond", "minecraft:emerald", "minecraft:netherite_scrap", "minecraft:ancient_debris",
               "minecraft:enchanted_golden_apple"]
@@ -139,49 +147,130 @@ prices = ["minecraft:emerald=5", "minecraft:diamond=10", "..."]   # the list is 
 An operator restarts the halving with `/jstech crypto halving reset`, which puts the reward back to its first value.
 The numbers are estimates.
 
+## Ethera
+
+Ethera (ETA) is the world's second chain, as Ethereum is, in the same Crypto Wallet: a switch at its top right between
+TRC and ETA, the first switch giving the wallet its Ethera address (`eta1q`), written into its file beside the
+Teracoin one; a Staking tab; amounts in its violet, with its coin, a cut crystal. Its chain keeps balances and sends
+as Teracoin's does, 2 ETA a mined block, no halving, no rare items.
+
+- **Mined first, on graphics cards alone.** `miner --coin eta` (each coin keeps its own address; Ethera is mined alone,
+  the Mining Pools are Teracoin's): memory-hard, its DAG must fit in a card's video memory, 1.77 GB at the first block
+  and 8 MB more every DAG epoch of 60 blocks, which retires the small cards one size after another: 2 GB at epoch 30,
+  3 GB at 158, 4 GB at 286 (block 17,160, before the Merge with the first settings). Processors are no use to it and
+  ASICs cannot mine it. A card hashes its power times 7,650 a second, a GTX 1060 about 24.6 MH/s; a block every 15
+  seconds, the difficulty following its miners as Teracoin's, starting at 1.5 G (a rig of four Transition cards). The
+  miner lists each card, whether the DAG fits, and warns of a card the DAG outgrows within 100 epochs.
+- **The Merge** at the block the server sets (20,000 by default, 0 merges at once): from it on nothing is mined, every
+  miner on Ethera saying so (the block and the day it merged, and that its cards still mine Teracoin), and the
+  validators make a block each slot whose proposer is signing.
+- **Proof of stake.** Slots of twelve seconds, epochs of 32 slots, about six minutes, counted from the world's start;
+  the beacon chain runs from the first day, as the real one ran before its Merge: validators earn before the Merge
+  too, and make the blocks from it on. A validator is 32 ETA staked from a wallet (the Staking tab's New validator),
+  its key file `validator_N.key` written beside the wallet. It waits in the activation queue, four an epoch; active,
+  every epoch its client signed it earns by its stake (counted to 32 ETA at most), and every epoch it did not it loses
+  as much; the yearly rate (a year of 365 world days) is 470 over the square root of the ETA actively staked, in
+  percent, between 1% and 20%; each slot's proposer, drawn evenly among the active validators, earns an eighth of what
+  the epoch's validators earn together, shared over its slots. Every four epochs what a validator holds above 32 ETA is
+  swept to its wallet (a staking reward). The same key signing from two machines in one epoch is slashed: one ETA (a
+  thirty-second of the stake) burnt, it stops earning, and it leaves the chain 36 world days later with what is left.
+  Leaving on purpose (Exit validator) goes through the exit queue, four an epoch, signing until it is out, and the
+  stake comes back a world day later.
+- **Lightkeep**, the validator client (the Lighthouse of the parody; the name Beacon was the network monitor's
+  already): a program at the prompt of every system, from the Transition on, `lightkeep validator start | stop |
+  status`, signing once a second in the background, the computer on, for every validator key file the computer holds
+  where it holds its wallets (its wallets folder, the top of or a Wallets folder on any other drive). Its status: the
+  chain's epoch, slot, the finalised epoch (two behind) and its peers, each key's balance, status, last duty and
+  uptime, the next proposal, the last epoch's rewards and penalties, and the warning about two signers.
+- **The Staking Pool**, Blockwright's service on a rack server, kept on the chain as a contract is, by its server's
+  node: stakers with less than 32 ETA pool theirs from the wallet's Staking tab (Join a staking pool), every 32 ETA
+  pooled becomes a validator its server signs for while it is up, and the rewards its validators sweep are shared by
+  stake less the owner's fee, from 0 to 100% (10% by default), paid to the address the owner names (none, no fee).
+  Leaving pays back from what is pooled and not staked yet, or sends the pool's newest active validator to the exit
+  queue and pays when its stake comes back. The **Staking Panel**, Blockwright's desktop program, shows a network's
+  pools: Pool (its server, staked, validators active, pooled, fees), Stakers (each one's stake, share and earnings, by
+  the player who staked when known), Validators, and on the pool's own server Settings (its name, its fee and where
+  the fee goes); at its foot the epoch, the slot, the validators on the chain and the yearly rate before the fee.
+- **Settings**, in the `[ethera]` section: `target_seconds` (15), `reward` (2 ETA), `merge_height` (20,000).
+
+## The cold wallet
+
+The **Vaultis Coldkey** (from the Transition), a cold wallet the size of a USB stick: a graphite device with a dark
+screen, two buttons on its top edge, Vaultis' cyan band and its plug. It goes into a USB port of a computer's case as
+a stick does; the Crypto Wallet lists it with the computer's wallets, as `cold` (or the name an anvil gave it), in USB
+and its port's number. The first computer that sees it gives it its Teracoin address; its key stays on the device,
+never in a computer's files. A send from it opens, in the wallet, the Coldkey drawn with what its own screen says it
+signs (the amount and the address, "L: no R: yes"): its right button signs and the send goes, its left rejects it,
+and until it is signed nothing leaves it. In the hand its screen shows its name, its address and the balance it last
+saw. It keeps Teracoin alone: on Ethera it is no wallet. Its recipe at the Transition's electronics bench: an LCD
+screen, a Transition etched board, a Transition controller chip, a polycarbonate sheet and copper foil.
+
+## The Crypto Shop Terminal
+
+The **Crypto Shop Terminal** (from the Standard) is a kiosk two blocks tall: a tilted screen and its camera, a
+contactless pad and a PIN pad on a shelf, the receipt and stick slots, a tray behind a glass flap, gold trim, and its
+name on a little screen on its top. A data cable on the back of its lower block puts it on the network the cable
+reaches, and that network's storage is its stock. Shops of emeralds or money stay J's Economy's.
+
+- **Its window** has three tabs. **Buy** lists what the shop sells, each with its price in TRC and how many the storage
+  keeps ("SOLD OUT" at none); a click adds one to the basket, and paying moves the items out of the storage into the
+  tray's three slots, as items reach a player through a machine, the TRC sent at once to the shop's payout address.
+  **Sell to us** takes what the player puts in the tray at the shop's buying prices, into the storage, paid into the
+  player's wallet from the shop's buying wallet. **Collect** hands out the OpenSouk orders that wait at this terminal
+  for the wallet that paid them.
+- **Paying**: with a USB stick in the stick slot, the first wallet file on it (at its root or in its Wallets folder)
+  pays; with a Vaultis Coldkey there, its right button signs; with the slot empty, the Crypto Wallet of the phone in
+  the player's hand pays, the tap on the pad.
+- **Names**: a terminal is "terminal" when placed, then "terminal 2" and on, each name unique on its network and shown
+  on its topper; Shop Manager renames them, and OpenSouk's buyers pick a terminal by its name.
+- **Shop Manager**, Blockwright's desktop program, runs the network's shop: **Listings** (each item, its price, how many
+  the storage keeps, how many it sold, on which terminals; amber under 16), **We buy** (the buying prices), **Sales**
+  (the log, the newest on top: when, the terminal, what, the TRC and the wallet, and today's totals), **Terminals**
+  (where each stands, what it sells, its TRC today, online or out of stock, and its name) and **Settings** (the shop's
+  name, the wallet its sales are paid into and the one it buys with, both picked from the computer's wallets; the shop
+  keeps the first one's address and the second one's key, so the terminals pay sellers by themselves).
+- **Recipes**, at the Standard's electronics bench: the **Payment Terminal** (an LCD screen, a Standard etched board,
+  a Standard controller chip, a copper coil and a polycarbonate sheet), its card reader; the terminal itself from six
+  steel plates, a touch monitor, a Payment Terminal, a Standard etched board, a Standard controller chip and two gold
+  nuggets.
+
+## OpenSouk
+
+**OpenSouk** (from the Standard) is a marketplace website, a service installed on a server and reached across
+federations as every site. It answers on ports 80 and 443 of its server's name; the browser draws its pages as the
+site's own, and curl gets them as plain HTML.
+
+- **Accounts**: one account buys and sells, with its name, its password (the site keeps a hash) and the wallet its
+  sales are paid into. More wallets are added on the account's Wallets page by picking one of the computer's; the site
+  keeps their addresses only. The account named **admin** is the site's admin, and it is made only from the site's
+  own network; the site's fee, free from 0 to 100% (2% at first), is paid into the admin's wallet.
+- **Listings** of three kinds, each with a title, a price in TRC and words: **items**, picked from the seller's
+  network's storage and sent into the site network's storage when listed, by a federation's send when the networks
+  are others (refused where the site's network does not let the seller's send); **files** of 64 KB at most, read from
+  the seller's documents, each sale a copy, with an optional limit of copies; **anything else**, in words.
+- **Buying**: the check-out shows the listing, its price with the site's fee included, the account's wallets on this
+  computer and, for items, where they go: the buyer's own network (at once when it is the site's, else by the
+  federation where it lets the site send) or one of the site network's Crypto Shop Terminals, where the wallet that
+  paid collects them. Paying opens that computer's Crypto Wallet on its **Pay** window: who asks and the certificate
+  that vouches for its name, what for, the amount, the wallet that pays and its balance after, the network's fee
+  (none: Teracoin has none), the site's escrow, how long it is held and where a refund goes. The wallet's PIN confirms
+  it, chosen at the wallet's first payment (four characters at least, its hash kept in the wallet's file); a Coldkey
+  signs on its right button instead. The TRC go to the site's escrow at once.
+- **The escrow**: items are held until delivered; a file is the buyer's at once, saved into the computer's Downloads
+  and downloaded again from the orders; anything else is held until the buyer confirms it was done, or three game days
+  pass. Then the seller is paid, less the fee, as soon as the escrow's TRC have arrived; a refund goes back to the
+  wallet that paid. Before an order is released its buyer may open a dispute, and the admin pays the seller or refunds
+  the buyer.
+- **The pages**: the home page's cards (the kind, the picture, the title, the price, the seller's stars and name, the
+  sales), Items, Files and Anything else, the search, a listing (with its seller's rating and a message to them), the
+  check-out, My orders (each one's state, with Download, Confirm, Dispute, and a rating of 1 to 5 stars once
+  released), Sell something, the account (Profile, Wallets, Selling, Buying, Security and Messages), Join, Sign in and
+  the admin's page (the fee's slider, what the site holds, the disputes).
+
 ## To build
 
 - **Teracoin as J's Economy's currency**, when both mods are installed; how is designed with J's Economy
   ([The series](series.md)).
-- **The Crypto Shop Terminal** (from the Standard), a kiosk of two blocks on its owner's network (its tilted screen and
-  camera, a contactless pad and a PIN pad on a shelf, the receipt and stick slots, a tray behind a glass flap, gold
-  trim, its name on a topper): the owner lists items with their prices in TRC in **Shop Manager**, and they are sold
-  out of the network's storage into the kiosk's tray, as items reach a player through a machine; it may also buy items
-  (at the owner's buying prices, paid from a shop wallet on the network). The buyer pays by tapping their phone's
-  Crypto Wallet, or with a wallet file on a USB stick, paid at once, the TRC to the owner's address; Shop Manager keeps
-  the sales log and names each terminal, so a player picks one by its name. Shops of emeralds or money stay J's
-  Economy's.
-- **OpenSouk**, a marketplace website (from the Standard), one of the ready-made sites, installed on a server: one
-  account for buying and selling (its name, password and payout address), several wallets in its settings (each added
-  by opening its wallet file on the computer or the phone; the site keeps their addresses only, one marked to receive);
-  listings of three kinds: **items**, held in escrow in the site network's storage and delivered by a federation's
-  MOVE where the networks allow sending, else collected at a Crypto Shop Terminal on the site's network; **files**,
-  each sale a copy, with an optional limit; **anything else**, in words only, the TRC held by the site until the buyer
-  confirms or three game days pass, disputes going to the site's admin. The owner's fee is free from 0 to 100%; ratings,
-  search, orders and messages between buyer and seller; reached across federations as every site. Paying opens the
-  computer's own Crypto Wallet **Pay** window (who asks and their certificate, what for, the amount, which of the
-  account's wallets on this machine pays and its balance after, the network's fee, the site's escrow, held until
-  delivered, the PIN), sent at once; a refund goes back to the paying wallet.
-- **Ethera (ETA)**, the world's second chain, as Ethereum: first mined on graphics cards (memory-hard, its DAG in the
-  card's video memory growing every epoch, retiring the small cards, a 4 GB card at epoch 286; processors and ASICs
-  useless), then **the Merge** at a block height the server sets, to proof of stake: validators stake 32 ETA with a
-  validator client (Beacon) running on a computer (its uptime counts; offline means small penalties) and are rewarded by
-  their stake; the same key running on two machines at once is slashed (part of the stake lost, and ejected); a Staking
-  Pool on a rack server for less than 32, as the Mining Pool, with its fee from 0 to 100%; unstaking through an exit
-  queue. After the Merge, the miners go back to Teracoin. Its wallets are in the same Crypto Wallet (a switch between
-  TRC and ETA, a Staking tab), its addresses start with `eta1`, its block reward 2 ETA.
-- **The Mining Pool's fee from 0 to 100%** (today 0 to 5%, 1% by default), when its code is next touched.
-- **The difficulty under the server's control**: a switch that turns its adjustment off, the chain keeping one fixed
-  difficulty (its start, or one the setting names), its cost said in the setting's comment (with a fixed difficulty a
-  server's TRC an hour grows with every card mined on, without limit); the most one adjustment may move it (today 4
-  times) and every how many blocks it is adjusted (today 10) as settings, with their ranges, beside the floor's pace;
-  and an extra adjustment when a window has run four times its expected time without its ten blocks, judged on the
-  time gone and lowering it four times at most, so the difficulty follows a hashrate that fell (a server that loses its
-  big miners does not wait hours for its next block). The halving's switch stays as it is. The manual's Teracoin pages
-  say every setting and what it does to a server's TRC an hour, and every changed default goes in the CHANGELOG with
-  its key, as a file written before keeps its old value ([Implementation](implementation.md)).
-- **The cold wallet**, the **Vaultis Coldkey** (from the Transition), a small device with a screen and two buttons whose
-  Teracoin key never leaves it.
 - **The QPU and the wallets**: mining stays classical (Grover's square-root gain on hashing does not pay in practice);
   from the extrapolated QPU of 2035, a wallet whose public key is exposed can have its signatures forged, which brings
   post-quantum wallets (ML-DSA, NIST's standard) ([Quantum computing](quantum.md)).

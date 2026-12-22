@@ -291,7 +291,7 @@ final class OpenBsdCommands {
         private static final TextKey ERRATA = TextKey.of("jsc.cli.openbsd.syspatch.errata",
                 "Errata can be reviewed under /var/syspatch");
         private static final TextKey NO_MIRROR = TextKey.of("jsc.cli.openbsd.syspatch.no_mirror",
-                "syspatch: https://mirror.mainframe/pub/OpenBSD/syspatch/7.5/: no route to the Mirror");
+                "syspatch: https://mirror.network/pub/OpenBSD/syspatch/7.5/: no route to the Mirror");
 
         @Override
         public CommandScope scope() {

@@ -17,6 +17,7 @@ import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,6 +66,8 @@ public final class RackCoolingClientTests {
             for (final int row : new int[] {0, 2, 4}) {
                 rack.getServers().setStackInSlot(row, ServerStacks.defaultSupercomputerNode());
             }
+            // Nodes at rest draw a third of their watts, which air sheds; working, they ask the water for the rest.
+            TestComputerLoad.fullFor(rack, 600);
             final BlockPos top = ServerRackStructure.at(origin, Direction.SOUTH, 0, ServerRackStructure.HEIGHT - 1, 1);
             final IFluidHandler inlet = level.getCapability(Capabilities.FluidHandler.BLOCK, top, Direction.UP);
             if (inlet == null || inlet.fill(new FluidStack(CoolingWater.COLD.get(), 500),
@@ -83,6 +86,11 @@ public final class RackCoolingClientTests {
                 .then(TELEPORT_SETTLES, () -> ctx.lookAt(Vec3.atLowerCornerOf(ctx.origin().offset(RACK))
                         .add(0.0, 3.0, 0.0)))
                 .thenScreenshot(SETTLE, "rack-top-ports")
+                .thenWaitUntilServer(level -> level.getBlockEntity(ctx.origin().offset(RACK))
+                                instanceof ServerRackBlockEntity rack && rack.liquidCooledWatts() > 0, TWO_SECONDS * 4,
+                        "the working nodes to ask the water", level -> level.getBlockEntity(ctx.origin().offset(RACK))
+                                instanceof ServerRackBlockEntity rack ? rack.thermalLoadWatts() + " W of heat, "
+                                + rack.thermalBudgetWatts() + " W shed" : "no rack")
                 .thenTeleport(TWO_SECONDS, RACK.south(2), Direction.NORTH)
                 .thenRightClick(SETTLE, RACK)
                 .thenAwaitScreen(ServerRackScreen.class, SCREEN_WAIT)

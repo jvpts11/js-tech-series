@@ -50,8 +50,8 @@ A remove prints the same first two lines. Then it prints "The following packages
 > [!PROBLEM] command not found: apt
 > This is Fedora, which uses dnf. Type dnf in its place ([](jsc:dnf)).
 
-> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service
-> The computer is not on a network whose Mainframe runs the Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
+> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
+> The computer is not on a network with a Mirror. Connect it, as [](jsc:mirror_and_packages) explains.
 
 > [!PROBLEM] E: unable to locate package <name>
 > The name is wrong, or the program is not offered on Linux. Find the right name with apt search.

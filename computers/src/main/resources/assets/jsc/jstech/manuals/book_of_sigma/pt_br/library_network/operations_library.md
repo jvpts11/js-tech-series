@@ -29,8 +29,16 @@ Table: Membros de Operations
 | `Operations.Infer(item, amount)` | Gera essa quantidade do item com um modelo carregado (INFER). Adicionado na versão 3. |
 | `Operations.Load(model, machine)` | Carrega o modelo na memória da máquina nomeada (LOAD). Adicionado na versão 3. |
 | `Operations.Unload(model, machine)` | Tira o modelo da memória dessa máquina (UNLOAD). Adicionado na versão 3. |
+| `Operations.Send(network, item, amount)` | Envia essa quantidade do item para a rede federada (SEND). Adicionado na versão 3. |
+| `Operations.Receive(network, item, amount)` | Pede essa quantidade do item à rede federada (RECEIVE); uma rede vazia é a primeira que tiver o item. Adicionado na versão 3. |
+| `Operations.Lock(item, amount, name)` | Retém essa quantidade do item, com o nome, ou sem nome quando ele está vazio (LOCK). Adicionado na versão 3. |
+| `Operations.Unlock(name)` | Solta a trava com esse nome, ou todas as travas de um item (UNLOCK). Adicionado na versão 3. |
+| `Operations.Pause(id)` | Pausa a Operação com esse id. Adicionado na versão 3. |
+| `Operations.Resume(id)` | Deixa uma Operação pausada seguir. Adicionado na versão 3. |
+| `Operations.Retry(id)` | Roda de novo uma Operação que não foi feita por inteiro (RETRY). Adicionado na versão 3. |
+| `Operations.Compose(statement)` | Pede uma Operação composta, escrita como o IQL a escreve, como "LOCK FETCH CRAFT 64 torch". Adicionado na versão 3. |
 
-Pull, Push, Craft, Cancel, Reprioritise, Update e os cinco da IA devolvem um AskResult. Get e List devolvem OperationInfo. Cancel aceita o início de um id, desde que esse início tenha pelo menos o tamanho da forma curta do id. Get precisa do id inteiro e ignora maiúsculas e minúsculas.
+Pull, Push, Craft, Cancel, Reprioritise, Update, os cinco da IA e os oito depois deles devolvem um AskResult. Uma quantidade 0 em Send, Receive ou Lock quer dizer tudo. Get e List devolvem OperationInfo. Cancel aceita o início de um id, desde que esse início tenha pelo menos o tamanho da forma curta do id. Get precisa do id inteiro e ignora maiúsculas e minúsculas.
 
 ## O que os resultados guardam
 

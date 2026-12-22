@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os.web;
 
+import dev.jstech.computers.client.os.DesktopItems;
 import dev.jstech.computers.gui.layout.BrowserLayout;
 import dev.jstech.computers.internet.web.IPageMetrics;
 import dev.jstech.computers.internet.web.PageLayout;
@@ -190,7 +191,7 @@ final class PageRenderer implements IPageMetrics {
                 g.pose().pushPose();
                 g.pose().translate(x, y, 0);
                 g.pose().scale(scale, scale, 1.0f);
-                g.renderItem(new ItemStack(item), 0, 0);
+                DesktopItems.item(g, new ItemStack(item), 0, 0);
                 g.pose().popPose();
                 return;
             }

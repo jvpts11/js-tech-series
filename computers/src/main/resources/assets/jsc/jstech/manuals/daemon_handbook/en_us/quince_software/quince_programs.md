@@ -19,7 +19,7 @@ Beside the programs every desktop has, Quince's systems come with programs of th
 > The store, from Quince OS X. From the Standard era, it lists the programs the network's Mirror serves, and GET installs one, free.
 
 > [!DEFINE] Server Admin
-> On Quince OS X Server: the Mainframe's services, and buttons that stop and start the IQL Engine, the Mirror and the Automation Engine.
+> On Quince OS X Server: the Mainframe's services, and buttons that stop and start the IQL Engine and the Automation Engine.
 
 The classic systems take their programs from media only. The later ones take them from media too, and from the Standard era from the network's Mirror, with the Quince Store or with keg at the Terminal ([](jsc:quince_keg)).
 

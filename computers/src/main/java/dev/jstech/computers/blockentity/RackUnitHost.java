@@ -29,6 +29,7 @@ import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.operation.MemoryCopies;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -39,6 +40,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -604,6 +606,11 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     @Nullable
     public NetworkUuid networkUuid() {
         return rack.asUnit(row, rack::networkUuid);
+    }
+
+    @Override
+    public int lockCopiesMb() {
+        return rack.getLevel() instanceof ServerLevel level ? MemoryCopies.mbOn(level, networkUuid(), nodeUuid()) : 0;
     }
 
     @Override

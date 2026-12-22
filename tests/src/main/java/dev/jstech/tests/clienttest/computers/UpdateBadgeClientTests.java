@@ -16,6 +16,7 @@ import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -83,7 +84,7 @@ public final class UpdateBadgeClientTests {
                     computer.console().setInstalledVersion(SOUNDFOUNDRY, SOUNDFOUNDRY_BEHIND);
                     world.placeMonitor(MONITOR, Direction.EAST);
                 })
-                .thenServer(SETTLE, level -> mainframe(ctx, level).installMirror())
+                .thenServer(SETTLE, level -> TestMirrors.whole(mainframe(ctx, level)))
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)

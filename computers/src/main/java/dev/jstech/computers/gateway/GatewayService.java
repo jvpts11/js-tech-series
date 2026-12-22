@@ -751,6 +751,16 @@ public final class GatewayService {
             case OperationRecord.TYPE_TRAIN -> "train";
             case OperationRecord.TYPE_INFER -> "infer";
             case OperationRecord.TYPE_LOAD -> "load";
+            case OperationRecord.TYPE_LOCK -> "lock";
+            case OperationRecord.TYPE_UNLOCK -> "unlock";
+            case OperationRecord.TYPE_SEND -> "send";
+            case OperationRecord.TYPE_RECEIVE -> "receive";
+            case OperationRecord.TYPE_BACKUP -> "backup";
+            case OperationRecord.TYPE_RESTORE -> "restore";
+            case OperationRecord.TYPE_MIGRATE -> "migrate";
+            case OperationRecord.TYPE_SCRUB -> "scrub";
+            case OperationRecord.TYPE_EXPORT -> "export";
+            case OperationRecord.TYPE_COMPOSED -> "composed";
             default -> "operation";
         };
     }

@@ -49,6 +49,12 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     /** Took everything of it the network had, which was less than was asked for. */
     private static final TextKey NOT_ENOUGH_STORED = TextKey.of("jsc.operation.failure.not_enough_stored",
             "the network was not holding enough %s");
+    /** NOWAIT: what it needed was held, and it was told not to wait. */
+    public static final TextKey HELD_NOW = TextKey.of("jsc.operation.failure.held_now",
+            "another Operation was holding the %s it needed, and it was told not to wait");
+    /* SKIP LOCKED: what was free was taken, the rest left to whoever held it. */
+    private static final TextKey TOOK_THE_FREE = TextKey.of("jsc.operation.failure.took_the_free",
+            "took the %s %s that were free; other Operations held the rest");
 
     private final IDataSink destination;
     private final String destinationLabel;
@@ -59,12 +65,17 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     private final ILatencyScheduler scheduler;
     private final Set<NodeUuid> sourceFilter;
     private final int waitTimeoutTicks;
+    /* What the request said to do when what it needs is held: wait, fail at once, or take what is free. */
+    private final HeldItems.Mode heldMode;
 
     @Nullable
     private NetworkStorage tickStorage;
     private boolean waiting;
     private int waitTicks;
     private boolean timedOut;
+    /* Refused at once, as NOWAIT asks, because what it needs is held; or partial because SKIP LOCKED left the rest. */
+    private boolean refusedHeld;
+    private boolean skippedHeld;
     @Nullable
     private BooleanSupplier abortWhen;
     /* Where the items go when that is not whoever asked; empty when the asker is where they go. */
@@ -94,7 +105,9 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         this.index = index;
         this.scheduler = scheduler;
         this.sourceFilter = sourceFilter;
-        this.waitTimeoutTicks = waitTimeoutTicks;
+        final HeldItems.Policy held = HeldItems.current();
+        this.heldMode = held.mode();
+        this.waitTimeoutTicks = (int) Math.min(Integer.MAX_VALUE, held.waitTicksOr(waitTimeoutTicks));
 
         /*
          * Capture disk tiers and RAM latencies BEFORE locking, because after the lock the net-of-locks
@@ -107,7 +120,18 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
          * sourceFilter restricts the pull to the picked servers (the terminal's source picker).
          */
         final Allocation plan = index.lock(operationId, key, demand, sourceFilter);
-        if (!plan.covers(demand) && index.grossAvailable(key, sourceFilter) >= demand) {
+        final boolean heldNow = !plan.covers(demand) && index.grossAvailable(key, sourceFilter) >= demand;
+        if (heldNow && heldMode == HeldItems.Mode.SKIP_LOCKED && plan.allocated() > 0L) {
+            // SKIP LOCKED: what is free now is taken, and the rest, which others hold, is left to them.
+            skippedHeld = true;
+            buildSources(plan, tiers, ramLatencies);
+            traceLock(plan);
+        } else if (heldNow && heldMode != HeldItems.Mode.WAIT) {
+            // NOWAIT, or SKIP LOCKED with nothing free at all: refused at once rather than waiting.
+            index.unlock(operationId);
+            refusedHeld = true;
+            finish();
+        } else if (heldNow) {
             /*
              * The items physically exist but another Operation holds (part of) them LOCKed. Hold
              * nothing and wait for them to free up.
@@ -167,6 +191,9 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         if (abortWhen != null && abortWhen.getAsBoolean()) {
             finish();
             return;
+        }
+        if (paused()) {
+            return; // paused while waiting, it does not run down its wait either
         }
         if (waiting) {
             retryLock();
@@ -234,6 +261,11 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         if (timedOut) {
             markSettled(OperationRecord.STATUS_RESOURCE_LOCKED,
                     OperationFailure.of(HELD_BY_ANOTHER, key.displayName().getString()));
+        } else if (refusedHeld) {
+            markSettled(OperationRecord.STATUS_FAILED, OperationFailure.of(HELD_NOW, key.displayName().getString()));
+        } else if (skippedHeld && movedTotal > 0L && movedTotal < demand) {
+            markSettled(OperationRecord.STATUS_PARTIAL, OperationFailure.of(TOOK_THE_FREE,
+                    String.valueOf(movedTotal), key.displayName().getString()));
         } else if (movedTotal >= demand) {
             markSettled(OperationRecord.STATUS_COMPLETED);
         } else {
@@ -245,6 +277,11 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     @Override
     public boolean isWaiting() {
         return waiting && !settled();
+    }
+
+    @Override
+    public Set<StorageKey> waitsOn() {
+        return isWaiting() ? Set.of(key) : Set.of();
     }
 
     /**
@@ -281,6 +318,7 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         return switch (recordType) {
             case OperationRecord.TYPE_MOVE -> ComputingOperations.MOVE;
             case OperationRecord.TYPE_DELETE -> ComputingOperations.DELETE;
+            case OperationRecord.TYPE_DROP -> ComputingOperations.DROP;
             default -> ComputingOperations.SELECT;
         };
     }
@@ -308,7 +346,7 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     public OperationRecord liveRecord() {
         final byte liveStatus = settled() ? status()
                 : waiting ? OperationRecord.STATUS_WAITING : OperationRecord.STATUS_PROCESSING;
-        return buildRecord(liveStatus, true);
+        return pausedAs(buildRecord(liveStatus, true));
     }
 
     private OperationRecord buildRecord(final byte recordStatus, final boolean includeSubs) {

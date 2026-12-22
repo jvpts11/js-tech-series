@@ -108,6 +108,12 @@ public final class SigmaVersions {
             Map.entry("Operations.Sample(string, long, string)", 3), Map.entry("Operations.Train(string, string)", 3),
             Map.entry("Operations.Infer(string, long)", 3), Map.entry("Operations.Load(string, string)", 3),
             Map.entry("Operations.Unload(string, string)", 3),
+            // Between networks, held items, an Operation's life, and the composed Operations.
+            Map.entry("Operations.Send(string, string, long)", 3),
+            Map.entry("Operations.Receive(string, string, long)", 3),
+            Map.entry("Operations.Lock(string, long, string)", 3), Map.entry("Operations.Unlock(string)", 3),
+            Map.entry("Operations.Pause(string)", 3), Map.entry("Operations.Resume(string)", 3),
+            Map.entry("Operations.Retry(string)", 3), Map.entry("Operations.Compose(string)", 3),
             // What the operations log keeps of an Operation beside, for a program that keeps a log of its own.
             Map.entry("OperationInfo.Cause()", 3), Map.entry("OperationInfo.Waited()", 3),
             Map.entry("OperationInfo.Ran()", 3), Map.entry("OperationInfo.Settled()", 3),

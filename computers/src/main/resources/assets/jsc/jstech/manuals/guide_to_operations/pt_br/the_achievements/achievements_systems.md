@@ -32,6 +32,7 @@ Table: As conquistas de sistemas
 | Não Gostou? Recompile! (desafio) | Compile o Gentoo a partir do código-fonte e inicialize-o. | A primeira inicialização do Gentoo, compilado a partir do código-fonte. |
 | Distro Hopper (desafio) | Instale e inicialize as cinco distribuições. | Uma de cada: Ubuntu, Debian, Fedora, Arch Linux e Gentoo. |
 | LARPer Profissional (desafio) | Execute o screenfetch em todos os sistemas em que ele instala. | Execute o screenfetch em cada um de treze sistemas: Ubuntu, Debian, Fedora, Arch Linux, Gentoo, Linux Mint, FreeBSD, OpenBSD, Frames 95, Frames XP, Frames 7, Frames 10 e Frames 11. |
+| O GigaLARPer (desafio) | Execute o fetch em todo sistema da era Transition em diante. | Execute o fetch em cada um de dezesseis sistemas: Frames 7, Frames Server 2008, Frames 10, Frames 11, Frames 12, NixOS, Linux Mint, CachyOS, Solarix 10, Solarix 11, Solarix 11.4, PK-UX 11i v3, NonStop OS, Quince OS X Server, QuinceOS e QuinceOS 30. |
 | Feito a Partir de Ports (desafio) | Compile um programa a partir da árvore de ports de um BSD, do FreeBSD ou do OpenBSD, e instale-o. | Um programa compilado a partir da árvore de ports é instalado. |
 | Clockwork (desafio) | Faça o cron executar uma tarefa no UNIX em hardware Vintage. | Uma tarefa cron agendada roda em uma máquina Vintage com UNIX instalado; uma tarefa configurada para rodar uma vez só não conta. |
 | Pressione DEL para Entrar na Configuração (tarefa) | Abra o Setup do firmware de um computador. | Você abre o Setup a partir de um monitor. |

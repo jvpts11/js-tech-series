@@ -25,6 +25,7 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.EraParts;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Locale;
@@ -84,8 +85,8 @@ public final class ExtremesClientTests {
         ctx.thenServer(0, level -> cores[0] = Math.max(1, computer(ctx, level).cpuCores()));
         partition(ctx);
         lines(ctx, "mkfs.fat -F 32 /dev/sdb1", "mkfs.ext4 /dev/sdb2", "mount /dev/sdb2 /mnt/gentoo", "cd /mnt/gentoo",
-                "wget mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz",
-                "tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner", "mkdir -p /mnt/gentoo/boot/efi",
+                "tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner",
+                "mkdir -p /mnt/gentoo/boot/efi",
                 "mount /dev/sdb1 /mnt/gentoo/boot/efi", "mount --types proc /proc /mnt/gentoo/proc",
                 "mount --rbind /sys /mnt/gentoo/sys", "mount --rbind /dev /mnt/gentoo/dev",
                 "mount --bind /run /mnt/gentoo/run", "chroot /mnt/gentoo /bin/bash");
@@ -108,7 +109,7 @@ public final class ExtremesClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void standard_mirrorPackagesAreTypedInAndUsed(final ClientTestContext ctx) {
         EraJourney.lay(ctx, EraKit.STANDARD)
-                .thenServer(SETTLE, level -> mainframe(ctx, level).installMirror());
+                .thenServer(SETTLE, level -> TestMirrors.whole(mainframe(ctx, level)));
         onSystem(ctx, "arch");
         lines(ctx, "pacman -S screenfetch", "y");
         installed(ctx, SCREENFETCH);
@@ -130,7 +131,7 @@ public final class ExtremesClientTests {
     @ClientTest(timeoutTicks = TIMEOUT)
     public static void standard_portsAreTypedInBuiltAndUsed(final ClientTestContext ctx) {
         EraJourney.lay(ctx, EraKit.STANDARD)
-                .thenServer(SETTLE, level -> mainframe(ctx, level).installMirror());
+                .thenServer(SETTLE, level -> TestMirrors.whole(mainframe(ctx, level)));
         onSystem(ctx, "freebsd");
         lines(ctx, "portsnap fetch extract");
         ctx.thenWaitUntilServer(level -> DiskFilesystem.exists(computer(ctx, level).systemDisk(),
@@ -158,7 +159,7 @@ public final class ExtremesClientTests {
         EraJourney.lay(ctx, kit)
                 .thenBuild(0, world -> world.setBlock(DRIVE, ComputingModule.CD_DRIVE.get()))
                 .thenServer(SETTLE, level -> {
-                    mainframe(ctx, level).installMirror();
+                    TestMirrors.whole(mainframe(ctx, level));
                     final PersonalComputerBlockEntity computer = computer(ctx, level);
                     computer.togglePower();
                     final ItemStackHandler hardware = computer.getHardware();

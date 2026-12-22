@@ -40,7 +40,7 @@ The line at the bottom reads "<Tab> moves; <Space> selects; <Enter> activates bu
 ## If something goes wrong
 
 > [!PROBLEM] The software page is missing.
-> No Mirror answers. Connect the computer to a network whose Mainframe runs the Mirror, then add a desktop after the first boot with apt install gnome ([](jsc:apt)).
+> No Mirror answers. Connect the computer to a network with a Mirror, then add a desktop after the first boot with apt install gnome ([](jsc:apt)).
 
 > [!PROBLEM] The line at the bottom says "<Tab> moves", but Tab does nothing.
 > Use UP and DOWN to move between the choices, and ENTER to choose.

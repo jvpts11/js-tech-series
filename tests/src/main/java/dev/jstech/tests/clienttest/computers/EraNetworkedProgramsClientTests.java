@@ -46,6 +46,7 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.TestMedia;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.io.IOException;
 import java.util.List;
@@ -62,7 +63,7 @@ import org.lwjgl.glfw.GLFW;
  * before its server, and from the Standard on the catalogue's album streamed by the Soundfoundry Server on the rack.
  * From the Standard on, with a second computer on the access line: a message said in the Messenger is read on the
  * other computer; a file pushed with Knot is a revision on the rack's KnotHub; pckmgr installs a program from the
- * Mainframe's Mirror; and Remote Control takes the monitor over to the other computer.
+ * network's Mirror; and Remote Control takes the monitor over to the other computer.
  */
 public final class EraNetworkedProgramsClientTests {
 
@@ -134,7 +135,7 @@ public final class EraNetworkedProgramsClientTests {
                             Programs.MESSENGER_SERVICE, Programs.KNOT_HUB)) {
                         rack.consoleOf(0).install(service.toString());
                     }
-                    mainframe(ctx, level).installMirror();
+                    TestMirrors.whole(mainframe(ctx, level));
                 })
                 .thenTeleport(EraJourney.SETTLE, EraNetwork.AT_THE_DESK, Direction.WEST)
                 .thenRightClick(EraJourney.SETTLE, EraNetwork.MONITOR)
@@ -266,7 +267,7 @@ public final class EraNetworkedProgramsClientTests {
         shut(ctx, KNOT);
     }
 
-    /* pckmgr at the system's terminal installs a program over the network from the Mainframe's Mirror. */
+    /* pckmgr at the system's terminal installs a program over the network from its Mirror. */
     private static void mirror(final ClientTestContext ctx, final EraKit kit) {
         final String terminal = EraJourney.terminal(kit);
         open(ctx, kit, terminal)

@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.clienttest.computers;
 
+import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.ConnectionsApp;
 import dev.jstech.computers.client.os.DesktopScreen;
@@ -17,6 +18,8 @@ import dev.jstech.computers.client.os.PcElsewhereApp;
 import dev.jstech.computers.client.os.RdcApp;
 import dev.jstech.computers.client.os.SoftwareSourcesApp;
 import dev.jstech.computers.client.os.TeamPeekerApp;
+import dev.jstech.computers.os.media.InstallerStacks;
+import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -36,7 +39,14 @@ public final class RemoteWindowsClientTests {
     private static final int SCREEN_WAIT = 80;
     private static final int BOOT_WAIT = 400;
     private static final int ANSWER_WAIT = 160;
+    /* Long enough for a disc's share of a system's packages to be uploaded, one every few ticks. */
+    private static final int UPLOAD_WAIT = 600;
+    /* The Mirror Server's buttons at its foot, from the left. */
+    private static final int UPLOAD = 0;
+    private static final int SYNC_FROM = 1;
+    private static final int NEW_REPOSITORY = 2;
     private static final String NOBODY = "nobody-here";
+    private static final BlockPos DRIVE = new BlockPos(5, 2, 3);
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
 
@@ -97,6 +107,19 @@ public final class RemoteWindowsClientTests {
                 .thenScreenshot(SETTLE, "software-sources");
     }
 
+    /* Mint's store and its updates, side by side, each drawn whole down to its last line. */
+    @ClientTest(timeoutTicks = 2400)
+    public static void mintsStoreAndUpdates_openWhole(final ClientTestContext ctx) {
+        final String store = key("software_manager");
+        final String updates = key("update_manager");
+        atDesktop(ctx, "linux_mint", "software_manager", store)
+                .then(SETTLE, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(SETTLE * 4, "software-manager")
+                .then(SETTLE, () -> DesktopScreen.requestOpen(updates))
+                .thenWaitUntil(() -> window(ctx, updates) != null, SCREEN_WAIT, "the Update Manager to open")
+                .thenScreenshot(SETTLE * 4, "update-manager");
+    }
+
     @ClientTest(timeoutTicks = 2400)
     public static void mirrorServer_onUbuntu_saysWhatItServes(final ClientTestContext ctx) {
         final String key = key("mirror_server");
@@ -104,6 +127,46 @@ public final class RemoteWindowsClientTests {
                 .thenWaitUntil(() -> app(ctx, key, MirrorServerApp.class).view() != null, ANSWER_WAIT,
                         "the mirror's view")
                 .thenScreenshot(SETTLE, "mirror-server");
+    }
+
+    /*
+     * Ubuntu's disc in the mirror's own drive, uploaded from its window: the dialog says how much of it is new, Upload
+     * brings it, and the row of Debian's repository says how complete it is and, opened, what it still lacks.
+     */
+    @ClientTest(timeoutTicks = 3600)
+    public static void mirrorServer_uploadsTheDiscInItsDrive(final ClientTestContext ctx) {
+        final String key = key("mirror_server");
+        atDesktop(ctx, "ubuntu", "mirror_server", key, "gnome")
+                .thenBuild(0, world -> {
+                    world.setBlock(DRIVE, ComputingModule.CD_DRIVE.get());
+                    world.blockEntity(DRIVE, MediaReaderBlockEntity.class).mediaSlot()
+                            .setStackInSlot(0, InstallerStacks.forSystem(rl("ubuntu")));
+                })
+                .thenWaitUntilServer(level -> level.getBlockEntity(ctx.abs(DRIVE)) instanceof MediaReaderBlockEntity
+                        drive && drive.ownerPos() != null, SCREEN_WAIT, "the drive to link to the computer",
+                        level -> "unlinked")
+                .thenWaitUntil(() -> mirror(ctx, key).view() != null, ANSWER_WAIT, "the mirror's view")
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).footPoint(UPLOAD)))
+                .thenWaitUntil(() -> mirror(ctx, key).uploadGoPoint() != null, ANSWER_WAIT,
+                        "the dialog to say what the disc has that is new")
+                .thenScreenshot(SETTLE * 2, "mirror-upload")
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).uploadGoPoint()))
+                .thenWaitUntil(() -> mirror(ctx, key).view().job().total() == 0 && mirror(ctx, key).view()
+                        .repositories().stream().anyMatch(row -> row.id().equals("debian") && row.held() > 1),
+                        UPLOAD_WAIT, "the disc's packages to be in Debian's repository")
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).cancelPoint()))
+                .thenWaitUntil(() -> mirror(ctx, key).cancelPoint() == null, SCREEN_WAIT, "Cancel to close the dialog")
+                .then(SETTLE, () -> {
+                    mirror(ctx, key).openRepository("debian");
+                    ctx.mc().getToasts().clear();
+                })
+                .thenScreenshot(SETTLE * 10, "mirror-filled")
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).footPoint(SYNC_FROM)))
+                .thenScreenshot(SETTLE * 2, "mirror-sync-from")
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).cancelPoint()))
+                .then(SETTLE, () -> ctx.clickDesktop(mirror(ctx, key).footPoint(NEW_REPOSITORY)))
+                .thenAssert(SETTLE, () -> mirror(ctx, key).cancelPoint() != null, "New repository opens its dialog")
+                .thenScreenshot(SETTLE * 2, "mirror-new-repository");
     }
 
     /*
@@ -142,6 +205,10 @@ public final class RemoteWindowsClientTests {
         final DesktopWindow window = window(ctx, key);
         ctx.assertTrue(window != null && kind.isInstance(window.app()), key + " is open as a " + kind.getSimpleName());
         return kind.cast(window.app());
+    }
+
+    private static MirrorServerApp mirror(final ClientTestContext ctx, final String key) {
+        return app(ctx, key, MirrorServerApp.class);
     }
 
     private static String key(final String program) {

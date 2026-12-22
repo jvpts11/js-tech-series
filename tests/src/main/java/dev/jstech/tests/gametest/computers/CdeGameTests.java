@@ -40,6 +40,7 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import io.netty.buffer.Unpooled;
 import java.util.List;
@@ -136,7 +137,7 @@ public final class CdeGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(machine, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     final String said = text(shell.run("pkg install cde", cli));
                     helper.assertTrue(said.contains("New packages to be INSTALLED:"), "pkg takes it; got " + said);
                     TestWorldBuilder.finishSetup(machine, helper.getLevel(), helper.absolutePos(WHERE));
@@ -160,7 +161,7 @@ public final class CdeGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(machine, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     final String said = text(shell.run("apt install cde", cli));
                     helper.assertTrue(!said.contains("Unable to locate") && !said.contains("not found"),
                             "apt finds the package; got " + said);

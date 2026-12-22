@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -117,6 +118,14 @@ public interface ICliCommand {
      */
     default boolean available(final ICliComputer computer) {
         return CommandAccess.allows(scope(), computer);
+    }
+
+    /**
+     * Whether the system {@code os} ships this command, beyond what its scope says of its family: a command of only
+     * the later systems of a family, as fetch is, says so here, which the manual's pages read too.
+     */
+    default boolean onSystem(final OsDef os) {
+        return true;
     }
 
     /**

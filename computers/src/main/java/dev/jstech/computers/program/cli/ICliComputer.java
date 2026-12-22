@@ -264,6 +264,18 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
     }
 
     /**
+     * A lock taken by hand, as the lock list shows it.
+     *
+     * @param item     what it holds, as the player reads it
+     * @param quantity how much it holds
+     * @param name     its name, empty for none
+     * @param owner    who took it, empty for a job
+     * @param left     the time it has left, as a person says it; empty for one kept until unlocked
+     */
+    record LockRow(Text item, long quantity, String name, String owner, String left) {
+    }
+
+    /**
      * A line in a storage listing: a name, a quantity, and an optional detail (e.g. where the item lives). The name
      * is read in the player's language where it is a thing's name, and its English is what a search and a program
      * compare against.

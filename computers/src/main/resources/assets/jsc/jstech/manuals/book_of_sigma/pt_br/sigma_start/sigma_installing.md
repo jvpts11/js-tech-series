@@ -29,7 +29,7 @@ Table: Os três pacotes
 
 No Frames, a edição também importa. O Frames 95 só consegue instalar o compilador Sigma: o compilador Sigma# e o runtime exigem o Frames XP ou posterior.
 
-Os pacotes vêm do Mirror, o repositório de pacotes da rede. Ele é um serviço de um Mainframe Standard, então o seu computador precisa estar em uma rede cujo Mainframe execute o Mirror ([](jsc:mirror)).
+Os pacotes vêm do Mirror, o repositório de pacotes da rede. Ele é um Mirror Server em um dos computadores da rede, então o seu computador precisa estar em uma rede com um ([](jsc:mirror)).
 
 A {{table}} mostra como você instala a partir do Mirror.
 
@@ -69,10 +69,10 @@ Enquanto um pacote não estiver instalado, os seus verbos não existem no prompt
 > Instale o compilador Sigma, scc, neste computador Vintage. Ou use um computador Legacy ou posterior.
 
 > [!PROBLEM] Aparece "não foi possível localizar o pacote sgsc".
-> O Mirror não oferece o pacote a este computador. Verifique se um Mainframe executa o Mirror. No Frames, procure o nome com pckmgr search.
+> O Mirror ainda não guarda o pacote para o sistema deste computador. Envie o disco dele no Mirror Server ([](jsc:mirror)). No Frames, procure o nome com pckmgr search.
 
-> [!PROBLEM] Aparece "não foi possível resolver mirror:// - conecte este computador a uma rede cujo Mainframe execute o serviço Mirror".
-> Conecte este computador a uma rede cujo Mainframe execute o serviço Mirror.
+> [!PROBLEM] Aparece "não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror".
+> Conecte este computador a uma rede com um Mirror.
 
 > [!PROBLEM] Aparece "este sistema instala programas a partir de mídia de instalação, não de um gerenciador de pacotes".
 > Use Frames, Linux ou FreeBSD para este pacote, já que eles têm um gerenciador de pacotes.

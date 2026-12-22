@@ -80,7 +80,8 @@ public final class SoftwareHouseGameTests {
                 Map.entry("automation_engine", SoftwareHouse.RED_CAP),
                 Map.entry("storage_insights", SoftwareHouse.VAULTIS),
                 Map.entry("predictive_cache", SoftwareHouse.VAULTIS), Map.entry("network", SoftwareHouse.JSC),
-                Map.entry("mirror", SoftwareHouse.JSC), Map.entry("screenfetch", SoftwareHouse.ARCH_COLLECTIVE),
+                Map.entry("mirror_server", SoftwareHouse.JSC),
+                Map.entry("screenfetch", SoftwareHouse.ARCH_COLLECTIVE),
                 Map.entry("soundfoundry", SoftwareHouse.VOIDSOFT),
                 Map.entry("soundfoundry_server", SoftwareHouse.VOIDSOFT));
         programs.forEach((id, house) -> helper.assertTrue(OsRegistry.getProgram(rl(id)).house().equals(house),

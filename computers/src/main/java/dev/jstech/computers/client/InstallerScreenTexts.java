@@ -318,7 +318,7 @@ final class InstallerScreenTexts {
     static final TextKey BSD_MIRROR_INTRO = TextKey.of("jsc.installer.screen.bsd_mirror_intro",
             "Where should pkg and ports fetch from?");
     static final TextKey BSD_MIRROR_OPTION = TextKey.of("jsc.installer.screen.bsd_mirror_option",
-            "mirror://mainframe   the network's Mirror");
+            "%s   the network's Mirror");
     static final TextKey BSD_MIRROR_NONE =
             TextKey.of("jsc.installer.screen.bsd_mirror_none", "none                 install from CD only");
     static final TextKey BSD_SERVICES_INTRO_1 = TextKey.of("jsc.installer.screen.bsd_services_intro_1",

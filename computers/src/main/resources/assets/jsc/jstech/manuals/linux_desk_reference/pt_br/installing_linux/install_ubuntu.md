@@ -41,6 +41,6 @@ Table: As páginas do instalador do Ubuntu
 ## Se algo der errado
 
 > [!PROBLEM] A tela diz "Nenhum Mirror responde, então ele inicia no seu terminal."
-> A página de área de trabalho é pulada, e o sistema inicia sem área de trabalho. Conecte o computador a uma rede cujo Mainframe execute o Mirror, e depois adicione uma área de trabalho após a primeira inicialização ([](jsc:apt)).
+> A página de área de trabalho é pulada, e o sistema inicia sem área de trabalho. Conecte o computador a uma rede com um Mirror, e depois adicione uma área de trabalho após a primeira inicialização ([](jsc:apt)).
 
 > [!SEE] jsc:installing_linux_keys, jsc:first_boot

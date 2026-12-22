@@ -140,12 +140,12 @@ public final class SoftwareSourcesApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return SoftwareSourcesLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(SoftwareSourcesLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return SoftwareSourcesLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(SoftwareSourcesLayout.HEIGHT);
     }
 
     @Override
@@ -178,8 +178,9 @@ public final class SoftwareSourcesApp implements IDesktopApp {
         sourceCode.setVisible(official);
         debug.setVisible(official);
         update.setVisible(true);
-        update.setBounds(x + SoftwareSourcesLayout.BUTTON_X, y + SoftwareSourcesLayout.BUTTON_Y,
-                SoftwareSourcesLayout.BUTTON_W, SoftwareSourcesLayout.BUTTON_H);
+        final int foot = y + SoftwareSourcesLayout.buttonY(height);
+        update.setBounds(x + SoftwareSourcesLayout.BUTTON_X, foot, SoftwareSourcesLayout.BUTTON_W,
+                SoftwareSourcesLayout.BUTTON_H);
         final int rx = x + SoftwareSourcesLayout.RIGHT_X;
         if (official) {
             drawOfficial(g, font, c, rx, y);
@@ -191,7 +192,7 @@ public final class SoftwareSourcesApp implements IDesktopApp {
             }
         }
         if (updated) {
-            Draw.text(g, font, GameText.resolve(UPDATED), rx, y + SoftwareSourcesLayout.BUTTON_Y + 3, c.dim());
+            Draw.text(g, font, GameText.resolve(UPDATED), rx, foot + 3, c.dim());
         }
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
     }

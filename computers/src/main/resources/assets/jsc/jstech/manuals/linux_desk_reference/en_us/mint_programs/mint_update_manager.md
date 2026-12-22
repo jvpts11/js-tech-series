@@ -14,6 +14,6 @@ A program is installed at once. The desktop is installed the next time the deskt
 ## If something goes wrong
 
 > [!PROBLEM] The Update Manager says no Mirror answers.
-> The computer is not on a network whose Mainframe runs the Mirror.
+> The computer is not on a network with a Mirror.
 
 > [!SEE] jsc:mint_software_manager

@@ -147,8 +147,9 @@ public final class BuiltinCommands {
                 // MC-DOS's menu shell, the desktop a machine of its age had none of.
                 new DosShellCommand(),
                 new NetworkCommands.Ssh(),
-                // Blockwright's Teracoin miner, once its package is installed.
+                // Blockwright's Teracoin miner, once its package is installed, and Ethera's validator client.
                 new MinerCommand(),
+                new LightkeepCommand(),
                 new DatacompCommand(),
                 new LithoCommand(),
                 new NeuralCommand(),
@@ -177,7 +178,7 @@ public final class BuiltinCommands {
                 new PasswdCommand(),
                 new GatewayCommand(),
                 new BorderLinkCommand(),
-                new SoftwareCommands.MirrorCommand(),
+                new MirrorCommand(),
                 new SoftwareCommands.Uninstall(CommandScope.everywhere(), List.of()),
                 new DosFileCommands.Format(),
                 new DosFileCommands.Dir(),

@@ -402,7 +402,8 @@ Rack's liquid cooling a hot rack slows them, and an overheated one switches them
   itself, blocks shrunk, from the side and from above, a depth slider and ore filters), Ores and Survey; views save
   to `.svw`; "Export map..." prints a **Seismic Map**, its picture in the hand and in a frame.
 - **Big IQL queries** of a million rows or more run as a job split across up to 32 nodes, a massively parallel plan
-  that EXPLAIN shows ([Databases](databases.md)).
+  that EXPLAIN shows ([Databases](databases.md)). Where a supercomputer is ready a query reads up to a million rows,
+  against the 100,000 a machine reads alone, so one large table reaches the parallel plan as well as many together.
 
 ## The Cluster Management Computer
 

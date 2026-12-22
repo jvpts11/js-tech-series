@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
@@ -19,6 +20,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * A program asking the network to move and make things, through its computer's {@link OperationsService}.
@@ -95,6 +97,62 @@ final class OperationsCalls {
         operations(bindings, "Unload", (ops, call, target, arguments, line) -> ai(ops, "UNLOAD MODEL '"
                 + item(arguments) + "' FROM " + text(arguments, 1), MoveLabels.sigma(call.caller())),
                 STRING, STRING);
+        statements(bindings);
+    }
+
+    /*
+     * The asks that reach other networks, hold items and steer an Operation's life (computers/docs/design/
+     * operations.md), each written as its statement is, so a program asks exactly what IQL would: the network's name
+     * first, then the item and how many; a network left empty is the first that has it.
+     */
+    private static void statements(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
+        // The item in quotes, so that one named as the game shows it, spaces and all, is one name.
+        statement(bindings, "Send", arguments -> "SEND " + count(arguments, 2) + " " + quoted(text(arguments, 1))
+                + " TO NETWORK " + quoted(text(arguments, 0)), STRING, STRING, LONG);
+        statement(bindings, "Receive", arguments -> "RECEIVE " + count(arguments, 2) + " " + quoted(text(arguments, 1))
+                + (text(arguments, 0).isBlank() ? " FROM ANY NETWORK" : " FROM NETWORK " + quoted(text(arguments, 0))),
+                STRING, STRING, LONG);
+        statement(bindings, "Lock", arguments -> "LOCK " + count(arguments, 1) + " " + quoted(text(arguments, 0))
+                + (text(arguments, 2).isBlank() ? "" : " AS " + quoted(text(arguments, 2))), STRING, LONG, STRING);
+        statement(bindings, "Unlock", arguments -> "UNLOCK " + quoted(text(arguments, 0)), STRING);
+        statement(bindings, "Pause", arguments -> "PAUSE OPERATION " + text(arguments, 0), STRING);
+        statement(bindings, "Resume", arguments -> "RESUME OPERATION " + text(arguments, 0), STRING);
+        statement(bindings, "Retry", arguments -> "RETRY OPERATION " + text(arguments, 0), STRING);
+        // Steps written as a composed statement writes them, with THEN between items: one Operation.
+        statement(bindings, "Compose", arguments -> text(arguments, 0), STRING);
+    }
+
+    /* Binds one ask written as a statement, read and asked through the computer's IQL as its own statement is. */
+    private static void statement(final Map<MemberId, MachineCalls.Binding<?>> bindings, final String name,
+                                  final Function<Object[], String> written, final String... parameters) {
+        MachineCalls.bind(bindings, services -> services, "Operations", name,
+                (services, call, target, arguments, line) -> {
+                    if (!services.operations().onNetwork()) {
+                        throw new Halt(Halt.Reason.NO_NETWORK, line, NO_NETWORK.text());
+                    }
+                    services.operations().takeLastStarted();
+                    final String statement = written.apply(arguments);
+                    final IqlParseResult parsed = IqlParser.tryParse(statement);
+                    if (!parsed.ok()) {
+                        return asked(ICliComputer.OpResult.fail(parsed.error()));
+                    }
+                    final ICliComputer.OpResult result = OperationStatements.running(statement,
+                            () -> parsed.isRequest() ? services.iql().request(parsed.request())
+                                    : parsed.operation() != null ? services.iql().execute(parsed.operation())
+                                    : ICliComputer.OpResult.fail(Text.literal(statement)));
+                    return started(services.operations(), result);
+                }, parameters);
+    }
+
+    /* A name as a statement quotes it, a quote in it doubled. */
+    private static String quoted(final String name) {
+        return "'" + name.replace("'", "''") + "'";
+    }
+
+    /* How many, as a statement writes it: the number, or ALL for none given. */
+    private static String count(final Object[] arguments, final int at) {
+        final long amount = amount(arguments, at);
+        return amount > 0L ? Long.toString(amount) : "ALL";
     }
 
     /* One of the AI's asks, read as its statement and asked through the AI's door. */

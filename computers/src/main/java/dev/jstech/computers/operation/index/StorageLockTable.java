@@ -9,8 +9,13 @@ package dev.jstech.computers.operation.index;
 
 import dev.jstech.core.uuid.NodeUuid;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -111,6 +116,62 @@ public final class StorageLockTable<K> {
             }
         }
         return sum;
+    }
+
+    /**
+     * Hands up to {@code amount} of what {@code from} holds of {@code key} over to {@code to}, server by server. What
+     * is held in all stays as it was: the hold changes hands without being let go and taken again, so nothing else can
+     * take the items in between.
+     *
+     * @return what changed hands, on each server
+     */
+    public Map<NodeUuid, Long> transfer(final UUID from, final UUID to, final K key, final long amount) {
+        final Map<NodeUuid, Long> moved = new LinkedHashMap<>();
+        final Map<K, Map<NodeUuid, Long>> held = byOperation.get(from);
+        final Map<NodeUuid, Long> perServer = held == null ? null : held.get(key);
+        if (perServer == null || amount <= 0L || from.equals(to)) {
+            return moved;
+        }
+        long left = amount;
+        final Iterator<Map.Entry<NodeUuid, Long>> servers = perServer.entrySet().iterator();
+        while (left > 0L && servers.hasNext()) {
+            final Map.Entry<NodeUuid, Long> server = servers.next();
+            final long there = server.getValue();
+            final long handed = Math.min(left, there);
+            moved.put(server.getKey(), handed);
+            left -= handed;
+            if (handed >= there) {
+                servers.remove();
+            } else {
+                server.setValue(there - handed);
+            }
+        }
+        if (perServer.isEmpty()) {
+            held.remove(key);
+            if (held.isEmpty()) {
+                byOperation.remove(from);
+            }
+        }
+        final Map<NodeUuid, Long> taker = byOperation.computeIfAbsent(to, op -> new HashMap<>())
+                .computeIfAbsent(key, k -> new HashMap<>());
+        moved.forEach((server, quantity) -> taker.merge(server, quantity, Long::sum));
+        return moved;
+    }
+
+    /**
+     * Who holds some of each of {@code keys}: the ids of the Operations and holds keeping any of it, with nothing for
+     * a key nobody holds. All of them are answered in one pass over what is held, however many are asked.
+     */
+    public Map<K, List<UUID>> holdersOf(final Set<K> keys) {
+        final Map<K, List<UUID>> holders = new HashMap<>();
+        byOperation.forEach((operation, held) -> {
+            for (final K key : held.keySet()) {
+                if (keys.contains(key)) {
+                    holders.computeIfAbsent(key, any -> new ArrayList<>()).add(operation);
+                }
+            }
+        });
+        return holders;
     }
 
     public int lockingOperationCount() {

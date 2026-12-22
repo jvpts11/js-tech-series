@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.terminal;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.DataHandoff;
+import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkQueryOperationTask;
@@ -36,7 +37,6 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,9 +84,6 @@ public final class TerminalPayloads {
     private static final TextKey FROM_SERVER = TextKey.of("jsc.terminal.drop.from_server", "a server");
     private static final TextKey ONE_TYPE = TextKey.of("jsc.terminal.drop.one_type", "%s type");
     private static final TextKey TYPES = TextKey.of("jsc.terminal.drop.types", "%s types");
-    /* The names the Operations list gives a maintenance run, which has no item of its own to show. */
-    private static final TextKey INDEX = TextKey.of("jsc.terminal.maintenance.index", "index");
-    private static final TextKey GHOST_ROWS = TextKey.of("jsc.terminal.maintenance.ghost_rows", "ghost rows");
     private static final TextKey NETWORK = TextKey.of("jsc.terminal.drop.network", "network");
 
     private TerminalPayloads() {
@@ -133,28 +130,14 @@ public final class TerminalPayloads {
         if (mainframe == null) {
             return;
         }
-        final NetworkIndex index = mainframe.networkIndex();
-        byte opType;
-        long count;
-        ItemStack icon;
-        Text message;
+        final String by = host.originLabel(MoveLabels.TERMINAL);
+        final Text message;
         switch (payload.action()) {
-            case TerminalMaintenancePayload.ACTION_ANALYZE -> {
-                index.analyzeIncremental(level, net);
-                opType = OperationRecord.TYPE_ANALYZE;
-                count = index.catalogSize();
-                icon = labelledIcon(Items.SPYGLASS, GameText.component(INDEX));
-                message = ANALYZED.with("ANALYZE", count);
-            }
+            case TerminalMaintenancePayload.ACTION_ANALYZE ->
+                    message = ANALYZED.with("ANALYZE", IndexUpkeep.analyze(mainframe, level, by));
             case TerminalMaintenancePayload.ACTION_REINDEX -> {
-                /*
-                 * The disks are read now; the catalog is built off the tick and swapped in later, when
-                 * the run is logged and the grid refreshed.
-                 */
-                final ItemStack reindexIcon = labelledIcon(Items.COMPASS, GameText.component(INDEX));
-                mainframe.reindexAsync(() -> {
-                    mainframe.recordOperation(OperationRecord.TYPE_REINDEX, reindexIcon, index.catalogSize(),
-                            index.catalogSize(), OperationRecord.STATUS_COMPLETED, List.of());
+                // The catalog is built off the tick, swapped in later, when the run is logged and the grid refreshed.
+                IndexUpkeep.reindex(mainframe, by, () -> {
                     player.displayClientMessage(GameText.component(REINDEXED.with("REINDEX")), true);
                     dispatchTerminalQuery(player, net, level);
                 });
@@ -162,19 +145,13 @@ public final class TerminalPayloads {
                 return;
             }
             case TerminalMaintenancePayload.ACTION_VACUUM -> {
-                final int freed = index.vacuum(level, net);
-                opType = OperationRecord.TYPE_VACUUM;
-                count = freed;
-                icon = labelledIcon(Items.HOPPER, GameText.component(GHOST_ROWS));
+                final int freed = IndexUpkeep.vacuum(mainframe, level, by);
                 message = (freed == 1 ? VACUUMED_ONE : VACUUMED).with("VACUUM", freed);
             }
             default -> {
                 return;
             }
         }
-        // Index maintenance is instantaneous; log it COMPLETED so the Operations tab records that it ran.
-        mainframe.recordOperation(opType, icon, count, count,
-                OperationRecord.STATUS_COMPLETED, List.of());
         player.displayClientMessage(GameText.component(message), true);
         dispatchTerminalQuery(player, net, level); // the catalog may have changed, so refresh the grid
     }
@@ -231,15 +208,14 @@ public final class TerminalPayloads {
             }
         }
         mainframe.recordOperation(new OperationRecord(OperationRecord.TYPE_DROP, recordKey,
-                destroyed, destroyed, OperationRecord.STATUS_COMPLETED, List.of()));
+                destroyed, destroyed, OperationRecord.STATUS_COMPLETED, List.of())
+                .withBy(host.originLabel(MoveLabels.TERMINAL)));
         player.displayClientMessage(GameText.component(DROPPED.with("DROP", destroyed, label)), true);
         dispatchTerminalQuery(player, net, level);
     }
 
     private static ItemStack labelledIcon(final Item item, final Component label) {
-        final ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, label);
-        return stack;
+        return IndexUpkeep.icon(item, label);
     }
 
     private static void handleSnapshot(final NetworkSnapshotPayload payload, final Player player) {

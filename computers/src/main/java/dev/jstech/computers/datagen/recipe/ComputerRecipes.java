@@ -342,6 +342,16 @@ final class ComputerRecipes {
                 controller(standard), 1, coil, 1, steelPlate(), 1, ChainParts.LCD_SCREEN.get(), 1);
         made(output, advanced, item("rattan_lab_x1"), steelPlate(), 4, Items.GLASS_PANE, 2, motor, 4, pvc(), 1,
                 board(advanced), 1, controller(advanced), 1, coil, 1, ChainParts.LED.get(), 1);
+        // The cold wallet: a small screen on its board, its controller holding the key, in a polycarbonate case.
+        final Era transition = HardwareEra.TRANSITION;
+        made(output, transition, item("vaultis_coldkey"), ChainParts.LCD_SCREEN.get(), 1, board(transition), 1,
+                controller(transition), 1, polycarbonate(), 1, copperFoil(), 1);
+        // The shop's kiosk: its payment terminal, a reader and PIN pad on a board, then the kiosk round it.
+        made(output, standard, ChainParts.PAYMENT_TERMINAL.get(), ChainParts.LCD_SCREEN.get(), 1, board(standard), 1,
+                controller(standard), 1, ChainParts.COPPER_COIL.get(), 1, polycarbonate(), 1);
+        made(output, standard, item("crypto_shop_terminal"), steelPlate(), 6, ComputingModule.TOUCH_MONITOR.get(), 1,
+                ChainParts.PAYMENT_TERMINAL.get(), 1, board(standard), 1, controller(standard), 1,
+                Items.GOLD_NUGGET, 2);
     }
 
     private static void serverRoom(final RecipeOutput output) {

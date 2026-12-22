@@ -16,7 +16,7 @@ Table: Os comandos do Sigma
 | `sgpack` | `sigma` | Inicia um pacote, o compila, e o coloca no Mirror ou o tira de lá. |
 | `sgdb` | `sgsc` | Depura uma listagem compilada com sgsc --debug, uma linha de cada vez. |
 
-Você instala um pacote pelo nome dele, com o gerenciador de pacotes do seu sistema ([](jsc:software_commands)). Os pacotes vêm do Mirror, então seu computador precisa estar em uma rede cujo Mainframe rode o Mirror.
+Você instala um pacote pelo nome dele, com o gerenciador de pacotes do seu sistema ([](jsc:software_commands)). Os pacotes vêm do Mirror, então seu computador precisa estar em uma rede com um.
 
 1. Instale os pacotes de que você precisa, como sgsc e sigma.
 2. Escreva seu programa em um arquivo que termine em .sgs, como hello.sgs.
@@ -49,6 +49,6 @@ id: jsc:command/linux/sgdb
 > Instale o pacote que traz o comando, como mostra a tabela, depois digite o comando de novo.
 
 > [!PROBLEM] O gerenciador de pacotes diz que não conseguiu resolver mirror://.
-> Coloque o computador em uma rede cujo Mainframe rode o Mirror ([](jsc:mirror)).
+> Coloque o computador em uma rede com um Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:sigma_installing, jsc:sigma_compile, jsc:sigma_run

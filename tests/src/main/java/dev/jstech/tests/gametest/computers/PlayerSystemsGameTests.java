@@ -17,6 +17,9 @@ import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ProgramLauncher;
 import dev.jstech.computers.machine.SchedulePolicy;
+import dev.jstech.computers.mirror.MirrorDisk;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.MirrorServers;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
@@ -43,6 +46,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TerminalHand;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -121,20 +125,46 @@ public final class PlayerSystemsGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
                         "the computer is up on the network"))
                 .thenExecute(() -> {
-                    network.mainframe().installMirror();
+                    TestMirrors.whole(network.mainframe());
                     final TerminalHand hand = build(helper, computer, "1.2",
                             system("1.2", "Desktop.Start(\"lantern-desktop\");", "Kernel.Of(\"linux\")", ""));
                     final String published = hand.type("sgpack --publish lantern");
                     helper.assertTrue(published.contains("Published to the Mirror"),
                             "the system is published; got " + hand.transcript(TRANSCRIPT));
-                    helper.assertTrue(network.mainframe().shelvedPackage("lantern-os") != null,
-                            "the Mirror shelves the system");
-                    helper.assertTrue(network.mainframe().shelvedPackage("lantern-desktop") != null,
-                            "the Mirror shelves the desktop");
+                    helper.assertTrue(TestMirrors.published(network.mainframe(), "lantern-os") != null,
+                            "the Mirror keeps the system");
+                    helper.assertTrue(TestMirrors.published(network.mainframe(), "lantern-desktop") != null,
+                            "the Mirror keeps the desktop");
                     final NetworkBoot.Listing listing = NetworkBoot.listing(helper.getLevel(), computer);
                     helper.assertTrue(listing != null && listing.offers().stream()
                                     .anyMatch(offer -> offer.community() && offer.name().contains("Lantern OS")),
                             "the firmware offers the player's system, marked community");
+                })
+                .thenSucceed();
+    }
+
+    /** Published to a repository a player made, on the computer it was built on, and taken back off it. */
+    @GameTest(template = BENCH, timeoutTicks = TIMEOUT)
+    public static void build_publishesToAMirrorServersRepositoryAndIsTakenBackOff(final GameTestHelper helper) {
+        final EraNetwork network = EraNetwork.lay(TestWorldBuilder.forGameTest(helper), EraKit.STANDARD);
+        final PersonalComputerBlockEntity computer = network.computer();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
+                        "the computer is up on the network"))
+                .thenExecute(() -> {
+                    computer.console().install(MirrorServers.PROGRAM.toString());
+                    helper.assertTrue(MirrorDisk.makePlayer(new ServerCliComputer(computer, helper.getLevel()),
+                            MirrorRepositories.player("alex"), MirrorDisk.Release.OPEN), "a repository to publish to");
+                    final TerminalHand hand = build(helper, computer, "1.9",
+                            system("1.9", "Desktop.Start(\"lantern-desktop\");", "Kernel.Of(\"linux\")", ""));
+                    final String published = hand.type("sgpack --publish lantern");
+                    helper.assertTrue(published.contains("Published to the Mirror"),
+                            "the system is published; got " + hand.transcript(TRANSCRIPT));
+                    helper.assertTrue(offersLantern(helper, computer),
+                            "the firmware offers the system the repository keeps");
+                    hand.type("sgpack unpublish lantern-os");
+                    helper.assertTrue(!offersLantern(helper, computer), "taken back off, it is offered no more; got "
+                            + hand.transcript(TRANSCRIPT));
                 })
                 .thenSucceed();
     }
@@ -167,7 +197,7 @@ public final class PlayerSystemsGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
                         "the computer is up on the network"))
                 .thenExecute(() -> {
-                    network.mainframe().installMirror();
+                    TestMirrors.whole(network.mainframe());
                     // At the firmware's setup, as a player choosing the network is: its self-test behind it.
                     computer.setNeedsPost(false);
                     final Text failure = NetworkBoot.boot(helper.getLevel(), computer, "jsc:fedora");
@@ -343,6 +373,13 @@ public final class PlayerSystemsGameTests {
                     %s
                 }
                 """.formatted(version, kernel, boot, more);
+    }
+
+    /* Whether the firmware of {@code computer} offers Lantern OS through the network, as a player's. */
+    private static boolean offersLantern(final GameTestHelper helper, final PersonalComputerBlockEntity computer) {
+        final NetworkBoot.Listing listing = NetworkBoot.listing(helper.getLevel(), computer);
+        return listing != null && listing.offers().stream()
+                .anyMatch(offer -> offer.community() && offer.name().contains("Lantern OS"));
     }
 
     /* How a machine running a player's system stands, for a failure to say. */

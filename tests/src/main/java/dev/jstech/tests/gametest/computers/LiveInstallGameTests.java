@@ -27,6 +27,8 @@ import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.install.MakeOpts;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TerminalAt;
+import dev.jstech.tests.testkit.computers.TestMirrors;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -58,6 +60,10 @@ public final class LiveInstallGameTests {
     /** Long enough for the drive beside the machine to have linked to it. */
     private static final int SETTLE = 8;
 
+    /** Gentoo's base system off its disc, as its walkthrough has it. */
+    private static final String UNPACK =
+            "tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner";
+
     /** Long enough for a kernel to compile on the test machine, which is the longest wait there is. */
     private static final int A_WHOLE_INSTALL = 12_000;
 
@@ -72,9 +78,9 @@ public final class LiveInstallGameTests {
     @GameTest(template = ARENA, timeoutTicks = A_WHOLE_INSTALL)
     public static void arch_byHand_bootsTheSystemItBuilt(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = modernMachineWithMedium(helper, "arch");
+        TestMirrors.across(TestWorldBuilder.forGameTest(helper), WHERE);
         final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
         final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () -> {
-            mainframe.installMirror();
             mainframe.console().startLiveInstall(LiveInstallState.Distro.ARCH);
             helper.assertTrue(
                     BootController.targetForComputer(mainframe) == BootController.BootTarget.TERMINAL_ONLY,
@@ -150,16 +156,82 @@ public final class LiveInstallGameTests {
     }
 
     /**
-     * Gentoo, end to end: the archive fetched and unpacked over the disk, the package tree, the sources, a
+     * Arch on a Mainframe with a blank disk, alone and with no Mirror anywhere: the first system of a network, put in
+     * from its disc and nothing else.
+     */
+    @GameTest(template = ARENA, timeoutTicks = A_WHOLE_INSTALL)
+    public static void arch_onALoneMainframeWithNoMirror_isInstalledFromItsDisc(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = machineWithMedium(helper, "arch", false);
+        final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
+        final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () -> {
+            helper.assertTrue(mainframe.installedOsId() == null, "nothing is on its disk yet");
+            mainframe.console().startLiveInstall(LiveInstallState.Distro.ARCH);
+        });
+        partitioned(helper, steps, term);
+        typed(helper, steps, term, "mkfs.fat -F 32 /dev/sda1");
+        typed(helper, steps, term, "mkfs.ext4 /dev/sda2");
+        typed(helper, steps, term, "mount /dev/sda2 /mnt");
+        typed(helper, steps, term, "mount --mkdir /dev/sda1 /mnt/boot");
+        typed(helper, steps, term, "pacstrap -K /mnt base linux linux-firmware");
+        typed(helper, steps, term, "genfstab -U /mnt >> /mnt/etc/fstab");
+        steps.thenExecute(() -> {
+            term.type("arch-chroot /mnt");
+            helper.assertTrue("[root@archiso /]#".equals(term.prompt()), "inside the new system: " + term.prompt());
+            helper.assertTrue(term.type("pacman -S screenfetch").contains("Could not resolve host"),
+                    "a program is a Mirror's, and there is none");
+            term.type("pacman -S grub efibootmgr");
+        });
+        steps.thenWaitUntil(() -> helper.assertTrue(term.asking().contains("Proceed with installation?"),
+                "the bootloader is on the disc: " + term.asking()));
+        steps.thenExecute(() -> term.type(TerminalTools.ENTER));
+        idle(helper, steps, term);
+        typed(helper, steps, term, "grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB");
+        typed(helper, steps, term, "grub-mkconfig -o /boot/grub/grub.cfg");
+        rebootsInto(helper, steps, term, mainframe, "arch");
+    }
+
+    /** Gentoo the same way: a blank Mainframe, no Mirror, and the disc's stage 3, tree and sources. */
+    @GameTest(template = ARENA, timeoutTicks = A_WHOLE_INSTALL)
+    public static void gentoo_onALoneMainframeWithNoMirror_isInstalledFromItsDisc(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = machineWithMedium(helper, "gentoo", false);
+        final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
+        final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () -> {
+            helper.assertTrue(mainframe.installedOsId() == null, "nothing is on its disk yet");
+            mainframe.console().startLiveInstall(LiveInstallState.Distro.GENTOO);
+        });
+        partitioned(helper, steps, term);
+        typed(helper, steps, term, "mkfs.fat -F 32 /dev/sda1");
+        typed(helper, steps, term, "mkfs.ext4 /dev/sda2");
+        typed(helper, steps, term, "mount /dev/sda2 /mnt/gentoo");
+        typed(helper, steps, term, "cd /mnt/gentoo");
+        typed(helper, steps, term, UNPACK);
+        typed(helper, steps, term, "mount /dev/sda1 /mnt/gentoo/efi");
+        typed(helper, steps, term, "chroot /mnt/gentoo /bin/bash");
+        typed(helper, steps, term, "echo 'MAKEOPTS=\"-j64\"' >> /etc/portage/make.conf");
+        typed(helper, steps, term, "emerge-webrsync");
+        steps.thenExecute(() -> helper.assertTrue(term.type("emerge app-misc/screenfetch")
+                .contains("Could not resolve mirror://network"), "a program is a Mirror's, and there is none"));
+        typed(helper, steps, term, "emerge --update --deep --newuse @world");
+        typed(helper, steps, term, "emerge sys-kernel/gentoo-sources");
+        typed(helper, steps, term, "genkernel all");
+        typed(helper, steps, term, "echo 'UUID=0000 / ext4 defaults,noatime 0 1' >> /etc/fstab");
+        typed(helper, steps, term, "emerge sys-boot/grub");
+        typed(helper, steps, term, "grub-install --efi-directory=/efi");
+        typed(helper, steps, term, "grub-mkconfig -o /boot/grub/grub.cfg");
+        rebootsInto(helper, steps, term, mainframe, "gentoo");
+    }
+
+    /**
+     * Gentoo, end to end: the archive unpacked off the disc over the disk, the package tree, the sources, a
      * kernel compiled for as long as this processor takes over one, the table written by hand, the bootloader
      * merged from source, and a restart into the system that came of it.
      */
     @GameTest(template = ARENA, timeoutTicks = A_WHOLE_INSTALL)
     public static void gentoo_byHand_bootsTheSystemItBuilt(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = modernMachineWithMedium(helper, "gentoo");
+        TestMirrors.across(TestWorldBuilder.forGameTest(helper), WHERE);
         final TerminalAt term = new TerminalAt(mainframe, helper.getLevel());
         final GameTestSequence steps = helper.startSequence().thenExecuteAfter(SETTLE, () -> {
-            mainframe.installMirror();
             mainframe.console().startLiveInstall(LiveInstallState.Distro.GENTOO);
             helper.assertTrue("livecd ~ #".equals(term.prompt()), "the medium's root prompt: " + term.prompt());
         });
@@ -172,15 +244,10 @@ public final class LiveInstallGameTests {
             term.type("mount /dev/sda2 /mnt/gentoo");
             term.type("cd /mnt/gentoo");
             helper.assertTrue(term.type("tar xpvf stage3-*.tar.xz").contains("Cannot open: No such file"),
-                    "there is nothing to unpack until it has been fetched");
-            helper.assertTrue(term.type("wget mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz")
-                    .contains("Resolving mainframe... done."), "the archive starts arriving");
-            helper.assertTrue(term.busy(), "and holds the terminal until it has all arrived");
-        });
-        idle(helper, steps, term);
-        steps.thenExecute(() -> {
-            helper.assertTrue(term.type("ls").contains("stage3-vel64-openrc.tar.xz"), "it is where it was fetched to");
-            term.type("tar xpvf stage3-*.tar.xz --xattrs-include='*.*' --numeric-owner");
+                    "the archive is on the disc, not in the folder the session stands in");
+            helper.assertTrue(term.type("ls /mnt/cdrom/stages").contains("stage3-vel64-openrc.tar.xz"),
+                    "where it is there to see");
+            term.type(UNPACK);
             helper.assertTrue(term.busy(), "unpacking a whole system takes the terminal for a while");
         });
         idle(helper, steps, term);
@@ -358,7 +425,7 @@ public final class LiveInstallGameTests {
                     final String disks = term.type("lsblk");
                     helper.assertTrue(disks.contains("sda") && !disks.contains("sdb"),
                             "the one disk that is really in it: " + disks);
-                    term.type("wget mirror://mainframe/gentoo/stage3-vel64-openrc.tar.xz");
+                    term.type("wget mirror://web01/gentoo/stage3-vel64-openrc.tar.xz");
                     helper.assertTrue(term.busy(), "the fetcher tries for a moment");
                 })
                 .thenWaitUntil(() -> helper.assertFalse(term.busy(), "before it gives up"))
@@ -408,6 +475,18 @@ public final class LiveInstallGameTests {
         steps.thenWaitUntil(() -> helper.assertFalse(term.busy(), "a tool is still in front of the terminal"));
     }
 
+    /** Steps out of the new system and restarts into it, the session over and the machine running what was built. */
+    private static void rebootsInto(final GameTestHelper helper, final GameTestSequence steps, final TerminalAt term,
+                                    final MainframeBlockEntity mainframe, final String distro) {
+        steps.thenExecute(() -> {
+            term.type("exit");
+            final String said = term.type("reboot");
+            helper.assertTrue(said.contains("Installation complete"), "the restart completes it: " + said);
+            helper.assertTrue(osId(distro).equals(mainframe.installedOsId()),
+                    "and the machine boots what was built: " + mainframe.installedOsId());
+        }).thenSucceed();
+    }
+
     /** Lays the disk out for the modern firmware: a partition it reads, and the rest for the system. */
     private static void partitioned(final GameTestHelper helper, final GameTestSequence steps,
                                     final TerminalAt term) {
@@ -435,6 +514,12 @@ public final class LiveInstallGameTests {
      * distribution's live medium, which is what a machine running one really has.
      */
     private static MainframeBlockEntity modernMachineWithMedium(final GameTestHelper helper, final String distro) {
+        return machineWithMedium(helper, distro, true);
+    }
+
+    /** The same machine, its disk blank unless {@code withASystem}. */
+    private static MainframeBlockEntity machineWithMedium(final GameTestHelper helper, final String distro,
+                                                          final boolean withASystem) {
         helper.setBlock(WHERE, ComputingModule.MAINFRAME.get());
         if (!(helper.getBlockEntity(WHERE) instanceof MainframeBlockEntity mainframe)) {
             throw new IllegalStateException("no mainframe at " + WHERE);
@@ -453,7 +538,7 @@ public final class LiveInstallGameTests {
         parts.setStackInSlot(MainframeBlockEntity.DISK_SLOTS_START,
                 new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
         mainframe.togglePower();
-        if (!mainframe.installOs(osId("ubuntu"))) {
+        if (withASystem && !mainframe.installOs(osId("ubuntu"))) {
             throw new IllegalStateException("the test machine took no system");
         }
         final BlockPos beside = WHERE.east();

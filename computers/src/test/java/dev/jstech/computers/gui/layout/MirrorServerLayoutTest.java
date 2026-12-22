@@ -12,25 +12,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.jstech.core.gui.layout.GuiLayout;
 import org.junit.jupiter.api.Test;
 
-/** The Mirror Server program: with every repository listed and one open, nothing overlaps or leaves the window. */
+/**
+ * The Mirror Server program: with every repository listed and one open, nothing overlaps or leaves the window, at the
+ * height it asks for and at the least it is read at.
+ */
 class MirrorServerLayoutTest {
 
+    private static final int[] HEIGHTS = {MirrorServerLayout.HEIGHT, 260, MirrorServerLayout.LOW};
+
     @Test
-    void layout_withEveryRepositoryAndOneOpen_isClean() {
-        final GuiLayout layout = MirrorServerLayout.layout(14, true);
-        assertTrue(layout.isClean(), () -> "overlaps " + layout.overlaps() + ", out of the window "
-                + layout.outOfBounds());
+    void layout_withEveryRepositoryAndOneOpen_isCleanAtEveryHeight() {
+        for (final int height : HEIGHTS) {
+            assertClean(MirrorServerLayout.layout(height, 14, true), height);
+        }
     }
 
     @Test
-    void layout_withEveryRepositoryClosed_isClean() {
-        final GuiLayout layout = MirrorServerLayout.layout(14, false);
-        assertTrue(layout.isClean(), () -> "overlaps " + layout.overlaps() + ", out of the window "
-                + layout.outOfBounds());
+    void layout_withEveryRepositoryClosed_isCleanAtEveryHeight() {
+        for (final int height : HEIGHTS) {
+            assertClean(MirrorServerLayout.layout(height, 14, false), height);
+        }
     }
 
     @Test
     void rowsThatFit_leavesRoomForOneOpenRepository() {
-        assertTrue(MirrorServerLayout.rowsThatFit(true) >= 3, "an open repository still shows some others");
+        assertTrue(MirrorServerLayout.rowsThatFit(MirrorServerLayout.HEIGHT, true) >= 3,
+                "an open repository still shows some others");
+    }
+
+    private static void assertClean(final GuiLayout layout, final int height) {
+        assertTrue(layout.isClean(), () -> "at " + height + ": overlaps " + layout.overlaps()
+                + ", out of the window " + layout.outOfBounds());
     }
 }

@@ -47,8 +47,8 @@ public enum PackageManagerKind implements IStableName {
     PCKMGR("pckmgr", "pckmgr", "install"),
 
     /**
-     * Quince's {@code keg}, after Homebrew, from the Standard on: it brews what the Mirror serves into the machine,
-     * and takes from {@code mirror://mainframe} alone (computers/docs/design/quince.md).
+     * Quince's {@code keg}, after Homebrew, from the Standard on: it brews what the network's Mirror serves into the
+     * machine, and takes from nowhere else (computers/docs/design/quince.md).
      */
     KEG("keg", "keg", "install"),
 

@@ -7,13 +7,13 @@ icon: jsc:monitor
 
 On Linux and FreeBSD you have two ways to get a desktop. You can choose one while the system installs, or add one afterwards from the terminal. Both ways read the Mirror, the network's package shelf ([](jsc:mirror)).
 
-A Mirror answers when your computer reaches a Mainframe that runs it, through a data cable. The Mirror is a service, so it stops answering when the cable is cut.
+A Mirror answers when a data cable joins your computer to a network that has one. A Mirror Server offers only the desktops it holds ([](jsc:mirror_servers)). The Mirror stops answering when the cable is cut.
 
 ## At install time
 
 The installer of Ubuntu, Debian, Fedora and FreeBSD has a Desktop page. Gentoo, Arch Linux, UNIX System V and MC-DOS have none. The Desktop page appears only when a Mirror answers.
 
-1. Connect the computer to a network whose Mainframe runs the Mirror.
+1. Connect the computer to a network with a Mirror.
 2. Start the installer of Ubuntu, Debian, Fedora or FreeBSD.
 3. On the Desktop page, pick a desktop, or the terminal only.
 4. Let the installer finish. A desktop you chose is installed as a step of its own.
@@ -48,10 +48,10 @@ UNIX System V installs its programs from its install media, and has no package m
 ## If something goes wrong
 
 > [!PROBLEM] The Desktop page does not appear.
-> No Mirror answers, or the installer offers no desktop. Connect to a network whose Mainframe runs the Mirror, or add a desktop after the install.
+> No Mirror answers, or the installer offers no desktop. Connect to a network with a Mirror, or add a desktop after the install.
 
-> [!PROBLEM] could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service
-> Connect the computer to a network whose Mainframe runs the Mirror, then try again.
+> [!PROBLEM] could not resolve mirror:// - connect this computer to a network with a Mirror
+> Connect the computer to a network with a Mirror, then try again.
 
 > [!PROBLEM] The package manager says "unable to locate package" and the name.
 > The name is not a package this system is offered. Check the name: kde-plasma, gnome, cinnamon or cde.

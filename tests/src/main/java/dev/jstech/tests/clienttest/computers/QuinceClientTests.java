@@ -41,6 +41,7 @@ import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraParts;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Objects;
@@ -411,14 +412,14 @@ public final class QuinceClientTests {
     }
 
     /*
-     * The Quince Store on Quince OS X gone flat, on a network whose Mainframe runs the Mirror: the programs the mod
+     * The Quince Store on Quince OS X gone flat, on a network whose Mainframe is a Mirror Server: the programs the mod
      * has, each to GET, the ones installed marked so.
      */
     @ClientTest(timeoutTicks = 3000)
     public static void flat_showsTheQuinceStoreFromTheMirror(final ClientTestContext ctx) {
         final ClientTestContext steps = atDesktop(ctx, ComputingModule.QRUSSET_SLIM.get(),
                 QuinceItems.BOARD_QRUSSET_THIN.get(), "quince_os_x", world -> {
-                    world.placeRunningMainframe(STORE_MAINFRAME).installMirror();
+                    TestMirrors.whole(world.placeRunningMainframe(STORE_MAINFRAME));
                     world.setBlock(STORE_MAINFRAME.north(), ComputingModule.HBW_CABLE);
                     world.setBlock(STORE_ROUTER, ComputingModule.PERSONAL_ROUTER.get());
                     world.setBlock(STORE_ROUTER.north(), ComputingModule.ETHERNET_CABLE);
@@ -495,8 +496,8 @@ public final class QuinceClientTests {
     }
 
     /*
-     * Server Admin on Quince OS X Server, on the Quince Mainframe through its monitor: the machine's services, the
-     * Mirror running among them.
+     * Server Admin on Quince OS X Server, on the Quince Mainframe through its monitor: the machine's services,
+     * the engine and the Automation Engine.
      */
     @ClientTest(timeoutTicks = 3600)
     public static void server_showsServerAdmin(final ClientTestContext ctx) {
@@ -520,7 +521,7 @@ public final class QuinceClientTests {
                             "quince_os_x_server"))) {
                         throw new IllegalStateException("Quince OS X Server does not install on the Quince Mainframe");
                     }
-                    mainframe.installMirror();
+                    mainframe.installAutomationEngine();
                     mainframe.togglePower();
                     world.placeMonitor(SERVER_MONITOR, Direction.EAST);
                 })

@@ -55,7 +55,7 @@ id: jsc:command/linux/emerge
 > [!PROBLEM] emerge says "The portage tree is empty".
 > Run emerge-webrsync first ([](jsc:package_tree_and_world)).
 
-> [!PROBLEM] emerge says "Could not resolve mirror://mainframe".
-> No Mainframe running the Mirror is on this network. Connect to one, then try again.
+> [!PROBLEM] emerge says "Could not resolve mirror://network".
+> No Mirror is on this network. Connect to a network with a Mirror ([](jsc:mirror)), then try again.
 
 > [!SEE] jsc:make_conf, jsc:package_tree_and_world, jsc:gentoo_reboot

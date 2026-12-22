@@ -1,0 +1,181 @@
+{
+  "parent": "jsc:systems/professional_larper",
+  "criteria": {
+    "cachyos": {
+      "conditions": {
+        "detail": "cachyos",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_10": {
+      "conditions": {
+        "detail": "frames_10",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_11": {
+      "conditions": {
+        "detail": "frames_11",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_12": {
+      "conditions": {
+        "detail": "frames_12",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_7": {
+      "conditions": {
+        "detail": "frames_7",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "frames_server_2008": {
+      "conditions": {
+        "detail": "frames_server_2008",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "linux_mint": {
+      "conditions": {
+        "detail": "linux_mint",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "nixos": {
+      "conditions": {
+        "detail": "nixos",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "nonstop_os": {
+      "conditions": {
+        "detail": "nonstop_os",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "pk_ux_11i_v3": {
+      "conditions": {
+        "detail": "pk_ux_11i_v3",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "quince_os_x_server": {
+      "conditions": {
+        "detail": "quince_os_x_server",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "quinceos": {
+      "conditions": {
+        "detail": "quinceos",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "quinceos_30": {
+      "conditions": {
+        "detail": "quinceos_30",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "solarix_10": {
+      "conditions": {
+        "detail": "solarix_10",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "solarix_11": {
+      "conditions": {
+        "detail": "solarix_11",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    },
+    "solarix_11_4": {
+      "conditions": {
+        "detail": "solarix_11_4",
+        "event": "jsc:fetch"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.systems.the_gigalarper.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:item_frame"
+    },
+    "title": {
+      "translate": "advancements.jsc.systems.the_gigalarper.title"
+    }
+  },
+  "requirements": [
+    [
+      "frames_7"
+    ],
+    [
+      "frames_server_2008"
+    ],
+    [
+      "frames_10"
+    ],
+    [
+      "frames_11"
+    ],
+    [
+      "frames_12"
+    ],
+    [
+      "nixos"
+    ],
+    [
+      "linux_mint"
+    ],
+    [
+      "cachyos"
+    ],
+    [
+      "solarix_10"
+    ],
+    [
+      "solarix_11"
+    ],
+    [
+      "solarix_11_4"
+    ],
+    [
+      "pk_ux_11i_v3"
+    ],
+    [
+      "nonstop_os"
+    ],
+    [
+      "quince_os_x_server"
+    ],
+    [
+      "quinceos"
+    ],
+    [
+      "quinceos_30"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.ComputingOperations;
+import dev.jstech.computers.operation.HeldItems;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkSelectOperation;
@@ -354,6 +355,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private boolean waiting = true;
     private int waitTicks;
     private boolean timedOut;
+    /* What the request says when its ingredients are held: wait, its own time or the server's, or fail at once. */
+    private final HeldItems.Policy heldPolicy = HeldItems.current();
+    /* Refused at once, as NOWAIT asks, because another Operation held its ingredients. */
+    private boolean refusedHeld;
     private int stalledTicks;
     /*
      * The bench work the computers have done towards runs not yet made: what a tick's rate leaves over is kept for
@@ -569,13 +574,18 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 return;
             }
             waitTicks = othersAtWork() ? 0 : waitTicks + 1;
-            if (waitTicks > OperationBalance.waitingTimeoutTicks()) {
+            if (waitTicks > heldPolicy.waitTicksOr(OperationBalance.waitingTimeoutTicks())) {
                 timedOut = true;
                 finish();
                 return;
             }
             if (!locked && !tryLockIngredients()) {
                 if (makeUpWhatIsGone()) {
+                    return;
+                }
+                if (heldPolicy.mode() == HeldItems.Mode.NOWAIT && !storageGone()) {
+                    refusedHeld = true;
+                    finish();
                     return;
                 }
                 noteStorage(storageGone());
@@ -1351,6 +1361,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             cause = supplyFailure;
         } else if (noStorage && status != OperationRecord.STATUS_COMPLETED && !cancelled) {
             cause = OperationFailure.of(NO_STORAGE, resultKey.displayName().getString());
+        } else if (refusedHeld) {
+            // Told not to wait, and another Operation held its ingredients.
+            cause = OperationFailure.of(NetworkSelectOperation.HELD_NOW, resultKey.displayName().getString());
         } else if (timedOut) {
             // Waited as long as it was allowed to for ingredients another Operation was holding.
             cause = OperationFailure.of(NetworkSelectOperation.HELD_BY_ANOTHER, resultKey.displayName().getString());
@@ -1490,6 +1503,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                     prototype.copyWithCount(chunk));
             remaining -= chunk;
         }
+    }
+
+    @Override
+    public Set<StorageKey> waitsOn() {
+        // Waiting for its ingredients, it holds none of them: it waits on whoever holds what it takes from stock.
+        return !done && waiting && !locked ? plan.rawConsumption().keySet() : Set.of();
     }
 
     @Override

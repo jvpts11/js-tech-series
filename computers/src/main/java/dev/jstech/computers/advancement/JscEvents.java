@@ -83,6 +83,8 @@ public final class JscEvents {
     public static final String MINESWEEPER_EXPERT = "minesweeper_expert";
     /** Detail: the path of the id of the system it ran on, such as {@code ubuntu}. */
     public static final String SCREENFETCH = "screenfetch";
+    /** Detail: the path of the id of the system fetch ran on, such as {@code frames_7}. */
+    public static final String FETCH = "fetch";
     /** Detail: the path of the id of the program the port installed. */
     public static final String BUILT_FROM_PORTS = "built_from_ports";
     /** Detail: the kind of processor NetBSD came up on, as KernelNames.netBsdFamily names it: {@code m68k}. */

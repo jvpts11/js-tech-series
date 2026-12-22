@@ -34,6 +34,16 @@ class TrcTest {
     }
 
     @Test
+    void money_keepsTheCentsOfAFraction() {
+        assertEquals("4,120", Trc.money(Trc.of(4120)));
+        assertEquals("3.20", Trc.money(320_000_000L));
+        assertEquals("41.25", Trc.money(4_125_000_000L));
+        assertEquals("0.125", Trc.money(12_500_000L));
+        assertEquals("0", Trc.money(0L));
+        assertEquals("-6.50", Trc.money(-650_000_000L));
+    }
+
+    @Test
     void signed_writesThePlusOfMoneyComingIn() {
         assertEquals("+41.43000000", Trc.signed(4_143_000_000L, 8));
         assertEquals("-100.00000000", Trc.signed(-Trc.of(100), 8));

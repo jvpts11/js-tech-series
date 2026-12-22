@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
@@ -27,8 +28,9 @@ import org.jetbrains.annotations.Nullable;
  * row by row, the rows WHERE keeps, their groups and the sums of each, the groups HAVING keeps, the result's columns,
  * DISTINCT, its order and its limit. A subquery sees the row it is asked from, so it may name that row's columns.
  *
- * <p>Reads at most {@link #MOST_SCANNED} joined rows, so a join of large tables is refused with what to do rather than
- * held over the tick; answers at most the rows it is given.
+ * <p>Reads at most {@link #MOST_SCANNED} joined rows, or more where it is told a machine that works big queries takes
+ * it, so a join of large tables is refused with what to do rather than held over the tick; answers at most the rows it
+ * is given.
  *
  * <p>Pure: no part of the game.
  */
@@ -37,11 +39,15 @@ public final class QueryEvaluator {
     private final ITableSource source;
     private final Map<String, IqlValue> parameters;
     private final int mostRows;
+    /* How many joined rows may be read where the query is taken further, asked only once it reads past MOST_SCANNED. */
+    private final IntSupplier further;
+    /* What further answered, or -1 before it was asked. */
+    private int mostScanned = -1;
     private int depth;
     @Nullable
     private QueryReads reads;
 
-    /** The most joined rows a query reads. */
+    /** The most joined rows a query reads on the machine that runs it alone. */
     public static final int MOST_SCANNED = 100_000;
     /** The most rows a WITH or a subquery keeps, a bound against runaway work; how many to show is the outer one's. */
     public static final int INNER_MOST_ROWS = 10_000_000;
@@ -56,9 +62,19 @@ public final class QueryEvaluator {
      * answering at most {@code mostRows} rows.
      */
     public QueryEvaluator(final ITableSource source, final Map<String, IqlValue> parameters, final int mostRows) {
+        this(source, parameters, mostRows, () -> MOST_SCANNED);
+    }
+
+    /**
+     * The same, reading past {@link #MOST_SCANNED} joined rows up to what {@code further} gives, as where a
+     * supercomputer works the query; {@code further} is asked once, and only by a query that reads that far.
+     */
+    public QueryEvaluator(final ITableSource source, final Map<String, IqlValue> parameters, final int mostRows,
+                          final IntSupplier further) {
         this.source = source;
         this.parameters = parameters;
         this.mostRows = mostRows;
+        this.further = further;
     }
 
     /**
@@ -307,8 +323,14 @@ public final class QueryEvaluator {
     }
 
     private void scanned(final int rows) {
-        if (rows > MOST_SCANNED) {
-            throw new QueryError(QueryTexts.TOO_MANY_ROWS.with(MOST_SCANNED));
+        if (rows <= MOST_SCANNED) {
+            return;
+        }
+        if (mostScanned < 0) {
+            mostScanned = Math.max(MOST_SCANNED, further.getAsInt());
+        }
+        if (rows > mostScanned) {
+            throw new QueryError(QueryTexts.TOO_MANY_ROWS.with(mostScanned));
         }
     }
 

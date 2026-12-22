@@ -21,6 +21,6 @@ When the pool finds a block, it shares the reward by the work each miner gave si
 
 ## Changing what it does
 
-Everything a pool's owner may change is on the Settings tab of the Mining Panel, opened on the pool's own server ([](jsc:larper_mining_panel)): its name, its fee from 0 to 5%, the owner's address the fee is paid to, and who may join. Until an owner's address is set, the pool takes no fee at all, and its miners share each whole reward.
+Everything a pool's owner may change is on the Settings tab of the Mining Panel, opened on the pool's own server ([](jsc:larper_mining_panel)): its name, its fee from 0 to 100%, the owner's address the fee is paid to, and who may join. Until an owner's address is set, the pool takes no fee at all, and its miners share each whole reward.
 
 > [!SEE] jsc:larper_mining_panel, jsc:mining_pools, jsc:server_racks

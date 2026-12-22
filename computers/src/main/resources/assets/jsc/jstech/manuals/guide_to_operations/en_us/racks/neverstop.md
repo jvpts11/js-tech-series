@@ -44,6 +44,12 @@ id: jsc:command/nonstop/status
 id: jsc:command/nonstop/peek
 ```
 
+The same prompt has fetch. It takes the whole terminal and turns the system's logo in three dimensions, shaded with characters, beside a summary of the machine. Any key gives the terminal back.
+
+```command
+id: jsc:command/nonstop/fetch
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The card says no partner.

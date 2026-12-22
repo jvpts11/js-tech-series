@@ -55,7 +55,7 @@ id: jsc:command/linux/emerge
 > [!PROBLEM] O emerge diz "A árvore do Portage está vazia".
 > Rode antes o emerge-webrsync ([](jsc:package_tree_and_world)).
 
-> [!PROBLEM] O emerge diz "Não foi possível resolver mirror://mainframe".
-> Nenhum Mainframe rodando o Mirror está nesta rede. Conecte-se a um, depois tente de novo.
+> [!PROBLEM] O emerge diz "Não foi possível resolver mirror://network".
+> Não há Mirror nesta rede. Conecte-se a uma rede com um Mirror ([](jsc:mirror)), depois tente de novo.
 
 > [!SEE] jsc:make_conf, jsc:package_tree_and_world, jsc:gentoo_reboot

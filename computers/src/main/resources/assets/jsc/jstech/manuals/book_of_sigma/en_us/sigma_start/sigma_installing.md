@@ -29,7 +29,7 @@ Table: The three packages
 
 On Frames, the edition matters too. Frames 95 can install the Sigma compiler only: the Sigma# compiler and the runtime need Frames XP or later.
 
-The packages come from the Mirror, the network's package repository. It is a service on a Standard Mainframe, so your computer must be on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+The packages come from the Mirror, the network's package repository. It is a Mirror Server on one of the network's computers, so your computer must be on a network with one ([](jsc:mirror)).
 
 {{table}} shows how you install from the Mirror.
 
@@ -69,10 +69,10 @@ Until a package is installed, its verbs do not exist at the prompt. The runtime 
 > Install the Sigma compiler, scc, on this Vintage computer. Or use a Legacy computer or later.
 
 > [!PROBLEM] "unable to locate package sgsc" appears.
-> The Mirror does not offer the package to this computer. Check that a Mainframe runs the Mirror. On Frames, search for the name with pckmgr search.
+> The Mirror does not hold the package for this computer's system yet. Upload its disc on the Mirror Server ([](jsc:mirror)). On Frames, search for the name with pckmgr search.
 
-> [!PROBLEM] "could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service" appears.
-> Connect this computer to a network whose Mainframe runs the Mirror service.
+> [!PROBLEM] "could not resolve mirror:// - connect this computer to a network with a Mirror" appears.
+> Connect this computer to a network with a Mirror.
 
 > [!PROBLEM] "this system installs programs from install media, not a package manager" appears.
 > Use Frames, Linux or FreeBSD for this package, since they have a package manager.

@@ -8,6 +8,7 @@
 package dev.jstech.computers.mirror;
 
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import java.util.ArrayList;
@@ -84,22 +85,67 @@ public final class MirrorDisk {
 
     /**
      * Puts a player's package into {@code repository} on {@code shell}'s computer, its file beside the index; whether
-     * it was written.
+     * it was written. A package longer than a file holds, as a system of many files is, takes as many files as it
+     * needs, the second on numbered after the first.
      */
     public static boolean publish(final ServerCliComputer shell, final MirrorRepository repository,
                                   final MirrorIndex.Entry entry, final String packed, final MirrorChange change) {
-        final ICliComputer.FsResult written = shell.writeFile(folder(shell, repository) + separator(shell)
-                + entry.name() + PACKAGE_SUFFIX, packed);
-        return written.ok() && add(shell, repository, List.of(entry), change);
+        final String file = packageFile(shell, repository, entry.name());
+        int part = 0;
+        int from = 0;
+        do {
+            final int to = endOfPart(packed, from);
+            if (!shell.writeFile(partOf(file, part++), packed.substring(from, to)).ok()) {
+                return false;
+            }
+            from = to;
+        } while (from < packed.length());
+        // A shorter build leaves none of the longer one's last parts behind it.
+        deleteParts(shell, file, part);
+        return add(shell, repository, List.of(entry), change);
     }
 
     /** The package file {@code name} of a player's repository on {@code shell}'s computer, or null. */
     @Nullable
     public static String readPackage(final ServerCliComputer shell, final MirrorRepository repository,
                                      final String name) {
-        final ICliComputer.FsResult read = shell.readFile(folder(shell, repository) + separator(shell) + name
-                + PACKAGE_SUFFIX);
-        return read.ok() ? read.message().english() : null;
+        final String file = packageFile(shell, repository, name);
+        final StringBuilder out = new StringBuilder();
+        ICliComputer.FsResult read = shell.readFile(file);
+        if (!read.ok()) {
+            return null;
+        }
+        for (int part = 1; read.ok(); part++) {
+            out.append(read.message().english());
+            read = shell.readFile(partOf(file, part));
+        }
+        return out.toString();
+    }
+
+    /** Every package in the players' repositories on {@code shell}'s computer, by name; the first of a name wins. */
+    public static Map<String, String> playerPackages(final ServerCliComputer shell) {
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final MirrorRepository player : players(shell)) {
+            for (final String name : held(shell, player).keySet()) {
+                final String packed = out.containsKey(name) ? null : readPackage(shell, player, name);
+                if (packed != null) {
+                    out.put(name, packed);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Takes the package {@code name} out of a player's repository on {@code shell}'s computer; whether it was. */
+    public static boolean unpublish(final ServerCliComputer shell, final MirrorRepository repository,
+                                    final String name) {
+        final Map<String, MirrorIndex.Entry> held = held(shell, repository);
+        if (held.remove(name) == null) {
+            return false;
+        }
+        deleteParts(shell, packageFile(shell, repository, name), 0);
+        return shell.writeFile(folder(shell, repository) + separator(shell) + MirrorIndex.FILE,
+                MirrorIndex.write(held.values())).ok();
     }
 
     /** What the mirror on {@code shell}'s computer holds of {@code repository}, by name; empty when it holds none. */
@@ -170,6 +216,32 @@ public final class MirrorDisk {
     public static MirrorChange lastChange(final ServerCliComputer shell) {
         final ICliComputer.FsResult read = shell.readFile(root(shell) + separator(shell) + LAST_CHANGE);
         return read.ok() ? MirrorChange.read(read.message().english()) : MirrorChange.NONE;
+    }
+
+    /* The first file of the package {@code name} in a player's repository, or the only one of most. */
+    private static String packageFile(final ServerCliComputer shell, final MirrorRepository repository,
+                                      final String name) {
+        return folder(shell, repository) + separator(shell) + name + PACKAGE_SUFFIX;
+    }
+
+    /* The file of a package's part {@code part}, counted from 0: its own name, then its name with .2, .3 and on. */
+    private static String partOf(final String file, final int part) {
+        return part == 0 ? file : file + "." + (part + 1);
+    }
+
+    /* Where the part of {@code packed} beginning at {@code from} ends: what a file holds, never inside a character. */
+    private static int endOfPart(final String packed, final int from) {
+        final int to = Math.min(packed.length(), from + StoredFile.MOST_CHARS);
+        return to < packed.length() && Character.isHighSurrogate(packed.charAt(to - 1)) ? to - 1 : to;
+    }
+
+    /* Deletes the files of a package from part {@code first} on. */
+    private static void deleteParts(final ServerCliComputer shell, final String file, final int first) {
+        for (int part = first; shell.readFile(partOf(file, part)).ok(); part++) {
+            if (!shell.deleteFile(partOf(file, part)).ok()) {
+                return;
+            }
+        }
     }
 
     private static String separator(final ServerCliComputer shell) {

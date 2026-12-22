@@ -402,13 +402,13 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:mirror"
+                  "Value": "jsc:nextgre_studio"
                 }
               },
               "function": "minecraft:set_components"
             }
           ],
-          "name": "jsc:usb_flash_drive"
+          "name": "jsc:dvd_rom"
         },
         {
           "type": "minecraft:item",
@@ -426,13 +426,13 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:nextgre_studio"
+                  "Value": "jsc:opensouk"
                 }
               },
               "function": "minecraft:set_components"
             }
           ],
-          "name": "jsc:dvd_rom"
+          "name": "jsc:usb_flash_drive"
         },
         {
           "type": "minecraft:item",
@@ -643,6 +643,30 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:seismic_viewer"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:shop_manager"
                 }
               },
               "function": "minecraft:set_components"

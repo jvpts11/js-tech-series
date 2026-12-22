@@ -541,6 +541,100 @@ class IqlParserTest {
     }
 
     @Test
+    void parse_lockReadsItsNameTimeAndMemory() {
+        final IqlOptions options = IqlParser.parse("LOCK 256 iron_ingot IN MEMORY ON 'srv-02' AS 'export' FOR 30m "
+                + "FOR NETWORK 'Base A'").options();
+        assertEquals("export", options.lockName());
+        assertEquals(36_000L, options.lockTicks());
+        assertTrue(options.inMemory());
+        assertEquals("srv-02", options.memoryOn());
+        assertEquals("Base A", options.forNetwork());
+    }
+
+    @Test
+    void parse_lockWordsAreRefusedOnOtherVerbs() {
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("SELECT 64 iron_ingot AS 'x'"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CRAFT 4 stick IN MEMORY"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("LOCK 4 stick FOR NETWORK 'B'"));
+    }
+
+    @Test
+    void parse_heldItemsAndUsingLockAreRead() {
+        assertEquals(IqlOptions.Held.NOWAIT, IqlParser.parse("CRAFT 16 piston NOWAIT").options().held());
+        assertEquals(IqlOptions.Held.SKIP_LOCKED,
+                IqlParser.parse("SELECT 64 iron_ingot SKIP LOCKED").options().held());
+        assertEquals(6000L, IqlParser.parse("SELECT 64 iron_ingot WAIT 5m").options().waitTicks());
+        assertEquals("rocket", IqlParser.parse("CRAFT 1 rocket USING LOCK 'rocket'").options().usingLock());
+    }
+
+    @Test
+    void parse_skipLockedIsRefusedOnWhatTakesAllOrNothing() {
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CRAFT 4 stick SKIP LOCKED"));
+        assertThrows(IllegalArgumentException.class,
+                () -> IqlParser.parse("RECEIVE 4 stick FROM NETWORK 'B' SKIP LOCKED"));
+    }
+
+    @Test
+    void parse_sendAndReceiveReadTheirPlaces() {
+        final IqlOperation send = IqlParser.parse("SEND 64 iron_ingot TO NETWORK 'Base B'");
+        assertEquals(IqlVerb.SEND, send.verb());
+        assertEquals(IqlPlace.Kind.NETWORK, send.options().place().kind());
+        assertEquals("Base B", send.options().place().name());
+        final IqlOperation any = IqlParser.parse("RECEIVE 64 coal FROM ANY NETWORK");
+        assertEquals(IqlPlace.Kind.ANY_NETWORK, any.options().place().kind());
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("SEND 64 coal"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("RECEIVE 64 coal"));
+    }
+
+    @Test
+    void parse_sendToCreateReadsTheUplinkAndTheAddressInEitherOrder() {
+        final IqlPlace place = IqlParser.parse("SEND 64 iron_ingot TO CREATE ADDRESS 'Smeltery' VIA 'Depot uplink'")
+                .options().place();
+        assertEquals(IqlPlace.Kind.CREATE, place.kind());
+        assertEquals("Depot uplink", place.via());
+        assertEquals("Smeltery", place.address());
+    }
+
+    @Test
+    void parse_addressIsRefusedOffASendToCreate() {
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("SEND 64 coal TO RS ADDRESS 'x'"));
+        assertThrows(IllegalArgumentException.class,
+                () -> IqlParser.parse("RECEIVE 64 coal FROM CREATE ADDRESS 'x'"));
+    }
+
+    @Test
+    void parse_craftAndQueryOnAFederatedNetwork() {
+        assertEquals("Base B", IqlParser.parse("CRAFT 64 torch ON NETWORK 'Base B'").options().place().name());
+        assertEquals(IqlPlace.Kind.AE2, IqlParser.parse("QUERY items ON AE2").options().place().kind());
+    }
+
+    @Test
+    void tryParse_readsTheRequestsWordedTheirOwnWay() {
+        assertInstanceOf(IqlLifecycle.class, IqlParser.tryParse("PAUSE OPERATION 3f2a").request());
+        assertInstanceOf(IqlMigrate.class, IqlParser.tryParse("MIGRATE HOT 50 TO TIER nvme").request());
+        assertInstanceOf(IqlScrub.class, IqlParser.tryParse("SCRUB").request());
+        assertInstanceOf(IqlRestore.class, IqlParser.tryParse("RESTORE BACKUP 'nightly'").request());
+        assertInstanceOf(IqlExport.class, IqlParser.tryParse("EXPORT LOG OPERATIONS TO 'ops.txt'").request());
+        assertInstanceOf(IqlCheckCraft.class, IqlParser.tryParse("CHECK CRAFT 64 torch").request());
+        assertInstanceOf(IqlComposed.class, IqlParser.tryParse("LOCK FETCH CRAFT 64 torch").request());
+    }
+
+    @Test
+    void tryParse_aPlainLockIsAnOperationNotAComposedOne() {
+        final IqlParseResult parsed = IqlParser.tryParse("LOCK 64 iron_ingot AS 'rocket'");
+        assertTrue(parsed.ok());
+        assertFalse(parsed.isRequest());
+        assertEquals(IqlVerb.LOCK, parsed.operation().verb());
+    }
+
+    @Test
+    void parse_anItemByTheNameShownTakesSingleOrDoubleQuotes() {
+        assertEquals("Oak Planks", IqlParser.parse("SELECT 32 'Oak Planks'").item());
+        assertEquals("Oak Planks", IqlParser.parse("SELECT 32 \"Oak Planks\"").item());
+        assertEquals("jsc:ai_slop", IqlParser.parse("DELETE 3 'AI Slop'").item());
+    }
+
+    @Test
     void parse_deleteOfAiSlopNeedsNoDestinationAndReadsTheBareNameAsTheComputersOwn() {
         final IqlOperation op = IqlParser.parse("DELETE 3 ai_slop");
         assertEquals("jsc:ai_slop", op.item());

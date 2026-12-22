@@ -40,7 +40,7 @@ A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões"
 ## Se algo der errado
 
 > [!PROBLEM] A página de software não aparece.
-> Nenhum Mirror responde. Conecte o computador a uma rede cujo Mainframe execute o Mirror, e depois adicione uma área de trabalho após a primeira inicialização com apt install gnome ([](jsc:apt)).
+> Nenhum Mirror responde. Conecte o computador a uma rede com um Mirror, e depois adicione uma área de trabalho após a primeira inicialização com apt install gnome ([](jsc:apt)).
 
 > [!PROBLEM] A linha de baixo diz "<Tab> move", mas Tab não faz nada.
 > Use UP e DOWN para mover entre as opções, e ENTER para escolher.

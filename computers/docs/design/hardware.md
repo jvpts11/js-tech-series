@@ -153,7 +153,9 @@ Memory has two jobs:
    die take their memory from here.
 
 Memory never stores items as storage. Fast reads of the most requested items are the job of the Predictive Cache and the
-Cache Card ([Servers and racks](servers-and-racks.md)), which never lose an item.
+Cache Card ([Servers and racks](servers-and-racks.md)), which never lose an item, and a LOCK IN MEMORY keeps a hot copy
+of the items it holds, each taking 4 MB of the machine's memory, while they stay on their disks
+([Operations](operations.md)).
 
 **Generations don't mix.** SIMM, EDO, SDRAM, DDR, DDR2, DDR3, DDR4 and DDR5 are all incompatible with each other. A
 motherboard lists the generations it takes, and a module has to be on that list and of the board's era. Changing eras

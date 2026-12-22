@@ -162,6 +162,28 @@ public final class AdvancementGameTests {
         helper.succeed();
     }
 
+    /** fetch run on every system of the Transition era and after earns The Gigalarper, and one short does not. */
+    @GameTest(template = ARENA)
+    public static void theGigalarper_isEarnedByFetchOnEverySystemFromTheTransitionOn(final GameTestHelper helper) {
+        final ServerPlayer player = join(helper);
+        try {
+            final PersonalComputerBlockEntity computer = legacy(helper);
+            MachineOperators.note(computer, player);
+            final List<String> systems = List.of("frames_7", "frames_server_2008", "frames_10", "frames_11",
+                    "frames_12", "nixos", "linux_mint", "cachyos", "solarix_10", "solarix_11", "solarix_11_4",
+                    "pk_ux_11i_v3", "nonstop_os", "quince_os_x_server", "quinceos", "quinceos_30");
+            for (final String system : systems.subList(0, systems.size() - 1)) {
+                JscEvents.awardOperator(computer, JscEvents.FETCH, system);
+            }
+            helper.assertFalse(done(player, "systems/the_gigalarper"), "one system short, it is not earned");
+            JscEvents.awardOperator(computer, JscEvents.FETCH, systems.getLast());
+            helper.assertTrue(done(player, "systems/the_gigalarper"), "the last one earns it");
+        } finally {
+            leave(player);
+        }
+        helper.succeed();
+    }
+
     /** A port built and installed earns Built from Ports for whoever works the machine that built it. */
     @GameTest(template = ARENA)
     public static void builtFromPorts_isEarnedByWhoeverWorksTheMachine(final GameTestHelper helper) {

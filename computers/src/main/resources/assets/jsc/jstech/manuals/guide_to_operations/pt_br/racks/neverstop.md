@@ -44,6 +44,12 @@ id: jsc:command/nonstop/status
 id: jsc:command/nonstop/peek
 ```
 
+O mesmo prompt tem o fetch. Ele toma o terminal inteiro e gira o logo do sistema em três dimensões, sombreado com caracteres, ao lado de um resumo da máquina. Qualquer tecla devolve o terminal.
+
+```command
+id: jsc:command/nonstop/fetch
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O cartão diz sem parceiro.

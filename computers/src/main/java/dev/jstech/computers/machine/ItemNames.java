@@ -44,6 +44,8 @@ public final class ItemNames {
      * none of looks it up here instead of reading every item there is again.
      */
     private static Map<String, StorageKey> byName = Map.of();
+    /* Every item by the name it shows, in lower case: several where several share it. */
+    private static Map<String, List<StorageKey>> byShown = Map.of();
     @Nullable
     private static Language namesRead;
 
@@ -114,24 +116,58 @@ public final class ItemNames {
         return everyItemNamed(wanted);
     }
 
+    /**
+     * Every thing named exactly so by the name the game shows, when the network holds none of that name: what a
+     * statement asks of a name the network cannot settle. One thing is the answer; several are a question the player
+     * answers by writing an id. Empty when the network holds one of that name, or nothing goes by it.
+     */
+    public static List<StorageKey> sharingTheName(final String typed, final Map<StorageKey, Long> stored) {
+        final String wanted = typed == null ? "" : typed.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty() || exact(wanted, stored) != null) {
+            return List.of();
+        }
+        for (final StorageKey key : stored.keySet()) {
+            if (named(key, wanted)) {
+                return List.of(key);
+            }
+        }
+        return List.copyOf(everyItemShowing(wanted));
+    }
+
     /* The item of that name or path among every item there is, air aside, from the names read once a language. */
     @Nullable
     private static synchronized StorageKey everyItemNamed(final String wanted) {
-        final Language language = Language.getInstance();
-        if (language != namesRead) {
-            final Map<String, StorageKey> names = new HashMap<>();
-            for (final Item item : BuiltInRegistries.ITEM) {
-                if (item == Items.AIR) {
-                    continue;
-                }
-                final StorageKey key = StorageKey.of(item);
-                names.putIfAbsent(key.displayName().getString().toLowerCase(Locale.ROOT), key);
-                names.putIfAbsent(key.registryId().getPath(), key);
-            }
-            byName = names;
-            namesRead = language;
-        }
+        readNames();
         return byName.get(wanted);
+    }
+
+    /* Every item showing exactly that name, from the names read once a language. */
+    private static synchronized List<StorageKey> everyItemShowing(final String wanted) {
+        readNames();
+        return byShown.getOrDefault(wanted, List.of());
+    }
+
+    /* Reads every item's name and id once for the language the game reads its names in. */
+    private static void readNames() {
+        final Language language = Language.getInstance();
+        if (language == namesRead) {
+            return;
+        }
+        final Map<String, StorageKey> names = new HashMap<>();
+        final Map<String, List<StorageKey>> shown = new HashMap<>();
+        for (final Item item : BuiltInRegistries.ITEM) {
+            if (item == Items.AIR) {
+                continue;
+            }
+            final StorageKey key = StorageKey.of(item);
+            final String name = key.displayName().getString().toLowerCase(Locale.ROOT);
+            names.putIfAbsent(name, key);
+            names.putIfAbsent(key.registryId().getPath(), key);
+            shown.computeIfAbsent(name, ignored -> new ArrayList<>()).add(key);
+        }
+        byName = names;
+        byShown = shown;
+        namesRead = language;
     }
 
     /* Whether {@code key} shows that name, or has it as the path of its id. */

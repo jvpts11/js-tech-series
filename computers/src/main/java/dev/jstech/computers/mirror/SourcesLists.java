@@ -17,8 +17,8 @@ import java.util.Locale;
  * Where each system's package manager keeps its sources (computers/docs/design/internet.md), the mirrors it asks in
  * order, each by address or DNS name and the repository's path: apt's {@code /etc/apt/sources.list}, pacman's
  * {@code Server =} lines, FreeBSD's {@code pkg} repository file, dnf's {@code .repo} file, OpenBSD's
- * {@code /etc/installurl}, the Frames' {@code pckmgr} sources, and one plain list for the rest. Each is read the same
- * way: every address on a line that is not a comment is a source.
+ * {@code /etc/installurl}, Portage's {@code GENTOO_MIRRORS} in {@code make.conf}, the Frames' {@code pckmgr} sources,
+ * and one plain list for the rest. Each is read the same way: the address on a line that is not a comment is a source.
  *
  * <p>Pure: no part of the game.
  */
@@ -43,6 +43,7 @@ public final class SourcesLists {
             case PKG -> "/usr/local/etc/pkg/repos/mirror.conf";
             case DNF -> "/etc/yum.repos.d/mirror.repo";
             case PKG_ADD -> "/etc/installurl";
+            case EMERGE -> "/etc/portage/make.conf";
             default -> "/etc/mirrors";
         };
     }
@@ -88,6 +89,7 @@ public final class SourcesLists {
             case PACMAN -> "Server = " + url + "/$repo/os/$arch";
             case PKG -> name + ": { url: \"pkg+" + url + "/${ABI}/quarterly\", enabled: yes }";
             case DNF -> "baseurl=" + url + "/$releasever/";
+            case EMERGE -> "GENTOO_MIRRORS=\"" + url + "\"";
             default -> url;
         };
     }

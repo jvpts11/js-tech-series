@@ -93,7 +93,7 @@ public final class PortableWallet {
             final String other = switch (entry.kind()) {
                 case SEND -> entry.from().equals(address) ? entry.to() : entry.from();
                 case PAYOUT, FEE -> entry.label();
-                case REWARD, PRINT -> "";
+                case REWARD, PRINT, DEPOSIT, STAKING_REWARD, WITHDRAWAL -> "";
             };
             final String label = entry.kind() == LedgerEntry.Kind.PRINT ? entry.label() : "";
             final int blocks = entry.pending() ? -1 : Math.max(1, chain.height() - entry.confirmedAt() + 1);

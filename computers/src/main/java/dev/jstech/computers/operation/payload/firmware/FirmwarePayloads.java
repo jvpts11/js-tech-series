@@ -309,7 +309,7 @@ public final class FirmwarePayloads {
         if (kind == FirmwareKind.CLI_BIOS || computer.quinceStart() != QuinceStart.NONE) {
             return null;
         }
-        final String mirror = Installers.mirrorHost(computer, level);
+        final String mirror = NetworkBoot.mirror(level, computer);
         return new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_NETWORK, 0, "",
                 (kind == FirmwareKind.UEFI ? HTTP_BOOT : NETWORK_PXE).text(),
                 mirror.isEmpty() ? NETWORK.text() : MIRROR_ON.with(mirror), "", Text.EMPTY, true, -1);

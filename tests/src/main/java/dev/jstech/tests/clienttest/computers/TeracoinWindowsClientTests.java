@@ -28,7 +28,7 @@ import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
-import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicReference;
@@ -62,7 +62,8 @@ public final class TeracoinWindowsClientTests {
     private static final String WALLET = "jsc:crypto_wallet";
     private static final String PANEL = "jsc:mining_panel";
     private static final String PROMPT = "jsc:command_prompt";
-    private static final String[] WALLET_TABS = {"overview", "send", "receive", "transactions", "print", "wallets"};
+    private static final String[] WALLET_TABS = {"overview", "send", "receive", "transactions", "staking", "print",
+            "wallets"};
     /* The tabs of a pool seen from another computer: its settings are its own server's to show. */
     private static final String[] PANEL_TABS = {"pool", "miners", "blocks"};
     private static final BlockPos MAINFRAME = new BlockPos(1, 2, 2);
@@ -129,13 +130,14 @@ public final class TeracoinWindowsClientTests {
         EraJourney.lay(ctx, EraKit.STANDARD)
                 .thenBuild(0, world -> {
                     world.placeMonitor(RACK_MONITOR, Direction.SOUTH, EraKit.STANDARD.monitor());
-                    world.blockEntity(EraNetwork.RACK, ServerRackBlockEntity.class).getServers()
-                            .setStackInSlot(SERVER, ServerStacks.defaultServer());
+                    // The era's server takes its drives with it, so the one in its place comes with its own.
+                    TestWorldBuilder.mountDefaultServer(world.blockEntity(EraNetwork.RACK,
+                            ServerRackBlockEntity.class), SERVER);
                 })
                 .thenServer(SETTLE, level -> {
                     final ServerRackBlockEntity rack = eraRack(ctx, level);
-                    rack.unitHost(SERVER).installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-                            "ubuntu"));
+                    ctx.assertTrue(rack.unitHost(SERVER).installOs(ResourceLocation.fromNamespaceAndPath(
+                            JsComputers.MODID, "ubuntu")), "Ubuntu installs on the rack's server");
                     rack.consoleOf(SERVER).install("jsc:kde_plasma");
                     rack.consoleOf(SERVER).install(Programs.MINING_POOL.toString());
                     rack.consoleOf(SERVER).install(PANEL);

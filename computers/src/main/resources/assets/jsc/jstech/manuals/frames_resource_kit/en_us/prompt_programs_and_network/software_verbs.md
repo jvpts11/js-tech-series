@@ -74,6 +74,14 @@ screenfetch is a small program for the Frames editions. Once you install it, typ
 id: jsc:command/frames/screenfetch
 ```
 
+## fetch from Frames 7 on
+
+Frames 7 and every edition after it come with fetch, with nothing to install. Typing fetch takes the whole Command Prompt and turns the logo of Frames in three dimensions, shaded with characters, beside who is signed in and a readout of the machine. Any key gives the prompt back.
+
+```command
+id: jsc:command/frames/fetch
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] no such program: NAME

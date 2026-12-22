@@ -32,6 +32,7 @@ import dev.jstech.computers.printer.PrintedDocuments;
 import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.computers.storage.DiskUsage;
 import dev.jstech.computers.storage.ServerStorageContents;
+import dev.jstech.computers.teracoin.ColdkeyData;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.persistence.SaveLayout;
 import java.util.List;
@@ -290,6 +291,10 @@ public final class ComputingComponents {
     /* What a Seismic Map carries: its title, its square and band, and the ore of each cell, as written. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
             SEISMIC_MAP = saved("seismic_map", Codec.STRING, ByteBufCodecs.stringUtf8(SEISMIC_MAP_CHARS));
+
+    /* What a Vaultis Coldkey keeps: its Teracoin address and key, made the first time a computer sees it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ColdkeyData>>
+            COLDKEY = saved("coldkey", ColdkeyData.CODEC, ColdkeyData.STREAM_CODEC);
 
     /*
      * The model a Tallas HX1 has cast into its silicon, or a mask set carries to cast, as its file reads: the card

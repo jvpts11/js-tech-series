@@ -226,6 +226,9 @@ final class WalletAppView implements IMobileAppView {
             case PAYOUT, FEE -> WalletAppTexts.POOL_PAYOUT.text();
             case REWARD -> WalletAppTexts.BLOCK_REWARD.text();
             case PRINT -> WalletAppTexts.PRINTED.text();
+            case DEPOSIT -> WalletAppTexts.STAKED.text();
+            case STAKING_REWARD -> WalletAppTexts.STAKING_REWARD.text();
+            case WITHDRAWAL -> WalletAppTexts.STAKE_BACK.text();
         });
     }
 

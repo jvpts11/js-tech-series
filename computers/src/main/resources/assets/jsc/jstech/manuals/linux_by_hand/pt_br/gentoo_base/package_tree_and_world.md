@@ -9,7 +9,7 @@ O Portage instala programas a partir de receitas. A árvore de pacotes é a cole
 > [!DEFINE] ebuild
 > A receita de compilação de um programa: de onde buscar o código-fonte e como compilá-lo.
 
-A árvore vem de um snapshot datado do repositório. O Portage confere o snapshot com sua soma de verificação e sua assinatura GNU Privacy Guard (GPG). Você obtém a árvore com emerge-webrsync, que baixa o snapshot, ou com emerge --sync, que a copia por rsync. Qualquer um dos dois funciona quando ainda não há árvore.
+A árvore vem de um snapshot datado do repositório. O Portage confere o snapshot com sua soma de verificação e sua assinatura GNU Privacy Guard (GPG). Você obtém a árvore com emerge-webrsync, que usa o snapshot que o CD trouxe, ou com emerge --sync, que copia a mais nova de um [Mirror](jsc:mirror) por rsync. Qualquer um dos dois funciona quando ainda não há árvore, e só o segundo precisa de rede.
 
 1. Dentro do novo sistema, digite emerge-webrsync e pressione [[Enter]].
 2. Digite eselect profile list e pressione [[Enter]] para ver os perfis.
@@ -40,7 +40,7 @@ Escolha um perfil com eselect profile set, mesmo que o perfil 1 sirva para você
 > [!DEFINE] @world
 > O conjunto de pacotes que o sistema quer. Atualizá-lo traz cada um para a versão mais recente.
 
-O comando de atualização compila todo pacote do @world que esteja desatualizado. Cada pacote tem flags USE, que são opções que ligam ou desligam seus recursos opcionais.
+O comando de atualização compila todo pacote do @world que um Mirror tenha mais novo que o do CD. Sem um Mirror a quem perguntar, a base é tão nova quanto a árvore dela, e o Portage diz Nada para fazer merge; saindo. Cada pacote tem flags USE, que são opções que ligam ou desligam seus recursos opcionais.
 
 > [!DEFINE] Flag USE
 > Uma opção que liga ou desliga um recurso opcional de um programa na hora da compilação.
@@ -64,8 +64,8 @@ Em seguida, cada pacote passa pelas suas fases. Ele baixa o arquivo do Mirror, d
 > [!PROBLEM] emerge diz "a árvore do Portage está vazia".
 > Execute emerge-webrsync, ou emerge --sync, antes de fazer qualquer merge.
 
-> [!PROBLEM] emerge diz "Não foi possível resolver mirror://mainframe".
-> Nenhum Mainframe que execute o [Mirror](jsc:mirror) está nesta rede. Conecte-se a um e tente de novo.
+> [!PROBLEM] emerge diz "Não foi possível resolver mirror://network".
+> O pacote não é um dos que o CD tem, e não há Mirror nesta rede. Termine a instalação sem ele, e acrescente-o quando o computador estiver em uma rede com um Mirror.
 
 > [!PROBLEM] emerge exibe "comando não encontrado" quando é executado fora do novo sistema, já que o gerenciador de pacotes é o do novo sistema.
 > Entre primeiro no novo sistema: chroot /mnt/gentoo /bin/bash.

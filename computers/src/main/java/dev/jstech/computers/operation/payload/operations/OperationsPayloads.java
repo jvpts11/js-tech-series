@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.operations;
 
+import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.IsmsApp;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
@@ -19,7 +20,11 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.OperationsLogPayload;
 import dev.jstech.computers.operation.payload.PauseOperationPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
+import dev.jstech.computers.operation.payload.RetryOperationPayload;
 import dev.jstech.computers.operation.payload.SetOperationPriorityPayload;
+import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.iql.IqlLifecycle;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,6 +60,24 @@ public final class OperationsPayloads {
                 ComputerAccess.machine(CancelOperationPayload::host), OperationsPayloads::handleCancelOperation);
         ComputerAccess.accept(registrar, PauseOperationPayload.TYPE, PauseOperationPayload.STREAM_CODEC,
                 ComputerAccess.machine(PauseOperationPayload::host), OperationsPayloads::handlePauseOperation);
+        ComputerAccess.accept(registrar, RetryOperationPayload.TYPE, RetryOperationPayload.STREAM_CODEC,
+                ComputerAccess.machine(RetryOperationPayload::host), OperationsPayloads::handleRetryOperation);
+    }
+
+    /*
+     * Runs a settled Operation's statement again from the Network Interactor, through the computer it runs on, for the
+     * player pressing Retry, as RETRY OPERATION would; both views follow once the new one is in flight.
+     */
+    private static void handleRetryOperation(final RetryOperationPayload payload, final ServerPlayer player,
+                                             final ServerLevel level) {
+        final IComputerTerminalHost host = niHost(player, level, payload.host(), payload.monitorPos());
+        if (host == null || host.networkUuid() == null) {
+            return;
+        }
+        Acting.as(player, () -> new ServerCliComputer(host, level).request(new IqlLifecycle(
+                IqlLifecycle.Action.RETRY, payload.operationId().toString(), null)));
+        dispatchActiveOperations(player, host.networkUuid(), level);
+        dispatchTerminalOpsLog(player, host.networkUuid(), level);
     }
 
     /* Pauses an Operation in flight, or lets it go on, from the Network Interactor; both views follow at once. */

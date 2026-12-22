@@ -44,6 +44,9 @@ public final class BrowserApp implements IDesktopApp {
     /* The page of a server's management controller, while the window shows one. */
     @Nullable
     private ControllerPage controller;
+    /* OpenSouk's pages, while the window shows a site that answers as OpenSouk. */
+    @Nullable
+    private SoukPage souk;
     private String iconSet = "";
     private List<PageButton> pageButtons = List.of();
     private boolean focused = true;
@@ -74,7 +77,7 @@ public final class BrowserApp implements IDesktopApp {
     @Override
     public String title() {
         final String name = programName();
-        final String pageTitle = engine.page().title();
+        final String pageTitle = pageTitle();
         return pageTitle.isEmpty() || engine.phase() != BrowserView.Phase.PAGE ? name
                 : GameText.resolve(BrowserTexts.WINDOW_TITLE.with(pageTitle, name));
     }
@@ -157,6 +160,16 @@ public final class BrowserApp implements IDesktopApp {
             controller.close();
             controller = null;
         }
+        if (souk != null) {
+            souk.close();
+            souk = null;
+        }
+    }
+
+    /** OpenSouk's page the window shows, or null while it shows none, for the client tests. */
+    @Nullable
+    public SoukPage soukPage() {
+        return soukShown() ? souk : null;
     }
 
     /** The server controller's page the window shows, or null while it shows none, for the client tests. */
@@ -167,7 +180,7 @@ public final class BrowserApp implements IDesktopApp {
 
     @Override
     public boolean takesTyping() {
-        return engine.takesTyping();
+        return engine.takesTyping() || soukShown() && souk.takesTyping();
     }
 
     @Override
@@ -185,8 +198,11 @@ public final class BrowserApp implements IDesktopApp {
         switch (engine.phase()) {
             case PAGE -> {
                 final ControllerPage shown = controllerFor(engine.host());
+                final SoukPage market = soukFor();
                 if (shown != null) {
                     shown.draw(g, font, box);
+                } else if (market != null) {
+                    market.draw(g, font, box);
                 } else {
                     drawPage(g, font, box);
                 }
@@ -220,16 +236,25 @@ public final class BrowserApp implements IDesktopApp {
 
     @Override
     public boolean mouseScrolled(final double delta) {
+        if (soukShown()) {
+            return souk.scrolled(delta);
+        }
         return engine.scrollBy(-(int) Math.round(delta * SCROLL_STEP), parts().page().height());
     }
 
     @Override
     public boolean charTyped(final char c) {
+        if (soukShown() && !engine.typingAddress() && souk.takesTyping()) {
+            return souk.typed(c);
+        }
         return engine.typed(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (soukShown() && !engine.typingAddress() && souk.takesTyping()) {
+            return souk.keyPressed(key);
+        }
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             engine.entered();
             return true;
@@ -283,7 +308,42 @@ public final class BrowserApp implements IDesktopApp {
         if (controller != null && controller.click(mx, my)) {
             return;
         }
+        if (soukShown()) {
+            engine.pressed(null);
+            souk.click(mx, my);
+            return;
+        }
         engine.pressed(pieceAt(parts.page().moved(lastX, lastY), mx, my));
+    }
+
+    /*
+     * OpenSouk's pages for the page shown, made when the window first shows a site answering as OpenSouk, gone when
+     * it shows another; null for a page that is not OpenSouk's.
+     */
+    @Nullable
+    private SoukPage soukFor() {
+        if (!SoukPage.handles(engine.headers())) {
+            if (souk != null) {
+                souk.close();
+                souk = null;
+            }
+            return null;
+        }
+        if (souk == null) {
+            souk = new SoukPage(machine, engine);
+        }
+        souk.show(engine.url());
+        return souk;
+    }
+
+    /* Whether the window shows OpenSouk's pages now. */
+    private boolean soukShown() {
+        return souk != null && engine.phase() == BrowserView.Phase.PAGE && SoukPage.handles(engine.headers());
+    }
+
+    /* The title of the page shown: OpenSouk's own in the player's language, else the page's. */
+    private String pageTitle() {
+        return soukShown() ? souk.title() : engine.page().title();
     }
 
     /*
@@ -317,7 +377,7 @@ public final class BrowserApp implements IDesktopApp {
     private BrowserView view(final BrowserLayout.Box box) {
         final BrowserView.Phase phase = engine.phase();
         return new BrowserView(engine.shownAddress(), engine.typingAddress(),
-                phase == BrowserView.Phase.PAGE ? engine.page().title() : "", phase, engine.refusal(), engine.host(),
+                phase == BrowserView.Phase.PAGE ? pageTitle() : "", phase, engine.refusal(), engine.host(),
                 engine.security(), engine.canGoBack(), engine.canGoForward(), status(box), focused, pressedControl,
                 mouseX, mouseY);
     }

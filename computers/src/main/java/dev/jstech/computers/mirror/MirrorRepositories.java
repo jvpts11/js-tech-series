@@ -47,6 +47,8 @@ public final class MirrorRepositories {
     /** Every one, in the order the lists show them. */
     public static final List<MirrorRepository> ALL = List.of(DEBIAN, MINT, FEDORA, ARCH, GENTOO, NIXOS, FREEBSD,
             OPENBSD, NETBSD, SOLARIX, PK_UX, MIDSOFT, QUINCE, BOOT);
+    /** The section the desktops are filed in, which come on a system's disc and on none of their own. */
+    public static final String DESKTOPS = "x11";
     /* Words in a program's id that file it in a section. */
     private static final String[][] SECTIONS = {
         {"devel", "studio", "sigma", "compiler", "knot", "ide", "asm", "debug", "make", "build"},
@@ -149,7 +151,7 @@ public final class MirrorRepositories {
             return "net";
         }
         if (spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT || spec.kind() == ProgramKind.OPERATING_SPACE) {
-            return "x11";
+            return DESKTOPS;
         }
         if (spec.kind() == ProgramKind.NETWORK_ENGINE) {
             return "database";

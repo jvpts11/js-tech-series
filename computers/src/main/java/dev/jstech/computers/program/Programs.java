@@ -137,9 +137,9 @@ public final class Programs {
     public static final ResourceLocation AUTOMATION_MANAGER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "automation_manager");
 
-    /** The Mirror: the Mainframe service every package manager on the network installs from. */
-    public static final ResourceLocation MIRROR =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mirror");
+    /** The Mirror Server: serves the network's package managers what was brought to it, on any of its computers. */
+    public static final ResourceLocation MIRROR_SERVER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mirror_server");
 
     /** The Messenger Service: keeps the network's conversations, on a server in a rack. */
     public static final ResourceLocation MESSENGER_SERVICE =
@@ -177,6 +177,26 @@ public final class Programs {
     /** The Mining Pool: Blockwright's service that mines with its miners together, on a server in a rack. */
     public static final ResourceLocation MINING_POOL =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mining_pool");
+
+    /** The Staking Pool: Blockwright's service that stakes Ethera for those with less than 32 ETA, on a server. */
+    public static final ResourceLocation STAKING_POOL =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "staking_pool");
+
+    /** Shop Manager: what a network's Crypto Shop Terminals sell and buy, their log and their names. */
+    public static final ResourceLocation SHOP_MANAGER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "shop_manager");
+
+    /** OpenSouk: the marketplace website a server keeps as a service, bought and sold in TRC. */
+    public static final ResourceLocation OPENSOUK =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "opensouk");
+
+    /** The Staking Panel: Blockwright's program that watches the network's Staking Pools and sets its own. */
+    public static final ResourceLocation STAKING_PANEL =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "staking_panel");
+
+    /** Lightkeep: Ethera's validator client, which signs for the validator keys its computer holds, at the prompt. */
+    public static final ResourceLocation LIGHTKEEP =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lightkeep");
 
     /** Neural Manager: JSC Technologies' AI management program of every era (computers/docs/design/ai.md). */
     public static final ResourceLocation NEURAL_MANAGER =

@@ -264,6 +264,25 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         return place(key, amount) != null;
     }
 
+    /**
+     * Packs {@code amount} of {@code key} out of this network for {@code address} through its Packager, into Create's
+     * logistics, as a SEND TO CREATE asks: how many it took to pack, none when it is not joined.
+     */
+    public long send(final StorageKey key, final long amount, final String address) {
+        final ServerLevel level = serverLevel();
+        final ILogistics.Link joined = link;
+        if (level == null || joined == null || amount <= 0L || !key.isItem()) {
+            return 0L;
+        }
+        final int asked = (int) Math.min(Integer.MAX_VALUE, amount);
+        final int packed = CreateComputers.logistics().send(level, worldPosition,
+                getBlockState().getValue(LogisticsUplinkBlock.FACING), joined.network(), key.prototype(), asked,
+                address);
+        remember(level, key.displayName().getString(), packed > 0 ? packed : amount,
+                packed > 0 ? UplinkActivity.PACKED : UplinkActivity.REFUSED);
+        return packed;
+    }
+
     /** The network at its back, or null. */
     @Nullable NetworkUuid network() {
         return network;

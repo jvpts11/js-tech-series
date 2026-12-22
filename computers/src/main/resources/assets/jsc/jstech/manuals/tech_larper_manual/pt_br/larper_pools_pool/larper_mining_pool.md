@@ -21,6 +21,6 @@ Quando o pool acha um bloco, ele divide a recompensa pelo trabalho que cada mine
 
 ## Mudando o que ele faz
 
-Tudo o que o dono de um pool pode mudar está na aba Settings do Painel de Mineração, aberto no próprio servidor do pool ([](jsc:larper_mining_panel)): o nome, a taxa de 0 a 5%, o endereço do dono para onde vai a taxa, e quem pode entrar. Enquanto o endereço do dono não é definido, o pool não cobra taxa nenhuma, e os mineradores dividem cada recompensa inteira.
+Tudo o que o dono de um pool pode mudar está na aba Settings do Painel de Mineração, aberto no próprio servidor do pool ([](jsc:larper_mining_panel)): o nome, a taxa de 0 a 100%, o endereço do dono para onde vai a taxa, e quem pode entrar. Enquanto o endereço do dono não é definido, o pool não cobra taxa nenhuma, e os mineradores dividem cada recompensa inteira.
 
 > [!SEE] jsc:larper_mining_panel, jsc:mining_pools, jsc:server_racks

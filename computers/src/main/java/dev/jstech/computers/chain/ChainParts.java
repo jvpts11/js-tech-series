@@ -91,6 +91,9 @@ public final class ChainParts {
             .register();
     public static final ItemEntry<Item> LED_SCREEN = part("led_screen", HardwareEra.STANDARD).named("LED Screen")
             .register();
+    /* The card reader and PIN pad of a Crypto Shop Terminal, made on its own and built into the kiosk. */
+    public static final ItemEntry<Item> PAYMENT_TERMINAL = part("payment_terminal", HardwareEra.STANDARD)
+            .named("Payment Terminal").register();
     public static final ItemEntry<Item> SELF_LIT_PANEL = part("self_lit_panel", HardwareEra.ADVANCED)
             .named("Self-Lit Panel").register();
 

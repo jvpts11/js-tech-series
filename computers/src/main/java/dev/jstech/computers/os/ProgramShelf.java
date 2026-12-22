@@ -41,6 +41,7 @@ public enum ProgramShelf {
             Map.entry("storage_insights", SYSTEM_TOOLS), Map.entry("automation_manager", SYSTEM_TOOLS),
             Map.entry("craft_planner", NETWORK),
             Map.entry("crypto_wallet", INTERNET), Map.entry("mining_panel", NETWORK), Map.entry("miner", NETWORK),
+            Map.entry("staking_panel", NETWORK), Map.entry("lightkeep", NETWORK), Map.entry("shop_manager", NETWORK),
             Map.entry("minesweeper", GAMES), Map.entry("solitaire", GAMES), Map.entry("snake", GAMES),
             Map.entry("kubiki", GAMES));
 

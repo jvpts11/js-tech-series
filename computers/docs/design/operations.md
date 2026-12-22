@@ -63,9 +63,12 @@ What happens to Operations when the Mainframe shuts down is in [Power](power.md)
 ## The catalogue
 
 J's Computers registers these types (namespace `jsc`): `select`, `insert`, `move`, `delete`, `drop`, `update`, `craft`,
-`processing`, `multi_stage`, `analyze`, `reindex`, `vacuum`, `lock` and `unlock`. SELECT, INSERT, MOVE, DELETE, UPDATE
-and the crafting ones are **timed** (accepted in PENDING and worked over ticks); ANALYZE, REINDEX, VACUUM, DROP, LOCK
-and UNLOCK are **instant**. QUERY is not an Operation: it is a question IQL asks the index.
+`processing`, `multi_stage`, `analyze`, `reindex`, `vacuum`, `lock`, `unlock`, `send`, `receive`, `fetch`, `store`,
+`backup`, `restore`, `migrate`, `scrub`, `export` and `composed`, and the AI's (`sample`, `train`, `infer`, `load`,
+[Artificial intelligence](ai.md)). SELECT, INSERT, MOVE, DELETE, UPDATE, SEND, RECEIVE, the crafting ones, BACKUP,
+RESTORE, MIGRATE, SCRUB, EXPORT and the composed ones are **timed** (accepted in PENDING and worked over ticks);
+ANALYZE, REINDEX, VACUUM, DROP and UNLOCK are **instant**, and so is LOCK, except a LOCK IN MEMORY or ON NETWORK, which
+takes its time. QUERY, COUNT and CHECK CRAFT are not Operations: they are questions.
 
 ### Storage
 
@@ -139,15 +142,177 @@ does **not** go offline.
 Every entry gives the item type, its source and how serious it is. This is the interface side of looking after the
 network: the racks' hot-swap makes reindexing and vacuuming part of an operator's day.
 
-### Concurrency: LOCK and UNLOCK
+### Concurrency
 
 - **Automatic:** every Operation that uses items holds them (a table of locks by Operation, key and server) and lets
   them go when it finishes, fails or is discarded. Held items vanish from the available count (in the Interactor and in
   QUERY answers). A second Operation that needs them goes into WAITING, with the timeout. QUERY and LOCK are atomic:
   there is no race between reading the index and holding items.
-- **By hand:** LOCK and UNLOCK asked for by a player or a program, instant, saved and restored with the Mainframe (IQL
-  `LOCK` and `UNLOCK`; `interac lock`, `unlock` and `locks`). Today any player with access to the prompt, to IQL or to
-  the Interactor can lock and unlock. Who may unlock by hand will be decided in the directory ([Security](security.md)).
+- **LOCK and UNLOCK by hand:** a LOCK holds an amount of an item where it lies (all of what is free when no amount is
+  given), for whoever asked for it (a player, or a job, which acts as the Mainframe), with a name and a time when they
+  are given: `LOCK 64 iron_ingot AS 'rocket' FOR 30m`. When its time runs out the lock lets go by itself. `UNLOCK
+  'rocket'` lets go of that lock alone, `UNLOCK iron_ingot` of every lock on the item. Locks are saved and restored with
+  the Mainframe; the lock list (`SHOW LOCKS`, `interac locks`) gives each one's name, item, amount, owner and time
+  left. A LOCK and an UNLOCK are Operations of the log like any other: their SubOperations are the servers whose items
+  each one held or let go (SUB_LOCK, SUB_UNLOCK), with how many on each. Today any player with access to the prompt, to
+  IQL or to the Interactor can lock and unlock; who may unlock what another locked will be decided in the directory
+  ([Security](security.md)).
+- **USING LOCK:** a request spends what a lock holds, and only a request that names the lock may:
+  `CRAFT 1 rocket USING LOCK 'rocket'`. What it spends leaves the lock; a lock spent to nothing is gone.
+- **LOCK IN MEMORY:** the lock also keeps a hot copy of its items in a machine's memory, the Mainframe's or the
+  server's where they lie (`LOCK 256 iron_ingot IN MEMORY AS 'export'`, `LOCK 256 iron_ingot IN MEMORY ON 'srv-02'`).
+  The items stay on their disks: memory never stores items as storage and never loses one ([Hardware](hardware.md)),
+  so a power loss only empties the copy, which is warmed again after the boot. Warming reads the disks at their speed,
+  so this LOCK takes its time, a SubOperation for each server warming. Each item in memory takes 4 MB of the machine's
+  memory (1 GB holds 256 items), out of what its programs and the Mainframe's memory buffer use; it shows in the
+  machine's Task Manager as the process `lockcache`. What the memory has no room for, as warming begins, stays cold on
+  its disks, and the LOCK ends COMPLETED_PARTIAL saying how much is warm. A request using the lock skips the disks' wait
+  and goes at the speed of the memory, the cable and its queue. `FOR NETWORK 'Base A'` sets it aside for that federated
+  network, whose RECEIVE takes it first. The Predictive Cache stays the automatic way, for everyone; this is the reserved
+  one. A LOCK IN MEMORY is taken on this network: its copy lies in a machine of the network that holds the items.
+- **When items are held:** a request says what it does when what it needs is held by another Operation: it waits the
+  server's time (the default, then RESOURCE_LOCKED), `WAIT 5m` waits a time of its own, `NOWAIT` fails at once, and
+  `SKIP LOCKED` takes what is free and ends COMPLETED_PARTIAL. SKIP LOCKED is for what takes items piecemeal (SELECT,
+  MOVE, DELETE, DROP, SEND); a CRAFT and a RECEIVE wait for all or fail at once.
+- **Deadlocks:** two Operations each waiting on what the other holds are found at once (the Mainframe follows who waits
+  on whom), and the one of lower priority, or the newer of the two at the same priority, ends RESOURCE_LOCKED with the
+  other's id as the cause, while the other goes on. The network's event log says so (WARN).
+
+### Between networks
+
+Each port of a WAN Gateway Computer grants what a federated network may do on this one: see, take, send, craft, fill
+its orders, craft for its orders and keep its overflow ([The network](network.md)). Each right has its request, in IQL
+and in Σ#, the same the Interactor's Federated tab asks:
+
+- **SEND** (key, amount, network) sends items to a federated network, by its send right. They leave storage as they
+  start across the line; what the far network has no room for comes back. `SEND 64 iron_ingot TO NETWORK 'Base B'`,
+  `SEND ALL TO NETWORK 'Base B'`. `MOVE ... TO NETWORK` is the same request in older words.
+- **RECEIVE** (key, amount, network, destination) asks a federated network for items, by its take right: the far
+  network plans its half in its own storage under its own locks and sends them down the line, into this network's
+  storage or into the server of this network named after TO. `RECEIVE 64 iron_ingot FROM NETWORK 'Base B'`, `RECEIVE 16
+  diamond FROM NETWORK 'Base B' TO 'srv-02'`. `FROM ANY NETWORK` takes from the first that holds it, in the order of the ports, as an
+  order fills itself. The far network serves first what it keeps in memory for this one.
+- **CRAFT ... ON NETWORK** has a federated network make items, by its craft right; they stay there:
+  `CRAFT 64 torch ON NETWORK 'Base B'`.
+- **QUERY ... ON NETWORK** reads a federated network's stock, by its see right, asked of its Mainframe when it is
+  asked and never every tick: `QUERY items ON NETWORK 'Base B' WHERE qty > 100`, `COUNT diamond ON NETWORK 'Base B'`.
+- **LOCK ... ON NETWORK** holds items on a federated network before they are fetched, by its take right, with a name
+  and a time like any LOCK: `LOCK 64 iron_ingot ON NETWORK 'Base B' AS 'rocket' FOR 10m`.
+
+Each side logs its half, as every crossing does, and a network between them logs the relay.
+
+**The other mods' networks** take SEND, RECEIVE and QUERY through the block that joins them, `AE2`, `RS` or `CREATE`
+written in place of a network, with `VIA` where more than one block joins it: the Logistics Uplink's name for Create,
+the position of the bridge (`VIA '120, 64, -30'`) for AE2 and RS, whose bridges have no name. `RECEIVE 64 copper_ingot
+FROM RS`, `QUERY items ON AE2`. A SEND to Create is packed by the uplink's Packager out of this network alone, for the
+address after `ADDRESS`, and Create's logistics carry the packages from there: `SEND 64 iron_ingot TO CREATE VIA
+'Depot uplink' ADDRESS 'Smeltery'`; with no address the packages leave the Packager unaddressed. A RECEIVE from Create
+is an order delivered to the uplink's own address. `ORDER ... FROM CREATE` is a RECEIVE from Create in older words.
+Only our side logs them.
+
+### An Operation's life
+
+An Operation in flight can be paused, resumed, given another priority and cancelled, and one that failed can be tried
+again, from the Interactor's detail, the Task Manager, IQL, Σ# and jobs alike:
+
+- **PAUSE** and **RESUME:** a paused Operation gives up its queue and keeps what it holds, shown WAITING and paused,
+  until it is resumed; a craft's machines are fed nothing new meanwhile. What moves items here, a craft, a composed
+  Operation, a LOCK warming its copy, a MIGRATE and a SCRUB may be paused; what crosses to a federated network is on the
+  line and cannot. `PAUSE OPERATION 1234`, `RESUME OPERATION 1234`.
+- **SET PRIORITY:** `SET PRIORITY HIGH FOR OPERATION 1234`.
+- **CANCEL:** `CANCEL OPERATION 1234`; it ends DISCARDED, with who cancelled it as the cause.
+- **RETRY** runs a failed, locked, discarded or partial Operation's statement again, as a new Operation linked to the
+  old one in the log: `RETRY OPERATION 1234`, or the Retry button in the Interactor's detail of a settled one.
+- **WAIT FOR** and **WAIT UNTIL**, in a procedure's, a trigger's or a job's body, hold the rest of it without holding
+  the tick: until an Operation settles (`WAIT FOR OPERATION @last`, `@last` being the last one the body started) or
+  until the stock reaches an amount (`WAIT UNTIL STOCK iron_ingot >= 64 TIMEOUT 10m`; the comparison may be `>=`, `>`,
+  `<=`, `<` or `=`). With a `TIMEOUT`, a body whose wait does not come stops there and the event log says so (WARN); with
+  none, it waits as long as it takes.
+
+Only RETRY makes a new row in the log; the others are written in the Operation's own history.
+
+### Composed Operations
+
+A composed Operation is **one** Operation made of steps: one id, one row in the log, one status, one priority, one
+cancel. Its steps are its SubOperations and run in order; what a step brings or makes is held for the next, so nothing
+else takes it between them. That is what sets it apart from a procedure, whose statements are Operations of their own,
+with no status in common and nothing held between them.
+
+**Prepare, then act.** The verbs in front prepare what the last one uses, in the order they are written: LOCK holds
+it, FETCH brings what is missing from the federated networks (and the other mods' networks joined to this one), CRAFT
+makes what is still missing. The last verb is the action. For a final CRAFT, what is prepared is its ingredients; for
+a final SELECT, MOVE, SEND or DELETE, the item itself.
+
+| Written | What it does |
+| --- | --- |
+| `LOCK CRAFT 64 torch` | holds every ingredient of the whole tree, then crafts |
+| `FETCH CRAFT 64 torch FROM NETWORK 'Base B'` | brings the missing ingredients from Base B (from any network without FROM), then crafts |
+| `FETCH SELECT 64 iron_ingot FROM NETWORK 'Base B'` | brings what is missing from Base B, then delivers all 64 to the computer that asks |
+| `CRAFT SELECT 64 torch` | delivers 64 to the computer that asks: what is in stock, and the rest crafted |
+| `CRAFT SEND 64 torch TO NETWORK 'Base B'` | crafts what is missing, then sends all 64 |
+| `LOCK SEND 1000 iron_ingot TO NETWORK 'Base B'` | the whole amount goes, or none of it |
+
+**Different items** chain with THEN, still one Operation: `LOCK 128 coal THEN CRAFT 64 torch THEN SEND 64 torch TO
+NETWORK 'Base B'`.
+
+**When a step fails**, the composed Operation ends FAILED at that step, which it names. What the earlier steps did stays
+done (a craft is not undone, fetched items stay in storage) and everything it held is let go. A step that ends partial
+passes on less, and the composed Operation ends COMPLETED_PARTIAL. With LOCK in front, everything the chain will use is
+held before the first step, on the federated network too (by its take right); when it can't be, the Operation waits,
+or fails at once with NOWAIT, so nothing starts by halves.
+
+Its SubOperations name each step (SUB_LOCK, SUB_FETCH, SUB_CRAFT, SUB_SELECT, SUB_SEND...) and how far it has got. In
+Σ#, the statement as IQL writes it, chain and all: `Operations.Compose("LOCK FETCH CRAFT 64 torch")`,
+`Operations.Compose("LOCK 128 coal THEN CRAFT 64 torch")`. Σ# asks the rest of this page the same way:
+`Operations.Send`, `Receive`, `Lock`, `Unlock`, `Pause`, `Resume` and `Retry` ([Σ and Σ#](sigma.md)).
+
+Two composed Operations each holding what the other waits for are a deadlock like any two Operations: one gives way
+(see Concurrency) and lets go of everything it held.
+
+**CHECK CRAFT** (a question, not an Operation) says what a craft would use: what is in stock, what is missing and
+where it would come from (a federated network, another mod's), crafting nothing, on every engine:
+`CHECK CRAFT 64 torch`. It is the reading LOCK CRAFT does first. EXPLAIN and EXPLAIN ANALYZE stay NextgreIQL's.
+
+### Upkeep of the storage
+
+- **MIGRATE** moves items between the network's servers by the kind of their disks: `MIGRATE 512 cobblestone TO TIER
+  hdd`, `MIGRATE HOT 50 TO TIER nvme` (the 50 items most asked for in the last hour of the Operations log),
+  `MIGRATE COLD 200 TO TIER hdd` (the 200 least asked for). It reads and writes at the disks' speeds as a MOVE does,
+  one SubOperation per server.
+- **SCRUB** reads every disk of the network's servers at its speed, one SubOperation per server. Corrupted items on an
+  array that keeps a copy or parity (a bay's RAID 1 or RAID 5, a ZFS mirror) come back whole; those on a disk without one are
+  left to the Defrag and counted ([Storage](storage.md)). The network's event log says what it repaired and what it
+  could not (WARN, or ERROR for a disk past half corrupted).
+- **BACKUP** runs the Backup Service's jobs, and **RESTORE** puts a backup back as the Backup Console does
+  (`RESTORE BACKUP 'nightly'`): items by the ledger of losses, files, patterns and wallets, at the speed of the disk or
+  the tape it reads ([Programs](programs.md)).
+- **EXPORT** writes a table or a log to a file on the computer that asks: `EXPORT TABLE production.prices TO
+  'C:\exports\prices.csv'`, `EXPORT LOG OPERATIONS TO 'ops.txt'`, `EXPORT LOG EVENTS TO 'events.txt'`.
+
+### What the log shows
+
+Every Operation reaches the Operations log with its own kind, however it was asked for: an ANALYZE typed in IQL as well
+as one clicked in the terminal's Upkeep, a DROP as a DROP. What each one leaves:
+
+| What | The Operations log | The network's event log |
+| --- | --- | --- |
+| SEND, RECEIVE, CRAFT ON NETWORK, LOCK ON NETWORK | a row on each network, each with its half; a network between logs the relay | a line falling mid-way (ERROR) |
+| SEND and RECEIVE with AE2, RS or Create | a row on our side | |
+| LOCK and UNLOCK | an instant row, with its owner and its time, its servers as SubOperations | a lock running out (INFO) |
+| LOCK IN MEMORY | a row with its progress while it warms | the copy emptied by a power loss (WARN) |
+| Composed Operations | one row, its steps as SubOperations | |
+| MIGRATE, SCRUB | a row with its progress | what SCRUB repaired or could not (WARN, ERROR) |
+| BACKUP, RESTORE, EXPORT | a row once done, with what it wrote or put back | a restore done (INFO) |
+| RETRY | a new row, linked to the one that failed | |
+| PAUSE, RESUME, SET PRIORITY, CANCEL | no new row: written in the Operation's history | |
+| NOWAIT, SKIP LOCKED, a deadlock | the outcome on the row itself (FAILED, COMPLETED_PARTIAL, RESOURCE_LOCKED) with its cause | a deadlock (WARN) |
+| QUERY, QUERY ON NETWORK, COUNT, CHECK CRAFT, WAIT FOR | nothing: questions and script steps | a WAIT that ran out of time (WARN) |
+
+The **LOCKS** table lists every lock taken by hand, one row each: the item and how many, its name, its owner, the time
+it has left, what of it is warm in memory and the network it is set aside for (`QUERY locks WHERE owner = 'Alex'`).
+interac's `locks` shows the same, and `lock 64 iron_ingot --as rocket --for 30m` takes one with a name and a time.
+
+A pause is no ninth state: the eight stay, and a paused Operation is WAITING with its cause.
 
 ### Crafting
 
@@ -274,10 +439,17 @@ IQL is the network's language: a dialect of SQL made for the mod. It is used:
 
 What is written:
 
-- **Requests:** SELECT, INSERT, DELETE, MOVE, DROP, CRAFT, COUNT, LOCK and UNLOCK, each with an amount and an item, and
-  optionally FROM, TO, WHERE, IF, ORDER BY, LIMIT and PRIORITY (LOW, MEDIUM_LOW, MEDIUM, MEDIUM_HIGH, HIGH).
-- **Questions:** QUERY or SHOW and what to look at (items, disks...), with WHERE, ORDER BY and LIMIT.
-- **Upkeep:** ANALYZE, VACUUM, REINDEX.
+- **Requests:** SELECT, INSERT, DELETE, MOVE, DROP, CRAFT, COUNT, LOCK, UNLOCK, SEND and RECEIVE, each with an amount
+  and an item, and optionally FROM, TO, ON, WHERE, IF, ORDER BY, LIMIT and PRIORITY (LOW, MEDIUM_LOW, MEDIUM,
+  MEDIUM_HIGH, HIGH); a network or another mod's after FROM, TO and ON (`NETWORK 'name'`, `ANY NETWORK`, `AE2`, `RS`,
+  `CREATE`, with `VIA 'block'`); what to do with held items (`WAIT n`, `NOWAIT`, `SKIP LOCKED`); `USING LOCK 'name'`;
+  a LOCK's `AS`, `FOR`, `IN MEMORY` and `FOR NETWORK`.
+- **Composed:** the verbs that prepare (LOCK, FETCH, CRAFT) in front of the one that acts, and THEN between steps.
+- **An Operation's life:** PAUSE, RESUME, RETRY and CANCEL OPERATION, SET PRIORITY ... FOR OPERATION; WAIT FOR and WAIT
+  UNTIL in bodies.
+- **Questions:** QUERY or SHOW and what to look at (items, disks, locks...), with WHERE, ORDER BY and LIMIT; CHECK
+  CRAFT.
+- **Upkeep:** ANALYZE, VACUUM, REINDEX, MIGRATE, SCRUB, BACKUP, RESTORE and EXPORT.
 - **Changing items:** `UPDATE ... SET SMELT`, `ENCHANT [OFFER n]`, `REPAIR`, `COMBINE ... WITH ...`, `NAME '...'`.
 - **Saved work** (on the engines that offer it): CREATE VIEW, CREATE PROCEDURE and EXEC; CREATE JOB with EVERY a time or
   WHEN a condition, for the network to run on its own.

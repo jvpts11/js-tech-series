@@ -91,7 +91,7 @@ public final class SettingsProgramsLayout {
             updates += update ? 1 : 0;
         }
         final GuiLayout l = new GuiLayout(w, contentHeight(updated.length, updates));
-        l.box("heading", 0, 0, headingW, LINE_H);
+        l.box("heading", 0, NAME_Y, headingW, LINE_H);
         final int countX = countX(w, headingW, countW);
         l.box("count", countX, NAME_Y, w - countX, smallLineHeight());
         final int uninstallW = buttonWidth(uninstallWordW);

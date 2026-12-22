@@ -14,6 +14,7 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -49,12 +50,37 @@ import java.util.Set;
 public final class IqlParser {
 
     private final List<Token> tokens;
+    /* Whether this reads the action of a composed Operation, whose network after FROM is its FETCH's to check. */
+    private final boolean step;
     private int pos;
     /* AI Slop's full name, which a bare ai_slop is read as: the item is the Computers' own, not the game's. */
     private static final String SLOP = "jsc:ai_slop";
+    /* The requests that take items, which alone say what to do with held ones and spend a hold. */
+    private static final Set<IqlVerb> TAKES_ITEMS = EnumSet.of(IqlVerb.SELECT, IqlVerb.MOVE, IqlVerb.DELETE,
+            IqlVerb.DROP, IqlVerb.CRAFT, IqlVerb.SEND, IqlVerb.RECEIVE, IqlVerb.UPDATE);
 
     private IqlParser(final List<Token> tokens) {
+        this(tokens, false);
+    }
+
+    private IqlParser(final List<Token> tokens, final boolean step) {
         this.tokens = tokens;
+        this.step = step;
+    }
+
+    /**
+     * Reads the action of one step of a composed Operation: a request as {@link #parse} reads it, its network after
+     * FROM left for the step's FETCH, which brings what is missing from there.
+     *
+     * @throws IqlError when it is not a request, with what was expected
+     */
+    public static IqlOperation parseStep(final String statement) {
+        final List<Token> lexed = IqlLexer.lex(statement);
+        if (lexed.isEmpty()) {
+            throw IqlError.of(IqlError.EMPTY_STATEMENT);
+        }
+        final IqlParser parser = new IqlParser(lexed, true);
+        return parser.parseStatement();
     }
 
     public static IqlOperation parse(final String input) {
@@ -156,6 +182,15 @@ public final class IqlParser {
         } catch (final IllegalArgumentException e) {
             return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
         }
+        // An Operation's life, the storage's upkeep, CHECK CRAFT and a composed Operation, each worded its own way.
+        try {
+            final IIqlRequest request = IIqlRequest.read(input);
+            if (request != null) {
+                return IqlParseResult.okRequest(request);
+            }
+        } catch (final IllegalArgumentException e) {
+            return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+        }
         final IqlParser parser = new IqlParser(IqlLexer.lex(input));
         try {
             return IqlParseResult.ok(parser.parseStatement());
@@ -199,6 +234,9 @@ public final class IqlParser {
         if (verb == IqlVerb.CRAFT && peekKeyword("PATTERN")) {
             pos++;
             pattern = expect(Type.STRING, IqlError.A_PATTERN_NAME).text();
+        } else if (verb == IqlVerb.SEND && (pos >= tokens.size() || peekKeyword("TO"))) {
+            // SEND ALL TO NETWORK 'name' names no item: everything the network keeps goes.
+            item = "";
         } else if (verb != IqlVerb.COUNT && peekType(Type.STRING)) {
             // An item may be named as the game shows it, in quotes: SELECT 32 "Oak Planks".
             item = quotedItem();
@@ -222,9 +260,11 @@ public final class IqlParser {
             // AI Slop is junk: a DELETE with nowhere to send it clears it (computers/docs/design/ai.md).
             validateFlow(verb, clauses.from, clauses.to);
         }
+        final IqlOptions options = clauses.options();
+        validateOptions(verb, options);
         return new IqlOperation(verb, quantity, isSlop(item) ? SLOP : item, clauses.from, clauses.to, clauses.where,
                 clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern,
-                clauses.fromInventory, clauses.toInventory);
+                clauses.fromInventory, clauses.toInventory, options);
     }
 
     /*
@@ -264,8 +304,10 @@ public final class IqlParser {
             }
             from = clauses.from;
         }
+        final IqlOptions options = clauses.options();
+        validateOptions(verb, options);
         return new IqlOperation(verb, quantity, item, from, "", clauses.where, clauses.guard, clauses.orderBy,
-                clauses.descending, clauses.limit, clauses.priority, update, "", false, false);
+                clauses.descending, clauses.limit, clauses.priority, update, "", false, false, options);
     }
 
     /** What the card is to do: the action, what it needs said, and the second item when it takes one. */
@@ -317,8 +359,10 @@ public final class IqlParser {
         final String object = expect(Type.WORD, IqlError.AN_OBJECT).text();
         final Clauses clauses = new Clauses();
         parseClauses(clauses, false);
+        final IqlOptions options = clauses.options();
+        validateOptions(verb, options);
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null, clauses.orderBy,
-                clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "", false, false);
+                clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "", false, false, options);
     }
 
     private IqlOperation parseMaintenance(final IqlVerb verb) {
@@ -361,6 +405,10 @@ public final class IqlParser {
      * so a WHERE or a LIMIT after it is refused rather than passed over.
      */
     private IqlOperation parseCancel(final IqlVerb verb) {
+        // CANCEL OPERATION 1234 says the same as CANCEL 1234, as PAUSE, RESUME and RETRY OPERATION are written.
+        if (peekKeyword("OPERATION") && pos + 1 < tokens.size()) {
+            pos++;
+        }
         if (!peekType(Type.WORD) && !peekType(Type.NUMBER) && !peekType(Type.STRING)) {
             throw IqlError.of(IqlError.EXPECTED, IqlError.AN_OPERATION_ID);
         }
@@ -370,6 +418,7 @@ public final class IqlParser {
         }
         final Clauses clauses = new Clauses();
         parseClauses(clauses, false);
+        validateOptions(verb, clauses.options());
         if (!IqlOperation.ANY_ITEM.equals(id) && (clauses.where != null || clauses.limit != IqlOperation.NO_LIMIT)) {
             throw IqlError.of(IqlError.UNEXPECTED_TOKEN, clauses.where != null ? "WHERE" : "LIMIT");
         }
@@ -418,6 +467,29 @@ public final class IqlParser {
         private boolean descending;
         private int limit = IqlOperation.NO_LIMIT;
         private OperationPriority priority = OperationPriority.DEFAULT;
+        private String lockName = "";
+        private long lockTicks;
+        private boolean inMemory;
+        private String memoryOn = "";
+        private String forNetwork = "";
+        private IqlPlace place = IqlPlace.NONE;
+        private String placeBy = "";
+        private String usingLock = "";
+        private IqlOptions.Held held = IqlOptions.Held.WAIT;
+        private long waitTicks;
+
+        private IqlOptions options() {
+            return new IqlOptions(lockName, lockTicks, inMemory, memoryOn, forNetwork, place, placeBy, usingLock,
+                    held, waitTicks);
+        }
+
+        private void placeAfter(final String word, final IqlPlace given) {
+            if (place.given()) {
+                throw IqlError.of(IqlError.CLAUSE_TWICE, word);
+            }
+            place = given;
+            placeBy = word;
+        }
     }
 
     /** Reads {@code FROM/TO/WHERE/IF/ORDER BY/LIMIT/PRIORITY} in any order until the tokens run out. */
@@ -430,7 +502,8 @@ public final class IqlParser {
                 throw unexpected(token);
             }
             final String keyword = token.text().toUpperCase(Locale.ROOT);
-            if (!said.add(keyword)) {
+            final String clause = clauseOf(keyword);
+            if (!said.add(clause)) {
                 throw IqlError.of(IqlError.CLAUSE_TWICE, keyword);
             }
             switch (keyword) {
@@ -442,7 +515,12 @@ public final class IqlParser {
                         pos++;
                         acc.fromInventory = true;
                     } else {
-                        acc.from = expectLocation(IqlError.A_SOURCE);
+                        final IqlPlace place = parsePlace();
+                        if (place.given()) {
+                            acc.placeAfter(keyword, place);
+                        } else {
+                            acc.from = expectLocation(IqlError.A_SOURCE);
+                        }
                     }
                 }
                 case "TO" -> {
@@ -452,8 +530,59 @@ public final class IqlParser {
                         pos++;
                         acc.toInventory = true;
                     } else {
-                        acc.to = expectLocation(IqlError.A_DESTINATION);
+                        final IqlPlace place = parsePlace();
+                        if (place.given()) {
+                            acc.placeAfter(keyword, place);
+                        } else {
+                            acc.to = expectLocation(IqlError.A_DESTINATION);
+                        }
                     }
+                }
+                case "ON" -> {
+                    // A network beyond this one, or the machine whose memory a LOCK IN MEMORY keeps its copy in.
+                    pos++;
+                    final IqlPlace place = parsePlace();
+                    if (place.given()) {
+                        acc.placeAfter(keyword, place);
+                    } else {
+                        acc.memoryOn = expectLocation(IqlError.A_MEMORY_MACHINE);
+                    }
+                }
+                case "AS" -> {
+                    pos++;
+                    acc.lockName = expectLocation(IqlError.A_LOCK_NAME);
+                }
+                case "FOR" -> {
+                    pos++;
+                    if (peekKeyword("NETWORK")) {
+                        pos++;
+                        acc.forNetwork = expectLocation(IqlError.A_NETWORK_NAME);
+                    } else {
+                        acc.lockTicks = parseDuration();
+                    }
+                }
+                case "IN" -> {
+                    pos++;
+                    expectKeyword("MEMORY");
+                    acc.inMemory = true;
+                }
+                case "USING" -> {
+                    pos++;
+                    expectKeyword("LOCK");
+                    acc.usingLock = expectLocation(IqlError.A_LOCK_NAME);
+                }
+                case "WAIT" -> {
+                    pos++;
+                    acc.waitTicks = Math.max(1L, parseDuration());
+                }
+                case "NOWAIT" -> {
+                    pos++;
+                    acc.held = IqlOptions.Held.NOWAIT;
+                }
+                case "SKIP" -> {
+                    pos++;
+                    expectKeyword("LOCKED");
+                    acc.held = IqlOptions.Held.SKIP_LOCKED;
                 }
                 case "IF" -> {
                     requireFlowClause(allowFlowClauses, token);
@@ -481,6 +610,130 @@ public final class IqlParser {
                     acc.priority = parsePriority();
                 }
                 default -> throw unexpected(token);
+            }
+        }
+    }
+
+    /*
+     * Which clause a keyword opens, for the rule that none is said twice: a LOCK's FOR a time and its FOR NETWORK are
+     * two, and WAIT, NOWAIT and SKIP LOCKED are one, each saying what to do with held items.
+     */
+    private String clauseOf(final String keyword) {
+        return switch (keyword) {
+            case "WAIT", "NOWAIT", "SKIP" -> "HELD";
+            case "FOR" -> pos + 1 < tokens.size() && tokens.get(pos + 1).text().equalsIgnoreCase("NETWORK")
+                    ? "FOR NETWORK" : "FOR";
+            default -> keyword;
+        };
+    }
+
+    /*
+     * A network beyond this one after FROM, TO or ON: NETWORK and its name, ANY NETWORK, or AE2, RS or CREATE with VIA
+     * and the joining block's name where more than one joins it; none when what follows is a server, a bus or a machine
+     * of this network.
+     */
+    private IqlPlace parsePlace() {
+        if (peekKeyword("NETWORK")) {
+            pos++;
+            return new IqlPlace(IqlPlace.Kind.NETWORK, expectLocation(IqlError.A_NETWORK_NAME), "");
+        }
+        if (peekKeyword("ANY") && pos + 1 < tokens.size() && tokens.get(pos + 1).text().equalsIgnoreCase("NETWORK")) {
+            pos += 2;
+            return new IqlPlace(IqlPlace.Kind.ANY_NETWORK, "", "");
+        }
+        final IqlPlace.Kind foreign = peekType(Type.WORD) ? IqlPlace.Kind.foreignNamed(tokens.get(pos).text()) : null;
+        if (foreign == null) {
+            return IqlPlace.NONE;
+        }
+        pos++;
+        String via = "";
+        String address = "";
+        // VIA and ADDRESS, each once, in either order.
+        for (int clause = 0; clause < 2; clause++) {
+            if (via.isEmpty() && peekKeyword("VIA")) {
+                pos++;
+                via = expectLocation(IqlError.A_BLOCK);
+            } else if (address.isEmpty() && peekKeyword("ADDRESS")) {
+                pos++;
+                address = expectLocation(IqlError.AN_ADDRESS);
+                if (foreign != IqlPlace.Kind.CREATE) {
+                    throw IqlError.of(IqlError.ADDRESS_CREATE_ONLY);
+                }
+            }
+        }
+        return new IqlPlace(foreign, "", via, address);
+    }
+
+    /* A time, as 30s, 10m or 2h, or a bare number of seconds. */
+    private long parseDuration() {
+        if (!peekType(Type.WORD) && !peekType(Type.NUMBER)) {
+            throw IqlError.of(IqlError.EXPECTED, IqlError.A_DURATION);
+        }
+        return IqlDuration.toTicks(tokens.get(pos++).text());
+    }
+
+    /*
+     * The words only some requests take: a LOCK's name, time and memory; what to do with held items and the hold to
+     * spend, for a request that takes items; and the network beyond this one, after the word each verb takes it by.
+     */
+    private void validateOptions(final IqlVerb verb, final IqlOptions options) {
+        if (verb != IqlVerb.LOCK && options.saysLockOnly()) {
+            throw IqlError.of(IqlError.LOCK_ONLY, options.inMemory() ? "IN MEMORY"
+                    : !options.lockName().isEmpty() ? "AS" : "FOR");
+        }
+        if ((!options.memoryOn().isEmpty() || !options.forNetwork().isEmpty()) && !options.inMemory()) {
+            throw IqlError.of(IqlError.MEMORY_ON_ONLY);
+        }
+        final boolean takes = TAKES_ITEMS.contains(verb);
+        // A craft and a RECEIVE take nothing piecemeal: they wait for all, or fail at once, but skip nothing.
+        final boolean skips = takes && verb != IqlVerb.CRAFT && verb != IqlVerb.RECEIVE;
+        if (options.held() == IqlOptions.Held.SKIP_LOCKED && !skips) {
+            throw IqlError.of(IqlError.HELD_ONLY, "SKIP LOCKED");
+        }
+        if (!takes && options.saysHeld()) {
+            throw IqlError.of(IqlError.HELD_ONLY, options.held() == IqlOptions.Held.WAIT ? "WAIT"
+                    : options.held() == IqlOptions.Held.NOWAIT ? "NOWAIT" : "SKIP LOCKED");
+        }
+        if (!takes && !options.usingLock().isEmpty()) {
+            throw IqlError.of(IqlError.USING_ONLY);
+        }
+        final IqlPlace place = options.place();
+        final String by = options.placeBy();
+        // Create's packages carry an address only on their way out: a RECEIVE comes to the uplink's own.
+        if (!place.address().isEmpty() && verb != IqlVerb.SEND) {
+            throw IqlError.of(IqlError.ADDRESS_CREATE_ONLY);
+        }
+        if (step && "FROM".equals(by)) {
+            return; // a step's network after FROM is where its FETCH brings what is missing from
+        }
+        switch (verb) {
+            case SEND -> {
+                if (!"TO".equals(by) || place.kind() == IqlPlace.Kind.ANY_NETWORK) {
+                    throw IqlError.of(IqlError.SEND_NEEDS_PLACE);
+                }
+            }
+            case RECEIVE -> {
+                if (!"FROM".equals(by)) {
+                    throw IqlError.of(IqlError.RECEIVE_NEEDS_PLACE);
+                }
+            }
+            case QUERY, COUNT -> {
+                if (place.given() && (!"ON".equals(by) || place.kind() == IqlPlace.Kind.ANY_NETWORK)) {
+                    throw IqlError.of(IqlError.NO_PLACE_HERE, verb.name());
+                }
+            }
+            case CRAFT, LOCK -> {
+                if (place.foreign()) {
+                    throw IqlError.of(IqlError.FOREIGN_NOT_HERE);
+                }
+                if (place.given() && !"ON".equals(by)) {
+                    throw IqlError.of(IqlError.NO_PLACE_HERE, verb.name());
+                }
+            }
+            default -> {
+                if (place.given()) {
+                    throw IqlError.of(IqlError.NO_PLACE_HERE, verb.name());
+                }
             }
         }
     }
@@ -528,10 +781,10 @@ public final class IqlParser {
         return condition;
     }
 
-    /* Whether {@code item} names AI Slop, which a DELETE clears with no destination. */
+    /* Whether {@code item} names AI Slop, by its id or by the name the game shows: a DELETE clears it with no TO. */
     private static boolean isSlop(final String item) {
         final String name = item == null ? "" : item.toLowerCase(Locale.ROOT);
-        return name.equals("ai_slop") || name.equals("jsc:ai_slop");
+        return name.equals("ai_slop") || name.equals("jsc:ai_slop") || name.equals("ai slop");
     }
 
     /** Enforces the five item flows: who needs a destination and who forbids one. */

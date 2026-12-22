@@ -142,6 +142,15 @@ public final class NetworkOperationsService {
                 : CORE_VERBS.export(core, key, demand, to, label);
     }
 
+    /** Destroys {@code demand} of {@code key}, read out of storage into {@code destroying}: a DROP, as the log says. */
+    @Nullable
+    public NetworkSelectOperation drop(final StorageKey key, final long demand, final IDataSink destroying,
+                                       final String label) {
+        final INetworkEngine engine = engine();
+        return engine != null ? planned(engine.drop(core, key, demand, destroying, label))
+                : CORE_VERBS.drop(core, key, demand, destroying, label);
+    }
+
     /** Fills a held container, through {@code to}, with {@code demand} of {@code key}. */
     @Nullable
     public NetworkSelectOperation fill(final StorageKey key, final long demand, final IDataSink to,

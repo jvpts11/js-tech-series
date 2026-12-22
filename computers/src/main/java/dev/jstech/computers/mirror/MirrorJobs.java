@@ -63,14 +63,19 @@ public final class MirrorJobs {
     public static boolean start(final MirrorServers.Served served, final MirrorRepository repository,
                                 final List<MirrorIndex.Entry> entries, final MirrorChange.How how, final String from,
                                 final int ticksEach) {
-        if (entries.isEmpty()) {
-            return false;
-        }
-        final Deque<Job> queue = JOBS.computeIfAbsent(served.node(), node -> new ArrayDeque<>());
-        // A job a failed write stopped gives way to a new one: whoever starts one has seen it stopped.
-        queue.removeIf(Job::stopped);
-        queue.addLast(new Job(served, repository, new ArrayList<>(entries), how, from, Math.max(1, ticksEach)));
-        return true;
+        return queue(new Job(served, null, repository, new ArrayList<>(entries), how, from, Math.max(1, ticksEach)));
+    }
+
+    /**
+     * Copies {@code entries} of {@code repository} from {@code source}'s mirror into {@code served}'s, at the
+     * network's pace, after whatever it is busy with; false when there is nothing to copy. A player's packages come
+     * with their files, which are nowhere but on the mirror they were published to.
+     */
+    public static boolean sync(final MirrorServers.Served served, final MirrorServers.Served source,
+                               final MirrorRepository repository, final List<MirrorIndex.Entry> entries,
+                               final String from) {
+        return queue(new Job(served, repository.kind() == MirrorRepository.Kind.PLAYER ? source : null, repository,
+                new ArrayList<>(entries), MirrorChange.How.SYNCED, from, MirrorMedia.NETWORK_TICKS));
     }
 
     /** The job the mirror on the computer {@code node} is busy with, or the one a failed write stopped, if any. */
@@ -100,10 +105,14 @@ public final class MirrorJobs {
                 continue;
             }
             job.waited = 0;
+            // The mirror a player's packages come from went off: what it brought stays, and the rest waits for a sync.
+            if (job.source != null && (!job.source.host().present()
+                    || job.source.host().osHost().filter(MirrorServers::serves).isEmpty())) {
+                mirror.getValue().removeFirst();
+                continue;
+            }
             final MirrorIndex.Entry next = job.left().getFirst();
-            final boolean written = job.served().onIt(level, shell -> MirrorDisk.add(shell, job.repository(),
-                    List.of(next), changeOf(level, job, job.done + 1)));
-            if (!written) {
+            if (!put(level, job, next)) {
                 job.stopped = true;
                 NetworkEvents.record(level, job.served().network(), EventLevel.WARN, job.served().node(),
                         job.served().hostname(), WRITE_FAILED.with(job.served().hostname(), job.repository().name(),
@@ -117,6 +126,37 @@ public final class MirrorJobs {
                 mirror.getValue().removeFirst();
             }
         }
+    }
+
+    /* Puts the job in its mirror's line; false when it has nothing to bring. */
+    private static boolean queue(final Job job) {
+        if (job.left().isEmpty()) {
+            return false;
+        }
+        final Deque<Job> queue = JOBS.computeIfAbsent(job.served().node(), node -> new ArrayDeque<>());
+        // A job a failed write stopped gives way to a new one: whoever starts one has seen it stopped.
+        queue.removeIf(Job::stopped);
+        queue.addLast(job);
+        return true;
+    }
+
+    /*
+     * Writes the job's package {@code next} into its mirror. A player's is read from the mirror it is synced from,
+     * into a repository with the same Release; one taken off there since is passed over.
+     */
+    private static boolean put(final ServerLevel level, final Job job, final MirrorIndex.Entry next) {
+        final MirrorChange change = changeOf(level, job, job.done + 1);
+        final MirrorRepository repository = job.repository();
+        if (job.source == null) {
+            return job.served().onIt(level, shell -> MirrorDisk.add(shell, repository, List.of(next), change));
+        }
+        final Optional<String> packed = job.source.onIt(level, shell -> Optional.ofNullable(
+                MirrorDisk.readPackage(shell, repository, next.name())));
+        final MirrorDisk.Release release = job.source.onIt(level, shell -> MirrorDisk.release(shell, repository));
+        return job.served().onIt(level, shell -> {
+            MirrorDisk.makePlayer(shell, repository, release);
+            return packed.isEmpty() || MirrorDisk.publish(shell, repository, next, packed.get(), change);
+        });
     }
 
     /* The last change a job's batch leaves: when, how many so far, how and from where. */
@@ -144,6 +184,9 @@ public final class MirrorJobs {
     private static final class Job {
 
         private final MirrorServers.Served served;
+        /* The mirror a player's packages are copied from, null for what the index alone says. */
+        @Nullable
+        private final MirrorServers.Served source;
         private final MirrorRepository repository;
         private final List<MirrorIndex.Entry> left;
         private final MirrorChange.How how;
@@ -156,9 +199,11 @@ public final class MirrorJobs {
         @Nullable
         private MirrorIndex.Entry current;
 
-        Job(final MirrorServers.Served served, final MirrorRepository repository,
-            final List<MirrorIndex.Entry> left, final MirrorChange.How how, final String from, final int ticksEach) {
+        Job(final MirrorServers.Served served, @Nullable final MirrorServers.Served source,
+            final MirrorRepository repository, final List<MirrorIndex.Entry> left, final MirrorChange.How how,
+            final String from, final int ticksEach) {
             this.served = served;
+            this.source = source;
             this.repository = repository;
             this.left = left;
             this.how = how;

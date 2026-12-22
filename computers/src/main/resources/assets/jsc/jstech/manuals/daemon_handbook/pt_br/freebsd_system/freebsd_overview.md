@@ -33,7 +33,7 @@ A saudação indica três formas de se orientar. A última seção deste capítu
 Você adiciona uma área de trabalho depois, ou escolhe uma durante a instalação. A área de trabalho só é oferecida quando o Mirror da rede responde e o hardware do seu computador é novo o bastante para ela.
 
 > [!DEFINE] Mirror
-> O servidor de pacotes da rede, executado por um Mainframe que roda o serviço Mirror.
+> O servidor de pacotes da rede: um Mirror Server num dos computadores dela.
 
 ```drawing jsc:desktop 97 O GNOME no FreeBSD, com o daemon no papel de parede.
 {"system":"jsc:freebsd","desktop":"jsc:gnome"}

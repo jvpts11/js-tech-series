@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Serviços no Mainframe
 
-O Mainframe carrega três tipos de software: um motor que decide o trabalho da rede, o Motor de Automação que executa os trabalhos salvos, e o Mirror ([](jsc:mirror)). Um Mainframe novo sai de fábrica com o Midsoft IQL Server instalado e em execução, na versão da sua era.
+O Mainframe carrega dois tipos de software para a rede dele: um motor que decide o trabalho da rede, e o Motor de Automação que executa os trabalhos salvos. Um Mainframe novo sai de fábrica com o Midsoft IQL Server instalado e em execução, na versão da sua era.
 
 Os serviços de um Mainframe estão ligados ou desligados. Eles só funcionam enquanto o Mainframe estiver energizado, e são removidos quando o seu disco é formatado.
 
@@ -36,9 +36,9 @@ O Motor de Automação guarda os trabalhos da rede e os dispara na hora certa. V
 
 ## Instalando e operando os serviços
 
-Todo serviço, menos o primeiro motor, é um que você mesmo instala no Mainframe. Instale um motor ou o Motor de Automação como você instala qualquer programa, a partir da mídia dele numa unidade ligada ao Mainframe ([](jsc:programs)). O Mirror, em vez disso, se instala com o comando mirror install ([](jsc:mirror)).
+Todo serviço, menos o primeiro motor, é um que você mesmo instala no Mainframe. Instale um motor ou o Motor de Automação como você instala qualquer programa, a partir da mídia dele numa unidade ligada ao Mainframe ([](jsc:programs)).
 
-Você opera os motores pela aba Serviços do Gerenciador de Rede ([](jsc:network_manager)). O cartão dela dá o nome do motor ativo e diz como ele está, Rodando, Parado ou Trocando, com os botões Configurar..., Parar, Iniciar... e Trocar... embaixo. Iniciar... e Trocar... abrem uma lista dos motores instalados no Mainframe: escolha um e confirme com Iniciar ou Trocar. Abaixo dos motores, OUTROS SERVIÇOS lista os outros serviços do Mainframe, cada um rodando ou não instalado. Cada botão é explicado na sua própria página ([](jsc:engine_services)).
+Você opera os motores pela aba Serviços do Gerenciador de Rede ([](jsc:network_manager)). O cartão dela dá o nome do motor ativo e diz como ele está, Rodando, Parado ou Trocando, com os botões Configurar..., Parar, Iniciar... e Trocar... embaixo. Iniciar... e Trocar... abrem uma lista dos motores instalados no Mainframe: escolha um e confirme com Iniciar ou Trocar. Abaixo dos motores, OUTROS SERVIÇOS lista o Motor de Automação e o Mirror Server da rede, que pode estar em qualquer computador dela ([](jsc:mirror)), cada um rodando ou não instalado. Cada botão é explicado na sua própria página ([](jsc:engine_services)).
 
 ## Se algo der errado
 

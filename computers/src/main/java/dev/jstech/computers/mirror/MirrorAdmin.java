@@ -134,20 +134,21 @@ public final class MirrorAdmin {
         final Map<String, MirrorIndex.Entry> held = served.held(level, repository);
         boolean started = false;
         for (final MirrorServers.Served other : others(level, served)) {
-            final List<MirrorIndex.Entry> theirs = new ArrayList<>(other.held(level, repository).values());
-            final List<MirrorIndex.Entry> lacking = MirrorMedia.lacking(theirs, held);
+            if (!lends(level, other, repository)) {
+                continue;
+            }
+            final List<MirrorIndex.Entry> lacking = lacking(repository, other.held(level, repository), held);
             for (final MirrorIndex.Entry entry : lacking) {
                 held.put(entry.name(), entry);
             }
-            started |= MirrorJobs.start(served, repository, lacking, MirrorChange.How.SYNCED, other.hostname(),
-                    MirrorMedia.NETWORK_TICKS);
+            started |= MirrorJobs.sync(served, other, repository, lacking, other.hostname());
         }
         return started;
     }
 
     /**
      * Syncs from {@code address} every repository it holds what this mirror lacks of it, remembering it as the mirror
-     * Sync now syncs from; whether it answered.
+     * Sync now syncs from; whether it answered. A player's repository that others may not sync stays where it is.
      */
     public static boolean syncFrom(final ServerLevel level, final MirrorServers.Served served, final String address) {
         final Optional<MirrorServers.Served> upstream = MirrorReach.resolve(level, served.network(), address.trim());
@@ -160,9 +161,10 @@ public final class MirrorAdmin {
         });
         for (final Map.Entry<MirrorRepository, Map<String, MirrorIndex.Entry>> theirs
                 : upstream.get().holdings(level).entrySet()) {
-            MirrorJobs.start(served, theirs.getKey(), MirrorMedia.lacking(new ArrayList<>(theirs.getValue().values()),
-                    served.held(level, theirs.getKey())), MirrorChange.How.SYNCED, address.trim(),
-                    MirrorMedia.NETWORK_TICKS);
+            if (lends(level, upstream.get(), theirs.getKey())) {
+                MirrorJobs.sync(served, upstream.get(), theirs.getKey(), lacking(theirs.getKey(), theirs.getValue(),
+                        served.held(level, theirs.getKey())), address.trim());
+            }
         }
         return true;
     }
@@ -347,5 +349,30 @@ public final class MirrorAdmin {
             megabytes += entry.sizeMb();
         }
         return new Counted(offer.label(), offer.entries().size(), fresh.size(), megabytes);
+    }
+
+    /* Whether others may sync {@code repository} from {@code other}: any but a player's that says they may not. */
+    private static boolean lends(final ServerLevel level, final MirrorServers.Served other,
+                                 final MirrorRepository repository) {
+        return repository.kind() != MirrorRepository.Kind.PLAYER
+                || other.onIt(level, shell -> MirrorDisk.release(shell, repository)).syncable();
+    }
+
+    /*
+     * What {@code held} lacks of {@code theirs}: the packages it has not, and, of a player's repository, those it has
+     * at another version, as the player published them again.
+     */
+    private static List<MirrorIndex.Entry> lacking(final MirrorRepository repository,
+                                                   final Map<String, MirrorIndex.Entry> theirs,
+                                                   final Map<String, MirrorIndex.Entry> held) {
+        final List<MirrorIndex.Entry> out = new ArrayList<>();
+        for (final MirrorIndex.Entry entry : theirs.values()) {
+            final MirrorIndex.Entry ours = held.get(entry.name());
+            if (ours == null || repository.kind() == MirrorRepository.Kind.PLAYER
+                    && !ours.version().equals(entry.version())) {
+                out.add(entry);
+            }
+        }
+        return out;
     }
 }

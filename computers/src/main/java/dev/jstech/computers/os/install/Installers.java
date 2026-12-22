@@ -10,6 +10,8 @@ package dev.jstech.computers.os.install;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.NetworkMirror;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -46,6 +48,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -334,16 +337,17 @@ public final class Installers {
     }
 
     /**
-     * The desktops a Mirror could serve with that system on a machine of that generation.
+     * The desktops a Mirror that holds {@code held} serves with that system on a machine of that generation.
      *
      * <p>A desktop cannot predate the hardware it was written for, and it has to be a desktop the system's own
      * platform runs, which is why a machine of the first age is offered none at all.
      */
-    public static List<InstallerFlow.Desktop> desktopsFor(final OsDef system, final Era era,
-                                                          final int eraFactor) {
+    public static List<InstallerFlow.Desktop> desktopsFor(final OsDef system, final Era era, final int eraFactor,
+                                                          final Set<String> held) {
         final List<InstallerFlow.Desktop> desktops = new ArrayList<>();
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind() != ProgramKind.DESKTOP_ENVIRONMENT || OsRegistry.getDesktop(spec.id()) == null) {
+            if (spec.kind() != ProgramKind.DESKTOP_ENVIRONMENT || OsRegistry.getDesktop(spec.id()) == null
+                    || !held.contains(spec.commandName())) {
                 continue;
             }
             if (!spec.platforms().contains(system.platform()) || era == null || era.level() < spec.minEra().level()) {
@@ -355,24 +359,18 @@ public final class Installers {
         return desktops;
     }
 
-    /** The Mainframe whose Mirror serves this machine, or null when none answers. */
-    @Nullable
-    public static MainframeBlockEntity mirrorOf(final IOsHost machine, final ServerLevel level) {
-        final MainframeBlockEntity mainframe = mainframeOf(machine, level);
-        return mainframe == null || !mainframe.isMirrorActive() ? null : mainframe;
-    }
-
-    /** The Mirror serving this machine, by the name its Mainframe goes by; empty when none answers. */
+    /**
+     * The Mirror serving this machine, by the name its network's first Mirror Server goes by; empty when none answers.
+     */
     public static String mirrorHost(final IOsHost machine, final ServerLevel level) {
-        final MainframeBlockEntity mainframe = mainframeOf(machine, level);
-        return mainframe == null || !mainframe.isMirrorActive() ? "" : nameOf(mainframe);
+        return NetworkMirror.of(machine, level).host();
     }
 
     /**
      * The Mainframe of the network this machine is on, by the name it goes by; empty when it is on none.
      *
      * <p>Being on a network and being served by a Mirror are two different things, and a machine can be the
-     * first without the second: the Mainframe may simply not be running one.
+     * first without the second: the network may simply have no Mirror Server.
      */
     public static String networkHost(final IOsHost machine, final ServerLevel level) {
         final MainframeBlockEntity mainframe = mainframeOf(machine, level);
@@ -380,10 +378,11 @@ public final class Installers {
     }
 
     /**
-     * What the Mainframe of this machine's network is running, named, or nothing when it runs nothing.
+     * What this machine's network runs, named: its Mainframe's engine and the services beside it, and a Mirror Server
+     * on any of its computers; nothing when it runs nothing.
      *
-     * <p>Beside {@link #networkHost} and {@link #mirrorHost} because it answers the same kind of question about
-     * the same Mainframe: what a machine finds when it looks up its own network.
+     * <p>Beside {@link #networkHost} and {@link #mirrorHost} because it answers the same kind of question: what a
+     * machine finds when it looks up its own network.
      *
      * <p>The services are named as they are sold, which is data in every language.
      */
@@ -396,7 +395,7 @@ public final class Installers {
         return Text.literal(String.join(", ", Stream.of(
                         engine == null ? null : engine.name().english(),
                         mainframe.isAutomationEngineInstalled() ? "Automation Engine" : null,
-                        mainframe.isMirrorInstalled() ? "Mirror" : null)
+                        mirrorHost(machine, level).isEmpty() ? null : "Mirror Server")
                 .filter(Objects::nonNull).toList()));
     }
 
@@ -427,10 +426,8 @@ public final class Installers {
      */
     public static InstallerFlow beginning(final IOsHost machine, final ServerLevel level, final OsDef system,
                                           final double baseRate) {
-        final Era era = machine.installedEra();
         final String mirror = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
-        final List<InstallerFlow.Desktop> desktops = mirror.isEmpty()
-                ? List.of() : desktopsFor(system, era, SetupTiming.eraFactor(era));
+        final List<InstallerFlow.Desktop> desktops = desktopsServed(machine, level, system, mirror);
         final InstallerFlow flow = InstallerFlow.beginning(system.installerStyle(), system.id().toString(),
                 system.displayName(), system.footprintMb(), baseRate, disksOf(machine, system.installerStyle()),
                 nameToInstallUnder(machine), desktops, mirror);
@@ -455,10 +452,8 @@ public final class Installers {
                                          final String computerName, final String desktopId, final int eraseSlot,
                                          final boolean portsSelected, final boolean useMirror,
                                          final boolean cronEnabled, final boolean sshdEnabled, final int options) {
-        final Era era = machine.installedEra();
         final String mirror = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
-        final List<InstallerFlow.Desktop> desktops = mirror.isEmpty()
-                ? List.of() : desktopsFor(system, era, SetupTiming.eraFactor(era));
+        final List<InstallerFlow.Desktop> desktops = desktopsServed(machine, level, system, mirror);
         final InstallerFlow flow = InstallerFlow.restored(system.installerStyle(), system.id().toString(),
                 system.displayName(), system.footprintMb(), copyTicks, disksOf(machine, system.installerStyle()),
                 desktops, mirror, stageIndex, targetSlot, computerName, desktopId, eraseSlot, portsSelected, useMirror,
@@ -490,6 +485,14 @@ public final class Installers {
      */
     public static String hostName(final IOsHost machine) {
         return machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : machineName(machine);
+    }
+
+    /* The desktops the machine's Mirror has for the system it is setting up; none with no Mirror to ask. */
+    private static List<InstallerFlow.Desktop> desktopsServed(final IOsHost machine, final ServerLevel level,
+                                                              final OsDef system, final String mirror) {
+        final Era era = machine.installedEra();
+        return mirror.isEmpty() ? List.of() : desktopsFor(system, era, SetupTiming.eraFactor(era),
+                NetworkMirror.of(machine, level).held(level, MirrorRepositories.forSystem(system)).keySet());
     }
 
     /*

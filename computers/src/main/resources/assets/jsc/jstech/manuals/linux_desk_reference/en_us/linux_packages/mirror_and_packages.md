@@ -4,29 +4,22 @@ order: 293
 ---
 # The Mirror and the packages on it
 
-The Mirror is the network's package server. It holds the programs and desktops that apt and dnf fetch. It runs as a service on the network's Mainframe ([](jsc:mainframes)). A Linux computer reaches it through a data cable to that Mainframe. The Guide to Operations has its own page on the Mirror ([](jsc:mirror)).
+The Mirror is the network's package server. It holds the programs and desktops that apt and dnf fetch. It is a Mirror Server, a program on one of the network's computers, and it holds what you brought to it ([](jsc:mirror_servers)). A Linux computer reaches it through its data cable. The Guide to Operations has its own page on the Mirror ([](jsc:mirror)).
 
-## Putting the Mirror on the Mainframe
+## Making a Linux computer the Mirror
 
-1. Stand at the Mainframe's console.
-2. Type mirror install, then press ENTER.
-3. Read the reply: "Mirror installed on the Mainframe and serving packages".
+1. Put the disc of the Mirror Server in a drive joined to the computer, and type install mirror-server.
+2. Put the disc of your distribution in the drive, and type mirror upload to see what it carries.
+3. Type mirror upload and the repository, as in mirror upload debian. The distribution's desktops come with it, and a part of its programs.
+4. Do the same with the disc of each program you want on the network.
 
-Type mirror status at any time to see whether the Mirror runs. If you see "could not resolve mirror://", check it first.
+Type mirror at any time to see what it holds, and mirror missing debian to see what it lacks. If you see "could not resolve mirror://", check that its computer is on.
 
-Table: The Mirror's status line
-
-| Status line | What it means |
-| --- | --- |
-| `Mirror: not installed` | The Mirror is not on this Mainframe yet. |
-| `Mirror: serving` | The Mirror runs and answers the computers of the network. |
-| `Mirror: installed (Mainframe off)` | The Mirror is installed, but the Mainframe is off. |
-
-When the Mainframe is serving, the boot prints "Found package mirror on" and the Mainframe's name.
+When a Mirror answers, the boot of a computer prints "Found package mirror on" and its name.
 
 ## What there is to install
 
-The table lists the programs that apt and dnf offer on Linux. For each one it gives the disk it takes, the memory it holds while it runs, and the oldest era that can run it. The name in the first column is the one you type after install. Programs that come with every system, such as the Files program and the settings, are not in the table.
+The table lists the programs that apt and dnf offer on Linux, once the Mirror holds them. For each one it gives the disk it takes, the memory it holds while it runs, and the oldest era that can run it. The name in the first column is the one you type after install. Programs that come with every system, such as the Files program and the settings, are not in the table.
 
 Table: Programs the Mirror offers to Linux
 
@@ -41,7 +34,7 @@ Table: Programs the Mirror offers to Linux
 | `sgsc` | Sigma# compiler | 8 MB disk, 16 MB RAM | Legacy |
 | `scc` | Sigma compiler | 4 MB disk, 2 MB RAM | Vintage |
 | `sigma` | Sigma runtime, a background service | 12 MB disk, 24 MB RAM | Legacy |
-| `mirror` | Mirror service, Mainframe only | 64 MB disk, 32 MB RAM | Vintage |
+| `mirror-server` | Mirror Server | 128 MB disk, 64 MB RAM | Legacy |
 | `mines` | Minesweeper | 16 MB disk, 1 MB RAM | Vintage |
 | `solitaire` | Solitaire | 16 MB disk, 1 MB RAM | Vintage |
 | `snake` | Snake | 8 MB disk, 1 MB RAM | Vintage |
@@ -66,11 +59,11 @@ Removing a program takes a fifth of the time that installing takes. Programs tha
 
 ## If something goes wrong
 
-> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network whose Mainframe runs the Mirror service
-> Connect the computer's data cable to the network's Mainframe. If the Mirror is not installed yet, type mirror install at the Mainframe's console.
+> [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror
+> Connect the computer's data cable to the network. If the network has no Mirror yet, make one of its computers the Mirror, as above.
 
-> [!PROBLEM] the Mirror is full (64 packages)
-> The Mirror holds at most 64 packages that players publish, so one must come off before another can go on ([](jsc:sigma_unpublish)).
+> [!PROBLEM] unable to locate package
+> The Mirror does not hold it yet. Upload the disc it comes on: mirror missing debian says which.
 
 > [!PROBLEM] this computer cannot store installed programs
 > This computer has no store for installed programs. Install the program on a computer with a disk.

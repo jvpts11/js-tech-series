@@ -17,8 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The steps that are Arch's own: the base system over the network, the table written for you, the package
- * manager inside the new system, and the boot images.
+ * The steps that are Arch's own: the base system off the disc, the table written for you, the package manager
+ * inside the new system, and the boot images.
+ *
+ * <p>The disc carries the base system and the bootloader, as Arch's own core image did, so a machine alone installs
+ * it; any other program comes from a Mirror (computers/docs/design/operating-systems.md).
  *
  * <p>Each refuses what a real machine would refuse at that point, in the words the real tool uses, and each
  * that takes time is left running in front of the terminal rather than answered: what it is for is done when
@@ -81,7 +84,7 @@ final class ArchSteps {
         this.progress = progress;
     }
 
-    /** Installs the base system into the mounted root, over the network. */
+    /** Installs the base system into the mounted root, off the disc the session runs from. */
     LiveTurn pacstrap(final String[] parts, final LiveInstallState.Env env) {
         String point = "";
         for (int i = 1; i < parts.length && point.isEmpty(); i++) {
@@ -91,9 +94,6 @@ final class ArchSteps {
         }
         if (!point.equals(this.files.root()) || !this.disks.mounted()) {
             return LiveTurn.refused(NOT_A_MOUNTPOINT.with(point.isEmpty() ? this.files.root() : point));
-        }
-        if (!env.mirror()) {
-            return unreachable();
         }
         /*
          * pacman counts the room before it unpacks a byte, in the filesystem's blocks of four kilobytes, and a root
@@ -108,7 +108,7 @@ final class ArchSteps {
         }
         final LiveInstallState.Device disk = env.find(LiveDisks.diskOf(this.disks.rootDevice()));
         final double size = PacmanVoices.baseMib();
-        return LiveTurn.running(PacmanVoices.pacstrap(this.files.root(), LiveTimes.fetch(size, env),
+        return LiveTurn.running(PacmanVoices.pacstrap(this.files.root(), LiveTimes.read(size, env),
                 LiveTimes.write(size * 4, disk == null ? 1 : disk.speed()), RELEASE, this::laidOut));
     }
 
@@ -145,9 +145,6 @@ final class ArchSteps {
         if (parts.length < 3 || !parts[1].startsWith("-S")) {
             return LiveTurn.refused(NO_OPERATION.text());
         }
-        if (!env.mirror()) {
-            return unreachable();
-        }
         boolean bootloader = false;
         final List<String> programs = new ArrayList<>();
         final List<PacmanVoices.Package> packages = new ArrayList<>();
@@ -158,9 +155,11 @@ final class ArchSteps {
             }
             if (named.equals("grub")) {
                 bootloader = true;
-                packages.add(new PacmanVoices.Package("grub-2:2.12-3", 7.8));
+                packages.add(PacmanVoices.Package.onTheDisc("grub-2:2.12-3", 7.8));
             } else if (named.equals("efibootmgr")) {
-                packages.add(new PacmanVoices.Package("efibootmgr-18-3", 0.1));
+                packages.add(PacmanVoices.Package.onTheDisc("efibootmgr-18-3", 0.1));
+            } else if (!env.mirror()) {
+                return unreachable();
             } else {
                 // Anything else is a program of the Mirror's, and a name it does not have stops the transaction.
                 final MirrorPackage found = env.shelf().find(named, false);
@@ -174,13 +173,15 @@ final class ArchSteps {
         if (packages.isEmpty()) {
             return LiveTurn.refused(NO_TARGETS.text());
         }
-        double size = 0;
+        double read = 0;
+        double fetched = 0;
         for (final PacmanVoices.Package one : packages) {
-            size += one.mib();
+            read += one.atHand() ? one.mib() : 0;
+            fetched += one.atHand() ? 0 : one.mib();
         }
         final boolean withTheBootloader = bootloader;
-        return LiveTurn.running(PacmanVoices.install(packages, LiveTimes.fetch(size, env),
-                LiveTimes.write(size * 4, 4), () -> {
+        return LiveTurn.running(PacmanVoices.install(packages, read > 0 ? LiveTimes.read(read, env) : 0,
+                fetched > 0 ? LiveTimes.fetch(fetched, env) : 0, LiveTimes.write((read + fetched) * 4, 4), () -> {
                     this.progress.grubPackage = this.progress.grubPackage || withTheBootloader;
                     // Kept by what each program is and not by what was typed, so it is found again afterwards.
                     programs.forEach(this.progress::ask);
@@ -218,9 +219,9 @@ final class ArchSteps {
                         + "errors=remount-ro\t0 2")).english();
     }
 
-    /** The package manager with no Mirror to reach, which cannot even read what there is to install. */
+    /** The package manager with no Mirror to reach, asked for something the disc does not have. */
     private static LiveTurn unreachable() {
-        return LiveTurn.refused(FAILED_RETRIEVING.with("core.db", FetchVoice.MIRROR, NO_HOST),
+        return LiveTurn.refused(FAILED_RETRIEVING.with("extra.db", FetchVoice.MIRROR, NO_HOST),
                 FAILED_TO_SYNC.text());
     }
 

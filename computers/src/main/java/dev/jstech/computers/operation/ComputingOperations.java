@@ -71,9 +71,12 @@ public final class ComputingOperations {
     public static final String PROCESSING = NAMESPACE + ":processing";
     public static final String MULTI_STAGE = NAMESPACE + ":multi_stage";
 
-    /* These two never reach a log at all: taking and letting go of a lock is not a row anybody reads. */
-    public static final String LOCK = NAMESPACE + ":lock";
-    public static final String UNLOCK = NAMESPACE + ":unlock";
+    /*
+     * A lock taken and let go is a row of the log like any other, its servers its SubOperations
+     * (computers/docs/design/operations.md).
+     */
+    public static final String LOCK = OperationTypeId.LOCK.registryId();
+    public static final String UNLOCK = OperationTypeId.UNLOCK.registryId();
 
     private static final EnumSet<NetworkCategory> ORCHESTRATED = EnumSet.of(NetworkCategory.C);
 

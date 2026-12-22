@@ -18,6 +18,7 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TerminalAt;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -67,7 +68,7 @@ public final class PortsGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(term.type("portsnap fetch extract").contains("none found"),
                             "with no Mirror there is nowhere to fetch the tree from");
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     helper.assertTrue(term.type("portsnap extract").contains("No snapshot available"),
                             "and nothing to lay out before a snapshot has been fetched");
                     before[0] = DiskFilesystem.filesWeight(machine.systemDisk());
@@ -121,7 +122,7 @@ public final class PortsGameTests {
         final String cookie = PORT + "/work/.build_done.screenfetch._usr_local";
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     term.type("portsnap auto");
                 })
                 .thenWaitUntil(() -> helper.assertFalse(term.busy(), "portsnap is still at work"))
@@ -166,7 +167,7 @@ public final class PortsGameTests {
         final TerminalAt term = new TerminalAt(machine, helper.getLevel());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    machine.installMirror();
+                    TestMirrors.whole(machine);
                     term.type("portsnap fetch");
                 })
                 .thenWaitUntil(() -> helper.assertFalse(term.busy(), "portsnap is still fetching"))

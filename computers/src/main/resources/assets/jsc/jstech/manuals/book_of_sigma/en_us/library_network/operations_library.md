@@ -29,8 +29,16 @@ Table: Operations members
 | `Operations.Infer(item, amount)` | Generates that many of the item with a loaded model (INFER). Added in version 3. |
 | `Operations.Load(model, machine)` | Loads the model into the named machine's memory (LOAD). Added in version 3. |
 | `Operations.Unload(model, machine)` | Takes the model out of that machine's memory (UNLOAD). Added in version 3. |
+| `Operations.Send(network, item, amount)` | Sends that many of the item to the federated network (SEND). Added in version 3. |
+| `Operations.Receive(network, item, amount)` | Asks the federated network for that many of the item (RECEIVE); an empty network is the first that has it. Added in version 3. |
+| `Operations.Lock(item, amount, name)` | Holds that many of the item, with the name, or none when it is empty (LOCK). Added in version 3. |
+| `Operations.Unlock(name)` | Lets go of the lock with that name, or of every lock on an item (UNLOCK). Added in version 3. |
+| `Operations.Pause(id)` | Pauses the Operation with that id. Added in version 3. |
+| `Operations.Resume(id)` | Lets a paused Operation go on. Added in version 3. |
+| `Operations.Retry(id)` | Runs again an Operation that did not go through whole (RETRY). Added in version 3. |
+| `Operations.Compose(statement)` | Asks for a composed Operation, written as IQL writes it, such as "LOCK FETCH CRAFT 64 torch". Added in version 3. |
 
-Pull, Push, Craft, Cancel, Reprioritise, Update and the AI's five give an AskResult. Get and List give OperationInfo. Cancel accepts the start of an id, provided that start is at least as long as the short form of the id. Get needs the whole id, and ignores case.
+Pull, Push, Craft, Cancel, Reprioritise, Update, the AI's five and the eight after them give an AskResult. An amount of 0 for Send, Receive or Lock means all of it. Get and List give OperationInfo. Cancel accepts the start of an id, provided that start is at least as long as the short form of the id. Get needs the whole id, and ignores case.
 
 ## What the results hold
 

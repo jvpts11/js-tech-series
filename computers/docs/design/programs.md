@@ -133,7 +133,7 @@ without it, the system's lock applies. Memory and disk figures are estimates.
 | Load Balancer | JSC Technologies | service | Legacy | 16 | 32 | all | server |
 | Integrity Monitor | Vaultis | service | Standard | 32 | 32 | all | server |
 | Remote Control | Midsoft | program | Standard | 48 | 48 | desktops; Frames XP+ | any |
-| Mirror | JSC Technologies | service | Standard | 32 | 64 | all | Mainframe |
+| Mirror Server | JSC Technologies | program and service | Legacy | 64 | 128 | Linux, Frames, the BSDs, Solarix | any |
 | screenfetch | Arch Collective | program | Legacy | 1 | 4 | Frames, Linux, FreeBSD | any |
 | Σ# Compiler | Sigma Foundation | program | Legacy | 16 | 8 | all; Frames XP+ | any |
 | Σ Compiler | Sigma Foundation | program | Vintage | 2 | 4 | all | any |
@@ -173,6 +173,12 @@ the Storage Insights in [Interface](interface.md); Soundfoundry in [Sound](sound
   [folder]` takes the files out (one already there is left as it is), and `67ark l <archive.ark>` lists them.
 - **screenfetch:** the system's identity with the distribution's logo; until it is installed, the prompt answers
   "command not found", and that is how the package manager is learnt.
+- **fetch** (after the terminal fetch tools of the 2020s that spin their logo): comes with every system of the
+  Transition era and after, at any of its prompts. It takes the terminal and turns the system's logo in three
+  dimensions, a relief of its characters with faces lit and sides darker, shaded with a ramp of characters, beside
+  who is signed in and a readout (system and architecture, host, kernel, uptime, packages, shell, desktop, terminal,
+  processor, memory, disk), until any key gives the terminal back. Running it on all of them earns The Gigalarper
+  ([Advancements](advancements.md)).
 - Games: Minesweeper, Solitaire and Snake.
 
 ## Software houses
@@ -219,9 +225,24 @@ Being on the same network is access; a computer refuses with `config remote off`
 
 ## Package managers and the Mirror
 
-The **Mirror** is the Mainframe's service (Standard, any system) that keeps the network's packages: the mod's catalogue
-and the packages players publish ([Σ and Σ#](sigma.md)). Every package manager resolves against it; with no Mirror in
-reach, they say so.
+The **Mirror** of a network is its **Mirror Servers**: a program (Legacy, on Linux, Frames, the BSDs and Solarix) that
+any of its computers runs, the Mainframe too, and that serves only what was brought to it. Whatever asks for a Mirror
+asks them: the package managers, the ports, a system being installed by hand, the desktops a guided installer offers,
+the firmware's boot over the network (the boot images they hold) and the packages and systems players publish
+([Σ and Σ#](sigma.md)), into a players' repository that admits them. With none in reach, each says so. A machine asks
+the Mirror Servers of its own network, and any other its sources list names by address, of a federated network too:
+apt's `sources.list`, pacman's `mirrorlist`, `GENTOO_MIRRORS` in Portage's `make.conf`, pkg's repositories, `pckmgr
+source` on Frames.
+
+There is no Mirror that has everything from the start, as the Mainframe's service was: the network's software is what
+its players found. So nothing a repository may hold is out of reach: every program comes on a disc of its own, and the
+desktops, which come on none, are on the disc of every system of the repository, beside a share of its programs as big
+as the disc.
+
+A mirror is filled in its window or, on a server with no desktop, with `mirror` at its prompt: `status`, `upload
+[repository [computer]]`, `sync [address]`, `restore` (from a complete mirror's tape), `missing <repository>` and `new
+<name>`, which makes a players' repository. A lone Mainframe with Arch thus takes the Mirror Server off its disc, fills
+it from the disc Arch came on, and installs a desktop from itself.
 
 | Manager | System | Verbs |
 | --- | --- | --- |
@@ -295,7 +316,8 @@ on their own.
     it triples the wait. A trade-off for the player to decide. A compressed disk taken out of its bay can show more
     than full.
   - **Teracoin's software** ([Teracoin](teracoin.md)), by a new house, **Blockwright**: the Crypto Wallet, the Mining
-    Panel, the `miner` at the prompt and the Mining Pool service.
+    Panel, the `miner` at the prompt and the Mining Pool service; for Ethera, the Staking Pool service and the Staking
+    Panel, and **Lightkeep**, Ethera's validator client at the prompt, of no house.
   - **The Defrag**, which every computer comes with ([Storage](storage.md)).
   - **The disk tools**, which every system ships: **FDISK** at the prompt on MC-DOS and Frames 95; **Disk Management**
     (and `diskpart`) on Frames XP to 11; `fdisk` on every Linux, with the **KDE Partition Manager** on KDE Plasma and
@@ -313,6 +335,9 @@ on their own.
   | Mining Panel | Blockwright | program | Transition | 48 | 48 | desktops | any |
   | miner | Blockwright | program | Transition | 16 | 8 | all | any |
   | Mining Pool | Blockwright | service | Transition | 32 | 32 | all | server |
+  | Staking Pool | Blockwright | service | Transition | 32 | 32 | all | server |
+  | Staking Panel | Blockwright | program | Transition | 48 | 48 | desktops | any |
+  | Lightkeep | none | program | Transition | 16 | 24 | all | any |
   | Backup Service | Vaultis | service | Legacy | 32 | 48 | all | server |
   | Backup Console | Vaultis | program | Legacy | 32 | 48 | desktops | any |
   | Data Compressor | Vaultis | service | Standard | 64 | 32 | all | server |

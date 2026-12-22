@@ -12,6 +12,7 @@ import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.block.ExtendedCdDriveBlock;
 import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
 import dev.jstech.computers.client.ExtendedCdDriveScreen;
+import dev.jstech.computers.gui.layout.ExtendedCdDriveLayout;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.BackupFile;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -73,7 +74,7 @@ public final class ExtendedCdDriveClientTests {
 
     /*
      * A tower of one era facing the player, a disc of {@code read} holding a backup of {@code bytes} in its reading
-     * tray and six of {@code blank} in its writing trays; its window opened, the copy started, and the window shot
+     * tray and six of {@code blank} in its writing trays; its window opened, Copy pressed, and the window shot
      * while the copies are written.
      */
     private static void copying(final ClientTestContext ctx, final BlockEntry<ExtendedCdDriveBlock> block,
@@ -94,7 +95,8 @@ public final class ExtendedCdDriveClientTests {
                 .thenTeleport(SETTLE * 5, PLAYER, Direction.NORTH)
                 .thenRightClick(SETTLE, TOWER)
                 .thenAwaitScreen(ExtendedCdDriveScreen.class, SCREEN_WAIT)
-                .thenServer(SETTLE, level -> tower(ctx, level).copy())
+                .then(SETTLE, () -> ctx.clickGui(ExtendedCdDriveLayout.COPY_X + ExtendedCdDriveLayout.BUTTON_W / 2,
+                        ExtendedCdDriveLayout.BUTTON_Y + ExtendedCdDriveLayout.BUTTON_H / 2))
                 .thenWaitUntilServer(level -> tower(ctx, level).work() == ExtendedCdDriveBlockEntity.Work.WRITING,
                         READ_WAIT, "the tower to read the disc and start writing", level -> "work="
                                 + tower(ctx, level).work() + " problem=" + tower(ctx, level).problem())

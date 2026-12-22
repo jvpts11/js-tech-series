@@ -1590,8 +1590,10 @@ public final class SettingsApp implements IDesktopApp {
         pagePanel.add(programsScroll);
         programsScroll.setStep(SettingsProgramsLayout.ROW_H)
                 .setContentHeight(SettingsProgramsLayout.contentHeight(d.installed().size(), updated));
-        programsScroll.setBounds(x, top, w, h);
-        final Label heading = heading(programsScroll, SettingsTexts.PROGRAMS, x, programsScroll.contentY(0), w);
+        // Its edges stand a little off its words: on a desktop drawn smaller they would cut the letters' strokes.
+        programsScroll.setBounds(x - 2, top, w + 2, h);
+        final Label heading = heading(programsScroll, SettingsTexts.PROGRAMS, x,
+                programsScroll.contentY(SettingsProgramsLayout.NAME_Y), w);
         if (!updates.isEmpty()) {
             final TextKey counted = updates.size() == 1 ? SettingsTexts.UPDATES_ONE : SettingsTexts.UPDATES_MANY;
             final String count = GameText.resolve(counted.with(updates.size()));

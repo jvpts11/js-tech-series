@@ -100,12 +100,12 @@ public final class PcElsewhereApp extends RemoteViewerApp {
 
     @Override
     public int defaultWidth() {
-        return PcElsewhereLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(PcElsewhereLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return PcElsewhereLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(PcElsewhereLayout.HEIGHT);
     }
 
     @Override

@@ -260,7 +260,8 @@ are the same network.
 1,024 items per tick, from the Vintage to the Exa).
 
 **Permissions, before security exists:** per port, what may cross and in which direction (SELECT, pull, push, craft),
-whether it relays for other networks, and turning the port on or off. Groups of players come with security
+whether it relays for other networks, and turning the port on or off. Each right has its request in IQL and Σ#: SEND,
+RECEIVE, CRAFT ON NETWORK, QUERY ON NETWORK and LOCK ON NETWORK ([Operations](operations.md)). Groups of players come with security
 ([Security](security.md)).
 
 **Cost:** no merging of indexes every tick; a query to the other network goes to its Mainframe when it is asked.

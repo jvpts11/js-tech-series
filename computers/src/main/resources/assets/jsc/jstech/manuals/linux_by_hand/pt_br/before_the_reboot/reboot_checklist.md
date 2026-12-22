@@ -23,7 +23,7 @@ Table: Sempre pedido
 
 | Item ausente | O shell imprime | O passo que resolve |
 | --- | --- | --- |
-| Sistema base (Gentoo) | `no base system installed (wget the stage 3, then tar)` | Descompacte o arquivo do estágio 3 no disco ([](jsc:stage_three)). |
+| Sistema base (Gentoo) | `no base system installed (tar the stage 3 in /mnt/cdrom/stages)` | Descompacte o arquivo do estágio 3 no disco ([](jsc:stage_three)). |
 | Sistema base (Arch) | `no base system installed (pacstrap)` | Instale o sistema base com pacstrap ([](jsc:arch_base_system)). |
 | Tabela do que montar (Gentoo) | `no root filesystem in /etc/fstab (blkid, then write the line)` | Escreva a linha da partição raiz ([](jsc:fstab_by_hand)). |
 | Tabela do que montar (Arch) | `no filesystem table (genfstab -U /mnt >> /mnt/etc/fstab)` | Escreva a tabela com genfstab ([](jsc:arch_fstab)). |

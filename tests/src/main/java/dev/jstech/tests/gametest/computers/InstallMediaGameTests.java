@@ -98,17 +98,17 @@ public final class InstallMediaGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ProgramSpec isms = OsRegistry.getProgram(rl("isms"));
-                    final ProgramSpec mirror = OsRegistry.getProgram(rl("mirror"));
+                    final ProgramSpec hub = OsRegistry.getProgram(rl("knothub"));
                     final ProgramSpec craftmgr = OsRegistry.getProgram(rl("crafting_manager"));
                     final ProgramSpec mines = OsRegistry.getProgram(rl("minesweeper"));
                     final ProgramSpec cache = OsRegistry.getProgram(rl("predictive_cache"));
-                    helper.assertTrue(isms != null && mirror != null && craftmgr != null && mines != null
+                    helper.assertTrue(isms != null && hub != null && craftmgr != null && mines != null
                                     && cache != null, "the built-in programs are registered");
                     helper.assertTrue(isms.era() == HardwareEra.STANDARD
                                     && InstallMedia.forProgram(isms.era(), isms.kind()) == MediaFormat.DVD,
                             "a Standard application ships on a DVD");
-                    helper.assertTrue(mirror.era() == HardwareEra.STANDARD
-                                    && InstallMedia.forProgram(mirror.era(), mirror.kind()) == MediaFormat.USB,
+                    helper.assertTrue(hub.era() == HardwareEra.STANDARD
+                                    && InstallMedia.forProgram(hub.era(), hub.kind()) == MediaFormat.USB,
                             "a Standard service ships on a flash drive");
                     helper.assertTrue(craftmgr.era() == HardwareEra.LEGACY
                                     && InstallMedia.forProgram(craftmgr.era(), craftmgr.kind()) == MediaFormat.CD,

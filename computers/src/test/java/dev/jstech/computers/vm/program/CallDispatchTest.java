@@ -82,6 +82,9 @@ class CallDispatchTest {
                     return result;
                 };
             }
+            if ("EventLog".equals(id.owner())) {
+                return (call, target, arguments, line) -> null;
+            }
             if (!"File".equals(id.owner())) {
                 return null;
             }
@@ -125,8 +128,8 @@ class CallDispatchTest {
 
     /** Runs a script whose tick is those lines through on that machine, with the machine's drives in reach. */
     private static Process run(final IHost host, final String tick) {
-        final ProgramImage program = load("using System.*; using System.IO.*; using System.Network.*; namespace Tests; "
-                + "class Monitor : IScript {\n"
+        final ProgramImage program = load("using System.*; using System.IO.*; using System.Network.*; "
+                + "using System.Collections.*; namespace Tests; class Monitor : IScript {\n"
                 + "    public void OnInit() { }\n"
                 + "    public void OnTick() {\n" + tick + "\n    }\n"
                 + "    public void OnDestroy() { }\n}\n");
@@ -325,5 +328,23 @@ class CallDispatchTest {
 
         assertEquals(Process.State.HALTED, process.state());
         assertTrue(process.message().english().contains("File"), String.valueOf(process.message()));
+    }
+
+    @Test
+    void call_thatAnswersNothingLeavesNothingBehindInALoop() {
+        // One the language answers, one the process does and one the world does, in a loop that never ends.
+        assertEquals(0, leftBehindBy("Console.PrintLine(held);"));
+        assertEquals(0, leftBehindBy("EventLog.Write(held, held);"));
+        assertEquals(0, leftBehindBy("names.Add(held); names.Clear();"));
+    }
+
+    /* What the call that loops over {@code line} for ever still holds on its stack, past what a line has in hand. */
+    private static int leftBehindBy(final String line) {
+        final Process process = run(new Drive(), "        List<string> names = new List<string>();\n"
+                + "        string held = \"x\";\n"
+                + "        while (true) { " + line + " }");
+        assertEquals(Process.State.RUNNING, process.state(), String.valueOf(process.message()));
+        final int inHand = 3;
+        return Math.max(0, process.mainThread().frames.peek().stack.size() - inHand);
     }
 }

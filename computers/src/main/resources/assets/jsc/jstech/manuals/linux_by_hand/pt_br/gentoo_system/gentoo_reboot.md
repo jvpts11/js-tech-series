@@ -19,7 +19,7 @@ Table: Sempre verificado
 
 | Item faltando | O que a máquina diz |
 | --- | --- |
-| Sem base | nenhum sistema base instalado (wget do estágio 3, depois tar) |
+| Sem base | nenhum sistema base instalado (tar do estágio 3 em /mnt/cdrom/stages) |
 | Sem root no fstab | nenhum sistema de arquivos raiz em /etc/fstab (blkid, depois escreva a linha) |
 | Sem kernel | nenhum kernel (genkernel all, ou make em /usr/src/linux) |
 | Sem bootloader | nenhum bootloader (grub-install) |

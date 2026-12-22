@@ -41,7 +41,7 @@ A tabela traz os números para comparar. O Debian ocupa o menor disco e mantém 
 ## Se algo der errado
 
 > [!PROBLEM] O instalador não mostra nenhuma página de área de trabalho.
-> Nenhum Mirror responde, pois o computador não está em uma rede cujo Mainframe executa o Mirror. Conecte-o e depois instale ([](jsc:mirror_and_packages)).
+> Nenhum Mirror responde, pois o computador não está em uma rede com um Mirror. Conecte-o e depois instale ([](jsc:mirror_and_packages)).
 
 > [!PROBLEM] O Cinnamon não aparece na lista de áreas de trabalho.
 > O computador é uma máquina Legacy. Escolha KDE Plasma ou GNOME, ou use um computador Standard.

@@ -163,6 +163,16 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     public static final byte TYPE_TRAIN = 15;
     public static final byte TYPE_INFER = 16;
     public static final byte TYPE_LOAD = 17;
+    public static final byte TYPE_LOCK = 18;
+    public static final byte TYPE_UNLOCK = 19;
+    public static final byte TYPE_SEND = 20;
+    public static final byte TYPE_RECEIVE = 21;
+    public static final byte TYPE_BACKUP = 22;
+    public static final byte TYPE_RESTORE = 23;
+    public static final byte TYPE_MIGRATE = 24;
+    public static final byte TYPE_SCRUB = 25;
+    public static final byte TYPE_EXPORT = 26;
+    public static final byte TYPE_COMPOSED = 27;
 
     /*
      * The same eight states a state carries a number for, written here as the numbers themselves because a

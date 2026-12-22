@@ -35,13 +35,17 @@ import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.NetworkOperationsService;
+import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.QueueSpeeds;
+import dev.jstech.computers.operation.DeadlockWatch;
+import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.ManualLocking;
 import dev.jstech.computers.neural.TrainOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.MemberOperation;
@@ -59,8 +63,10 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.teracoin.LightkeepRunner;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.machine.LockWarming;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.iql.IqlCatalog;
@@ -98,6 +104,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.util.Loaded;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
@@ -108,7 +115,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -122,7 +128,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -176,8 +181,9 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     @Nullable
     private List<UUID> capturing;
     private int dispatchQueues;
-    /** The holds this Mainframe was saved with, waiting for the catalog to be read before being taken again. */
-    private Map<StorageKey, Long> heldOnLoad;
+    /** The holds this Mainframe was saved or turned off with, waiting for the catalog to be read to be taken again. */
+    @Nullable
+    private List<HandLocks.HandLock> heldOnLoad;
 
     private final NetworkIndex networkIndex =
             new NetworkIndex();
@@ -376,6 +382,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         SetupRunner.tick(this, level, hostAddress());
         DefragRunner.tick(this, level);
         MinerRunner.tick(this, level, worldPosition, false);
+        LightkeepRunner.tick(this, level, worldPosition);
         // Without its network driver the cabinet has no use of its card: it is off its network, as one switched off.
         if (lacks(SystemTree.Role.NETWORK)) {
             networking.leave(level);
@@ -424,9 +431,15 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
          * a hold lasts until somebody lets it go and closing a world is not somebody letting it go.
          */
         if (heldOnLoad != null) {
-            networkIndex.restoreManualLocks(heldOnLoad);
+            networkIndex.handLocks().restore(heldOnLoad);
             heldOnLoad = null;
             TableHolds.keep(this);
+            // A hold kept in memory warms its copy again, the power having emptied it.
+            LockWarming.again(this);
+        }
+        // A hold given a time lets go by itself once it runs out.
+        if (level.getGameTime() % ManualLocking.LOOK_EVERY == 0L) {
+            ManualLocking.runOut(this, level);
         }
         // The databases' tables of items hold theirs again whenever the index lost some, a server back or a load.
         if (level.getGameTime() % TABLE_HOLD_TICKS == 0L) {
@@ -732,7 +745,20 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
                 logItemsLost(server, lost, conflict ? NetworkEvents.ITEMS_LOST_CONFLICT : NetworkEvents.ITEMS_LOST);
             }
             scheduler.clear();
-            // The index lives in RAM: powering off clears the catalog, rebuilt on the next start.
+            /*
+             * The index lives in RAM: powering off clears the catalog, rebuilt on the next start. The holds taken by
+             * hand are kept apart and taken again then, since a hold lasts until somebody lets it go or its time runs
+             * out, and a Mainframe turned off is neither.
+             */
+            if (heldOnLoad == null) {
+                final List<HandLocks.HandLock> held = networkIndex.handLocks().all();
+                heldOnLoad = held.isEmpty() ? null : held;
+            }
+            // The hot copies a LOCK IN MEMORY kept go with the memory; their items are on their disks still.
+            if (networkIndex.handLocks().copies().any() && level instanceof ServerLevel serverLevel) {
+                NetworkEvents.record(serverLevel, networkUuid(), EventLevel.WARN, nodeUuid(), hostname(),
+                        LockWarming.COPIES_EMPTIED.text());
+            }
             networkIndex.clear();
         }
     }
@@ -856,6 +882,16 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
             final IDataSink destination, final String destinationLabel) {
         return submitPull(key, demand, destination, destinationLabel,
                 OperationRecord.TYPE_DELETE, null);
+    }
+
+    /**
+     * A DROP of {@code demand} of {@code key}: read out of storage as a DELETE is, into {@code destroying}, which
+     * makes an end of it, and written in the log as the DROP it is.
+     */
+    @Nullable
+    public NetworkSelectOperation submitNetworkDrop(final StorageKey key, final long demand,
+                                                    final IDataSink destroying, final String label) {
+        return submitPull(key, demand, destroying, label, OperationRecord.TYPE_DROP, null);
     }
 
     @Nullable
@@ -1244,18 +1280,15 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     public long lockType(final StorageKey key,
                          final long demand,
                          @Nullable final Set<NodeUuid> sources) {
-        if (!isRunning() || networkUuid() == null) {
-            return 0L;
-        }
-        final long held = networkIndex.manualLock(key, demand, sources);
-        if (held > 0L && level instanceof ServerLevel serverLevel) {
-            TracePoints.lockedByHand(serverLevel, networkUuid(), key, held);
-        }
-        return held;
+        return ManualLocking.lock(this, HandLocks.Request.unnamed(key, demand, sources), hostname()).held();
     }
 
     public long unlockType(final StorageKey key) {
-        return networkIndex.manualUnlock(key);
+        long released = 0L;
+        for (final HandLocks.Released one : ManualLocking.unlockItem(this, key, hostname())) {
+            released += one.lock().amount();
+        }
+        return released;
     }
 
     public Map<StorageKey, Long> lockedTypes() {
@@ -1453,6 +1486,15 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         }
         setChanged();
         return true;
+    }
+
+    /** Tells the network's event log that {@code gave} gave way to {@code to} in a deadlock (a WARN). */
+    void logDeadlock(final INetworkOperation gave, final INetworkOperation to) {
+        if (level instanceof ServerLevel serverLevel) {
+            NetworkEvents.record(serverLevel, networkUuid(), EventLevel.WARN, nodeUuid(), hostname(),
+                    DeadlockWatch.GAVE_WAY.with(ShortId.of(gave.operationId().toString()),
+                            ShortId.of(to.operationId().toString())));
+        }
     }
 
     /** The rolling statistics of this Mainframe's Operations, over the last game hour, day and 7 days. */
@@ -1915,14 +1957,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         // Kept until the catalog has been read, since a hold can only be taken against what is there.
         heldOnLoad = null;
         if (tag.contains("ManualLocks")) {
-            final Map<StorageKey, Long> held = new LinkedHashMap<>();
-            final ListTag holds = tag.getList("ManualLocks", Tag.TAG_COMPOUND);
-            for (int i = 0; i < holds.size(); i++) {
-                final CompoundTag hold = holds.getCompound(i);
-                StorageKey.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE),
-                                hold.get("key"))
-                        .result().ifPresent(key -> held.put(key, hold.getLong("amount")));
-            }
+            final List<HandLocks.HandLock> held =
+                    HandLocks.load(tag.getList("ManualLocks", Tag.TAG_COMPOUND), registries);
             if (!held.isEmpty()) {
                 heldOnLoad = held;
             }
@@ -1996,18 +2032,10 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
          * reads the network afresh, so what is kept is what was held and of what; it is taken again once the
          * catalog is back.
          */
-        final Map<StorageKey, Long> held = networkIndex.manualLockView();
+        // Those still waiting to be taken again, when the Mainframe is saved off or before its catalog is read.
+        final List<HandLocks.HandLock> held = heldOnLoad != null ? heldOnLoad : networkIndex.handLocks().all();
         if (!held.isEmpty()) {
-            final ListTag holds = new ListTag();
-            held.forEach((key, amount) -> StorageKey.CODEC
-                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), key)
-                    .result().ifPresent(encoded -> {
-                        final CompoundTag hold = new CompoundTag();
-                        hold.put("key", encoded);
-                        hold.putLong("amount", amount);
-                        holds.add(hold);
-                    }));
-            tag.put("ManualLocks", holds);
+            tag.put("ManualLocks", HandLocks.save(held, registries));
         }
         services.save(tag);
     }
@@ -2149,49 +2177,6 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     /** Installs the Automation Engine on the Mainframe; returns false if it was already installed. */
     public boolean installAutomationEngine() {
         return services.installAutomationEngine();
-    }
-
-    public boolean isMirrorInstalled() {
-        return services.mirrorInstalled();
-    }
-
-    /** Whether the Mirror serves packages: installed and the Mainframe is running. */
-    public boolean isMirrorActive() {
-        return services.mirrorActive();
-    }
-
-    /** Installs the Mirror service on the Mainframe; returns false if it was already installed. */
-    public boolean installMirror() {
-        return services.installMirror();
-    }
-
-    /** How many packages one network's Mirror will hold, so a shelf cannot grow without end. */
-    public static final int SHELF_MAX = MainframeServices.SHELF_MAX;
-
-    /** Everything on the Mirror's shelf, by name. */
-    public Map<String, String> shelvedPackages() {
-        return services.shelvedPackages();
-    }
-
-    /** One of them, or null. */
-    @Nullable
-    public String shelvedPackage(final String name) {
-        return services.shelvedPackage(name);
-    }
-
-    /** Puts one on the shelf, replacing any build of it already there. */
-    public boolean shelve(final String name, final String text) {
-        return services.shelve(name, text);
-    }
-
-    /** Takes one off the shelf; false when it was not there. */
-    public boolean unshelve(final String name) {
-        return services.unshelve(name);
-    }
-
-    /** Removes the Mirror service; returns false if it was not installed. */
-    public boolean uninstallMirror() {
-        return services.uninstallMirror();
     }
 
     /** Removes the Automation Engine service; returns false if it was not installed. */

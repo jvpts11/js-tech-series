@@ -35,7 +35,8 @@ class RdcLayoutTest {
 
     @Test
     void optionsLayout_localResourcesEndsAboveTheButtons() {
-        assertTrue(RdcLayout.statusY(RdcLayout.RESOURCES_EXPERIENCE_Y) + 10 <= RdcLayout.BUTTON_Y);
+        assertTrue(RdcLayout.statusY(RdcLayout.RESOURCES_EXPERIENCE_Y) + 10
+                <= RdcLayout.buttonY(RdcLayout.HEIGHT));
     }
 
     @Test
@@ -50,7 +51,8 @@ class RdcLayoutTest {
 
     @Test
     void layout_theNoteEndsAboveTheButtons() {
-        assertTrue(RdcLayout.NOTE_Y + RdcLayout.NOTE_LINES * RdcLayout.NOTE_LINE <= RdcLayout.BUTTON_Y);
+        assertTrue(RdcLayout.NOTE_Y + RdcLayout.NOTE_LINES * RdcLayout.NOTE_LINE
+                <= RdcLayout.buttonY(RdcLayout.HEIGHT));
     }
 
     private static void assertClean(final GuiLayout layout) {

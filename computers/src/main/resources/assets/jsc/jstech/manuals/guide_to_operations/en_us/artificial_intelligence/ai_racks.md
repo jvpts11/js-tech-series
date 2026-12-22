@@ -13,7 +13,7 @@ An AI Server is two bays tall. Its baseboard holds eight cards, a server's six e
 > Joins the GPUs of every AI Server in the rack into one, their video memory added up, for models too big for one server.
 
 > [!DEFINE] Power Shelf
-> Feeds the AI Rack on a busbar from redundant supplies: its AI Servers run on it rather than on their own supplies, however many cards they carry, and their own supplies do not wear.
+> Feeds the AI Rack on a busbar from redundant supplies: its AI Servers run on it rather than on their own supplies, however many cards they carry, and their own supplies do not wear. The shelf wears instead, as a redundant supply does: its four units carry what its servers draw, and its tooltip shows each one.
 
 > [!DEFINE] High Compute Switch
 > Joins the AI Rack to the High compute line, to train with several racks as one.
@@ -27,6 +27,9 @@ An AI Server works its cards flat out while it trains or generates, so the rack 
 
 > [!PROBLEM] An AI Server full of cards will not start.
 > Its own supply is too small for its cards. Seat a Power Shelf in its rack, and the shelf feeds it.
+
+> [!PROBLEM] Every AI Server in the rack went down at once, and the event log says the Power Shelf failed.
+> All four of its units wore out. Replace the shelf, then switch the servers on again. A shelf that has lost one unit still runs: replace it before the last one goes.
 
 > [!PROBLEM] A card will not go on the baseboard.
 > The baseboard takes graphics, compute and neural processor cards. A Tallas HX1 serves its model in a computer, not on a baseboard.

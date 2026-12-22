@@ -21,6 +21,8 @@ Install the Blockwright miner, then give it your address: miner --address and th
 
 The computer keeps the address: run miner again and it pays the same one, and says so in full; miner --address gives another. A miner left mining at the prompt goes on in the background when the world is loaded again, and miner stop ends it.
 
+miner --coin eta mines Ethera instead, on the graphics cards alone, until Ethera's Merge, and miner --coin trc goes back to Teracoin; each coin keeps its own address ([](jsc:ethera)).
+
 ```command
 id: jsc:command/mc_net/miner
 ```

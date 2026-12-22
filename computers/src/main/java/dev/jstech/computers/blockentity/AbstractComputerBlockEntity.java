@@ -69,6 +69,7 @@ import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.operation.MemoryCopies;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
@@ -103,6 +104,7 @@ import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.teracoin.LightkeepRunner;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.teracoin.WalletPrinting;
 import dev.jstech.computers.os.install.SetupRunner;
@@ -1498,6 +1500,12 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public int lockCopiesMb() {
+        return level instanceof ServerLevel serverLevel
+                ? MemoryCopies.mbOn(serverLevel, networkUuid(), nodeUuid()) : 0;
+    }
+
+    @Override
     public void systemCameUp() {
         kernel.cameUp(this);
         // The self-test on the way up warned of the trip that last shut it down; once up, that is said.
@@ -2779,6 +2787,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         // A service that fell is started again, as its unit says, once its wait is over.
         ServiceRunner.tick(this, power.phases(), level);
         MinerRunner.tick(this, level, getBlockPos(), cardsOnRisers());
+        LightkeepRunner.tick(this, level, getBlockPos());
         WalletPrinting.tickAuto(this, level, getBlockPos());
         keepAnchored(level);
         attachment.tick(level);

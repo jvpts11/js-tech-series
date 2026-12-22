@@ -19,7 +19,7 @@ import dev.jstech.core.gui.layout.GuiLayout;
 public final class SiteSetupLayout {
 
     public static final int WIDTH = 360;
-    public static final int HEIGHT = 228;
+    public static final int HEIGHT = 206;
     public static final int PAD = 8;
     public static final int BAND_H = 34;
     public static final int TITLE_Y = 7;
@@ -58,8 +58,6 @@ public final class SiteSetupLayout {
     public static final int OPEN_Y = FACTS_Y + FACTS * FACT + 8;
     /** The foot: a line, then the buttons from the right. */
     public static final int BUTTON_H = 14;
-    public static final int BUTTON_Y = HEIGHT - BUTTON_H - PAD;
-    public static final int FOOT_Y = BUTTON_Y - 6;
     public static final int BUTTON_W = 56;
     public static final int BUTTON_GAP = 6;
     /** The longest page title, in glyph widths, drawn twice the size: "Where the front page answers". */
@@ -89,6 +87,16 @@ public final class SiteSetupLayout {
     /** Where the {@code n}th button from the right starts, counting from 0. */
     public static int buttonX(final int n) {
         return WIDTH - PAD - BUTTON_W - n * (BUTTON_W + BUTTON_GAP);
+    }
+
+    /** Where the buttons stand in a window whose content is {@code height} tall: always at its foot. */
+    public static int buttonY(final int height) {
+        return height - BUTTON_H - PAD;
+    }
+
+    /** Where the line over the buttons falls. */
+    public static int footY(final int height) {
+        return buttonY(height) - 6;
     }
 
     /** Every piece of the first page, the longest words in each place: the fields and buttons solid, the rest text. */
@@ -131,7 +139,7 @@ public final class SiteSetupLayout {
 
     private static GuiLayout buttons(final GuiLayout l, final int count) {
         for (int n = 0; n < count; n++) {
-            l.box("button-" + n, buttonX(n), BUTTON_Y, BUTTON_W, BUTTON_H);
+            l.box("button-" + n, buttonX(n), buttonY(HEIGHT), BUTTON_W, BUTTON_H);
         }
         return l;
     }

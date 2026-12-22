@@ -24,6 +24,7 @@ import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.job.JobStorage;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.teracoin.AutoPrints;
+import dev.jstech.computers.teracoin.LightkeepClient;
 import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.TeracoinNbt;
 import dev.jstech.core.id.StableNames;
@@ -143,6 +144,8 @@ public final class ComputerConsoleState {
     private final MachineDefrag defrag = new MachineDefrag();
     /* The machine's Teracoin miner: the address it pays, its pool and whether it runs in the background. Saved. */
     private final MinerSettings miner = new MinerSettings();
+    /* The machine's Lightkeep, Ethera's validator client: whether it runs is saved, its keys are found again. */
+    private final LightkeepClient lightkeep = new LightkeepClient();
     /* Its wallets that print by themselves on a 3D printer, each one item, a printer and what it keeps. Saved. */
     private final AutoPrints autoPrints = new AutoPrints();
     /*
@@ -221,6 +224,11 @@ public final class ComputerConsoleState {
     /** The machine's Teracoin miner. */
     public MinerSettings miner() {
         return this.miner;
+    }
+
+    /** The machine's Lightkeep, Ethera's validator client. */
+    public LightkeepClient lightkeep() {
+        return this.lightkeep;
     }
 
     /** Its wallets' Auto prints. */
@@ -697,6 +705,9 @@ public final class ComputerConsoleState {
         programs.save(tag);
         defrag.save(tag);
         TeracoinNbt.save(miner, tag);
+        if (lightkeep.running()) {
+            tag.putBoolean("Lightkeep", true);
+        }
         TeracoinNbt.save(autoPrints, tag);
         if (rescue != RESCUE_OFF) {
             tag.putInt("Rescue", rescue);
@@ -752,6 +763,7 @@ public final class ComputerConsoleState {
         programs.load(tag);
         defrag.load(tag);
         TeracoinNbt.load(miner, tag);
+        lightkeep.setRunning(tag.getBoolean("Lightkeep"));
         TeracoinNbt.load(autoPrints, tag);
         setup = null;
         if (tag.contains("Setup")) {

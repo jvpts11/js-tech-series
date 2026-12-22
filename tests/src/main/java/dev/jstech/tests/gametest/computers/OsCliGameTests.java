@@ -23,6 +23,7 @@ import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.ICliCommand;
@@ -30,6 +31,7 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -977,9 +979,9 @@ public final class OsCliGameTests {
     // Package managers + Mirror
 
     /**
-     * Packages come from the network's Mirror service: without it {@code apt} cannot resolve the mirror, after
-     * {@code mirror install} on the Mainframe it installs a package (here the IQL Engine service), the
-     * listing marks installed packages, and a foreign distribution's manager does not exist on this one.
+     * Packages come from a Mirror Server of the network: without one {@code apt} cannot resolve the mirror, with one it
+     * installs a package (here the IQL Engine service), the listing marks installed packages, and a foreign
+     * distribution's manager does not exist on this one.
      */
     @GameTest(template = ARENA)
     public static void linux_packageManagerInstallsFromTheMirror(final GameTestHelper helper) {
@@ -995,9 +997,7 @@ public final class OsCliGameTests {
                     mainframe.uninstallEngine(NetworkEngines.MIDSOFT_IQL_SERVER.program());
                     helper.assertTrue(text(shell.run("apt install iqlengine", cli)).contains("could not resolve mirror"),
                             "without a Mirror, apt must fail to resolve the mirror");
-                    helper.assertTrue(text(shell.run("mirror install", cli)).contains("Mirror installed"),
-                            "'mirror install' must install the Mirror on the Mainframe");
-                    helper.assertTrue(mainframe.isMirrorInstalled(), "the Mirror flag must be set");
+                    TestMirrors.whole(mainframe);
                     helper.assertTrue(text(shell.run("apt install iqlengine", cli)).contains("done"),
                             "with the Mirror serving, apt must install the IQL Engine package");
                     helper.assertTrue(mainframe.installedEngines().containsKey(
@@ -1033,7 +1033,7 @@ public final class OsCliGameTests {
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.newShell(
                             cli.shellFamily(), 52);
-                    shell.run("mirror install", cli);
+                    TestMirrors.whole(mainframe);
                     helper.assertTrue(text(shell.run("apt install gnome", cli)).contains("Get:1"),
                             "apt must fetch the GNOME package from the mirror");
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(),
@@ -1100,9 +1100,9 @@ public final class OsCliGameTests {
     }
 
     /**
-     * The DOS-family shell manages the machine: {@code mirror install} turns the Mainframe service on,
-     * {@code uninstall mirror} turns it off again, and {@code format} erases a data drive only after the
-     * explicit confirmation flag, never the running system drive.
+     * The DOS-family shell manages the machine: {@code uninstall} takes an installed Mainframe service off by its name,
+     * and {@code format} erases a data drive only after the explicit confirmation flag, never the running system
+     * drive.
      */
     @GameTest(template = ARENA)
     public static void shell_formatAndUninstallManageTheComputer(final GameTestHelper helper) {
@@ -1116,13 +1116,13 @@ public final class OsCliGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.shellFor(cli, 52);
-                    shell.run("mirror install", cli);
-                    helper.assertTrue(mainframe.isMirrorInstalled(), "the mirror verb installs the service");
-                    helper.assertTrue(text(shell.run("uninstall mirror", cli)).contains("Removing mirror"),
+                    mainframe.installAutomationEngine();
+                    final String engine = Programs.get(Programs.AUTOMATION_ENGINE).commandName();
+                    helper.assertTrue(text(shell.run("uninstall " + engine, cli)).contains("Removing " + engine),
                             "uninstall removes an installed service by name");
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(),
                             helper.absolutePos(pos));
-                    helper.assertFalse(mainframe.isMirrorInstalled(), "the service flag turns off with it");
+                    helper.assertFalse(mainframe.isAutomationEngineInstalled(), "and the service is gone with it");
                     helper.assertTrue(text(shell.run("format D:", cli)).contains("WILL BE LOST"),
                             "format without /y only warns");
                     helper.assertTrue(text(shell.run("format D: /y", cli)).contains("done"),
@@ -1141,7 +1141,7 @@ public final class OsCliGameTests {
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.shellFor(cli, 52);
                     shell.run("apt install cinnamon", cli);
@@ -1172,7 +1172,7 @@ public final class OsCliGameTests {
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "arch"));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.shellFor(cli, 52);
                     shell.run("pacman -S cinnamon", cli);
@@ -1216,7 +1216,7 @@ public final class OsCliGameTests {
                 HardwareItems.RAM_EDO_16.get(), HardwareItems.PSU_300.get());
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    legacy.installMirror();
+                    TestMirrors.whole(legacy);
                     final ServerCliComputer legacyCli = cliFor(legacy, helper.getLevel());
                     final var legacyShell =
                             dev.jstech.computers.program.cli.CliCommands.shellFor(legacyCli, 52);
@@ -1250,7 +1250,7 @@ public final class OsCliGameTests {
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     final ServerCliComputer cli = cliFor(mainframe, helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands
                             .shellFor(cli, 52);
@@ -1399,7 +1399,7 @@ public final class OsCliGameTests {
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    mainframe.installMirror();
+                    mainframe.installAutomationEngine();
                     mainframe.console().pushHistory("ls -l");
                     mainframe.console().install("jsc:minesweeper");
                     helper.assertTrue(mainframe.formatDisk(0), "the system disk formats");
@@ -1407,7 +1407,7 @@ public final class OsCliGameTests {
                             "the old system's command history died with its disk");
                     helper.assertFalse(mainframe.console().isInstalled("jsc:minesweeper"),
                             "installed programs died with the disk");
-                    helper.assertFalse(mainframe.isMirrorInstalled(),
+                    helper.assertFalse(mainframe.isAutomationEngineInstalled(),
                             "a wiped Mainframe serves no services");
                 })
                 .thenSucceed();
@@ -1428,7 +1428,7 @@ public final class OsCliGameTests {
                     // A package the Mirror serves, not a built-in: a fresh system does not have it.
                     helper.assertTrue(text(shell.run("screenfetch", cli)).contains("command not found"),
                             "screenfetch is a package, absent on a fresh install");
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     shell.run("apt install screenfetch", cli);
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(),
                             helper.absolutePos(pos));

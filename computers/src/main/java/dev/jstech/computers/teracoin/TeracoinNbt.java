@@ -22,6 +22,7 @@ import net.minecraft.nbt.Tag;
 public final class TeracoinNbt {
 
     private static final StableNames<LedgerEntry.Kind> KINDS = StableNames.of(LedgerEntry.Kind.class);
+    private static final StableNames<Coin> COINS = StableNames.of(Coin.class);
 
     private TeracoinNbt() {
     }
@@ -32,6 +33,7 @@ public final class TeracoinNbt {
         tag.putInt("Height", saved.height());
         tag.putLong("Difficulty", saved.difficulty());
         tag.putLong("WindowStart", saved.windowStart());
+        tag.putInt("WindowHeight", saved.windowHeight());
         tag.putInt("HalvingFrom", saved.halvingFrom());
         tag.putLong("Issued", saved.issued());
         tag.putLong("Burned", saved.burned());
@@ -79,11 +81,15 @@ public final class TeracoinNbt {
         for (final Tag one : tag.getList("Ledger", Tag.TAG_COMPOUND)) {
             ledger.add(entry((CompoundTag) one));
         }
-        chain.restore(new TeracoinChain.Saved(tag.getInt("Height"),
-                tag.contains("Difficulty") ? tag.getLong("Difficulty") : TeracoinRules.START_DIFFICULTY,
+        final int height = tag.getInt("Height");
+        // A chain saved before the window's first block was kept began its window at the last tenth block.
+        final int windowHeight = tag.contains("WindowHeight") ? tag.getInt("WindowHeight")
+                : height - Math.floorMod(height, TeracoinRules.ADJUST_EVERY);
+        chain.restore(new TeracoinChain.Saved(height,
+                tag.contains("Difficulty") ? tag.getLong("Difficulty") : chain.rules().start(),
                 tag.contains("WindowStart") ? tag.getLong("WindowStart") : -1L, tag.getInt("HalvingFrom"),
                 tag.getLong("Issued"), tag.getLong("Burned"), tag.getLong("NextId"), balances, keys, ledger,
-                blocks(tag.getList("Blocks", Tag.TAG_COMPOUND))));
+                blocks(tag.getList("Blocks", Tag.TAG_COMPOUND)), windowHeight));
     }
 
     public static CompoundTag save(final MiningPool pool) {
@@ -148,7 +154,8 @@ public final class TeracoinNbt {
     /** Writes a computer's miner's settings into {@code tag}, when it has any. */
     public static void save(final MinerSettings miner, final CompoundTag tag) {
         final MinerSettings.Saved saved = miner.saved();
-        if (saved.address().isEmpty() && saved.pool().isEmpty() && !saved.alone() && !saved.background()) {
+        if (saved.address().isEmpty() && saved.etaAddress().isEmpty() && saved.pool().isEmpty() && !saved.alone()
+                && !saved.background() && saved.coin() == Coin.TRC) {
             return;
         }
         final CompoundTag one = new CompoundTag();
@@ -156,6 +163,8 @@ public final class TeracoinNbt {
         one.putString("Pool", saved.pool());
         one.putBoolean("Alone", saved.alone());
         one.putBoolean("Background", saved.background());
+        one.putString("Coin", saved.coin().serializedName());
+        one.putString("EtaAddress", saved.etaAddress());
         tag.put("Miner", one);
     }
 
@@ -197,7 +206,8 @@ public final class TeracoinNbt {
     public static void load(final MinerSettings miner, final CompoundTag tag) {
         final CompoundTag one = tag.getCompound("Miner");
         miner.restore(new MinerSettings.Saved(one.getString("Address"), one.getString("Pool"),
-                one.getBoolean("Alone"), one.getBoolean("Background")));
+                one.getBoolean("Alone"), one.getBoolean("Background"),
+                COINS.byName(one.getString("Coin"), Coin.TRC), one.getString("EtaAddress")));
     }
 
     private static CompoundTag entry(final LedgerEntry entry) {

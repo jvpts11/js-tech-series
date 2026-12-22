@@ -27,9 +27,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param wallets the computer's wallets
  * @param moves   the wallet's movements, the newest first
  * @param print   what the wallet's Print tab shows
+ * @param coin    the coin shown, the id of its {@code Coin}: 0 Teracoin, 1 Ethera
+ * @param staking what the wallet's Staking tab shows, on Ethera
  */
 public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current current, List<Wallet> wallets,
-                                 List<Move> moves, Print print) implements CustomPacketPayload {
+                                 List<Move> moves, Print print, int coin, Staking staking)
+        implements CustomPacketPayload {
 
     /** Nothing to say. */
     public static final int NOTE_NONE = 0;
@@ -48,6 +51,28 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
     public static final int NOTE_AUTO_SET = 13;
     public static final int NOTE_AUTO_OFF = 14;
     public static final int NOTE_QUEUE_FULL = 15;
+    public static final int NOTE_DEPOSITED = 16;
+    public static final int NOTE_CANNOT_STAKE = 17;
+    public static final int NOTE_JOINED = 18;
+    public static final int NOTE_LEAVING = 19;
+    public static final int NOTE_EXITING = 20;
+    public static final int NOTE_CANNOT_EXIT = 21;
+    public static final int NOTE_NO_POOL = 22;
+    /** A payment from a Coldkey waits for its buttons. */
+    public static final int NOTE_SIGN_ON_COLDKEY = 23;
+    /** The Coldkey's left button rejected the payment. */
+    public static final int NOTE_REJECTED = 24;
+    /** A website's payment was paid. */
+    public static final int NOTE_PAID = 25;
+    /** The PIN typed is not the wallet's. */
+    public static final int NOTE_WRONG_PIN = 26;
+    /** The payment asked for is gone: it waited too long, or what it was for was sold. */
+    public static final int NOTE_PAY_GONE = 27;
+    /** A payment needs the wallet's PIN, or a new one for a wallet that has none. */
+    public static final int NOTE_NO_PIN = 28;
+    /** The most validators and pools sent. */
+    public static final int MOST_VALIDATORS = 32;
+    public static final int MOST_POOLS = 16;
     /** The most of each list sent. */
     public static final int MOST_WALLETS = 16;
     public static final int MOST_MOVES = 64;
@@ -65,6 +90,12 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
     public WalletStatePayload {
         wallets = List.copyOf(wallets.size() > MOST_WALLETS ? wallets.subList(0, MOST_WALLETS) : wallets);
         moves = List.copyOf(moves.size() > MOST_MOVES ? moves.subList(0, MOST_MOVES) : moves);
+    }
+
+    /** A state on Teracoin, with nothing staked. */
+    public WalletStatePayload(final IHostAddress hostPos, final Chain chain, final Current current,
+                              final List<Wallet> wallets, final List<Move> moves, final Print print) {
+        this(hostPos, chain, current, wallets, moves, print, 0, Staking.NONE);
     }
 
     @Override
@@ -93,6 +124,7 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         buf.writeUtf(clip(current.newFolder(), MOST_PATH), MOST_PATH);
         buf.writeChar(current.copyDrive());
         buf.writeVarInt(current.note());
+        buf.writeVarInt(current.coldPort() + 1);
         buf.writeVarInt(payload.wallets.size());
         for (final Wallet wallet : payload.wallets) {
             buf.writeUtf(clip(wallet.path(), MOST_PATH), MOST_PATH);
@@ -131,6 +163,69 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         buf.writeVarLong(auto.lastDayTime());
         buf.writeVarInt(auto.lastCount());
         buf.writeVarInt(auto.lastBlock());
+        buf.writeVarInt(payload.coin);
+        writeStaking(buf, payload.staking);
+    }
+
+    private static void writeStaking(final RegistryFriendlyByteBuf buf, final Staking staking) {
+        buf.writeBoolean(staking.merged());
+        buf.writeVarInt(staking.mergedHeight());
+        buf.writeVarLong(staking.epoch());
+        buf.writeVarInt(staking.slot());
+        buf.writeVarInt(staking.onChain());
+        buf.writeVarInt(staking.rateBasis());
+        final List<ValidatorRow> rows = staking.validators().subList(0, Math.min(MOST_VALIDATORS,
+                staking.validators().size()));
+        buf.writeVarInt(rows.size());
+        for (final ValidatorRow row : rows) {
+            buf.writeVarInt(row.number());
+            buf.writeVarInt(row.index());
+            buf.writeUtf(clip(row.runsOn(), MOST_TEXT), MOST_TEXT);
+            buf.writeUtf(clip(row.runsAt(), MOST_TEXT), MOST_TEXT);
+            buf.writeVarLong(row.balance());
+            buf.writeVarInt(row.status());
+            buf.writeVarInt(row.ahead());
+            buf.writeVarInt(row.uptimePermille());
+            buf.writeLong(row.leavesInTicks());
+            buf.writeLong(row.slashedSlot());
+            buf.writeUtf(clip(row.slashedBy(), MOST_TEXT), MOST_TEXT);
+            buf.writeVarLong(row.epochReward());
+        }
+        final List<PoolRow> pools = staking.pools().subList(0, Math.min(MOST_POOLS, staking.pools().size()));
+        buf.writeVarInt(pools.size());
+        for (final PoolRow pool : pools) {
+            buf.writeUtf(clip(pool.id(), MOST_TEXT), MOST_TEXT);
+            buf.writeUtf(clip(pool.name(), MOST_TEXT), MOST_TEXT);
+            buf.writeUtf(clip(pool.server(), MOST_TEXT), MOST_TEXT);
+            buf.writeVarInt(pool.feePermille());
+            buf.writeVarLong(pool.staked());
+            buf.writeVarLong(pool.mine());
+            buf.writeVarLong(pool.earned());
+            buf.writeBoolean(pool.leaving());
+        }
+    }
+
+    private static Staking readStaking(final RegistryFriendlyByteBuf buf) {
+        final boolean merged = buf.readBoolean();
+        final int mergedHeight = buf.readVarInt();
+        final long epoch = buf.readVarLong();
+        final int slot = buf.readVarInt();
+        final int onChain = buf.readVarInt();
+        final int rate = buf.readVarInt();
+        final int rowCount = Math.min(MOST_VALIDATORS, buf.readVarInt());
+        final List<ValidatorRow> rows = new ArrayList<>(rowCount);
+        for (int i = 0; i < rowCount; i++) {
+            rows.add(new ValidatorRow(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MOST_TEXT),
+                    buf.readUtf(MOST_TEXT), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readLong(), buf.readLong(), buf.readUtf(MOST_TEXT), buf.readVarLong()));
+        }
+        final int poolCount = Math.min(MOST_POOLS, buf.readVarInt());
+        final List<PoolRow> pools = new ArrayList<>(poolCount);
+        for (int i = 0; i < poolCount; i++) {
+            pools.add(new PoolRow(buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
+                    buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean()));
+        }
+        return new Staking(merged, mergedHeight, epoch, slot, onChain, rate, rows, pools);
     }
 
     private static WalletStatePayload read(final RegistryFriendlyByteBuf buf) {
@@ -138,7 +233,7 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         final Chain chain = new Chain(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
         final Current current = new Current(buf.readUtf(MOST_PATH), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH),
                 buf.readUtf(MOST_TEXT), buf.readVarLong(), buf.readVarLong(), buf.readUtf(MOST_PATH), buf.readChar(),
-                buf.readVarInt());
+                buf.readVarInt(), buf.readVarInt() - 1);
         final int walletCount = Math.min(MOST_WALLETS, buf.readVarInt());
         final List<Wallet> wallets = new ArrayList<>(walletCount);
         for (int i = 0; i < walletCount; i++) {
@@ -163,7 +258,54 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         }
         final Auto auto = new Auto(buf.readUtf(MOST_TEXT), buf.readLong(), buf.readVarLong(), buf.readVarLong(),
                 buf.readVarInt(), buf.readVarInt());
-        return new WalletStatePayload(hostPos, chain, current, wallets, moves, new Print(printers, prices, auto));
+        final int coin = buf.readVarInt();
+        return new WalletStatePayload(hostPos, chain, current, wallets, moves, new Print(printers, prices, auto), coin,
+                readStaking(buf));
+    }
+
+    /**
+     * What the Staking tab shows: whether Ethera has merged and at which block, the epoch and slot now, the validators
+     * on the chain, the yearly rate in hundredths of a percent, the wallet's validators and the network's pools.
+     */
+    public record Staking(boolean merged, int mergedHeight, long epoch, int slot, int onChain, int rateBasis,
+                          List<ValidatorRow> validators, List<PoolRow> pools) {
+
+        /** Nothing staked, on Teracoin. */
+        public static final Staking NONE = new Staking(false, 0, 0L, 0, 0, 0, List.of(), List.of());
+
+        public Staking {
+            validators = List.copyOf(validators);
+            pools = List.copyOf(pools);
+        }
+    }
+
+    /**
+     * One of the wallet's validators.
+     *
+     * @param number         its number among the wallet's, its key file validator_N.key
+     * @param index          its number on the chain
+     * @param runsOn         the machine whose client last signed for it, or empty
+     * @param runsAt         that machine's address on its network
+     * @param balance        what it holds
+     * @param status         how it stands, the id of its status
+     * @param ahead          the validators ahead of it in the activation queue
+     * @param uptimePermille its uptime in thousandths
+     * @param leavesInTicks  how long until its stake goes back, or -1
+     * @param slashedSlot    the slot it was slashed in, or -1
+     * @param slashedBy      the two machines' addresses that signed for it at once
+     * @param epochReward    what an epoch signed brings it now
+     */
+    public record ValidatorRow(int number, int index, String runsOn, String runsAt, long balance, int status,
+                               int ahead, int uptimePermille, long leavesInTicks, long slashedSlot, String slashedBy,
+                               long epochReward) {
+    }
+
+    /**
+     * A staking pool of the network: its server's machine, its name, its server, its fee in thousandths, what is
+     * staked in it, what the wallet staked and earned in it, and whether the wallet waits to be paid back.
+     */
+    public record PoolRow(String id, String name, String server, int feePermille, long staked, long mine,
+                          long earned, boolean leaving) {
     }
 
     /** The chain's line at the window's foot. */
@@ -172,15 +314,27 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
 
     /**
      * The wallet shown, or none: its file's path, name and folder as the system writes it, its address, its balance
-     * and what waits to reach it; where a new wallet goes, the drive a copy may go to (0 for none), and what the last
-     * request did.
+     * and what waits to reach it; where a new wallet goes, the drive a copy may go to (0 for none), what the last
+     * request did, and the USB port of the Vaultis Coldkey it is, or -1 for a wallet's file.
      */
     public record Current(String path, String file, String folder, String address, long balance, long pending,
-                          String newFolder, char copyDrive, int note) {
+                          String newFolder, char copyDrive, int note, int coldPort) {
+
+        /** A wallet's file. */
+        public Current(final String path, final String file, final String folder, final String address,
+                       final long balance, final long pending, final String newFolder, final char copyDrive,
+                       final int note) {
+            this(path, file, folder, address, balance, pending, newFolder, copyDrive, note, -1);
+        }
 
         /** Whether a wallet is shown. */
         public boolean any() {
             return !address.isEmpty();
+        }
+
+        /** Whether it is a Vaultis Coldkey, which signs on the device. */
+        public boolean cold() {
+            return coldPort >= 0;
         }
     }
 

@@ -14,6 +14,16 @@ class ListenersCorpus {
         AskResult some = Network.SendTo("MainNetwork", "minecraft:iron_ingot", 64);
         AskResult all = Network.SendAllTo("MainNetwork");
         Console.PrintLine("" + some.Ok + some.Message + all.Ok + all.Message);
+        AskResult shipped = Operations.Send("MainNetwork", "minecraft:oak_log", 32);
+        AskResult taken = Operations.Receive("", "minecraft:oak_log", 16);
+        AskResult held = Operations.Lock("minecraft:oak_log", 64, "planks");
+        AskResult freed = Operations.Unlock("planks");
+        AskResult paused = Operations.Pause(crafted.Id);
+        AskResult resumed = Operations.Resume(crafted.Id);
+        AskResult again = Operations.Retry(crafted.Id);
+        AskResult steps = Operations.Compose("LOCK 8 minecraft:oak_log THEN CRAFT 32 minecraft:stick");
+        Console.PrintLine("" + shipped.Ok + taken.Ok + held.Ok + freed.Ok + paused.Ok + resumed.Ok + again.Ok);
+        Console.PrintLine(steps.Message);
     }
 
     static void Settled(OperationInfo operation) {

@@ -52,6 +52,8 @@ public final class BrowserEngine {
     private HttpRefusal refusal = HttpRefusal.NONE;
     private BrowserView.Security security = BrowserView.Security.PLAIN;
     private WebPage page = WebPage.EMPTY;
+    /* The headers the page shown came with. */
+    private List<String> headers = List.of();
     @Nullable
     private PageLayout.Laid laid;
     private int laidWidth = -1;
@@ -115,6 +117,25 @@ public final class BrowserEngine {
     /** The host of the page shown or asked for. */
     public String host() {
         return hostOf(url);
+    }
+
+    /** The headers the page shown came with. */
+    public List<String> headers() {
+        return headers;
+    }
+
+    /** The cookie {@code name} the site at {@code host} keeps in this browser, or empty. */
+    public String cookie(final String host, final String name) {
+        return cookies.getOrDefault(host, Map.of()).getOrDefault(name, "");
+    }
+
+    /** Keeps {@code value} as the cookie {@code name} of the site at {@code host}, or forgets it for an empty one. */
+    public void setCookie(final String host, final String name, final String value) {
+        if (value.isEmpty()) {
+            cookies.getOrDefault(host, new LinkedHashMap<>()).remove(name);
+            return;
+        }
+        cookies.computeIfAbsent(host, kept -> new LinkedHashMap<>()).put(name, value);
     }
 
     /** What the address shows: what is being typed, or the page's URL; nothing on the start page. */
@@ -233,6 +254,7 @@ public final class BrowserEngine {
             phase = BrowserView.Phase.REFUSED;
             return;
         }
+        headers = List.copyOf(payload.headers());
         page = readable(payload);
         form.reset();
         laid = null;

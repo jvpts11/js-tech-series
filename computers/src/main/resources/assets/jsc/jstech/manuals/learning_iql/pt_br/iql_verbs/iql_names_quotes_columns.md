@@ -34,7 +34,7 @@ Table: O que cada lugar de uma instrução aceita
 | O nome do campo no WHERE ou no IF | Uma palavra simples. |
 | O nome de uma instrução salva, depois de CREATE ou DROP | Uma palavra simples, com no máximo 64 caracteres. |
 
-O id de um item não tem espaços, então você o escreve como uma palavra simples: SELECT 32 oak_planks. O nome que o jogo mostra pode ter espaços, então você o coloca entre aspas: SELECT 32 "Oak Planks". Maiúsculas não importam em nenhum dos dois. O nome é procurado primeiro no que a rede tem, depois em todos os itens que existem, então CRAFT "Piston" funciona quando a rede ainda não tem nenhum pistão. Só o nome inteiro conta: "Planks" não é Oak Planks. O nome de um barramento também pode ter espaços, então você o coloca entre aspas depois de SET: SET BUS 'Ore in' ON.
+O id de um item não tem espaços, então você o escreve como uma palavra simples: SELECT 32 oak_planks. O nome que o jogo mostra pode ter espaços, então você o coloca entre aspas: SELECT 32 "Oak Planks". Maiúsculas não importam em nenhum dos dois. O nome é procurado primeiro no que a rede tem, depois em todos os itens que existem, então CRAFT "Piston" funciona quando a rede ainda não tem nenhum pistão. Só o nome inteiro conta: "Planks" não é Oak Planks. Quando a rede não tem nada com esse nome e vários itens o usam, como os lingotes de estanho de dois mods, o comando é recusado com os ids deles, para você escrever o id do que quer. Os nomes são os que o jogo mostra no servidor: inglês num servidor dedicado. As chamadas Operations do Sigma também aceitam o nome mostrado. O nome de um barramento também pode ter espaços, então você o coloca entre aspas depois de SET: SET BUS 'Ore in' ON.
 
 ## Colunas e campos
 
@@ -53,10 +53,10 @@ Table: As tabelas e suas colunas
 | `events` | event, name, state, starts, ends |
 | `power` | server, row, watts, on |
 | `local` | item, qty, tag, enchant |
-| `locks` | item, qty, tag, enchant |
+| `locks` | item, qty, tag, enchant, name, owner, left, warm, network |
 | `inventory` | item, qty, slot, tag, enchant |
 
-A tabela `local` é o que este computador tem no seu armazenamento próprio, para onde um SELECT traz as coisas. A tabela `locks` é o que está bloqueado na rede. A tabela `inventory` é o que você carrega, e só um prompt em que você digita a lê ([](jsc:insert_delete_move_drop)).
+A tabela `local` é o que este computador tem no seu armazenamento próprio, para onde um SELECT traz as coisas. A tabela `locks` lista todas as travas feitas à mão, uma linha cada ([](jsc:lock_unlock)). A tabela `inventory` é o que você carrega, e só um prompt em que você digita a lê ([](jsc:insert_delete_move_drop)).
 
 Um item tem mais campos do que a tabela mostra. Uma cláusula WHERE pode comparar qualquer um destes:
 

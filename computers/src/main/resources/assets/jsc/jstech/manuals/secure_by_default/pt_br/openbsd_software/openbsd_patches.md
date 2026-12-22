@@ -28,6 +28,6 @@ id: jsc:command/openbsd/syspatch
 ## Se algo der errado
 
 > [!PROBLEM] O syspatch diz que não há rota para o Mirror.
-> O computador não está numa rede cujo Mainframe roda o Mirror ([](jsc:mirror)).
+> O computador não está numa rede com um Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:openbsd_packages

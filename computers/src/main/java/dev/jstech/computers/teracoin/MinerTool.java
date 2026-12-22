@@ -52,9 +52,18 @@ public final class MinerTool implements ITtyProcess {
         }
         console.settings().toolRan(now);
         final MinerConsole.Snapshot state = console.snapshot();
+        final boolean ethera = console.settings().coin() == Coin.ETA;
         switch (state.status()) {
-            case NO_ADDRESS, NO_POOL, NOTHING_HASHES -> {
+            case NO_ADDRESS, NO_POOL, NOTHING_HASHES, DAG_TOO_BIG -> {
                 say(out, console.stall(state.status(), state.pool()));
+                stop(out);
+                return;
+            }
+            case MERGED -> {
+                // The Merge came while it mined: it says so, as a miner asked after the Merge does, and stops.
+                for (final CliLine line : console.mergedLines()) {
+                    say(out, line);
+                }
                 stop(out);
                 return;
             }
@@ -73,18 +82,23 @@ public final class MinerTool implements ITtyProcess {
                 stamped(out, MinerTexts.FOUND.with(grouped(state.height())), CliStyle.OK);
             }
             lastHeight = state.height();
-            stamped(out, MinerTexts.BLOCK_LINE.with(grouped(state.height()), grouped(state.difficulty()),
-                    Trc.format(state.reward(), state.reward() % Trc.UNITS == 0L ? 0 : Trc.DECIMALS)), CliStyle.CYAN);
+            final String reward = Trc.format(state.reward(), state.reward() % Trc.UNITS == 0L ? 0 : Trc.DECIMALS);
+            stamped(out, ethera ? MinerTexts.ETA_BLOCK_LINE.with(grouped(state.height()),
+                    EtheraHashrate.difficulty(state.difficulty()), reward)
+                    : MinerTexts.BLOCK_LINE.with(grouped(state.height()), grouped(state.difficulty()), reward),
+                    CliStyle.CYAN);
         }
         if (now - lastLine < LINE_TICKS || state.hashrate() <= 0L) {
             return;
         }
         lastLine = now;
-        final String rate = TeracoinHashrate.format(state.hashrate());
+        final String rate = ethera ? EtheraHashrate.format(state.hashrate())
+                : TeracoinHashrate.format(state.hashrate());
         if (firstHashing) {
             firstHashing = false;
-            stamped(out, MinerTexts.HASHING_WATTS.with(rate, grouped(state.watts())), CliStyle.PLAIN);
-        } else if (state.status() == MinerSettings.Status.ALONE && !hinted) {
+            stamped(out, (ethera ? MinerTexts.ETA_HASHING_WATTS : MinerTexts.HASHING_WATTS).with(rate,
+                    grouped(state.watts())), ethera ? CliStyle.CYAN : CliStyle.PLAIN);
+        } else if (state.status() == MinerSettings.Status.ALONE && !hinted && !ethera) {
             hinted = true;
             stamped(out, MinerTexts.ALONE_EVERY.with(rate, MinerConsole.duration(state.difficulty()
                     / Math.max(1L, state.hashrate()))), CliStyle.PLAIN);

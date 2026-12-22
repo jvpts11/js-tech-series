@@ -185,6 +185,48 @@ class TeracoinChainTest {
     }
 
     @Test
+    void difficulty_staysFixedWithTheAdjustmentOff() {
+        chain.useRules(rules(false, 12_345L, TeracoinRules.MOST_STEP, TeracoinRules.ADJUST_EVERY));
+        for (int i = 0; i < TeracoinRules.ADJUST_EVERY * 2; i++) {
+            mine(address(1), 1L + i);
+        }
+
+        assertEquals(12_345L, chain.difficulty(500L), "neither the quick blocks nor the floor move it");
+        chain.useRules(rules(false, 0L, TeracoinRules.MOST_STEP, TeracoinRules.ADJUST_EVERY));
+        assertEquals(START, chain.difficulty(0L), "none named, it keeps the chain's start");
+    }
+
+    @Test
+    void resolve_adjustsEveryTheBlocksAndByTheMostTheRulesSay() {
+        chain.useRules(rules(true, 0L, 2.0, 5));
+        for (int i = 0; i < 5; i++) {
+            mine(address(1), 1L + i);
+        }
+
+        assertEquals(START * 2, chain.difficulty(0L));
+    }
+
+    @Test
+    void catchUp_lowersTheDifficultyWhenAWindowRunsFourTimesItsTime() {
+        for (int i = 0; i < TeracoinRules.ADJUST_EVERY; i++) {
+            mine(address(1), 1L + i);
+        }
+        final long expected = TeracoinRules.ADJUST_EVERY * TeracoinRules.DEFAULT.targetTicks();
+
+        assertFalse(chain.catchUp(TeracoinRules.ADJUST_EVERY + expected * 3L, 0L), "three windows' time is waited");
+        assertTrue(chain.catchUp(TeracoinRules.ADJUST_EVERY + expected * 4L, 0L), "four is not");
+        assertEquals(START, chain.difficulty(0L), "lowered by the time gone, four times at most");
+    }
+
+    @Test
+    void catchUp_waitsForAFirstBlockAndForTheAdjustment() {
+        assertFalse(chain.catchUp(TeracoinRules.DEFAULT.targetTicks() * 1_000L, 0L), "no window yet");
+        chain.useRules(rules(false, 0L, TeracoinRules.MOST_STEP, TeracoinRules.ADJUST_EVERY));
+        mine(address(1), 1L);
+        assertFalse(chain.catchUp(TeracoinRules.DEFAULT.targetTicks() * 1_000L, 0L), "no adjustment, no catching up");
+    }
+
+    @Test
     void creditPool_paysEachShareWithTheNextBlock() {
         final TeracoinChain.Keys owner = chain.createWallet(new Random(1));
         final FoundBlock found = chain.resolve(0L, 0L, 0L, List.of(offer("rig", address(2), START)), new Fixed(0.0));
@@ -228,6 +270,13 @@ class TeracoinChainTest {
 
     private static String address(final int seed) {
         return TeracoinAddress.create(new Random(seed * 31L));
+    }
+
+    private static TeracoinRules rules(final boolean adjusting, final long fixed, final double mostStep,
+                                       final int adjustEvery) {
+        final TeracoinRules base = TeracoinRules.DEFAULT;
+        return new TeracoinRules(base.targetTicks(), base.reward(), base.halving(), base.halvingBlocks(),
+                base.floorDays(), base.rareChance(), adjusting, fixed, mostStep, adjustEvery);
     }
 
     /** A random that always draws the same fraction. */

@@ -39,7 +39,7 @@ id: jsc:command/freebsd/pkg
 3. Aguarde enquanto o pacote é configurado. A configuração roda como uma tarefa que você pode acompanhar.
 
 ```listing
-{"lines": ["Updating Mirror repository catalogue...", "Mirror repository is up to date.", "The following 1 package(s) will be affected (of 0 checked):", "New packages to be INSTALLED:", "        <name>: <version>", "Number of packages to be installed: 1", "<n> MiB to be downloaded.", "[1/1] Fetching <name>-<version>.pkg from mirror://mainframe"], "name": "pkg install"}
+{"lines": ["Updating Mirror repository catalogue...", "Mirror repository is up to date.", "The following 1 package(s) will be affected (of 0 checked):", "New packages to be INSTALLED:", "        <name>: <version>", "Number of packages to be installed: 1", "<n> MiB to be downloaded.", "[1/1] Fetching <name>-<version>.pkg from mirror://network"], "name": "pkg install"}
 ```
 
 Uma remoção lista os pacotes que ela retira e depois diz quanto espaço libera, como "A operação liberará <n> MiB."
@@ -50,7 +50,7 @@ Table: Mensagens do pkg
 
 | Mensagem | O que significa |
 | --- | --- |
-| `pkg: could not resolve mirror://` | Este computador não está em uma rede cujo Mainframe rode o serviço Mirror. |
+| `pkg: could not resolve mirror://` | Este computador não está em uma rede com um Mirror. |
 | `pkg: unable to locate package <name>` | O Mirror não oferece um pacote com esse nome. |
 | `pkg: unmet requirements (hardware or free disk space)` | O computador não tem o hardware ou o espaço livre em disco de que o pacote precisa. |
 | `pkg: <name> is not installed.` | Você tentou remover um pacote que não está instalado. |
@@ -65,7 +65,7 @@ Table: Mensagens do pkg
 ## Se algo der errado
 
 > [!PROBLEM] pkg diz que não conseguiu resolver mirror://.
-> Conecte este computador a uma rede cujo Mainframe rode o serviço Mirror.
+> Conecte este computador a uma rede com um Mirror.
 
 > [!PROBLEM] pkg diz que não consegue localizar o pacote pelo nome.
 > Digite pkg search e uma palavra para encontrar o nome real, depois use esse nome.

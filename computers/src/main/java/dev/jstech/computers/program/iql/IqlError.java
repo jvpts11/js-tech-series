@@ -90,6 +90,52 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey AN_OPERATION_ID = TextKey.of("jsc.iql.expected.operation_id",
             "an Operation's id, as QUERY operations shows it, or *");
     static final TextKey A_NETWORK = TextKey.of("jsc.iql.expected.network", "a network's name after TO NETWORK");
+    static final TextKey A_NETWORK_NAME = TextKey.of("jsc.iql.expected.network_name", "a network's name");
+    static final TextKey A_LOCK_NAME = TextKey.of("jsc.iql.expected.lock_name", "a lock's name");
+    static final TextKey A_MEMORY_MACHINE = TextKey.of("jsc.iql.expected.memory_machine",
+            "the machine whose memory keeps the copy, after ON");
+    static final TextKey A_BLOCK = TextKey.of("jsc.iql.expected.block", "the joining block's name after VIA");
+    static final TextKey A_DURATION = TextKey.of("jsc.iql.expected.duration", "a time, as 30s, 10m or 2h");
+    static final TextKey A_COMPARISON = TextKey.of("jsc.iql.expected.comparison",
+            "a comparison: >=, >, <=, < or =");
+    static final TextKey AN_ADDRESS = TextKey.of("jsc.iql.expected.address",
+            "the address Create's packages are packed for, after ADDRESS");
+    static final TextKey ADDRESS_CREATE_ONLY = TextKey.of("jsc.iql.error.address_create_only",
+            "ADDRESS is said of a SEND TO CREATE only, whose packages carry one on their way out");
+
+    // The clauses only some requests take.
+    static final TextKey LOCK_ONLY = TextKey.of("jsc.iql.error.lock_only", "%s is said of a LOCK only");
+    static final TextKey HELD_ONLY = TextKey.of("jsc.iql.error.held_only",
+            "%s is said of a request that takes items only");
+    static final TextKey USING_ONLY = TextKey.of("jsc.iql.error.using_only",
+            "USING LOCK is said of a request that takes items only");
+    static final TextKey MEMORY_ON_ONLY = TextKey.of("jsc.iql.error.memory_on_only",
+            "ON a machine and FOR NETWORK are said of a LOCK IN MEMORY only");
+    static final TextKey NO_PLACE_HERE = TextKey.of("jsc.iql.error.no_place_here",
+            "%s reaches no network beyond its own");
+    static final TextKey SEND_NEEDS_PLACE = TextKey.of("jsc.iql.error.send_needs_place",
+            "SEND needs where to: TO NETWORK 'name', or TO AE2, RS or CREATE");
+    static final TextKey RECEIVE_NEEDS_PLACE = TextKey.of("jsc.iql.error.receive_needs_place",
+            "RECEIVE needs where from: FROM NETWORK 'name', FROM ANY NETWORK, or FROM AE2, RS or CREATE");
+    static final TextKey FOREIGN_NOT_HERE = TextKey.of("jsc.iql.error.foreign_not_here",
+            "another mod's network takes SEND, RECEIVE and QUERY only");
+
+    // The requests worded their own way: an Operation's life, the storage's upkeep, a composed Operation.
+    static final TextKey REQUEST_NOT_HERE = TextKey.of("jsc.iql.error.request_not_here",
+            "this machine cannot ask that of the network: run it on a computer of the network or as a job");
+    static final TextKey A_TIER = TextKey.of("jsc.iql.expected.tier", "a kind of disk after TIER: hdd, ssd or nvme");
+    static final TextKey UNKNOWN_TIER = TextKey.of("jsc.iql.error.unknown_tier",
+            "%s is no kind of disk: hdd, ssd or nvme");
+    static final TextKey A_TABLE = TextKey.of("jsc.iql.expected.table", "a table after TABLE");
+    static final TextKey A_FILE = TextKey.of("jsc.iql.expected.file", "a file after TO, in quotes");
+    static final TextKey A_STEP = TextKey.of("jsc.iql.expected.step", "a step between THEN and THEN");
+    static final TextKey TOO_MANY_STEPS = TextKey.of("jsc.iql.error.too_many_steps",
+            "a composed Operation takes at most %s steps");
+    static final TextKey PREP_ORDER = TextKey.of("jsc.iql.error.prep_order",
+            "the verbs in front go LOCK, FETCH, CRAFT, each once, and CRAFT is not in front of a CRAFT");
+    static final TextKey NOT_A_STEP = TextKey.of("jsc.iql.error.not_a_step",
+            "%s is not a step: a step is a LOCK, SELECT, MOVE, SEND, RECEIVE, DELETE or CRAFT, and only CRAFT, "
+                    + "SELECT, MOVE, SEND and DELETE take verbs in front");
 
     // A condition.
     static final TextKey UNKNOWN_OPERATOR = TextKey.of("jsc.iql.error.unknown_operator", "unknown operator: %s");

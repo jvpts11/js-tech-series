@@ -40,8 +40,70 @@ public final class WalletFiles {
     private static final String HEADER = "Blockwright Crypto Wallet, Teracoin";
     private static final String ADDRESS = "address=";
     private static final String KEY = "key=";
+    /* A wallet switched to Ethera once keeps its Ethera address and key below its Teracoin ones. */
+    private static final String ETA_ADDRESS = "eta_address=";
+    private static final String ETA_KEY = "eta_key=";
+    /* The hash of the PIN that confirms a payment from the wallet, once one is chosen. */
+    private static final String PIN = "pin=";
 
     private WalletFiles() {
+    }
+
+    /** The hash of the PIN of the wallet's file at {@code path}, or empty while it has none. */
+    public static String pinOf(final FileService files, final String path) {
+        final ICliComputer.FsResult read = files.readFile(path);
+        if (!read.ok()) {
+            return "";
+        }
+        for (final String line : read.message().english().split("\n")) {
+            if (line.trim().startsWith(PIN)) {
+                return line.trim().substring(PIN.length());
+            }
+        }
+        return "";
+    }
+
+    /** Gives the wallet's file at {@code path} the PIN whose hash is {@code hash}; whether it was written. */
+    public static boolean setPin(final FileService files, final String path, final String hash) {
+        return pinOf(files, path).isEmpty() && files.append(path, PIN + hash + "\n");
+    }
+
+    /**
+     * The folders {@code host}'s wallets and validator keys are looked for in: its wallets folder, then the top of, and
+     * a Wallets folder on, every other drive it sees.
+     */
+    public static List<String> folders(final FileService files, final IOsHost host) {
+        final Set<String> folders = new LinkedHashSet<>();
+        folders.add(folder(host));
+        for (final ICliComputer.MountInfo mount : files.mounts()) {
+            if (mount.ready() && mount.drive() != 'C') {
+                folders.add(mount.drive() + ":/");
+                folders.add(mount.drive() + ":/Wallets");
+            }
+        }
+        return List.copyOf(folders);
+    }
+
+    /** The text of a wallet's file holding Teracoin's {@code keys} and, when not null, Ethera's {@code eta}. */
+    public static String content(final TeracoinChain.Keys keys, @Nullable final TeracoinChain.Keys eta) {
+        final String trc = content(keys);
+        return eta == null ? trc : trc + ETA_ADDRESS + eta.address() + "\n" + ETA_KEY + eta.key() + "\n";
+    }
+
+    /**
+     * Writes Ethera's {@code eta} into the file of {@code wallet}, which had none: the wallet as it is now, or none
+     * when the file could not be written.
+     */
+    public static Optional<Wallet> addEthera(final FileService files, final Wallet wallet,
+                                             final TeracoinChain.Keys eta) {
+        final String pin = pinOf(files, wallet.path());
+        final String text = content(new TeracoinChain.Keys(wallet.address(), wallet.key()), eta)
+                + (pin.isEmpty() ? "" : PIN + pin + "\n");
+        if (!files.write(wallet.path(), text)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Wallet(wallet.path(), wallet.file(), wallet.address(), wallet.key(), eta.address(),
+                eta.key()));
     }
 
     /** The folder {@code host}'s system keeps wallets in, on its system disk, as its paths are written. */
@@ -60,16 +122,24 @@ public final class WalletFiles {
     /** The wallet in the file at {@code path}, or none when it holds none. */
     public static Optional<Wallet> read(final FileService files, final String path) {
         final ICliComputer.FsResult read = files.readFile(path);
-        if (!read.ok()) {
-            return Optional.empty();
-        }
+        return read.ok() ? parse(path, read.message().english()) : Optional.empty();
+    }
+
+    /** The wallet a file at {@code path} holding {@code text} is, or none when it is not a wallet's. */
+    public static Optional<Wallet> parse(final String path, final String text) {
         String address = "";
         String key = "";
+        String etaAddress = "";
+        String etaKey = "";
         boolean header = false;
-        for (final String line : read.message().english().split("\n")) {
+        for (final String line : text.split("\n")) {
             final String trimmed = line.trim();
             if (trimmed.equals(HEADER)) {
                 header = true;
+            } else if (trimmed.startsWith(ETA_ADDRESS)) {
+                etaAddress = trimmed.substring(ETA_ADDRESS.length());
+            } else if (trimmed.startsWith(ETA_KEY)) {
+                etaKey = trimmed.substring(ETA_KEY.length());
             } else if (trimmed.startsWith(ADDRESS)) {
                 address = trimmed.substring(ADDRESS.length());
             } else if (trimmed.startsWith(KEY)) {
@@ -79,21 +149,17 @@ public final class WalletFiles {
         if (!header || !TeracoinAddress.valid(address) || !TeracoinAddress.validKey(key)) {
             return Optional.empty();
         }
-        return Optional.of(new Wallet(path, fileName(path), address, key));
+        if (!Coin.ETA.valid(etaAddress) || !TeracoinAddress.validKey(etaKey)) {
+            etaAddress = "";
+            etaKey = "";
+        }
+        return Optional.of(new Wallet(path, fileName(path), address, key, etaAddress, etaKey));
     }
 
     /** Every wallet {@code host} sees, those in its wallets folder first, at most {@link #MOST}. */
     public static List<Wallet> all(final FileService files, final IOsHost host) {
-        final Set<String> folders = new LinkedHashSet<>();
-        folders.add(folder(host));
-        for (final ICliComputer.MountInfo mount : files.mounts()) {
-            if (mount.ready() && mount.drive() != 'C') {
-                folders.add(mount.drive() + ":/");
-                folders.add(mount.drive() + ":/Wallets");
-            }
-        }
         final List<Wallet> out = new ArrayList<>();
-        for (final String folder : folders) {
+        for (final String folder : folders(files, host)) {
             for (final String name : files.list(folder)) {
                 if (out.size() >= MOST) {
                     return out;
@@ -171,11 +237,35 @@ public final class WalletFiles {
         return slash < 0 ? "" : forward.substring(0, slash);
     }
 
-    private static String join(final String folder, final String name) {
+    /** {@code name} in {@code folder}, the folder's own slash kept to one. */
+    public static String join(final String folder, final String name) {
         return folder.endsWith("/") ? folder + name : folder + "/" + name;
     }
 
-    /** A wallet found on a computer: where its file is, its name, its address and its key. */
-    public record Wallet(String path, String file, String address, String key) {
+    /**
+     * A wallet found on a computer: where its file is, its name, its Teracoin address and key, and its Ethera address
+     * and key, empty until it is first switched to Ethera.
+     */
+    public record Wallet(String path, String file, String address, String key, String etaAddress, String etaKey) {
+
+        /** A wallet that has never been switched to Ethera. */
+        public Wallet(final String path, final String file, final String address, final String key) {
+            this(path, file, address, key, "", "");
+        }
+
+        /** Whether it has an Ethera address. */
+        public boolean hasEthera() {
+            return !etaAddress.isEmpty();
+        }
+
+        /** Its address on {@code coin}. */
+        public String addressOf(final Coin coin) {
+            return coin == Coin.ETA ? etaAddress : address;
+        }
+
+        /** Its key on {@code coin}. */
+        public String keyOf(final Coin coin) {
+            return coin == Coin.ETA ? etaKey : key;
+        }
     }
 }

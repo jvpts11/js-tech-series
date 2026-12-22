@@ -113,12 +113,12 @@ public final class UpdateManagerApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return UpdateManagerLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(UpdateManagerLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return UpdateManagerLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(UpdateManagerLayout.HEIGHT);
     }
 
     @Override
@@ -157,8 +157,8 @@ public final class UpdateManagerApp implements IDesktopApp {
             return;
         }
         if (!shown.reachable() || shown.rows().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(shown.reachable() ? UP_TO_DATE : NO_MIRROR), x + 7,
-                    y + UpdateManagerLayout.HEADS_Y, this.skin.dim());
+            TabbedWindowLook.paragraph(g, font, GameText.resolve(shown.reachable() ? UP_TO_DATE : NO_MIRROR), x + 7,
+                    y + UpdateManagerLayout.HEADS_Y, width - 14, UpdateManagerLayout.LINE + 1, this.skin.dim());
             return;
         }
         heads(g, font);

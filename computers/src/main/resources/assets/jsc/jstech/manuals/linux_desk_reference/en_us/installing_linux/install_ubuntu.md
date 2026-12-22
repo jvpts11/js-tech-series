@@ -41,6 +41,6 @@ Table: The pages of the Ubuntu installer
 ## If something goes wrong
 
 > [!PROBLEM] The screen says "No Mirror answers, so it comes up at its terminal."
-> The desktop page is skipped, and the system starts without a desktop. Connect the computer to a network whose Mainframe runs the Mirror, then add a desktop after the first boot ([](jsc:apt)).
+> The desktop page is skipped, and the system starts without a desktop. Connect the computer to a network with a Mirror, then add a desktop after the first boot ([](jsc:apt)).
 
 > [!SEE] jsc:installing_linux_keys, jsc:first_boot

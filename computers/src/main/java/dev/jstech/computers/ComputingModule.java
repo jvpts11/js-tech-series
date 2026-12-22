@@ -22,6 +22,7 @@ import dev.jstech.computers.block.CableRunTexts;
 import dev.jstech.computers.block.CaseStyle;
 import dev.jstech.computers.block.ClusterManagementComputerBlock;
 import dev.jstech.computers.block.CraftingComputerBlock;
+import dev.jstech.computers.block.CryptoShopTerminalBlock;
 import dev.jstech.computers.block.HbwInterfaceBlock;
 import dev.jstech.computers.block.HubBlock;
 import dev.jstech.computers.block.IComputerCase;
@@ -66,6 +67,7 @@ import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.AsicBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.CryptoShopTerminalBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.HubBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -135,6 +137,7 @@ import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.MainframeBlockItem;
 import dev.jstech.computers.item.MiningComputerBlockItem;
 import dev.jstech.computers.item.PrintedPaperItem;
+import dev.jstech.computers.item.ColdkeyItem;
 import dev.jstech.computers.item.SmartCardItem;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerCaseItem;
@@ -258,6 +261,8 @@ public final class ComputingModule {
      * y 0..1, z -0.5..0.5 around its origin), so only the height needs re-centring.
      */
     public static final CabinetBlockItem.Fit DEVICE_FIT = new CabinetBlockItem.Fit(16.0F, 0.0F, -0.5F, 0.0F);
+    /** A kiosk two blocks tall, shrunk on its item to stand whole in a slot. */
+    public static final CabinetBlockItem.Fit KIOSK_FIT = new CabinetBlockItem.Fit(32.0F, 0.0F, -0.5F, 0.0F);
     /** A device's lamps, dark on its item, whatever the devices in the world show. */
     private static final List<String> DEVICE_LAMPS = List.of(MediaBay.POWER_LAMP, MediaBay.BUSY_LAMP);
     /** A printer's lamps and the sheet that comes out of it, none of them on its item. */
@@ -979,6 +984,30 @@ public final class ComputingModule {
     public static final ItemEntry<SmartCardItem> SMART_CARD =
             CONTENT.item("smart_card", SmartCardItem::new).named("Payflex Smart Card")
                     .tab(shelf(Shelf.PERIPHERALS, HardwareEra.LEGACY)).register();
+    /* The cold wallet: its model is written by hand, as its renderer draws its screen in the hand. */
+    public static final ItemEntry<ColdkeyItem> VAULTIS_COLDKEY =
+            CONTENT.item("vaultis_coldkey", ColdkeyItem::new).named("Vaultis Coldkey").look(IItemLook.HANDMADE)
+                    .tab(shelf(Shelf.PERIPHERALS, HardwareEra.TRANSITION)).register();
+
+    /*
+     * The Crypto Shop Terminal: a payment kiosk two blocks tall on its owner's network, which sells the network's
+     * items for TRC into its tray and buys at the shop's prices. Its kiosk is drawn by its lower block's entity; the
+     * loot table, written by hand, drops it from the lower block alone.
+     */
+    public static final BlockEntry<CryptoShopTerminalBlock> CRYPTO_SHOP_TERMINAL =
+            CONTENT.block("crypto_shop_terminal", CryptoShopTerminalBlock::new)
+                    .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(2.0F)
+                            .sound(SoundType.METAL).noOcclusion())
+                    .look(IBlockLook.fixed(new IBlockModel.ParticleOnly("crypto_shop_terminal_body",
+                            "block/crypto_shop_terminal_particle")))
+                    .geo(ComputingLooks.CRYPTO_SHOP_TERMINAL)
+                    .item((block, properties) -> new CabinetBlockItem(block, properties,
+                            ComputingLooks.CRYPTO_SHOP_TERMINAL, "crypto_shop_terminal", KIOSK_FIT, List.of()))
+                    .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.HANDMADE)
+                    .tab(shelf(Shelf.PERIPHERALS, HardwareEra.STANDARD)).named("Crypto Shop Terminal").register();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CryptoShopTerminalBlockEntity>>
+            CRYPTO_SHOP_TERMINAL_BE = CONTENT.blockEntity("crypto_shop_terminal",
+                    CryptoShopTerminalBlockEntity::new, CRYPTO_SHOP_TERMINAL);
 
     /*
      * Media drives: one block per drive type, each linked to a computer over the Peripheral Cable. A drive is drawn

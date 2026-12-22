@@ -234,7 +234,7 @@ public final class ProgramImage {
         final int world = declared != null && declared.kind() == MemberKind.WORLD ? this.worldPlace(declared) : -1;
         return new CallSite(called, direct, signature, MethodImage.outsOf(called.parameters()),
                 AsmMethod.CONSTRUCTOR.equals(called.name()), intrinsic, declared, handled, world,
-                !"void".equals(called.returns()), defaultsOf(called.parameters()));
+                !"void".equals(called.returns().value()), defaultsOf(called.parameters()));
     }
 
     /**

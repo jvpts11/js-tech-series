@@ -1,0 +1,23 @@
+{
+  "amber": "#FFB06000",
+  "card": "#FFFFFFFF",
+  "dim": "#FF6A6F76",
+  "edge": "#FFE2E2DD",
+  "file": "#FF7A4FB3",
+  "green": "#FF1E8E3E",
+  "ground": "#FFF7F7F5",
+  "ink": "#FF1F2328",
+  "item": "#FF2F6FB0",
+  "noteEdge": "#FFBFE0D9",
+  "noteGround": "#FFEEF6F4",
+  "other": "#FFB0602F",
+  "picked": "#FFE8F3F1",
+  "pole": "#FF7A5A32",
+  "red": "#FFC42B1C",
+  "sand": "#FFF3E3C3",
+  "search": "#FFF1F1EE",
+  "souk": "#FF0F7B6C",
+  "starOff": "#FFD5D5D0",
+  "starOn": "#FFE8A317",
+  "track": "#FFE3E3DE"
+}

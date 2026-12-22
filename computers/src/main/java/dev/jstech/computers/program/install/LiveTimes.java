@@ -13,7 +13,8 @@ import dev.jstech.computers.os.install.SetupTiming;
  * How long each kind of step takes on the machine it is running on.
  *
  * <p>None of it is a fixed number, because none of it is fixed in life. A fetch is as long as the file is big
- * over the connection the machine has; laying files out is as long as they are big over the disk they go on;
+ * over the connection the machine has, and so is a read off the installation's disc over its drive; laying files
+ * out is as long as they are big over the disk they go on;
  * and compiling is work, a fixed amount of it for a given piece of software, got through at the rate the
  * processor manages with as many of its cores as the build was told it may use. That last one is the reason
  * to put a good processor in a machine meant for this distribution, and the reason the build options are
@@ -45,6 +46,14 @@ final class LiveTimes {
     static int fetch(final double megabytes, final LiveInstallState.Env env) {
         return (int) Math.max(4L, SetupTiming.networkTicks((int) Math.ceil(megabytes), false,
                 Math.max(1, env.eraFactor())));
+    }
+
+    /**
+     * How long reading that much off the installation's disc takes this machine. A drive and a network card of one
+     * generation move about as much, so it is as long as fetching it would be.
+     */
+    static int read(final double megabytes, final LiveInstallState.Env env) {
+        return fetch(megabytes, env);
     }
 
     /**

@@ -46,6 +46,6 @@ When the copy ends, answer Exit to (S)hell, (H)alt or (R)eboot? with r, and take
 > Type the disk's name as the question lists it, such as wd0.
 
 > [!PROBLEM] The http sets are not found.
-> The computer is not on a network whose Mainframe runs the Mirror. Answer cd0, and the sets come from the CD.
+> The computer is not on a network with a Mirror. Answer cd0, and the sets come from the CD.
 
 > [!SEE] jsc:installing, jsc:openbsd_install_disk, jsc:openbsd_boot_prompt

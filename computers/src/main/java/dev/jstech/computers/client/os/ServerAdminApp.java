@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkServicesPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
@@ -30,8 +31,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Server Admin on Quince OS X Server (computers/docs/design/quince.md): the Mainframe's services down its left, the
- * Mirror, the engine that plans the network's work and the Automation Engine, and on its right the one chosen, whether
- * it runs, and the button that stops or starts it.
+ * engine that plans the network's work and the Automation Engine, and on its right the one chosen, whether it runs,
+ * and the button that stops or starts it.
  */
 @TextHolder
 public final class ServerAdminApp implements IDesktopApp {
@@ -62,7 +63,7 @@ public final class ServerAdminApp implements IDesktopApp {
     private static final TextKey TITLE = TextKey.of("jsc.quince.admin.title", "%s: Server Admin");
     private static final long ASK_EVERY = 40L;
     private static final int ROW = 12;
-    private static final int SIDE_W = 104;
+    private static final int SIDE_W = 114;
 
     /** The open window that takes the Mainframe's answers, or null when none is up. */
     @Nullable
@@ -137,18 +138,22 @@ public final class ServerAdminApp implements IDesktopApp {
             return;
         }
         final Service one = services.get(this.chosen);
-        final int labels = px + 70;
+        // The labels end where the longest of them does: a service's name may be long, and the list is to their left.
+        final String is = GameText.resolve(IS.with(one.name()));
+        final String version = GameText.resolve(VERSION);
+        final String madeBy = GameText.resolve(MADE_BY);
+        final int labels = px + Math.max(font.width(is), Math.max(font.width(version), font.width(madeBy)));
         int ry = y + 22;
-        row(g, font, GameText.resolve(IS.with(one.name())), Component.literal(GameText.resolve(one.installed()
+        row(g, font, is, Component.literal(GameText.resolve(one.installed()
                 ? one.running() ? RUNNING : STOPPED : NOT_INSTALLED)).withStyle(ChatFormatting.BOLD), labels, ry, c);
         ry += 12;
-        row(g, font, GameText.resolve(VERSION), Component.literal(one.version()), labels, ry, c);
+        row(g, font, version, Component.literal(one.version()), labels, ry, c);
         ry += 12;
-        row(g, font, GameText.resolve(MADE_BY), Component.literal(one.vendor()), labels, ry, c);
+        row(g, font, madeBy, Component.literal(one.vendor()), labels, ry, c);
         if (one.installed()) {
             final String label = GameText.resolve((one.running() ? STOP : START).with(one.name()));
             final int bw = font.width(label) + 16;
-            this.button = new int[] {x + 4, y + height - 16, bw, 12};
+            this.button = new int[] {px, y + height - 18, bw, 12};
             QuinceArt.button(g, this.look, this.button[0], this.button[1], bw, 12, false, false);
             Draw.text(g, font, label, this.button[0] + 8, this.button[1] + 2, c.ink());
         } else {
@@ -185,17 +190,15 @@ public final class ServerAdminApp implements IDesktopApp {
         this.askedAt = Long.MIN_VALUE / 2;
     }
 
-    /** The Mainframe's services as the window lists them: the Mirror, the engine, and the Automation Engine. */
+    /**
+     * The Mainframe's own services as the window lists them: the engine, and the Automation Engine. The network's
+     * Mirror Server is another computer's to stop and start.
+     */
     private List<Service> services() {
         final List<Service> out = new ArrayList<>();
         final NetworkServicesPayload d = this.data;
         if (d == null) {
             return out;
-        }
-        for (final NetworkServicesPayload.ServiceRow row : d.services()) {
-            if (row.program().endsWith(":mirror")) {
-                out.add(service(row));
-            }
         }
         final NetworkServicesPayload.Engine engine = d.engine();
         if (!engine.program().isEmpty()) {
@@ -203,7 +206,7 @@ public final class ServerAdminApp implements IDesktopApp {
                     engine.state() == NetworkServicesPayload.ENGINE_RUNNING, true));
         }
         for (final NetworkServicesPayload.ServiceRow row : d.services()) {
-            if (!row.program().endsWith(":mirror")) {
+            if (!row.program().equals(Programs.MIRROR_SERVER.toString())) {
                 out.add(service(row));
             }
         }

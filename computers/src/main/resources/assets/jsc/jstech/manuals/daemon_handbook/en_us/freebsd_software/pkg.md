@@ -39,7 +39,7 @@ id: jsc:command/freebsd/pkg
 3. Wait while the package is set up. The setup runs as a job you can watch.
 
 ```listing
-{"lines": ["Updating Mirror repository catalogue...", "Mirror repository is up to date.", "The following 1 package(s) will be affected (of 0 checked):", "New packages to be INSTALLED:", "        <name>: <version>", "Number of packages to be installed: 1", "<n> MiB to be downloaded.", "[1/1] Fetching <name>-<version>.pkg from mirror://mainframe"], "name": "pkg install"}
+{"lines": ["Updating Mirror repository catalogue...", "Mirror repository is up to date.", "The following 1 package(s) will be affected (of 0 checked):", "New packages to be INSTALLED:", "        <name>: <version>", "Number of packages to be installed: 1", "<n> MiB to be downloaded.", "[1/1] Fetching <name>-<version>.pkg from mirror://network"], "name": "pkg install"}
 ```
 
 A delete lists the packages it removes, then says how much space it frees, such as "The operation will free <n> MiB."
@@ -50,7 +50,7 @@ Table: Messages of pkg
 
 | Message | What it means |
 | --- | --- |
-| `pkg: could not resolve mirror://` | This computer is not on a network whose Mainframe runs the Mirror service. |
+| `pkg: could not resolve mirror://` | This computer is not on a network with a Mirror. |
 | `pkg: unable to locate package <name>` | The Mirror does not offer a package with that name. |
 | `pkg: unmet requirements (hardware or free disk space)` | The computer lacks the hardware or the free disk space the package needs. |
 | `pkg: <name> is not installed.` | You tried to delete a package that is not installed. |
@@ -65,7 +65,7 @@ Table: Messages of pkg
 ## If something goes wrong
 
 > [!PROBLEM] pkg says it could not resolve mirror://.
-> Connect this computer to a network whose Mainframe runs the Mirror service.
+> Connect this computer to a network with a Mirror.
 
 > [!PROBLEM] pkg says it cannot locate the package by its name.
 > Type pkg search and a word to find the real name, then use that name.

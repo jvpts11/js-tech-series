@@ -81,7 +81,7 @@ Stand it in the Mobile Device Charging Dock of its era with a right click; the d
 > Walk within an access point's reach, or set one on the network near you.
 
 > [!PROBLEM] Its store installs nothing.
-> The network's Mainframe has to run the Mirror; a portable off the network cannot reach it.
+> The network needs a Mirror ([](jsc:mirror)); a portable off the network cannot reach it.
 
 > [!PROBLEM] The dock will not take your portable.
 > A dock holds a portable of its own era alone: use the dock of the portable's era.

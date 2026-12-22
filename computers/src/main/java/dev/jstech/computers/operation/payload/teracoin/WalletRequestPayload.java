@@ -25,10 +25,11 @@ import net.minecraft.resources.ResourceLocation;
  * @param other   the label of a send, or the new wallet's folder
  * @param amount  the amount sent, the balance Auto print keeps, or 1 to copy a new wallet to a USB stick
  * @param target  the printer a print goes to
- * @param count   the copies printed
+ * @param count   the copies printed, or the validator leaving
+ * @param coin    the coin the window shows, the id of its {@code Coin}: 0 Teracoin, 1 Ethera
  */
 public record WalletRequestPayload(IHostAddress hostPos, int action, String wallet, String text, String other,
-                                   long amount, long target, int count) implements CustomPacketPayload {
+                                   long amount, long target, int count, int coin) implements CustomPacketPayload {
 
     /** Ask for the state of the wallet named. */
     public static final int LOOK = 0;
@@ -40,6 +41,19 @@ public record WalletRequestPayload(IHostAddress hostPos, int action, String wall
     public static final int PRINT = 3;
     /** Set the wallet's Auto print, or turn it off with no item. */
     public static final int AUTO_PRINT = 4;
+    /** Stake 32 ETA from the wallet named as a new validator, its key file written beside the wallet. */
+    public static final int DEPOSIT = 5;
+    /** Stake the amount in the staking pool whose server is the text. */
+    public static final int JOIN_POOL = 6;
+    /** Ask the staking pool whose server is the text for the wallet's stake back. */
+    public static final int LEAVE_POOL = 7;
+    /** Send the wallet's validator numbered the count on the chain to the exit queue. */
+    public static final int EXIT = 8;
+    /**
+     * Pay what a website asked for: the payment numbered the amount, from the wallet named, confirmed by the PIN in
+     * the text, or by a Coldkey's button in the count.
+     */
+    public static final int PAY = 9;
     /** The letters of a path at most. */
     public static final int MOST_PATH = 256;
     /** The letters of a text or a label at most. */
@@ -56,9 +70,20 @@ public record WalletRequestPayload(IHostAddress hostPos, int action, String wall
         other = clip(other, MOST_PATH);
     }
 
-    /** A look at the wallet at {@code wallet}. */
+    /** A request about Teracoin. */
+    public WalletRequestPayload(final IHostAddress hostPos, final int action, final String wallet, final String text,
+                                final String other, final long amount, final long target, final int count) {
+        this(hostPos, action, wallet, text, other, amount, target, count, 0);
+    }
+
+    /** A look at the wallet at {@code wallet}, on Teracoin. */
     public static WalletRequestPayload look(final IHostAddress hostPos, final String wallet) {
-        return new WalletRequestPayload(hostPos, LOOK, wallet, "", "", 0L, 0L, 0);
+        return look(hostPos, wallet, 0);
+    }
+
+    /** A look at the wallet at {@code wallet}, on the coin {@code coin}. */
+    public static WalletRequestPayload look(final IHostAddress hostPos, final String wallet, final int coin) {
+        return new WalletRequestPayload(hostPos, LOOK, wallet, "", "", 0L, 0L, 0, coin);
     }
 
     @Override
@@ -79,10 +104,12 @@ public record WalletRequestPayload(IHostAddress hostPos, int action, String wall
         buf.writeVarLong(payload.amount);
         buf.writeLong(payload.target);
         buf.writeVarInt(payload.count);
+        buf.writeVarInt(payload.coin);
     }
 
     private static WalletRequestPayload read(final RegistryFriendlyByteBuf buf) {
         return new WalletRequestPayload(IHostAddress.read(buf), buf.readVarInt(), buf.readUtf(MOST_PATH),
-                buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH), buf.readVarLong(), buf.readLong(), buf.readVarInt());
+                buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH), buf.readVarLong(), buf.readLong(), buf.readVarInt(),
+                buf.readVarInt());
     }
 }

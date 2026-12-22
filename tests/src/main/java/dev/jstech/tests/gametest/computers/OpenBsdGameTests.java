@@ -38,6 +38,7 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestMirrors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -180,7 +181,7 @@ public final class OpenBsdGameTests {
                     final CliShell shell = CliCommands.shellFor(cli, 80);
                     helper.assertTrue(text(shell.run("syspatch -c", cli)).contains("no route to the Mirror"),
                             "with no Mirror there is nothing to fetch from");
-                    mainframe.installMirror();
+                    TestMirrors.whole(mainframe);
                     final String waiting = text(shell.run("syspatch -c", cli));
                     helper.assertTrue(waiting.contains("001_ksh") && waiting.contains("002_sshd"),
                             "two patches wait for the release; got " + waiting);
@@ -201,7 +202,7 @@ public final class OpenBsdGameTests {
     @GameTest(template = ARENA)
     public static void pkgAdd_installsFromTheMirrorInItsOwnWords(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframe(helper, WHERE);
-        mainframe.installMirror();
+        TestMirrors.whole(mainframe);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());

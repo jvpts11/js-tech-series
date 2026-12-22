@@ -25,6 +25,7 @@ import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -103,6 +104,8 @@ public final class FederatedOperation implements INetworkOperation {
     private final Map<NetworkUuid, Map<StorageKey, Long>> owed = new LinkedHashMap<>();
     /* The reason it settled with, shown again once nothing is held any more. */
     private OperationFailure settledNote = OperationFailure.NONE;
+    /* The hold on the far network its far half spends first, named by whoever asked; empty for none. */
+    private String spendsThere = "";
 
     /** How many ticks of its speed a line holds: how long an item takes to cross. */
     public static final int TRANSIT_TICKS = 20;
@@ -194,6 +197,15 @@ public final class FederatedOperation implements INetworkOperation {
     public static FederatedOperation store(final ServerLevel level, final FederationPath path, final StorageKey key,
                                            final long amount, final LongConsumer back) {
         return new FederatedOperation(level, path, WanRight.STORE, Movement.SEND, key, amount, null, back, false);
+    }
+
+    /**
+     * Has its far half spend the hold called {@code lock} on the far network first, as a request that names a hold
+     * spends it (computers/docs/design/operations.md, "Concurrency"); the same Operation, for chaining.
+     */
+    public FederatedOperation spendingThere(final String lock) {
+        this.spendsThere = lock == null ? "" : lock;
+        return this;
     }
 
     /** The network it reaches. */
@@ -312,9 +324,9 @@ public final class FederatedOperation implements INetworkOperation {
         final byte type = ask == WanRight.STORE ? OperationRecord.TYPE_STORE
                 : movement == Movement.TAKE && ask != WanRight.TAKE ? OperationRecord.TYPE_FETCH
                 : switch (movement) {
-                    case SEND -> OperationRecord.TYPE_INSERT;
+                    case SEND -> OperationRecord.TYPE_SEND;
                     case CRAFT -> OperationRecord.TYPE_CRAFT;
-                    case TAKE -> OperationRecord.TYPE_SELECT;
+                    case TAKE -> OperationRecord.TYPE_RECEIVE;
                 };
         return new OperationRecord(operationId, type, key, requested, moved, (byte) status.id(), priority,
                 List.of(), List.of(), 0L, 0L, note, KIND, targetName, "");
@@ -325,11 +337,25 @@ public final class FederatedOperation implements INetworkOperation {
         return toRecord();
     }
 
+    /*
+     * The lock of this key the far network set aside for this one, by the name its players know this network by, or
+     * its short id; empty for none.
+     */
+    private String setAsideForHome(final MainframeBlockEntity far) {
+        final String byName = far.networkIndex().handLocks().setAsideFor(FederatedSends.nameOf(level, home), key);
+        return byName.isEmpty() ? far.networkIndex().handLocks().setAsideFor(ShortId.of(home.asString()), key)
+                : byName;
+    }
+
     /* Take: the far half onto the line, this side off it at the line's speed. */
     private void take(final MainframeBlockEntity far, final FederationPath path, final long speed) {
         line.holdAtMost(path.speed() * TRANSIT_TICKS);
         if (farHalf == null) {
-            farHalf = far.networkOperations().pull(key, requested, line, WanTexts.from(homeName));
+            // With no lock named, what the far network set aside for this one is taken first (a LOCK FOR NETWORK).
+            final String spends = spendsThere.isEmpty() ? setAsideForHome(far) : spendsThere;
+            farHalf = spends.isEmpty() ? far.networkOperations().pull(key, requested, line, WanTexts.from(homeName))
+                    : far.networkIndex().handLocks().spending(spends,
+                            () -> far.networkOperations().pull(key, requested, line, WanTexts.from(homeName)));
             if (farHalf == null) {
                 give(OperationStatus.FAILED, OperationFailure.of(WanTexts.FAR_REFUSED, targetName));
                 return;

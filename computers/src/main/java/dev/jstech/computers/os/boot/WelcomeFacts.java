@@ -51,7 +51,7 @@ public final class WelcomeFacts {
     private static final Map<String, String> OWN_WELCOMES = Map.of("jsc:cachyos", "jsc:cachyos_hello");
 
     private static final TextKey TIP_NO_MIRROR = TextKey.of("jsc.boot.welcome_facts.tip_no_mirror",
-            "pckmgr at the Command Prompt installs programs, once a Mainframe on this network runs the Mirror.");
+            "pckmgr at the Command Prompt installs programs, once this network has a Mirror.");
     private static final TextKey TIP_MIRROR = TextKey.of("jsc.boot.welcome_facts.tip_mirror",
             "pckmgr at the Command Prompt installs programs from the Mirror on %s. Try pckmgr search.");
     private static final TextKey TIP_THIS_PC = TextKey.of("jsc.boot.welcome_facts.tip_this_pc",
@@ -137,7 +137,7 @@ public final class WelcomeFacts {
         return tips.size() <= MOST_TIPS ? tips : tips.subList(0, MOST_TIPS);
     }
 
-    /** The Mirror answering this machine, by the name its Mainframe goes by; empty when none answers. */
+    /** The Mirror answering this machine, by the name it goes by; empty when none answers. */
     public static String mirrorHost(final IOsHost machine, final ServerLevel level) {
         return Installers.mirrorHost(machine, level);
     }

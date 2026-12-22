@@ -347,15 +347,18 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   page read the network live.
 - Postie: sends a request to a server by hand (method, address, query, headers, body, bearer token) and
   shows the answer's status, time, size, body, headers and cookies, keeping each request sent to send again.
-- Mirror Servers: a server program, on Linux, Frames and the BSDs from the Legacy, that hosts the network's
-  repositories (a system's packages, updates, stores, boot images and players' repositories), each as complete as what
-  was brought to it: uploaded from the disc in its drive or from what a computer installed from media, synced from
-  another mirror of the network or of a federated one, or restored whole from the backup tape of a complete mirror
-  found in abandoned datacenters. Each missing package says where to get it, and a players' repository takes what
-  Virtual Studio publishes into it. Computers install from the network's Mirror Servers or from the sources their
-  system lists: apt's sources.list, pacman.conf, pkg's repositories, `pckmgr source` on Frames, and Linux Mint's
-  Software Sources, which lists the mirrors fastest first. A copy that cannot write to the mirror's disk stops and says
-  why, in the Mirror Server window and the event log.
+- Mirror Servers: a server program, on Linux, Frames and the BSDs from the Legacy, that hosts the
+  network's repositories (a system's packages, updates, stores, boot images and players' repositories), each as
+  complete as what was brought to it: uploaded from the disc in its drive or from what a computer installed from
+  media, synced from another mirror of the network or of a federated one, or restored whole from the backup tape of a
+  complete mirror found in abandoned datacenters. Each missing package says where to get it, and a players' repository
+  takes what Virtual Studio publishes into it. Computers install from the network's Mirror Servers or from the sources
+  their system lists: apt's sources.list, pacman's mirrorlist, GENTOO_MIRRORS in Portage's make.conf, pkg's
+  repositories, `pckmgr source` on Frames, and Linux Mint's Software Sources, which lists the mirrors fastest first.
+  Installers offer the desktops a Mirror Server holds, and the firmware starts over the network the boot images it
+  holds. With no desktop to open its window on, `mirror` at the prompt does the same: status, upload, sync, restore,
+  missing and new. A copy that cannot write to the mirror's disk stops and says why, in the Mirror Server window and
+  the event log.
 - Remote desktop: another computer's desktop on your screen, full screen under a connection bar or in a
   window, its picture by the way between (60 frames a second over fibre, fewer colours across a federation, a grey 2
   over a telephone line): Remote
@@ -487,7 +490,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   and in an item frame and opens large to be read.
 - Big IQL queries, a million rows and more, run on the network's supercomputer split across up to 32
   nodes, and the prompt waits for them; `EXPLAIN` shows the parallel plan and how long it takes against the Mainframe
-  alone.
+  alone. Where a supercomputer is ready, a query reads up to a million rows instead of 100,000, so a single large
+  table reaches the parallel plan too.
 - The Cluster Manager's window, reworked: Inventory lists every machine, the supercomputers, the datacenter
   sections, the AI clusters and groups of any servers you make, each taken with its admin password (set with
   `passwd --admin`; `passwd` alone says whether a server has one), a federated one by BorderLink's call right; Jobs is
@@ -540,8 +544,105 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   on, their tooltip saying what model each holds.
 - Two new books: "Teach Your Graphics Card to Hallucinate", the AI; and "Paying More for Less", Quince's
   computers and systems.
+- Locks with a name and a time: `LOCK 64 iron_ingot AS 'rocket' FOR 30m` lets go by itself when its time
+  runs out, `UNLOCK 'rocket'` lets go of that lock alone, and `CRAFT 1 rocket USING LOCK 'rocket'` spends what it holds.
+  Locks keep their owner, are saved with the world and come back after a power loss. A LOCK and an UNLOCK leave a row
+  in the Operations log, with a SubOperation for each server.
+- `LOCK ... IN MEMORY` keeps a hot copy of what it holds in the Mainframe's memory, or a machine's named
+  after ON, 4 MB an item, shown as the process lockcache; it warms from the disks at their speed, and a request using
+  the lock reads it without the disks' wait. A power loss empties the copy, and it warms again after the boot.
+  `FOR NETWORK` sets a lock aside for a federated network, whose RECEIVE takes it first.
+- What a request does with held items: `WAIT 5m` waits a time of its own, `NOWAIT` fails at once, and
+  `SKIP LOCKED` takes what is free. The Mainframe finds two Operations waiting on each other every second, and the one
+  of lower priority, or the newer, gives way with the other's id as the cause.
+- SEND and RECEIVE with federated networks (`SEND 64 iron_ingot TO NETWORK 'Base B'`, `RECEIVE 16 diamond
+  FROM ANY NETWORK`), `CRAFT ... ON NETWORK`, `QUERY ... ON NETWORK` and `LOCK ... ON NETWORK`, each by the right its
+  port grants; and with AE2, Refined Storage and Create through the block that joins them, `VIA` picking the block. A
+  SEND to Create is packed by the Logistics Uplink's Packager out of the network alone, for the address after
+  `ADDRESS`.
+- An Operation's life: `PAUSE`, `RESUME`, `RETRY` and `CANCEL OPERATION`, and `SET PRIORITY ... FOR
+  OPERATION`; in a procedure, trigger or job, `WAIT FOR OPERATION @last` and `WAIT UNTIL STOCK iron_ingot >= 64
+  TIMEOUT 10m` hold the rest of the body without holding the tick.
+- Composed Operations: `LOCK FETCH CRAFT 64 torch` locks what it uses, brings the rest from a federated
+  network and crafts, as one Operation with its steps as SubOperations; `THEN` chains different items, up to eight
+  steps. `CHECK CRAFT` says what a craft would use, what is missing and where the rest is.
+- `MIGRATE` moves an item, the most asked for (`HOT 50`) or the least (`COLD 200`) to the disks of a tier;
+  `SCRUB` reads every disk and mends what a RAID copy, parity or a ZFS mirror can; `RESTORE BACKUP 'nightly'` and
+  `EXPORT TABLE ... TO 'file'` or `EXPORT LOG OPERATIONS` write their rows in the log, and so do the Backup Service's
+  backups.
+- Sigma's `Operations.Send`, `Receive`, `Lock`, `Unlock`, `Pause`, `Resume`, `Retry` and `Compose`.
+- interac: `lock 64 iron_ingot --as rocket --for 30m`, and `locks` and the Locked tab show each lock's name,
+  owner and time left.
+- The Network Interactor's detail of a settled Operation that did not go through whole has a Retry button.
+- fetch, on every system of the Transition era and after with nothing to install: it takes the terminal
+  and turns the system's logo in three dimensions, its faces lit and its sides darker, shaded with characters, beside
+  who is signed in and a readout of the machine, until any key gives the terminal back. Running it on all sixteen
+  such systems with a prompt earns the new challenge The Gigalarper.
+- The AI Rack's Power Shelf wears as a redundant supply does: its four units carry what its AI Servers draw,
+  its tooltip shows each one, a unit failing is warned of in the event log, and when the last fails every AI Server it
+  feeds goes down, none coming up until the shelf is replaced.
+- Ethera (ETA), the world's second chain. miner --coin eta mines it on graphics cards alone, each card
+  only while its video memory holds the DAG, which grows every 60 blocks and retires a 2 GB card at epoch 30, a 3 GB at
+  158 and a 4 GB at 286; processors are no use to it and ASICs cannot mine it. A block every fifteen seconds pays 2
+  ETA, until the Merge at the block the server sets, after which nothing is mined and validators make the blocks.
+- Staking Ethera: a validator of 32 ETA from the Crypto Wallet's new Staking tab, its key file written
+  beside the wallet; Lightkeep, the validator client at the prompt (lightkeep validator start, status and stop), signs
+  for every key file its computer holds, every epoch of about six minutes it signs earning by the stake and every epoch
+  it misses costing as much; the same key signing on two machines is slashed, losing one ETA and leaving the chain 36
+  days later. Validators wait in an activation queue and leave through an exit queue, four an epoch, and what they hold
+  above 32 ETA is swept to the wallet every four epochs.
+- The Staking Pool, a service on a rack server, stakes Ethera for those with less than 32 ETA: every 32 ETA
+  pooled becomes a validator its server signs for, its rewards shared by stake less a fee from 0 to 100%. The Staking
+  Panel shows a network's pools, their stakers and their validators, and on the pool's own server its settings.
+- The Crypto Wallet switches between TRC and ETA at its top right, a wallet getting its Ethera address the
+  first time; it lists deposits, staking rewards and stakes back, and the phone's wallet names them too.
+- Ethera's settings, in the new [ethera] section of jscomputers-server.toml: target_seconds (15), reward
+  (2 ETA) and merge_height (20,000).
+- The Vaultis Coldkey, a cold wallet of the Transition: plugged into a case's USB port, the Crypto Wallet
+  lists it and the first computer gives it its Teracoin address, its key never leaving the device. A send from it is
+  signed by pressing its right button on the Coldkey the wallet draws, its left rejecting it; in the hand its screen
+  shows its address and the balance it last saw.
+- OpenSouk, a marketplace website installed on a server: one account buys and sells, with wallets added
+  from the computer and the one sales are paid into; listings of items (held in the site network's storage, delivered
+  to the buyer's network or collected at a Crypto Shop Terminal), files of up to 64 KB (each sale a copy, saved into
+  the buyer's Downloads) and anything else (held until the buyer confirms, or three days pass). The site holds each
+  payment in escrow and pays the seller, less a fee its admin sets from 0 to 100%, once the buyer has the goods;
+  ratings, search, messages and disputes the admin decides. The browser draws its pages; curl gets them as HTML. The
+  Crypto Wallet names a sale, the site's fee and a refund by their order.
+- The Crypto Wallet's Pay window: a website that sells for TRC opens the wallet on it, saying who asks and
+  its certificate, what for, the amount, the wallet that pays and where the TRC go; the wallet's PIN, chosen at its
+  first payment, confirms it, and a Coldkey signs on its right button.
+- The Crypto Shop Terminal, a kiosk two blocks tall of the Standard, its name on its topper: it sells what
+  its network keeps into its tray, buys items at the shop's prices into the storage, and hands out OpenSouk orders
+  waiting there, paid with a wallet on a USB stick, a Coldkey, or the phone in the player's hand. Its card reader, the
+  Payment Terminal, is a part of its own.
+- Shop Manager, a program that runs a network's shop: its listings and prices, what it buys, the sales log
+  with today's totals, its terminals and their names, and the wallets it is paid into and buys with.
 
 ### Changed
+- Arch Linux and Gentoo install by hand from their disc alone, with no Mirror and no network, so a lone
+  Mainframe can have either as its first system. Arch's disc carries the base system, the kernel and GRUB; Gentoo's the
+  stage 3 (`tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz`), the package tree `emerge-webrsync` lays out, and the sources
+  of the kernel and GRUB. Desktops, other programs and newer versions still come from a Mirror, during the install or
+  after it. The walkthrough on each medium and Linux by Hand say it so.
+- The LOCKS table lists every lock taken by hand, a row each, with its name, owner, time left, what is warm
+  in memory and the network it is set aside for.
+- The Network Interactor pauses any Operation that can be paused, not crafts alone: what moves items, a
+  composed Operation, a LOCK warming its copy, a MIGRATE and a SCRUB.
+- The Operations log names every kind of Operation by its own verb, the new ones too: LOCK, UNLOCK, SEND,
+  RECEIVE, BACKUP, RESTORE, MIGRATE, SCRUB, EXPORT and COMPOSED, each with its colour.
+- Teracoin: a Mining Pool's fee goes from 0 to 100% (it was 0 to 5%), still 1% by default, and the
+  Mining Panel's scale reads every quarter.
+- The miner names each graphics card it hashes with, and its video memory, beside its slot.
+- Teracoin's difficulty under the server's control: `adjust_difficulty` (true) turns its adjustment off,
+  the chain keeping `fixed_difficulty` (0, the start); `most_adjustment` (4) and `adjust_blocks` (10) set how far and
+  how often it moves; and a window run four times its time without its blocks lowers it at once, so a server that lost
+  its big miners does not wait hours for its next block. Every default keeps the old behaviour; the manual's Teracoin
+  page lists each setting and what it does to a server's TRC an hour.
+- IQL items by the name the game shows reach further: SAMPLE and INFER take one, `DELETE 3 'AI Slop'`
+  clears AI Slop as `DELETE 3 ai_slop` does, Sigma's Operations calls (Pull, Push, Craft, Lock, Send...) take the shown
+  name as a statement does, and a name several items share, where the network holds none of it, is refused with their
+  ids rather than one picked.
 - The Network Manager's Map is redrawn: the machines as icons by kind in rings for their state (up, busy,
   down, off, a NAME CONFLICT in red) on a dark grid, each hanging by its cable from the Mainframe, an optical router
   or its datacenter section, the cables in their family's colour with dots running along them with the traffic;
@@ -550,8 +651,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   The Index view keeps its own drawing.
 - Quince's Expedition, a browser waiting for a web the world had yet to build, is gone: Quince's systems
   browse with Mosaik, Netscope Navigator and Safaro.
-- A network can host its packages on Mirror Servers, filled from what is found in the world; the
-  Mainframe's Mirror still serves a network whole.
+- The Mainframe's Mirror service, and `mirror install`, are gone: a network's Mirror is a Mirror Server, on
+  any of its computers, the Mainframe too, and serves what was brought to it. The disc of a system brings every desktop
+  of it, so each package a Mirror may serve comes on a disc there is. A world whose Mainframe ran the service needs a
+  Mirror Server in its place, and what players had published there is published again, into a players' repository.
 - Transfers: a server serves as many transfers at once as it has cores, each beyond them sharing its pace;
   a server running FreeBSD serves twice as many at the full pace.
 - Linux on a 64-bit ARM processor names it aarch64, as uname -m does.
@@ -636,6 +739,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   a narrow page leaves out Power, GPU, Network, Status and Disk before the name. Its Apps rows named the programs by
   their keys rather than by their windows, and End task on a window's program closed nothing; it now closes the window,
   from the Task Manager and from `taskkill` alike.
+- Sigma#: a call to the system that answers nothing, such as `Console.PrintLine` or `Thread.Sleep`, left an
+  empty value behind on the stack of the function that made it, so a service that loops for as long as the world runs
+  took a little more of the server's memory, and of the save, with every call.
 - Sigma#: a lambda inside another that kept the outer lambda's variable compiled and then read nothing
   there; it is now refused when compiling, saying so.
 - Files: a system file a player had edited (as /etc/pf.conf or /etc/rc.conf.local) was read as the system
@@ -672,6 +778,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - AutodeckCAD: moving, turning or copying is refused when a block would land outside the drawing or a copy
   has no room, instead of losing blocks.
 - AutodeckCAD Assist: "no" and "without" in an ask are read first, and battlements sit on the top course.
+- Browsers: an item's picture on a web page was drawn over every window in front of the browser; it stays
+  in the browser's window.
 
 ## [0.6.8a] - 2026-12-13
 

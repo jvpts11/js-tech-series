@@ -67,6 +67,10 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
     private byte status = OperationRecord.STATUS_PARTIAL;
     private OperationPriority priority = OperationPriority.DEFAULT;
     private boolean cancelled;
+    /*
+     * Paused by a player: it moves nothing, keeping what it holds, until resumed (computers/docs/design/operations.md).
+     */
+    private boolean paused;
     private OperationFailure cause = OperationFailure.NONE;
     @Nullable
     private Runnable onSettle;
@@ -186,6 +190,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
      * Advances every ready SubOperation by its equal share of the budget, capped by the server's hardware, then settles when the transfer completes or stalls with nothing left to wait for. Subclasses move a single server through {@link #moveFromSource}.
      */
     protected final void runTransferTick(final long throughputBudget) {
+        if (paused) {
+            return; // a paused transfer moves nothing and keeps what it holds; nor does it count as stalled
+        }
         onTickStart();
         final long[] shares = EqualShare.split(throughputBudget, sources.size());
         boolean movedAny = false;
@@ -243,7 +250,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
             final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
             final ResourceLocation running = mainframe == null ? null : mainframe.activeEngine();
             final INetworkEngine engine = running == null ? null : NetworkEngines.get(running);
-            inMemory = engine != null && engine.heldInMemory(mainframe, key);
+            // Or it was handed its items from a lock that keeps them hot in a machine's memory.
+            inMemory = engine != null && engine.heldInMemory(mainframe, key)
+                    || mainframe != null && mainframe.networkIndex().handLocks().copies().hotFor(operationId());
         }
         return inMemory;
     }
@@ -334,6 +343,25 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         if (done && callback != null) {
             callback.run();
         }
+    }
+
+    @Override
+    public boolean pause(final boolean pause) {
+        if (done) {
+            return false;
+        }
+        this.paused = pause;
+        return true;
+    }
+
+    @Override
+    public boolean paused() {
+        return paused && !done;
+    }
+
+    /** {@code live} as a paused transfer shows it: waiting, held as paused; as it is otherwise. */
+    protected final OperationRecord pausedAs(final OperationRecord live) {
+        return paused() ? live.withStatus(OperationRecord.STATUS_WAITING).withHold(OperationRecord.HOLD_PAUSED) : live;
     }
 
     @Override

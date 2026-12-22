@@ -21,6 +21,7 @@ import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.developer.ScreenGestures;
 import dev.jstech.core.client.gui.component.DrawnComponents;
@@ -30,6 +31,7 @@ import dev.jstech.tests.TestMachines;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.CraftingRig;
+import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -713,6 +715,65 @@ public final class NetworkInteractorClientTests {
                                         && record.status() == OperationRecord.STATUS_DISCARDED), SCREEN_WAIT * 4,
                         "the cancelled order logged as dropped", level -> "recent="
                                 + mainframeAt(ctx, level).recentOperations())
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .then(2, () -> {
+                    if (ctx.mc().screen != null) {
+                        ctx.key(GLFW.GLFW_KEY_ESCAPE);
+                    }
+                })
+                .thenAwaitNoScreen(SCREEN_WAIT);
+    }
+
+    /**
+     * A settled Operation that did not go through whole has Retry in its detail: a DROP refused with NOWAIT, its items
+     * held, runs again from there once they are let go, as RETRY OPERATION would run it.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void operations_retryRunsAFailedOneAgainFromItsDetail(final ClientTestContext ctx) {
+        ctx.thenBuild(0, world -> {
+                    final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+                    TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.CRAFTING_MANAGER);
+                    net.cc().togglePower();
+                    net.cc().togglePower();
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                    net.seed(Items.COBBLESTONE, BIG_ORDER);
+                })
+                .thenServer(SETTLE * 4, level -> {
+                    final MainframeBlockEntity mainframe = mainframeAt(ctx, level);
+                    ctx.assertTrue(NetworkFixtures.runIql(mainframe, new ServerCliComputer(mainframe, level),
+                            "LOCK 64 cobblestone").ok(), "everything is held");
+                    NetworkFixtures.runIql(mainframe, new ServerCliComputer(mainframe, level),
+                            "DROP 10 cobblestone NOWAIT");
+                })
+                .thenWaitUntilServer(level -> mainframeAt(ctx, level).recentOperations().stream().anyMatch(record ->
+                                record.type() == OperationRecord.TYPE_DROP
+                                        && record.status() == OperationRecord.STATUS_FAILED), SCREEN_WAIT * 4,
+                        "the DROP refused", level -> "recent=" + mainframeAt(ctx, level).recentOperations())
+                .thenServer(SETTLE, level -> {
+                    final MainframeBlockEntity mainframe = mainframeAt(ctx, level);
+                    ctx.assertTrue(NetworkFixtures.runIql(mainframe, new ServerCliComputer(mainframe, level),
+                            "UNLOCK cobblestone").ok(), "the hold is let go");
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .then(2, () -> launch(ctx))
+                .thenWaitUntil(() -> interactor(ctx) != null, SCREEN_WAIT, "the Network Interactor window")
+                .then(1, () -> ctx.screen(DesktopScreen.class).windowFor(NETWORK_LAUNCHER).toggleMaximize())
+                .then(2, () -> ctx.clickDesktop(point(ctx, interactor(ctx).operationsTabCenter())))
+                .thenWaitUntil(() -> interactor(ctx).operationRowOfType(OperationRecord.TYPE_DROP) >= 0,
+                        SCREEN_WAIT * 4, "the refused DROP in the list")
+                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).operationRowCenter(
+                        interactor(ctx).operationRowOfType(OperationRecord.TYPE_DROP)))))
+                .thenWaitUntil(() -> interactor(ctx).operationRetryShown(), SCREEN_WAIT, "Retry in its detail")
+                .then(1, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(4, "ops-retry-detail")
+                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).operationRetryCenter())))
+                .thenWaitUntilServer(level -> mainframeAt(ctx, level).networkIndex()
+                                .grossAvailable(StorageKey.of(Items.COBBLESTONE), null) == BIG_ORDER - 10,
+                        SCREEN_WAIT * 4, "the DROP run again drops its 10", level -> "left="
+                                + mainframeAt(ctx, level).networkIndex().grossAvailable(
+                                StorageKey.of(Items.COBBLESTONE), null))
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .then(2, () -> {
                     if (ctx.mc().screen != null) {

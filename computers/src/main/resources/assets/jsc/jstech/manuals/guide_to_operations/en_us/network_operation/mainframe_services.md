@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Services on the Mainframe
 
-The Mainframe carries three kinds of software: an engine that decides the network's work, the Automation Engine that runs saved jobs, and the Mirror ([](jsc:mirror)). A new Mainframe ships with the Midsoft IQL Server installed and running, in the version of its age.
+The Mainframe carries two kinds of software for its network: an engine that decides the network's work, and the Automation Engine that runs saved jobs. A new Mainframe ships with the Midsoft IQL Server installed and running, in the version of its age.
 
 The services of a Mainframe are on or off. They serve only while the Mainframe is powered, and they are removed when its disk is formatted.
 
@@ -36,9 +36,9 @@ The Automation Engine keeps the network's jobs and fires them on time. You write
 
 ## Installing and working them
 
-Every service but the first engine is one you install on the Mainframe yourself. Install an engine or the Automation Engine as you install any program, from its medium in a drive joined to the Mainframe ([](jsc:programs)). The Mirror installs with the mirror install command instead ([](jsc:mirror)).
+Every service but the first engine is one you install on the Mainframe yourself. Install an engine or the Automation Engine as you install any program, from its medium in a drive joined to the Mainframe ([](jsc:programs)).
 
-You work the engines from the Services tab of the Network Manager ([](jsc:network_manager)). Its card names the active engine and says how it stands, Running, Stopped or Replacing, with the buttons Configure..., Stop, Start... and Replace... under it. Start... and Replace... open a list of the engines installed on the Mainframe: choose one, and confirm with Start or Replace. Under the engines, OTHER SERVICES lists the Mainframe's other services, each running or not installed. Every button is explained on its own page ([](jsc:engine_services)).
+You work the engines from the Services tab of the Network Manager ([](jsc:network_manager)). Its card names the active engine and says how it stands, Running, Stopped or Replacing, with the buttons Configure..., Stop, Start... and Replace... under it. Start... and Replace... open a list of the engines installed on the Mainframe: choose one, and confirm with Start or Replace. Under the engines, OTHER SERVICES lists the Automation Engine and the network's Mirror Server, which can be on any of its computers ([](jsc:mirror)), each running or not installed. Every button is explained on its own page ([](jsc:engine_services)).
 
 ## If something goes wrong
 

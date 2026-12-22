@@ -16,8 +16,8 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.EditorApp;
 import dev.jstech.computers.client.os.PaintApp;
-import dev.jstech.computers.client.os.PrintDialog;
 import dev.jstech.computers.client.printer.PrintedPaperScreen;
+import dev.jstech.computers.gui.layout.PrinterLayout;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrinterModel;
@@ -119,6 +119,10 @@ public final class PrinterClientTests {
                     .thenWaitUntil(() -> !ctx.screen(PrinterScreen.class).getMenu().printer().queueRows().isEmpty(),
                             SCREEN_WAIT, "the " + name + " printer's queue to show")
                     .thenScreenshot(SETTLE, name + "-printer-window")
+                    .then(SETTLE, () -> ctx.clickGui(PrinterLayout.PAUSE_X + PrinterLayout.PAUSE_W / 2,
+                            PrinterLayout.BUTTON_Y + PrinterLayout.BUTTON_H / 2))
+                    .thenWaitUntilServer(level -> serverPrinter(ctx, level, at).paused(), SCREEN_WAIT,
+                            "Pause to hold the " + name + " printer", level -> "")
                     .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                     .thenAwaitNoScreen(SCREEN_WAIT);
         }

@@ -32,9 +32,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What can be uploaded into a mirror's repository (computers/docs/design/internet.md): the medium in a drive of the
- * mirror's own computer, a system's installer carrying a share of its packages as big as the disc is, the boot image
- * of the system it installs, or a program's disc carrying that program; or what another computer of the network
- * installed, which it keeps and can hand over.
+ * mirror's own computer, a system's installer carrying its desktops and a share of its packages as big as the disc is,
+ * and the boot image of the system it installs, or a program's disc carrying that program; or what another computer of
+ * the network installed, which it keeps and can hand over.
  */
 public final class MirrorMedia {
 
@@ -115,9 +115,7 @@ public final class MirrorMedia {
             if (MirrorRepositories.forSystem(system) != repository) {
                 return List.of();
             }
-            final List<MirrorIndex.Entry> catalogue = MirrorRepositories.catalogue(repository);
-            final int carried = (int) Math.round(catalogue.size() * SHARE.getOrDefault(format, 0.25));
-            return List.copyOf(catalogue.subList(0, Math.min(catalogue.size(), Math.max(1, carried))));
+            return shareOf(MirrorRepositories.catalogue(repository), SHARE.getOrDefault(format, 0.25));
         }
         if (kind == MediaKind.PROGRAM_INSTALL) {
             final ProgramSpec spec = OsRegistry.getProgram(payload);
@@ -134,6 +132,29 @@ public final class MirrorMedia {
         final List<MirrorIndex.Entry> out = new ArrayList<>();
         for (final MirrorIndex.Entry entry : offered) {
             if (!held.containsKey(entry.name())) {
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
+    /*
+     * The part of a system's packages its installer carries: every desktop, which comes on no disc of its own, then
+     * the first of the others, as many as the medium has room for.
+     */
+    private static List<MirrorIndex.Entry> shareOf(final List<MirrorIndex.Entry> catalogue, final double share) {
+        final List<MirrorIndex.Entry> out = new ArrayList<>();
+        for (final MirrorIndex.Entry entry : catalogue) {
+            if (entry.section().equals(MirrorRepositories.DESKTOPS)) {
+                out.add(entry);
+            }
+        }
+        final int room = Math.max(1, (int) Math.round(catalogue.size() * share));
+        for (final MirrorIndex.Entry entry : catalogue) {
+            if (out.size() >= room) {
+                break;
+            }
+            if (!entry.section().equals(MirrorRepositories.DESKTOPS)) {
                 out.add(entry);
             }
         }

@@ -41,7 +41,7 @@ The table gives the numbers to compare. Debian takes the least disk and holds th
 ## If something goes wrong
 
 > [!PROBLEM] The installer shows no desktop page.
-> No Mirror answers, so the computer is not on a network whose Mainframe runs the Mirror. Connect it, then install ([](jsc:mirror_and_packages)).
+> No Mirror answers, so the computer is not on a network with a Mirror. Connect it, then install ([](jsc:mirror_and_packages)).
 
 > [!PROBLEM] Cinnamon is missing from the desktop list.
 > The computer is a Legacy machine. Choose KDE Plasma or GNOME, or use a Standard computer.

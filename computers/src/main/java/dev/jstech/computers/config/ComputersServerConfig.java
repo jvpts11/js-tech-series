@@ -12,6 +12,7 @@ import dev.jstech.computers.api.language.ExecutionBalance;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.neural.AiSettings;
 import dev.jstech.computers.operation.ItemWork;
+import dev.jstech.computers.teracoin.EtheraSettings;
 import dev.jstech.computers.teracoin.TeracoinSettings;
 import dev.jstech.computers.villager.VillagerSettings;
 import dev.jstech.computers.workshop.UpdateCost;
@@ -263,7 +264,8 @@ public final class ComputersServerConfig {
                     "The veins of a world are laid as it was made: a change shows in chunks made afterwards.")
             .named("Own chain");
 
-    public static final ConfigFile FILE = AiSettings.addTo(TeracoinSettings.addTo(VillagerSettings.addTo(
+    public static final ConfigFile FILE = AiSettings.addTo(EtheraSettings.addTo(TeracoinSettings.addTo(
+            VillagerSettings.addTo(
             AbandonedSettings.addTo(
             ConfigFile.builder(
             "jscomputers-server",
@@ -335,7 +337,7 @@ public final class ComputersServerConfig {
             .key(ETHERNET_KILOBYTES_PER_SECOND)
             .key(OUTSIDE_COMPONENTS)
             .key(LOST_DEVICE_HOURS)
-            .key(OWN_CHAIN)))))
+            .key(OWN_CHAIN))))))
             .build();
 
     private ComputersServerConfig() {

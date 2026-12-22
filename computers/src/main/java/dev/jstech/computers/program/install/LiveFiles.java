@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,8 +29,8 @@ import java.util.TreeSet;
  *
  * <p>Not a filesystem: the few files a person really reads or writes while installing by hand, so that what
  * the steps wrote is what reading them shows, and what somebody wrote into the build options is what the
- * compile afterwards reads. The guide the medium carries is put here when the session starts and is never
- * saved, since it belongs to the medium and not to the installation.
+ * compile afterwards reads. What the medium carries, its guide and the files of its disc, is put here when the
+ * session starts and is never saved, since it belongs to the medium and not to the installation.
  *
  * <p>Inside the new system a path is that system's own. {@code /etc/fstab} typed in there is the file the
  * step outside wrote under the mount point, because that is the same file seen from inside. It is the one
@@ -40,6 +41,8 @@ final class LiveFiles {
 
     private final Map<String, String> files = new LinkedHashMap<>();
     private final Set<String> dirs = new LinkedHashSet<>();
+    /** What is the medium's own among them, its guide and its disc's files and folders, which is never saved. */
+    private final Set<String> medium = new HashSet<>();
 
     /** Where the disk being installed onto hangs while the session is outside it. */
     private final String root;
@@ -49,7 +52,7 @@ final class LiveFiles {
     /** Where a live session starts, and what its prompt writes as a tilde. */
     static final String HOME = "/root";
 
-    /** The guide the medium carries, which is the medium's and so is never written down with the rest. */
+    /** The guide the medium carries. */
     private static final String GUIDE = HOME + "/install.txt";
     /** A block of the live system's disk, which ls and du count in, as ext4 gives them. */
     private static final long BLOCK = 4096L;
@@ -90,6 +93,15 @@ final class LiveFiles {
         this.dirs.add("/mnt");
         this.dirs.add(root);
         this.files.put(GUIDE, guide);
+        this.medium.add(GUIDE);
+    }
+
+    /** Puts a file of the medium's disc where the disc is mounted, {@code folder} the mount or a folder of it. */
+    void onTheDisc(final String mount, final String folder, final String name) {
+        this.dirs.add(mount);
+        this.dirs.add(folder);
+        this.files.put(folder + "/" + name, "");
+        this.medium.addAll(List.of(mount, folder, folder + "/" + name));
     }
 
     String root() {
@@ -172,7 +184,7 @@ final class LiveFiles {
     boolean roomFor(final String whole, final String content) {
         long total = content.length();
         for (final Map.Entry<String, String> file : this.files.entrySet()) {
-            if (!file.getKey().equals(whole) && !file.getKey().equals(GUIDE)) {
+            if (!file.getKey().equals(whole) && !this.medium.contains(file.getKey())) {
                 total += file.getValue().length();
             }
         }
@@ -434,10 +446,12 @@ final class LiveFiles {
         out.put("cwd", this.cwd);
         out.put("inside", this.inside);
         for (final String dir : this.dirs) {
-            out.put("dir:" + dir, "1");
+            if (!this.medium.contains(dir)) {
+                out.put("dir:" + dir, "1");
+            }
         }
         for (final Map.Entry<String, String> file : this.files.entrySet()) {
-            if (!file.getKey().equals(GUIDE)) {
+            if (!this.medium.contains(file.getKey())) {
                 out.put("file:" + file.getKey(), file.getValue());
             }
         }

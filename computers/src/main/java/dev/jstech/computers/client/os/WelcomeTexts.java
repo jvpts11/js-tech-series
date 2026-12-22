@@ -49,7 +49,7 @@ final class WelcomeTexts {
     static final TextKey MIRROR_ANSWERS =
             TextKey.of("jsc.welcome.mirror_answers", "pckmgr install adds programs from the Mirror on %s.");
     static final TextKey NO_MIRROR = TextKey.of("jsc.welcome.no_mirror",
-            "pckmgr installs programs once a Mainframe on this network runs the Mirror.");
+            "pckmgr installs programs once this network has a Mirror.");
     static final TextKey NOT_CABLED = TextKey.of("jsc.welcome.not_cabled", "Not cabled to a network.");
     static final TextKey CABLED_WITH_MIRROR =
             TextKey.of("jsc.welcome.cabled_with_mirror", "Cabled to %s, and its Mirror answers.");

@@ -35,7 +35,8 @@ public final class FederatedSends {
     public static final long ALL = -1L;
     private static final TextKey NO_MAINFRAME = TextKey.of("jsc.wan.send.no_mainframe",
             "this network has no Mainframe running to send anything");
-    private static final TextKey NOT_REACHED = TextKey.of("jsc.wan.send.not_reached",
+    /* No federated network of the name asked for, as every request across a federation says it. */
+    static final TextKey NOT_REACHED = TextKey.of("jsc.wan.send.not_reached",
             "this network is federated with no network called %s");
     private static final TextKey NOTHING = TextKey.of("jsc.wan.send.nothing", "nothing is kept here to send");
     private static final TextKey SENDING = TextKey.of("jsc.wan.send.sending",
@@ -112,7 +113,7 @@ public final class FederatedSends {
 
     /* The way to the federated network called {@code network}, or null when this one reaches none of that name. */
     @Nullable
-    private static FederationPath named(final ServerLevel level, final NetworkUuid from, final String network) {
+    static FederationPath named(final ServerLevel level, final NetworkUuid from, final String network) {
         for (final FederationPath path : WanFederation.of(level).reachable(from, level.getGameTime())) {
             final NetworkUuid target = path.target();
             if (network.equalsIgnoreCase(NetworkNames.of(level.getServer(), target).orElse(""))
@@ -125,7 +126,7 @@ public final class FederatedSends {
     }
 
     /* A network as a player knows it: by the name its players gave it, else by its short id. */
-    private static String nameOf(final ServerLevel level, final NetworkUuid network) {
+    static String nameOf(final ServerLevel level, final NetworkUuid network) {
         return NetworkNames.of(level.getServer(), network).orElse(ShortId.of(network.asString()));
     }
 }

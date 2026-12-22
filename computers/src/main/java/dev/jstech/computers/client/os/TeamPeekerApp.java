@@ -250,12 +250,12 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
 
     @Override
     public int defaultWidth() {
-        return TeamPeekerLayout.WIDTH;
+        return DesktopWindow.windowWidthFor(TeamPeekerLayout.WIDTH);
     }
 
     @Override
     public int defaultHeight() {
-        return TeamPeekerLayout.HEIGHT;
+        return DesktopWindow.windowHeightFor(TeamPeekerLayout.HEIGHT);
     }
 
     @Override
@@ -434,7 +434,9 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
         final int rx = x + TeamPeekerLayout.MID + TeamPeekerLayout.PAD;
         big(g, font, GameText.resolve(PEEK_AT), rx, y + TeamPeekerLayout.HEADING_Y, c.dark());
         Draw.text(g, font, GameText.resolve(PARTNER), rx, y + TeamPeekerLayout.PARTNER_Y + 2, c.ink());
-        partner.setBounds(x + TeamPeekerLayout.FIELD_X, y + TeamPeekerLayout.PARTNER_Y, TeamPeekerLayout.FIELD_W,
+        // Quince's desktop is narrower than the window would like, and the field ends where the window does.
+        partner.setBounds(x + TeamPeekerLayout.FIELD_X, y + TeamPeekerLayout.PARTNER_Y,
+                Math.min(TeamPeekerLayout.FIELD_W, w - TeamPeekerLayout.FIELD_X - TeamPeekerLayout.PAD),
                 TeamPeekerLayout.FIELD_H);
         final int wayW = w - TeamPeekerLayout.MID - 2 * TeamPeekerLayout.PAD;
         control.setBounds(rx, y + TeamPeekerLayout.WAY_Y, wayW, TeamPeekerLayout.CHECK + 1);

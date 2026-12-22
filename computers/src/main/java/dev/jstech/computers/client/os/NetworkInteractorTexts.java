@@ -228,6 +228,7 @@ final class NetworkInteractorTexts {
     static final TextKey CANCEL_OPERATION = TextKey.of("jsc.interactor.ops.cancel", "Cancel");
     static final TextKey COPY_QUERY = TextKey.of("jsc.interactor.ops.copy_query", "Copy query");
     static final TextKey OPEN_IN_STUDIO = TextKey.of("jsc.interactor.ops.open_in_studio", "Open in the studio");
+    static final TextKey RETRY = TextKey.of("jsc.interactor.ops.retry", "Retry");
     static final TextKey QUERY = TextKey.of("jsc.interactor.ops.query", "QUERY");
     static final TextKey OPS_THIS_COMPUTER = TextKey.of("jsc.interactor.ops.this_computer", "this computer");
     static final TextKey OPS_CAPTION = TextKey.of("jsc.interactor.ops.caption", "%s live · %s recent");

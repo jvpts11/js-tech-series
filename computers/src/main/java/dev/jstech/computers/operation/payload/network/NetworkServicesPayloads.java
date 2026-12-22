@@ -17,6 +17,7 @@ import dev.jstech.computers.engine.EngineOwners;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.machine.MirrorService;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.EngineActionPayload;
@@ -95,9 +96,11 @@ public final class NetworkServicesPayloads {
                     clip(subframeEngine(subframe)), work, lends ? subframe.contributedCapacity() : 0L,
                     lends ? subframe.contributedQueues() : 0));
         }
+        // The Mirror Server may be on any computer of the network, not on the Mainframe alone.
         final List<NetworkServicesPayload.ServiceRow> services = List.of(
                 serviceRow(Programs.AUTOMATION_ENGINE, mainframe.isAutomationEngineActive()),
-                serviceRow(Programs.MIRROR, mainframe.isMirrorActive()));
+                serviceRow(Programs.MIRROR_SERVER, mainframe.getLevel() instanceof ServerLevel level
+                        && MirrorService.servingOn(level, mainframe.networkUuid())));
         return new NetworkServicesPayload(mainframe.hostAddress(), engineOf(mainframe, active, replacing), installed,
                 subframes, services, replacementOf(mainframe, replacing));
     }
@@ -134,10 +137,9 @@ public final class NetworkServicesPayloads {
                 }
             }
             case EngineActionPayload.ROLE -> EngineRole.byWord(payload.program()).ifPresent(mainframe::setEngineRole);
-            // The Mirror and the Automation Engine, which Server Admin stops and starts on Quince OS X Server.
+            // The Automation Engine, which Server Admin stops and starts on Quince OS X Server.
             case EngineActionPayload.SERVICE_STOP, EngineActionPayload.SERVICE_START -> {
-                if (program == null || !Programs.MIRROR.equals(program)
-                        && !Programs.AUTOMATION_ENGINE.equals(program)) {
+                if (!Programs.AUTOMATION_ENGINE.equals(program)) {
                     return;
                 }
                 if (payload.action() == EngineActionPayload.SERVICE_STOP) {

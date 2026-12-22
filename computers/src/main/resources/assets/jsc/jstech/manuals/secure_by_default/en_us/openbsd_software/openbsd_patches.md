@@ -28,6 +28,6 @@ id: jsc:command/openbsd/syspatch
 ## If something goes wrong
 
 > [!PROBLEM] syspatch says there is no route to the Mirror.
-> The computer is not on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+> The computer is not on a network with a Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:openbsd_packages

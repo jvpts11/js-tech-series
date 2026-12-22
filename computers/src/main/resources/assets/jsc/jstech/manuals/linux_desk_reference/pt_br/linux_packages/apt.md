@@ -50,8 +50,8 @@ Uma remoção imprime as mesmas duas primeiras linhas. Depois imprime "Os pacote
 > [!PROBLEM] comando não encontrado: apt
 > Este é o Fedora, que usa dnf. Digite dnf no lugar ([](jsc:dnf)).
 
-> [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede cujo Mainframe execute o serviço Mirror
-> O computador não está em uma rede cujo Mainframe execute o Mirror. Conecte-o, como explica [](jsc:mirror_and_packages).
+> [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
+> O computador não está em uma rede com um Mirror. Conecte-o, como explica [](jsc:mirror_and_packages).
 
 > [!PROBLEM] E: não foi possível localizar o pacote <name>
 > O nome está errado, ou o programa não é oferecido para Linux. Encontre o nome certo com apt search.

@@ -38,6 +38,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class MachineMemory {
 
+    /** The process the hot copies of a network's locks kept IN MEMORY show as. */
+    public static final String LOCK_COPIES = "lockcache";
     /** What a window no program owns (a system's welcome) holds on a Legacy machine: a tool the system ships. */
     private static final int OWNERLESS_WINDOW_MB = 16;
     /** The memory a DOS reaches without its memory manager: the first megabyte, no more. */
@@ -106,6 +108,13 @@ public final class MachineMemory {
             for (final RamLedger.Entry work : host.hostedWork(level.getGameTime())) {
                 ledger.add(work.name(), work.mb(), RamLedger.Kind.PROCESS);
             }
+        }
+        // The hot copies its network's locks keep here, 4 MB an item: a rack's servers are no block of their own.
+        final int copies = host.lockCopiesMb();
+        if (copies > 0) {
+            ledger.add(LOCK_COPIES, copies, RamLedger.Kind.PROCESS);
+        }
+        if (host instanceof BlockEntity be && be.getLevel() instanceof ServerLevel level) {
             // Its virtual machines: the hypervisor's own share while any runs, and each running guest's memory.
             addGuests(host, ledger);
             // Graphics on the processor's die borrow the system's memory for what they show.

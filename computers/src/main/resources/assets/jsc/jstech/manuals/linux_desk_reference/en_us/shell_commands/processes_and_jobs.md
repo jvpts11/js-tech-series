@@ -57,6 +57,12 @@ The Blockwright miner mines Teracoin at the prompt or behind it ([](jsc:mining))
 id: jsc:command/linux/miner
 ```
 
+Lightkeep, Ethera's validator client, also runs behind the prompt ([](jsc:staking)): lightkeep validator start signs, whenever the machine is on, for every validator key file it holds, lightkeep validator status shows each validator, and lightkeep validator stop ends it.
+
+```command
+id: jsc:command/linux/lightkeep
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The kill command says kill: not a process id.

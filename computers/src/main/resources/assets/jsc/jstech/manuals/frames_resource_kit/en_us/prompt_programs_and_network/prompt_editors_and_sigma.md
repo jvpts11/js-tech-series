@@ -76,6 +76,6 @@ id: jsc:command/mc_dos/sgdb
 > Install the program or the package that brings it, then type it again.
 
 > [!PROBLEM] pckmgr says it could not resolve mirror://.
-> Put the computer on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+> Put the computer on a network with a Mirror ([](jsc:mirror)).
 
 > [!SEE] jsc:software_verbs, jsc:sigma_installing, jsc:sigma_compile

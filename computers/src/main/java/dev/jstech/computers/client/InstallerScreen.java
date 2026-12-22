@@ -138,6 +138,7 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.computers.os.install.Placement;
+import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
@@ -153,6 +154,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -1870,7 +1872,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             if (here) {
                 g.fill(f.x(), ty - 1, f.x() + f.w(), ty + step - 1, p.select());
             }
-            final String label = answers && i == 0 ? of(BSD_MIRROR_OPTION) : of(BSD_MIRROR_NONE);
+            // The address stands in the column the other row's word does.
+            final String label = answers && i == 0 ? of(BSD_MIRROR_OPTION.with(String.format(Locale.ROOT, "%-18s",
+                    FetchVoice.mirrorAddress(this.flow.mirrorHost())))) : of(BSD_MIRROR_NONE);
             this.say(g, label, f.x(), ty, here ? p.selectText() : p.text());
             ty += step;
         }

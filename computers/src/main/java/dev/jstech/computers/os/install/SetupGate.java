@@ -145,9 +145,8 @@ public final class SetupGate {
     /**
      * Whether {@code spec} is on the machine already.
      *
-     * <p>A Mainframe's services live on the Mainframe: one switched on with its own verb, as the
-     * Mirror is with {@code mirror install}, is installed whether or not the console lists it, and
-     * removing it has to be allowed on the strength of the service.
+     * <p>A Mainframe's services live on the Mainframe: one of them that is on it is installed whether
+     * or not the console lists it, and removing it has to be allowed on the strength of the service.
      */
     private static boolean installed(final IOsHost host, final ComputerConsoleState console, final ProgramSpec spec) {
         if (console.isInstalled(spec.id().toString())) {

@@ -26,14 +26,17 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class TeracoinChain {
 
+    private final Coin coin;
     private final Map<String, Long> balances = new HashMap<>();
     private final Map<String, String> keys = new HashMap<>();
     private final List<LedgerEntry> ledger = new ArrayList<>();
     private final ArrayDeque<FoundBlock> blocks = new ArrayDeque<>();
-    private TeracoinRules rules = TeracoinRules.DEFAULT;
+    private TeracoinRules rules;
     private int height;
-    private long difficulty = TeracoinRules.START_DIFFICULTY;
+    private long difficulty;
     private long windowStart = -1L;
+    /* The height the window of blocks the difficulty is next adjusted on began at. */
+    private int windowHeight;
     private int halvingFrom;
     private long issued;
     private long burned;
@@ -44,6 +47,23 @@ public final class TeracoinChain {
     public static final int LEDGER_KEPT = 4_096;
     /** The blocks kept for the windows that list them. */
     public static final int BLOCKS_KEPT = 256;
+
+    /** Teracoin's chain, on its default settings. */
+    public TeracoinChain() {
+        this(Coin.TRC, TeracoinRules.DEFAULT);
+    }
+
+    /** The chain of {@code coin}, starting at the difficulty {@code rules} give it. */
+    public TeracoinChain(final Coin coin, final TeracoinRules rules) {
+        this.coin = coin;
+        this.rules = rules;
+        this.difficulty = rules.start();
+    }
+
+    /** The coin this chain counts. */
+    public Coin coin() {
+        return coin;
+    }
 
     /** The settings the chain follows from now on. */
     public void useRules(final TeracoinRules chosen) {
@@ -64,9 +84,41 @@ public final class TeracoinChain {
         return height;
     }
 
-    /** The difficulty a miner faces after {@code worldDays} days of the world: the chain's, or its floor. */
+    /**
+     * The difficulty a miner faces after {@code worldDays} days of the world: the chain's, or its floor; with the
+     * adjustment off, the one the settings fix, floor and all left aside.
+     */
     public long difficulty(final long worldDays) {
+        if (!rules.adjusting()) {
+            return rules.fixedDifficulty();
+        }
         return Math.max(difficulty, rules.floor(worldDays));
+    }
+
+    /**
+     * Lowers the difficulty without waiting for its blocks when a window has run four times its expected time: by the
+     * time gone against the time expected, four times at most, and the window starts again (computers/docs/design/
+     * teracoin.md). The difficulty follows a hashrate that fell, so a server that lost its big miners does not wait
+     * hours for its next block.
+     *
+     * @return whether it was lowered
+     */
+    public boolean catchUp(final long now, final long worldDays) {
+        if (!rules.adjusting() || windowStart < 0L) {
+            return false;
+        }
+        final double expected = (double) rules.adjustEvery() * rules.targetTicks();
+        final double gone = now - windowStart;
+        if (gone < expected * TeracoinRules.STALE_WINDOWS) {
+            return false;
+        }
+        final double step = Math.max(1.0 / rules.mostStep(), expected / gone);
+        difficulty = Math.max(rules.floor(worldDays), Math.round(difficulty(worldDays) * step));
+        // A new window, its blocks counted from here, so the next adjustment weighs only what came after.
+        windowStart = now;
+        windowHeight = height;
+        version++;
+        return true;
     }
 
     /** What block {@code number} pays, in hundred-millionths of a TRC. */
@@ -109,9 +161,9 @@ public final class TeracoinChain {
 
     /** A new wallet: an address the chain has not seen, and the key that spends from it. */
     public Keys createWallet(final RandomGenerator random) {
-        String address = TeracoinAddress.create(random);
+        String address = coin.create(random);
         while (keys.containsKey(address)) {
-            address = TeracoinAddress.create(random);
+            address = coin.create(random);
         }
         final String key = TeracoinAddress.key(random);
         keys.put(address, key);
@@ -165,7 +217,7 @@ public final class TeracoinChain {
         if (!owns(from, key)) {
             return SendResult.NOT_YOURS;
         }
-        if (!TeracoinAddress.valid(to)) {
+        if (!coin.valid(to)) {
             return SendResult.BAD_ADDRESS;
         }
         if (amount <= 0L) {
@@ -196,6 +248,72 @@ public final class TeracoinChain {
     }
 
     /**
+     * Takes {@code amount} from {@code from}, whose key is {@code key}, into the staking deposit for {@code label}: at
+     * once, as a validator's deposit leaves its wallet when it is signed. The ETA are not burnt: they come back when
+     * the validator leaves. Whether it was taken.
+     */
+    public boolean stake(final String from, final String key, final long amount, final String label, final long now,
+                         final long dayTime) {
+        if (!owns(from, key) || amount <= 0L || amount > balance(from)) {
+            return false;
+        }
+        balances.merge(from, -amount, Long::sum);
+        record(new LedgerEntry(nextId++, LedgerEntry.Kind.DEPOSIT, from, "", amount, label, 0, now, dayTime, height));
+        return true;
+    }
+
+    /**
+     * Pays {@code to} {@code amount} from staking, confirmed at once: a reward swept from a validator's balance, a
+     * pool's share of one or its fee, or a stake coming back. The coin was issued when the validator earned it.
+     */
+    public void creditStaking(final String to, final long amount, final LedgerEntry.Kind kind, final String label,
+                              final long now, final long dayTime) {
+        if (amount <= 0L || !coin.valid(to)) {
+            return;
+        }
+        balances.merge(to, amount, Long::sum);
+        record(new LedgerEntry(nextId++, kind, "", to, amount, label, height, now, dayTime, height));
+    }
+
+    /** New coin a validator earned, issued into its own balance rather than an address's. */
+    public void issue(final long amount) {
+        if (amount > 0L) {
+            issued += amount;
+            version++;
+        }
+    }
+
+    /** Coin taken from a slashed validator, which leaves circulation. */
+    public void burn(final long amount) {
+        if (amount > 0L) {
+            burned += amount;
+            version++;
+        }
+    }
+
+    /**
+     * A block made by a validator after the Merge, in its slot: the chain grows by one and what waited for a block is
+     * confirmed. The validator is paid from staking, not by the block.
+     */
+    public FoundBlock propose(final long now, final long dayTime, final String machine, final String name,
+                              final String address) {
+        height++;
+        version++;
+        confirmWaiting();
+        final FoundBlock made = new FoundBlock(height, now, dayTime, 0L, 0L, machine, name, address, "", false);
+        blocks.addLast(made);
+        while (blocks.size() > BLOCKS_KEPT) {
+            blocks.removeFirst();
+        }
+        return made;
+    }
+
+    /** Confirms the movements that waited ten minutes for a block that did not come, as a block would. */
+    public void confirmLate(final long now) {
+        confirmDue(now);
+    }
+
+    /**
      * Weighs this second's miners: confirms the sends that waited ten minutes, then rolls each one's chance of the
      * block together; the block found, or null. A block found confirms what waited for it, may move the difficulty,
      * and still has to pay its finder ({@link #creditAlone}) or its pool ({@link #creditPool}).
@@ -204,6 +322,8 @@ public final class TeracoinChain {
     public FoundBlock resolve(final long now, final long dayTime, final long worldDays, final List<MinerOffer> offers,
                               final RandomGenerator random) {
         confirmDue(now);
+        // A window gone four times its time without its blocks lowers the difficulty now, not at its last block.
+        catchUp(now, worldDays);
         long total = 0L;
         for (final MinerOffer offer : offers) {
             total = saturatedAdd(total, Math.max(0L, offer.hashrate()));
@@ -232,7 +352,7 @@ public final class TeracoinChain {
         while (blocks.size() > BLOCKS_KEPT) {
             blocks.removeFirst();
         }
-        if (height % TeracoinRules.ADJUST_EVERY == 0) {
+        if (rules.adjusting() && height - windowHeight >= rules.adjustEvery()) {
             adjust(now, worldDays);
         }
         return found;
@@ -248,7 +368,7 @@ public final class TeracoinChain {
     /** Pays a block found for the pool {@code poolName} as its shares, each waiting for the next block. */
     public void creditPool(final FoundBlock found, final String poolName, final List<PoolShare> shares) {
         for (final PoolShare share : shares) {
-            if (share.amount() <= 0L || !TeracoinAddress.valid(share.address())) {
+            if (share.amount() <= 0L || !coin.valid(share.address())) {
                 continue;
             }
             record(new LedgerEntry(nextId++, share.fee() ? LedgerEntry.Kind.FEE : LedgerEntry.Kind.PAYOUT, "",
@@ -281,7 +401,7 @@ public final class TeracoinChain {
     /** The chain as it is saved. */
     public Saved saved() {
         return new Saved(height, difficulty, windowStart, halvingFrom, issued, burned, nextId, balances, keys, ledger,
-                List.copyOf(blocks));
+                List.copyOf(blocks), windowHeight);
     }
 
     /** Takes up the chain as it was saved. */
@@ -297,6 +417,7 @@ public final class TeracoinChain {
         height = Math.max(0, saved.height());
         difficulty = Math.max(1L, saved.difficulty());
         windowStart = saved.windowStart();
+        windowHeight = Math.max(0, Math.min(height, saved.windowHeight()));
         halvingFrom = Math.max(0, Math.min(height, saved.halvingFrom()));
         issued = Math.max(0L, saved.issued());
         burned = Math.max(0L, saved.burned());
@@ -343,14 +464,15 @@ public final class TeracoinChain {
         }
     }
 
-    /* The difficulty times what ten blocks should have taken over what they took, by four at most either way. */
+    /* The difficulty times what a window's blocks should have taken over what they took, by the most step at once. */
     private void adjust(final long now, final long worldDays) {
-        final double expected = (double) TeracoinRules.ADJUST_EVERY * rules.targetTicks();
+        final double expected = (double) (height - windowHeight) * rules.targetTicks();
         final double took = Math.max(1L, now - windowStart);
-        final double step = Math.max(1.0 / TeracoinRules.MOST_STEP, Math.min(TeracoinRules.MOST_STEP, expected / took));
+        final double step = Math.max(1.0 / rules.mostStep(), Math.min(rules.mostStep(), expected / took));
         final double moved = Math.min((double) Long.MAX_VALUE / 8.0, difficulty(worldDays) * step);
         difficulty = Math.max(rules.floor(worldDays), Math.round(moved));
         windowStart = now;
+        windowHeight = height;
     }
 
     private static MinerOffer pick(final List<MinerOffer> offers, final long total, final RandomGenerator random) {
@@ -399,13 +521,21 @@ public final class TeracoinChain {
     /** The chain as it is saved: its numbers, every address's balance and key, its movements and its blocks. */
     public record Saved(int height, long difficulty, long windowStart, int halvingFrom, long issued, long burned,
                         long nextId, Map<String, Long> balances, Map<String, String> keys, List<LedgerEntry> ledger,
-                        List<FoundBlock> blocks) {
+                        List<FoundBlock> blocks, int windowHeight) {
 
         public Saved {
             balances = Map.copyOf(balances);
             keys = Map.copyOf(keys);
             ledger = List.copyOf(ledger);
             blocks = List.copyOf(blocks);
+        }
+
+        /** A chain saved before its window's first block was kept: the window began at the last tenth block. */
+        public Saved(final int height, final long difficulty, final long windowStart, final int halvingFrom,
+                     final long issued, final long burned, final long nextId, final Map<String, Long> balances,
+                     final Map<String, String> keys, final List<LedgerEntry> ledger, final List<FoundBlock> blocks) {
+            this(height, difficulty, windowStart, halvingFrom, issued, burned, nextId, balances, keys, ledger, blocks,
+                    height - Math.floorMod(height, TeracoinRules.ADJUST_EVERY));
         }
     }
 }

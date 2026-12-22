@@ -103,7 +103,7 @@ public final class PortsService {
     private static final TextKey UNFETCHABLE = TextKey.of("jsc.service.ports.unfetchable",
             "=> %1$s doesn't seem to exist in /usr/ports/distfiles/.\n"
                     + "=> Attempting to fetch from the Mirror.\n"
-                    + "fetch: mirror://mainframe/distfiles/%1$s: No address record\n"
+                    + "fetch: mirror://network/distfiles/%1$s: No address record\n"
                     + "=> Couldn't fetch it - please try to retrieve this\n"
                     + "=> port manually into /usr/ports/distfiles/ and try again.\n"
                     + "*** Error code 1\n\nStop.");
@@ -113,7 +113,7 @@ public final class PortsService {
             TextKey.of("jsc.service.ports.stopped_in", "%s\n\nmake: stopped in %s");
     /* What cvs says when the Mirror does not answer, and when there is no tree yet to update. */
     private static final TextKey CVS_NO_MIRROR = TextKey.of("jsc.service.ports.cvs_no_mirror",
-            "cvs [checkout aborted]: connect to mirror://mainframe failed: No route to host");
+            "cvs [checkout aborted]: connect to mirror://network failed: No route to host");
     private static final TextKey CVS_NOT_CHECKED_OUT = TextKey.of("jsc.service.ports.cvs_not_checked_out",
             "cvs update: in directory %1$s:\ncvs [update aborted]: no repository; run cvs checkout %2$s first");
 
@@ -308,7 +308,7 @@ public final class PortsService {
         }
         final boolean building = (build || installing) && !DiskFilesystem.exists(system.disk(),
                 PortsTree.buildCookie(port, layout));
-        if (building && !this.packages.mirror().reachable()) {
+        if (building && !this.packages.served(port)) {
             return refused(STOPPED_IN.with(UNFETCHABLE.with(PortsTree.distfile(port)), shown));
         }
         return ICliPackages.Installing.running(new TtyScriptProcess(PortsVoices.make(this.voiceOf(port),

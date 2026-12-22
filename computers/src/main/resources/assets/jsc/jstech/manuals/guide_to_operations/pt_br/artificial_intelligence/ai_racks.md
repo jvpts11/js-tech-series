@@ -13,7 +13,7 @@ Um AI Server ocupa duas baias. A sua baseboard segura oito placas, os seis slots
 > Junta as GPUs de todos os AI Servers do rack numa só, com a memória de vídeo somada, para modelos grandes demais para um servidor.
 
 > [!DEFINE] Prateleira de Energia de IA
-> Alimenta o Rack de IA por um barramento a partir de fontes redundantes: os AI Servers dele rodam nela, e não nas próprias fontes, quantas placas tiverem, e as fontes deles não se desgastam.
+> Alimenta o Rack de IA por um barramento a partir de fontes redundantes: os AI Servers dele rodam nela, e não nas próprias fontes, quantas placas tiverem, e as fontes deles não se desgastam. Quem se desgasta é a prateleira, como uma fonte redundante: as quatro unidades dela carregam o que os servidores puxam, e a dica dela mostra cada uma.
 
 > [!DEFINE] High Compute Switch
 > Liga o Rack de IA à linha High compute, para treinar com vários racks como se fossem um.
@@ -27,6 +27,9 @@ Um AI Server trabalha as placas ao máximo enquanto treina ou gera, então o rac
 
 > [!PROBLEM] Um AI Server cheio de placas não liga.
 > A fonte dele é pequena demais para as placas. Ponha uma Prateleira de Energia de IA no rack, e ela o alimenta.
+
+> [!PROBLEM] Todos os AI Servers do rack caíram de uma vez, e o log de eventos diz que a Prateleira de Energia de IA falhou.
+> As quatro unidades dela se gastaram. Troque a prateleira e ligue os servidores de novo. Uma prateleira que perdeu uma unidade ainda funciona: troque-a antes que a última se vá.
 
 > [!PROBLEM] Uma placa não entra na baseboard.
 > A baseboard aceita placas gráficas, de cálculo e de processador neural. Uma Tallas HX1 serve o seu modelo num computador, não numa baseboard.

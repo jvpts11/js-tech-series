@@ -91,6 +91,19 @@ public final class SystemLayout {
         return posix(kernel) ? unixTree(os).documentsPath() : FramesTree.of(os).documents();
     }
 
+    /**
+     * What a person brings in from elsewhere, a file bought on a website say: Downloads beside the documents on a
+     * POSIX kernel, the edition's own otherwise.
+     */
+    public static String downloadsDirFor(final OsDef os, final KernelDef kernel) {
+        if (!posix(kernel)) {
+            return FramesTree.of(os).downloads();
+        }
+        final String documents = unixTree(os).documentsPath();
+        final int slash = documents.lastIndexOf('/');
+        return (slash < 0 ? "" : documents.substring(0, slash + 1)) + "Downloads";
+    }
+
     /** The music folder for an OS: under that system's own home on a POSIX kernel, the edition's otherwise. */
     public static String musicDirFor(final OsDef os, final KernelDef kernel) {
         return posix(kernel) ? unixTree(os).musicPath() : FramesTree.of(os).music();

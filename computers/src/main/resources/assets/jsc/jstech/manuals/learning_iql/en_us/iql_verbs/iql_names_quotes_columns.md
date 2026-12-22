@@ -34,7 +34,7 @@ Table: What each place in a statement takes
 | The field name in WHERE or IF | A plain word. |
 | The name of a saved statement, after CREATE or DROP | A plain word, at most 64 characters. |
 
-An item's id has no spaces, so you write it as a plain word: SELECT 32 oak_planks. The name the game shows can have spaces, so you put it in quotes: SELECT 32 "Oak Planks". Capitals do not matter in either. The name is looked for among what the network holds first, then among every item there is, so CRAFT "Piston" works when the network holds no piston yet. Only the whole name counts: "Planks" is not Oak Planks. A bus name can have spaces too, so you put it in quotes after SET: SET BUS 'Ore in' ON.
+An item's id has no spaces, so you write it as a plain word: SELECT 32 oak_planks. The name the game shows can have spaces, so you put it in quotes: SELECT 32 "Oak Planks". Capitals do not matter in either. The name is looked for among what the network holds first, then among every item there is, so CRAFT "Piston" works when the network holds no piston yet. Only the whole name counts: "Planks" is not Oak Planks. When the network holds nothing of that name and several items go by it, as two mods' tin ingots can, the statement is refused with their ids, so you write the id of the one you mean. The names are the ones the game shows on the server: English on a server of its own. Sigma's Operations calls take the shown name too. A bus name can have spaces too, so you put it in quotes after SET: SET BUS 'Ore in' ON.
 
 ## Columns and fields
 
@@ -53,10 +53,10 @@ Table: The tables and their columns
 | `events` | event, name, state, starts, ends |
 | `power` | server, row, watts, on |
 | `local` | item, qty, tag, enchant |
-| `locks` | item, qty, tag, enchant |
+| `locks` | item, qty, tag, enchant, name, owner, left, warm, network |
 | `inventory` | item, qty, slot, tag, enchant |
 
-The `local` table is what this computer holds in its own storage, where a SELECT brings things. The `locks` table is what is locked on the network. The `inventory` table is what you carry, and only a prompt you type at can read it ([](jsc:insert_delete_move_drop)).
+The `local` table is what this computer holds in its own storage, where a SELECT brings things. The `locks` table lists every lock taken by hand, a row each ([](jsc:lock_unlock)). The `inventory` table is what you carry, and only a prompt you type at can read it ([](jsc:insert_delete_move_drop)).
 
 An item has more fields than its table shows. A WHERE clause can compare any of these:
 

@@ -36,6 +36,7 @@ import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
@@ -115,6 +116,7 @@ import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.StorageVolume;
 import dev.jstech.computers.storage.StoreSink;
+import dev.jstech.computers.teracoin.LightkeepRunner;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.teracoin.MiningPool;
 import dev.jstech.computers.teracoin.TeracoinNbt;
@@ -512,7 +514,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * What an AI Rack's Power Shelf gives each AI Server through its busbar: redundant units that size themselves to
      * what the server draws, as a rack's shelf of supplies does, so no server's own supply is too small for its cards.
      */
-    private static final PsuSpec SHELF_SUPPLY = new PsuSpec(12_000, 94, true, PsuSpec.DEFAULT_LIFE_DAYS, 4);
+    private static final PsuSpec SHELF_SUPPLY = RackUnitItem.SHELF_SUPPLY;
 
     private final RackLayout layout = new RackLayout(CAPACITY_U);
 
@@ -1414,6 +1416,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private final ComputerEnergy energy = new ComputerEnergy(this::energyChanged);
     /* When each bay's power supply is next due to wear while its machine runs. */
     private final PsuWearing.Clock[] psuClocks = new PsuWearing.Clock[CAPACITY_U];
+    /* When the Power Shelf is next due to wear while any AI Server it feeds runs. */
+    private final PsuWearing.Clock shelfClock = new PsuWearing.Clock();
     /* The battery of the rack's UPS. */
     private final UpsBattery ups = new UpsBattery();
     /* How hot the cabinet is: one temperature for every machine in it (computers/docs/design/temperature.md). */
@@ -2075,6 +2079,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             DefragRunner.tick(unit, level);
             ServiceRunner.tick(unit, state.phases, level);
             MinerRunner.tick(unit, level, worldPosition, false);
+            LightkeepRunner.tick(unit, level, worldPosition);
             OsInstallRunner.tick(unit, level, hostAddress());
             // And whatever was left running in front of its terminal goes on running, watched or not.
             terminals.tick(level, i);
@@ -4186,6 +4191,88 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                         PsuTexts.percent(worn.after().worst(worn.spec()))));
             }
         }
+        wearShelf(level);
+    }
+
+    /*
+     * The Power Shelf wears as a redundant supply of its four units does, for what the AI Servers it feeds draw while
+     * any of them runs (computers/docs/design/ai.md): a unit failing leaves the others carrying the load, and when the
+     * last fails every AI Server it feeds goes down at once, none coming up until the shelf is replaced.
+     */
+    private void wearShelf(final ServerLevel level) {
+        final int shelfSlot = shelfSlot();
+        int watts = 0;
+        boolean running = false;
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ComputerBuild build = buildAt(slot);
+            if (shelfSlot >= 0 && shelfFed(slot) && build != null && build.isPowered() && bayPowerOn(slot)) {
+                running = true;
+                watts += build.powerDraw();
+            }
+        }
+        final long ticks = shelfClock.due(level.getGameTime(), running);
+        if (ticks <= 0L || shelfSlot < 0) {
+            return;
+        }
+        final ItemStack shelf = servers.getStackInSlot(shelfSlot);
+        final PsuWearing.Outcome worn = PsuWearing.wear(shelf, SHELF_SUPPLY, watts, ticks, heat.reading().slowed(),
+                level.random);
+        if (worn == null) {
+            return;
+        }
+        setChanged();
+        final String name = shelf.getHoverName().getString();
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            if (!shelfFed(slot) || !bayPowerOn(slot)) {
+                continue;
+            }
+            if (worn.failedNow()) {
+                final boolean writing = unitState(slot).phases.systemMounted();
+                bayStopsSuddenly(slot, CrashCause.POWER_SUPPLY, CrashPages.Moment.hardware(name));
+                logBayAlert(level, slot, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_FAILED.with(name));
+                if (writing) {
+                    cutOffMidWrite(level, slot);
+                }
+            } else if (worn.unitLost()) {
+                logBayAlert(level, slot, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_UNIT_FAILED.with(
+                        worn.after().failedUnits(worn.spec()), worn.spec().units(), name));
+            } else if (worn.degradedNow()) {
+                logBayAlert(level, slot, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_DEGRADED.with(name,
+                        PsuTexts.percent(worn.after().worst(worn.spec()))));
+            }
+        }
+        if (worn.failedNow()) {
+            JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+        } else if (worn.unitLost()) {
+            JscEvents.awardOperator(this, JscEvents.PSU_UNIT_LOST);
+        }
+        energyChanged();
+    }
+
+    /* The bay the Power Shelf is seated in, or -1 for none. */
+    private int shelfSlot() {
+        if (rackType() != RackChassis.RackType.AI) {
+            return -1;
+        }
+        for (int i = 0; i < CAPACITY_U; i++) {
+            if (servers.getStackInSlot(i).getItem() instanceof RackUnitItem unit
+                    && unit.kind() == RackUnitItem.Kind.POWER_SHELF) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Whether this rack's Power Shelf has lost every unit, so it feeds its AI Servers nothing. */
+    public boolean shelfFailed() {
+        final int slot = shelfSlot();
+        return slot >= 0 && PsuConditions.of(servers.getStackInSlot(slot)).failed(SHELF_SUPPLY);
+    }
+
+    /** How worn the Power Shelf is, for its tooltip and the rack's screen; new without a shelf. */
+    public PsuCondition shelfCondition() {
+        final int slot = shelfSlot();
+        return slot < 0 ? PsuCondition.NEW : PsuConditions.of(servers.getStackInSlot(slot));
     }
 
     /*
@@ -4218,7 +4305,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /* Whether the server in {@code slot} has a power supply whose every unit has failed. */
     private boolean psuFailed(final int slot) {
-        return !shelfFed(slot) && PsuConditions.failed(ServerItem.psu(servers.getStackInSlot(slot)));
+        // An AI Server the Power Shelf feeds runs on the shelf, failed or not, never on its own supply.
+        if (shelfFed(slot)) {
+            return shelfFailed();
+        }
+        return PsuConditions.failed(ServerItem.psu(servers.getStackInSlot(slot)));
     }
 
     /* The bay's switch went on or off: the server seated there is a machine, and its network writes that down. */

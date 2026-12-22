@@ -12,6 +12,8 @@ import dev.jstech.tests.JsTests;
 import java.lang.annotation.ElementType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +36,8 @@ import org.slf4j.Logger;
  * -PgtOnly=DockStationGameTests,fs_append} keeps every test of a named class, and every test whose name holds one of
  * the other words. Given both, a test runs when it is in one of the suites and is named; with neither, every test runs.
  * In every run, a test that {@link NeedsMods needs} a mod the run does not have is left out, and the log says which.
+ * Shared out over several servers ({@code runGameTests0 runGameTests1 --parallel}), each server keeps its share of the
+ * classes, every class whole on one of them, and the shares together are every test.
  *
  * <p>The game test server takes its own copy of the tests when it is made and groups that copy into batches only as it
  * starts, so the copy is narrowed in between, as the server is about to start.
@@ -44,6 +48,8 @@ public final class GameTestSelection {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String ONLY = "jsc.gametests.only";
     private static final String MODS = "jsc.gametests.mods";
+    private static final String SHARD = "jsc.gametests.shard";
+    private static final String SHARDS = "jsc.gametests.shards";
 
     private GameTestSelection() {
     }
@@ -68,9 +74,15 @@ public final class GameTestSelection {
         }
         final Map<String, Class<?>> holders = holders();
         leaveOutWhatNeedsAbsentMods(tests, holders);
-        if (only.isEmpty() && mods.isEmpty()) {
-            return;
+        if (!only.isEmpty() || !mods.isEmpty()) {
+            keepAsked(tests, holders, only, mods);
         }
+        shareOut(tests, holders, Integer.getInteger(SHARD, 0), Integer.getInteger(SHARDS, 1));
+    }
+
+    /* Keeps the tests of the suites {@code mods} names, and of those the ones {@code only} names. */
+    private static void keepAsked(final List<TestFunction> tests, final Map<String, Class<?>> holders,
+                                  final String only, final String mods) {
         final int all = tests.size();
         // A mistyped suite stops the server: a smaller battery, or none, would end on "All 0 required tests passed".
         final Set<String> suites = TestSuites.asked(mods);
@@ -148,6 +160,48 @@ public final class GameTestSelection {
         if (!byMod.isEmpty()) {
             LOGGER.info("[JSC-GT] left out the GameTests whose mods this run has not loaded, or has: {}", byMod);
         }
+    }
+
+    /*
+     * Keeps the share of server {@code shard} of {@code shards}: the classes handed out from the one with the most
+     * tests to the one with the fewest, each to the server with the fewest so far, so the servers end near together. A
+     * test no class here claims, one a generator makes say, stays with the first server, so none is lost.
+     */
+    private static void shareOut(final List<TestFunction> tests, final Map<String, Class<?>> holders, final int shard,
+                                 final int shards) {
+        if (shards <= 1) {
+            return;
+        }
+        final Set<String> asked = new HashSet<>();
+        tests.forEach(test -> asked.add(test.testName()));
+        final Map<String, Set<String>> byClass = new HashMap<>();
+        holders.forEach((name, holder) -> {
+            final Set<String> held = new HashSet<>();
+            addTests(holder, held);
+            held.retainAll(asked);
+            byClass.put(name, held);
+        });
+        final List<String> order = new ArrayList<>(byClass.keySet());
+        order.sort(Comparator.comparingInt((String name) -> -byClass.get(name).size())
+                .thenComparing(Comparator.naturalOrder()));
+        final int[] load = new int[shards];
+        final Set<String> mine = new HashSet<>();
+        final Set<String> claimed = new HashSet<>();
+        for (final String name : order) {
+            int least = 0;
+            for (int i = 1; i < shards; i++) {
+                least = load[i] < load[least] ? i : least;
+            }
+            load[least] += byClass.get(name).size();
+            claimed.addAll(byClass.get(name));
+            if (least == shard) {
+                mine.addAll(byClass.get(name));
+            }
+        }
+        final int all = tests.size();
+        tests.removeIf(test -> !mine.contains(test.testName())
+                && (shard != 0 || claimed.contains(test.testName())));
+        LOGGER.info("[JSC-GT] server {} of {} keeps {} of {} GameTests", shard + 1, shards, tests.size(), all);
     }
 
     /* Every GameTest holder of the tests mod, by its simple name, whichever suite's package it sits in. */

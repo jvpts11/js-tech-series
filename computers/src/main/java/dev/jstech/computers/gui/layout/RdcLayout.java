@@ -20,7 +20,7 @@ import dev.jstech.core.gui.layout.GuiLayout;
 public final class RdcLayout {
 
     public static final int WIDTH = 336;
-    public static final int HEIGHT = 252;
+    public static final int HEIGHT = 234;
     public static final int PAD = 8;
     public static final int BAND_H = 30;
     public static final int ICON = 14;
@@ -39,9 +39,8 @@ public final class RdcLayout {
     public static final int USER_Y = LIST_Y + LIST_H + 6;
     public static final int NOTE_Y = USER_Y + FIELD_H + 5;
     public static final int NOTE_LINE = 10;
-    public static final int NOTE_LINES = 2;
+    public static final int NOTE_LINES = 3;
     public static final int BUTTON_H = 14;
-    public static final int BUTTON_Y = HEIGHT - PAD - BUTTON_H;
     public static final int OPTIONS_W = 74;
     public static final int BUTTON_W = 58;
     public static final int BUTTON_GAP = 6;
@@ -61,7 +60,7 @@ public final class RdcLayout {
     public static final int SPEEDS = 4;
     public static final int SPEED_LABEL_W = 40;
     /** Local Resources' Experience, under its four boxes. */
-    public static final int RESOURCES_EXPERIENCE_Y = PAGE_Y + SECTION_H + CHECKS * CHECK_ROW + 8;
+    public static final int RESOURCES_EXPERIENCE_Y = PAGE_Y + SECTION_H + CHECKS * CHECK_ROW + 5;
     /** The dialog that says why a connection did not start: a red mark, a headline, the reason, and OK. */
     public static final int DIALOG_W = 236;
     public static final int DIALOG_H = 92;
@@ -92,6 +91,11 @@ public final class RdcLayout {
     /** Where the {@code n}th button from the right (0 Help, 1 Connect) starts. */
     public static int buttonX(final int n) {
         return WIDTH - PAD - BUTTON_W - n * (BUTTON_W + BUTTON_GAP);
+    }
+
+    /** Where the buttons stand in a window whose content is {@code height} tall: always at its foot. */
+    public static int buttonY(final int height) {
+        return height - PAD - BUTTON_H;
     }
 
     /** How wide the {@code n}th tab is. */
@@ -202,9 +206,9 @@ public final class RdcLayout {
     }
 
     private static void buttons(final GuiLayout l) {
-        l.box("options", PAD, BUTTON_Y, OPTIONS_W, BUTTON_H);
+        l.box("options", PAD, buttonY(HEIGHT), OPTIONS_W, BUTTON_H);
         for (int n = 0; n < 2; n++) {
-            l.box("button-" + n, buttonX(n), BUTTON_Y, BUTTON_W, BUTTON_H);
+            l.box("button-" + n, buttonX(n), buttonY(HEIGHT), BUTTON_W, BUTTON_H);
         }
     }
 }

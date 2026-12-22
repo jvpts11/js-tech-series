@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.item.ColdkeyItem;
 import dev.jstech.computers.audio.MediaBaySounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.hardware.BayDriveSpec;
@@ -215,13 +216,13 @@ public final class CaseFront {
 
     /**
      * Whether slot {@code slot} takes {@code stack}: a bay's drive a disc of a format it reads, the hot-swap bay a disk
-     * the computer takes in its own disk bays, a port a USB flash drive; a bay or a port the case does not have, or a
-     * bay with no part in it, nothing.
+     * the computer takes in its own disk bays, a port a USB flash drive or a Vaultis Coldkey; a bay or a port the case
+     * does not have, or a bay with no part in it, nothing.
      */
     public boolean accepts(final int slot, final ItemStack stack) {
         if (slot >= BAYS) {
-            return slot - BAYS < ports() && stack.getItem() instanceof FormattedMediaItem stick
-                    && stick.format() == MediaFormat.USB;
+            return slot - BAYS < ports() && (stack.getItem() instanceof FormattedMediaItem stick
+                    && stick.format() == MediaFormat.USB || stack.getItem() instanceof ColdkeyItem);
         }
         final BayDriveSpec.Kind kind = kind(slot);
         if (kind == null) {

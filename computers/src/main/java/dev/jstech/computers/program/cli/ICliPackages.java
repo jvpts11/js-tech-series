@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.mirror.MirrorConsole;
 import dev.jstech.computers.os.PackageManagerKind;
+import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -31,7 +33,6 @@ public interface ICliPackages {
     TextKey NO_PORTS_TREE = TextKey.of("jsc.cli.packages.no_ports_tree", "this system keeps no ports tree");
     TextKey NO_GENERATIONS = TextKey.of("jsc.cli.packages.no_generations", "this system keeps no generations");
     TextKey NO_TARGET = TextKey.of("jsc.cli.packages.no_target", "make: no target to make.");
-    TextKey NO_MAINFRAME = TextKey.of("jsc.cli.packages.no_mainframe", "the network has no Mainframe");
     /** Two lines of a package manager's answer as one, the first over the second. */
     TextKey LINES = TextKey.of("jsc.cli.packages.lines", "%s\n%s");
 
@@ -198,6 +199,11 @@ public interface ICliPackages {
         return false;
     }
 
+    /** The address of the Mirror this computer reads its lists from, the network's plain one when none answers. */
+    default String mirrorAddress() {
+        return FetchVoice.MIRROR;
+    }
+
     /**
      * Each source this computer's package manager asks, as it answered (computers/docs/design/internet.md): the name
      * its list gives the mirror, the repository asked, how much of it the mirror holds, and whether it answered.
@@ -218,9 +224,10 @@ public interface ICliPackages {
     record SourceState(String host, String repository, int held, int total, boolean up) {
     }
 
-    /** Controls the Mirror service on the network's Mainframe: {@code install|status}. */
-    default ICliComputer.OpResult mirrorControl(final String action) {
-        return ICliComputer.OpResult.fail(NO_MAINFRAME);
+    /** The machine's own Mirror Server, or null where the machine cannot run one. */
+    @Nullable
+    default MirrorConsole mirrorServer() {
+        return null;
     }
 
     /**

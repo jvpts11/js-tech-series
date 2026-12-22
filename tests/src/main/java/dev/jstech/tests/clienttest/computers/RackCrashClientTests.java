@@ -17,7 +17,6 @@ import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
-import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,8 @@ public final class RackCrashClientTests {
     private static final ResourceLocation DEBIAN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
     private static final BlockPos RACK_MONITOR = new BlockPos(6, 2, 6);
     private static final BlockPos AT_THE_RACK_MONITOR = new BlockPos(6, 2, 8);
-    private static final String CALCULATOR_KEY = "jsc:calculator";
+    /* A program that weighs a share of a server's memory; a system's own tools weigh next to nothing of it. */
+    private static final String HEAVY_PROGRAM = "jsc:isms";
 
     private RackCrashClientTests() {
     }
@@ -47,16 +47,16 @@ public final class RackCrashClientTests {
         EraJourney.lay(ctx, EraKit.STANDARD)
                 .thenBuild(0, world -> {
                     world.placeMonitor(RACK_MONITOR, Direction.SOUTH, EraKit.STANDARD.monitor());
-                    // A server with one 8 GB stick, which a desktop's worth of Calculators runs out of.
-                    world.blockEntity(EraNetwork.RACK, ServerRackBlockEntity.class).getServers()
-                            .setStackInSlot(0, ServerStacks.defaultServer());
+                    // Its memory and the swap behind it hold no desktop's worth of storage managers.
+                    TestWorldBuilder.mountDefaultServer(world.blockEntity(EraNetwork.RACK,
+                            ServerRackBlockEntity.class), 0);
                 })
                 .thenServer(EraJourney.SETTLE, level -> server(ctx, level).installOs(DEBIAN))
                 .thenTeleport(EraJourney.SETTLE, AT_THE_RACK_MONITOR, Direction.NORTH)
                 .thenRightClick(EraJourney.SETTLE, RACK_MONITOR)
                 .thenAwaitScreen(CommandPromptScreen.class, EraJourney.BOOT_WAIT)
                 .thenServer(EraJourney.SETTLE * 4, level -> server(ctx, level).setOpenWindows(
-                        calculators(OpenWindow.MAX)))
+                        heavyWindows(OpenWindow.MAX)))
                 .thenWaitUntil(() -> said(ctx, "Out of memory: Killed process"), EraJourney.SCREEN_WAIT,
                         "the kernel's line at the server's console")
                 .thenServer(0, level -> {
@@ -78,11 +78,11 @@ public final class RackCrashClientTests {
                         "a server that started over begins its kernel's log again"));
     }
 
-    /* That many Calculator windows, as a desktop leaves them open on the machine. */
-    private static List<OpenWindow> calculators(final int count) {
+    /* That many windows of the storage manager, as a desktop leaves them open on the machine. */
+    private static List<OpenWindow> heavyWindows(final int count) {
         final List<OpenWindow> windows = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            windows.add(new OpenWindow(CALCULATOR_KEY, 10 + i, 10 + i, 120, 140, false, false, "", 1));
+            windows.add(new OpenWindow(HEAVY_PROGRAM, 10 + i, 10 + i, 120, 140, false, false, "", 1));
         }
         return windows;
     }

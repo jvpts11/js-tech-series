@@ -14,6 +14,6 @@ Um programa é instalado na hora. A área de trabalho é instalada da próxima v
 ## Se algo der errado
 
 > [!PROBLEM] O Update Manager diz que nenhum Mirror responde.
-> O computador não está numa rede cujo Mainframe roda o Mirror.
+> O computador não está numa rede com um Mirror.
 
 > [!SEE] jsc:mint_software_manager

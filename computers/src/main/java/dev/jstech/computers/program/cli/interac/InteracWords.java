@@ -31,7 +31,7 @@ import java.util.Map;
 public record InteracWords(String verb, List<String> words, Map<String, String> options) {
 
     /** The options that take a value after them rather than being a flag on their own. */
-    private static final List<String> TAKES_A_VALUE = List.of("to", "sort", "mod", "server");
+    private static final List<String> TAKES_A_VALUE = List.of("to", "sort", "mod", "server", "as", "for");
 
     /** The DOS switches, each as the option it means: {@code /LOCAL} is {@code --to local}. */
     private static final Map<String, String[]> DOS_SWITCHES = Map.of(

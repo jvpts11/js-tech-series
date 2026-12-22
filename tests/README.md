@@ -11,7 +11,9 @@ the shipped jars. It is built on J's Core Test Kit ([testkit/](../testkit/README
 - If you found this jar in a modpack or a download, it does not belong there.
 
 For contributors: `./gradlew runGameTestServer` runs every GameTest, `./gradlew runClientTests0` runs a
-client test shard, and `./gradlew runClient` starts the game with the whole series and this mod loaded. The client
+client test shard, and `./gradlew runClient` starts the game with the whole series and this mod loaded.
+`./gradlew runGameTests0 runGameTests1 --parallel -PgtHeap=6g` shares the GameTests over two servers side by side,
+every class whole on one of them, and `-PgtMods=<suites>` keeps the suites of the mods a change touches. The client
 tests run in a flat world; `-PctWorld=normal -PctSeed=<seed>` runs those asked for with `-PctOnly` in the game's
 normal land of that seed instead, for a look at how the land itself is drawn from far above. A few client tests
 check a picture a mod carries against the game's own drawing of it, as the Moon's and Mars' pictures in the Mission

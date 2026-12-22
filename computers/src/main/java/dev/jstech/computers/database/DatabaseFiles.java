@@ -226,8 +226,8 @@ public final class DatabaseFiles {
         }).orElse(false);
     }
 
-    /* Makes every folder on the way to {@code path}, a drive letter left as it is. */
-    private static void makeFolders(final ServerCliComputer shell, final String path) {
+    /** Makes every folder on the way to {@code path} through {@code shell}, a drive letter left as it is. */
+    public static void makeFolders(final ServerCliComputer shell, final String path) {
         final String separator = path.contains("\\") ? "\\" : "/";
         final String[] parts = path.split(separator.equals("\\") ? "\\\\" : "/");
         final StringBuilder folder = new StringBuilder();

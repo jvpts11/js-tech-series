@@ -116,8 +116,16 @@ There are three ways:
 
 - **Guided:** the system's installer, with its pages.
 - **By hand** (Arch Linux): the live system's root shell, where the player types the real steps of the guide
-  (partitioning, `mkfs`, `mount`, `pacstrap`, `genfstab`, `chroot`, the boot loader, the password).
-- **Compiled** (Gentoo): stage 3, `emerge --sync` and compiling the kernel, a job of many ticks scaled by the processor.
+  (partitioning, `mkfs`, `mount`, `pacstrap`, `genfstab`, `chroot`, the boot loader).
+- **Compiled** (Gentoo): the stage 3, `emerge-webrsync` and compiling the kernel, a job of many ticks scaled by the
+  processor.
+
+**The disc has the whole base system**, by hand as with an installer: a Mirror needs a machine with a system, so the
+first machine of a network could never have had Arch or Gentoo if theirs came from one. Arch's disc carries the base,
+the kernel and GRUB, as its own core images did; Gentoo's the stage 3 (in `/mnt/cdrom/stages`), a snapshot of the
+package tree and the sources of the kernel and GRUB, as its universal discs did. What comes from a Mirror, during the
+install or after it, is the rest: desktops, programs, and anything newer than the disc (`emerge --sync`, `@world`). The machine just installed
+can become that Mirror, filled from the same disc ([Programs](programs.md)).
 
 By default, Arch and Gentoo only ask for the steps without which the system won't boot; the server's settings can make
 them ask for every step of the guide.
@@ -252,14 +260,13 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   blank board powers its fans and nothing more, its monitor with no signal; the Preinstaller writes the firmware of the
   board's era onto it ([Survival](survival.md)).
 - **Network boot from the Mirror.** From the Legacy, the firmware's setup can boot from the network (PXE); from the
-  Standard, UEFI boots over HTTP; the Vintage cannot. On a network whose Mainframe serves the Mirror, the firmware lists
-  the systems published there, the players' own included, and boots the installer of the one chosen; the install then
-  runs as from a medium. The BIOS's boot page gains a Network (PXE) entry, with the board's PXE agent and the
-  Mirror's menu in the BIOS's blue; UEFI's Boot Manager an HTTP Boot entry that opens the Mirror's list on the
-  firmware's page, with INSTALL. The list shows only what the machine runs (its era and its processor), each system
-  with its house, the players' with their author and "community", and Boot from the local disk last. The entry
-  is always there: with no Mirror on the network it says *No Mirror answered on the network* and goes back to the
-  firmware ([Programs](programs.md)).
+  Standard, UEFI boots over HTTP; the Vintage cannot. On a network whose Mirror Server holds boot
+  images, the firmware lists the systems it has, the players' own included, and boots the installer of the one chosen; the install then runs as from a medium. The BIOS's boot page gains a Network
+  (PXE) entry, with the board's PXE agent and the Mirror's menu in the BIOS's blue; UEFI's Boot Manager an HTTP Boot
+  entry that opens the Mirror's list on the firmware's page, with INSTALL. The list shows only what the machine runs
+  (its era and its processor), each system with its house, the players' with their author and "community", and Boot
+  from the local disk last. The entry is always there: with no Mirror on the network it says *No Mirror answered on
+  the network* and goes back to the firmware ([Programs](programs.md)).
 - **Systems and desktops written by players**, in Σ or Σ#, through the `System.OS` namespace
   ([Systems written by players](player-systems.md)).
 - **OpenBSD:** the proactively secure Unix, by the Blowfish Project, at version 7.5 (fixed), from

@@ -32,7 +32,7 @@ When a command is missing, the shell says "command not found" with the word you 
 > Not needed here. Install with apt install or dnf install instead.
 
 > [!PROBLEM] command not found: systemctl
-> There is no service command. A service is installed, and the Mirror is put on the Mainframe with mirror install.
+> There is no service command. A service runs from the moment it is installed.
 
 > [!PROBLEM] command not found: chmod
 > There are no file permissions to change in this world.

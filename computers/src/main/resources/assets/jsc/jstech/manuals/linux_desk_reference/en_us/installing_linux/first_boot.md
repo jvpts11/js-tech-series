@@ -18,7 +18,7 @@ When the installer has finished and the computer has rebooted, the installed sys
 > The service manager of these systems. It starts the services at boot, in order.
 
 ```table
-{"caption": "Lines at the start", "heads": ["Line", "When it shows"], "rows": [[{"literal": "Loading Linux 6.8-jsc ..."}, {"words": "Always, first."}], [{"literal": "Linux version 6.8-jsc (x86_64)"}, {"words": "Always. On a 32-bit machine it reads i686."}], [{"literal": "CPU: <processor model>"}, {"words": "Always: the central processing unit (CPU) of the machine."}], [{"literal": "Memory: <MB> MB available"}, {"words": "Always: the memory of the machine."}], [{"literal": "sda: <disk name>"}, {"words": "One line for each disk, with the letters sda, sdb and on."}], [{"literal": "[  OK  ] Started Journal Service."}, {"words": "Always."}], [{"literal": "[  OK  ] Reached target Local File Systems."}, {"words": "Always."}], [{"literal": "[  OK  ] Reached target Network is Online."}, {"words": "Only when a data cable joins the computer to a Mainframe."}], [{"literal": "[  OK  ] Found package mirror on <Mainframe name>."}, {"words": "Only when that Mainframe runs the Mirror."}], [{"literal": "Starting kde plasma Display Manager..."}, {"words": "Only when a desktop is installed, named in lower case: kde plasma, gnome or cinnamon."}]]}
+{"caption": "Lines at the start", "heads": ["Line", "When it shows"], "rows": [[{"literal": "Loading Linux 6.8-jsc ..."}, {"words": "Always, first."}], [{"literal": "Linux version 6.8-jsc (x86_64)"}, {"words": "Always. On a 32-bit machine it reads i686."}], [{"literal": "CPU: <processor model>"}, {"words": "Always: the central processing unit (CPU) of the machine."}], [{"literal": "Memory: <MB> MB available"}, {"words": "Always: the memory of the machine."}], [{"literal": "sda: <disk name>"}, {"words": "One line for each disk, with the letters sda, sdb and on."}], [{"literal": "[  OK  ] Started Journal Service."}, {"words": "Always."}], [{"literal": "[  OK  ] Reached target Local File Systems."}, {"words": "Always."}], [{"literal": "[  OK  ] Reached target Network is Online."}, {"words": "Only when a data cable joins the computer to a Mainframe."}], [{"literal": "[  OK  ] Found package mirror on <computer name>."}, {"words": "Only when the network has a Mirror Server: the name is its computer's."}], [{"literal": "Starting kde plasma Display Manager..."}, {"words": "Only when a desktop is installed, named in lower case: kde plasma, gnome or cinnamon."}]]}
 ```
 
 Without a desktop there is no display manager line. The boot ends at the text console: a banner, a login and a shell, and nothing else.
@@ -43,6 +43,6 @@ The login is a line, and nothing checks the password you are asked for, because 
 > Install a desktop with apt install gnome on Ubuntu or Debian, or dnf install gnome on Fedora, then reboot. Cinnamon needs Standard hardware.
 
 > [!PROBLEM] The boot shows no "Found package mirror" line.
-> The computer is not on a network whose Mainframe runs the Mirror. Connect its data cable to that Mainframe ([](jsc:data_cables)).
+> The computer is not on a network with a Mirror. Connect its data cable to one ([](jsc:data_cables)).
 
 > [!SEE] jsc:apt, jsc:dnf, jsc:mirror_and_packages

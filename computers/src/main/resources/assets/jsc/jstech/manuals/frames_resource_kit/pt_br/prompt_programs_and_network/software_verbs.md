@@ -74,6 +74,14 @@ screenfetch é um pequeno programa para as edições Frames. Depois de instalado
 id: jsc:command/frames/screenfetch
 ```
 
+## fetch do Frames 7 em diante
+
+O Frames 7 e todas as edições depois dele vêm com o fetch, sem nada para instalar. Digitar fetch toma o Prompt de Comando inteiro e gira o logo do Frames em três dimensões, sombreado com caracteres, ao lado de quem está conectado e de uma leitura da máquina. Qualquer tecla devolve o prompt.
+
+```command
+id: jsc:command/frames/fetch
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] programa inexistente: NAME

@@ -9,12 +9,19 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.souk.SoukPayload;
+import dev.jstech.computers.operation.payload.teracoin.WalletPayloads;
 import dev.jstech.computers.operation.payload.teracoin.WalletRequestPayload;
 import dev.jstech.computers.operation.payload.teracoin.WalletStatePayload;
+import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.souk.SoukLabel;
 import dev.jstech.computers.teracoin.BlockSquare;
 import dev.jstech.computers.teracoin.LedgerEntry;
+import dev.jstech.computers.teracoin.Staking;
 import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.Trc;
+import dev.jstech.computers.teracoin.Validator;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.ColumnHeader;
@@ -32,11 +39,14 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -70,6 +80,8 @@ public final class CryptoWalletApp implements IDesktopApp {
     @Nullable
     private WalletStatePayload state;
     private String wallet = "";
+    /* The coin shown, the id of its Coin: 0 Teracoin, 1 Ethera. */
+    private int coin;
     private int tab;
     private int filter;
     private int note;
@@ -108,25 +120,42 @@ public final class CryptoWalletApp implements IDesktopApp {
     private final Button create;
     private final Button cancel;
     private final CryptoWalletPrint printTab;
+    private final CryptoWalletStaking stakingTab;
+    private final CryptoWalletColdkey coldkey;
+    private final CryptoWalletPay payWindow;
+    private final Button trcButton;
+    private final Button etaButton;
 
+    /* The payments a website asked of a computer whose wallet was not open yet, by the computer. */
+    private static final Map<IHostAddress, SoukPayload.PayOpen> PAYING = new HashMap<>();
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/crypto_wallet",
-            new Colours(0xFFB07A14, 0xFFFFF3D4, 0xFFE8C77A, 0xFF5A3D08, 0xFF1C2028, 0xFFFFFFFF));
+            new Colours(0xFFB07A14, 0xFFFFF3D4, 0xFFE8C77A, 0xFF5A3D08, 0xFF1C2028, 0xFFFFFFFF, 0xFF5A4FC4));
     private static final StableIds<LedgerEntry.Kind> KINDS = StableIds.of(LedgerEntry.Kind.class);
+    private static final StableIds<Validator.Status> STATUSES = StableIds.of(Validator.Status.class);
     private static final ResourceLocation COIN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "textures/gui/teracoin/coin.png");
     private static final ResourceLocation MARK = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "textures/gui/teracoin/blockwright.png");
+    private static final ResourceLocation ETHERA_COIN = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+            "textures/gui/teracoin/ethera.png");
     private static final TextKey[] TABS = {CryptoWalletTexts.OVERVIEW, CryptoWalletTexts.SEND,
-            CryptoWalletTexts.RECEIVE, CryptoWalletTexts.TRANSACTIONS, CryptoWalletTexts.PRINT,
-            CryptoWalletTexts.WALLETS};
+            CryptoWalletTexts.RECEIVE, CryptoWalletTexts.TRANSACTIONS, CryptoWalletEtheraTexts.STAKING,
+            CryptoWalletTexts.PRINT, CryptoWalletTexts.WALLETS};
     private static final TextKey[] FILTERS = {CryptoWalletTexts.ALL, CryptoWalletTexts.RECEIVED,
             CryptoWalletTexts.SENT, CryptoWalletTexts.PAYOUTS, CryptoWalletTexts.PRINTED_FILTER};
     private static final int OVERVIEW = 0;
     private static final int SEND = 1;
     private static final int RECEIVE = 2;
     private static final int TRANSACTIONS = 3;
-    private static final int PRINT = 4;
-    private static final int WALLETS = 5;
+    private static final int STAKING = 4;
+    private static final int PRINT = 5;
+    private static final int WALLETS = 6;
+    /* The coin switch at the top right of the page: two buttons, Teracoin's and Ethera's. */
+    private static final int SWITCH_W = 46;
+    private static final int SWITCH_GAP = 4;
+    private static final int ETA = 1;
+    /* A staked line under the band on Ethera's Overview, when the wallet has validators. */
+    private static final int STAKED_H = 16;
     /* The band with the balance over the Overview, Send and Print tabs, and its coin. */
     private static final int BAND_H = 43;
     private static final int COIN_SIZE = 32;
@@ -201,9 +230,19 @@ public final class CryptoWalletApp implements IDesktopApp {
         cancel = newPopup.add(new Button(GameText.resolve(CryptoWalletTexts.CANCEL), newPopup::close));
         printTab = new CryptoWalletPrint(root, host, () -> state, () -> wallet, this::freshNote,
                 () -> colours().gold(), () -> lastRequestMillis = Util.getMillis());
+        stakingTab = new CryptoWalletStaking(root, host, () -> state, () -> wallet,
+                () -> lastRequestMillis = Util.getMillis());
+        coldkey = new CryptoWalletColdkey(this::coldkeyAnswered);
+        payWindow = new CryptoWalletPay(host);
+        trcButton = root.add(new Button(GameText.resolve(CryptoWalletEtheraTexts.TRC), () -> showCoin(0)));
+        etaButton = root.add(new Button(GameText.resolve(CryptoWalletEtheraTexts.ETA), () -> showCoin(ETA)));
 
         active = this;
         request();
+        final SoukPayload.PayOpen waiting = PAYING.remove(host);
+        if (waiting != null) {
+            startPay(waiting);
+        }
     }
 
     /** Routes the computer's answer to the open wallet of that computer. */
@@ -212,6 +251,30 @@ public final class CryptoWalletApp implements IDesktopApp {
             return;
         }
         active.take(payload);
+    }
+
+    /**
+     * A website asks the computer's wallet to pay (computers/docs/design/teracoin.md, "OpenSouk"): the Crypto Wallet
+     * opens, or comes forward, on the wallet that pays, its Pay window asking to confirm.
+     */
+    public static void askToPay(final SoukPayload.PayOpen payment) {
+        if (active != null && active.host.equals(payment.host())) {
+            active.startPay(payment);
+        } else {
+            PAYING.put(payment.host(), payment);
+        }
+        ActiveDesktop.openOrFocus(WindowKeys.of(Programs.CRYPTO_WALLET));
+    }
+
+    /** Whether the Pay window asks to confirm a payment. */
+    public boolean paying() {
+        return payWindow.asked() != null;
+    }
+
+    /** Confirms the payment asked, with {@code pin}, or on the Coldkey's right button: for the client tests. */
+    public void confirmPay(final String pin) {
+        payWindow.confirmWith(pin);
+        lastRequestMillis = Util.getMillis();
     }
 
     @Override
@@ -267,12 +330,14 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     @Override
     public String saveState() {
-        return wallet;
+        return coin == ETA ? wallet + "\n" + ETA : wallet;
     }
 
     @Override
     public void restoreState(final String saved) {
-        wallet = saved;
+        final int newline = saved.indexOf('\n');
+        wallet = newline < 0 ? saved : saved.substring(0, newline);
+        coin = newline >= 0 && saved.substring(newline + 1).equals(String.valueOf(ETA)) ? ETA : 0;
     }
 
     @Override
@@ -293,10 +358,19 @@ public final class CryptoWalletApp implements IDesktopApp {
             renderTab(g, font, x, y, width, height);
         }
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
-        if (state != null) {
-            TeracoinLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, state.chain(), freshNote());
-        } else {
+        if (any) {
+            g.blit(COIN, trcButton.x() + 4, trcButton.y() + 2, 11, 11, 0, 0, 16, 16, 16, 16);
+            g.blit(ETHERA_COIN, etaButton.x() + 4, etaButton.y() + 2, 11, 11, 0, 0, 16, 16, 16, 16);
+        }
+        if (state == null) {
             skin.statusBar(g, x, y + height - STATUS_H, width, STATUS_H);
+        } else if (coin == ETA && tab == STAKING && freshNote().isEmpty()) {
+            final String[] words = stakingTab.statusWords();
+            TabbedWindowLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, words[0], words[1]);
+        } else if (coin == ETA) {
+            etheraStatusBar(g, font, x, y + height - STATUS_H, width);
+        } else {
+            TeracoinLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, state.chain(), freshNote());
         }
     }
 
@@ -312,6 +386,17 @@ public final class CryptoWalletApp implements IDesktopApp {
         if (newPopup.isOpen()) {
             newPopup.renderIn(g, ctx, x, y, width, height);
             renderPopupWords(g, font);
+        } else if (coldkey.popup().isOpen()) {
+            coldkey.popup().renderIn(g, ctx, x, y, width, height);
+            coldkey.render(g, font, skin);
+        } else if (payWindow.popup().isOpen()) {
+            // A payment has the window to itself: what the tab showed is cleared, its tabs and status bar kept.
+            g.fill(x, y + TabbedWindowLook.TAB_H, x + width, y + height - STATUS_H, skin.windowBg());
+            payWindow.popup().renderIn(g, ctx, x, y, width, height);
+            payWindow.render(g, font, skin);
+        } else if (stakingTab.poolPopup().isOpen()) {
+            stakingTab.poolPopup().renderIn(g, ctx, x, y, width, height);
+            stakingTab.renderPopupWords(g, font, skin);
         } else if (printTab.autoPopup().isOpen()) {
             printTab.autoPopup().renderIn(g, ctx, x, y, width, height);
             printTab.renderAutoOver(g);
@@ -322,8 +407,13 @@ public final class CryptoWalletApp implements IDesktopApp {
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         final Popup popup = openPopup();
         if (popup != null) {
-            popup.mouseClicked(mouseX, mouseY, button);
-        } else if (button == 0 && (tab != PRINT || root.overlayOpen() || !printTab.mouseClicked(mouseX, mouseY))) {
+            final boolean device = popup == coldkey.popup() && coldkey.mouseClicked(mouseX, mouseY)
+                    || popup == payWindow.popup() && payWindow.mouseClicked(mouseX, mouseY);
+            if (!device) {
+                popup.mouseClicked(mouseX, mouseY, button);
+            }
+        } else if (button == 0 && (tab != PRINT || coin == ETA || root.overlayOpen()
+                || !printTab.mouseClicked(mouseX, mouseY))) {
             root.mouseClicked(mouseX, mouseY, button);
         }
     }
@@ -388,9 +478,67 @@ public final class CryptoWalletApp implements IDesktopApp {
         return state == null ? "" : state.current().address();
     }
 
-    /** The balance of the wallet shown, in hundred-millionths of a TRC. */
+    /** The balance of the wallet shown, in hundred-millionths of its coin. */
     public long balance() {
         return state == null ? 0L : state.current().balance();
+    }
+
+    /** The coin the computer last answered for: 0 Teracoin, 1 Ethera. */
+    public int shownCoin() {
+        return state == null ? -1 : state.coin();
+    }
+
+    /** The wallet's validators, as its Staking tab lists them. */
+    public List<WalletStatePayload.ValidatorRow> validators() {
+        return state == null ? List.of() : state.staking().validators();
+    }
+
+    /** The network's staking pools, as the Staking tab's dialog lists them. */
+    public List<WalletStatePayload.PoolRow> stakingPools() {
+        return state == null ? List.of() : state.staking().pools();
+    }
+
+    /** Switches the wallet to {@code shown}: 0 Teracoin, 1 Ethera. */
+    public void showCoin(final int shown) {
+        coin = shown == ETA ? ETA : 0;
+        request();
+    }
+
+    /** Presses the Staking tab's New validator. */
+    public void newValidator() {
+        stakingTab.pressNewValidator();
+    }
+
+    /** Stakes {@code eta} in the network's first staking pool, as the Staking tab's dialog does. */
+    public void stakeInFirstPool(final String eta) {
+        stakingTab.stakeInFirstPool(eta);
+    }
+
+    /** Opens the Staking tab's dialog of staking pools. */
+    public void openStakingPools() {
+        stakingTab.openPools();
+    }
+
+    /** Whether the Coldkey's dialog waits for its button. */
+    public boolean coldkeyAsking() {
+        return coldkey.popup().isOpen();
+    }
+
+    /** Presses the Coldkey's right button, as a player does: the send it asks for is signed. */
+    public void signOnColdkey() {
+        coldkey.pressRight();
+    }
+
+    /** Opens the wallet at {@code path}, a file's or a Coldkey's. */
+    public void openWallet(final String path) {
+        wallet = path;
+        showTab(OVERVIEW);
+        request();
+    }
+
+    /** The computer's wallets as the Wallets tab lists them. */
+    public List<WalletStatePayload.Wallet> walletRows() {
+        return wallets();
     }
 
     /** The tab shown, from 0 for Overview. */
@@ -438,11 +586,29 @@ public final class CryptoWalletApp implements IDesktopApp {
         printTab.autoPrintOff();
     }
 
+    /* A website's payment: the wallet that pays shown on Teracoin, the Pay window open on it. */
+    private void startPay(final SoukPayload.PayOpen payment) {
+        if (coin != 0) {
+            showCoin(0);
+        }
+        openWallet(payment.wallet());
+        payWindow.open(payment);
+    }
+
     /** The open dialog, which takes every click and key, or none. */
     @Nullable
     private Popup openPopup() {
         if (newPopup.isOpen()) {
             return newPopup;
+        }
+        if (coldkey.popup().isOpen()) {
+            return coldkey.popup();
+        }
+        if (payWindow.popup().isOpen()) {
+            return payWindow.popup();
+        }
+        if (stakingTab.poolPopup().isOpen()) {
+            return stakingTab.poolPopup();
         }
         return printTab.autoPopup().isOpen() ? printTab.autoPopup() : null;
     }
@@ -454,12 +620,17 @@ public final class CryptoWalletApp implements IDesktopApp {
     }
 
     private void take(final WalletStatePayload payload) {
+        if (state != null && payload.coin() != coin) {
+            // An answer for the coin shown before the switch: the next one is for the coin shown now.
+            return;
+        }
         state = payload;
         wallet = payload.current().path();
         printTab.take(payload);
         if (payload.current().note() != WalletStatePayload.NOTE_NONE) {
             note = payload.current().note();
             noteUntil = Util.getMillis() + NOTE_MILLIS;
+            payWindow.answered(note);
             if (note == WalletStatePayload.NOTE_SENT) {
                 clearSend();
             }
@@ -475,14 +646,79 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     private void request() {
         lastRequestMillis = Util.getMillis();
-        PacketDistributor.sendToServer(WalletRequestPayload.look(host, wallet));
+        PacketDistributor.sendToServer(WalletRequestPayload.look(host, wallet, coin));
     }
 
     private void send() {
         final long amount = Trc.parse(sendAmount.edit());
+        if (state != null && state.current().cold() && coin != ETA) {
+            // Its key never leaves the Coldkey: the send waits for the device's button.
+            coldkey.ask(Math.max(0L, amount), payTo.edit().trim());
+            return;
+        }
+        sendSigned(0);
+    }
+
+    /* The send as the form has it, {@code signed} saying how the Coldkey answered, 0 for a wallet's file. */
+    private void sendSigned(final int signed) {
+        final long amount = Trc.parse(sendAmount.edit());
         PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.SEND, wallet,
-                payTo.edit().trim(), sendLabel.edit().trim(), Math.max(0L, amount), 0L, 0));
+                payTo.edit().trim(), sendLabel.edit().trim(), Math.max(0L, amount), 0L, signed, coin));
         lastRequestMillis = Util.getMillis();
+    }
+
+    /* The Coldkey's button was pressed: the right signs and the send goes, the left rejects it. */
+    private void coldkeyAnswered(final int answer) {
+        sendSigned(answer == CryptoWalletColdkey.SIGN ? WalletPayloads.SIGNED : WalletPayloads.REJECTED);
+        if (answer == CryptoWalletColdkey.SIGN) {
+            coldkey.signed();
+        }
+    }
+
+    /* Ethera's line at the window's foot: the Merge, or its mined chain's numbers; the epoch and slot at its right. */
+    private void etheraStatusBar(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
+        final WalletStatePayload.Staking staking = state.staking();
+        final WalletStatePayload.Chain chain = state.chain();
+        final String note = freshNote();
+        final String left = !note.isEmpty() ? note : staking.merged()
+                ? GameText.resolve(CryptoWalletEtheraTexts.MERGED_LINE.with(TabbedWindowLook.grouped(
+                        staking.mergedHeight())))
+                : GameText.resolve(CryptoWalletEtheraTexts.MINED_LINE.with(TabbedWindowLook.grouped(chain.height()),
+                        TabbedWindowLook.grouped(chain.difficulty()), Trc.format(chain.reward(),
+                                chain.reward() % Trc.UNITS == 0L ? 0 : Trc.DECIMALS)));
+        TabbedWindowLook.statusBar(g, font, skin, x, y, width, left, GameText.resolve(
+                CryptoWalletEtheraTexts.EPOCH_SLOT.with(TabbedWindowLook.grouped(staking.epoch()), staking.slot())));
+    }
+
+    /* The wallet's staked line on Ethera's Overview, or empty when it has no validator. */
+    private String stakedLine() {
+        if (state == null || coin != ETA) {
+            return "";
+        }
+        long staked = 0L;
+        int count = 0;
+        WalletStatePayload.ValidatorRow first = null;
+        for (final WalletStatePayload.ValidatorRow row : state.staking().validators()) {
+            if (row.status() != Validator.Status.WITHDRAWN.id()) {
+                staked += row.balance();
+                count++;
+                first = first == null ? row : first;
+            }
+        }
+        if (first == null) {
+            return "";
+        }
+        final TextKey standing = switch (STATUSES.byId(first.status(), Validator.Status.PENDING)) {
+            case ACTIVE -> CryptoWalletEtheraTexts.STATUS_ACTIVE;
+            case SLASHED -> CryptoWalletEtheraTexts.STATUS_SLASHED;
+            case EXITING, EXITED -> CryptoWalletEtheraTexts.STATUS_EXITING;
+            default -> CryptoWalletEtheraTexts.WAITING_WORD;
+        };
+        final String where = count == 1 ? GameText.resolve(CryptoWalletEtheraTexts.STAKED_ONE.with(first.number(),
+                GameText.resolve(standing).toLowerCase(Locale.ROOT)))
+                : GameText.resolve(CryptoWalletEtheraTexts.STAKED_VALIDATORS.with(count));
+        return GameText.resolve(CryptoWalletEtheraTexts.STAKED_LINE.with(Trc.format(staked), where,
+                Trc.format(stakingTab.earnedAnHour(), 4)));
     }
 
     private void clearSend() {
@@ -561,9 +797,11 @@ public final class CryptoWalletApp implements IDesktopApp {
         for (final WalletStatePayload.Move move : moves()) {
             final LedgerEntry.Kind kind = KINDS.byId(move.kind(), LedgerEntry.Kind.SEND);
             final boolean shown = switch (filter) {
-                case 1 -> move.amount() > 0L && (kind == LedgerEntry.Kind.SEND || kind == LedgerEntry.Kind.REWARD);
-                case 2 -> kind == LedgerEntry.Kind.SEND && move.amount() < 0L;
-                case 3 -> kind == LedgerEntry.Kind.PAYOUT || kind == LedgerEntry.Kind.FEE;
+                case 1 -> move.amount() > 0L && (kind == LedgerEntry.Kind.SEND || kind == LedgerEntry.Kind.REWARD
+                        || kind == LedgerEntry.Kind.WITHDRAWAL);
+                case 2 -> (kind == LedgerEntry.Kind.SEND || kind == LedgerEntry.Kind.DEPOSIT) && move.amount() < 0L;
+                case 3 -> kind == LedgerEntry.Kind.PAYOUT || kind == LedgerEntry.Kind.FEE
+                        || kind == LedgerEntry.Kind.STAKING_REWARD;
                 case 4 -> kind == LedgerEntry.Kind.PRINT;
                 default -> true;
             };
@@ -592,12 +830,22 @@ public final class CryptoWalletApp implements IDesktopApp {
         final boolean printing = any && tab == PRINT;
         final boolean walletsTab = any && tab == WALLETS;
         final int bodyTop = y + TAB_H + (overview || sending || printing ? BAND_H : 0);
-        printTab.layout(x, bodyTop, width, bottom, printing);
+        printTab.layout(x, bodyTop, width, bottom, printing && coin != ETA);
+        stakingTab.layout(font, x, y + TAB_H, width, bottom, any && tab == STAKING && coin == ETA);
+        trcButton.setVisible(any);
+        etaButton.setVisible(any);
+        trcButton.setPrimary(coin != ETA);
+        etaButton.setPrimary(coin == ETA);
+        trcButton.setLabel("    " + GameText.resolve(CryptoWalletEtheraTexts.TRC));
+        etaButton.setLabel("    " + GameText.resolve(CryptoWalletEtheraTexts.ETA));
+        final int switchX = x + width - PAD - 2 * SWITCH_W - SWITCH_GAP;
+        trcButton.setBounds(switchX, y + TAB_H + 5, SWITCH_W, FIELD_H);
+        etaButton.setBounds(switchX + SWITCH_W + SWITCH_GAP, y + TAB_H + 5, SWITCH_W, FIELD_H);
 
         latestColumns.setVisible(overview);
         latestList.setVisible(overview);
         if (overview) {
-            final int tableTop = bodyTop + 52;
+            final int tableTop = bodyTop + 52 + (stakedLine().isEmpty() ? 0 : STAKED_H);
             latestColumns.setBounds(px, tableTop, pw, HEADER_H);
             latestColumns.setColumnX(TabbedWindowLook.columns(px, pw, 15, 57, 74));
             latestList.setBounds(px, tableTop + HEADER_H, pw,
@@ -705,6 +953,12 @@ public final class CryptoWalletApp implements IDesktopApp {
         }
         switch (tab) {
             case OVERVIEW -> {
+                final String staked = stakedLine();
+                if (!staked.isEmpty()) {
+                    Draw.text(g, font, Texts.clip(font, staked, pw), px, top + 5, skin.dim());
+                    g.fill(px, top + STAKED_H - 2, px + pw, top + STAKED_H - 1, skin.edge());
+                    top += STAKED_H;
+                }
                 final String walletLine = GameText.resolve(CryptoWalletTexts.WALLET) + "  " + GameText.resolve(
                         CryptoWalletTexts.WALLET_IN.with(current.file(), current.folder()));
                 Draw.text(g, font, Texts.clip(font, walletLine, pw), px, top + 8, skin.dim());
@@ -723,8 +977,8 @@ public final class CryptoWalletApp implements IDesktopApp {
                 Draw.text(g, font, GameText.resolve(CryptoWalletTexts.LABEL), px + 1, sendLabel.y() + 4, skin.text());
                 Draw.text(g, font, GameText.resolve(CryptoWalletTexts.AMOUNT), px + 1, sendAmount.y() + 4,
                         skin.text());
-                Draw.text(g, font, GameText.resolve(CryptoWalletTexts.TRC), sendAmount.right() + 5,
-                        sendAmount.y() + 4, skin.text());
+                Draw.text(g, font, GameText.resolve(coin == ETA ? CryptoWalletEtheraTexts.ETA
+                        : CryptoWalletTexts.TRC), sendAmount.right() + 5, sendAmount.y() + 4, skin.text());
                 Draw.text(g, font, GameText.resolve(CryptoWalletTexts.AVAILABLE.with(Trc.format(current.balance()))),
                         fieldX, top + 79, skin.dim());
                 TabbedWindowLook.paragraph(g, font, GameText.resolve(CryptoWalletTexts.NO_FEE), px + 1, top + 97, pw,
@@ -738,7 +992,22 @@ public final class CryptoWalletApp implements IDesktopApp {
                 Draw.text(g, font, GameText.resolve(CryptoWalletTexts.LINES_NOTE), px + 1,
                         y + height - STATUS_H - 13, skin.dim());
             }
-            case PRINT -> printTab.render(g, font, skin, x, top, width);
+            case STAKING -> {
+                if (coin == ETA) {
+                    stakingTab.render(g, font, skin, x, top, width);
+                } else {
+                    TabbedWindowLook.paragraph(g, font, GameText.resolve(CryptoWalletEtheraTexts.STAKING_IS_ETHERA),
+                            px, top + 30, pw, LINE_H, skin.dim());
+                }
+            }
+            case PRINT -> {
+                if (coin == ETA) {
+                    TabbedWindowLook.paragraph(g, font, GameText.resolve(CryptoWalletEtheraTexts.PRINT_IS_TRC), px,
+                            top + 10, pw, LINE_H, skin.dim());
+                } else {
+                    printTab.render(g, font, skin, x, top, width);
+                }
+            }
             case WALLETS -> TabbedWindowLook.heading(g, font, GameText.resolve(CryptoWalletTexts.ON_THIS_COMPUTER), px,
                     top + 9, skin.text());
             default -> {
@@ -750,16 +1019,20 @@ public final class CryptoWalletApp implements IDesktopApp {
                             final WalletStatePayload.Current current) {
         g.fill(x, top, x + width, top + BAND_H, skin.panelBg());
         g.fill(x, top + BAND_H - 1, x + width, top + BAND_H, skin.edge());
-        g.blit(COIN, x + PAD, top + 5, COIN_SIZE, COIN_SIZE, 0, 0, 16, 16, 16, 16);
+        final boolean ethera = coin == ETA;
+        g.blit(ethera ? ETHERA_COIN : COIN, x + PAD, top + 5, COIN_SIZE, COIN_SIZE, 0, 0, 16, 16, 16, 16);
         Draw.text(g, font, GameText.resolve(CryptoWalletTexts.BALANCE), x + BAND_TEXT_X, top + 5, skin.dim());
-        Texts.scaled(g, font, GameText.resolve(CryptoWalletTexts.AMOUNT_TRC.with(Trc.format(current.balance()))),
-                x + BAND_TEXT_X, top + 17, BIG, colours().gold());
+        final TextKey amount = ethera ? CryptoWalletEtheraTexts.AMOUNT_ETA : CryptoWalletTexts.AMOUNT_TRC;
+        Texts.scaled(g, font, GameText.resolve(amount.with(Trc.format(current.balance()))),
+                x + BAND_TEXT_X, top + 17, BIG, ethera ? colours().violet() : colours().gold());
         if (current.pending() > 0L) {
+            // Beside the coin switch, which takes the band's top right.
+            final int right = trcButton.x() - 8;
             final String pending = GameText.resolve(CryptoWalletTexts.PENDING) + "  "
-                    + GameText.resolve(CryptoWalletTexts.AMOUNT_TRC.with(Trc.signed(current.pending(), PLACES)));
+                    + GameText.resolve(amount.with(Trc.signed(current.pending(), PLACES)));
             final String confirms = GameText.resolve(CryptoWalletTexts.CONFIRMS_NEXT);
-            Draw.text(g, font, pending, x + width - PAD - font.width(pending), top + 7, skin.text());
-            Draw.text(g, font, confirms, x + width - PAD - font.width(confirms), top + 19, skin.dim());
+            Draw.text(g, font, pending, right - font.width(pending), top + 7, skin.text());
+            Draw.text(g, font, confirms, right - font.width(confirms), top + 19, skin.dim());
         }
     }
 
@@ -851,17 +1124,42 @@ public final class CryptoWalletApp implements IDesktopApp {
                 TeracoinAddress.shortForm(one.address()), Trc.format(one.balance()));
     }
 
+    /* A receive's line: what an OpenSouk site paid it for, or who sent it; the address always, as anyone may label. */
+    private static Text received(final WalletStatePayload.Move move) {
+        final String from = TeracoinAddress.shortForm(move.other());
+        final SoukLabel souk = SoukLabel.read(move.label());
+        if (souk == null) {
+            return CryptoWalletTexts.RECEIVED_FROM.with(from);
+        }
+        return switch (souk.kind()) {
+            case SALE -> CryptoWalletPayTexts.MOVE_SALE.with(souk.order(), from);
+            case FEE -> CryptoWalletPayTexts.MOVE_FEE.with(souk.order(), from);
+            case REFUND -> CryptoWalletPayTexts.MOVE_REFUND.with(souk.order(), from);
+        };
+    }
+
     private String what(final WalletStatePayload.Move move) {
         final LedgerEntry.Kind kind = KINDS.byId(move.kind(), LedgerEntry.Kind.SEND);
         return GameText.resolve(switch (kind) {
-            case SEND -> move.amount() >= 0L ? CryptoWalletTexts.RECEIVED_FROM.with(
-                    TeracoinAddress.shortForm(move.other()))
+            case SEND -> move.amount() >= 0L ? received(move)
                     : move.label().isEmpty() ? CryptoWalletTexts.SENT_TO.with(TeracoinAddress.shortForm(move.other()))
                     : CryptoWalletTexts.SENT_TO_LABEL.with(TeracoinAddress.shortForm(move.other()), move.label());
             case PAYOUT -> CryptoWalletTexts.POOL_PAYOUT.with(move.other(), TabbedWindowLook.grouped(move.block()));
-            case FEE -> CryptoWalletTexts.POOL_FEE.with(move.other(), TabbedWindowLook.grouped(move.block()));
-            case REWARD -> CryptoWalletTexts.BLOCK_REWARD.with(TabbedWindowLook.grouped(move.block()));
+            case FEE -> Staking.labelledPool(move.other()).isEmpty()
+                    ? CryptoWalletTexts.POOL_FEE.with(move.other(), TabbedWindowLook.grouped(move.block()))
+                    : CryptoWalletEtheraTexts.POOL_FEE.with(Staking.labelledPool(move.other()));
+            case REWARD -> coin == ETA ? CryptoWalletEtheraTexts.MINED.with(TabbedWindowLook.grouped(move.block()))
+                    : CryptoWalletTexts.BLOCK_REWARD.with(TabbedWindowLook.grouped(move.block()));
             case PRINT -> CryptoWalletTexts.PRINTED.with(itemName(move.label()));
+            case DEPOSIT -> Staking.labelledPool(move.label()).isEmpty()
+                    ? CryptoWalletEtheraTexts.DEPOSIT.with(Staking.labelledValidator(move.label()))
+                    : CryptoWalletEtheraTexts.STAKED_IN.with(Staking.labelledPool(move.label()));
+            case STAKING_REWARD -> Staking.labelledPool(move.label()).isEmpty()
+                    ? CryptoWalletEtheraTexts.STAKING_REWARD.with(Staking.labelledValidator(move.label()))
+                    : CryptoWalletEtheraTexts.POOL_REWARD.with(Staking.labelledPool(move.label()));
+            case WITHDRAWAL -> Staking.labelledPool(move.label()).isEmpty()
+                    ? CryptoWalletEtheraTexts.WITHDRAWAL.with(Staking.labelledValidator(move.label()))
+                    : CryptoWalletEtheraTexts.POOL_WITHDRAWAL.with(Staking.labelledPool(move.label()));
         });
     }
 
@@ -895,6 +1193,19 @@ public final class CryptoWalletApp implements IDesktopApp {
             case WalletStatePayload.NOTE_NO_PRINTER -> CryptoWalletTexts.NOTE_NO_PRINTER;
             case WalletStatePayload.NOTE_AUTO_SET -> CryptoWalletTexts.NOTE_AUTO_SET;
             case WalletStatePayload.NOTE_AUTO_OFF -> CryptoWalletTexts.NOTE_AUTO_OFF;
+            case WalletStatePayload.NOTE_DEPOSITED -> CryptoWalletEtheraTexts.NOTE_DEPOSITED;
+            case WalletStatePayload.NOTE_CANNOT_STAKE -> CryptoWalletEtheraTexts.NOTE_CANNOT_STAKE;
+            case WalletStatePayload.NOTE_JOINED -> CryptoWalletEtheraTexts.NOTE_JOINED;
+            case WalletStatePayload.NOTE_LEAVING -> CryptoWalletEtheraTexts.NOTE_LEAVING;
+            case WalletStatePayload.NOTE_EXITING -> CryptoWalletEtheraTexts.NOTE_EXITING;
+            case WalletStatePayload.NOTE_CANNOT_EXIT -> CryptoWalletEtheraTexts.NOTE_CANNOT_EXIT;
+            case WalletStatePayload.NOTE_NO_POOL -> CryptoWalletEtheraTexts.NOTE_NO_POOL;
+            case WalletStatePayload.NOTE_SIGN_ON_COLDKEY -> CryptoWalletColdkeyTexts.NOTE_SIGN;
+            case WalletStatePayload.NOTE_REJECTED -> CryptoWalletColdkeyTexts.NOTE_REJECTED;
+            case WalletStatePayload.NOTE_PAID -> CryptoWalletPayTexts.NOTE_PAID;
+            case WalletStatePayload.NOTE_WRONG_PIN -> CryptoWalletPayTexts.NOTE_WRONG_PIN;
+            case WalletStatePayload.NOTE_PAY_GONE -> CryptoWalletPayTexts.NOTE_PAY_GONE;
+            case WalletStatePayload.NOTE_NO_PIN -> CryptoWalletPayTexts.NOTE_NO_PIN;
             default -> CryptoWalletTexts.NOTE_QUEUE_FULL;
         };
     }
@@ -919,6 +1230,6 @@ public final class CryptoWalletApp implements IDesktopApp {
      * The wallet's own colours, beside its desktop's: Blockwright's gold for the balance, the warning box of the new
      * wallet's dialog, and the ink and paper of the square of blocks.
      */
-    private record Colours(int gold, int warnFill, int warnEdge, int warnInk, int ink, int paper) {
+    private record Colours(int gold, int warnFill, int warnEdge, int warnInk, int ink, int paper, int violet) {
     }
 }

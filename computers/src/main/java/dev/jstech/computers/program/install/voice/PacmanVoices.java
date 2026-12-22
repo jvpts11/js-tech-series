@@ -143,10 +143,21 @@ public final class PacmanVoices {
     /**
      * One package as the tool knows it.
      *
-     * @param file its name and version as one word, which is what the list and the retrieval name it by
-     * @param mib  what it costs to fetch
+     * @param file   its name and version as one word, which is what the list and the retrieval name it by
+     * @param mib    how big it is as it comes
+     * @param atHand whether the installation's disc has it, so it is read off it and not fetched
      */
-    public record Package(String file, double mib) {
+    public record Package(String file, double mib, boolean atHand) {
+
+        /** A package of the Mirror's, which is fetched. */
+        public Package(final String file, final double mib) {
+            this(file, mib, false);
+        }
+
+        /** A package the installation's disc has. */
+        public static Package onTheDisc(final String file, final double mib) {
+            return new Package(file, mib, true);
+        }
 
         /** The name alone, which is what the installation names it by. */
         String name() {
@@ -154,7 +165,7 @@ public final class PacmanVoices {
         }
     }
 
-    /** How much a base installation fetches, in mebibytes, which is what its time is worked out from. */
+    /** How big a base installation's packages are, in mebibytes, which is what its time is worked out from. */
     public static double baseMib() {
         return total(BASE);
     }
@@ -165,32 +176,37 @@ public final class PacmanVoices {
     }
 
     /**
-     * Installing the base system into a mounted root.
+     * Installing the base system into a mounted root, off the disc, which has the whole of it.
      *
-     * @param fetchTicks  how long the machine's connection takes over the whole download
+     * @param readTicks   how long the machine takes to read it all off the disc
      * @param writeTicks  how long the machine's disk takes to write it all out
      * @param release     the kernel the boot images are built for
      * @param installed   what having it installed means to the machine, done at the end and not before
      */
-    public static TtyScript pacstrap(final String root, final int fetchTicks, final int writeTicks,
+    public static TtyScript pacstrap(final String root, final int readTicks, final int writeTicks,
                                      final String release, final Runnable installed) {
-        final double rate = total(BASE) / (Math.max(1, fetchTicks) / 20.0);
+        final double rate = total(BASE) / (Math.max(1, readTicks) / 20.0);
         final TtyScript.Builder script = TtyScript.script()
                 .say(heading("==>", CREATING_ROOT.with(root)))
                 .pause(6)
                 .say(heading("==>", INSTALLING_TO.with(root)))
                 .say(heading("::", SYNCHRONIZING.text()))
-                .redraw(14, p -> Bars.retrieve("core", p, 0.1, rate))
-                .redraw(28, p -> Bars.retrieve("extra", p, 7.7, rate));
-        transaction(script, BASE, false, fetchTicks, writeTicks, HOOKS, release);
+                .redraw(14, p -> Bars.retrieve("core", p, 0.1, rate));
+        transaction(script, BASE, false, new Ticks(readTicks, 0, writeTicks), HOOKS, release);
         return script.effect(installed).done();
     }
 
-    /** Installing named packages inside the new system, where the question is really asked. */
-    public static TtyScript install(final List<Package> packages, final int fetchTicks, final int writeTicks,
-                                    final Runnable installed) {
+    /**
+     * Installing named packages inside the new system, where the question is really asked.
+     *
+     * @param readTicks  how long the ones the disc has take to read off it
+     * @param fetchTicks how long the others take to come down from the Mirror
+     * @param writeTicks how long the machine's disk takes to write them all out
+     */
+    public static TtyScript install(final List<Package> packages, final int readTicks, final int fetchTicks,
+                                    final int writeTicks, final Runnable installed) {
         final TtyScript.Builder script = TtyScript.script();
-        transaction(script, packages, true, fetchTicks, writeTicks, LATER_HOOKS, "");
+        transaction(script, packages, true, new Ticks(readTicks, fetchTicks, writeTicks), LATER_HOOKS, "");
         return script.effect(installed).done();
     }
 
@@ -203,10 +219,10 @@ public final class PacmanVoices {
 
     /** The whole of one transaction: resolve, list, total, ask, retrieve, check, install, run the hooks. */
     private static void transaction(final TtyScript.Builder script, final List<Package> packages,
-                                    final boolean ask, final int fetchTicks, final int writeTicks,
-                                    final Text[] hooks, final String release) {
+                                    final boolean ask, final Ticks ticks, final Text[] hooks,
+                                    final String release) {
         final double total = total(packages);
-        final double rate = total / (Math.max(1, fetchTicks) / 20.0);
+        final List<Package> fetched = packages.stream().filter(one -> !one.atHand()).toList();
         final int count = packages.size();
         script.say(RESOLVING)
                 .pause(12)
@@ -214,9 +230,12 @@ public final class PacmanVoices {
                 .pause(8)
                 .say("")
                 .say(Tint.line(Tint.bright(PACKAGES.with(count)), " ", named(packages)))
-                .say("")
-                .say(sized(DOWNLOAD_SIZE, total))
-                .say(sized(INSTALLED_SIZE, total * INSTALLED_PER_FETCHED))
+                .say("");
+        // Only what has to come down the wire is a download: with everything on the disc there is none to total.
+        if (!fetched.isEmpty()) {
+            script.say(sized(DOWNLOAD_SIZE, total(fetched)));
+        }
+        script.say(sized(INSTALLED_SIZE, total * INSTALLED_PER_FETCHED))
                 .say("");
         final CliLine proceed = Tint.line(Tint.blue("::"), " ", Tint.bright(PROCEED.text()), " ");
         if (ask) {
@@ -225,31 +244,25 @@ public final class PacmanVoices {
         } else {
             script.say(proceed);
         }
-        script.say(heading("::", RETRIEVING.text()));
-        for (final Package one : packages) {
-            /* Each takes the share of the download its size is of the whole, so the big ones are the wait. */
-            final int ticks = (int) Math.round(fetchTicks * one.mib() / total);
-            final String file = one.file() + "-x86_64";
-            if (ticks < 4) {
-                script.say(Bars.retrieve(file, 1.0, one.mib(), rate)).pause(Math.max(1, ticks));
-            } else {
-                script.redraw(ticks, p -> Bars.retrieve(file, p, one.mib(), rate));
-            }
+        if (!fetched.isEmpty()) {
+            retrieved(script, fetched, ticks.fetch());
         }
         for (final TextKey check : CHECKS) {
-            script.redraw(check == CHECK_INTEGRITY ? 30 : 10,
+            // Loading the files is where what is on the disc is read off it.
+            final int taking = check == CHECK_INTEGRITY ? 30 : check == CHECK_FILES ? 10 + ticks.read() : 10;
+            script.redraw(taking,
                     p -> Bars.counted(Math.max(1, (int) Math.round(p * count)), count, check.text(), p));
         }
         script.say(heading("::", PROCESSING.text()));
         for (int i = 0; i < count; i++) {
             final Package one = packages.get(i);
             final int at = i + 1;
-            final int ticks = (int) Math.round(writeTicks * one.mib() / total);
+            final int writing = (int) Math.round(ticks.write() * one.mib() / total);
             final Text installing = INSTALLING.with(one.name());
-            if (one.mib() >= BIG_MIB && ticks >= 4) {
-                script.redraw(ticks, p -> Bars.counted(at, count, installing, p));
+            if (one.mib() >= BIG_MIB && writing >= 4) {
+                script.redraw(writing, p -> Bars.counted(at, count, installing, p));
             } else {
-                script.say(Bars.counted(at, count, installing, 1.0)).pause(Math.max(1, ticks));
+                script.say(Bars.counted(at, count, installing, 1.0)).pause(Math.max(1, writing));
             }
         }
         script.say(heading("::", RUNNING_HOOKS.text()));
@@ -259,6 +272,24 @@ public final class PacmanVoices {
             script.say(Tint.line(counter, hooks[i])).pause(5);
             if (IMAGES_HOOK.equals(hooks[i]) && !release.isEmpty()) {
                 images(script, release, 180);
+            }
+        }
+    }
+
+    /** The packages that come down from the Mirror, a bar each. */
+    private static void retrieved(final TtyScript.Builder script, final List<Package> packages,
+                                  final int fetchTicks) {
+        final double total = total(packages);
+        final double rate = total / (Math.max(1, fetchTicks) / 20.0);
+        script.say(heading("::", RETRIEVING.text()));
+        for (final Package one : packages) {
+            /* Each takes the share of the download its size is of the whole, so the big ones are the wait. */
+            final int ticks = (int) Math.round(fetchTicks * one.mib() / total);
+            final String file = one.file() + "-x86_64";
+            if (ticks < 4) {
+                script.say(Bars.retrieve(file, 1.0, one.mib(), rate)).pause(Math.max(1, ticks));
+            } else {
+                script.redraw(ticks, p -> Bars.retrieve(file, p, one.mib(), rate));
             }
         }
     }
@@ -325,13 +356,20 @@ public final class PacmanVoices {
         return sum;
     }
 
-    /** A list written as words of {@code file:size}, which keeps fifty packages readable in one place. */
+    /**
+     * The base's packages, all on the disc, written as words of {@code file:size}, which keeps fifty of them readable
+     * in one place.
+     */
     private static List<Package> packages(final String... written) {
         final List<Package> out = new ArrayList<>();
         for (final String word : written) {
             final int colon = word.lastIndexOf(':');
-            out.add(new Package(word.substring(0, colon), Double.parseDouble(word.substring(colon + 1))));
+            out.add(Package.onTheDisc(word.substring(0, colon), Double.parseDouble(word.substring(colon + 1))));
         }
         return List.copyOf(out);
+    }
+
+    /* How long a transaction takes to read off the disc, to fetch from the Mirror and to write out. */
+    private record Ticks(int read, int fetch, int write) {
     }
 }

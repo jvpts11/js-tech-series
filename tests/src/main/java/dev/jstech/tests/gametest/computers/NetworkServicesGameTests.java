@@ -188,11 +188,12 @@ public final class NetworkServicesGameTests {
         final MainframeBlockEntity mainframe = storageNetwork(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    mainframe.installMirror();
-                    mainframe.endService(Programs.MIRROR);
-                    helper.assertTrue(mainframe.serviceEnded(Programs.MIRROR), "the Mirror is stopped");
-                    mainframe.startService(Programs.MIRROR);
-                    helper.assertTrue(!mainframe.serviceEnded(Programs.MIRROR), "and runs again once started");
+                    mainframe.installAutomationEngine();
+                    helper.assertTrue(mainframe.isAutomationEngineActive(), "the Automation Engine runs");
+                    mainframe.endService(Programs.AUTOMATION_ENGINE);
+                    helper.assertFalse(mainframe.isAutomationEngineActive(), "it is stopped");
+                    mainframe.startService(Programs.AUTOMATION_ENGINE);
+                    helper.assertTrue(mainframe.isAutomationEngineActive(), "and runs again once started");
                 })
                 .thenSucceed();
     }

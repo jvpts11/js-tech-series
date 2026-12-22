@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.integration.create;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
 import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.content.logistics.packager.PackagingRequest;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 import com.simibubi.create.content.logistics.packagerLink.LogisticsManager;
 import com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity;
@@ -94,5 +97,31 @@ final class CreateLogistics implements ILogistics {
         return LogisticsManager.broadcastPackageRequest(network, LogisticallyLinkedBehaviour.RequestType.PLAYER,
                 PackageOrderWithCrafts.simple(List.of(new BigItemStack(item.copyWithCount(1), amount))),
                 new IdentifiedInventory(null, ours), address);
+    }
+
+    @Override
+    public int send(final ServerLevel level, final BlockPos uplink, final Direction face, final UUID network,
+                    final ItemStack item, final int amount, final String address) {
+        if (item.isEmpty() || amount <= 0 || linkAt(level, uplink, face) == null
+                || !(level.getBlockEntity(uplink.relative(face)) instanceof PackagerBlockEntity ours)) {
+            return 0;
+        }
+        /*
+         * Create plans the request over every Packager of the network, as it plans a Stock Ticker's; only what falls to
+         * the uplink's own is kept, so what goes out is this network's and none of the logistics network's own stock.
+         */
+        final Multimap<PackagerBlockEntity, PackagingRequest> planned = LogisticsManager.findPackagersForRequest(
+                network, PackageOrderWithCrafts.simple(List.of(new BigItemStack(item.copyWithCount(1), amount))), null,
+                address);
+        final Multimap<PackagerBlockEntity, PackagingRequest> kept = HashMultimap.create();
+        int packed = 0;
+        for (final PackagingRequest request : planned.get(ours)) {
+            kept.put(ours, request);
+            packed += request.getCount();
+        }
+        if (packed > 0) {
+            LogisticsManager.performPackageRequests(kept);
+        }
+        return packed;
     }
 }

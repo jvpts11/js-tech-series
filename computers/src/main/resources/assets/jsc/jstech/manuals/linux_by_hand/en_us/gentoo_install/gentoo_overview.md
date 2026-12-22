@@ -33,7 +33,7 @@ Table: Which steps you are asked
 | `false` | Only the steps marked with an asterisk (the default). |
 | `true` | Every step of the handbook, the optional ones too. |
 
-Every download and every package comes from the [Mirror](jsc:mirror). A [Mainframe](jsc:mainframes) on the same network must run the Mirror, or the fetch steps fail.
+Everything the base system is made of is on the CD, so you can install Gentoo with no network at all, even on the first [Mainframe](jsc:mainframes) of a network. Desktops, other programs and newer versions come from a [Mirror](jsc:mirror), during the install or after it.
 
 The new system is built in /mnt/gentoo, on your disk. The live medium runs in memory, and it forgets every file written outside /mnt/gentoo when it restarts.
 

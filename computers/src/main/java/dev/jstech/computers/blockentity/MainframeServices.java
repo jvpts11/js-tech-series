@@ -10,6 +10,9 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.engine.EngineDef;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.IqlJobAgent;
 import dev.jstech.computers.program.Programs;
@@ -19,7 +22,10 @@ import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.program.iql.IqlWait;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.LongText;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -42,18 +48,20 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Each piece is a thing a player installs, starts, stops and takes off again rather than a property of the
  * hardware: the Network Operations Engines, of which one at a time plans the network's work (a new Mainframe ships
- * with the Midsoft IQL Server installed and running, in the version of its age); the Automation Engine, which fires
- * the saved jobs; and the Mirror, which is where the packages players write are published so every Linux machine on
- * the network can install them.
+ * with the Midsoft IQL Server installed and running, in the version of its age); and the Automation Engine, which
+ * fires the saved jobs.
  *
  * <p>They are together because they behave alike. Each is on or off, each only serves while the machine it is
  * on has power, each is written down with the machine, and all of them go when the disk is formatted, because
  * software on a formatted disk is what they are.
  */
+@TextHolder
 final class MainframeServices {
 
-    /** How many packages one network's Mirror will hold, so a shelf cannot grow without end. */
-    static final int SHELF_MAX = 64;
+    /* How often, in ticks, what a body waits on is looked at: its Operation, or the stock. */
+    private static final long LOOK_EVERY = 10L;
+    private static final TextKey TIMED_OUT = TextKey.of("jsc.event_log.wait_timed_out",
+            "%s stopped at a WAIT: what it waited for did not come by its TIMEOUT");
 
     private final MainframeBlockEntity mainframe;
 
@@ -100,24 +108,12 @@ final class MainframeServices {
     /** The procedures, triggers and jobs left at a WAIT, each going on when its time comes. */
     private final List<IqlWait.Paused> waiting = new ArrayList<>();
 
-    /**
-     * The packages players on this network have published, by name.
-     *
-     * <p>They live with the Mainframe, not with the machine that built them: that is what a Mirror is for.
-     * Each is the whole package as text, so what a player installs is exactly what the player who published
-     * it could read on their own screen.
-     */
-    private final Map<String, String> shelved = new LinkedHashMap<>();
-
     private boolean automationEngineInstalled;
-    private boolean mirrorInstalled;
 
     /** Each service by the program that installs it, the engines aside: those are looked up as they are asked for. */
     private final Map<ResourceLocation, IMainframeService> byProgram = Map.of(
             Programs.AUTOMATION_ENGINE, new Service(this::automationEngineInstalled, this::automationEngineActive,
-                    this::installAutomationEngine, this::uninstallAutomationEngine),
-            Programs.MIRROR, new Service(this::mirrorInstalled, this::mirrorActive,
-                    this::installMirror, this::uninstallMirror));
+                    this::installAutomationEngine, this::uninstallAutomationEngine));
 
     /* The most bodies a Mainframe keeps left at a WAIT at once. */
     private static final int MOST_WAITING = 256;
@@ -328,21 +324,58 @@ final class MainframeServices {
         return waiting.size();
     }
 
-    /* Runs on what was left at a WAIT and whose time has come, each as whoever it ran for. */
+    /*
+     * Runs on what was left at a WAIT and whose time has come, or whose condition now holds, each as whoever it ran
+     * for. One whose condition did not hold by its timeout stops there, and the event log says so.
+     */
     private void goOnWaiting(final ServerLevel level, final long now) {
         if (waiting.isEmpty() || runningEngine() == null) {
             return;
         }
+        final boolean look = now % LOOK_EVERY == 0L;
         final List<IqlWait.Paused> due = new ArrayList<>();
-        waiting.removeIf(paused -> paused.due() <= now && due.add(paused));
-        if (due.isEmpty()) {
+        final List<IqlWait.Paused> gaveUp = new ArrayList<>();
+        waiting.removeIf(paused -> {
+            if (paused.until() == null) {
+                return paused.due() <= now && due.add(paused);
+            }
+            if (look && holds(paused.until())) {
+                return due.add(paused);
+            }
+            return paused.due() <= now && gaveUp.add(paused);
+        });
+        if (due.isEmpty() && gaveUp.isEmpty()) {
             return;
         }
         mainframe.setChanged();
+        for (final IqlWait.Paused paused : gaveUp) {
+            NetworkEvents.record(level, mainframe.networkUuid(), EventLevel.WARN, mainframe.nodeUuid(),
+                    mainframe.hostname(), TIMED_OUT.with(paused.name()));
+        }
         final IIqlView view = IqlEngine.viewOf(new ServerCliComputer(mainframe, level));
         for (final IqlWait.Paused paused : due) {
             IqlEngine.goOn(mainframe, view, paused);
         }
+    }
+
+    /* Whether what a body waits on holds now: its Operation settled, or the stock where it was waited for. */
+    private boolean holds(final IqlWait.Until until) {
+        return switch (until.kind()) {
+            case OPERATION -> {
+                final String wanted = until.operation().strip().toLowerCase(Locale.ROOT);
+                for (final INetworkOperation live : mainframe.liveOperations()) {
+                    if (!wanted.isEmpty() && !live.isDone() && live.operationId().toString().startsWith(wanted)) {
+                        yield false;
+                    }
+                }
+                yield true;
+            }
+            case STOCK -> {
+                final StorageKey key = StorageKey.byName(until.item());
+                yield key != null && until.compare().holds(mainframe.networkIndex().grossAvailable(key, null),
+                        until.amount());
+            }
+        };
     }
 
     boolean automationEngineInstalled() {
@@ -369,71 +402,6 @@ final class MainframeServices {
             return false;
         }
         automationEngineInstalled = false;
-        mainframe.setChanged();
-        return true;
-    }
-
-    boolean mirrorInstalled() {
-        return mirrorInstalled;
-    }
-
-    /** Whether the Mirror serves packages: installed and the Mainframe is running. */
-    boolean mirrorActive() {
-        return mirrorInstalled && mainframe.isRunning() && !mainframe.serviceEnded(Programs.MIRROR);
-    }
-
-    boolean installMirror() {
-        if (mirrorInstalled) {
-            return false;
-        }
-        mirrorInstalled = true;
-        mainframe.setChanged();
-        return true;
-    }
-
-    boolean uninstallMirror() {
-        if (!mirrorInstalled) {
-            return false;
-        }
-        mirrorInstalled = false;
-        mainframe.setChanged();
-        return true;
-    }
-
-    /** Everything on the shelf, by name. */
-    Map<String, String> shelvedPackages() {
-        return Map.copyOf(shelved);
-    }
-
-    /** One of them, or null. */
-    @Nullable
-    String shelvedPackage(final String name) {
-        return shelved.get(name);
-    }
-
-    /**
-     * Puts one on the shelf, replacing any build of it already there.
-     *
-     * <p>Replacing rather than refusing is deliberate: publishing again is how a player releases a fix, and
-     * making them take the old one down first would only mean a moment when the network has none.
-     */
-    boolean shelve(final String name, final String text) {
-        if (name == null || name.isBlank() || text == null || text.isBlank()) {
-            return false;
-        }
-        if (!shelved.containsKey(name) && shelved.size() >= SHELF_MAX) {
-            return false;
-        }
-        shelved.put(name, text);
-        mainframe.setChanged();
-        return true;
-    }
-
-    /** Takes one off the shelf; false when it was not there. */
-    boolean unshelve(final String name) {
-        if (shelved.remove(name) == null) {
-            return false;
-        }
         mainframe.setChanged();
         return true;
     }
@@ -482,8 +450,8 @@ final class MainframeServices {
     /**
      * Takes every one off, the engines too, which is what formatting the disk they were on does.
      *
-     * <p>What they held is not thrown away with them: the catalog, the shelf and what each engine kept are still
-     * there if the same services are installed again, the way the files on a second disk would be.
+     * <p>What they held is not thrown away with them: the catalog and what each engine kept are still there if the
+     * same services are installed again, the way the files on a second disk would be.
      */
     void eraseInstalls() {
         byProgram.values().forEach(IMainframeService::uninstall);
@@ -509,13 +477,6 @@ final class MainframeServices {
         tag.putLong("PlansDay", plansDay);
         tag.putInt("PlansToday", plansToday);
         tag.putBoolean("AutomationEngineInstalled", automationEngineInstalled);
-        tag.putBoolean("MirrorInstalled", mirrorInstalled);
-        if (!shelved.isEmpty()) {
-            // A package holds every file of it, so its text may run past what a string of a save holds.
-            final CompoundTag shelf = new CompoundTag();
-            shelved.forEach((name, text) -> LongText.put(shelf, name, text));
-            tag.put("MirrorShelf", shelf);
-        }
         if (!catalog.isEmpty()) {
             final ListTag objects = new ListTag();
             for (final IqlSavedObject object : catalog.all()) {
@@ -552,6 +513,17 @@ final class MainframeServices {
                     statements.add(one);
                 }
                 entry.put("Statements", statements);
+                entry.putString("Last", paused.last());
+                final IqlWait.Until until = paused.until();
+                if (until != null) {
+                    final CompoundTag on = new CompoundTag();
+                    on.putString("Kind", until.kind().serializedName());
+                    on.putString("Operation", until.operation());
+                    on.putString("Item", until.item());
+                    on.putString("Compare", until.compare().serializedName());
+                    on.putLong("Amount", until.amount());
+                    entry.put("Until", on);
+                }
                 left.add(entry);
             }
             tag.put("Waiting", left);
@@ -593,7 +565,6 @@ final class MainframeServices {
         plansDay = tag.contains("PlansDay") ? tag.getLong("PlansDay") : -1L;
         plansToday = tag.getInt("PlansToday");
         automationEngineInstalled = tag.getBoolean("AutomationEngineInstalled");
-        mirrorInstalled = tag.getBoolean("MirrorInstalled");
         engineData.clear();
         final CompoundTag kept = tag.getCompound("EngineData");
         for (final String program : kept.getAllKeys()) {
@@ -601,11 +572,6 @@ final class MainframeServices {
             if (id != null) {
                 engineData.put(id, kept.getCompound(program).copy());
             }
-        }
-        shelved.clear();
-        final CompoundTag shelf = tag.getCompound("MirrorShelf");
-        for (final String name : shelf.getAllKeys()) {
-            shelved.put(name, LongText.get(shelf, name));
         }
         catalog.clear();
         final ListTag objects = tag.getList("IqlCatalog", Tag.TAG_COMPOUND);
@@ -632,8 +598,21 @@ final class MainframeServices {
                 statements.add(LongText.get(rest.getCompound(s), "Text"));
             }
             waiting.add(new IqlWait.Paused(entry.getLong("Due"), entry.getString("Name"), statements,
-                    entry.getString("Actor")));
+                    entry.getString("Actor"), untilOf(entry), entry.getString("Last")));
         }
+    }
+
+    /* The condition a saved body waits on, or null for a timed wait, or one written by a version that knew none. */
+    @Nullable
+    private static IqlWait.Until untilOf(final CompoundTag entry) {
+        if (!entry.contains("Until", Tag.TAG_COMPOUND)) {
+            return null;
+        }
+        final CompoundTag on = entry.getCompound("Until");
+        final IqlWait.Until.Kind kind = IqlWait.Until.Kind.named(on.getString("Kind"));
+        final IqlWait.Compare compare = IqlWait.Compare.named(on.getString("Compare"));
+        return kind == null || compare == null ? null : new IqlWait.Until(kind, on.getString("Operation"),
+                on.getString("Item"), compare, on.getLong("Amount"));
     }
 
     /**
