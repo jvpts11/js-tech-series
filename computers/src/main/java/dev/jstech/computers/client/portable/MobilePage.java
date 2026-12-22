@@ -8,18 +8,19 @@
 package dev.jstech.computers.client.portable;
 
 /**
- * The pages of a portable's system: the lock, the home (Frames Pocket's Today), the alerts pulled over it (qOS's
- * Notification Center, Droidix's shade), the settings and their auto-lock times, the store, an app, and Frames
- * Pocket's Start menu and its list of programs.
+ * What a portable's screen can show besides its start (computers/docs/design/wireless.md): its lock; its home, the
+ * Today of Frames Pocket; its alerts pulled over it, with Droidix's quick settings; its store; an app open, its
+ * settings among them; Frames Pocket's Start menu and its Programs, which is Droidix's drawer; qOS's control centre;
+ * and the apps last open, side by side, to go back to.
  */
 public enum MobilePage {
     LOCK,
     HOME,
     ALERTS,
-    SETTINGS,
-    AUTO_LOCK,
     STORE,
     APP,
     START,
-    PROGRAMS
+    PROGRAMS,
+    CONTROL,
+    SWITCHER
 }

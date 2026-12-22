@@ -95,6 +95,9 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.portable.PortableDocking;
+import dev.jstech.computers.portable.app.AppRuns;
+import dev.jstech.computers.glasses.Glasses;
+import dev.jstech.computers.portable.app.AppShelf;
 import dev.jstech.computers.portable.PortableEvents;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
 import dev.jstech.computers.storage.ShownNames;
@@ -295,6 +298,10 @@ public class JsComputers {
         NotebookCords.listen();
         // Who uses the portable standing in a dock.
         PortableDocking.listen();
+        // The apps made by players: those running on the portables, and what the stores last read.
+        AppRuns.listen();
+        AppShelf.listen();
+        Glasses.listen();
         PlayerSystems.listen();
         // A part's tooltip, whichever mod's item it is, on both sides: a server's own checks read it too.
         NeoForge.EVENT_BUS.addListener(PartTooltips::onTooltip);

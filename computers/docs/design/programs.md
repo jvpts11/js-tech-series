@@ -385,12 +385,11 @@ holds most of, each priced against the stock. Simulation Studio waits for the co
   | Prophet | also the Prophet Database, Prophet IQL Developer, and Sun's SPARC machines and Solarix after 2010 |
   | Pakard | PK-UX, its UNIX; its Itanic machines and notebooks |
   | Doodle | Droidix (for phones and, in the Exa, for PCs), the Chromo browser, TensorStream and TensorServe |
-  | Metta | PyLantern; the augmented reality glasses |
+  | Metta | PyLantern |
   | Stuttgard Lab | NeuroSim, Lantern, Theia and Espresso, the AI frameworks of the Vintage to the Standard |
   | Chronos Group | OpenCompute, the compute toolkit for every maker's cards |
   | Flagstaff Foundation | NetBSD |
   | Autodeck | also AutodeckCAD |
-  | Voidsoft | also Soundfoundry for phones |
 
   The hardware makers new with them are in [Eras](eras.md).
 - **The professional programs need a Workstation Computer**, by what they ask and never by a lock: their memory, video

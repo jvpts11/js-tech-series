@@ -31,11 +31,11 @@ Table: Os portáteis
 
 ## O seu sistema
 
-Cada portátil roda o seu sistema de fábrica, no visual dos seus anos: Frames Pocket nos PDAs, qOS nos qPhones e qPads da Quince, Droidix nos outros. Ligado, ele mostra a marca do fabricante, depois o sistema iniciando, depois o bloqueio. Você solta o bloqueio pelo deslizador, deslizando para cima ou pela tecla Desbloquear, como o seu sistema faz. A tela dele mostra a hora do mundo e o dia como Dia N.
+Cada portátil roda o seu sistema de fábrica, no visual dos seus anos: Frames Pocket nos PDAs, qOS nos qPhones e qPads da Quince, Droidix nos outros. Ligado, ele mostra a marca do fabricante, depois o sistema iniciando, depois o bloqueio. Você solta o bloqueio pelo deslizador, deslizando para cima ou pela tecla Desbloquear, como o seu sistema faz, e com a senha ou o padrão, se você pôs um ([](jsc:portable_settings)). A tela dele mostra a hora do mundo e o dia como Dia N.
 
-Os alertas da rede chegam ao seu portátil e esperam onde o sistema dele os guarda: no Hoje do Frames Pocket e num balão, no bloqueio e na Central de Notificações que você puxa para baixo no qOS, no bloqueio e na cortina que você puxa para baixo no Droidix; o ícone de Alertas conta os que você ainda não viu. Os ajustes dele mostram o hardware, o Wi-Fi e a bateria.
+Os alertas da rede chegam ao seu portátil e esperam onde o sistema dele os guarda: no Hoje do Frames Pocket e num balão, no bloqueio e na Central de Notificações que você puxa para baixo no qOS, no bloqueio e na cortina que você puxa para baixo no Droidix; o ícone de Alertas conta os que você ainda não viu, e cada um é ouvido no volume em que o portátil está.
 
-Os apps dele vêm da loja dele, o Frames Marketplace, a Quince Store ou a Droidix Store, que o Mirror da rede serve; tudo nela é grátis. O app da rede e os alertas vêm com todo portátil, e a câmera, a galeria e os Mapas com os smartphones e os tablets; a Crypto Wallet se instala da Transition em diante, o Messenger e a prospecção da Standard em diante.
+Os apps dele vêm da loja dele, o Frames Marketplace, a Quince Store ou a Droidix Store, que o Mirror da rede serve; tudo nela é grátis. O app da rede, os alertas, um relógio, uma calculadora, notas, um navegador e música vêm com todo portátil, e a câmera, a galeria e os Mapas com os smartphones e os tablets; a Carteira Cripto se instala da Transition em diante, o Messenger e a prospecção da Standard em diante. As lojas também listam os apps que os jogadores fizeram ([](jsc:phone_apps_made)).
 
 ## Os seus apps
 
@@ -73,7 +73,7 @@ Um portátil roda na bateria enquanto você o leva: cerca de dois dias de jogo n
 
 Um portátil pode se perder. Se o item dele é destruído, por lava, fogo, vazio ou despawn, o servidor larga na hora o que havia nele: os apps, os alertas, o armazenamento e as fotos. Um portátil que fica fora de todo inventário e de toda base também é largado, depois do número de horas de servidor rodando que o ajuste `lost_device_hours`, em `[wireless]`, do servidor define. São 72 horas, a não ser que o servidor mude. Um portátil no seu inventário ou numa base nunca se perde assim.
 
-Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito; a base não tem janela. O botão direito com a mão vazia usa o portátil onde ele está, ainda carregando, e o botão direito agachado o tira. A base pega a energia por trás e carrega a bateria nos watts do carregador dela, gastando só o que dá à bateria, e a luz dela fica acesa enquanto carrega. Um portátil ligado continua ligado na base, o bloqueio mostrando quanto está carregado, com um raio enquanto carrega; um desligado mostra a bateria enchendo, e liga de novo fora da base.
+Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito; a base não tem janela. O botão direito com a mão vazia usa o portátil onde ele está, ainda carregando, e o botão direito agachado o tira. A base pega a energia por trás e carrega a bateria nos watts do carregador dela, gastando só o que dá à bateria, e a luz dela fica acesa enquanto carrega. Um portátil ligado continua ligado na base, o bloqueio mostrando quanto está carregado, com um raio enquanto carrega; um desligado mostra a bateria enchendo, e liga de novo fora da base. A base Advanced também carrega óculos AR ([](jsc:ar_glasses)).
 
 ## Se algo der errado
 
@@ -89,4 +89,4 @@ Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito;
 > [!PROBLEM] Um portátil perdeu os apps e as fotos.
 > O item dele foi destruído, ou ficou fora de todo inventário e de toda base mais tempo do que o servidor permite: o que havia nele se foi. Guarde o portátil no seu inventário ou na base dele, e pergunte ao dono do servidor em quanto `lost_device_hours` está.
 
-> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps
+> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps, jsc:portable_settings, jsc:portable_video, jsc:portable_settings, jsc:portable_video

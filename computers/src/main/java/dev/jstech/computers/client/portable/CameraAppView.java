@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.portable.CameraState.Mode;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
@@ -17,30 +18,38 @@ import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The camera (computers/docs/design/wireless.md), as the K0.11 apps page drew it on the qPhone 5: the resolution of
- * the device's era over the viewfinder, which shows what the player sees with the thirds ruled over it, the shutter
- * under it, and the last picture taken, which opens the gallery.
+ * The camera (computers/docs/design/wireless.md): over the viewfinder, what it takes at, or how long its video has run
+ * and how it is being taken; the viewfinder, with the thirds ruled over it, which shows what the player sees; under it
+ * what it can take, the shutter, and the last picture taken, which opens the gallery. Touching the viewfinder gives
+ * the mouse to the view, to aim with ({@link CameraAim}).
  */
 @PaletteHolder
 final class CameraAppView implements IMobileAppView {
 
     private static final int ASK_EVERY = 100;
+    private static final float HEAD = 14.0F;
     private static final float FOOT = 40.0F;
-    /** Its colours, as the K0.11 apps page drew them: the camera's yellow, the thirds, the shutter. */
+    /* Where a camera that takes more than pictures has the names of what it takes, and how tall its foot is then. */
+    private static final float MODES = 14.0F;
+    private static final int SECONDS_A_MINUTE = 60;
+    private static final int MILLIS_A_SECOND = 1_000;
+    /** Its colours: the camera's yellow, the thirds, the shutter, a video's red and the pill its time is on. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/camera",
-            new Colours(0xFFFFCC00, 0xFFFFFFFF, 0xFF000000, 0x3CFFFFFF, 0xFF3A3A3C));
+            new Colours(0xFFFFCC00, 0xFFFFFFFF, 0xFF000000, 0x3CFFFFFF, 0xFF3A3A3C, 0xFFFF3B30));
 
     @Override
     public int askEvery() {
         return ASK_EVERY;
     }
 
-    /* The last picture's small copy comes with the gallery. */
+    /* The last picture's small copy, and the room for a video, come with the gallery. */
     @Override
     @Nullable
     public PortableActionPayload ask(final UUID device, final MobileAppState state) {
@@ -55,30 +64,125 @@ final class CameraAppView implements IMobileAppView {
         final float w = c.width();
         final float top = page.top();
         final float bottom = page.bottom();
-        c.rect(0, top, w, 14, k.black());
-        c.text(MobileTexts.say(AppTexts.RESOLUTION.with(model.cameraWidth(), model.cameraHeight())), w / 2, top + 4,
-                k.yellow(), MobileCanvas.SMALL, Align.CENTRE, false);
-        final float viewTop = top + 14;
-        final float viewH = bottom - FOOT - viewTop;
+        final List<Mode> modes = CameraState.modes(model);
+        final float foot = FOOT + (modes.size() > 1 ? MODES - 6 : 0);
+        head(page, k, model, top);
+        final float viewTop = top + HEAD;
+        final float viewH = bottom - foot - viewTop;
         viewfinder(c, viewTop, viewH);
         for (int n = 1; n < 3; n++) {
             c.rect(w * n / 3.0F, viewTop, 0.5F, viewH, k.thirds());
             c.rect(0, viewTop + viewH * n / 3.0F, w, 0.5F, k.thirds());
         }
-        final String note = MobileTexts.say(page.state().cameraNote());
+        final float blinked = page.session().camera().blinked();
+        if (blinked > 0.0F) {
+            c.rect(0, viewTop, w, viewH, Math.round(blinked * 255.0F) << 24 | k.black() & 0xFFFFFF);
+        }
+        said(page, k, viewTop + viewH);
+        if (!CameraAim.aiming()) {
+            c.press(0, viewTop, w, viewH, MobileTap.run(() -> CameraAim.aim(page.device(), model)));
+        }
+        c.rect(0, bottom - foot, w, foot, k.black());
+        modes(page, k, modes, bottom - foot + 3);
+        shutter(page, k, model, bottom - 17);
+        last(page, k, bottom);
+    }
+
+    /** The shutter pressed: the picture taken, or the video started, the device aimed, or ended. */
+    static void shutter(final MobileSession session, final PortableModel model) {
+        final Mode mode = session.camera().mode();
+        if (mode == Mode.PHOTO) {
+            CameraShots.take(session.device(), model, session.apps());
+            session.camera().blink();
+            return;
+        }
+        if (CameraVideos.of(session.device()) != null) {
+            CameraVideos.stop();
+            return;
+        }
+        session.apps().cameraNote(CameraVideos.film(session, model, mode == Mode.SLOW));
+        if (!CameraAim.aiming() && CameraVideos.of(session.device()) != null) {
+            CameraAim.aim(session.device(), model);
+        }
+    }
+
+    /** How long a video has run, as a camera counts it: {@code 00:12}. */
+    static String clock(final int millis) {
+        final int seconds = millis / MILLIS_A_SECOND;
+        return String.format(Locale.ROOT, "%02d:%02d", seconds / SECONDS_A_MINUTE, seconds % SECONDS_A_MINUTE);
+    }
+
+    private static void head(final AppPage page, final Colours k, final PortableModel model, final float top) {
+        final MobileCanvas c = page.c();
+        final float w = c.width();
+        final Mode mode = page.session().camera().mode();
+        c.rect(0, top, w, HEAD, k.black());
+        if (mode == Mode.PHOTO) {
+            c.text(MobileTexts.say(AppTexts.RESOLUTION.with(model.cameraWidth(), model.cameraHeight())), w / 2,
+                    top + 4, k.yellow(), MobileCanvas.SMALL, Align.CENTRE, false);
+            return;
+        }
+        final CameraVideos.Filming filming = CameraVideos.of(page.device());
+        final CameraVideos.Pair how = filming == null ? CameraVideos.wouldBe(model, mode) : filming.how();
+        c.text(MobileTexts.say(CameraTexts.HOW.with(how.rows(), how.rate())), w - 6, top + 4, k.white(),
+                MobileCanvas.SMALL, Align.RIGHT, false);
+        final String time = clock(filming == null ? 0 : filming.millis());
+        final float wide = c.width(time, MobileCanvas.SMALL) + 6;
+        if (filming != null) {
+            c.rounded(w / 2 - wide / 2, top + 2.5F, wide, 9, 1, k.red(), null);
+        }
+        c.text(time, w / 2, top + 4, k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
+    }
+
+    /* What the last picture or video came to, over the foot of the viewfinder. */
+    private static void said(final AppPage page, final Colours k, final float foot) {
+        final MobileCanvas c = page.c();
+        final int bringing = CameraVideos.bringing(page.device());
+        final String note = bringing >= 0 ? MobileTexts.say(CameraTexts.PROCESSING.with(bringing))
+                : MobileTexts.say(page.state().cameraNote());
         if (!note.isEmpty()) {
-            c.text(c.fit(note, w - 8, MobileCanvas.SMALL), w / 2, viewTop + viewH - 10, k.white(),
+            c.text(c.fit(note, c.width() - 8, MobileCanvas.SMALL), c.width() / 2, foot - 10, k.white(),
                     MobileCanvas.SMALL, Align.CENTRE, false);
         }
-        c.rect(0, bottom - FOOT, w, FOOT, k.black());
-        c.text(MobileTexts.say(AppTexts.PHOTO), w / 2, bottom - FOOT + 3, k.yellow(), MobileCanvas.SMALL,
-                Align.CENTRE, false);
-        final float shutterY = bottom - 17;
-        c.disc(w / 2, shutterY, 11, k.white());
-        c.ring(w / 2, shutterY, 9, 1, k.black());
-        c.press(w / 2 - 11, shutterY - 11, 22, 22, MobileTap.run(() ->
-                CameraShots.take(page.device(), model, page.state())));
-        last(page, bottom);
+    }
+
+    /* What it can take, the one it is set to in yellow: touched to set it to another, but not while it films. */
+    private static void modes(final AppPage page, final Colours k, final List<Mode> modes, final float y) {
+        final MobileCanvas c = page.c();
+        final Mode on = page.session().camera().mode();
+        final float cell = c.width() / 3.0F;
+        final boolean filming = CameraVideos.of(page.device()) != null;
+        for (int n = 0; n < modes.size(); n++) {
+            final Mode mode = modes.get(n);
+            // The one between the others is under the shutter's own middle, the last to its right.
+            final float x = c.width() / 2 + (modes.size() == 1 ? 0 : (n - (modes.size() - 2)) * cell);
+            c.text(MobileTexts.say(switch (mode) {
+                case SLOW -> CameraTexts.SLOW;
+                case VIDEO -> CameraTexts.VIDEO;
+                case PHOTO -> AppTexts.PHOTO;
+            }), x, y, mode == on ? k.yellow() : k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
+            if (!filming && modes.size() > 1) {
+                c.press(x - cell / 2, y - 3, cell, 12, MobileTap.run(() -> page.session().camera().mode(mode)));
+            }
+        }
+    }
+
+    /* The shutter: white for a picture, a red disc for a video, which is a red square while it runs. */
+    private static void shutter(final AppPage page, final Colours k, final PortableModel model, final float y) {
+        final MobileCanvas c = page.c();
+        final float x = c.width() / 2;
+        if (page.session().camera().mode() == Mode.PHOTO) {
+            c.disc(x, y, 11, k.white());
+            c.ring(x, y, 9, 1, k.black());
+        } else {
+            c.ring(x, y, 11, 1.5F, k.white());
+            if (CameraVideos.of(page.device()) == null) {
+                c.disc(x, y, 8.5F, k.red());
+            } else {
+                c.rounded(x - 5, y - 5, 10, 10, 1.5F, k.red(), null);
+            }
+        }
+        c.press(x - 11, y - 11, 22, 22, MobileTap.run(() -> shutter(page.session(), model)));
     }
 
     /* The world as the camera sees it, the middle of the frame cut to the viewfinder's shape. */
@@ -100,8 +204,7 @@ final class CameraAppView implements IMobileAppView {
     }
 
     /* The last picture taken, at the foot's left, opening the gallery. */
-    private static void last(final AppPage page, final float bottom) {
-        final Colours k = COLOURS.get();
+    private static void last(final AppPage page, final Colours k, final float bottom) {
         final MobileCanvas c = page.c();
         c.rounded(8, bottom - 25, 16, 16, 3, k.frame(), null);
         final PortableGalleryPayload gallery = PortableApps.gallery(page.device());
@@ -113,12 +216,12 @@ final class CameraAppView implements IMobileAppView {
                         GalleryTextures.HEIGHT, GalleryTextures.HEIGHT, 9, bottom - 24, 14, 14);
             }
         }
-        if (page.frame().installed().contains(MobileApp.GALLERY)) {
+        if (page.frame().installed().contains(MobileApp.GALLERY) && CameraVideos.of(page.device()) == null) {
             c.press(8, bottom - 25, 16, 16, MobileTap.open(MobileApp.GALLERY));
         }
     }
 
     /** The camera's colours, as the palette above names them. */
-    private record Colours(int yellow, int white, int black, int thirds, int frame) {
+    private record Colours(int yellow, int white, int black, int thirds, int frame, int red) {
     }
 }

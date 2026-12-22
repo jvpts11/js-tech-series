@@ -2583,6 +2583,49 @@ stable 113
 120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey SOUTH
 120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey TOP
 120 dev.jstech.core.client.gui.viewport.ViewportTexts  static final TextKey WEST
+121 dev.jstech.core.client.video.HeardSounds  type final class
+121 dev.jstech.core.client.video.HeardSounds  List<VideoSound> end(long)
+121 dev.jstech.core.client.video.HeardSounds  static HeardSounds begin(long)
+121 dev.jstech.core.client.video.VideoPlayer  type final class implements AutoCloseable
+121 dev.jstech.core.client.video.VideoPlayer  VideoIndex index()
+121 dev.jstech.core.client.video.VideoPlayer  VideoTexture picture()
+121 dev.jstech.core.client.video.VideoPlayer  boolean broken()
+121 dev.jstech.core.client.video.VideoPlayer  boolean closed()
+121 dev.jstech.core.client.video.VideoPlayer  boolean over()
+121 dev.jstech.core.client.video.VideoPlayer  boolean playing()
+121 dev.jstech.core.client.video.VideoPlayer  int millis()
+121 dev.jstech.core.client.video.VideoPlayer  int position()
+121 dev.jstech.core.client.video.VideoPlayer  new(Path, AudioChannel, DoubleSupplier)
+121 dev.jstech.core.client.video.VideoPlayer  void close()
+121 dev.jstech.core.client.video.VideoPlayer  void pause()
+121 dev.jstech.core.client.video.VideoPlayer  void play()
+121 dev.jstech.core.client.video.VideoPlayer  void seek(int)
+121 dev.jstech.core.client.video.VideoRecorder  type final class
+121 dev.jstech.core.client.video.VideoRecorder  CompletableFuture<VideoIndex> finish(List<VideoSound>, long)
+121 dev.jstech.core.client.video.VideoRecorder  VideoShape shape()
+121 dev.jstech.core.client.video.VideoRecorder  boolean failed()
+121 dev.jstech.core.client.video.VideoRecorder  int millis(long)
+121 dev.jstech.core.client.video.VideoRecorder  int rate()
+121 dev.jstech.core.client.video.VideoRecorder  long written()
+121 dev.jstech.core.client.video.VideoRecorder  new(VideoShape, VideoPace, int, int, Path)
+121 dev.jstech.core.client.video.VideoRecorder  void drawn(VideoSource, long, int)
+121 dev.jstech.core.client.video.VideoRecorder  void drop()
+121 dev.jstech.core.client.video.VideoSource  type record(int texture, float left, float top, float right, float foot, int across)
+121 dev.jstech.core.client.video.VideoSource  static VideoSource middle(int, int, int, int, int)
+121 dev.jstech.core.client.video.VideoStrip  type final class implements AutoCloseable
+121 dev.jstech.core.client.video.VideoStrip  ResourceLocation texture()
+121 dev.jstech.core.client.video.VideoStrip  int height()
+121 dev.jstech.core.client.video.VideoStrip  int width()
+121 dev.jstech.core.client.video.VideoStrip  new(Path, int, int, int)
+121 dev.jstech.core.client.video.VideoStrip  void close()
+121 dev.jstech.core.client.video.VideoTexture  type final class implements AutoCloseable
+121 dev.jstech.core.client.video.VideoTexture  ResourceLocation name()
+121 dev.jstech.core.client.video.VideoTexture  boolean ready()
+121 dev.jstech.core.client.video.VideoTexture  int height()
+121 dev.jstech.core.client.video.VideoTexture  int width()
+121 dev.jstech.core.client.video.VideoTexture  new()
+121 dev.jstech.core.client.video.VideoTexture  void close()
+121 dev.jstech.core.client.video.VideoTexture  void show(VideoFrame)
 6 dev.jstech.core.codec.NetworkCodecs  type final class
 6 dev.jstech.core.codec.NetworkCodecs  static <T> StreamCodec<ByteBuf, T> fromSaveWithoutRegistries(Codec<T>)
 6 dev.jstech.core.codec.NetworkCodecs  static <T> StreamCodec<RegistryFriendlyByteBuf, T> fromSave(Codec<T>)
@@ -2956,6 +2999,7 @@ stable 113
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> EXPLOSIONS_LOOKED_AT
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MEDIA_DOWNLOAD_KILOBYTES_PER_SECOND
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MEDIA_MAX_FILE_MEGABYTES
+121 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MEDIA_MAX_VIDEO_MEGABYTES
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MEDIA_PLAYER_QUOTA_MEGABYTES
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MEDIA_UPLOAD_KILOBYTES_PER_SECOND
 10 dev.jstech.core.config.CoreConfigKeys  static final ConfigKey<Integer> MOVING_MOST_BLOCKS
@@ -13604,6 +13648,71 @@ stable 113
 10 dev.jstech.core.uuid.StructureUuid  static StructureUuid random()
 10 dev.jstech.core.uuid.StructureUuid  static final Codec<StructureUuid> CODEC
 10 dev.jstech.core.uuid.StructureUuid  static final StreamCodec<ByteBuf, StructureUuid> STREAM_CODEC
+121 dev.jstech.core.video.VideoDecoder  type final class
+121 dev.jstech.core.video.VideoDecoder  VideoFrame decode(byte[])
+121 dev.jstech.core.video.VideoDecoder  new(VideoShape, Executor, int)
+121 dev.jstech.core.video.VideoDecoder  static boolean whole(byte[])
+121 dev.jstech.core.video.VideoEncoder  type final class
+121 dev.jstech.core.video.VideoEncoder  VideoFrame drawn()
+121 dev.jstech.core.video.VideoEncoder  byte[] encode(VideoFrame, double, boolean)
+121 dev.jstech.core.video.VideoEncoder  new(VideoShape, int, Executor, int)
+121 dev.jstech.core.video.VideoEncoder  static int worth(VideoShape)
+121 dev.jstech.core.video.VideoException  type final class extends IOException
+121 dev.jstech.core.video.VideoException  new(String)
+121 dev.jstech.core.video.VideoFile  type final class implements Closeable
+121 dev.jstech.core.video.VideoFile  VideoFrame first()
+121 dev.jstech.core.video.VideoFile  VideoIndex cut(long, long, OutputStream)
+121 dev.jstech.core.video.VideoFile  VideoIndex index()
+121 dev.jstech.core.video.VideoFile  byte[] packet(int)
+121 dev.jstech.core.video.VideoFile  static VideoFile open(Path)
+121 dev.jstech.core.video.VideoFile  static VideoIndex read(byte[])
+121 dev.jstech.core.video.VideoFile  void close()
+121 dev.jstech.core.video.VideoFrame  type final class
+121 dev.jstech.core.video.VideoFrame  byte[] blue()
+121 dev.jstech.core.video.VideoFrame  byte[] luma()
+121 dev.jstech.core.video.VideoFrame  byte[] red()
+121 dev.jstech.core.video.VideoFrame  int argb(int, int)
+121 dev.jstech.core.video.VideoFrame  int height()
+121 dev.jstech.core.video.VideoFrame  int rows()
+121 dev.jstech.core.video.VideoFrame  int stride()
+121 dev.jstech.core.video.VideoFrame  int width()
+121 dev.jstech.core.video.VideoFrame  new(int, int)
+121 dev.jstech.core.video.VideoFrame  void clear()
+121 dev.jstech.core.video.VideoFrame  void copy(VideoFrame)
+121 dev.jstech.core.video.VideoFrame  void pad()
+121 dev.jstech.core.video.VideoFrame  void write(int[])
+121 dev.jstech.core.video.VideoIndex  type record(VideoShape shape, List<Picture> pictures, List<VideoSound> sounds, int from, int millis)
+121 dev.jstech.core.video.VideoIndex  int shownAt(long)
+121 dev.jstech.core.video.VideoIndex  int wholeBefore(int)
+121 dev.jstech.core.video.VideoIndex  static VideoShape shapeOf(byte[])
+121 dev.jstech.core.video.VideoIndex  static final String FORMAT
+121 dev.jstech.core.video.VideoIndex  static final int MOST_SOUNDS
+121 dev.jstech.core.video.VideoIndex.Picture  type record(int at, long offset, int length, boolean whole)
+121 dev.jstech.core.video.VideoPace  type final class
+121 dev.jstech.core.video.VideoPace  boolean due(long)
+121 dev.jstech.core.video.VideoPace  int rate()
+121 dev.jstech.core.video.VideoPace  new(int...)
+121 dev.jstech.core.video.VideoPace  static int step(int, int...)
+121 dev.jstech.core.video.VideoPace  void drawn(int)
+121 dev.jstech.core.video.VideoPace  void taken(long, boolean)
+121 dev.jstech.core.video.VideoShape  type record(int width, int height, int rate)
+121 dev.jstech.core.video.VideoShape  static VideoShape within(int, int, int, int, int, int)
+121 dev.jstech.core.video.VideoShape  static boolean holds(int, int)
+121 dev.jstech.core.video.VideoShape  static final int MOST_RATE
+121 dev.jstech.core.video.VideoShape  static final int MOST_SIDE
+121 dev.jstech.core.video.VideoSound  type record(int at, String sound, float volume, float pitch, float side, int lasts, boolean loops)
+121 dev.jstech.core.video.VideoSound  VideoSound heard(int, int)
+121 dev.jstech.core.video.VideoSound  VideoSound slower(int)
+121 dev.jstech.core.video.VideoSound  static final int MOST_NAME
+121 dev.jstech.core.video.VideoWriter  type final class implements Closeable
+121 dev.jstech.core.video.VideoWriter  VideoIndex finish(int)
+121 dev.jstech.core.video.VideoWriter  VideoIndex finish(int, int)
+121 dev.jstech.core.video.VideoWriter  boolean picture(int, byte[])
+121 dev.jstech.core.video.VideoWriter  int pictures()
+121 dev.jstech.core.video.VideoWriter  long written()
+121 dev.jstech.core.video.VideoWriter  new(OutputStream, VideoShape)
+121 dev.jstech.core.video.VideoWriter  void close()
+121 dev.jstech.core.video.VideoWriter  void sound(VideoSound)
 10 dev.jstech.core.worldgen.reservoir.ReservoirFeature  type final class extends Feature<NoneFeatureConfiguration>
 10 dev.jstech.core.worldgen.reservoir.ReservoirFeature  boolean place(FeaturePlaceContext<NoneFeatureConfiguration>)
 10 dev.jstech.core.worldgen.reservoir.ReservoirFeature  new()

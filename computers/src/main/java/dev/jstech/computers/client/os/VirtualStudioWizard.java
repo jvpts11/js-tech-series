@@ -250,6 +250,7 @@ final class VirtualStudioWizard {
             case OPERATING_SYSTEM -> FileIcons.Kind.BIN;
             case EMPTY_PROJECT -> FileIcons.Kind.FOLDER;
             case BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY -> FileIcons.Kind.BLZ;
+            case PHONE_APP -> FileIcons.Kind.BUNDLE;
         };
     }
 

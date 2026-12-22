@@ -57,6 +57,20 @@ public final class PortableDocking {
         return dock == null ? ItemStack.EMPTY : dock.held();
     }
 
+    /** Who uses the device in the dock at {@code dock} of {@code level} now, standing near it, or null for nobody. */
+    @Nullable
+    public static ServerPlayer userOf(final ServerLevel level, final BlockPos dock) {
+        for (final Map.Entry<UUID, GlobalPos> one : USING.entrySet()) {
+            final ServerPlayer player = level.getServer().getPlayerList().getPlayer(one.getKey());
+            if (player != null && player.level() == level && one.getValue().pos().equals(dock)
+                    && one.getValue().dimension().equals(level.dimension())
+                    && player.blockPosition().distSqr(dock) <= REACH * REACH) {
+                return player;
+            }
+        }
+        return null;
+    }
+
     /** What the device {@code device} in the dock {@code player} uses shows changed: the dock tells those who see it. */
     public static void changed(final ServerPlayer player, final ServerLevel level, final UUID device) {
         final ChargingDockBlockEntity dock = dockOf(player, device);

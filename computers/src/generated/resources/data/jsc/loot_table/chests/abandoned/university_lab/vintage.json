@@ -127,6 +127,10 @@
         {
           "type": "minecraft:item",
           "name": "jsc:paying_more_for_less"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:doomscrolling_for_beginners"
         }
       ],
       "rolls": {

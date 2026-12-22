@@ -13,15 +13,20 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.sourceSuffix;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.client.portable.EmulatedPhone;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
+import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.program.StudioPhonesPayload;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.ProblemReport;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
+import dev.jstech.computers.portable.MobileFamily;
+import dev.jstech.computers.portable.app.AppFacts;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.Stamps;
@@ -85,6 +90,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private static final int CAPTION_H = 9;
     private static final int TAB_H = 10;
     private static final int STATUS_H = 9;
+    /** The least room the status bar's second message is worth showing in. */
+    private static final int LEAST_STATUS = 48;
     private static final int ROW_H = 9;
     /** The solution tree's rows hold a 16-pixel icon, so they are taller than the dense lists of the rest. */
     private static final int TREE_ROW_H = 17;
@@ -167,6 +174,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /** The debugger: what it holds and asks the machine, and how this window shows it. */
     private final StudioDebug debug;
     private final VirtualStudioDebug debugging;
+    /** What it has for the apps of telephones, and whether the emulator is what the keys go to. */
+    private final VirtualStudioPhone phone;
+    private boolean typingInPhone;
     private final CodeCompletions completions = new CodeCompletions().withCosts(true);
     private final CommandPalette palette = new CommandPalette();
     /** The system's file window, for everything the studio opens or saves by choosing on the disk. */
@@ -244,9 +254,14 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
          */
         this.debug.setOnPrinted(line -> this.terminal.say(line, CliStyle.PLAIN));
         this.build.withDebugger(() -> !this.debugging.release(), (listing, name) -> {
-            showDock(DOCK_TERMINAL);
+            // A phone app prints little: what is said of its build and its telephone stays in front.
+            if (!isPhoneApp(name)) {
+                showDock(DOCK_TERMINAL);
+            }
             this.debug.start(listing, name);
         });
+        this.phone = new VirtualStudioPhone(host, this.build, () -> this.skin);
+        this.build.withPhone(this.phone);
         this.root.add(this.menuBar);
         buildMenuBar();
         this.loader.readRecent();
@@ -509,6 +524,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             for (final String source : project.sources()) {
                 out.add(new Node(2, source, NodeKind.SOURCE, project.name(),
                         join(this.loader.projectDir(project.name()), source)));
+            }
+            if (project.kind() == ProjectFile.Kind.PHONE_APP) {
+                // What the app says it is, among its sources as an app's manifest is.
+                out.add(new Node(2, AppFacts.FILE, NodeKind.FOLDER_FILE, project.name(),
+                        join(this.loader.projectDir(project.name()), AppFacts.FILE)));
             }
             final String buildDir = join(this.loader.projectDir(project.name()), "build");
             for (final CodeWorkspace.TreeRow row : tree) {
@@ -1023,6 +1043,44 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         return project != null && project.kind() == ProjectFile.Kind.WEB_APP;
     }
 
+    /* Whether the project {@code name} is an app for telephones, which its emulator runs. */
+    private boolean isPhoneApp(final String name) {
+        final ProjectFile project = this.loader.projects().get(name);
+        return project != null && project.kind() == ProjectFile.Kind.PHONE_APP;
+    }
+
+    /**
+     * Shows {@code window} inside the emulator's telephone when it is the phone app's this studio started; false when
+     * it is another program's, which the desktop opens as any window.
+     */
+    public boolean takeWindow(final UiWindowPayload window) {
+        return this.phone.take(window);
+    }
+
+    /** Hands what the server told of the player's telephones to the studio that asked. */
+    public static void deliver(final StudioPhonesPayload told) {
+        VirtualStudioPhone.deliver(told);
+    }
+
+    /** The telephone in its emulator, for a test. */
+    public EmulatedPhone emulator() {
+        return this.phone.emulator();
+    }
+
+    /** Builds phone apps for {@code family} from now on, as picking it on the toolbar does. */
+    public void targetFamily(final MobileFamily family) {
+        this.phone.choose(family);
+    }
+
+    /** The telephones the toolbar lists, for a test; {@link #pickPhone} picks one by its place. */
+    public List<String> phoneLabels() {
+        return this.phone.deviceLabels();
+    }
+
+    public void pickPhone(final int index) {
+        this.phone.pick(index);
+    }
+
     /* Opens Install as Service for the current project, as last built. */
     private void installSite() {
         final ProjectFile project = this.loader.projects().get(currentProject());
@@ -1041,7 +1099,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                         : VirtualStudioTexts.BUILD_NAMED.with(name), hasSolution() && !name.isEmpty(),
                         () -> this.build.buildProject(name)),
                 ContextMenu.Item.separator(),
-                item(VirtualStudioTexts.PACKAGE, hasSolution() && !this.loader.startupName().isEmpty(),
+                isPhoneApp(name) ? item(VirtualStudioTexts.PUBLISH.with(name), true,
+                        () -> this.build.publishPhoneApp(name))
+                        : item(VirtualStudioTexts.PACKAGE, hasSolution() && !this.loader.startupName().isEmpty(),
                         this.build::packageStartup));
     }
 
@@ -1494,8 +1554,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     @Override
     public void onClosed() {
-        // A program being debugged ends with the studio that was debugging it.
+        // A program being debugged ends with the studio that was debugging it, and an emulator's app with it.
         this.debug.close();
+        this.phone.close();
         this.workspace.release();
         this.dialog.release();
         this.terminal.release();
@@ -1538,8 +1599,14 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                         this.terminal, this.makeConsole, this.emptyProperties)) {
             part.setVisible(!start);
         }
-        this.debugging.setVisible(!start);
-        final boolean debugging = !start && this.debugging.shows();
+        /*
+         * A phone app runs in the emulator with the studio round it as it was; the debugger's panes come once it stops
+         * at a breakpoint.
+         */
+        final boolean phone = !start && isPhoneApp(this.loader.startupName());
+        final boolean debugging = !start && this.debugging.shows()
+                && !(phone && this.phone.running() && !this.debug.paused());
+        this.debugging.setVisible(!start, debugging, !phone);
         if (start) {
             drawStartWindow(g, font, x, top, width, height - MenuBar.HEIGHT - STATUS_H);
         } else {
@@ -1549,6 +1616,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.start.setVisible(!debugging);
             this.start.setBounds(x + 3, top + 2, 34, TOOLBAR_H - 4);
             this.debugging.layoutToolbar(x + 3, top + 2, TOOLBAR_H - 4);
+            if (phone && !debugging) {
+                this.phone.layoutToolbar(x + 40, top + 2, TOOLBAR_H - 4, width - 43);
+            }
             final int bodyY = top + TOOLBAR_H;
             final int bodyH = height - MenuBar.HEIGHT - TOOLBAR_H - STATUS_H;
             final int codeX = x;
@@ -1557,8 +1627,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             final int codeW = width - this.sideW;
             final int sideX = x + codeW;
             // The Diagnostic Tools stand where the Solution Explorer was, as long as a program is being debugged.
-            this.explorer.setVisible(!debugging);
-            if (debugging) {
+            final boolean emulator = this.phone.shows();
+            this.explorer.setVisible(!debugging && !emulator);
+            if (emulator) {
+                this.phone.renderPane(g, ctx, sideX, bodyY, this.sideW, bodyH);
+            } else if (debugging) {
                 this.debugging.drawDiagnostics(g, font, sideX, bodyY, this.sideW, bodyH);
             } else {
                 this.skin.panel(g, sideX, bodyY, this.sideW, bodyH);
@@ -1611,6 +1684,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                     this.loader.solution() == null ? this.debug.name() : this.loader.solution().name());
         } else {
             drawStatus(g, font, x, y + height - STATUS_H, width, doc);
+        }
+        if (phone && !debugging) {
+            this.phone.renderToolbar(g, ctx);
         }
         this.completions.render(g, ctx);
         this.palette.render(g, ctx, x, top, width);
@@ -1753,21 +1829,23 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                             final int width, final CodeWorkspace.Doc doc) {
         this.skin.statusBar(g, x, y, width, STATUS_H);
         final int errorCount = errorRows().size();
-        final String left = GameText.resolve(errorCount == 0 ? VirtualStudioTexts.READY.text()
-                : VirtualStudioTexts.ERRORS.with(errorCount));
-        Draw.text(g, font, left, x + 3, y + 1, this.skin.dim());
+        // A phone app that runs is said where the studio says it is ready.
+        final String runs = this.phone.status();
         /*
          * The right-hand pieces are laid out first, so the message on the left is cut to the room
          * left before them: a saved path can be longer than the bar, and it stops rather than runs
          * under the zoom.
          */
         final int right = drawStatusRight(g, font, x, y, width, doc);
+        final String left = Texts.clip(font, !runs.isEmpty() ? runs : GameText.resolve(errorCount == 0
+                ? VirtualStudioTexts.READY.text() : VirtualStudioTexts.ERRORS.with(errorCount)), right - x - 9);
+        Draw.text(g, font, left, x + 3, y + 1, this.skin.dim());
         if (!this.workspace.status().isEmpty()) {
             final int from = x + 5 + font.width(left) + 6;
             final int room = right - 6 - from;
-            if (room > 8) {
-                Draw.text(g, font, font.plainSubstrByWidth(this.workspace.status(), room), from, y + 1,
-                        this.skin.dim());
+            // A word cut to its first letters tells nothing: with so little room it is left out.
+            if (room > LEAST_STATUS) {
+                Draw.text(g, font, Texts.clip(font, this.workspace.status(), room), from, y + 1, this.skin.dim());
             }
         }
     }
@@ -1878,6 +1956,16 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (this.menuBar.mouseClicked(mouseX, mouseY, button)) {
             return;
         }
+        this.typingInPhone = false;
+        if (this.page == Page.SOLUTION && (isPhoneApp(this.loader.startupName())
+                && this.phone.clickToolbar(mouseX, mouseY, button))) {
+            return;
+        }
+        if (this.page == Page.SOLUTION && this.phone.clickPane(mouseX, mouseY, button)) {
+            this.typingInPhone = true;
+            this.typingInTerminal = false;
+            return;
+        }
         if (this.completions.mouseClicked(mouseX, mouseY, button)) {
             this.workspace.edited();
             return;
@@ -1923,6 +2011,10 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.dockH = (int) (this.dividerY + this.dockH - mouseY);
             return;
         }
+        if (this.typingInPhone) {
+            this.phone.emulator().move(mouseX, mouseY);
+            return;
+        }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc != null && this.page == Page.SOLUTION && !modalActive()) {
             doc.area().mouseDragged(mouseX, mouseY, button);
@@ -1932,6 +2024,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         this.holding = 0;
+        this.phone.emulator().up(mouseX, mouseY);
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc != null) {
             doc.area().mouseReleased(mouseX, mouseY, button);
@@ -1952,6 +2045,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             return IDesktopApp.typingIn(popup);
         }
         return this.palette.isOpen() || this.typingInTerminal && this.terminal.visible()
+                || this.typingInPhone && this.phone.emulator().typing()
                 || this.page == Page.SOLUTION && this.workspace.current() != null;
     }
 
@@ -1966,6 +2060,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         }
         if (this.typingInTerminal && this.terminal.visible()) {
             return this.terminal.charTyped(c);
+        }
+        if (this.typingInPhone && this.phone.shows()) {
+            return this.phone.emulator().type(c);
         }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || this.page != Page.SOLUTION || !doc.area().charTyped(c)) {
@@ -2038,6 +2135,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (this.typingInTerminal && this.terminal.visible()) {
             return this.terminal.keyPressed(key, scanCode, modifiers);
         }
+        if (this.typingInPhone && this.phone.shows()) {
+            return this.phone.emulator().key(key);
+        }
         if (this.completions.keyPressed(key, scanCode, modifiers)) {
             this.workspace.edited();
             return true;
@@ -2098,6 +2198,10 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     public boolean mouseScrolled(final double delta) {
         if (this.palette.isOpen()) {
             return this.palette.mouseScrolled(0, 0, delta);
+        }
+        if (this.typingInPhone && this.phone.shows()) {
+            this.phone.emulator().wheel(delta > 0);
+            return true;
         }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || this.page != Page.SOLUTION) {

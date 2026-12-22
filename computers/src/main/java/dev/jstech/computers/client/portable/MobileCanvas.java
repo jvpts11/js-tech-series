@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.portable;
 
+import com.mojang.math.Axis;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.motion.FadeLayer;
 import java.util.ArrayList;
@@ -32,6 +33,9 @@ public final class MobileCanvas {
     private final int width;
     private final int height;
     private final List<Press> presses = new ArrayList<>();
+    /* How far what is drawn now is moved from where it says it is, which the places marked move with. */
+    private float movedX;
+    private float movedY;
 
     /** The font's sizes, in half pixels to a pixel of the font: as the GUI draws it, three quarters, double, triple. */
     public static final float NORMAL = 2.0F;
@@ -67,7 +71,7 @@ public final class MobileCanvas {
 
     /** Marks the rectangle at {@code (x, y)} as what pressing it does. */
     public void press(final float x, final float y, final float w, final float h, final MobileTap tap) {
-        presses.add(new Press(x, y, w, h, tap));
+        presses.add(new Press(x + movedX, y + movedY, w, h, tap));
     }
 
     /** Forgets the places marked so far: nothing on a screen in motion is pressed. */
@@ -83,6 +87,7 @@ public final class MobileCanvas {
         if (w <= 0 || h <= 0) {
             return;
         }
+        final int before = presses.size();
         Draw.pushScissor(graphics, (int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w),
                 (int) Math.ceil(y + h));
         graphics.pose().pushPose();
@@ -91,17 +96,58 @@ public final class MobileCanvas {
         drawing.run();
         graphics.pose().popPose();
         Draw.popScissor(graphics);
+        // A picture of a screen is no screen: nothing on it is pressed.
+        presses.subList(before, presses.size()).clear();
     }
 
-    /** Draws what {@code drawing} draws cut to the rectangle at {@code (x, y)}, {@code w} by {@code h}: a page. */
+    /**
+     * Draws what {@code drawing} draws cut to the rectangle at {@code (x, y)}, {@code w} by {@code h}: a page. The
+     * places it marks are cut to it too, and one all outside it is none.
+     */
     public void clipped(final float x, final float y, final float w, final float h, final Runnable drawing) {
         if (w <= 0 || h <= 0) {
             return;
         }
+        final int before = presses.size();
         Draw.pushScissor(graphics, (int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w),
                 (int) Math.ceil(y + h));
         drawing.run();
         Draw.popScissor(graphics);
+        final List<Press> marked = new ArrayList<>(presses.subList(before, presses.size()));
+        presses.subList(before, presses.size()).clear();
+        for (final Press press : marked) {
+            final float left = Math.max(press.x(), x + movedX);
+            final float top = Math.max(press.y(), y + movedY);
+            final float right = Math.min(press.x() + press.w(), x + movedX + w);
+            final float bottom = Math.min(press.y() + press.h(), y + movedY + h);
+            // What follows the finger is told where on the whole of its place it is, so it keeps its own size.
+            if (right > left && bottom > top) {
+                presses.add(press.tap().action() == MobileTap.Action.DRAG ? press
+                        : new Press(left, top, right - left, bottom - top, press.tap()));
+            }
+        }
+    }
+
+    /** Draws what {@code drawing} draws {@code dx} to the right and {@code dy} down of where it says it is. */
+    public void moved(final float dx, final float dy, final Runnable drawing) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(dx, dy, 0.0F);
+        movedX += dx;
+        movedY += dy;
+        drawing.run();
+        movedX -= dx;
+        movedY -= dy;
+        graphics.pose().popPose();
+    }
+
+    /** Draws what {@code drawing} draws turned {@code degrees} round {@code (cx, cy)}: an icon shaking. */
+    public void turned(final float cx, final float cy, final float degrees, final Runnable drawing) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(cx, cy, 0.0F);
+        graphics.pose().mulPose(Axis.ZP.rotationDegrees(degrees));
+        graphics.pose().translate(-cx, -cy, 0.0F);
+        drawing.run();
+        graphics.pose().popPose();
     }
 
     /** Draws what {@code drawing} draws at {@code opacity}, from 0 (nothing) to 1 (as it is), as one picture. */

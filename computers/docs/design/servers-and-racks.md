@@ -517,7 +517,7 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
 - **Cards lent by demand**: an INFER asking for graphics borrows the Accelerator Pool's cards, as a server short of
   memory borrows modules today ([Artificial intelligence](ai.md)).
 - **The supercomputer's uses still to come**: AI training across its nodes, Slurry's TRAIN jobs ([Artificial
-  intelligence](ai.md)); the phones' Weather app reading the network's forecast; and, with J's Industrial,
+  intelligence](ai.md)); and, with J's Industrial,
   research simulation, Slurry's RESEARCH jobs (below).
 - **Research data, simulated.** With J's Industrial installed, the supercomputer makes simulated data for the
   Computational Research Computer's discoveries, never research points: crystal data (density functional theory),

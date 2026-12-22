@@ -54,6 +54,9 @@ final class ProspectingAppView implements IMobileAppView {
 
     @Override
     public void paint(final AppPage page) {
+        if (LocationOff.paint(page, MobileApp.PROSPECTING)) {
+            return;
+        }
         final Colours k = COLOURS.get();
         final MobileCanvas c = page.c();
         final IAppKit kit = page.kit();

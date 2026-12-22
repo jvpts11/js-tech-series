@@ -106,16 +106,20 @@ public final class DesktopSplashArt {
     /**
      * Whether this desktop has a loading screen of its own.
      *
-     * <p>Only the desktops that are a separate thing from the system under them, which here are the ones of the
-     * Unix families: they are chosen, installed and replaced on their own, and each one announces itself. A
-     * system that comes with its desktop built in has no such moment, and asking this of one of those used to
-     * answer yes, so every Frames machine finished its start behind another system's loading screen.
+     * <p>Only the desktops that are a separate thing from the system under them: they are chosen, installed and
+     * replaced on their own, and each one announces itself. A system that comes with its desktop built in has no such
+     * moment, nor has a bare window manager. Every style answers for itself, a new one too: asked of the Unix
+     * families as a whole, Quince's systems finished their start behind GNOME's loading screen.
      *
      * @param desktopId the desktop by the last part of its id, or empty when none is installed
      */
     public static boolean has(final String desktopId) {
         final PanelStyle style = styleOf(desktopId);
-        return style != null && style.unixLike();
+        return style != null && switch (style) {
+            case KDE, GNOME, CINNAMON, CDE -> true;
+            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, QUINCE_CLASSIC, QUINCE_X, PLAYER, DROIDIX,
+                    OPEN_LOOK, CTWM -> false;
+        };
     }
 
     /**

@@ -124,6 +124,14 @@ public final class JscEvents {
     public static final String ACCESS_POINT_JOINED = "access_point_joined";
     public static final String PORTABLE_REQUEST = "portable_request";
     public static final String PHOTO_SENT = "photo_sent";
+    /** An app made by a player installed from a portable's store. */
+    public static final String PLAYER_APP_INSTALLED = "player_app_installed";
+    /** An app sent from Virtual Studio to a portable, which started it. */
+    public static final String PHONE_APP_RUN = "phone_app_run";
+    /** Augmented reality glasses worn over a machine of the network. */
+    public static final String GLASSES_WORN = "glasses_worn";
+    /** A computer's desktop opened in the air by them. */
+    public static final String GLASSES_DESKTOP = "glasses_desktop";
     public static final String VEIN_FOUND = "vein_found";
     public static final String MESSAGE_SENT = "message_sent";
     public static final String NETWORK_BOOT = "network_boot";

@@ -31,11 +31,11 @@ Table: The portables
 
 ## Its system
 
-Each portable runs its system from the factory, in the look of its years: Frames Pocket on the PDAs, qOS on Quince's qPhones and qPads, Droidix on the others. Switched on, it shows its maker's mark, then its system starting, then its lock. You let the lock go with its slider, a swipe up, or the Unlock key, as your system has it. Its screen shows the world's time and the day as Day N.
+Each portable runs its system from the factory, in the look of its years: Frames Pocket on the PDAs, qOS on Quince's qPhones and qPads, Droidix on the others. Switched on, it shows its maker's mark, then its system starting, then its lock. You let the lock go with its slider, a swipe up, or the Unlock key, as your system has it, and with the passcode or the pattern if you set one ([](jsc:portable_settings)). Its screen shows the world's time and the day as Day N.
 
-The network's alerts reach your portable and wait where its system keeps them: on Frames Pocket's Today and in a balloon, on the lock and in the Notification Center you pull down on qOS, on the lock and in the shade you pull down on Droidix; the Alerts icon counts the ones you have not seen. Its settings show its hardware, its Wi-Fi and its battery.
+The network's alerts reach your portable and wait where its system keeps them: on Frames Pocket's Today and in a balloon, on the lock and in the Notification Center you pull down on qOS, on the lock and in the shade you pull down on Droidix; the Alerts icon counts the ones you have not seen, and each is heard at the volume the portable is set to.
 
-Its apps come from its store, the Frames Marketplace, the Quince Store or the Droidix Store, which the network's Mirror serves; everything in it is free. The network app and the alerts come with every portable, and the camera, the gallery and Maps with the smartphones and the tablets; the Crypto Wallet installs from the Transition on, the Messenger and prospecting from the Standard on.
+Its apps come from its store, the Frames Marketplace, the Quince Store or the Droidix Store, which the network's Mirror serves; everything in it is free. The network app, the alerts, a clock, a calculator, notes, a browser and music come with every portable, and the camera, the gallery and Maps with the smartphones and the tablets; the Crypto Wallet installs from the Transition on, the Messenger and prospecting from the Standard on. The stores list the apps players made too ([](jsc:phone_apps_made)).
 
 ## Its apps
 
@@ -73,7 +73,7 @@ A portable runs on its battery while you carry it: about two game days on a smar
 
 A portable can be lost. If its item is destroyed, by lava, fire, the void or despawning, the server lets go of what was on it at once: its apps, its alerts, its storage and its pictures. A portable that lies out of every inventory and every dock is let go too, after the number of hours of the server running that the server's `lost_device_hours` setting in `[wireless]` sets. It is 72 hours unless the server changes it. A portable in your inventory or in a dock is never lost this way.
 
-Stand it in the Mobile Device Charging Dock of its era with a right click; the dock has no window. A right click with an empty hand uses the portable where it stands, still charging, and a right click sneaking takes it out. The dock takes its energy from behind and charges the battery at its charger's watts, using only what it gives the battery, and its lamp is lit while it does. A portable switched on stays on in the dock, its lock showing how full it is with a bolt while it charges; one off shows its battery filling, and starts again out of the dock.
+Stand it in the Mobile Device Charging Dock of its era with a right click; the dock has no window. A right click with an empty hand uses the portable where it stands, still charging, and a right click sneaking takes it out. The dock takes its energy from behind and charges the battery at its charger's watts, using only what it gives the battery, and its lamp is lit while it does. A portable switched on stays on in the dock, its lock showing how full it is with a bolt while it charges; one off shows its battery filling, and starts again out of the dock. The Advanced dock charges AR glasses too ([](jsc:ar_glasses)).
 
 ## If something goes wrong
 
@@ -89,4 +89,4 @@ Stand it in the Mobile Device Charging Dock of its era with a right click; the d
 > [!PROBLEM] A portable lost its apps and its pictures.
 > Its item was destroyed, or it lay out of every inventory and dock longer than the server allows: what was on it is gone. Keep a portable in your inventory or in its dock, and ask the server's owner what `lost_device_hours` is set to.
 
-> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps
+> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps, jsc:portable_settings, jsc:portable_video, jsc:portable_settings, jsc:portable_video

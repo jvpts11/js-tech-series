@@ -102,6 +102,16 @@ nothing else; the catalogue reaches a Standard computer only through one.
 Playlists are `.m3u` files in the `Playlists` folder of the computer's music folder, the liked songs one
 of them, and a playlist can hold streamed songs as well as files.
 
+## On the telephones
+
+*Added 2026-12-22.*
+
+Soundfoundry is Droidix's own music app and is in the stores of qOS and Frames Pocket. A portable streams from the
+Soundfoundry Servers of the network its access point gives it, as one more listener holding 4 MB of the server's memory,
+and stops when it goes out of reach or the server has no memory left. A song kept on the portable is a file in its
+storage and plays with no network. It can also play out of a computer of the network that has a sound card and
+speakers.
+
 ## Vinyl
 
 *Added 2026-11-11.*
@@ -124,6 +134,7 @@ Under `[media]` in `jstech-balance.toml`:
 | `download_kilobytes_per_second` | 1024 | How fast the server sends songs to each player. |
 | `upload_kilobytes_per_second` | 512 | How fast each player sends a song they bring. |
 | `max_file_megabytes` | 32 | The largest song a player may bring; 0 takes none from players at all. |
+| `max_video_megabytes` | 128 | The largest video a player may bring from a telephone, and so how long one may be: about a minute of 1080p at 60 for every 65 MB; 0 takes none. |
 | `player_quota_megabytes` | 512 | How much the songs one player brought may take together; 0 sets no limit. |
 
 These bound the server's own traffic. How fast a song moves from one computer to another inside the

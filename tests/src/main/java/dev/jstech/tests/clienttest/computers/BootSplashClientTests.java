@@ -11,11 +11,14 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.BootSequenceScreen;
+import dev.jstech.computers.client.DesktopSplashArt;
 import dev.jstech.computers.client.SystemBootScreen;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Set;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -134,6 +137,18 @@ public final class BootSplashClientTests {
                 .then(0, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(2, "frames-11-mark")
                 .then(0, () -> assertTopmostCentred(ctx, "the maker's mark Frames 11 starts behind"));
+    }
+
+    /** Only the desktops with a loading screen of their own come up behind one: no other wears GNOME's. */
+    @ClientTest(timeoutTicks = 100)
+    public static void desktops_comeUpBehindNoOthersLoadingScreen(final ClientTestContext ctx) {
+        final Set<String> own = Set.of("kde_plasma", "gnome", "cinnamon", "cde");
+        ctx.then(0, () -> OsRegistry.desktops().stream()
+                .filter(desktop -> JsComputers.MODID.equals(desktop.id().getNamespace()))
+                .map(desktop -> desktop.id().getPath())
+                .forEach(desktop -> ctx.assertTrue(DesktopSplashArt.has(desktop) == own.contains(desktop),
+                        desktop + (own.contains(desktop) ? " has a loading screen of its own"
+                                : " has none of its own, and shows nobody else's"))));
     }
 
     /** How far the start on the glass is, or nought while no boot screen is up. */

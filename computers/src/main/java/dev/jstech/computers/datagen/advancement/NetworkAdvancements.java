@@ -70,6 +70,16 @@ public final class NetworkAdvancements extends JscAdvancementTab {
                 on(JscEvents.PHOTO_SENT));
         this.task("data_mining", "pretty_fly_for_a_wifi", Items.COMPASS, "Data Mining",
                 "Find a vein with the prospecting app", on(JscEvents.VEIN_FOUND));
+        this.task("theres_an_app_for_that", "pretty_fly_for_a_wifi", item("jsc:qphone_5"),
+                "There's an App for That", "Install an app a player made from a portable's store",
+                on(JscEvents.PLAYER_APP_INSTALLED));
+        this.task("developers_developers", "theres_an_app_for_that", item("jsc:hightide_wave"),
+                "Developers, Developers, Developers", "Run an app on a portable from Virtual Studio",
+                on(JscEvents.PHONE_APP_RUN));
+        this.task("future_so_bright", "remote_work", item("jsc:ar_glasses"), "The Future's So Bright",
+                "Wear AR glasses in front of a machine of your network", on(JscEvents.GLASSES_WORN));
+        this.task("no_monitor", "future_so_bright", ComputingModule.MAINFRAME.item(), "Look, Ma, No Monitor",
+                "Open a computer's desktop in the air with AR glasses", on(JscEvents.GLASSES_DESKTOP));
         this.task("asl", "series_of_tubes", Items.PAPER, "a/s/l?", "Send a message on the Messenger",
                 on(JscEvents.MESSAGE_SENT));
         this.task("thin_client", "series_of_tubes", ComputingModule.ETHERNET_CABLE.item(), "Thin Client",

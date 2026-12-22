@@ -72,7 +72,6 @@ describes it.
 - The AI Rack, and the bay drives' own draw. [Servers and racks](servers-and-racks.md),
   [Artificial intelligence](ai.md)
 - The NPUs, the HSM modules and the Simulation Interface. [Peripherals](peripherals.md)
-- The portables' password and pattern, and Paint opening a PNG. [Wireless](wireless.md)
 - Access control (GRANT, REVOKE and AUTH) and the audit log. [Operations](operations.md)
 - Viruses and hacking. [Storage](storage.md)
 - A graphics card's temperature. [Interface](interface.md)
@@ -102,9 +101,9 @@ describes it.
   disappears with its Mainframe. [Computers](computers.md)
 - The AI Rack's units by era, the Exa's among them, the Exa's qServe, cards lent by demand, the supercomputer's uses,
   Slurry, the Seismic Survey Station and the Cluster Manager. [Servers and racks](servers-and-racks.md)
-- The cards still to build, the modems, the holographic monitor's 3D views, the augmented reality glasses and the
+- The cards still to build, the modems, the holographic monitor's 3D views and the
   Structure Projector's drawings. [Peripherals](peripherals.md)
-- The phones raised a great deal. [Wireless](wireless.md)
+- Who sees what on a portable, by role. [Wireless](wireless.md)
 - No chunk quota by default, names and the call right. [The network](network.md)
 - Addresses, names, ports, HTTP, the web, dial-up and the ICI card. [The Internet of the world](internet.md)
 - Databases, the query in the log, item work's weight and OPTIMIZE. [Operations](operations.md),

@@ -11,12 +11,17 @@ import com.mojang.serialization.Codec;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.ChargingDockBlock;
+import dev.jstech.computers.glasses.ArGlassesItem;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableDevices;
 import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableShown;
+import dev.jstech.computers.portable.PortableState;
+import dev.jstech.computers.portable.PortableSystem;
 import dev.jstech.computers.portable.Portables;
+import dev.jstech.computers.portable.app.AppRuns;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.FieldItemHandler;
@@ -89,7 +94,10 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
      */
     public void put(final ItemStack stack) {
         if (level instanceof ServerLevel server) {
-            stack.set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(stack).putDown(server.getGameTime()));
+            if (stack.getItem() instanceof PortableItem) {
+                stack.set(ComputingComponents.PORTABLE_SHOWN.get(),
+                        Portables.shown(stack).putDown(server.getGameTime()));
+            }
             // Set down in it, it clicks into its contacts and the dock beeps.
             Audio.at(server, worldPosition, ComputingSounds.DOCK_PLACE);
         }
@@ -139,6 +147,9 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
             if (filling) {
                 Portables.setBattery(held, portable.model(), stored + PortableBattery.chargedATick(era()));
                 setChanged();
+                if (Portables.battery(held, portable.model()) >= capacity) {
+                    full(held);
+                }
             }
             final int percent = PortableBattery.percent(Portables.battery(held, portable.model()), capacity);
             // Left held up with nobody near to use it, its screen is closed; then it locks after its auto-lock time.
@@ -148,8 +159,12 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
                 held.set(ComputingComponents.PORTABLE_SHOWN.get(), Portables.shown(held).putDown(level.getGameTime()));
                 deviceChanged();
             }
-            if (level != null && Portables.autoLock(held, portable.model(), level.getGameTime())) {
+            if (level != null && !(filling && staysAwake(held))
+                    && Portables.autoLock(held, portable.model(), level.getGameTime())) {
                 deviceChanged();
+            }
+            if (level instanceof ServerLevel server) {
+                working(server, held, portable);
             }
             if (percent != shownPercent) {
                 shownPercent = percent;
@@ -157,12 +172,64 @@ public class ChargingDockBlockEntity extends SyncedBlockEntity {
             }
             seen(held);
         } else {
-            filling = false;
+            filling = held.getItem() instanceof ArGlassesItem && glasses(held);
         }
         if (filling != isCharging()) {
             charging.set(filling);
             fields().syncToClients();
         }
+    }
+
+    /* A tick of a pair of augmented reality glasses on it, given what a telephone is; whether it was. */
+    private boolean glasses(final ItemStack held) {
+        final int stored = ArGlassesItem.battery(held);
+        final boolean filling = stored < ArGlassesItem.CAPACITY
+                && draw.draw(store, PortableBattery.chargerWatts(era()));
+        if (filling) {
+            ArGlassesItem.setBattery(held, stored + PortableBattery.chargedATick(era()));
+            setChanged();
+        }
+        final int percent = ArGlassesItem.percent(held);
+        if (percent != shownPercent) {
+            shownPercent = percent;
+            fields().syncToClients();
+        }
+        return filling;
+    }
+
+    /* On in its dock, its apps run for whoever uses it there, and once a second its Clock rings what is due. */
+    private void working(final ServerLevel server, final ItemStack held, final PortableItem portable) {
+        final UUID id = Portables.id(held);
+        if (id == null || !Portables.isOn(held)) {
+            return;
+        }
+        AppRuns.present(PortableDocking.userOf(server, worldPosition), server, worldPosition, held, portable);
+        if (server.getGameTime() % Portables.LOOK_EVERY == 0) {
+            final PortableDevices devices = PortableDevices.get(server.getServer());
+            PortableSystem.ring(server, devices, id, devices.of(id, portable.model()));
+        }
+    }
+
+    /* Whether its Developer options keep it from locking while it charges. */
+    private boolean staysAwake(final ItemStack held) {
+        final PortableState state = stateOf(held);
+        return state != null && state.settings().on(MobileSetting.DEVELOPER)
+                && state.settings().on(MobileSetting.STAY_AWAKE);
+    }
+
+    /* Its battery is full: what spends it is counted anew from here. */
+    private void full(final ItemStack held) {
+        final UUID id = Portables.id(held);
+        if (id != null && level instanceof ServerLevel server) {
+            PortableDevices.get(server.getServer()).full(id);
+        }
+    }
+
+    @Nullable
+    private PortableState stateOf(final ItemStack held) {
+        final UUID id = Portables.id(held);
+        return id != null && level instanceof ServerLevel server ? PortableDevices.get(server.getServer()).find(id)
+                : null;
     }
 
     /* A device standing in its dock is not lost: it is marked so once a second. */

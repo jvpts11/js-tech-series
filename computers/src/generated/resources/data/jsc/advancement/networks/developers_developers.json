@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:networks/theres_an_app_for_that",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "event": "jsc:phone_app_run"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.networks.developers_developers.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "jsc:hightide_wave"
+    },
+    "title": {
+      "translate": "advancements.jsc.networks.developers_developers.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

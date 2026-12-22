@@ -7,6 +7,8 @@
  */
 package dev.jstech.core.audio.media;
 
+import dev.jstech.core.video.VideoIndex;
+
 /**
  * How much of the real connection recordings may take, and how big a recording a player may bring. The server's
  * owner sets them in the server config, which overwrites these when it loads and on a reload; they are the owner's
@@ -23,6 +25,8 @@ public final class MediaBalance {
     public static final int DEFAULT_UPLOAD_KILOBYTES_PER_SECOND = 512;
     /** The biggest recording a player may bring, in megabytes; 0 takes none. */
     public static final int DEFAULT_MAX_FILE_MEGABYTES = 32;
+    /** The biggest video a player may bring, in megabytes, as one is far larger than a song; 0 takes none. */
+    public static final int DEFAULT_MAX_VIDEO_MEGABYTES = 128;
     /** How much of the store the recordings one player brought may take, in megabytes; 0 sets no limit. */
     public static final int DEFAULT_PLAYER_QUOTA_MEGABYTES = 512;
 
@@ -32,6 +36,7 @@ public final class MediaBalance {
     private static volatile int downloadKilobytesPerSecond = DEFAULT_DOWNLOAD_KILOBYTES_PER_SECOND;
     private static volatile int uploadKilobytesPerSecond = DEFAULT_UPLOAD_KILOBYTES_PER_SECOND;
     private static volatile int maxFileMegabytes = DEFAULT_MAX_FILE_MEGABYTES;
+    private static volatile int maxVideoMegabytes = DEFAULT_MAX_VIDEO_MEGABYTES;
     private static volatile int playerQuotaMegabytes = DEFAULT_PLAYER_QUOTA_MEGABYTES;
 
     private MediaBalance() {
@@ -69,6 +74,20 @@ public final class MediaBalance {
         maxFileMegabytes = Math.max(0, megabytes);
     }
 
+    /** The biggest file of kind {@code format} a player may bring, in megabytes: a video's own limit, or a song's. */
+    public static int maxMegabytes(final String format) {
+        return VideoIndex.FORMAT.equals(format) ? maxVideoMegabytes : maxFileMegabytes;
+    }
+
+    /** The same, in bytes; 0 when players may bring none. */
+    public static long maxBytes(final String format) {
+        return (long) maxMegabytes(format) * KILOBYTE * KILOBYTE;
+    }
+
+    public static void setMaxVideoMegabytes(final int megabytes) {
+        maxVideoMegabytes = Math.max(0, megabytes);
+    }
+
     /** How much of the store the recordings one player brought may take, in bytes; 0 when there is no limit. */
     public static long playerQuotaBytes() {
         return (long) playerQuotaMegabytes * KILOBYTE * KILOBYTE;
@@ -88,6 +107,7 @@ public final class MediaBalance {
         setDownloadKilobytesPerSecond(DEFAULT_DOWNLOAD_KILOBYTES_PER_SECOND);
         setUploadKilobytesPerSecond(DEFAULT_UPLOAD_KILOBYTES_PER_SECOND);
         setMaxFileMegabytes(DEFAULT_MAX_FILE_MEGABYTES);
+        setMaxVideoMegabytes(DEFAULT_MAX_VIDEO_MEGABYTES);
         setPlayerQuotaMegabytes(DEFAULT_PLAYER_QUOTA_MEGABYTES);
     }
 }

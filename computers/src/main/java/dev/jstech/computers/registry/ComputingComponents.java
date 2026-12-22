@@ -13,6 +13,7 @@ import dev.jstech.computers.backup.TapeContents;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.crafting.CraftingEras;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.glasses.GlassesMark;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.os.DiskSystems;
@@ -405,6 +406,10 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<KnownWifi>>>
             KNOWN_WIFI = saved("known_wifi", KnownWifi.CODEC.listOf(),
                     KnownWifi.STREAM_CODEC.apply(ByteBufCodecs.list(KnownWifi.MOST)));
+
+    /* The machine a pair of augmented reality glasses leads its wearer to; absent while it leads to none. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlassesMark>>
+            GLASSES_MARK = saved("glasses_mark", GlassesMark.CODEC, GlassesMark.STREAM_CODEC);
 
     /*
      * What a tape holds: its label, where each backup on it lies and where its head stopped. The backups themselves are

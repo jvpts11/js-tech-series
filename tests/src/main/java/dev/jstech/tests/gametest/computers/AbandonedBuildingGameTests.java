@@ -164,7 +164,7 @@ public final class AbandonedBuildingGameTests {
     private static final int CDU_WATER = 400;
     private static final int CENTRE_PLANT_TICKS = 1200;
     /** How many books of the systems and the languages turn up in a library. */
-    private static final int BOOKS = 12;
+    private static final int BOOKS = 13;
 
     private AbandonedBuildingGameTests() {
     }
@@ -302,7 +302,7 @@ public final class AbandonedBuildingGameTests {
         helper.assertTrue(wrong.isEmpty(), "every book where it turns up: " + wrong);
         helper.assertValueEqual(AbandonedLoot.books(AbandonedBuilding.LIBRARY).size(), BOOKS,
                 "the six books of the systems and the languages, the three of OpenBSD, Wi-Fi and BorderLink, and those"
-                        + " of the supercomputers, the AI and Quince");
+                        + " of the supercomputers, the AI, Quince and the telephones");
         helper.assertTrue(AbandonedLoot.books(AbandonedBuilding.BANK).isEmpty()
                 && !lootFile(helper, AbandonedLoot.table(AbandonedBuilding.BANK, HardwareEra.STANDARD))
                 .contains("book_of_sigma"), "a bank holds none of them");

@@ -435,6 +435,9 @@ public record GuideStyle(String palette, Map<String, String> colours, Pages page
         /** One of the manual's cover lines, from 1, lettered at that scale in a colour, wrapping in that width. */
         public static CoverPart words(final PartKind kind, final int x, final int y, final int width,
                                       final int line, final float scale, final String colour) {
+            if (line < 1) {
+                throw new IllegalArgumentException("a cover's words are one of its lines, from 1; got " + line);
+            }
             return new CoverPart(kind, x, y, width, 0, colour, line, "", scale, 0);
         }
 

@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:networks/pretty_fly_for_a_wifi",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "event": "jsc:player_app_installed"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.networks.theres_an_app_for_that.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "jsc:qphone_5"
+    },
+    "title": {
+      "translate": "advancements.jsc.networks.theres_an_app_for_that.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

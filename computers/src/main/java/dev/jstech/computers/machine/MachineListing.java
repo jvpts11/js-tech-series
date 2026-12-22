@@ -21,6 +21,7 @@ import dev.jstech.computers.vm.listing.AsmProgram;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.ListingError;
 import dev.jstech.computers.vm.listing.ListingProblem;
+import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.computers.vm.listing.Shape;
 import dev.jstech.computers.vm.program.IHost;
 import dev.jstech.computers.vm.program.Process;
@@ -75,10 +76,10 @@ public final class MachineListing {
     /**
      * Whether a file's text is a listing whatever it is called: a program built to an {@code .exe} on the Frames, an
      * {@code .app} on Quince, or a name with no extension on a Unix, is the listing under the name its system runs
-     * programs by.
+     * programs by. One too long for a file is packed ({@link PackedListing}), and is a listing all the same.
      */
     public static boolean isListing(final String text) {
-        return text != null && text.startsWith(HEADER);
+        return text != null && (text.startsWith(HEADER) || text.startsWith(PackedListing.HEAD));
     }
 
     /**

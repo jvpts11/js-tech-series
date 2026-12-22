@@ -13,6 +13,10 @@ builds `bin\Debug\Name.exe` or `bin\Release\Name.exe` (the bare name on a Unix, 
 which runs by its own name at the prompt and needs no runtime. `sgpack` wraps a program up for the
 network's Mirror so other players can install it.
 
+A listing longer than a file holds, 32,767 characters, is kept **packed**: the line `.packed` and the listing
+compressed under it. It runs, is debugged and goes into a package as any other; only reading it a line at a time is
+lost. *Added 2026-12-22.*
+
 A listing is built for one instruction set, and runs on processors of that set and of the newer ones of its line
 (an x86-64 machine runs an x86 listing). *Added 2026-11-09.* Quince's machines have lines of their own, the 68k, the
 PowerPC and the ARM64 ([Hardware](HARDWARE.md#quinces-computers)). `sigma build file.sgs --isa powerpc,x86-64`
@@ -859,6 +863,72 @@ a player does to it comes back to the handler given to `OnAction` as a `Componen
 `Value`. The mod that adds the kind draws it, and says what it takes; a game without that mod shows a
 placeholder naming the kind. A kind that reaches outside the game, such as one showing a web address, is off
 unless the server's settings turn it on, and even then each player sees it only if their own settings do.
+
+## Apps for telephones: `Phone`
+
+*Added 2026-12-22.*
+
+A program that says `using Phone.*;` is an app for a portable. It is a set of pages, and each says in `Build` what its
+screen shows; the portable draws them in the look of its own system.
+
+```
+using Phone.*;
+
+namespace Counter;
+
+class MainPage : Page {
+    int times = 0;
+
+    public override void OnOpen() { times = Storage.GetInt("times", 0); }
+
+    public override void Build(Screen s) {
+        s.Title("Counter");
+        s.Text("Pressed " + times + " times");
+        s.Button("Press", () => { times = times + 1; Storage.SetInt("times", times); Rebuild(); });
+    }
+}
+```
+
+The app opens on the page called `MainPage`, or the first one written. `Rebuild()` has a page say again what it shows,
+`Open(page)` puts another over it, and `Back()`, which the portable's own Back does too, takes it away. Beside `OnOpen`
+a page has `OnClose` and `OnTick`.
+
+| A `Screen` takes | |
+|---|---|
+| `Title(text)`, `Text(text)`, `Section(heading)` | Its name, a paragraph, and a heading for what follows. |
+| `Row(name[, value][, tapped])` | A row of a list; rows one after another are one list. |
+| `Button(label, pressed)`, `Field(label, value, changed)`, `Toggle(label, on, changed)` | A button, a line to type in, a switch. |
+| `Slider(label, least, most, value, changed)`, `Choice(options, picked, changed)` | A slider, and one of several. |
+| `Meter(value, most)`, `Chart(points)`, `Image(file)`, `Photo(photo)`, `Item(id, amount)` | A bar, a line of values, a picture of the project, one the camera took, an item. |
+| `Canvas(width, height[, touched])` | A picture to draw on freely, the same one each time the page is built: `Clear`, `Rect`, `Line`, `Text`, `Dot`, each in one of a canvas's sixteen colours, 0 to 15. |
+
+What the portable gives: `Location.Ask()`, a `Place` or null; `Veins.Around(place, range)`; `Camera.Take()`, a `Photo`
+or null; `Notifications.Send(title, text)`; `Storage`, 256 texts by name kept until the app is deleted; and `Device`,
+its model, system, owner, battery and screen. The location, the camera and the notifications ask the player the first
+time and wait for the answer, which the portable's settings can take back. `App.Every(ticks, what)` does something
+over and over while the app is open, and `App.InBackground(what)` now and then, a few times a minute at most, while it
+is closed.
+
+An app gets the instructions its portable's processor gives and an eighth of its memory, 32 MB at most, and three stay
+open at once. The network's own types (`Iql`, `System.Network`) are for computers.
+
+**Building one.** The project's folder holds its sources, its pictures (`.pix`) and its `app.manifest`, a line each:
+
+```
+title: Counter
+version: 1.0.0
+maker: Kai
+kind: app                 or game, which the stores list by themselves
+about: Counts how often you press it
+colour: #3478C6           its icon's colour
+icon: ....XXXX....        twelve of these, twelve squares each
+location: To say where it was pressed     why it wants what it asks for: location, camera, notifications
+```
+
+`sigma build --app <folder> --target droidix|qos|frames_pocket` writes the family's package into the folder's `bin`,
+with the program built for both of the portables' processors, and `sgpack publish` puts it on the network's Mirror,
+whose apps the portables' stores list. Virtual Studio's Phone App project does both, runs the app in an emulator of
+each family's devices, and sends it to the player's own portable over the Wi-Fi.
 
 ## Sound: `System.Sound`
 

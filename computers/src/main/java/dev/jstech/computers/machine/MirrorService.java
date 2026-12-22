@@ -196,8 +196,8 @@ public final class MirrorService {
         final List<ICliComputer.PackageInfo> out = new ArrayList<>();
         for (final Map.Entry<String, String> shelved : this.playerPackages().entrySet()) {
             final Packed packed = Packed.read(shelved.getValue());
-            // A system is not a program: the firmware boots its installer from the Mirror, not a package manager.
-            if (packed == null || Manifest.SYSTEM.equals(packed.manifest().kind())) {
+            // A system is the firmware's to install from the Mirror and an app a telephone's, not a package manager's.
+            if (packed == null || !packed.manifest().forComputers()) {
                 continue;
             }
             final String about = packed.manifest().about();
@@ -249,8 +249,9 @@ public final class MirrorService {
         }
         // A service's state travels as the English the machine keeps until the listing carries words to translate.
         return List.of(new ICliComputer.ServiceStatus(Text.literal("Midsoft IQL Server").english(), this.iql.state()),
-                new ICliComputer.ServiceStatus("Mirror Server", (servingOn(this.level, this.terminal.networkUuid())
-                        ? SERVING : NOT_INSTALLED).text().english()));
+                new ICliComputer.ServiceStatus(Text.literal("Mirror Server").english(),
+                        (servingOn(this.level, this.terminal.networkUuid()) ? SERVING : NOT_INSTALLED).text()
+                                .english()));
     }
 
     /**

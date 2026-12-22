@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * asking for its pages through the network the device joined, and the page's scroll in the view it was last drawn in.
  * Its number among the browsers is taken the first time it asks, so a device never opened in a browser holds none.
  */
-public final class MobileBrowser {
+public final class MobileBrowser implements IMobileTyping {
 
     private final UUID device;
     private final BrowserEngine engine;
@@ -38,6 +38,26 @@ public final class MobileBrowser {
 
     public BrowserEngine engine() {
         return engine;
+    }
+
+    @Override
+    public boolean type(final char letter) {
+        return engine.typed(letter);
+    }
+
+    @Override
+    public boolean erase() {
+        return engine.erased();
+    }
+
+    @Override
+    public boolean enter() {
+        return engine.entered();
+    }
+
+    @Override
+    public boolean back() {
+        return engine.back();
     }
 
     /** The view the page was last drawn in is {@code height} high, which its scroll stops at the foot of. */

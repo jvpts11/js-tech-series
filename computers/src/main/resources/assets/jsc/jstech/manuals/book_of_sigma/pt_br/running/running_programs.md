@@ -4,7 +4,7 @@ order: 479
 ---
 # Programas e processos
 
-Um programa é um arquivo que o computador executa para você. Você o escreve em Sigma ou Sigma#, e o compilador o transforma numa listagem (um arquivo que termina em .asm) que o computador executa. Veja [Compilando com sgsc e scc](jsc:sigma_compile).
+Um programa é um arquivo que o computador executa para você. Você o escreve em Sigma ou Sigma#, e o compilador o transforma numa listagem (um arquivo que termina em .asm) que o computador executa. Uma listagem longa demais para um arquivo fica compactada, que você não consegue ler mas o computador executa como qualquer outra. Veja [Compilando com sgsc e scc](jsc:sigma_compile).
 
 Enquanto executa, o programa é um processo: uma entrada na lista de programas em execução do computador, com número, nome e memória próprios. A lista fica no computador, não nos seus discos. Um programa que você instalou fica num disco e não faz nada até ser iniciado.
 

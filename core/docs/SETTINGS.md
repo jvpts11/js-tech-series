@@ -222,6 +222,7 @@ The Core's server settings are in `jstech-balance.toml`, in each world's `server
 | `media.download_kilobytes_per_second` | 1024 | How fast the server sends recordings to each player. |
 | `media.upload_kilobytes_per_second` | 512 | How fast a player sends a recording. |
 | `media.max_file_megabytes` | 32 | The largest recording a player may bring; 0 takes none. |
+| `media.max_video_megabytes` | 128 | The largest video a player may bring, and so how long one may be: about a minute of 1080p at 60 for every 65 MB; 0 takes none. |
 | `media.player_quota_megabytes` | 512 | How much one player's recordings may take together; 0 no limit. |
 | `calendar.days_per_season` | 28 | How many days a season lasts; a year is four seasons. |
 | `world.chunks_quota` | false | Whether the chunks machines keep loaded count against the numbers below ([World](WORLD.md)). Off, machines keep what they need. |

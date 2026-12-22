@@ -48,6 +48,8 @@ final class NetworkMapTexts {
     static final TextKey PICK = TextKey.of("jsc.network_map.pick", "Pick a machine to see it");
     static final TextKey PART_BY_PART = TextKey.of("jsc.network_map.part_by_part", "Part by part on a hologram");
     static final TextKey BACK_TO_MAP = TextKey.of("jsc.network_map.back_to_map", "The Map on a hologram");
+    static final TextKey LEAD_GLASSES = TextKey.of("jsc.network_map.lead_glasses", "Lead my AR glasses here");
+
     private NetworkMapTexts() {
     }
 }

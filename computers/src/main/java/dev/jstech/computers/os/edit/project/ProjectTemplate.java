@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.edit.project;
 
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.portable.app.AppFacts;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.sigma.lex.TokenKind;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -65,6 +67,11 @@ public enum ProjectTemplate {
             TextKey.of("jsc.project.blazar_component_library.description",
                     "Components shared by Blazar sites."),
             CLASS_LIBRARY.kindWord),
+    PHONE_APP(TextKey.of("jsc.project.phone_app", "Phone App"), ProjectFile.Kind.PHONE_APP,
+            TextKey.of("jsc.project.phone_app.description",
+                    "An app for telephones and tablets, tried here in an emulator, sent to a device over the Wi-Fi, "
+                            + "and published to its family's store."),
+            TextKey.of("jsc.project.kind.mobile", "Mobile")),
     PACKAGE(TextKey.of("jsc.project.package", "Package"), ProjectFile.Kind.PACKAGE,
             TextKey.of("jsc.project.package.description",
                     "Wraps other projects into one package that the package manager installs, with its icon and "
@@ -85,8 +92,11 @@ public enum ProjectTemplate {
     /* The word the kind filter matches, in English, and shows in the player's language; none for no kind. */
     private final @Nullable TextKey kindWord;
 
-    /** The platforms every template here runs on, for the filter. */
-    public static final List<String> PLATFORMS = List.of("Frames", "Linux");
+    /* The platforms a program of a computer runs on, and those an app of a telephone does. */
+    private static final List<String> COMPUTERS = List.of("Frames", "Linux");
+    private static final List<String> TELEPHONES = List.of("Droidix", "qOS", "Frames Pocket");
+    /** The platforms the templates here run on, for the filter. */
+    public static final List<String> PLATFORMS = Stream.concat(COMPUTERS.stream(), TELEPHONES.stream()).toList();
 
     /* What the list adds under a shape in the smaller language, which runs where the full one does not. */
     private static final TextKey RUNS_EVERYWHERE = TextKey.of("jsc.project.runs_everywhere",
@@ -100,6 +110,8 @@ public enum ProjectTemplate {
     private static final String BLAZAR_FIRST_PAGE = "Pages/Index.blz";
     private static final String BLAZAR_ENTRY = "Site.sgs";
     private static final String BLAZAR_FIRST_COMPONENT = "Components/Counter.blz";
+    /* The page an app of a telephone opens on. */
+    private static final String PHONE_FIRST_PAGE = "MainPage.sgs";
 
     ProjectTemplate(final TextKey title, final ProjectFile.Kind kind, final TextKey description,
                     final @Nullable TextKey kindWord) {
@@ -122,8 +134,11 @@ public enum ProjectTemplate {
             final List<Offer> out = new ArrayList<>();
             for (final LanguageLevel language : List.of(LanguageLevel.SIGMA_SHARP, LanguageLevel.SIGMA)) {
                 for (final ProjectTemplate template : values()) {
-                    // A Blazar site is written in Sigma# and HTML, so it is offered once, among Sigma#'s.
-                    if (!template.blazar() || language.full()) {
+                    /*
+                     * A Blazar site is written in Sigma# and HTML, and the phone library is Sigma#'s alone, so each
+                     * is offered once, among Sigma#'s.
+                     */
+                    if (!template.blazar() && template != PHONE_APP || language.full()) {
                         out.add(new Offer(template, language));
                     }
                 }
@@ -193,7 +208,7 @@ public enum ProjectTemplate {
     public List<String> tags(final LanguageLevel language) {
         final List<String> out = new ArrayList<>();
         out.add(language.mark());
-        out.addAll(PLATFORMS);
+        out.addAll(platforms());
         // A Blazar library is a web project too, and is found under Web as the site is.
         if (this == BLAZAR_COMPONENT_LIBRARY) {
             out.add(BLAZAR_WEB_APP.kindWord.english());
@@ -208,7 +223,7 @@ public enum ProjectTemplate {
     public List<Text> shownTags(final LanguageLevel language) {
         final List<Text> out = new ArrayList<>();
         out.add(Text.literal(language.mark()));
-        for (final String platform : PLATFORMS) {
+        for (final String platform : platforms()) {
             out.add(Text.literal(platform));
         }
         if (this == BLAZAR_COMPONENT_LIBRARY) {
@@ -271,6 +286,11 @@ public enum ProjectTemplate {
         return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
     }
 
+    /** The platforms what it builds runs on. */
+    public List<String> platforms() {
+        return this == PHONE_APP ? TELEPHONES : COMPUTERS;
+    }
+
     /** Whether this shape is a Blazar project, its pages written in components. */
     public boolean blazar() {
         return this == BLAZAR_WEB_APP || this == BLAZAR_COMPONENT_LIBRARY;
@@ -286,6 +306,9 @@ public enum ProjectTemplate {
         }
         if (this == BLAZAR_COMPONENT_LIBRARY) {
             return BLAZAR_FIRST_COMPONENT;
+        }
+        if (this == PHONE_APP) {
+            return PHONE_FIRST_PAGE;
         }
         return this == EMPTY_PROJECT || this == PACKAGE ? "" : projectName + "." + language.sourceExtension();
     }
@@ -332,6 +355,10 @@ public enum ProjectTemplate {
         if (this == BLAZAR_WEB_APP) {
             // The site's entry, which serves it on the port it is given as a service, or on 80.
             return Map.of(BLAZAR_ENTRY, BlazarBuild.TEMPLATE_ENTRY.formatted(projectName));
+        }
+        if (this == PHONE_APP) {
+            // What the app says it is: its title, its version, its icon.
+            return Map.of(AppFacts.FILE, AppFacts.fresh(projectName, "").write());
         }
         if (!this.inParts(language)) {
             return Map.of();
@@ -468,6 +495,26 @@ public enum ProjectTemplate {
                         void Up() { Start++; }
                     }
                     """;
+            case PHONE_APP -> """
+                    using Phone.*;
+
+                    namespace %s;
+
+                    class MainPage : Page {
+                        int taps = 0;
+
+                        override void Build(Screen s) {
+                            s.Title("%s");
+                            s.Row("Taps", taps + "");
+                            s.Button("Tap me", Tap);
+                        }
+
+                        void Tap() {
+                            taps++;
+                            Rebuild();
+                        }
+                    }
+                    """.formatted(projectName, projectName);
             case EMPTY_PROJECT, PACKAGE -> "";
         };
     }
@@ -522,8 +569,8 @@ public enum ProjectTemplate {
                         return 42;
                     }
                     """;
-            // A Blazar site is never offered in the smaller language.
-            case EMPTY_PROJECT, PACKAGE, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY -> "";
+            // A Blazar site and an app of a telephone are never offered in the smaller language.
+            case EMPTY_PROJECT, PACKAGE, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY, PHONE_APP -> "";
         };
     }
 }

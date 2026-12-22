@@ -593,6 +593,18 @@
     ],
     "subtitle": "subtitles.jsc.os.kde_plasma_legacy.startup"
   },
+  "portable/alarm": {
+    "sounds": [
+      "jsc:portable/alarm"
+    ],
+    "subtitle": "subtitles.jsc.portable.alarm"
+  },
+  "portable/alert": {
+    "sounds": [
+      "jsc:portable/alert"
+    ],
+    "subtitle": "subtitles.jsc.portable.alert"
+  },
   "portable/dock": {
     "sounds": [
       {
@@ -601,6 +613,24 @@
       }
     ],
     "subtitle": "subtitles.jsc.portable.dock"
+  },
+  "portable/key": {
+    "sounds": [
+      "jsc:portable/key"
+    ],
+    "subtitle": "subtitles.jsc.portable.key"
+  },
+  "portable/record": {
+    "sounds": [
+      "jsc:portable/record"
+    ],
+    "subtitle": "subtitles.jsc.portable.record"
+  },
+  "portable/shutter": {
+    "sounds": [
+      "jsc:portable/shutter"
+    ],
+    "subtitle": "subtitles.jsc.portable.shutter"
   },
   "power/ups_beep": {
     "sounds": [

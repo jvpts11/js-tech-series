@@ -1,4 +1,12 @@
 {
+  "blue": "#FF2D8FD8",
+  "green": "#FF6BB33A",
+  "pill": "#F03A3A3C",
+  "red": "#FFE8552C",
+  "ring": "#FFD83A2E",
   "ripple": "#461A73E8",
-  "under": "#FF000000"
+  "said": "#FFFFFFFF",
+  "touch": "#66FFFFFF",
+  "under": "#FF000000",
+  "yellow": "#FFF5B92E"
 }

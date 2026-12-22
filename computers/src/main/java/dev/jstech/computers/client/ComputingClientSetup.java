@@ -15,6 +15,7 @@ import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.SeismicDevices;
 import dev.jstech.computers.Notebooks;
 import dev.jstech.computers.PortableItems;
+import dev.jstech.computers.WearableItems;
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
@@ -26,6 +27,7 @@ import dev.jstech.computers.client.chain.ChainMachineRenderer;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.computers.client.chain.ChainRigs;
 import dev.jstech.computers.client.chain.PortMarkPainter;
+import dev.jstech.computers.client.portable.CameraAim;
 import dev.jstech.computers.client.portable.CameraShots;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.client.portable.PortableItemRenderer;
@@ -58,6 +60,7 @@ import dev.jstech.computers.client.printer.PrintedPictureTextures;
 import dev.jstech.computers.monitor.IMonitorPictureSink;
 import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.operation.payload.program.IDebugStateSink;
+import dev.jstech.computers.operation.payload.program.IStudioPhonesSink;
 import dev.jstech.computers.printer.IPrintedPaperReader;
 import dev.jstech.computers.client.bus.ExternalStorageBusScreen;
 import dev.jstech.computers.client.bus.ImportBusScreen;
@@ -71,6 +74,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
 import dev.jstech.computers.client.os.StudioDebug;
+import dev.jstech.computers.client.os.VirtualStudioApp;
 import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.SeismicMapItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
@@ -78,6 +82,7 @@ import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingMenus;
+import dev.jstech.core.client.model.kit.KitArmorModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -114,6 +119,7 @@ public final class ComputingClientSetup {
         NeoForge.EVENT_BUS.addListener(RenderItemInFrameEvent.class, ComputingClientSetup::onRenderItemInFrame);
         // The portables' cameras take the world as it is drawn, before the hand and the HUD.
         CameraShots.listen();
+        CameraAim.listen(modBus);
         // The chain's machines: what each gives off while it works, and letting it go.
         ChainEmitters.listen(modBus);
         ChainRigs.listen(modBus);
@@ -154,6 +160,7 @@ public final class ComputingClientSetup {
         // Wire the client-side firmware screen opener so blocks can open it without importing Minecraft.
         IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, name) -> FirmwareScreen.expect(kind, name));
         IDebugStateSink.Holder.set(StudioDebug::deliver);
+        IStudioPhonesSink.Holder.set(VirtualStudioApp::deliver);
         SeismicMapItem.reader(map -> Minecraft.getInstance().setScreen(new SeismicMapScreen(map)));
         IPostScreenOpener.Holder.set((pos, monitorPos, kind, name, remaining, halted, complaint, quince) ->
                 BootSequenceScreen.expect(kind, name, remaining, halted, complaint, quince));
@@ -369,6 +376,9 @@ public final class ComputingClientSetup {
     public static void registerItemRenderers(final RegisterClientExtensionsEvent event) {
         final IClientItemExtensions cabinets = CabinetItemRenderer.extensions();
         final IClientItemExtensions portables = PortableItemRenderer.extensions();
+        // The augmented reality glasses are drawn on the wearer's head, and on the Advanced dock, by their own model.
+        event.registerItem(KitArmorModel.of(WearableItems.AR_GLASSES_MODEL.id()).extensions(),
+                WearableItems.AR_GLASSES.get());
         // A Seismic Map shows its picture in the hand and in a frame, as the game's map does.
         event.registerItem(SeismicMapItemRenderer.extensions(), SeismicDevices.SEISMIC_MAP.get());
         // A Vaultis Coldkey shows its screen in the hand: its address and the balance it last saw.

@@ -106,6 +106,7 @@ final class MachineCalls {
         CraftingCalls.bind(bindings);
         SystemCalls.bind(bindings);
         KernelCalls.bind(bindings);
+        HandsetMachineCalls.bind(bindings);
         return Map.copyOf(bindings);
     }
 

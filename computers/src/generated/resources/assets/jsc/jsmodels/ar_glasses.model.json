@@ -1,0 +1,6 @@
+{
+  "model": "jsc:geo/ar_glasses.geo.json",
+  "textures": [
+    "jsc:textures/model/ar_glasses.png"
+  ]
+}

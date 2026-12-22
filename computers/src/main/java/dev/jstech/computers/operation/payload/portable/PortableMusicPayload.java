@@ -14,6 +14,7 @@ import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -34,9 +35,10 @@ import org.jetbrains.annotations.Nullable;
  * @param positionMs how far into it, in milliseconds
  * @param targets    the computers of its network with a music folder to copy from
  * @param note       what the last thing done in it came to; empty for nothing
+ * @param other      the song Soundfoundry plays on the device instead, which its buttons then run; empty for none
  */
 public record PortableMusicPayload(UUID device, List<Song> songs, int current, boolean playing, long positionMs,
-                                   List<PortableGalleryPayload.Target> targets, Text note)
+                                   List<PortableGalleryPayload.Target> targets, Text note, Optional<Song> other)
         implements CustomPacketPayload {
 
     private static final int MOST_WORDS = 64;
@@ -47,6 +49,7 @@ public record PortableMusicPayload(UUID device, List<Song> songs, int current, b
 
     private static final StreamCodec<ByteBuf, List<Song>> SONGS =
             Song.STREAM_CODEC.apply(ByteBufCodecs.list(PortableSongs.MOST_SONGS));
+    private static final StreamCodec<ByteBuf, Optional<Song>> OTHER = ByteBufCodecs.optional(Song.STREAM_CODEC);
     private static final StreamCodec<ByteBuf, List<PortableGalleryPayload.Target>> TARGETS =
             PortableGalleryPayload.Target.STREAM_CODEC.apply(ByteBufCodecs.list(PortableGalleryPayload.MOST_TARGETS));
 
@@ -59,9 +62,11 @@ public record PortableMusicPayload(UUID device, List<Song> songs, int current, b
                 buf.writeVarLong(p.positionMs());
                 TARGETS.encode(buf, p.targets());
                 TextCodecs.STREAM_CODEC.encode(buf, p.note());
+                OTHER.encode(buf, p.other());
             },
             buf -> new PortableMusicPayload(UUIDUtil.STREAM_CODEC.decode(buf), SONGS.decode(buf), buf.readVarInt(),
-                    buf.readBoolean(), buf.readVarLong(), TARGETS.decode(buf), TextCodecs.STREAM_CODEC.decode(buf)));
+                    buf.readBoolean(), buf.readVarLong(), TARGETS.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
+                    OTHER.decode(buf)));
 
     public PortableMusicPayload {
         songs = List.copyOf(songs.subList(0, Math.min(PortableSongs.MOST_SONGS, songs.size())));
@@ -77,6 +82,9 @@ public record PortableMusicPayload(UUID device, List<Song> songs, int current, b
     /** The song it is on, or null for none. */
     @Nullable
     public Song currentSong() {
+        if (other.isPresent()) {
+            return other.get();
+        }
         return current >= 0 && current < songs.size() ? songs.get(current) : null;
     }
 

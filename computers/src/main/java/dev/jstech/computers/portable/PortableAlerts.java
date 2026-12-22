@@ -115,7 +115,7 @@ public final class PortableAlerts {
             for (final PortableLinks.Joined joined : PortableLinks.on(any, network)) {
                 final PortableState state = devices.find(joined.device());
                 if (state != null && state.alertsOn().contains(kind)) {
-                    devices.deliver(joined.device(), new PortableAlert(kind, title, detail, any.getGameTime(), false));
+                    devices.deliver(joined.device(), PortableAlert.ofNetwork(kind, title, detail, any.getGameTime()));
                 }
             }
         }
@@ -173,8 +173,8 @@ public final class PortableAlerts {
             final long count = stock.getOrDefault(watch.getKey(), 0L);
             if (devices.wentBelow(device, watch.getKey(), count)) {
                 final Text name = GameText.of(watch.getKey().displayName());
-                devices.deliver(device, new PortableAlert(AlertKind.ITEMS, ITEM_LOW.with(name),
-                        ITEM_LOW_DETAIL.with(count, network, watch.getValue()), level.getGameTime(), false));
+                devices.deliver(device, PortableAlert.ofNetwork(AlertKind.ITEMS, ITEM_LOW.with(name),
+                        ITEM_LOW_DETAIL.with(count, network, watch.getValue()), level.getGameTime()));
             }
         }
     }

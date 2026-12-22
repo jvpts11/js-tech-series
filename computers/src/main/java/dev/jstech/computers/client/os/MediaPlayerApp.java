@@ -20,8 +20,12 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SoundfoundryState;
+import dev.jstech.core.audio.AudioChannels;
+import dev.jstech.core.client.audio.media.MediaCache;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.client.video.VideoPlayer;
+import dev.jstech.core.client.video.VideoTexture;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -42,6 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Its songs play through the computer's own player, which Soundfoundry plays through too, so the two share what is
  * playing; a computer with no sound card plays no recordings, and the player says so. Its pictures come from the
  * computer one at a time, a little ahead of the one it shows, at 12 a second at first and from 1 to 20 in its options.
+ * A video a portable sent here plays as it was taken, with the sounds that were heard, on a computer with a sound card.
  */
 public final class MediaPlayerApp implements IDesktopApp {
 
@@ -73,6 +78,9 @@ public final class MediaPlayerApp implements IDesktopApp {
     private boolean addOnly;
     @Nullable
     private MediaFrames.Frame shown;
+    /* What plays the video open, once its file has come; null for a sequence of pictures and for a song. */
+    @Nullable
+    private VideoPlayer film;
     private long lastAsk;
     private long lastLibrary;
     private int lastX;
@@ -163,6 +171,7 @@ public final class MediaPlayerApp implements IDesktopApp {
     public void onClosed() {
         OPEN.remove(this);
         frames.clear();
+        endFilm();
     }
 
     @Override
@@ -345,7 +354,15 @@ public final class MediaPlayerApp implements IDesktopApp {
     }
 
     boolean running() {
-        return mode == Mode.SEQUENCE ? running : songStatus() == SoundfoundryStatePayload.PLAYING;
+        if (mode == Mode.SEQUENCE) {
+            return sequence.film() == null ? running : film != null && film.playing();
+        }
+        return songStatus() == SoundfoundryStatePayload.PLAYING;
+    }
+
+    /** Whether what is open is a video, not pictures shown one after another at the rate of the options. */
+    boolean filming() {
+        return mode == Mode.SEQUENCE && sequence.film() != null;
     }
 
     MediaLibrary.Sequence sequence() {
@@ -387,6 +404,10 @@ public final class MediaPlayerApp implements IDesktopApp {
         if (mode != Mode.SEQUENCE || sequence.frames().isEmpty()) {
             return null;
         }
+        final VideoTexture playing = film == null || film.closed() ? null : film.picture();
+        if (playing != null && playing.ready()) {
+            return new MediaFrames.Frame(playing.name(), playing.width(), playing.height());
+        }
         final MediaFrames.Frame now = frames.get(sequence.frames().get(Math.min(frame, sequence.frames().size() - 1)));
         if (now != null && now.texture() != null) {
             shown = now;
@@ -412,6 +433,9 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     /** How far through what plays, from 0 to 1. */
     double progress() {
+        if (filming()) {
+            return Math.min(1.0, elapsed() / (double) Math.max(1L, length()));
+        }
         if (mode == Mode.SEQUENCE) {
             final int n = sequence.frames().size();
             return n <= 1 ? 0.0 : frame / (double) (n - 1);
@@ -422,12 +446,20 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     /** Where what plays is, in milliseconds: the song's position, or the picture's place at its rate. */
     long elapsed() {
+        if (filming()) {
+            return film == null ? 0L : film.position();
+        }
         return mode == Mode.SEQUENCE ? frame * 1000L / fps : songPosition();
     }
 
     /** How long what plays lasts, in milliseconds. */
     long length() {
-        return mode == Mode.SEQUENCE ? sequence.frames().size() * 1000L / fps : songLength();
+        return mode == Mode.SEQUENCE ? lengthOf(sequence) : songLength();
+    }
+
+    /** How long {@code one} lasts, in milliseconds: a video as it was taken, pictures at the rate of the options. */
+    long lengthOf(final MediaLibrary.Sequence one) {
+        return one.film() != null ? one.film().millis() : one.frames().size() * 1000L / fps;
     }
 
     /** The volume of the computer's player, from 0 to 1. */
@@ -436,8 +468,11 @@ public final class MediaPlayerApp implements IDesktopApp {
         return known == null ? 0.75 : known.state().volume() / (double) SoundfoundryState.MAX_VOLUME;
     }
 
-    /** A sequence's line: how many pictures and how long it plays at this rate. */
+    /** A sequence's line: how many pictures and how long it plays at this rate; a video's, only how long it is. */
     String sequenceLine(final MediaLibrary.Sequence one) {
+        if (one.film() != null) {
+            return clock(one.film().millis());
+        }
         return GameText.resolve(MediaPlayerTexts.PICTURES.with(one.frames().size(),
                 clock(one.frames().size() * 1000L / fps)));
     }
@@ -484,8 +519,7 @@ public final class MediaPlayerApp implements IDesktopApp {
             refused = FsPaths.fileName(folder);
             return;
         }
-        mode = Mode.SONG;
-        running = false;
+        toSongs();
         send(SoundfoundryActionPayload.CLEAR, 0, List.of());
         send(SoundfoundryActionPayload.ADD_FOLDER, SoundfoundryActionPayload.AND_PLAY, List.of(folder));
     }
@@ -514,6 +548,12 @@ public final class MediaPlayerApp implements IDesktopApp {
             askLibrary(wanted);
             return;
         }
+        if (type == FileType.MP4) {
+            wanted = path;
+            startAt = "";
+            askLibrary(path);
+            return;
+        }
         wanted = path;
         startAt = "";
         askLibrary(path);
@@ -528,14 +568,42 @@ public final class MediaPlayerApp implements IDesktopApp {
             refused = FsPaths.fileName(path);
             return;
         }
+        toSongs();
+        send(SoundfoundryActionPayload.ADD, SoundfoundryActionPayload.AND_PLAY, List.of(path));
+    }
+
+    /* From what moves to what is heard: whatever was shown stops. */
+    private void toSongs() {
         mode = Mode.SONG;
         running = false;
-        send(SoundfoundryActionPayload.ADD, SoundfoundryActionPayload.AND_PLAY, List.of(path));
+        endFilm();
+    }
+
+    private void endFilm() {
+        if (film != null) {
+            film.close();
+            film = null;
+        }
+    }
+
+    /* Plays a video once its file is here, as loud as the computer's player, or in silence with no sound card. */
+    private void playFilm(final MediaLibrary.Sequence one) {
+        MediaCache.fetch(one.film().media(), file -> {
+            if (OPEN.contains(this) && mode == Mode.SEQUENCE && sequence.equals(one) && film == null) {
+                film = new VideoPlayer(file, AudioChannels.MUSIC,
+                        () -> library != null && library.sound() ? volume() : 0.0);
+                film.play();
+            }
+        });
     }
 
     private void play(final MediaLibrary.Sequence one) {
         mode = Mode.SEQUENCE;
+        endFilm();
         sequence = one;
+        if (one.film() != null) {
+            playFilm(one);
+        }
         frame = 0;
         owed = 0.0;
         shown = null;
@@ -567,8 +635,7 @@ public final class MediaPlayerApp implements IDesktopApp {
             case SONG -> playSong(songs().get(hit.index()).path());
             case SEQUENCE -> play(sequences().get(hit.index()));
             case PLAYLIST -> {
-                mode = Mode.SONG;
-                running = false;
+                toSongs();
                 send(SoundfoundryActionPayload.PLAY, hit.index(), List.of());
             }
             case SPEED -> speed(hit.index());
@@ -576,6 +643,16 @@ public final class MediaPlayerApp implements IDesktopApp {
     }
 
     private void playPause() {
+        if (filming()) {
+            if (film == null || film.closed()) {
+                play(sequence);
+            } else if (film.playing()) {
+                film.pause();
+            } else {
+                film.play();
+            }
+            return;
+        }
         if (mode == Mode.SEQUENCE) {
             if (!running && frame >= sequence.frames().size() - 1) {
                 frame = 0;
@@ -594,7 +671,12 @@ public final class MediaPlayerApp implements IDesktopApp {
     }
 
     private void stop() {
-        if (mode == Mode.SEQUENCE) {
+        if (filming()) {
+            if (film != null) {
+                film.pause();
+                film.seek(0);
+            }
+        } else if (mode == Mode.SEQUENCE) {
             running = false;
             frame = 0;
         } else {
@@ -627,7 +709,11 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     private void seek(final double where) {
         final double at = Math.max(0.0, Math.min(1.0, where));
-        if (mode == Mode.SEQUENCE) {
+        if (filming()) {
+            if (film != null) {
+                film.seek((int) Math.round(at * film.millis()));
+            }
+        } else if (mode == Mode.SEQUENCE) {
             frame = (int) Math.round(at * Math.max(0, sequence.frames().size() - 1));
             owed = 0.0;
         } else if (songLength() > 0) {
@@ -648,7 +734,8 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     private void chooseFile() {
         dialog.openFile(MediaPlayerTexts.OPEN_TITLE.text(), "",
-                List.of(FileDialog.Filter.of(MediaPlayerTexts.MEDIA_FILES, "ogg", "wav", PixImage.EXTENSION, "png"),
+                List.of(FileDialog.Filter.of(MediaPlayerTexts.MEDIA_FILES, "ogg", "wav", PixImage.EXTENSION, "png",
+                                FileType.MP4.extension()),
                         FileDialog.Filter.ALL),
                 picked -> {
                     addOnly = false;
@@ -679,7 +766,7 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     /* The pictures of a running sequence move on at its rate, and the next few are asked for ahead. */
     private void advance(final long now) {
-        if (mode != Mode.SEQUENCE || sequence.frames().isEmpty()) {
+        if (mode != Mode.SEQUENCE || sequence.frames().isEmpty() || sequence.film() != null) {
             return;
         }
         if (running) {

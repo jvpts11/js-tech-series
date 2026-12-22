@@ -128,6 +128,12 @@ final class ProgramOpener {
         }
         final String key = SigmaWindowApp.keyFor(payload.program(), payload.window());
         final List<DesktopWindow> windows = desktop.wm().all();
+        // The phone app a studio started shows inside that studio's emulator, not as a window of the desktop.
+        for (final DesktopWindow open : windows) {
+            if (open.app() instanceof VirtualStudioApp studio && studio.takeWindow(payload)) {
+                return;
+            }
+        }
         for (final DesktopWindow open : windows) {
             if (open.appKey().equals(key) && open.app() instanceof SigmaWindowApp app) {
                 if (payload.open()) {

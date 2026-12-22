@@ -1,0 +1,31 @@
+using System.*;
+using System.Collections.*;
+using System.IO.*;
+
+namespace Telephone;
+
+/* Everything a portable itself answers, which the phone library is written on: asked once each. */
+class Telephone {
+    static void Main() {
+        System.UI.Window window = new System.UI.Window("Telephone", 240, 360);
+        Phone.Handset.Screen(window);
+        Console.PrintLine("may it: " + Phone.Handset.Ask("location"));
+        Console.PrintLine(Phone.Handset.X + " " + Phone.Handset.Y + " " + Phone.Handset.Z);
+        Console.PrintLine(Phone.Handset.Dimension + " " + Phone.Handset.Biome);
+        Console.PrintLine(Phone.Handset.Model + " " + Phone.Handset.System + " " + Phone.Handset.Owner);
+        Console.PrintLine(Phone.Handset.Battery + "% " + Phone.Handset.Width + " by " + Phone.Handset.Height);
+        Console.PrintLine(Phone.Handset.Dark + " " + Phone.Handset.Online + " " + Phone.Handset.Shown);
+        foreach (Phone.VeinInfo vein in Phone.Handset.Veins(32)) {
+            Console.PrintLine(vein.Ore + " " + vein.Distance + " " + vein.Direction + " " + vein.Strength);
+        }
+        if (Phone.Handset.OpenCamera() && !Phone.Handset.CameraOpen) {
+            Phone.PhotoInfo photo = Phone.Handset.Photo();
+            Console.PrintLine(photo.Number + ": " + photo.Width + " by " + photo.Height);
+        }
+        Phone.Handset.Notify("Telephone", "looked");
+        if (Phone.Handset.Keep("last", "now")) Console.PrintLine(Phone.Handset.Kept("last"));
+        foreach (string key in Phone.Handset.KeptKeys()) Phone.Handset.Forget(key);
+        Phone.Handset.Background(false);
+        Phone.Handset.Close();
+    }
+}

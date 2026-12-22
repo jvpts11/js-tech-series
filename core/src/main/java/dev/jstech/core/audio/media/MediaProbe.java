@@ -8,8 +8,12 @@
 package dev.jstech.core.audio.media;
 
 import dev.jstech.core.util.Sizes;
+import dev.jstech.core.video.VideoFile;
+import dev.jstech.core.video.VideoIndex;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
@@ -26,7 +30,7 @@ import java.util.Optional;
  * its format chunk, how long it runs by the size of its data, and its tags in an INFO list, when it has one.
  *
  * <p>The store keeps pictures too, a camera's PNG files: a PNG is read as far as its header, which says how large it
- * is, and is a still ({@link MediaInfo#STILL}).
+ * is, and is a still ({@link MediaInfo#STILL}). And videos, whose file says at its end what is where in it.
  */
 public final class MediaProbe {
 
@@ -63,11 +67,27 @@ public final class MediaProbe {
                 case "wav" -> wav(content);
                 case "png" -> pngSize(content).map(size -> MediaInfo.STILL)
                         .orElseThrow(() -> new IOException("not a PNG picture"));
+                case VideoIndex.FORMAT -> video(VideoFile.read(content), content.length);
                 default -> throw new IOException("no reader for ." + format + " files");
             };
         } catch (final IndexOutOfBoundsException | IllegalArgumentException malformed) {
             // A file that claims more than it holds is unreadable, whatever way it overreaches.
             throw new IOException("a recording that claims more than the file holds", malformed);
+        }
+    }
+
+    /**
+     * What the recording in the file {@code file} is. A video's file is only read where it says what is in it, as it
+     * may be far too large to read whole while a server ticks.
+     *
+     * @throws IOException when it is not a file of that kind this can read
+     */
+    public static MediaInfo probe(final String format, final Path file) throws IOException {
+        if (!VideoIndex.FORMAT.equals(format)) {
+            return probe(format, Files.readAllBytes(file));
+        }
+        try (VideoFile video = VideoFile.open(file)) {
+            return video(video.index(), Files.size(file));
         }
     }
 
@@ -88,6 +108,11 @@ public final class MediaProbe {
             return Optional.empty();
         }
         return Optional.of(new PictureSize((int) width, (int) height));
+    }
+
+    /* A video runs for as long as it is shown; what is heard in it is the game's own sounds, so it has no rate. */
+    private static MediaInfo video(final VideoIndex index, final long bytes) {
+        return new MediaInfo(index.millis(), 0, 0, kbpsOf(bytes, index.millis()), MediaTags.EMPTY);
     }
 
     /* A big-endian unsigned 32-bit number at {@code at}, as PNG writes its numbers. */

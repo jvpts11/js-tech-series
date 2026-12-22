@@ -20,7 +20,10 @@ import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.audio.media.MediaStore;
+import dev.jstech.core.video.VideoFile;
+import dev.jstech.core.video.VideoIndex;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -77,12 +80,14 @@ public final class MediaLibrary {
     }
 
     /**
-     * An image sequence: a folder and its pictures, in the order of their names.
+     * What the player shows moving: an image sequence, a folder and its pictures in the order of their names; or a
+     * video a portable took, whose file stands for the folder and for its one picture, the video's first.
      *
-     * @param folder the folder
+     * @param folder the folder, or the video's file
      * @param frames its pictures, by path
+     * @param film   the video, or null for an image sequence
      */
-    public record Sequence(String folder, List<String> frames) {
+    public record Sequence(String folder, List<String> frames, @Nullable Film film) {
 
         /** No sequence. */
         public static final Sequence NONE = new Sequence("", List.of());
@@ -90,6 +95,15 @@ public final class MediaLibrary {
         public Sequence {
             frames = List.copyOf(frames);
         }
+
+        /** An image sequence: the pictures of a folder. */
+        public Sequence(final String folder, final List<String> frames) {
+            this(folder, frames, null);
+        }
+    }
+
+    /** A video as the store keeps it, and how long it runs, in milliseconds. */
+    public record Film(MediaId media, long millis) {
     }
 
     /** Whether {@code computer} runs a system that comes with the Media Player: any desktop system. */
@@ -126,8 +140,8 @@ public final class MediaLibrary {
     }
 
     /**
-     * The computer's image sequences: its pictures folder when it holds pictures itself, and each folder in it that
-     * does, by name.
+     * The videos in the computer's videos folder and the folders under it, then its image sequences: its pictures
+     * folder when it holds pictures itself, and each folder in it that does, by name.
      */
     public static List<Sequence> sequences(final ServerLevel level, final IOsHost computer) {
         final OsDef os = computer.installedOs();
@@ -136,6 +150,13 @@ public final class MediaLibrary {
         }
         final String pictures = SystemLayout.picturesDirFor(os, OsRegistry.kernelOf(os));
         final List<Sequence> out = new ArrayList<>();
+        for (final String path : SongFiles.under(level, computer, SystemLayout.videosDirFor(os,
+                OsRegistry.kernelOf(os)), type -> type == FileType.MP4)) {
+            final Sequence film = asked(level, computer, path);
+            if (!film.frames().isEmpty() && out.size() < MOST_SEQUENCES / 2) {
+                out.add(film);
+            }
+        }
         final Sequence own = sequence(level, computer, pictures);
         if (!own.frames().isEmpty()) {
             out.add(own);
@@ -158,6 +179,16 @@ public final class MediaLibrary {
             }
         }
         return out;
+    }
+
+    /** What the player shows for {@code path}: the video that file is, or the pictures of that folder. */
+    public static Sequence asked(final ServerLevel level, final IOsHost computer, final String path) {
+        if (FileType.ofPath(path) != FileType.MP4) {
+            return sequence(level, computer, path);
+        }
+        final RecordingFile file = RecordingFile.read(SongFiles.content(level, computer, path).orElse(null));
+        return file == null || !VideoIndex.FORMAT.equals(file.media().format()) ? new Sequence(path, List.of())
+                : new Sequence(path, List.of(path), new Film(file.media(), file.info().millis()));
     }
 
     /** The pictures right in {@code folder}, in the order of their names, as a sequence plays them. */
@@ -211,6 +242,7 @@ public final class MediaLibrary {
             final BufferedImage image = switch (which.type()) {
                 case PIX -> pixels(PixImage.decode(which.content()));
                 case PNG -> camera(RecordingFile.read(which.content()));
+                case MP4 -> film(RecordingFile.read(which.content()));
                 default -> null;
             };
             return image == null ? NO_PICTURE : PictureScaling.png(fitted(image));
@@ -248,6 +280,18 @@ public final class MediaLibrary {
         try (InputStream in = store.open(file.media())) {
             final byte[] bytes = in.readNBytes(MOST_SOURCE_BYTES);
             return PictureScaling.decode(bytes, MOST_SOURCE_PIXELS);
+        }
+    }
+
+    /* The first picture of a video. */
+    @Nullable
+    private static BufferedImage film(@Nullable final RecordingFile file) throws IOException {
+        final MediaStore store = MediaStore.current().orElse(null);
+        if (file == null || store == null || !store.has(file.media())) {
+            return null;
+        }
+        try (VideoFile video = VideoFile.open(store.path(file.media()))) {
+            return PictureScaling.of(video.first());
         }
     }
 

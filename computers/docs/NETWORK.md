@@ -95,19 +95,24 @@ Used, a portable is held up in the middle of the view over the blurred world, it
 screen and buttons are pressed with the mouse; the right button goes back. Its system is the one of its years:
 Frames Pocket of 2002 and 2007, the qOS of 2007, 2013 and 2017, Droidix of 2009, 2014 and 2019, the tablets in their
 family's phone look. It starts with its maker's mark, then its system's start, then its lock, which lets go with its
-slider, a swipe up or its Unlock key. It shows the world's time and the day as Day N; the network's alerts wait in each
+slider, a swipe up or its Unlock key, and with a passcode or a pattern when its owner set one, which the server checks.
+It shows the world's time and the day as Day N; the network's alerts wait in each
 system's place (Frames Pocket's balloon and Today, the qOS's lock and Notification Center, Droidix's lock and shade),
-counted by a badge on the Alerts icon; its settings show its hardware, its Wi-Fi and its battery. Its apps come from its
+counted by a badge on the Alerts icon; its settings are its system's own, from the brightness and the wallpaper to
+what each app may use and the Developer options. Its apps come from its
 family's store (the Frames Marketplace, the Quince Store, the Droidix Store), served by the network's Mirror, everything
-free: the network app and the alerts come with every portable, the camera, the gallery and Maps with the smartphones and
-the tablets; the Crypto Wallet installs from the Transition on, the Messenger and prospecting from the Standard on.
+free: the network app, the alerts, a clock, a calculator, notes, a browser and music come with every portable, the
+camera, the gallery and Maps with the smartphones and the tablets; the Crypto Wallet installs from the Transition on,
+the Messenger and prospecting from the Standard on, and Soundfoundry and the Weather too. Players publish apps of their
+own there, written in Sigma# ([its page](SIGMA.md)). From the Droidix of 2009 on the cameras film as well, in the
+Core's own video format.
 
 A portable carried runs on its battery, the bar under its icon: a full charge lasts about two game days on a smartphone
 or a tablet and a day and a half on a PDA; flat, it switches off. The **Mobile Device Charging Dock** of its era holds
 one by a right click and gives it back to an empty hand; it takes its energy from behind and fills the battery at its
 charger's watts (5 W on the Legacy and the Transition, 10 W on the Standard, 15 W on the Advanced's wireless stand),
-taking from its line only what it gives the battery. A portable in its dock is off, its screen showing the battery
-filling, the dock's lamp lit. What a portable keeps (its apps and its alerts) lives on the server, by the id its item
+taking from its line only what it gives the battery. A portable stays on in its dock and is used where it stands, the
+dock's lamp lit while it charges. What a portable keeps (its apps and its alerts) lives on the server, by the id its item
 carries. The numbers are estimates.
 
 Each family draws its apps in its own look. The **network app** is a smaller Network Interactor with three tabs:
@@ -132,6 +137,13 @@ level, halved or doubled; a watched item is told once when it goes below its lev
 up. A rule for the whole network belongs to the automation. A player's client setting
 (`jscomputers-client.toml`, `notifications_on_hud`) shows the alerts on the HUD too, as J's Core notifications at the
 attention level, naming the device they came from.
+
+**The Metta AR Glasses** of the Exa, worn on the head or in a face slot of Curios or Accessories, show their wearer the
+network over the world: the machines before them within 24 blocks with what they are doing, their heat, power and
+storage; the cables lit by kind while V is on; what the buses move; the event log's newest warning; and the way to a
+machine picked on the Network Manager's Map. B opens the desktop of the computer looked at in the air, as a remote
+session its owner has to allow. They reach the network through an access point a telephone the wearer carries knows, or
+through a smartphone that is on it, and run about two game days on a charge of the Advanced dock.
 
 The **camera** takes what the player sees, without the hand or the HUD, cut to four by three at the resolution of the
 portable's era (640 x 480, 1280 x 960, 4032 x 3024), and keeps it in the **gallery** as a PNG the server's store

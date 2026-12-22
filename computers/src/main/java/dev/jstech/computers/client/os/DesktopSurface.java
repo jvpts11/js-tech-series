@@ -41,6 +41,14 @@ interface DesktopSurface {
     }
 
     /**
+     * Whether the desktop hangs in the air with no monitor round it, held there by the player's augmented reality
+     * glasses (computers/docs/design/peripherals.md): smaller than a monitor's glass, in the glasses' own frame.
+     */
+    default boolean inTheAir() {
+        return false;
+    }
+
+    /**
      * Whether what happens on this desktop moves on the way: on the player's screen it does; a monitor's face in the
      * world shows each thing where it ends, since nobody is there to watch it go.
      */

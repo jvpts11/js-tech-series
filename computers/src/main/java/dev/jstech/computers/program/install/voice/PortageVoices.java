@@ -375,12 +375,13 @@ public final class PortageVoices {
      * @param settled what being as new as the tree means to the machine
      */
     public static TtyScript nothingToMerge(final Runnable settled) {
+        final String downloads = String.format(Locale.ROOT, "%,d KiB", 0);
         return TtyScript.script()
                 .redraw(20, p -> p >= 1.0 ? CliLine.plain(CALCULATED.text())
                         : Tint.line(CALCULATING, ".".repeat(1 + (int) (p * 12) % 4)))
                 .say(RESOLUTION_TOOK.with("1.90"))
                 .say("")
-                .say(NO_DOWNLOADS.with(0, "0 KiB"))
+                .say(NO_DOWNLOADS.with(0, downloads))
                 .say("")
                 .say(NOTHING_TO_MERGE.text())
                 .effect(settled)

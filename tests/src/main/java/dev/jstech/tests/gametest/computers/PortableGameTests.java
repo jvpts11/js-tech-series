@@ -114,15 +114,17 @@ public final class PortableGameTests {
         final PortableState state = PortableDevices.get(helper.getLevel().getServer()).find(id);
         helper.assertTrue(state != null && state.installed().equals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS,
                         MobileApp.BROWSER, MobileApp.CAMERA, MobileApp.GALLERY, MobileApp.MAPS, MobileApp.NOTES,
-                        MobileApp.MUSIC)),
+                        MobileApp.MUSIC, MobileApp.CLOCK, MobileApp.CALCULATOR)),
                 "a Transition smartphone comes with the network, the alerts, the browser, the camera, the gallery,"
-                        + " Maps, the notes and the music player; got " + (state == null ? null : state.installed()));
+                        + " Maps, the notes, the music player, the clock and the calculator; got "
+                        + (state == null ? null : state.installed()));
         final ItemStack pda = carry(player, PortableItems.HIGHTIDE_POCKET.get());
         final PortableState pdaState = PortableDevices.get(helper.getLevel().getServer()).find(Portables.id(pda));
         helper.assertTrue(pdaState != null && pdaState.installed().equals(EnumSet.of(MobileApp.NETWORK,
-                MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.NOTES, MobileApp.MUSIC)),
-                "a Legacy PDA has its browser, its notes and its media player, but no camera, no GPS, nothing of"
-                        + " later eras; got "
+                MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.NOTES, MobileApp.MUSIC, MobileApp.CLOCK,
+                MobileApp.CALCULATOR)),
+                "a Legacy PDA has its browser, its notes, its media player, its clock and its calculator, but no"
+                        + " camera, no GPS, nothing of later eras; got "
                         + (pdaState == null ? null : pdaState.installed()));
         helper.succeed();
     }
@@ -335,8 +337,8 @@ public final class PortableGameTests {
         final UUID id = Portables.id(phone);
         final PortableDevices devices = PortableDevices.get(helper.getLevel().getServer());
         for (int k = 0; k < PortableState.MOST_ALERTS + 3; k++) {
-            devices.deliver(id, new PortableAlert(AlertKind.UPS, Text.literal("UPS on battery"),
-                    Text.literal("PowerGuard 1500"), k, false));
+            devices.deliver(id, PortableAlert.ofNetwork(AlertKind.UPS, Text.literal("UPS on battery"),
+                    Text.literal("PowerGuard 1500"), k));
         }
         helper.assertValueEqual(devices.find(id).alerts().size(), PortableState.MOST_ALERTS, "as many as are kept");
         // Newest first: the last delivered leads, and the three oldest are the ones gone.

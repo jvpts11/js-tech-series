@@ -86,20 +86,32 @@ public final class PortableNetwork {
     /** Requests {@code amount} of {@code key} from the network into the device's own storage. */
     public static void request(final ServerPlayer player, final ServerLevel level, final UUID device,
                                final PortableState state, final StorageKey key, final long amount) {
+        if (pull(level, device, state, key, amount, () -> refresh(player, level, device))) {
+            JscEvents.award(player, JscEvents.PORTABLE_REQUEST);
+        }
+    }
+
+    /**
+     * Asks the network for {@code amount} of {@code key} into the device's own storage, {@code after} being done once
+     * it settled; false when it is not asked, with no network, no room or nothing to ask for.
+     */
+    public static boolean pull(final ServerLevel level, final UUID device, final PortableState state,
+                               final StorageKey key, final long amount, final Runnable after) {
         final MainframeBlockEntity mainframe = mainframeOf(level, device);
         final long wanted = Math.min(Math.min(amount, Integer.MAX_VALUE), state.freeItems());
         if (mainframe == null || wanted <= 0L || !key.isItem()) {
-            return;
+            return false;
         }
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final NetworkSelectOperation operation = mainframe.networkOperations().pull(key, wanted,
                 new Sink(devices, device), label(device, state.model()));
-        if (operation != null) {
-            // A device erased while its items were on their way has nowhere left for them.
-            operation.abortWhen(() -> devices.find(device) == null);
-            operation.onSettle(() -> refresh(player, level, device));
-            JscEvents.award(player, JscEvents.PORTABLE_REQUEST);
+        if (operation == null) {
+            return false;
         }
+        // A device erased while its items were on their way has nowhere left for them.
+        operation.abortWhen(() -> devices.find(device) == null);
+        operation.onSettle(after);
+        return true;
     }
 
     /** Takes {@code amount} of {@code key} from the device's storage into the player's inventory, as it has room. */
@@ -131,28 +143,38 @@ public final class PortableNetwork {
     /** Returns {@code amount} of {@code key} from the device's storage to the network. */
     public static void giveBack(final ServerPlayer player, final ServerLevel level, final UUID device,
                                 final PortableState state, final StorageKey key, final long amount) {
+        push(level, device, state, key, amount, () -> refresh(player, level, device));
+    }
+
+    /**
+     * Sends {@code amount} of {@code key} from the device's storage to the network, {@code after} being done once it
+     * settled; false when it is not sent, with no network or none of it on the device.
+     */
+    public static boolean push(final ServerLevel level, final UUID device, final PortableState state,
+                               final StorageKey key, final long amount, final Runnable after) {
         final MainframeBlockEntity mainframe = mainframeOf(level, device);
         if (mainframe == null) {
-            return;
+            return false;
         }
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final long taken = devices.extract(device, key, Math.min(amount, Integer.MAX_VALUE));
         if (taken <= 0L) {
-            return;
+            return false;
         }
         final NetworkInsertOperation operation = mainframe.networkOperations().push(key, taken,
                 label(device, state.model()));
         if (operation == null) {
             devices.insert(device, key, taken);
-            return;
+            return false;
         }
         operation.onSettle(() -> {
             // What the network could not take comes back to the device; nothing is lost on the way.
             if (operation.leftover() > 0L) {
                 devices.insert(device, key, operation.leftover());
             }
-            refresh(player, level, device);
+            after.run();
         });
+        return true;
     }
 
     /** Deposits what is in the inventory's slot {@code slot} into the network, as the Interactor deposits a row. */
@@ -182,14 +204,21 @@ public final class PortableNetwork {
     /** Crafts {@code amount} of {@code key} on the network, as the Interactor's craft does. */
     public static void craft(final ServerPlayer player, final ServerLevel level, final UUID device,
                              final PortableState state, final StorageKey key, final long amount) {
+        if (make(level, device, state, key, amount, () -> refresh(player, level, device))) {
+            refresh(player, level, device);
+        }
+    }
+
+    /** Has the network craft {@code amount} of {@code key}, {@code after} done once it settled; false for none. */
+    public static boolean make(final ServerLevel level, final UUID device, final PortableState state,
+                               final StorageKey key, final long amount, final Runnable after) {
         final MainframeBlockEntity mainframe = mainframeOf(level, device);
         if (mainframe == null || amount <= 0L) {
-            return;
+            return false;
         }
-        final long safe = Math.min(amount, Integer.MAX_VALUE);
-        mainframe.networkOperations().craft(CraftRequest.of(key, safe, true, label(device, state.model()),
-                () -> refresh(player, level, device)));
-        refresh(player, level, device);
+        mainframe.networkOperations().craft(CraftRequest.of(key, Math.min(amount, Integer.MAX_VALUE), true,
+                label(device, state.model()), after));
+        return true;
     }
 
     /** Sends how the network would craft {@code amount} of {@code key}, by its first recipe. */

@@ -95,8 +95,11 @@ class ProjectTemplateTest {
     void everyOffer_startsAsSomethingThatBuildsInItsOwnLanguage() {
         for (final ProjectTemplate.Offer offer : ProjectTemplate.Offer.all()) {
             // A Blazar shape starts as components, which the Blazar build compiles (BlazarBuildTest), not Sigma# alone.
+            // What a phone app has besides its source is what it says of itself, so it is built as the others are.
+            final boolean parts = offer.template() != ProjectTemplate.PHONE_APP
+                    && !offer.moreFiles("Sample").isEmpty();
             if (offer.template() == ProjectTemplate.EMPTY_PROJECT || offer.template() == ProjectTemplate.PACKAGE
-                    || offer.template().blazar() || !offer.moreFiles("Sample").isEmpty()) {
+                    || offer.template().blazar() || parts) {
                 continue;
             }
             final List<SourceFile> sources = new ArrayList<>();
@@ -116,8 +119,8 @@ class ProjectTemplateTest {
     @Test
     void offers_areEveryShapeInBothLanguagesTheFullOneFirst() {
         final List<ProjectTemplate.Offer> all = ProjectTemplate.Offer.all();
-        // Every shape in both languages, but the two Blazar ones, written in Sigma# and HTML, which come once.
-        assertEquals(ProjectTemplate.values().length * 2 - 2, all.size());
+        // Every shape in both languages, but the two Blazar ones and the phone app, written in Sigma#, which come once.
+        assertEquals(ProjectTemplate.values().length * 2 - 3, all.size());
         assertTrue(all.stream().filter(offer -> offer.template().blazar())
                 .allMatch(offer -> offer.language() == SHARP));
         assertEquals(new ProjectTemplate.Offer(ProjectTemplate.CONSOLE_APP, SHARP), all.getFirst());

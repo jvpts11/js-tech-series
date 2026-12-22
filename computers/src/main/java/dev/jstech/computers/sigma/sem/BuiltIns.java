@@ -330,7 +330,8 @@ public final class BuiltIns {
     /** Every namespace the language has, System first and the other mods' last, for a list that offers them. */
     public List<String> namespaces() {
         return List.of(SYSTEM, COLLECTIONS, IO, SystemApi.TEXT, UTILS, MACHINE, NETWORK, SystemApi.NAVIGATION,
-                SystemApi.TERACOIN, OPERATIONS, EXECUTION, UI, SOUND, SystemApi.OS, SUBSET_LIBRARY, SystemApi.KERNEL,
+                SystemApi.TERACOIN, OPERATIONS, EXECUTION, UI, SOUND, SystemApi.OS, SystemApi.PHONE, SUBSET_LIBRARY,
+                SystemApi.KERNEL,
                 SystemApi.EXTERNAL_CREATE, SystemApi.EXTERNAL_CC, SystemApi.EXTERNAL_AE2, SystemApi.EXTERNAL_RS);
     }
 

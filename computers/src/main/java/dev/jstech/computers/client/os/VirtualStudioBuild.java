@@ -18,6 +18,10 @@ import dev.jstech.computers.operation.payload.FolderContentPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.RequestFolderContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
+import dev.jstech.computers.portable.MobileFamily;
+import dev.jstech.computers.portable.app.AppBuild;
+import dev.jstech.computers.portable.app.AppFacts;
+import dev.jstech.computers.portable.app.AppPackage;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
@@ -37,6 +41,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -66,7 +71,7 @@ final class VirtualStudioBuild {
     private final Runnable showErrors;
     private final Consumer<List<String>> terminal;
     private final Deque<String> buildQueue = new ArrayDeque<>();
-    private final Deque<String> foldersToRead = new ArrayDeque<>();
+    private final Deque<FolderRead> foldersToRead = new ArrayDeque<>();
     private final Map<String, String> sourceTexts = new LinkedHashMap<>();
     private final Map<String, List<IProgrammingLanguage.Complaint>> buildErrors = new LinkedHashMap<>();
     private final List<OutputLine> output = new ArrayList<>();
@@ -83,9 +88,18 @@ final class VirtualStudioBuild {
     private BiConsumer<String, String> debugListing = (path, name) -> { };
     /** Told the name of an Empty Project that Start found built but with nothing to start. */
     private Consumer<String> emptyStarted = name -> { };
+    /** The studio's part for the apps of telephones: the family one is built for, and where it runs. */
+    @Nullable
+    private VirtualStudioPhone phone;
+    /** The pictures the phone app built last brought, by their files' names, which its emulator shows. */
+    private Map<String, String> phonePictures = Map.of();
+    /** Whether the build that ends publishes the startup project's package, as Publish asks. */
+    private boolean publishAfterBuild;
+    private String publishing = "";
 
     /* What the file beside a built program that says its version and memory ends with. */
     private static final String CONFIG = ".config";
+    private static final int KILOBYTE = 1_024;
 
     /**
      * Makes the build of one studio window.
@@ -115,6 +129,11 @@ final class VirtualStudioBuild {
     void withDebugger(final BooleanSupplier debugBuild, final BiConsumer<String, String> start) {
         this.forDebugger = debugBuild;
         this.debugListing = start;
+    }
+
+    /** Says which part of the studio the apps of telephones run by. */
+    void withPhone(final VirtualStudioPhone part) {
+        this.phone = part;
     }
 
     /** Says what to do when Start finds the startup project an Empty one, built, with nothing to start. */
@@ -260,6 +279,25 @@ final class VirtualStudioBuild {
         buildProject(project.name());
     }
 
+    /**
+     * Publish: the phone app {@code name} is built, and then the prompt's sgpack puts its package on the network's
+     * Mirror, whose store of that family lists it.
+     */
+    void publishPhoneApp(final String name) {
+        this.publishAfterBuild = true;
+        this.publishing = name;
+        buildProject(name);
+    }
+
+    /* The phone app built clean: its package goes to the Mirror, at the terminal. */
+    private void publishBuilt() {
+        final ProjectFile project = this.loader.projects().get(this.publishing);
+        if (project != null && this.phone != null && this.buildErrors.isEmpty()) {
+            this.terminal.accept(List.of("cd \\",
+                    "sgpack publish \"" + packagePath(project).replace('/', '\\') + "\""));
+        }
+    }
+
     /* The startup project built clean: sgpack writes its manifest around the program the build made, and packs it. */
     private void packageBuilt() {
         final ProjectFile project = this.loader.projects().get(this.loader.startupName());
@@ -306,6 +344,9 @@ final class VirtualStudioBuild {
             } else if (this.packageAfterBuild) {
                 this.packageAfterBuild = false;
                 packageBuilt();
+            } else if (this.publishAfterBuild) {
+                this.publishAfterBuild = false;
+                publishBuilt();
             }
             return;
         }
@@ -338,19 +379,24 @@ final class VirtualStudioBuild {
             if (!seen.add(each) || !projects.containsKey(each)) {
                 continue;
             }
-            this.foldersToRead.add(this.loader.projectDir(each));
+            // Each folder is read for the sources of its own project, since a Σ# program may stand on a Σ library.
+            final String dir = this.loader.projectDir(each);
+            this.foldersToRead.add(new FolderRead(dir, VirtualStudioLoader.sourceSuffix(this.loader.projectIn(dir))));
             pending.addAll(projects.get(each).references());
+        }
+        if (project.kind() == ProjectFile.Kind.PHONE_APP) {
+            // What a phone app says it is, and the pictures it brings, go in its package with its program.
+            this.foldersToRead.add(new FolderRead(this.loader.projectDir(name), AppFacts.FILE));
+            this.foldersToRead.add(new FolderRead(this.loader.projectDir(name), AppBuild.PICTURE));
         }
         readNextFolder();
     }
 
     private void readNextFolder() {
-        final String dir = this.foldersToRead.poll();
-        if (dir != null) {
-            CodeFileReplies.expectFolder(this.reader, dir);
-            // Each folder is read for the sources of its own project, since a Σ# program may stand on a Σ library.
-            PacketDistributor.sendToServer(new RequestFolderContentPayload(this.host, dir,
-                    VirtualStudioLoader.sourceSuffix(this.loader.projectIn(dir))));
+        final FolderRead next = this.foldersToRead.poll();
+        if (next != null) {
+            CodeFileReplies.expectFolder(this.reader, next.dir());
+            PacketDistributor.sendToServer(new RequestFolderContentPayload(this.host, next.dir(), next.suffix()));
             return;
         }
         compileBuilding();
@@ -403,7 +449,54 @@ final class VirtualStudioBuild {
         }
         // A library makes no program of its own: building it checks it, and writes nothing.
         finishBuild(project.name(), project.buildsAListing() ? builtPath(project) : null, result, names, project);
+        if (result.ok() && project.kind() == ProjectFile.Kind.PHONE_APP && this.buildErrors.isEmpty()) {
+            packagePhoneApp(project, language, sources);
+        }
         buildNext();
+    }
+
+    /*
+     * A phone app built for this computer, which its emulator runs, is built for the telephones' processors too, and
+     * goes into its family's package with what it says it is and its pictures.
+     */
+    private void packagePhoneApp(final ProjectFile project, final IProgrammingLanguage language,
+                                 final List<IProgrammingLanguage.SourceText> sources) {
+        if (this.phone == null) {
+            return;
+        }
+        final String dir = this.loader.projectDir(project.name());
+        final Map<String, String> pictures = new LinkedHashMap<>();
+        this.sourceTexts.forEach((path, text) -> {
+            if (path.endsWith(AppBuild.PICTURE)) {
+                pictures.put(path.substring(path.lastIndexOf('/') + 1), text);
+            }
+        });
+        final String facts = join(dir, AppFacts.FILE);
+        final String manifest = openText(facts, this.sourceTexts.getOrDefault(facts, ""));
+        final Minecraft game = Minecraft.getInstance();
+        final MobileFamily family = this.phone.family();
+        final AppBuild.Built built = AppBuild.build(family, project.name(), manifest, game.player == null ? ""
+                : game.player.getGameProfile().getName(), pictures, isa -> language.compile(sources,
+                InstalledCompilers.options(language, isa, project.languageVersion(),
+                        this.withDebug(project.defines()))));
+        final String text = built.app() == null ? "" : built.app().write();
+        if (text.isEmpty() || text.length() > AppPackage.MOST_CHARS
+                || !FileSaves.send(this.host, packagePath(project), text)) {
+            print(VirtualStudioTexts.PACKAGE_TOO_BIG.with(project.name()), Tone.FAILED);
+            this.runAfterBuild = false;
+            this.debugAfterBuild = false;
+            this.publishAfterBuild = false;
+            return;
+        }
+        this.phonePictures = pictures;
+        print(VirtualStudioTexts.PHONE_APP_BUILT.with(this.phone.packageName(project.name()),
+                Math.max(1, text.length() / KILOBYTE), family.word(), AppBuild.since(family)));
+    }
+
+    /* Where a phone app's package goes: beside the program its emulator runs. */
+    private String packagePath(final ProjectFile project) {
+        final String program = builtPath(project);
+        return program.substring(0, program.lastIndexOf('/') + 1) + this.phone.packageName(project.name());
     }
 
     /** How long the site {@code project} came out the last time it was built, in bytes; 0 before it was. */
@@ -516,6 +609,7 @@ final class VirtualStudioBuild {
         this.runAfterBuild = false;
         this.debugAfterBuild = false;
         this.packageAfterBuild = false;
+        this.publishAfterBuild = false;
     }
 
     private void runStartup() {
@@ -527,13 +621,22 @@ final class VirtualStudioBuild {
          * A built program is run by its own name, as the system runs any program: it needs no runtime, and the
          * memory it asks for went into the .config Build wrote beside it.
          */
+        phoneStarts(project, false);
         this.terminal.accept(List.of("cd \\", "\"" + builtPath(project).replace('/', '\\') + "\""));
     }
 
     private void debugStartup() {
         final ProjectFile project = this.loader.projects().get(this.loader.startupName());
         if (project != null && this.buildErrors.isEmpty() && !nothingToStart(project)) {
+            phoneStarts(project, true);
             this.debugListing.accept(builtPath(project), project.name());
+        }
+    }
+
+    /* A phone app about to run on this computer is shown by the emulator, and goes to the telephone chosen. */
+    private void phoneStarts(final ProjectFile project, final boolean debugged) {
+        if (this.phone != null && project.kind() == ProjectFile.Kind.PHONE_APP) {
+            this.phone.start(project.name(), packagePath(project), this.phonePictures, debugged);
         }
     }
 
@@ -576,5 +679,9 @@ final class VirtualStudioBuild {
      */
     private void runListing(final String path) {
         this.terminal.accept(List.of("cd \\", "sigma run \"" + path.replace('/', '\\') + "\""));
+    }
+
+    /* A folder a build reads, and what the names of the files it wants of it end with. */
+    private record FolderRead(String dir, String suffix) {
     }
 }

@@ -109,7 +109,10 @@ import dev.jstech.core.client.tool.ToolClient;
 import dev.jstech.core.client.camera.CameraClient;
 import dev.jstech.core.client.vehicle.VehicleControls;
 import dev.jstech.core.client.vehicle.VehiclesClient;
+import dev.jstech.core.client.video.VideoClientSetup;
 import dev.jstech.core.gui.style.StyleSettings;
+import dev.jstech.core.integration.accessories.AccessoriesIntegration;
+import dev.jstech.core.integration.curios.CuriosIntegration;
 import dev.jstech.core.jstechseries.energy.client.ClampMeterClient;
 import dev.jstech.core.jstechseries.energy.client.EnergyConvertersClient;
 import dev.jstech.core.jstechseries.fire.client.FireArt;
@@ -129,6 +132,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
@@ -189,6 +193,11 @@ public final class JsCoreClient {
         KitAnimations.listen();
         KitClock.listen();
         KitArmorModel.listen();
+        // Its armour in the slots of the mods of worn things, behind their guards, once every item can say its model.
+        modEventBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
+            CuriosIntegration.drawArmour();
+            AccessoriesIntegration.drawArmour();
+        }));
         // Alike models and particles drawn many at once on the graphics card, with their shaders.
         Instancing.listen(modEventBus);
         KitInstancing.listen();
@@ -237,6 +246,7 @@ public final class JsCoreClient {
         TubeFilter.listen(modEventBus);
         VehicleControls.listen(modEventBus);
         VehiclesClient.listen(modEventBus);
+        VideoClientSetup.listen(modEventBus);
         MovingStructuresClient.listen(modEventBus);
         WindowFit.listen();
         // While developer mode is on, the mods' assets reloaded as they change, the tools for screens (the inspector

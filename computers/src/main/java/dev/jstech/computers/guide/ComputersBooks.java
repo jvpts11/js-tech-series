@@ -68,6 +68,9 @@ public final class ComputersBooks {
     /** Quince's owner's handbook, its computers and its systems. */
     public static final ItemEntry<ManualItem> PAYING_MORE_FOR_LESS = book("paying_more_for_less",
             ComputersGuide.PAYING_MORE_FOR_LESS).named("Paying More for Less").register();
+    /** The handbook of the telephones, the apps players make for them and the augmented reality glasses. */
+    public static final ItemEntry<ManualItem> DOOMSCROLLING_FOR_BEGINNERS = book("doomscrolling_for_beginners",
+            ComputersGuide.DOOMSCROLLING_FOR_BEGINNERS).named("Doomscrolling for Beginners").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -86,7 +89,7 @@ public final class ComputersBooks {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
                 WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL, TEACH_YOUR_GRAPHICS_CARD,
-                PAYING_MORE_FOR_LESS));
+                PAYING_MORE_FOR_LESS, DOOMSCROLLING_FOR_BEGINNERS));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -120,6 +123,7 @@ public final class ComputersBooks {
         embarrassinglyParallel(guide);
         teachYourGraphicsCard(guide);
         payingMoreForLess(guide);
+        doomscrollingForBeginners(guide);
     }
 
     /*
@@ -158,15 +162,15 @@ public final class ComputersBooks {
         }
         parts.add(CoverPart.fill(166, 56, 4, 38, "#FF9AA0AA"));
         parts.add(CoverPart.fill(42, 90, 90, 4, "#FFC9A23A"));
-        parts.add(CoverPart.words(PartKind.BOLD, 30, 104, 150, 0, 1.5F, WHITE));
-        parts.add(CoverPart.words(PartKind.BOLD, 30, 120, 150, 1, 1.5F, WHITE));
-        parts.add(CoverPart.words(PartKind.BOLD, 30, 136, 150, 2, 1.5F, magenta));
-        parts.add(CoverPart.words(PartKind.SMALL, 30, 152, 150, 3, 1, lilac));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 104, 150, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 120, 150, 2, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 136, 150, 3, 1.5F, magenta));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 152, 150, 4, 1, lilac));
         parts.add(CoverPart.fill(20, 164, 168, 24, magenta));
         parts.add(CoverPart.fill(20, 164, 168, 2, "#FFF07AC0"));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 170, 150, 4, 1, WHITE));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 178, 150, 5, 1, WHITE));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 6, 1, lilac));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 170, 150, 5, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 178, 150, 6, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 7, 1, lilac));
         guide.style("teach_your_graphics_card", style("jsc:guide/teach_your_graphics_card",
                 thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
@@ -193,17 +197,87 @@ public final class ComputersBooks {
         parts.add(CoverPart.fill(101, 40, 4, 8, "#FF6B4A2A"));
         parts.add(CoverPart.fill(105, 40, 12, 4, "#FF5D9A4A"));
         parts.add(CoverPart.fill(109, 36, 8, 4, "#FF5D9A4A"));
-        parts.add(CoverPart.words(PartKind.WORDS, 52, 104, 140, 0, 1.5F, ink));
-        parts.add(CoverPart.words(PartKind.WORDS, 66, 120, 120, 1, 1.5F, ink));
+        parts.add(CoverPart.words(PartKind.WORDS, 52, 104, 140, 1, 1.5F, ink));
+        parts.add(CoverPart.words(PartKind.WORDS, 66, 120, 120, 2, 1.5F, ink));
         parts.add(CoverPart.fill(74, 138, 60, 1, "#FFB4B4B8"));
-        parts.add(CoverPart.words(PartKind.SMALL, 46, 146, 140, 2, 1, grey));
+        parts.add(CoverPart.words(PartKind.SMALL, 46, 146, 140, 3, 1, grey));
         parts.add(CoverPart.fill(132, 12, 46, 20, "#FFD83A3A"));
         parts.add(CoverPart.fill(132, 12, 46, 2, "#FFF07070"));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 15, 40, 3, 1, WHITE));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 23, 40, 4, 1, WHITE));
-        parts.add(CoverPart.words(PartKind.SMALL, 52, 182, 140, 5, 1, grey));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 6, 1, "#FFB4B4B8"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 15, 40, 4, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 136, 23, 40, 5, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 52, 182, 140, 6, 1, grey));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 198, 150, 7, 1, "#FFB4B4B8"));
         guide.style("paying_more_for_less", style("jsc:guide/paying_more_for_less",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
+    }
+
+    /*
+     * The telephones' and the glasses' handbook, which is the telephone itself at a quarter to four in the morning: its
+     * glass with the hour and one per cent of battery left, a post of its feed with a creeper in it, the title come in
+     * over it as a notification, and a pair of glasses over the next post, reading what is behind them.
+     */
+    private static void doomscrollingForBeginners(final ModGuide guide) {
+        final String post = "#FF1A2030";
+        final String grey = "#FF8A93A8";
+        final String line = "#FF3B4560";
+        final String red = "#FFFF4B4B";
+        final String cyan = "#FF78EBFF";
+        final List<CoverPart> parts = board("#FF1B1E27", "#FF3A3F4E", "#FF0A0B0F");
+        parts.add(CoverPart.fill(20, 10, 150, 198, "#FF0C0F17"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 27, 14, 60, 6, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 137, 14, 12, 7, 1, red));
+        parts.add(CoverPart.frame(150, 14, 13, 7, grey));
+        parts.add(CoverPart.fill(151, 15, 1, 5, red));
+        parts.add(CoverPart.fill(163, 16, 1, 3, grey));
+        parts.add(CoverPart.fill(26, 26, 138, 62, post));
+        parts.add(CoverPart.fill(30, 30, 8, 8, cyan));
+        parts.add(CoverPart.fill(42, 31, 46, 2, grey));
+        parts.add(CoverPart.fill(42, 35, 28, 2, line));
+        parts.add(CoverPart.fill(30, 42, 130, 24, "#FF78B7F0"));
+        parts.add(CoverPart.fill(30, 66, 130, 10, "#FF5A9A3E"));
+        parts.add(CoverPart.fill(38, 46, 8, 8, "#FFFFF2A8"));
+        final String[] creeper = {"ggGgGggg", "gGggggGg", "gkkggkkg", "GkkggkkG", "gggkkggg", "gGkkkkGg", "ggkkkkgg",
+            "Ggkggkgg"};
+        for (int row = 0; row < creeper.length; row++) {
+            for (int col = 0; col < creeper[row].length(); col++) {
+                parts.add(CoverPart.fill(83 + col * 4, 43 + row * 4, 4, 4, switch (creeper[row].charAt(col)) {
+                    case 'k' -> "#FF10160F";
+                    case 'G' -> "#FF4AA038";
+                    default -> "#FF5FBF4A";
+                }));
+            }
+        }
+        // It is liked: a heart, row by row, and the two buttons beside it nobody presses.
+        parts.add(CoverPart.fill(31, 80, 2, 1, red));
+        parts.add(CoverPart.fill(35, 80, 2, 1, red));
+        parts.add(CoverPart.fill(30, 81, 8, 2, red));
+        parts.add(CoverPart.fill(31, 83, 6, 1, red));
+        parts.add(CoverPart.fill(32, 84, 4, 1, red));
+        parts.add(CoverPart.fill(33, 85, 2, 1, red));
+        parts.add(CoverPart.fill(46, 80, 8, 5, line));
+        parts.add(CoverPart.fill(60, 80, 8, 5, line));
+        parts.add(CoverPart.fill(26, 152, 138, 56, post));
+        for (int lens = 0; lens < 2; lens++) {
+            final int x = 46 + lens * 54;
+            parts.add(CoverPart.fill(x, 154, 44, 20, cyan));
+            parts.add(CoverPart.fill(x + 2, 156, 40, 16, "#FF1D5A68"));
+            parts.add(CoverPart.fill(x + 6, 159, 18, 2, cyan));
+            parts.add(CoverPart.fill(x + 6, 163, 26, 2, "#FF4FB4C8"));
+            parts.add(CoverPart.fill(x + 6, 167, 12, 2, "#FF4FB4C8"));
+        }
+        parts.add(CoverPart.fill(90, 158, 10, 3, cyan));
+        parts.add(CoverPart.fill(38, 156, 8, 3, cyan));
+        parts.add(CoverPart.fill(144, 156, 8, 3, cyan));
+        parts.add(CoverPart.fill(18, 94, 154, 52, "#FF0A0B0F"));
+        parts.add(CoverPart.fill(16, 92, 154, 52, "#FFF4F6FA"));
+        parts.add(CoverPart.fill(16, 92, 4, 52, "#FF2F6BFF"));
+        parts.add(CoverPart.words(PartKind.BOLD, 27, 97, 140, 1, 1.5F, "#FF141822"));
+        parts.add(CoverPart.words(PartKind.BOLD, 27, 113, 140, 2, 1.5F, "#FF2F6BFF"));
+        parts.add(CoverPart.words(PartKind.SMALL, 27, 131, 140, 3, 1, "#FF4A5264"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 32, 180, 130, 4, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 32, 188, 130, 5, 1, "#FFAAB3C8"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 32, 199, 130, 8, 1, grey));
+        guide.style("doomscrolling_for_beginners", style("jsc:guide/doomscrolling_for_beginners",
                 thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
 
@@ -230,16 +304,16 @@ public final class ComputersBooks {
             }
         }
         parts.add(CoverPart.fill(30, 90, 140, 1, "#FF29859A"));
-        parts.add(CoverPart.words(PartKind.BOLD, 30, 98, 150, 0, 1.5F, WHITE));
-        parts.add(CoverPart.words(PartKind.BOLD, 30, 116, 150, 1, 2, WHITE));
-        parts.add(CoverPart.words(PartKind.SMALL, 30, 140, 150, 2, 1, "#FFB9CDE4"));
-        parts.add(CoverPart.words(PartKind.SMALL, 30, 148, 150, 3, 1, "#FFB9CDE4"));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 98, 150, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 30, 116, 150, 2, 2, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 140, 150, 3, 1, "#FFB9CDE4"));
+        parts.add(CoverPart.words(PartKind.SMALL, 30, 148, 150, 4, 1, "#FFB9CDE4"));
         parts.add(CoverPart.fill(20, 162, 168, 26, "#FF39C6D6"));
         parts.add(CoverPart.fill(20, 162, 168, 2, "#FF8CE6EE"));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 168, 150, 4, 1, deep));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 176, 150, 5, 1, deep));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 168, 150, 5, 1, deep));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 30, 176, 150, 6, 1, deep));
         parts.add(CoverPart.image(30, 194, 12, "jsc:gui/program/slurry/gnome"));
-        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 46, 197, 130, 6, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 46, 197, 130, 7, 1, WHITE));
         guide.style("embarrassingly_parallel", style("jsc:guide/embarrassingly_parallel",
                 thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.glasses.GlassesWindow;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
@@ -62,12 +63,15 @@ final class DesktopViewport {
      */
     int glassWidth() {
         final DesktopSurface surface = desktop.surface();
-        return surface.bareGlass() ? surface.surfaceWidth() : MonitorGlass.width(surface.surfaceWidth());
+        final int glass = surface.bareGlass() ? surface.surfaceWidth() : MonitorGlass.width(surface.surfaceWidth());
+        return surface.inTheAir() ? GlassesWindow.smaller(glass) : glass;
     }
 
     int glassHeight() {
         final DesktopSurface surface = desktop.surface();
-        return surface.bareGlass() ? surface.surfaceHeight() : MonitorGlass.height(surface.surfaceHeight());
+        final int glass = surface.bareGlass() ? surface.surfaceHeight()
+                : MonitorGlass.height(surface.surfaceHeight());
+        return surface.inTheAir() ? GlassesWindow.smaller(glass) : glass;
     }
 
     /**

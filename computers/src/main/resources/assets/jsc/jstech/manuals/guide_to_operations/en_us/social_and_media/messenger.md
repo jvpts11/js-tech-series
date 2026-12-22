@@ -31,7 +31,7 @@ Press [[Enter]] to send a message. A message holds at most 200 characters. The w
 
 ## Messenger on a portable
 
-A smartphone or a tablet of the Standard era or later can install the Messenger too ([](jsc:portables)). It talks to the same Messenger Service, so it needs a server in a rack of the network that runs it, and it shows the same people. It lists the rooms and the people you can talk to alone. Open a room to read what was said, with your own words on the right, and type in the field under it. In a room of many, another person's line has their name over it. When you put the phone or tablet down with the app open, the room is told you have gone.
+A smartphone or a tablet of the Standard era or later can install the Messenger too ([](jsc:portables)). It talks to the same Messenger Service, so it needs a server in a rack of the network that runs it, and it shows the same people. It lists the rooms and the people you can talk to alone. Open a room to read what was said, with your own words on the right, and type in the field under it. In a room of many, another person's line has their name over it. When you put the phone or tablet down with the app open, the room is told you have gone. While you are not reading, a message for you comes as one of the portable's alerts.
 
 ## Limits and cost
 

@@ -123,6 +123,9 @@ public final class MachineServices implements IHost {
     private DeviceService devices;
 
     @Nullable
+    private EmulatedHandset handset;
+
+    @Nullable
     private CraftingService crafting;
 
     @Nullable
@@ -547,6 +550,17 @@ public final class MachineServices implements IHost {
         return this.system;
     }
 
+    /**
+     * The telephone the machine stands in for when it runs an app, as Virtual Studio's emulator shows it.
+     *
+     * @return null when the machine is no computer, or is in no world yet
+     */
+    @Nullable
+    public EmulatedHandset handset() {
+        this.follow();
+        return this.handset;
+    }
+
     /** Makes the shell and what goes through it again when the machine is in another world than before. */
     private void follow() {
         final Level level = this.block.getLevel();
@@ -590,11 +604,13 @@ public final class MachineServices implements IHost {
                 this.sound = new SoundService(computer, server);
                 this.redstone = new RedstoneService(computer, server);
                 this.devices = new DeviceService(computer, server);
+                this.handset = new EmulatedHandset(server, computer.getBlockPos(), this.network::online);
             } else {
                 this.gateways = null;
                 this.sound = null;
                 this.redstone = null;
                 this.devices = null;
+                this.handset = null;
             }
         } else {
             this.shell = null;
@@ -622,6 +638,7 @@ public final class MachineServices implements IHost {
             this.buses = null;
             this.redstone = null;
             this.devices = null;
+            this.handset = null;
             this.crafting = null;
         }
     }

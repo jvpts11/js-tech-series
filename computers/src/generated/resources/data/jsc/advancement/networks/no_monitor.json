@@ -1,0 +1,29 @@
+{
+  "parent": "jsc:networks/future_so_bright",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "event": "jsc:glasses_desktop"
+      },
+      "trigger": "jscore:event"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.jsc.networks.no_monitor.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "jsc:mainframe"
+    },
+    "title": {
+      "translate": "advancements.jsc.networks.no_monitor.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

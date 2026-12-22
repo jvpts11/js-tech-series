@@ -2,6 +2,7 @@
   "alerts": "#FFE8A020",
   "browser": "#FF2D7FE0",
   "camera": "#FF5C6370",
+  "clock": "#FF3A3F48",
   "gallery": "#FFE0507A",
   "maps": "#FF42A846",
   "messenger": "#FF3A8EE6",
@@ -9,5 +10,7 @@
   "network": "#FF1FA595",
   "notes": "#FFF2B51C",
   "prospecting": "#FFA8703A",
-  "wallet": "#FFE0A020"
+  "settings": "#FF7A7F88",
+  "wallet": "#FFE0A020",
+  "weather": "#FF3E8EDB"
 }

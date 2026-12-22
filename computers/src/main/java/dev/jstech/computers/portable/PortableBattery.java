@@ -11,9 +11,10 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
- * A portable's battery (computers/docs/design/wireless.md), in millijoules: a device draws a watt while it is on, so a
- * full charge lasts its kind's {@link PortableKind#batterySeconds() time}, and its era's Mobile Device Charging Dock
- * gives it back at the watts of that era's charger, the energy taken from the dock's line. The figures are estimates.
+ * A portable's battery (computers/docs/design/wireless.md), in millijoules: a device draws a watt while it is on with
+ * its brightness half way, so a full charge lasts its kind's {@link PortableKind#batterySeconds() time}, and its era's
+ * Mobile Device Charging Dock gives it back at the watts of that era's charger, the energy taken from the dock's line.
+ * At full brightness a charge lasts a fifth less, and saving power makes it last longer. The figures are estimates.
  *
  * <p>Pure: no part of the game.
  */
@@ -21,6 +22,10 @@ public final class PortableBattery {
 
     /** What a device on draws, in millijoules a tick: a watt. */
     public static final int DRAWN_A_TICK = 50;
+    /** The brightness a device comes at, in hundredths, which its battery's time is counted at. */
+    public static final int EASY_BRIGHTNESS = 50;
+    /** The most an app at work spends on top, in millijoules a tick: its processor flat out. */
+    public static final int MOST_WORK = 50;
     /** The width of an item's bar under its icon, which the game draws in that many pixels. */
     public static final int BAR_PIXELS = 13;
 
@@ -28,8 +33,22 @@ public final class PortableBattery {
     private static final int TICKS_A_SECOND = 20;
     private static final int GOOD_ABOVE = 50;
     private static final int LOW_ABOVE = 20;
+    /* What a hundredth of brightness is of a tick's draw, and what is left of it while saving power, in hundredths. */
+    private static final double A_HUNDREDTH_BRIGHTER = 0.25;
+    private static final double SAVING = 0.8;
 
     private PortableBattery() {
+    }
+
+    /**
+     * What a device on draws a tick, in millijoules, its screen {@code brightness} hundredths bright, its app's
+     * processor {@code work} of the way to flat out, from 0 to 1, and saving power or not.
+     */
+    public static double drawnATick(final int brightness, final double work, final boolean saving) {
+        final double bright = DRAWN_A_TICK
+                + (Math.max(0, Math.min(100, brightness)) - EASY_BRIGHTNESS) * A_HUNDREDTH_BRIGHTER;
+        final double all = bright + MOST_WORK * Math.max(0.0, Math.min(1.0, work));
+        return saving ? all * SAVING : all;
     }
 
     /** How charged a battery can be on a device of {@code model}, in millijoules. */
@@ -62,7 +81,12 @@ public final class PortableBattery {
 
     /** How long {@code stored} millijoules keep a device on, in seconds of the server running. */
     public static int secondsLeft(final int stored) {
-        return Math.max(0, stored) / (DRAWN_A_TICK * TICKS_A_SECOND);
+        return secondsLeft(stored, DRAWN_A_TICK);
+    }
+
+    /** How long {@code stored} millijoules last drawn {@code drawn} of them a tick, in seconds. */
+    public static int secondsLeft(final int stored, final double drawn) {
+        return (int) (Math.max(0, stored) / (Math.max(1.0, drawn) * TICKS_A_SECOND));
     }
 
     /**

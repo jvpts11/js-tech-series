@@ -48,7 +48,8 @@ public final class CoreConfigKeysGameTests {
     @GameTest(template = ARENA)
     public static void balance_declaresEverySetting(final GameTestHelper helper) {
         same(helper, List.of("media.download_kilobytes_per_second", "media.upload_kilobytes_per_second",
-                        "media.max_file_megabytes", "media.player_quota_megabytes", "calendar.days_per_season",
+                        "media.max_file_megabytes", "media.max_video_megabytes", "media.player_quota_megabytes",
+                        "calendar.days_per_season",
                         "world.chunks_quota", "world.chunks_per_owner", "world.chunks_server_budget",
                         "world.chunks_while_away",
                         "world.chunks_away_hours", "protection.team_damage",

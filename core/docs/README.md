@@ -72,6 +72,7 @@ every build.
 | [Overlays](OVERLAYS.md) | HUD elements, holograms, and what Jade shows. |
 | [Manuals](MANUALS.md) | Chapters, entries, manuals and styles, special blocks, and the manual key. |
 | [Sound](SOUND.md) | Sounds declared once, channels, cues, sounds made as they play, recordings. |
+| [Video](VIDEO.md) | Filming what the game draws, the video file and its cuts, playing one on a screen. |
 
 ## Building and testing
 

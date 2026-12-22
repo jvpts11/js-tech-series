@@ -10,8 +10,11 @@ package dev.jstech.computers.client.portable;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.portable.MobileArt.IconStyle;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileFamily;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableModel;
@@ -22,13 +25,15 @@ import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Quince's qOS on the qPhones and the qPads (computers/docs/design/wireless.md), in three looks as the desktop has
- * them: the black bar, the glossy icons and slide to unlock of 2007; the flat, translucent bars and the Notification
- * Center of 2013; and from 2017 the bar round the notch, the cards on the lock and the widgets. A tablet wears its
- * phone's look of the same year.
+ * them: the black bar, the glossy icons and slide to unlock of 2007; the flat, translucent bars, the Notification
+ * Center and the Control Centre of 2013; and from 2017 the bar round the notch, the cards on the lock and the widgets.
+ * Its icons come in as the lock lets go, its home's pages are dragged from side to side, a long press sets its icons
+ * shaking to be moved, and its apps last open stand side by side as cards. A tablet wears its phone's look of the same
+ * year.
  */
 @PaletteHolder
 public final class QosLook implements IMobileLook {
@@ -37,9 +42,6 @@ public final class QosLook implements IMobileLook {
     private final IconStyle style;
     private final IAppKit kit;
 
-    /* The back arrow's scale on a page's title, and the pitch of a note's lines under a list. */
-    private static final float BACK_SCALE = 1.5F;
-    private static final int NOTE_PITCH = 9;
     private static final int ICON = 22;
     private static final int ROW_PITCH = 34;
     private static final int DOCK_H = 30;
@@ -48,40 +50,51 @@ public final class QosLook implements IMobileLook {
     private static final float BANNER_TOP = 10;
     private static final double BANNER_SLIDE_MS = 150;
     private static final double BANNER_STAYS_MS = 4000;
+    /* The ring of a device just set on its charger: how long it takes to draw, stays, and its radius. */
+    private static final double RING_DRAWS = 700.0;
+    private static final double RING_STAYS = 2_200.0;
+    private static final float RING = 30;
+    private static final int RING_STEP = 3;
+    /* The Control Centre of 2013: how tall its sheet is, and its round switches. */
+    private static final float SHEET = 138;
+    private static final float ROUND = 10;
     /* The apps the dock keeps from 2013 on, and the 2007 dock's, by name; the home grid shows the rest. */
     private static final List<String> DOCK = List.of("network", "alerts", "messenger", "camera");
     private static final List<String> DOCK_2007 = List.of("network", "alerts", "camera", "settings");
     /**
      * Its colours, as the K0.11 pages drew them: the lock's bands, slider and alerts, the cards, the docks and the
-     * widgets over the wallpaper, the Notification Center, the settings' greys and the store's blue.
+     * widgets over the wallpaper, the Notification Center, the store's blue, and the Control Centre's grounds.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/qos",
-            new Colours(0xFFFFFFFF, 0xFF000000, 0xFF8E8E93, 0xFF2F7EF0, 0xFFEFEFF4, 0xFFE0E0E4, 0xFF4A4A4E,
-                    0x96000000, 0x3CFFFFFF, 0xAA000000, 0x5AFFFFFF, 0xFF2A2A2E, 0xFF5A5A60, 0xFFD8D8DC, 0xFF707078,
-                    0xFF9A9AA0, 0xC8FFFFFF, 0xAAFFFFFF, 0xDCFFFFFF, 0x5A000000, 0xBEFFFFFF, 0xA0FFFFFF, 0x6E000000,
-                    0x28FFFFFF, 0x46FFFFFF, 0x14FFFFFF, 0x78FFFFFF, 0x32FFFFFF, 0x2DFFFFFF, 0xD2FFFFFF, 0xFFFFCC60,
-                    0xE10C0C10, 0x8CFFFFFF, 0xFFC8C7CC, 0xFF6D6D72, 0xFF101010, 0xFFC7C7CC, 0xFFE8E8ED, 0xFFF0F0F6,
-                    0xFFE8E8EC, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010, 0x3CFFFFFF, 0xE61E1E22));
+            new Colours(0xFFFFFFFF, 0xFF000000, 0xFF8E8E93, 0xFF2F7EF0, 0xFF4A4A4E, 0x96000000, 0x3CFFFFFF, 0xAA000000,
+                    0x5AFFFFFF, 0xFF2A2A2E, 0xFF5A5A60, 0xFFD8D8DC, 0xFF707078, 0xFF9A9AA0, 0xC8FFFFFF, 0xAAFFFFFF,
+                    0xDCFFFFFF, 0x5A000000, 0xBEFFFFFF, 0xA0FFFFFF, 0x6E000000, 0x28FFFFFF, 0x46FFFFFF, 0x14FFFFFF,
+                    0x78FFFFFF, 0x32FFFFFF, 0x2DFFFFFF, 0xD2FFFFFF, 0xFFFFCC60, 0xE10C0C10, 0x8CFFFFFF, 0xFFC8C7CC,
+                    0xFF101010, 0xFFE8E8ED, 0xFFF0F0F6, 0xFFE8E8EC, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010,
+                    0x3CFFFFFF, 0xE61E1E22, 0xF0E4E6EA, 0x33000000, 0xB4202024, 0xFF34C759));
 
-    QosLook(final MobileSystem system) {
+    QosLook(final MobileSystem system, final MobileStyle style) {
         this.system = system;
-        this.style = system == MobileSystem.QOS_2007 ? IconStyle.QOS_2007
-                : system == MobileSystem.QOS_2013 ? IconStyle.QOS_2013 : IconStyle.QOS_2017;
-        this.kit = IAppKit.of(system);
+        this.style = IconStyle.of(system);
+        this.kit = IAppKit.of(system, style);
     }
 
     @Override
     public void paint(final MobileCanvas c, final MobileFrame f) {
         switch (f.page()) {
             case LOCK -> lock(c, f);
-            case ALERTS -> {
+            case ALERTS, CONTROL -> {
                 home(c, f);
-                centre(c, f);
+                c.forgetPresses();
+                sheet(c, f);
             }
-            case SETTINGS -> settings(c, f);
-            case AUTO_LOCK -> autoLock(c, f);
             case STORE -> store(c, f);
             case APP -> app(c, f);
+            case SWITCHER -> {
+                MobileParts.blurredWallpaper(c, f);
+                SwitcherView.paint(c, f, this, system == MobileSystem.QOS_2017 ? SwitcherView.Style.OVERLAPPED
+                        : SwitcherView.Style.NAMED_UNDER, this::icon);
+            }
             case HOME, START, PROGRAMS -> home(c, f);
         }
         if (balloons() && f.page() != MobilePage.LOCK && f.balloon() != null && f.session() != null) {
@@ -89,28 +102,19 @@ public final class QosLook implements IMobileLook {
         }
     }
 
-    /*
-     * An alert just come in, as a banner sliding down from the top over the page, standing a few seconds and going
-     * back up; a tap on it opens the alerts.
-     */
-    private void banner(final MobileCanvas c, final PortableAlert alert, final double since) {
-        final double shown = BANNER_SLIDE_MS + BANNER_STAYS_MS;
-        if (since < 0 || since >= shown + BANNER_SLIDE_MS) {
-            return;
+    @Override
+    public void sheet(final MobileCanvas c, final MobileFrame f) {
+        switch (f.page()) {
+            case ALERTS -> centre(c, f);
+            case CONTROL -> {
+                if (system == MobileSystem.QOS_2017) {
+                    controlTiles(c, f);
+                } else {
+                    controlSheet(c, f);
+                }
+            }
+            default -> paint(c, f);
         }
-        final double t = MotionClock.reduced() ? 1.0
-                : since < BANNER_SLIDE_MS ? since / BANNER_SLIDE_MS
-                : since < shown ? 1.0 : 1.0 - (since - shown) / BANNER_SLIDE_MS;
-        final float eased = (float) (1.0 - Math.pow(1.0 - t, 3));
-        final float y = -BANNER_H + (BANNER_H + BANNER_TOP) * eased;
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rounded(4, y, w - 8, BANNER_H, 6, k.banner(), null);
-        icon(c, MobileArt.glyph(MobileApp.ALERTS), 8, y + 4, 12);
-        c.text(MobileParts.name(MobileApp.ALERTS).toUpperCase(Locale.ROOT), 24, y + 5, k.whenBright(),
-                MobileCanvas.SMALL);
-        c.text(c.fit(MobileParts.title(alert), w - 16, MobileCanvas.SMALL), 8, y + 18, k.white(), MobileCanvas.SMALL);
-        c.press(4, y, w - 8, BANNER_H, MobileTap.open(MobileApp.ALERTS));
     }
 
     /** Its start: the fruit, and the bar filling under it. */
@@ -126,6 +130,35 @@ public final class QosLook implements IMobileLook {
         c.rounded(x, y, Math.max(3, 44 * progress), 3, 1.5F, k.white(), null);
     }
 
+    /* The ring of its charge drawn round, how full it is in the middle; a large battery before 2017. */
+    @Override
+    public void charging(final MobileCanvas c, final MobileFrame f, final double since) {
+        if (since < 0.0 || since > RING_DRAWS + RING_STAYS || MotionClock.reduced()) {
+            return;
+        }
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        final float cy = c.height() * 0.45F;
+        c.rect(0, 0, w, c.height(), k.centreGround());
+        final double p = Math.min(1.0, since / RING_DRAWS);
+        final double eased = 1.0 - Math.pow(1.0 - p, 3);
+        final double share = f.battery() / 100.0 * eased;
+        if (system == MobileSystem.QOS_2017) {
+            c.ring(w / 2, cy, RING, 4, k.widget());
+            for (int degrees = 0; degrees < share * 360.0; degrees += RING_STEP) {
+                final double turn = Math.toRadians(degrees);
+                c.disc(w / 2 + (float) Math.sin(turn) * (RING - 2), cy - (float) Math.cos(turn) * (RING - 2), 2,
+                        k.charge());
+            }
+        } else {
+            c.rounded(w / 2 - 26, cy - 13, 48, 26, 4, null, k.white());
+            c.rect(w / 2 + 23, cy - 5, 3, 10, k.white());
+            c.rect(w / 2 - 23, cy - 10, (float) (42 * share), 20, k.charge());
+        }
+        c.text(MobileParts.say(MobileTexts.PERCENT.with(f.battery())), w / 2, cy - 4, k.white(), MobileCanvas.NORMAL,
+                Align.CENTRE, false);
+    }
+
     @Override
     public Unlock unlock() {
         return system == MobileSystem.QOS_2017 ? Unlock.SWIPE_UP : Unlock.SLIDE;
@@ -134,6 +167,27 @@ public final class QosLook implements IMobileLook {
     /** The Notification Center came with the 2013 look; the first qOS showed its alerts on the lock alone. */
     @Override
     public boolean pullsAlerts() {
+        return system != MobileSystem.QOS_2007;
+    }
+
+    /** Up from the foot in 2013; down from the battery's corner on the qPhone X, whose foot goes home. */
+    @Override
+    public Control control() {
+        return switch (system) {
+            case QOS_2013 -> Control.FROM_THE_FOOT;
+            case QOS_2017 -> Control.FROM_THE_TOP_RIGHT;
+            default -> Control.NONE;
+        };
+    }
+
+    @Override
+    public boolean rearranges() {
+        return true;
+    }
+
+    /** The cards came in 2013. */
+    @Override
+    public boolean switches() {
         return system != MobileSystem.QOS_2007;
     }
 
@@ -149,10 +203,39 @@ public final class QosLook implements IMobileLook {
         return AppMotion.GROW_OVER_SINKING_HOME;
     }
 
-    /* The lock: the clock and the day, the newest alerts, and how it lets go. */
+    /*
+     * An alert just come in, as a banner sliding down from the top over the page, standing a few seconds and going
+     * back up; a tap on it opens the app it is from.
+     */
+    private void banner(final MobileCanvas c, final PortableAlert alert, final double since) {
+        final double shown = BANNER_SLIDE_MS + BANNER_STAYS_MS;
+        if (since < 0 || since >= shown + BANNER_SLIDE_MS) {
+            return;
+        }
+        final double t = MotionClock.reduced() ? 1.0
+                : since < BANNER_SLIDE_MS ? since / BANNER_SLIDE_MS
+                : since < shown ? 1.0 : 1.0 - (since - shown) / BANNER_SLIDE_MS;
+        final float eased = (float) (1.0 - Math.pow(1.0 - t, 3));
+        final float y = -BANNER_H + (BANNER_H + BANNER_TOP) * eased;
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        final AlertSource from = AlertSource.of(alert);
+        c.rounded(4, y, w - 8, BANNER_H, 6, k.banner(), null);
+        icon(c, from.glyph(), 8, y + 4, 12);
+        c.text(from.name().toUpperCase(Locale.ROOT), 24, y + 5, k.whenBright(), MobileCanvas.SMALL);
+        c.text(c.fit(MobileParts.title(alert), w - 16, MobileCanvas.SMALL), 8, y + 18, k.white(), MobileCanvas.SMALL);
+        c.press(4, y, w - 8, BANNER_H, from.tap());
+    }
+
+    /* The lock: the clock and the day, the newest alerts, and how it lets go; or its asking for its secret. */
     private void lock(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        wallpaper(c, f);
+        if (f.session() != null && f.session().pad().open()) {
+            LockPadView.paint(c, f);
+            status(c, f, true);
+            return;
+        }
+        MobileParts.wallpaper(c, f);
         final float top = status(c, f, true);
         final List<PortableAlert> unseen = f.unseen();
         final float w = c.width();
@@ -164,7 +247,7 @@ public final class QosLook implements IMobileLook {
             c.text(day(f), w / 2, top + 31, k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
             if (!unseen.isEmpty()) {
                 c.rounded(8, top + 56, w - 16, 30, 6, k.alertBox(), k.alertBoxEdge());
-                c.text(MobileParts.name(MobileApp.NETWORK), 14, top + 60, k.white(), MobileCanvas.SMALL,
+                c.text(AlertSource.of(unseen.getFirst()).name(), 14, top + 60, k.white(), MobileCanvas.SMALL,
                         Align.LEFT, true);
                 c.text(c.fit(MobileParts.title(unseen.getFirst()), w - 28, MobileCanvas.SMALL), 14, top + 71,
                         k.white(), MobileCanvas.SMALL);
@@ -185,10 +268,12 @@ public final class QosLook implements IMobileLook {
         float y = top + (cards ? 60 : 54);
         for (final PortableAlert alert : MobileParts.first(unseen, cards ? 3 : 2)) {
             final String when = f.justNow(alert) ? MobileTexts.say(MobileTexts.NOW) : f.clock();
+            final AlertSource from = AlertSource.of(alert);
+            final String caps = from.name().toUpperCase(Locale.ROOT);
             if (cards) {
                 c.rounded(5, y, w - 10, 34, 7, k.card(), null);
-                icon(c, MobileArt.glyph(MobileApp.NETWORK), 9, y + 4, 10);
-                c.text(MobileTexts.say(MobileTexts.NETWORK_CAPS), 22, y + 5, k.capsBright(), MobileCanvas.SMALL);
+                icon(c, from.glyph(), 9, y + 4, 10);
+                c.text(caps, 22, y + 5, k.capsBright(), MobileCanvas.SMALL);
                 c.text(when, w - 9, y + 5, k.whenBright(), MobileCanvas.SMALL, Align.RIGHT, false);
                 c.text(c.fit(MobileParts.title(alert), w - 18, MobileCanvas.SMALL), 9, y + 16, k.white(),
                         MobileCanvas.SMALL, Align.LEFT, true);
@@ -197,8 +282,8 @@ public final class QosLook implements IMobileLook {
                 y += 38;
             } else {
                 c.rect(0, y, w, 30, k.row());
-                icon(c, MobileArt.glyph(MobileApp.NETWORK), 4, y + 4, 10);
-                c.text(MobileTexts.say(MobileTexts.NETWORK_CAPS), 17, y + 5, k.caps(), MobileCanvas.SMALL);
+                icon(c, from.glyph(), 4, y + 4, 10);
+                c.text(caps, 17, y + 5, k.caps(), MobileCanvas.SMALL);
                 c.text(when, w - 4, y + 5, k.when(), MobileCanvas.SMALL, Align.RIGHT, false);
                 c.text(c.fit(MobileParts.title(alert), w - 8, MobileCanvas.SMALL), 4, y + 17, k.white(),
                         MobileCanvas.SMALL);
@@ -219,61 +304,44 @@ public final class QosLook implements IMobileLook {
         }
     }
 
-    /* The home: the apps on a grid, the dock under them, the network's widget from 2017, the badge on Alerts. */
+    /*
+     * The home: the apps on a grid, page beside page, the dock under them, the network's widget from 2017; and Done at
+     * its top while the icons shake.
+     */
     private void home(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        wallpaper(c, f);
+        MobileParts.wallpaper(c, f);
         final float top = status(c, f, true);
         final float w = c.width();
         final float h = c.height();
-        final int cols = w < 150 ? 4 : 5;
-        final float cell = w / cols;
         final boolean tablet = w >= 150;
-        final List<Tile> grid = new ArrayList<>();
-        final List<Tile> dock = new ArrayList<>();
+        final int cols = tablet ? 5 : 4;
+        final List<HomeTile> all = HomeTile.all(f);
+        if (f.session() != null) {
+            f.session().home().shown(all);
+        }
+        final List<HomeTile> grid = new ArrayList<>();
+        final List<HomeTile> dock = new ArrayList<>();
         final List<String> docked = system == MobileSystem.QOS_2007 ? DOCK_2007 : DOCK;
-        for (final MobileApp app : f.apps()) {
-            final Tile tile = new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
-                    app == MobileApp.ALERTS);
-            if (docked.contains(tile.glyph())) {
+        for (final HomeTile tile : all) {
+            if (docked.contains(tile.id()) && dock.size() < docked.size()) {
                 dock.add(tile);
-                if (system == MobileSystem.QOS_2007) {
-                    grid.add(tile);
+                // The first qOS kept its docked apps on the grid too.
+                if (system != MobileSystem.QOS_2007) {
+                    continue;
                 }
-            } else {
-                grid.add(tile);
             }
+            grid.add(tile);
         }
-        grid.add(new Tile("store", MobileTexts.say(MobileTexts.STORE), MobileTap.STORE, false));
-        final Tile settings = new Tile("settings", MobileTexts.say(MobileTexts.SETTINGS), MobileTap.SETTINGS, false);
-        grid.add(settings);
-        if (system == MobileSystem.QOS_2007) {
-            dock.add(settings);
-        }
+        final boolean x = system == MobileSystem.QOS_2017;
+        final float dy = h - DOCK_H - (x ? 6 : 0);
         float y = top + 8;
-        final int unseen = f.unseen().size();
-        if (system == MobileSystem.QOS_2017 && !tablet) {
-            c.rounded(6, y, w - 12, 34, 7, k.widget(), null);
-            icon(c, "network", 10, y + 4, 12);
-            c.text(MobileParts.say(MobileTexts.NETWORK_HEADER.with(MobileParts.network(f))), 25, y + 6,
-                    k.capsBright(), MobileCanvas.SMALL);
-            c.text(MobileParts.count(unseen), 10, y + 18, k.white(), MobileCanvas.SMALL);
-            c.press(6, y, w - 12, 34, MobileTap.open(MobileApp.NETWORK));
+        if (x && !tablet) {
+            widget(c, f, y, 34);
             y += 42;
         }
-        for (int n = 0; n < grid.size(); n++) {
-            final Tile tile = grid.get(n);
-            final float cx = cell * (n % cols) + cell / 2;
-            final float cy = y + (n / cols) * ROW_PITCH;
-            icon(c, tile.glyph(), cx - ICON / 2.0F, cy, ICON);
-            c.text(c.fit(tile.name(), cell - 1, MobileCanvas.SMALL), cx, cy + 24, k.white(), MobileCanvas.SMALL,
-                    Align.CENTRE, false);
-            if (tile.badged()) {
-                MobileParts.badge(c, cx + 10, cy + 1, unseen);
-            }
-            c.press(cx - cell / 2, cy, cell, ROW_PITCH - 2, tile.tap());
-        }
-        final float dy = h - DOCK_H - (system == MobileSystem.QOS_2017 ? 6 : 0);
+        HomeGrid.paint(c, f, new HomeGrid.Grid(y, dy - 8, cols, ROW_PITCH, ICON, k.white(), true, true), grid,
+                this::icon);
         switch (system) {
             case QOS_2007 -> {
                 c.gradient(0, dy, w, DOCK_H, k.dockTop(), k.dockBottom());
@@ -282,32 +350,63 @@ public final class QosLook implements IMobileLook {
             case QOS_2013 -> c.rect(0, dy, w, DOCK_H, k.card());
             default -> c.rounded(4, dy, w - 8, DOCK_H, 9, k.dock(), null);
         }
-        final float dcell = w / 4.0F;
-        for (int n = 0; n < dock.size() && n < 4; n++) {
-            final float cx = dcell * n + dcell / 2;
-            icon(c, dock.get(n).glyph(), cx - ICON / 2.0F, dy + 4, ICON);
-            if (dock.get(n).badged()) {
-                MobileParts.badge(c, cx + 10, dy + 5, unseen);
-            }
-            c.press(cx - dcell / 2, dy, dcell, DOCK_H, dock.get(n).tap());
-        }
-        if (system == MobileSystem.QOS_2017 && tablet) {
+        HomeGrid.row(c, f, new HomeGrid.Grid(dy + 4, h, 4, DOCK_H, ICON, k.white(), false, true), dock, this::icon);
+        if (x && tablet) {
             // The tablet's widget, wider, under the apps.
-            final float wy = y + ((grid.size() + cols - 1) / cols) * ROW_PITCH + 6;
-            c.rounded(6, wy, w - 12, 22, 9, k.tabletWidget(), null);
-            icon(c, "network", 11, wy + 5, 12);
-            c.text(MobileParts.say(MobileTexts.NETWORK_HEADER.with(MobileParts.network(f))), 26, wy + 7,
-                    k.tabletCaps(), MobileCanvas.SMALL);
-            c.text(MobileParts.count(unseen), w - 12, wy + 7, k.widgetAlerts(), MobileCanvas.SMALL, Align.RIGHT,
-                    false);
-            c.press(6, wy, w - 12, 22, MobileTap.open(MobileApp.NETWORK));
+            widget(c, f, y + ((grid.size() + cols - 1) / cols) * ROW_PITCH + 6, 22);
         }
-        if (system == MobileSystem.QOS_2017) {
+        if (x) {
             c.rounded(w / 2 - 18, h - 4, 36, 2, 1, k.white(), null);
+        }
+        rearranging(c, f, w);
+    }
+
+    /* While its icons shake: Done, which stills them, and the question about an app whose cross was pressed. */
+    private void rearranging(final MobileCanvas c, final MobileFrame f, final float w) {
+        if (f.session() == null || !f.session().home().rearranging()) {
+            return;
+        }
+        final MobileHome home = f.session().home();
+        final float y = system == MobileSystem.QOS_2017 ? 13 : 11;
+        c.text(MobileTexts.say(MobileTexts.DONE), w - 7, y, COLOURS.get().white(), MobileCanvas.SMALL, Align.RIGHT,
+                true);
+        c.press(w - 34, y - 4, 34, 13, MobileTap.run(() -> home.rearrange(false)));
+        final HomeTile leaving = home.leaving();
+        if (leaving != null) {
+            kit.dialog(c, MobileTexts.say(MobileTexts.DELETE_APP.with(leaving.label())),
+                    MobileTexts.say(MobileTexts.DELETE_APP_NOTE),
+                    new IAppKit.Entry(MobileTexts.say(MobileTexts.CANCEL), MobileTap.run(() -> home.remove(null))),
+                    new IAppKit.Entry(MobileTexts.say(AppTexts.DELETE), MobileTap.run(() -> {
+                        home.remove(null);
+                        PacketDistributor.sendToServer(PortableActionPayload.named(f.session().device(),
+                                Action.UNINSTALL, leaving.id()));
+                    })));
         }
     }
 
-    /* The Notification Center pulled down over the home: its tabs, the network's alerts, the handle to put it away. */
+    /* The network's widget: its name and how many alerts wait, one line on a tablet. */
+    private void widget(final MobileCanvas c, final MobileFrame f, final float y, final float tall) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        final String name = MobileParts.say(MobileTexts.NETWORK_HEADER.with(MobileParts.network(f)));
+        final String count = MobileParts.count(f.unseen().size());
+        if (tall < 30) {
+            c.rounded(6, y, w - 12, tall, 9, k.tabletWidget(), null);
+            icon(c, "network", 11, y + 5, 12);
+            c.text(name, 26, y + 7, k.tabletCaps(), MobileCanvas.SMALL);
+            c.text(count, w - 12, y + 7, k.widgetAlerts(), MobileCanvas.SMALL, Align.RIGHT, false);
+        } else {
+            c.rounded(6, y, w - 12, tall, 7, k.widget(), null);
+            icon(c, "network", 10, y + 4, 12);
+            c.text(name, 25, y + 6, k.capsBright(), MobileCanvas.SMALL);
+            c.text(count, 10, y + 18, k.white(), MobileCanvas.SMALL);
+        }
+        if (f.session() == null || !f.session().home().rearranging()) {
+            c.press(6, y, w - 12, tall, MobileTap.open(MobileApp.NETWORK));
+        }
+    }
+
+    /* The Notification Center pulled down over the home: its tabs, the alerts, the handle to put it away. */
     private void centre(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
@@ -332,12 +431,13 @@ public final class QosLook implements IMobileLook {
         final int rows = (int) ((c.height() - 50) / 24);
         for (int n = f.scroll(); n < listed.size() && n < f.scroll() + rows; n++) {
             final PortableAlert alert = listed.get(n);
-            icon(c, "network", 4, y + 2, 10);
+            final AlertSource from = AlertSource.of(alert);
+            icon(c, from.glyph(), 4, y + 2, 10);
             c.text(c.fit(MobileParts.title(alert), w - 22, MobileCanvas.SMALL), 17, y + 2, k.white(),
                     MobileCanvas.SMALL, Align.LEFT, true);
             c.text(c.fit(MobileParts.detail(alert), w - 22, MobileCanvas.SMALL), 17, y + 11, k.caps(),
                     MobileCanvas.SMALL);
-            c.press(0, y, w, 22, MobileTap.open(MobileApp.ALERTS));
+            c.press(0, y, w, 22, from.tap());
             y += 24;
             c.rect(17, y - 3, w - 17, 1, k.widget());
         }
@@ -345,115 +445,187 @@ public final class QosLook implements IMobileLook {
         c.press(0, c.height() - 12, w, 12, MobileTap.BACK);
     }
 
-    /*
-     * The settings, a row each with its label on the left and its value in a column on the right, never under the
-     * label: the Wi-Fi it is on, its network, its battery, its storage with the bar of what fills it and what that
-     * is, the Messenger's room, and the device.
-     */
-    private void settings(final MobileCanvas c, final MobileFrame f) {
+    /* The Control Centre of 2013, a pale sheet from the foot: round switches, two sliders, the song, and its apps. */
+    private void controlSheet(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.white());
-        status(c, f, false);
-        c.text(MobileTexts.say(MobileTexts.SETTINGS), w / 2, 13, k.black(), MobileCanvas.NORMAL, Align.CENTRE, true);
-        float y = 25;
-        // The Wi-Fi row opens the Wi-Fi page, where a network in reach is picked by its name; green while on one.
-        y = setting(c, y, MobileTexts.say(MobileTexts.WIFI), MobileParts.accessPoint(f),
-                f.link() == null ? k.grey() : k.batteryFill(), MobileTap.open(MobileApp.WIFI));
-        y = setting(c, y, MobileParts.name(MobileApp.NETWORK), MobileParts.network(f), k.grey(),
-                f.installed().contains(MobileApp.NETWORK) ? MobileTap.open(MobileApp.NETWORK) : null);
-        y = setting(c, y, MobileTexts.say(MobileTexts.BATTERY_WORD),
-                MobileParts.say(MobileTexts.PERCENT.with(f.battery())), k.grey(), null);
-        // How long it waits, unused with its screen closed, before it locks.
-        y = setting(c, y, MobileTexts.say(MobileTexts.AUTO_LOCK), MobileTexts.lockTime(f.autoLock(), true), k.grey(),
-                MobileTap.AUTO_LOCK);
-        y = setting(c, y, MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), k.grey(), null);
-        // Under the storage's line, the bar of how much of it is taken and what takes it.
-        c.rect(6, y + 1, w - 12, 2, k.rowLine());
-        c.rect(6, y + 1, Math.max(1F, (w - 12) * MobileParts.storageShare(f)), 2, k.storeBlue());
-        c.text(c.fit(MobileParts.taken(f), w - 12, MobileCanvas.SMALL), 6, y + 5, k.grey(), MobileCanvas.SMALL);
-        y += 14;
-        y = setting(c, y, MobileParts.name(MobileApp.MESSENGER), MobileTexts.say(AppTexts.EVERYBODY), k.grey(),
-                f.installed().contains(MobileApp.MESSENGER) ? MobileTap.open(MobileApp.MESSENGER) : null);
-        y = setting(c, y, MobileTexts.say(MobileTexts.ABOUT), MobileParts.deviceName(f.model()), k.grey(), null);
-        c.rect(0, y, w, 1, k.rowLine());
+        final float h = c.height();
+        final float top = h - SHEET;
+        c.press(0, 0, w, top, MobileTap.BACK);
+        c.rect(0, top, w, h - top, k.pale());
+        c.rounded(w / 2 - 10, top + 3, 20, 2, 1, k.grey(), null);
+        final List<MobileControls.Toggle> toggles = MobileControls.toggles(f);
+        final int round = Math.min(5, toggles.size() - 1);
+        final float cell = w / round;
+        float y = top + 20;
+        for (int n = 0; n < round; n++) {
+            circle(c, toggles.get(n), cell * n + cell / 2, y, k.darkInk(), k.white());
+        }
+        y += 18;
+        c.rect(0, y, w, 0.5F, k.hair());
+        y = slider(c, f, MobileSetting.BRIGHTNESS, MobileGlyphs.SMALL_SUN, MobileGlyphs.SUN, y + 3);
+        c.rect(0, y, w, 0.5F, k.hair());
+        song(c, f, y + 5, k.darkInk());
+        y += 34;
+        y = slider(c, f, MobileSetting.VOLUME, MobileGlyphs.MUTED, MobileGlyphs.SPEAKER, y);
+        c.rect(0, y, w, 0.5F, k.hair());
+        final List<MobileControls.Toggle> ways = MobileControls.shortcuts(f);
+        final float each = w / ways.size();
+        for (int n = 0; n < ways.size(); n++) {
+            final MobileControls.Toggle way = ways.get(n);
+            final float cx = each * n + each / 2;
+            c.rounded(cx - 9, y + 4, 18, 16, 3, k.white(), null);
+            c.glyph(way.glyph(), cx - MobileGlyphs.width(way.glyph()) / 2.0F, y + 12 - way.glyph().length / 2.0F,
+                    k.darkInk(), 1);
+            c.press(cx - each / 2, y + 2, each, 20, way.tap());
+        }
+    }
+
+    /* That of 2017, dark tiles over the wallpaper out of focus: its switches, the song, two tall sliders, its apps. */
+    private void controlTiles(final MobileCanvas c, final MobileFrame f) {
+        final Colours k = COLOURS.get();
+        MobileParts.blurredWallpaper(c, f);
+        c.press(0, 0, c.width(), c.height(), MobileTap.BACK);
+        status(c, f, true);
+        final float unit = Math.min((c.width() - 25) / 4.0F, 30);
+        final float x0 = (c.width() - 4 * unit - 9) / 2;
+        final float pitch = unit + 3;
+        final float y0 = 34;
+        final List<MobileControls.Toggle> toggles = MobileControls.toggles(f);
+        c.rounded(x0, y0, 2 * unit + 3, 2 * unit + 3, 7, k.tile(), null);
+        for (int n = 0; n < 4; n++) {
+            circle(c, toggles.get(n), x0 + unit / 2 + n % 2 * pitch, y0 + unit / 2 + (n / 2) * pitch, k.white(),
+                    k.tile());
+        }
+        // The song, in the other square of four.
+        final float mx = x0 + 2 * pitch;
+        c.rounded(mx, y0, 2 * unit + 3, 2 * unit + 3, 7, k.tile(), null);
+        final MobileControls.Song song = MobileControls.song(f);
+        final float mid = mx + unit + 1.5F;
+        c.text(c.fit(song.title(), 2 * unit - 4, MobileCanvas.SMALL), mid, y0 + 8, k.white(), MobileCanvas.SMALL,
+                Align.CENTRE, true);
+        c.text(c.fit(song.artist(), 2 * unit - 4, MobileCanvas.SMALL), mid, y0 + 17, k.detailBright(),
+                MobileCanvas.SMALL, Align.CENTRE, false);
+        buttons(c, song, mid, y0 + 2 * unit - 14, 15, k.white());
+        // The two sliders stand on end, drawn up to fill.
+        final float sy = y0 + 2 * pitch;
+        tall(c, f, MobileSetting.BRIGHTNESS, MobileGlyphs.SUN, x0 + 2 * pitch, sy, unit);
+        tall(c, f, MobileSetting.VOLUME, MobileGlyphs.SPEAKER, x0 + 3 * pitch, sy, unit);
+        final List<MobileControls.Toggle> small = new ArrayList<>(toggles.subList(4, toggles.size() - 1));
+        small.addAll(MobileControls.shortcuts(f));
+        for (int n = 0; n < small.size(); n++) {
+            // Two beside the sliders for each of their two rows, then four to a row under them.
+            final int row = n < 4 ? n / 2 : 2 + (n - 4) / 4;
+            final int column = n < 4 ? n % 2 : (n - 4) % 4;
+            final MobileControls.Toggle tile = small.get(n);
+            final float x = x0 + column * pitch;
+            final float y = sy + row * pitch;
+            c.rounded(x, y, unit, unit, 7, tile.on() ? k.white() : k.tile(), null);
+            c.glyph(tile.glyph(), x + unit / 2 - MobileGlyphs.width(tile.glyph()) / 2.0F,
+                    y + unit / 2 - tile.glyph().length / 2.0F, tile.on() ? k.darkInk() : k.white(), 1);
+            c.press(x, y, unit, unit, tile.tap());
+        }
+    }
+
+    /* A slider standing on end, two tiles tall, filled from its foot. */
+    private static void tall(final MobileCanvas c, final MobileFrame f, final MobileSetting setting,
+                             final String[] glyph, final float x, final float y, final float unit) {
+        final Colours k = COLOURS.get();
+        final float h = 2 * unit + 3;
+        final float share = MobileControls.share(f, setting);
+        c.rounded(x, y, unit, h, 7, k.tile(), null);
+        final float filled = Math.max(0.0F, h * share);
+        c.clipped(x, y + h - filled, unit, filled, () -> c.rounded(x, y, unit, h, 7, k.white(), null));
+        c.glyph(glyph, x + unit / 2 - MobileGlyphs.width(glyph) / 2.0F, y + h - 11, k.knobArrow(), 1);
+        final MobileTap along = MobileControls.slider(f, setting);
+        if (along.drag() != null) {
+            c.press(x, y, unit, h, MobileTap.drag((ax, ay, done) -> along.drag().to(1.0F - ay, 0.0F, done)));
+        }
+    }
+
+    /* A round switch, filled in {@code on} while it is on, ringed in it while it is not. */
+    private static void circle(final MobileCanvas c, final MobileControls.Toggle toggle, final float cx, final float cy,
+                               final int on, final int mark) {
+        if (toggle.on()) {
+            c.disc(cx, cy, ROUND, on);
+        } else {
+            c.ring(cx, cy, ROUND, 0.5F, on);
+        }
+        c.glyph(toggle.glyph(), cx - MobileGlyphs.width(toggle.glyph()) / 2.0F, cy - toggle.glyph().length / 2.0F,
+                toggle.on() ? mark : on, 1);
+        c.press(cx - ROUND - 1, cy - ROUND - 1, 2 * ROUND + 2, 2 * ROUND + 2, toggle.tap());
+    }
+
+    private static float slider(final MobileCanvas c, final MobileFrame f, final MobileSetting setting,
+                                final String[] less, final String[] more, final float y) {
+        final Colours k = COLOURS.get();
+        final float x = 16;
+        final float wide = c.width() - 2 * x;
+        final float knob = x + wide * MobileControls.share(f, setting);
+        c.glyph(less, 5, y + 8 - less.length / 2.0F, k.darkInk(), 1);
+        c.glyph(more, c.width() - 5 - MobileGlyphs.width(more), y + 8 - more.length / 2.0F, k.darkInk(), 1);
+        c.rect(x, y + 7.5F, wide, 1, k.hair());
+        c.rect(x, y + 7.5F, knob - x, 1, k.darkInk());
+        c.disc(knob, y + 8, 4.5F, k.grey());
+        c.disc(knob, y + 8, 4, k.white());
+        c.press(x, y, wide, 16, MobileControls.slider(f, setting));
+        return y + 16;
+    }
+
+    /* The song playing and its three buttons, across the sheet. */
+    private static void song(final MobileCanvas c, final MobileFrame f, final float y, final int ink) {
+        final MobileControls.Song song = MobileControls.song(f);
+        final String words = song.artist().isEmpty() ? song.title() : song.title() + " - " + song.artist();
+        c.text(c.fit(words, c.width() - 16, MobileCanvas.SMALL), c.width() / 2.0F, y, ink, MobileCanvas.SMALL,
+                Align.CENTRE, false);
+        buttons(c, song, c.width() / 2.0F, y + 13, 24, ink);
+    }
+
+    private static void buttons(final MobileCanvas c, final MobileControls.Song song, final float cx, final float y,
+                                final float apart, final int ink) {
+        c.glyph(MobileGlyphs.PREVIOUS, cx - apart - 2, y, ink, 1);
+        c.press(cx - apart - 8, y - 5, 16, 15, song.previous());
+        final String[] middle = song.playing() ? MobileGlyphs.PAUSE : MobileGlyphs.PLAY;
+        c.glyph(middle, cx - MobileGlyphs.width(middle) / 2.0F, y, ink, 1);
+        c.press(cx - 8, y - 5, 16, 15, song.playOrPause());
+        c.glyph(MobileGlyphs.NEXT, cx + apart - 2, y, ink, 1);
+        c.press(cx + apart - 8, y - 5, 16, 15, song.next());
     }
 
     /*
-     * Its Auto-Lock times, as a qPhone's: a row a time its system offers, the one set ticked, a note under them; the
-     * back arrow goes back to the settings.
+     * The Quince Store: what the Mirror serves for the qOS, its own and those players made, to get or, when on the
+     * device, to open. That of 2017 has its tabs.
      */
-    private void autoLock(final MobileCanvas c, final MobileFrame f) {
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.white());
-        status(c, f, false);
-        c.glyph(MobileArt.BACK, 5, 15, k.storeBlue(), BACK_SCALE);
-        c.press(0, 10, 20, 14, MobileTap.BACK);
-        c.text(MobileTexts.say(MobileTexts.AUTO_LOCK), w / 2, 13, k.black(), MobileCanvas.NORMAL, Align.CENTRE, true);
-        float y = 25;
-        for (final int seconds : f.model().system().lockTimes()) {
-            c.rect(0, y, w, 1, k.rowLine());
-            c.text(MobileTexts.lockTime(seconds, true), 6, y + 4, k.black(), MobileCanvas.SMALL);
-            if (seconds == f.autoLock()) {
-                c.glyph(MobileArt.TICK, w - 12, y + 5, k.storeBlue(), 1);
-            }
-            c.press(0, y, w, 15, MobileTap.autoLock(seconds));
-            y += 15;
-        }
-        c.rect(0, y, w, 1, k.rowLine());
-        float line = y + 6;
-        for (final String words : c.wrap(MobileTexts.say(MobileTexts.AUTO_LOCK_NOTE), w - 12, MobileCanvas.SMALL)) {
-            c.text(words, 6, line, k.grey(), MobileCanvas.SMALL);
-            line += NOTE_PITCH;
-        }
-    }
-
-    /* One row of the settings: a line over it, its label, its value right before its chevron; returns its bottom. */
-    private float setting(final MobileCanvas c, final float y, final String label, final String value,
-                          final int valueColour, @Nullable final MobileTap tap) {
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rect(0, y, w, 1, k.rowLine());
-        c.text(label, 6, y + 4, k.black(), MobileCanvas.SMALL);
-        // The value has what the label leaves of the row, so it is shortened rather than drawn under the label.
-        final float room = w - 11 - (6 + c.width(label, MobileCanvas.SMALL) + 6);
-        c.text(c.fit(value, room, MobileCanvas.SMALL), w - 11, y + 4, valueColour, MobileCanvas.SMALL, Align.RIGHT,
-                false);
-        c.glyph(MobileArt.CHEVRON, w - 7, y + 5, k.chevron(), 1);
-        if (tap != null) {
-            c.press(0, y, w, 15, tap);
-        }
-        return y + 15;
-    }
-
-    /* The Quince Store: what the Mirror serves for the qOS, to get or, when on the device, to open. */
     private void store(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
         c.rect(0, 0, w, c.height(), k.white());
-        status(c, f, false);
+        final float top = status(c, f, false);
+        if (system == MobileSystem.QOS_2017) {
+            StorePages.quince(c, f, top, this::icon);
+            return;
+        }
         c.text(MobileParts.say(MobileFamily.QOS.store().text()), 6, 13, k.black(), MobileCanvas.NORMAL, Align.LEFT,
                 true);
         c.rounded(4, 24, w - 8, 11, 3, k.search(), null);
-        c.text(MobileTexts.say(f.mirror() ? MobileTexts.SEARCH_THE_MIRROR : MobileTexts.MIRROR_OUT_OF_REACH), 9,
-                26.5F, k.grey(), MobileCanvas.SMALL);
-        final List<MobileApp> apps = f.storeApps();
-        final int rows = (int) ((c.height() - 40) / 25);
+        final String note = StoreShelf.note(f);
+        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.SEARCH_THE_MIRROR
+                : MobileTexts.MIRROR_OUT_OF_REACH), w - 18, MobileCanvas.SMALL), 9, 26.5F, k.grey(),
+                MobileCanvas.SMALL);
+        final List<StoreShelf.Item> items = StoreShelf.all(f);
         float y = 40;
-        for (int n = f.scroll(); n < apps.size() && n < f.scroll() + rows; n++) {
-            final MobileApp app = apps.get(n);
-            final boolean installed = f.installed().contains(app);
-            icon(c, MobileArt.glyph(app), 4, y, ICON);
-            c.text(c.fit(MobileParts.name(app), w - 62, MobileCanvas.SMALL), 29, y + 3, k.black(),
-                    MobileCanvas.SMALL);
-            c.text(MobileTexts.say(MobileTexts.THE_MIRROR), 29, y + 12, k.grey(), MobileCanvas.SMALL);
-            if (installed || f.mirror()) {
-                final String word = MobileTexts.say(installed ? MobileTexts.OPEN_CAPS : MobileTexts.GET_CAPS);
-                final float bw = c.width(word, MobileCanvas.SMALL) + 8;
-                c.rounded(w - bw - 4, y + 6, bw, 10, 3, installed ? k.openFill() : null, k.storeBlue());
+        for (int n = f.scroll(); n < items.size() && y + 25 <= c.height(); n++) {
+            final StoreShelf.Item item = items.get(n);
+            final String word = MobileTexts.say(StoreShelf.word(item.does())).toUpperCase(Locale.ROOT);
+            final float bw = c.width(word, MobileCanvas.SMALL) + 8;
+            icon(c, item.glyph(), 4, y, ICON);
+            c.text(c.fit(item.name(), w - bw - 36, MobileCanvas.SMALL), 29, y + 3, k.black(), MobileCanvas.SMALL);
+            c.text(c.fit(item.maker(), w - bw - 36, MobileCanvas.SMALL), 29, y + 12, k.grey(), MobileCanvas.SMALL);
+            if (item.tap() != null) {
+                c.rounded(w - bw - 4, y + 6, bw, 10, 3, item.does() == StoreShelf.Does.OPEN ? k.openFill() : null,
+                        k.storeBlue());
                 c.text(word, w - bw / 2 - 4, y + 8.5F, k.storeBlue(), MobileCanvas.SMALL, Align.CENTRE, false);
-                c.press(w - bw - 4, y + 6, bw, 10, installed ? MobileTap.open(app) : MobileTap.install(app));
+                c.press(w - bw - 4, y + 6, bw, 10, item.tap());
             }
             y += 25;
             c.rect(29, y - 2, w - 29, 1, k.storeLine());
@@ -467,10 +639,13 @@ public final class QosLook implements IMobileLook {
     private void app(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final MobileApp app = f.app() == null ? MobileApp.NETWORK : f.app();
-        if (MobileApps.of(app) != null) {
+        if (MobileApps.of(app, f.model()) != null) {
             kit.ground(c, app);
-            MobileApps.paint(c, f, kit, status(c, f, kit.dark(app)));
-            status(c, f, kit.dark(app));
+            final boolean onDark = MobileApps.dark(kit, f, app);
+            MobileApps.paint(c, f, kit, status(c, f, onDark));
+            if (!MobileApps.fills(f)) {
+                status(c, f, onDark);
+            }
             return;
         }
         final float w = c.width();
@@ -489,6 +664,8 @@ public final class QosLook implements IMobileLook {
         final Colours k = COLOURS.get();
         final float w = c.width();
         final int ink = dark ? k.white() : k.darkInk();
+        // The battery is yellow while its device saves power, as a qPhone's is.
+        final Integer saving = f.on(MobileSetting.LOW_POWER) ? k.widgetAlerts() : null;
         switch (system) {
             case QOS_2007 -> {
                 c.rect(0, 0, w, 10, k.black());
@@ -508,22 +685,26 @@ public final class QosLook implements IMobileLook {
                 return 10;
             }
             default -> {
-                c.text(f.clock(), 9, 2.5F, ink, MobileCanvas.SMALL);
-                MobileParts.battery(c, w - 15, 3, ink, f.battery(), null);
+                final boolean filmed = MobileParts.filmed(f);
+                if (filmed) {
+                    // The clock on red while the screen is recorded, touched to end it, as a qPhone X's.
+                    final float wide = c.width(f.clock(), MobileCanvas.SMALL) + 8;
+                    c.rounded(5, 1, wide, 9, 4, MobileParts.colours().badge(), null);
+                    c.press(0, 0, wide + 8, 12, MobileTap.run(CameraVideos::stop));
+                }
+                c.text(f.clock(), 9, 2.5F, filmed ? k.white() : ink, MobileCanvas.SMALL);
+                MobileParts.battery(c, w - 15, 3, ink, f.battery(), saving);
                 MobileParts.wifi(c, f, w - 28, 3, ink);
                 return 12;
             }
         }
     }
 
-    private void wallpaper(final MobileCanvas c, final MobileFrame f) {
-        final PortableModel model = f.model();
-        c.picture(MobileArt.wallpaper(model), model.screenWidth() * 2, model.screenHeight() * 2, 0, 0, c.width(),
-                c.height());
-    }
-
     /* An icon of the look's style, drawn {@code size} pixels square. */
     private void icon(final MobileCanvas c, final String glyph, final float x, final float y, final float size) {
+        if (OwnIcons.draw(c, style, glyph, x, y, size)) {
+            return;
+        }
         final int texels = style.size() * 2;
         c.picture(MobileArt.icon(style, glyph), texels, texels, x, y, size, size);
     }
@@ -532,18 +713,14 @@ public final class QosLook implements IMobileLook {
         return MobileTexts.say(MobileTexts.DAY.with(f.day()));
     }
 
-    /* An icon on the home or the dock: its glyph, its name, what pressing it does, and whether it bears the badge. */
-    private record Tile(String glyph, String name, MobileTap tap, boolean badged) {
-    }
-
     /** The qOS's colours, as the palette above names them. */
-    private record Colours(int white, int black, int grey, int storeBlue, int settingsGround, int rowLine,
-                           int bootTrough, int lockBand, int lockBandLine, int alertBox, int alertBoxEdge,
-                           int sliderTrack, int sliderEdge, int knob, int knobArrow, int sliderWords, int capsBright,
-                           int whenBright, int detailBright, int row, int caps, int when, int torch, int widget,
-                           int dockTop, int dockBottom, int dockLine, int dock, int tabletWidget, int tabletCaps,
-                           int widgetAlerts, int centreGround, int handle, int settingsLine, int aboutWords,
-                           int darkInk, int chevron, int search, int openFill, int storeLine, int appBar,
-                           int batteryFill, int dimWhite, int dimDark, int card, int banner) {
+    private record Colours(int white, int black, int grey, int storeBlue, int bootTrough, int lockBand,
+                           int lockBandLine, int alertBox, int alertBoxEdge, int sliderTrack, int sliderEdge, int knob,
+                           int knobArrow, int sliderWords, int capsBright, int whenBright, int detailBright, int row,
+                           int caps, int when, int torch, int widget, int dockTop, int dockBottom, int dockLine,
+                           int dock, int tabletWidget, int tabletCaps, int widgetAlerts, int centreGround, int handle,
+                           int settingsLine, int darkInk, int search, int openFill, int storeLine, int appBar,
+                           int batteryFill, int dimWhite, int dimDark, int card, int banner, int pale, int hair,
+                           int tile, int charge) {
     }
 }

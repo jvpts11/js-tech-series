@@ -295,6 +295,31 @@ layer by layer, only what is missing). The projector is J's Core's and keeps wor
 projection source on its link (a drawing of block ids and cells the projector keeps, saved and sent to the players who
 see it, until another is sent or it is switched off), and J's Computers registers how its cables reach a computer.
 
+## The augmented reality glasses
+
+**Metta's AR Glasses** (Exa) are worn on the head, or in the face slot of Curios or Accessories when one is installed,
+where they are drawn the same. They stop no blow. A battery of two game days feeds them, charged on the Advanced
+Mobile Device Charging Dock.
+
+They reach a network as real ones do: through an access point the player's own telephone knows, or tethered to the
+telephone itself when no access point reaches them but reaches it. A box in the corner says which, and how full they
+are. With no network they show nothing else.
+
+Over the world, for the wearer alone, five times a second:
+
+- **A card beside each machine** of the network before the wearer, within 24 blocks: its name, the Operation or the
+  program it is at, its temperature, its power and its storage. The one looked at is whole, the rest are dimmer.
+- **The cables lit by kind** at a key (V), each line in its own colour, faint through the floor and the walls that
+  hide them; the cable looked at says its line and the network it carries.
+- **The items a bus moves**, sliding between the bus and its cable.
+- **What the event log warns of**, for a few seconds in a corner.
+- **The way to a machine** picked in the Network Manager's Map ("Lead my AR glasses here"): a mark over it with its
+  name and how far it is, held to the edge of the view while it is out of sight.
+
+Another key (B) opens the desktop of the computer looked at, or of the one they lead to, **in the air** before the
+player: the same remote session a computer opens ([Programs](programs.md)), refused for the same reasons, smaller than
+a monitor and with the world going on round it. The far monitor says who is there, "from AR glasses".
+
 ## To build
 
 - **Cards still to build**, each designed with its system and existing per era:
@@ -307,9 +332,3 @@ see it, until another is sent or it is switched off), and J's Computers register
   Accura 56K (1998, 16-bit ISA, Legacy) and Accura V.92 (2001, PCI, for the late Legacy boards with no ISA), the
   telephone line in and the phone out on each. They dial out over the telephone line ([The Internet of the
   world](internet.md)). The WAN Gateway's Modem Card stays the gateway's line card only.
-- **The augmented reality glasses**, Metta's, worn on the head (or in a face slot of Curios or Accessories, when one
-  is installed), with a battery, linked to the player's network over the wireless or tethered to a Smartphone, as real
-  ones are. Over the world, for the wearer only: looking at a network machine shows its name, the Operation it runs,
-  its temperature, power and storage; cables highlighted by kind and network; items travelling along buses; the event
-  log's alerts as notifications in a corner; a marker leading to a chosen machine; and a key opens a network
-  computer's remote desktop floating in front of the player.

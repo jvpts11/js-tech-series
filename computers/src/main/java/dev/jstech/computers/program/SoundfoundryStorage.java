@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * Soundfoundry's state as a machine's save keeps it, under the one compound it is written to. Nothing is written for
  * a machine that never used it.
  */
-final class SoundfoundryStorage {
+public final class SoundfoundryStorage {
 
     private static final String KEY = "Soundfoundry";
     private static final String DOWNLOADS = "Downloads";
@@ -36,7 +36,8 @@ final class SoundfoundryStorage {
     private SoundfoundryStorage() {
     }
 
-    static void save(final SoundfoundryState state, final CompoundTag tag) {
+    /** Writes the state into {@code tag}; nothing for one never used. */
+    public static void save(final SoundfoundryState state, final CompoundTag tag) {
         if (state.size() == 0 && !state.shuffle() && !state.repeat()
                 && state.volume() == SoundfoundryState.DEFAULT_VOLUME && state.balance() == 0
                 && state.downloads().isEmpty() && state.server().isEmpty()) {
@@ -67,7 +68,7 @@ final class SoundfoundryStorage {
     }
 
     /** Puts the state back as the tag has it; a tag without one leaves it as a machine that never used it. */
-    static void load(final SoundfoundryState state, final CompoundTag tag) {
+    public static void load(final SoundfoundryState state, final CompoundTag tag) {
         final CompoundTag s = tag.getCompound(KEY);
         state.clear();
         final List<String> songs = new ArrayList<>();

@@ -256,12 +256,16 @@ public final class Declarations {
         for (final CompilationUnit.Using using : scope.usings()) {
             if (using.all()) {
                 found = this.find(using.name() + "." + name, arity);
-                if (found == null) {
-                    found = this.underneath(using.name(), name, arity);
-                }
             } else if (using.name().equals(name) || using.name().endsWith("." + name)) {
                 found = this.find(using.name(), arity);
             }
+            if (found != null) {
+                return found;
+            }
+        }
+        // A type of a namespace the file names itself stands before one found further down inside another.
+        for (final CompilationUnit.Using using : scope.usings()) {
+            found = using.all() ? this.underneath(using.name(), name, arity) : null;
             if (found != null) {
                 return found;
             }

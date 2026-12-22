@@ -152,8 +152,8 @@ final class ExposureWizard {
             case CLASS_LIBRARY -> ExposureTexts.LIBRARY_PROJECT;
             case PACKAGE -> ExposureTexts.PACKAGE_PROJECT;
             case OPERATING_SYSTEM -> ExposureTexts.SYSTEM_PROJECT;
-            // Exposure offers no Blazar site: Virtual Studio is where one is made.
-            case EMPTY_PROJECT, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY -> ExposureTexts.PLAIN_PROJECT;
+            // Exposure offers no Blazar site and no phone app: Virtual Studio is where each is made.
+            case EMPTY_PROJECT, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY, PHONE_APP -> ExposureTexts.PLAIN_PROJECT;
         };
         final FileIcons.Kind icon = switch (template) {
             case CLASS_LIBRARY -> FileIcons.Kind.BUNDLE;

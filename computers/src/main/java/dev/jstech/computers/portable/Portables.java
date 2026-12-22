@@ -13,6 +13,9 @@ import dev.jstech.computers.machine.MirrorService;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
+import dev.jstech.computers.portable.app.AppInstalls;
+import dev.jstech.computers.portable.app.AppPermission;
+import dev.jstech.computers.portable.app.AppRuns;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.NetworkWifi;
@@ -160,13 +163,14 @@ public final class Portables {
         }
     }
 
-    /** Switches the device off: it leaves its network, its link goes and it locks. */
+    /** Switches the device off: it leaves its network, its link goes, its players' apps end and it locks. */
     public static void switchOff(final ServerLevel level, final ItemStack stack) {
         stack.remove(ComputingComponents.PORTABLE_ON_SINCE.get());
         stack.remove(ComputingComponents.PORTABLE_LINK.get());
         stack.set(ComputingComponents.PORTABLE_SHOWN.get(), shown(stack).lock());
         final UUID id = id(stack);
         if (id != null) {
+            AppRuns.endAll(id);
             PortableLinks.left(level, id);
         }
     }
@@ -197,6 +201,8 @@ public final class Portables {
         PortableMusic.carried(player, id);
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final PortableState state = devices.of(id, model);
+        // Whoever first carries a device is whose it is.
+        devices.claim(id, player.getUUID(), player.getGameProfile().getName());
         // In an inventory, on or flat, it is not lost.
         if (now % LOOK_EVERY == 0 || state.seenAt() == 0L) {
             devices.seen(id, now, player.getUUID());
@@ -208,9 +214,13 @@ public final class Portables {
                 return;
             }
         }
+        // The apps made by players run on it wherever its carrier goes.
+        if (stack.getItem() instanceof PortableItem item) {
+            AppRuns.present(player, level, player.blockPosition(), stack, item);
+        }
         // Switched on this tick, it has been on for no time: the step of drawing waits for the next one due.
         if (wasOn && now % DRAW_EVERY == 0) {
-            final int left = battery(stack, model) - DRAW_EVERY * PortableBattery.DRAWN_A_TICK;
+            final int left = battery(stack, model) - PortableSystem.draw(devices, id, state, shown(stack), DRAW_EVERY);
             setBattery(stack, model, left);
             if (left <= 0) {
                 switchOff(level, stack);
@@ -219,6 +229,7 @@ public final class Portables {
         }
         if (now % LOOK_EVERY == 0) {
             final NetworkUuid network = join(level, player, stack, model, id, now);
+            PortableSystem.ring(level, devices, id, state);
             tell(player, id, state, MirrorService.servingOn(level, network));
             // The Wi-Fi networks in reach, as its Wi-Fi page lists them, when they changed.
             PortableWifi.tell(player, level, stack, id, false);
@@ -228,7 +239,8 @@ public final class Portables {
     /**
      * What {@code player} did on the device in their hand that {@code payload} names: on its system, which changes
      * what it keeps, or in one of its apps, which asks the network or the world and is answered by that app. A device
-     * switched off does nothing.
+     * switched off does nothing, and one whose lock asks for a secret does nothing but its lock's own until it is
+     * given it.
      */
     public static void act(final PortableActionPayload payload, final ServerPlayer player, final ServerLevel level) {
         final ItemStack held = held(player, payload.device());
@@ -238,9 +250,17 @@ public final class Portables {
         final UUID device = payload.device();
         final PortableDevices devices = PortableDevices.get(level.getServer());
         final PortableState state = devices.of(device, item.model());
+        if (shut(held, state) && !PortableSystem.allowedLocked(payload.action())) {
+            return;
+        }
         // An app's work is done only on a device that has that app.
         final MobileApp needs = appOf(payload.action());
         if (needs != null && !state.installed().contains(needs)) {
+            return;
+        }
+        // One that goes by where the device is learns nothing while its settings keep that from it.
+        if (needs != null && needs.goesByPlace() && MobileSetting.LOCATION.on(item.model())
+                && !state.settings().on(MobileSetting.LOCATION)) {
             return;
         }
         final PortableLinks.Joined joined = PortableLinks.of(level, device);
@@ -300,9 +320,17 @@ public final class Portables {
                     PortableNetwork.plan(player, level, device, key, amount);
                 }
             }
-            case GALLERY -> PortableGallery.view(player, level, device, state, Text.EMPTY);
+            case GALLERY -> {
+                if (shut(held, state)) {
+                    PortableGallery.wallpaper(player, device, state);
+                } else {
+                    PortableGallery.view(player, level, device, state, Text.EMPTY);
+                }
+            }
             case SEND_PICTURE -> PortableGallery.send(player, level, device, state, place(amount), payload.named());
             case DELETE_PICTURE -> PortableGallery.delete(player, level, device, place(amount));
+            case LIKE_PICTURE -> PortableGallery.like(player, level, device, place(amount));
+            case CUT_VIDEO -> PortableGallery.cut(player, level, device, state, place(amount), payload.text());
             case MESSENGER -> PortableMessenger.talk(player, level, device, MessengerActionPayload.LOOK,
                     payload.named(), "");
             case SAY -> PortableMessenger.talk(player, level, device, MessengerActionPayload.SAY, payload.named(),
@@ -324,34 +352,60 @@ public final class Portables {
             case COPY -> PortableNotes.copy(player, level, device, state, payload.text());
             case NOTE_SHARE -> PortableNotes.share(player, level, device, state, place(amount), payload.named());
             case MUSIC -> PortableMusic.view(player, level, device, state, Text.EMPTY);
-            case MUSIC_PLAY -> {
-                PortableMusic.play(player, level, device, state, place(amount));
+            case MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS -> {
+                PortableMusic.act(player, level, device, state, payload.action(), place(amount));
                 PortableMusic.view(player, level, device, state, Text.EMPTY);
             }
-            case MUSIC_PAUSE -> {
-                PortableMusic.pause(level, device);
-                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            case TUNER -> {
+                final TunerAction action = TunerAction.byName(payload.named());
+                if (action != null && plays(item.model(), state)) {
+                    PortableSoundfoundry.act(player, level, device, state, action, payload.text(), amount);
+                }
             }
-            case MUSIC_NEXT -> {
-                PortableMusic.next(player, level, device, state);
-                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            case SHELF -> AppInstalls.shelf(player, level, device, state, Text.EMPTY);
+            case OWN_INSTALL -> AppInstalls.fromStore(player, level, device, state, payload.named());
+            case OWN_OPEN -> AppRuns.open(player, level, device, state, payload.named());
+            case OWN_END -> AppRuns.end(device, payload.named());
+            case OWN_ALLOW -> {
+                final AppPermission permission = AppPermission.byName(payload.text());
+                if (permission != null) {
+                    AppRuns.answer(player, level, device, payload.named(), permission, amount > 0L);
+                }
             }
-            case MUSIC_PREVIOUS -> {
-                PortableMusic.previous(player, level, device, state);
-                PortableMusic.view(player, level, device, state, Text.EMPTY);
+            case OWN_PICTURE -> AppInstalls.picture(player, device, state, payload.named(), payload.text());
+            case FILES -> AppInstalls.files(player, level, device, state, payload.named(), Text.EMPTY);
+            case FILES_COPY -> AppInstalls.copy(player, level, device, state, payload.named(), payload.text());
+            case FILES_INSTALL -> AppInstalls.fromFiles(player, level, device, state, payload.named());
+            case FILES_DELETE -> {
+                devices.own(device, own -> own.discard(payload.named()), true);
+                AppInstalls.files(player, level, device, state, "", Text.EMPTY);
             }
             case MUSIC_FETCH -> PortableMusic.fetch(player, level, device, state, payload.named());
             case MUSIC_DELETE -> {
                 PortableMusic.delete(level, device, state, place(amount));
                 PortableMusic.view(player, level, device, state, Text.EMPTY);
             }
+            case WEATHER -> PortableWeather.tell(player, level, device, state);
+            case SETTINGS -> PortableSystem.tell(player, device, state);
             case SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> {
                 held.set(ComputingComponents.PORTABLE_SHOWN.get(), screen(shown(held), item.model(), payload,
                         level.getGameTime()));
                 PortableDocking.changed(player, level, device);
             }
+            case SET, NOTIFY, SET_LOCK, OPEN_LOCK, FORGOT_LOCK, ERASE, UNINSTALL, ARRANGE, ALARM_SET, ALARM_TURN,
+                    ALARM_DELETE, TIMER_START, TIMER_PAUSE, TIMER_CANCEL, STOPWATCH, LAP -> {
+                final PortableState after = PortableSystem.act(player, level, held, item.model(), payload);
+                PortableDocking.changed(player, level, device);
+                tell(player, device, after, mirror);
+                return;
+            }
         }
         tell(player, device, state, mirror);
+    }
+
+    /** Whether the device in {@code held} is locked and asks for a secret before it does anything. */
+    public static boolean shut(final ItemStack held, final PortableState state) {
+        return shown(held).locked() && state.lock().asks();
     }
 
     /**
@@ -385,7 +439,10 @@ public final class Portables {
     @Nullable
     static NetworkUuid join(final ServerLevel level, final ServerPlayer player, final ItemStack stack,
                             final PortableModel model, final UUID id, final long now) {
-        final AccessPointBlockEntity point = PortableWifi.knownInReach(level, player.blockPosition(), stack);
+        // With its Wi-Fi off in its settings, it joins none.
+        final boolean on = PortableDevices.get(level.getServer()).of(id, model).settings().on(MobileSetting.WIFI);
+        final AccessPointBlockEntity point = on ? PortableWifi.knownInReach(level, player.blockPosition(), stack)
+                : null;
         final NetworkUuid network = point == null ? null : point.serving();
         if (point == null || network == null) {
             stack.remove(ComputingComponents.PORTABLE_LINK.get());
@@ -426,6 +483,11 @@ public final class Portables {
         return sent < 0L || sent > Integer.MAX_VALUE ? -1 : (int) sent;
     }
 
+    /* Whether a device has Soundfoundry on it, whichever of its apps that is. */
+    private static boolean plays(final PortableModel model, final PortableState state) {
+        return state.installed().stream().anyMatch(app -> app.isSoundfoundry(model.system().family()));
+    }
+
     /* The app an action is the work of, or null for the system's own. */
     @Nullable
     private static MobileApp appOf(final PortableActionPayload.Action action) {
@@ -433,7 +495,13 @@ public final class Portables {
             case INSTALL, SEE_ALERTS, UNLOCK, CLEAR_ALERTS -> null;
             case TOGGLE_ALERT, WATCH, UNWATCH -> MobileApp.ALERTS;
             case NETWORK, REQUEST, TAKE, RETURN, DEPOSIT, DEPOSIT_ALL, CRAFT, PLAN -> MobileApp.NETWORK;
-            case GALLERY, SEND_PICTURE, DELETE_PICTURE -> MobileApp.GALLERY;
+            // The camera asks for the gallery too, for its last picture and its room, whether or not the app is there.
+            case SEND_PICTURE, DELETE_PICTURE, LIKE_PICTURE, CUT_VIDEO -> MobileApp.GALLERY;
+            // Soundfoundry is an app of its own, or a family's music player: its actions ask for either.
+            case GALLERY, TUNER -> null;
+            // The store is the system's own, and an app made by a player is on the device by its package's name.
+            case SHELF, OWN_INSTALL, OWN_OPEN, OWN_END, OWN_ALLOW, OWN_PICTURE -> null;
+            case FILES, FILES_COPY, FILES_INSTALL, FILES_DELETE -> MobileApp.FILES;
             case MESSENGER, SAY, LEAVE -> MobileApp.MESSENGER;
             case MAP -> MobileApp.MAPS;
             case PROSPECT -> MobileApp.PROSPECTING;
@@ -441,8 +509,12 @@ public final class Portables {
             case NOTES, NOTE_SAVE, NOTE_DELETE, NOTE_OPEN, COPY, NOTE_SHARE -> MobileApp.NOTES;
             case MUSIC, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_FETCH, MUSIC_DELETE ->
                     MobileApp.MUSIC;
-            // The system's own Wi-Fi page, which every device has, and its screen and its lock.
-            case WIFI, WIFI_JOIN, SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK -> null;
+            case WEATHER -> MobileApp.WEATHER;
+            case ALARM_SET, ALARM_TURN, ALARM_DELETE, TIMER_START, TIMER_PAUSE, TIMER_CANCEL, STOPWATCH, LAP ->
+                    MobileApp.CLOCK;
+            // The system's own Wi-Fi page and settings, which every device has, and its screen and its lock.
+            case WIFI, WIFI_JOIN, SHOWN, LOCK, RAISED, PUT_DOWN, AUTO_LOCK, SETTINGS, SET, NOTIFY, SET_LOCK, OPEN_LOCK,
+                    FORGOT_LOCK, ERASE, UNINSTALL, ARRANGE -> null;
         };
     }
 
@@ -473,8 +545,11 @@ public final class Portables {
         if ("LOCK".equals(page)) {
             return was.lock();
         }
-        final MobileApp app = colon < 0 ? null : MobileApp.byName(named.substring(colon + 1));
-        return was.on(page, Optional.ofNullable(app));
+        final String app = colon < 0 ? "" : named.substring(colon + 1);
+        final int slash = app.indexOf('/');
+        // An app made by a player is "player/" and its package's name.
+        return was.on(page, Optional.ofNullable(MobileApp.byName(slash < 0 ? app : app.substring(0, slash))),
+                slash < 0 ? "" : app.substring(slash + 1));
     }
 
     /* Tells {@code player}'s game what the device keeps, when that is not what it was last told. */
@@ -490,13 +565,11 @@ public final class Portables {
         for (final Map.Entry<StorageKey, Long> watch : state.watched().entrySet()) {
             watched.add(new PortableViewPayload.Watch(watch.getKey(), watch.getValue()));
         }
-        // What fills its room, for its settings' storage: its gallery's pictures, and the items it keeps.
-        long pictures = 0L;
-        for (final PortablePicture picture : state.pictures()) {
-            pictures += PortableStorage.pictureWeight(state.model(), picture.media().bytes());
-        }
+        // How it is set up goes first, so an alert that comes in is heard as its settings say.
+        PortableSystem.tell(player, id, state);
         PacketDistributor.sendToPlayer(player, new PortableViewPayload(id, state.installed(), state.alerts(), mirror,
-                state.alertsOn(), watched, Math.max(0L, state.used() - pictures), pictures));
+                state.alertsOn(), watched, state.room(), state.own().all().stream()
+                .map(PortableViewPayload.Own::of).toList()));
     }
 
     /* What a player's game was told of a device. */

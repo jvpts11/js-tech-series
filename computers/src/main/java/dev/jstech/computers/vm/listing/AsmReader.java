@@ -42,8 +42,9 @@ public final class AsmReader {
     private AsmType type;
     private AsmMethod.Builder method;
 
+    /** Reads {@code text}, a listing or one packed ({@link PackedListing}). */
     public AsmReader(final String text) {
-        this.lines = text.split("\n", -1);
+        this.lines = PackedListing.opened(text).split("\n", -1);
     }
 
     /**

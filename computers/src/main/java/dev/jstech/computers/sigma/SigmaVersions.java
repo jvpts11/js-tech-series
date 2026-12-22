@@ -63,6 +63,8 @@ public final class SigmaVersions {
             Map.entry("Wireless", 3), Map.entry("DiskHealth", 3), Map.entry("Settings", 3), Map.entry("Sensors", 3),
             Map.entry("SensorReading", 3), Map.entry("Signals", 3), Map.entry("RadioInfo", 3),
             Map.entry("HeardSignal", 3),
+            // What a telephone answers, which the phone library is written on.
+            Map.entry("Handset", 3), Map.entry("VeinInfo", 3), Map.entry("PhotoInfo", 3),
             // The library of the third version.
             Map.entry("Calendar", 3), Map.entry("Stopwatch", 3), Map.entry("Path", 3), Map.entry("Directory", 3),
             Map.entry("FileEvent", 3), Map.entry("StringBuilder", 3), Map.entry("Regex", 3), Map.entry("Json", 3),

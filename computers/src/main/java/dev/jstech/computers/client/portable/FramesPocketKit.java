@@ -22,25 +22,35 @@ import org.jetbrains.annotations.Nullable;
  * Frames Pocket's programs, as the K0.11 apps page drew its network: a white window under the system's title bar,
  * a list with the heads of its columns, the chosen row in dark blue, push buttons and check boxes in grey; the left
  * soft key does the page's own work and the right one opens the Menu, where the program's other pages are, as the
- * Pocket PC's programs kept them.
+ * Pocket PC's programs kept them. Its settings are tabs of icons, each opening a window of boxes and lists.
  */
 @PaletteHolder
 public final class FramesPocketKit implements IAppKit {
 
     private final boolean legacy;
+    private final MobileStyle style;
 
     private static final float PITCH = 15.0F;
     private static final float KEYS_H = 13.0F;
     private static final float MENU_ROW = 12.5F;
     private static final float MENU_X = 70.0F;
+    /* The settings: a row of a window, a slider's, and the tabs with their icons three to a row. */
+    private static final float ROW = 13.0F;
+    private static final float SLIDER_ROW = 18.0F;
+    private static final float TAB_H = 13.0F;
+    private static final float ICON = 16.0F;
+    private static final float ICON_ROW = 40.0F;
+    private static final int ACROSS = 3;
+    private static final float LINE_H = 8.5F;
     private static final String[] TICK = {"....X", "...X.", "X.X..", ".X..."};
     /** Its colours, as the K0.11 apps page drew them. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/frames_pocket_apps",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFFE8ECF4, 0xFF303030, 0xFF0A246A, 0xFFFFD040, 0xFF808080,
-                    0xFFD4D0C8, 0xFF404040, 0xFF008000, 0xFFC07000, 0xFFC00000, 0xFFE0E0E0));
+                    0xFFD4D0C8, 0xFF404040, 0xFF008000, 0xFFC07000, 0xFFC00000, 0xFFE0E0E0, 0x66000000));
 
-    FramesPocketKit(final MobileSystem system) {
+    FramesPocketKit(final MobileSystem system, final MobileStyle style) {
         this.legacy = system == MobileSystem.FRAMES_POCKET_2002;
+        this.style = style;
     }
 
     @Override
@@ -68,6 +78,11 @@ public final class FramesPocketKit implements IAppKit {
         };
     }
 
+    @Override
+    public MobileStyle style() {
+        return style;
+    }
+
     /* The system's title bar names the program; a page inside it puts its own name and words under it. */
     @Override
     public float bar(final MobileCanvas c, final MobileApp app, final float top, final String title,
@@ -84,6 +99,12 @@ public final class FramesPocketKit implements IAppKit {
         }
         c.rect(4, top + 12, c.width() - 8, 1, k.face());
         return top + 15;
+    }
+
+    /* The system's title bar already names it. */
+    @Override
+    public float heading(final MobileCanvas c, final float top, final String title) {
+        return top;
     }
 
     @Override
@@ -121,8 +142,7 @@ public final class FramesPocketKit implements IAppKit {
             c.item(icon, 3, y, 12);
         }
         final float valueW = c.width(value, MobileCanvas.SMALL);
-        c.text(c.fit(name, w - nameX - valueW - 8, MobileCanvas.SMALL), nameX, y + 2, chosen ? k.white() : k.black(),
-                MobileCanvas.SMALL);
+        said(c, name, nameX, y + 2, w - nameX - valueW - 8, chosen ? k.white() : k.black());
         c.text(value, w - 4, y + 2, chosen ? k.chosenValue() : tone == Tone.TEXT ? k.black() : ink(tone),
                 MobileCanvas.SMALL, Align.RIGHT, false);
         if (tap != null) {
@@ -155,9 +175,9 @@ public final class FramesPocketKit implements IAppKit {
         if (on) {
             c.glyph(TICK, 6, y + 3.5F, k.black(), 1);
         }
-        c.text(c.fit(label, c.width() - 20, MobileCanvas.SMALL), 16, y + 2.5F, k.black(), MobileCanvas.SMALL);
-        c.press(0, y - 1, c.width(), 13, tap);
-        return y + 13;
+        said(c, label, 16, y + 2.5F, c.width() - 20, k.black());
+        c.press(0, y - 1, c.width(), ROW, tap);
+        return y + ROW;
     }
 
     @Override
@@ -238,8 +258,156 @@ public final class FramesPocketKit implements IAppKit {
         return true;
     }
 
+    /* A window's rows, plain on its white: boxes to tick, round buttons to choose with, links in blue underlined. */
+    @Override
+    public float panel(final MobileCanvas c, final float top, final List<IRow> rows) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        float y = top + 1;
+        for (final IRow row : rows) {
+            switch (row) {
+                case Link link -> {
+                    final boolean opens = link.tap() != null;
+                    final float size = style.small();
+                    final String name = c.fit(link.label(), w - 14, size);
+                    final float wide = c.text(name, 5, y + 2.5F, opens ? k.chosen() : k.black(), size);
+                    if (opens) {
+                        c.rect(5, y + 9.5F, wide, 0.5F, k.chosen());
+                        c.press(0, y, w, ROW, link.tap());
+                    }
+                    c.text(c.fit(link.value(), w - wide - 16, MobileCanvas.SMALL), w - 5, y + 2.5F,
+                            opens ? k.grey() : k.headerInk(), MobileCanvas.SMALL, Align.RIGHT, false);
+                    y += ROW;
+                }
+                case Switch turned -> y = toggle(c, y, turned.label(), turned.on(), turned.tap());
+                case Choice choice -> {
+                    c.ring(8.5F, y + 5.5F, 4.5F, 1, k.edge());
+                    if (choice.chosen()) {
+                        c.disc(8.5F, y + 5.5F, 2, k.black());
+                    }
+                    said(c, choice.label(), 16, y + 2.5F, w - 20, k.black());
+                    c.press(0, y - 1, w, ROW, choice.tap());
+                    y += ROW;
+                }
+                case Act act -> y = button(c, 5, y + 1, Math.min(w - 10, c.width(act.label(), MobileCanvas.SMALL) + 16),
+                        act.label(), false, act.tap()) + 3;
+                case Slider slider -> {
+                    slider(c, y, slider);
+                    y += SLIDER_ROW;
+                }
+            }
+        }
+        return y + 3;
+    }
+
+    @Override
+    public float words(final MobileCanvas c, final float top, final String said) {
+        float y = top;
+        for (final String line : c.wrap(said, c.width() - 10, MobileCanvas.SMALL)) {
+            c.text(line, 5, y, COLOURS.get().headerInk(), MobileCanvas.SMALL);
+            y += LINE_H;
+        }
+        return y + 3;
+    }
+
+    /* The tabs across the top, the one chosen open onto the page, and its entries as icons, three to a row. */
+    @Override
+    public float directory(final MobileCanvas c, final float top, final Directory directory) {
+        final Colours k = COLOURS.get();
+        c.rect(0, top, c.width(), TAB_H + 1, k.face());
+        float x = 3;
+        for (int n = 0; n < directory.groups().size(); n++) {
+            final String name = directory.groups().get(n).name();
+            final float w = c.width(name, MobileCanvas.SMALL) + 8;
+            final boolean chosen = n == directory.tab();
+            if (chosen) {
+                c.rect(x, top + 1, w, TAB_H, k.white());
+                c.rect(x, top + 1, w, 1, k.edge());
+            }
+            c.text(name, x + 4, top + 4.5F, chosen ? k.black() : k.grey(), MobileCanvas.SMALL);
+            final int tab = n;
+            c.press(x, top, w, TAB_H, MobileTap.run(() -> directory.choose().accept(tab)));
+            x += w + 2;
+        }
+        if (directory.tab() >= directory.groups().size()) {
+            return top + TAB_H;
+        }
+        final List<Setting> entries = directory.groups().get(directory.tab()).entries();
+        final float pitch = c.width() / (float) ACROSS;
+        final float first = top + TAB_H + 8;
+        for (int n = 0; n < entries.size(); n++) {
+            final Setting entry = entries.get(n);
+            final float cx = pitch * (n % ACROSS) + pitch / 2;
+            final float y = first + n / ACROSS * ICON_ROW;
+            c.rect(cx - ICON / 2, y, ICON, ICON, k.edge());
+            c.rect(cx - ICON / 2 + 0.5F, y + 0.5F, ICON - 1, ICON - 1, entry.colour());
+            c.glyph(entry.glyph(), cx - MobileGlyphs.width(entry.glyph()) / 2.0F,
+                    y + ICON / 2 - entry.glyph().length / 2.0F, k.white(), 1);
+            c.text(c.fit(entry.label(), pitch - 2, MobileCanvas.SMALL), cx, y + ICON + 3, k.black(),
+                    MobileCanvas.SMALL, Align.CENTRE, false);
+            c.press(cx - pitch / 2, y, pitch, ICON_ROW - 6, entry.tap());
+        }
+        return first + (entries.size() + ACROSS - 1) / ACROSS * ICON_ROW;
+    }
+
+    /* A small window over the page, its title in its blue bar, its two push buttons under what it asks. */
+    @Override
+    public void dialog(final MobileCanvas c, final String title, final String body, final Entry no, final Entry yes) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.forgetPresses();
+        c.rect(0, 0, w, c.height(), k.veil());
+        final float x = 8;
+        final float wide = w - 2 * x;
+        // The bar takes as many lines as what it asks needs: a question cut short is no question.
+        final List<String> asked = c.wrap(title, wide - 8, MobileCanvas.SMALL);
+        final List<String> said = c.wrap(body, wide - 12, MobileCanvas.SMALL);
+        final float bar = 12 + (asked.size() - 1) * LINE_H;
+        final float tall = bar + 7 + said.size() * LINE_H + 4 + 13 + 5;
+        final float top = (c.height() - tall) / 2;
+        c.rect(x, top, wide, tall, k.edge());
+        c.rect(x + 1, top + 1, wide - 2, tall - 2, k.white());
+        c.rect(x + 1, top + 1, wide - 2, bar, k.chosen());
+        for (int n = 0; n < asked.size(); n++) {
+            c.text(asked.get(n), x + 4, top + 4 + n * LINE_H, k.white(), MobileCanvas.SMALL, Align.LEFT, true);
+        }
+        float y = top + bar + 6;
+        for (final String line : said) {
+            c.text(line, x + 6, y, k.black(), MobileCanvas.SMALL);
+            y += LINE_H;
+        }
+        final float half = (wide - 16) / 2;
+        button(c, x + 6, y + 4, half, yes.label(), true, yes.tap());
+        button(c, x + 10 + half, y + 4, half, no.label(), false, no.tap());
+    }
+
+    /* A track bar: a sunk line with a push button's face to draw along it. */
+    private void slider(final MobileCanvas c, final float y, final Slider slider) {
+        final Colours k = COLOURS.get();
+        final float x = 18;
+        final float wide = c.width() - 2 * x;
+        final float middle = y + SLIDER_ROW / 2 - 1;
+        c.glyph(slider.less(), 5, middle - slider.less().length / 2.0F, k.black(), 1);
+        c.glyph(slider.more(), c.width() - 5 - MobileGlyphs.width(slider.more()), middle - slider.more().length / 2.0F,
+                k.black(), 1);
+        c.rect(x, middle - 1, wide, 2, k.grey());
+        c.rect(x, middle, wide, 1, k.face());
+        final float knob = x + (wide - 6) * Math.max(0.0F, Math.min(1.0F, slider.share()));
+        c.rect(knob, middle - 6, 6, 12, k.edge());
+        c.rect(knob, middle - 6, 5, 11, k.white());
+        c.rect(knob + 1, middle - 5, 4, 10, k.face());
+        c.press(x, y, wide, SLIDER_ROW, MobileTap.slide(slider.slide()));
+    }
+
+    /* The words read on a page, at the size its settings give them. */
+    private void said(final MobileCanvas c, final String words, final float x, final float y, final float room,
+                      final int argb) {
+        final float size = style.small();
+        c.text(c.fit(words, room, size), x, y - (size - MobileCanvas.SMALL) * 2, argb, size, Align.LEFT, false);
+    }
+
     /** Frames Pocket programs' colours, as the palette above names them. */
     private record Colours(int white, int black, int header, int headerInk, int chosen, int chosenValue, int grey,
-                           int face, int edge, int good, int warn, int bad, int track) {
+                           int face, int edge, int good, int warn, int bad, int track, int veil) {
     }
 }

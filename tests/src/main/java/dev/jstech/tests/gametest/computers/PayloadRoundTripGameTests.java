@@ -264,7 +264,7 @@ public final class PayloadRoundTripGameTests {
                 "Redstone 256", targets, Text.literal("Saved")));
         roundTrip(helper, PortableMusicPayload.STREAM_CODEC, new PortableMusicPayload(device, List.of(
                 new PortableMusicPayload.Song("Night Mobs", "Overworld Ensemble", 238_000L)), 0, true, 61_500L,
-                targets, Text.EMPTY));
+                targets, Text.EMPTY, Optional.empty()));
         roundTrip(helper, ContinuityPayload.STREAM_CODEC, new ContinuityPayload(near, "Kai's qPhone",
                 "Quarry report", "Cobblestone 512", "Night Mobs"));
         helper.succeed();

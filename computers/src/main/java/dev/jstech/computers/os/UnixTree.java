@@ -126,6 +126,11 @@ public record UnixTree(List<String> home, String mounts, List<String> desktop, L
         return homePath() + "/Pictures";
     }
 
+    /** The folder a portable's videos are kept in, made the first time one is sent. */
+    public String videosPath() {
+        return homePath() + "/Videos";
+    }
+
     /** The folder a scanner's files are kept in, made the first time one is scanned. */
     public String scansPath() {
         return documentsPath() + "/Scans";

@@ -50,11 +50,17 @@ public final class PortableTexts {
     public static final TextKey APP_PROSPECTING = TextKey.of("jsc.portable.app.prospecting", "Prospecting");
     public static final TextKey APP_NOTES = TextKey.of("jsc.portable.app.notes", "Notes");
     public static final TextKey APP_MUSIC = TextKey.of("jsc.portable.app.music", "Music");
+    public static final TextKey APP_FILES = TextKey.of("jsc.portable.app.files", "Files");
+    public static final TextKey APP_OF_A_PLAYER = TextKey.of("jsc.portable.app.player", "App");
     public static final TextKey MUSIC_FRAMES_POCKET = TextKey.of("jsc.portable.app.music.frames_pocket",
             "Media Player");
     public static final TextKey MUSIC_QOS = TextKey.of("jsc.portable.app.music.qos", "qTunes");
     public static final TextKey MUSIC_DROIDIX = TextKey.of("jsc.portable.app.music.droidix", "Soundfoundry");
     public static final TextKey APP_WIFI = TextKey.of("jsc.portable.app.wifi", "Wi-Fi");
+    public static final TextKey APP_SETTINGS = TextKey.of("jsc.portable.app.settings", "Settings");
+    public static final TextKey APP_CLOCK = TextKey.of("jsc.portable.app.clock", "Clock");
+    public static final TextKey APP_CALCULATOR = TextKey.of("jsc.portable.app.calculator", "Calculator");
+    public static final TextKey APP_WEATHER = TextKey.of("jsc.portable.app.weather", "Weather");
     public static final TextKey LABEL_WALLET = TextKey.of("jsc.portable.app.wallet_label", "Wallet");
     public static final TextKey LABEL_PROSPECT = TextKey.of("jsc.portable.app.prospect_label", "Prospect");
     /** What a portable is, in its tooltip: its era, its kind and its system. */
@@ -64,6 +70,8 @@ public final class PortableTexts {
     /** Its hardware with a memory card beside its storage. */
     public static final TextKey HARDWARE_WITH_CARD = TextKey.of("jsc.portable.tooltip.hardware_card",
             "%s · %s memory · %s storage + %s card");
+    /** Its processor, and the instructions it runs. */
+    public static final TextKey CHIP = TextKey.of("jsc.portable.tooltip.chip", "%s (%s)");
     public static final TextKey BATTERY = TextKey.of("jsc.portable.tooltip.battery", "Battery %s%%");
     /** Its link, while an access point reaches it: the Wi-Fi it goes at and how fast. */
     public static final TextKey LINKED = TextKey.of("jsc.portable.tooltip.linked", "Wi-Fi %s · %s items per tick");

@@ -25,9 +25,9 @@ The Core's kits in the promise today, each explained from zero on the page besid
 | Block entities and their fields, menus, inventories | `blockentity`, `menu`, `inventory`, `capability` |
 | Machines and their recipes, multiblocks, block spaces | `machine`, `multiblock`, `multipart` |
 | Cables, grids, energy, fluids and matter, heat, motion | `cable`, `connect`, `grid`, `energy`, `fluid`, `matter`, `heat`, `mechanical`, `peripheral`, `signal` |
-| Screens, components, themes, keys, notifications | `gui.flex`, `gui.layout`, `gui.screen`, `gui.style`, `client.gui.component`, `client.gui.data`, `client.gui.logic`, `client.gui.screen`, `client.gui.style`, `client.gui.theme`, `client.config`, `input`, `notification` |
+| Screens, components, themes, keys, notifications | `gui.flex`, `gui.layout`, `gui.screen`, `gui.style`, `gui.viewport`, `client.gui.component`, `client.gui.data`, `client.gui.logic`, `client.gui.screen`, `client.gui.style`, `client.gui.theme`, `client.gui.viewport`, `client.config`, `input`, `notification` |
 | Settings, state and saves, data, teams, regions | `config`, `config.format`, `state`, `persistence`, `data`, `datagen`, `team`, `region`, `resource`, `log`, `diagnostic`, `map` |
-| Sound, manuals, materials, moving structures, the world | `audio`, `audio.pcm`, `guide`, `material`, `moving`, `moving.physics`, `explosion`, `worldgen.reservoir`, `worldgen.vein`, `progression` |
+| Sound, video, manuals, materials, moving structures, the world | `audio`, `audio.pcm`, `video`, `client.video`, `guide`, `material`, `moving`, `moving.physics`, `explosion`, `worldgen.reservoir`, `worldgen.vein`, `progression` |
 | The series' model: tiers, networks, Operations, languages | `tier`, `network`, `operation`, `language` |
 | What every mod's code leans on | `call`, `codec`, `optional`, `task` |
 

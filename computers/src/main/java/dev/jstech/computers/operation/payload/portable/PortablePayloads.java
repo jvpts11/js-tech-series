@@ -8,11 +8,13 @@
 package dev.jstech.computers.operation.payload.portable;
 
 import dev.jstech.computers.client.os.ContinuityHandoff;
+import dev.jstech.computers.client.portable.OwnAppViews;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.client.portable.PortableViews;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.portable.PortableBrowser;
 import dev.jstech.computers.portable.Portables;
+import dev.jstech.computers.portable.app.AppRuns;
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.IPayloadGate;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -29,6 +31,10 @@ public final class PortablePayloads {
     public static void register(final PayloadRegistrar registrar) {
         registrar.playToClient(PortableViewPayload.TYPE, PortableViewPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableViews.take(payload)));
+        registrar.playToClient(PortableSettingsPayload.TYPE, PortableSettingsPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PortableViews.take(payload)));
+        registrar.playToClient(PortableWeatherPayload.TYPE, PortableWeatherPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
         registrar.playToClient(PortableNetworkPayload.TYPE, PortableNetworkPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
         registrar.playToClient(PortableGalleryPayload.TYPE, PortableGalleryPayload.STREAM_CODEC,
@@ -45,6 +51,16 @@ public final class PortablePayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
         registrar.playToClient(PortableMusicPayload.TYPE, PortableMusicPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
+        registrar.playToClient(PortableTunerPayload.TYPE, PortableTunerPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PortableApps.take(payload)));
+        registrar.playToClient(PortableAppPayload.TYPE, PortableAppPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
+        registrar.playToClient(PortableShelfPayload.TYPE, PortableShelfPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
+        registrar.playToClient(PortableAppPicturePayload.TYPE, PortableAppPicturePayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
+        registrar.playToClient(PortableFilesPayload.TYPE, PortableFilesPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
         registrar.playToClient(ContinuityPayload.TYPE, ContinuityPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> ContinuityHandoff.accept(payload)));
         // Only from a device in one of the sender's hands: nobody works a device they are not holding.
@@ -56,5 +72,9 @@ public final class PortablePayloads {
                 !Portables.held(player, payload.device()).isEmpty();
         ClientPayloads.accept(registrar, PortableBrowsePayload.TYPE, PortableBrowsePayload.STREAM_CODEC, browsing,
                 PortableBrowser::visit);
+        final IPayloadGate<PortableTouchPayload> touching = (player, payload) ->
+                !Portables.held(player, payload.device()).isEmpty();
+        ClientPayloads.accept(registrar, PortableTouchPayload.TYPE, PortableTouchPayload.STREAM_CODEC, touching,
+                AppRuns::touch);
     }
 }

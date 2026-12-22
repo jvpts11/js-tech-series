@@ -41,20 +41,23 @@ public final class PortableBrowser {
         }
         final UUID device = payload.device();
         final PortableState state = PortableDevices.get(level.getServer()).of(device, item.model());
-        if (!state.installed().contains(MobileApp.BROWSER)) {
+        // Locked and asking for its secret, it opens no page.
+        if (!state.installed().contains(MobileApp.BROWSER) || Portables.shut(held, state)) {
             return;
         }
-        BrowsePayloads.visit(requester(level, device, item.model()), level.getServer(), payload.fetch(),
+        BrowsePayloads.visit(requester(level, device), level.getServer(), payload.fetch(),
                 page -> PacketDistributor.sendToPlayer(player, page));
     }
 
-    /* What the device asks through: its network, standing as itself at its access point; null on none. */
+    /** What the device asks the web through: its network, standing as itself at its access point; null on none. */
     @Nullable
-    private static IHttpRequester requester(final ServerLevel level, final UUID device, final PortableModel model) {
+    public static IHttpRequester requester(final ServerLevel level, final UUID device) {
         final PortableLinks.Joined joined = PortableLinks.of(level, device);
-        if (joined == null) {
+        final PortableState state = PortableDevices.get(level.getServer()).find(device);
+        if (joined == null || state == null) {
             return null;
         }
+        final PortableModel model = state.model();
         final BlockEntity point = level.getBlockEntity(joined.link().point());
         if (point == null) {
             return null;

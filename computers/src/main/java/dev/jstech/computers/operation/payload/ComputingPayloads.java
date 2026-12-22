@@ -47,6 +47,7 @@ import dev.jstech.computers.operation.payload.files.FileTransferPayloads;
 import dev.jstech.computers.operation.payload.files.TrashPayloads;
 import dev.jstech.computers.operation.payload.crash.CrashPayloads;
 import dev.jstech.computers.operation.payload.program.StorePayloads;
+import dev.jstech.computers.operation.payload.program.StudioPhones;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
@@ -82,6 +83,7 @@ import dev.jstech.computers.operation.payload.prophet.ProphetPayloads;
 import dev.jstech.computers.operation.payload.autodeck.AutodeckPayloads;
 import dev.jstech.computers.operation.payload.supercomputer.SupercomputerAppPayloads;
 import dev.jstech.computers.operation.payload.operations.OperationsPayloads;
+import dev.jstech.computers.glasses.Glasses;
 import dev.jstech.computers.operation.payload.portable.PortablePayloads;
 import dev.jstech.computers.operation.payload.printer.PrintPayloads;
 import dev.jstech.computers.operation.payload.program.ConsolePayloads;
@@ -114,6 +116,7 @@ public final class ComputingPayloads {
         ProgramPayloads.register(registrar);
         ConsolePayloads.register(registrar);
         DebugPayloads.register(registrar);
+        StudioPhones.register(registrar);
         DesktopShellPayloads.register(registrar);
         FilePayloads.register(registrar);
         FileEditPayloads.register(registrar);
@@ -198,5 +201,6 @@ public final class ComputingPayloads {
         WanPayloads.register(registrar);
         PrintPayloads.register(registrar);
         PortablePayloads.register(registrar);
+        Glasses.register(registrar);
     }
 }

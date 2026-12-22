@@ -1,0 +1,17 @@
+{
+  "bolt": "#FFFFE07A",
+  "card": "#28FFFFFF",
+  "cloud": "#FFE8EDF4",
+  "dayFoot": "#FF7FBCEB",
+  "dayTop": "#FF2F7DD1",
+  "nightFoot": "#FF2B3A6B",
+  "nightTop": "#FF0B1432",
+  "rain": "#8CCFE4FF",
+  "rainFoot": "#FF7E8FA0",
+  "rainTop": "#FF4A5A6C",
+  "soft": "#C8FFFFFF",
+  "stormFoot": "#FF3A4454",
+  "stormTop": "#FF1D2430",
+  "sun": "#FFFFD54A",
+  "words": "#FFFFFFFF"
+}

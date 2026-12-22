@@ -117,7 +117,7 @@ public final class SoundfoundryShareClientTests {
                     builder.setBlock(new BlockPos(5, 2, 9), ComputingModule.ETHERNET_CABLE);
                     final PersonalComputerBlockEntity sharer = builder.placeRunningPersonalComputer(SHARER);
                     sharer.console().install(Programs.SOUNDFOUNDRY.toString());
-                    sharer.console().setComputerName(SHARER_NAME);
+                    sharer.console().setChosenHostname(SHARER_NAME);
                     // A Legacy desktop, whose Soundfoundry is the player with the NET button.
                     final PersonalComputerBlockEntity asker = builder.placeRunningPersonalComputer(ASKER,
                             ResourceLocation.fromNamespaceAndPath("jsc", "frames_xp"));

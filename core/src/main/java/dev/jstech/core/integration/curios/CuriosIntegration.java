@@ -39,6 +39,14 @@ public final class CuriosIntegration {
         }
     }
 
+    /**
+     * On a player's game, has the armour drawn with a model of the Core's drawn in Curios' slots as in its own; a
+     * no-op when Curios is absent. Asked once the items are registered and say how they are drawn.
+     */
+    public static void drawArmour() {
+        MOD.ifLoaded(() -> CuriosArmour::start);
+    }
+
     // Kept in its own method so the source class (and the Curios API behind it) is only loaded here.
     private static void useCurios() {
         WornItems.addSource(new CuriosWornSource());

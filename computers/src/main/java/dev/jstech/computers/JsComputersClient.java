@@ -12,6 +12,9 @@ import dev.jstech.computers.client.ComputingClientSetup;
 import dev.jstech.computers.client.EjectButtonOutline;
 import dev.jstech.computers.client.MachineKeyboard;
 import dev.jstech.computers.client.RigAim;
+import dev.jstech.computers.client.glasses.GlassesClient;
+import dev.jstech.computers.client.glasses.GlassesWindow;
+import dev.jstech.computers.glasses.Glasses;
 import dev.jstech.computers.client.StandingPartOutline;
 import dev.jstech.computers.client.chain.ChipClassesClient;
 import dev.jstech.computers.client.guide.ComputersGuideClient;
@@ -61,6 +64,8 @@ public class JsComputersClient {
         // What the mod answers on the player's game: its screens and renderers, the monitors and their glass, the
         // outlines of the machines' fronts, the keys a machine takes first and what is forgotten on leaving a world.
         ComputingClientSetup.listen(modEventBus);
+        GlassesClient.listen(modEventBus);
+        Glasses.useClient(GlassesClient::take, GlassesWindow::opening);
         ComputersGuideClient.listen(modEventBus);
         ChipClassesClient.listen(modEventBus);
         // Create, behind its guard: the shafts of the blocks for it drawn as it draws its own.

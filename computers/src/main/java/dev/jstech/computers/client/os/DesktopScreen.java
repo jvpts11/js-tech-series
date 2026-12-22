@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.client.MachineKeyboard;
+import dev.jstech.computers.client.glasses.GlassesWindow;
 import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
@@ -215,6 +216,10 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
      */
     @Override
     public List<Rect2i> areasKeptClear() {
+        // Held in the air by a pair of glasses it has the world round it, and nothing else.
+        if (inTheAir()) {
+            return List.of(new Rect2i(0, 0, width, height));
+        }
         final MonitorFrameStyle.Geometry body = frameBounds();
         return List.of(new Rect2i(body.x(), body.y(), body.w(), body.h()));
     }
@@ -235,6 +240,11 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     }
 
     @Override
+    public boolean inTheAir() {
+        return GlassesWindow.shows(menu.hostAddress());
+    }
+
+    @Override
     public void leave() {
         onClose();
     }
@@ -243,9 +253,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     public void render(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         /*
          * renderBackground already draws the vanilla blur + dim gradient once; a second identical fill would darken
-         * the world behind the desktop to near-black (the double-dim bug). One pass only.
+         * the world behind the desktop to near-black (the double-dim bug). One pass only. A desktop in the air has the
+         * world round it as it is.
          */
-        renderBackground(g, mouseX, mouseY, partialTick);
+        if (!inTheAir()) {
+            renderBackground(g, mouseX, mouseY, partialTick);
+        }
         /*
          * The desktop paints everything itself instead of running the container's render pass, so it posts the two
          * container render events that pass would post: a recipe viewer draws its ingredient list beside the monitor
@@ -396,6 +409,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     public void removed() {
         showOsPointer(true);
         remotePicture.close();
+        GlassesWindow.closed(menu.hostAddress());
         state.putAway();
         if (active == state) {
             active = null;

@@ -174,6 +174,18 @@ public final class BookPalettes {
                     0xFFF7F7F5, 0xFFECECEA, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF8A8A8E, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFE7C64A));
 
+    /**
+     * Doomscrolling for Beginners', the telephones' handbook: a telephone's black body, cool white pages, blue
+     * headings, and thumb tabs in that blue and the glasses' cyan by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> DOOMSCROLLING_FOR_BEGINNERS = Palettes.declare(
+            JsComputers.MODID, "guide/doomscrolling_for_beginners", new GuidePalettes.Binder(
+                    0xFF1B1E27, 0xFF3A3F4E, 0xFFFBFCFE, 0xFFE9EDF4, 0xFF171B25, 0xFF626B7E, 0xFF1F55C8, 0xFF1F55C8,
+                    0xFFC3CBDB, 0xFFE4EBF8, 0xFFEEF3FC, 0xFFC8C8C8, 0xFFFBFCFE, 0xFF171B25, 0xFF1F55C8, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF1F55C8, 0xFF171B25, 0xFF16A0B8, 0xFFEDF1F8, 0xFF0A0B0F, 0xFF0A0B0F,
+                    0xFFF3F6FB, 0xFFE2E8F3, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF626B7E, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFF16A0B8));
+
     private BookPalettes() {
     }
 }

@@ -12,14 +12,19 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SoundfoundryCoverPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryCoverRequestPayload;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
+import dev.jstech.computers.portable.TunerAction;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -33,8 +38,11 @@ import org.jetbrains.annotations.Nullable;
 public final class SoundfoundryCoverArt {
 
     private static final Map<String, Cover> KNOWN = new HashMap<>();
-    /** The covers to ask for, and the machine whose window wants each, which the server checks the player is at. */
-    private static final Map<String, IHostAddress> WAITING = new LinkedHashMap<>();
+    /**
+     * The covers to ask for, and what asks for each: it names the machine whose window wants it, or the device whose
+     * screen does, which the server checks the player is at.
+     */
+    private static final Map<String, CustomPacketPayload> WAITING = new LinkedHashMap<>();
     /** The covers asked for and when each was asked, so a request the server never answers frees its slot. */
     private static final Map<String, Long> ASKED = new HashMap<>();
     /** How long an unanswered request holds its slot, in milliseconds. */
@@ -61,6 +69,18 @@ public final class SoundfoundryCoverArt {
      */
     @Nullable
     public static Cover of(final IHostAddress host, final String key) {
+        return of(key, () -> new SoundfoundryCoverRequestPayload(host, key));
+    }
+
+    /** The same, for a song listed on the portable {@code device}. */
+    @Nullable
+    public static Cover of(final UUID device, final String key) {
+        return of(key, () -> PortableActionPayload.texted(device, PortableActionPayload.Action.TUNER,
+                TunerAction.COVER.serializedName(), key, 0L));
+    }
+
+    @Nullable
+    private static Cover of(final String key, final Supplier<CustomPacketPayload> request) {
         if (key.isEmpty()) {
             return null;
         }
@@ -70,7 +90,7 @@ public final class SoundfoundryCoverArt {
         }
         expire();
         if (!ASKED.containsKey(key) && !WAITING.containsKey(key)) {
-            WAITING.put(key, host);
+            WAITING.put(key, request.get());
         }
         // Asked on every draw, so the covers waiting behind requests that were never answered get their turn.
         ask();
@@ -102,12 +122,12 @@ public final class SoundfoundryCoverArt {
 
     private static void ask() {
         expire();
-        final Iterator<Map.Entry<String, IHostAddress>> waiting = WAITING.entrySet().iterator();
+        final Iterator<Map.Entry<String, CustomPacketPayload>> waiting = WAITING.entrySet().iterator();
         while (ASKED.size() < AT_ONCE && waiting.hasNext()) {
-            final Map.Entry<String, IHostAddress> next = waiting.next();
+            final Map.Entry<String, CustomPacketPayload> next = waiting.next();
             waiting.remove();
             ASKED.put(next.getKey(), System.currentTimeMillis());
-            PacketDistributor.sendToServer(new SoundfoundryCoverRequestPayload(next.getValue(), next.getKey()));
+            PacketDistributor.sendToServer(next.getValue());
         }
     }
 

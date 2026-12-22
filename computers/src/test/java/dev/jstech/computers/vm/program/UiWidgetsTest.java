@@ -169,6 +169,20 @@ class UiWidgetsTest {
         // The column, its two rows and the five widgets in them.
         assertEquals(8, UiWidgets.inside(window).size());
         assertEquals("812 K", widgetOf(process, UiWidgets.LABEL).get(UiWidgets.TEXT));
+        assertEquals(Boolean.TRUE, widgetOf(process, UiWidgets.CHECK_BOX).get(UiWidgets.CHECKED), "made ticked");
+    }
+
+    /* A true written out reaches a widget as a one: what it holds is a true all the same. */
+    @Test
+    void aTrueWrittenOut_isATrueToTheWidget() {
+        final Process process = start(load(PANEL.replace("scram = new Button(\"SCRAM\");",
+                "live.Checked = false; live.Checked = true; live.Enabled = false; live.Enabled = true;"
+                        + " scram = new Button(\"SCRAM\");")), desktop(true));
+
+        final Values.Obj live = widgetOf(process, UiWidgets.CHECK_BOX);
+
+        assertEquals(Boolean.TRUE, live.get(UiWidgets.CHECKED));
+        assertEquals(Boolean.TRUE, live.get(UiWidgets.ENABLED));
     }
 
     /** The window the language's description shows is a whole program that compiles and opens as described. */

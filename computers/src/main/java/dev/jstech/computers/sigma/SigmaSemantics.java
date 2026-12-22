@@ -185,8 +185,11 @@ public final class SigmaSemantics {
         final LanguageLevel level = options.level();
         final int version = options.version();
         final List<CompilationUnit> units = new ArrayList<>();
-        // A program of the new Σ that brings the kernel in is built with the kernel library's own source beside it.
-        for (final SourceFile source : KernelPrelude.with(sources)) {
+        /*
+         * A program of the new Σ that brings the kernel in is built with the kernel library's own source beside it, and
+         * an app of a telephone with the phone library's.
+         */
+        for (final SourceFile source : PhonePrelude.with(KernelPrelude.with(sources))) {
             bag.setFile(source.name());
             units.add(SigmaFrontEnd.parse(source, bag, options.defined()));
         }

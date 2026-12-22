@@ -63,6 +63,10 @@ of its era.
   the computer that sent it); every computer listening holds 4 MB of the server's memory, and the server refuses when it
   has no more; several servers can live side by side, and the player chooses which to listen to. With no server, it
   plays only the machine's own files.
+- **On the telephones**, Soundfoundry is an app of the store, and Droidix's own music app: it plays a Soundfoundry
+  Server of the network the telephone is on, its library, its playlists and what its player liked, and keeps songs on
+  the telephone, in its storage, to play them with no network ([Wireless](wireless.md)). The music goes on with the
+  screen closed, and its controls are on the lock screen.
 - Playlists in `.m3u` in the Playlists folder, the favourites being one of them.
 - **Cleaning up:** the server remembers when each song was used; `/jstech media` shows how much it keeps and
   `/jstech media prune <days>` deletes what nobody used in that many days (the catalogue's and the ones playing stay).
@@ -84,6 +88,4 @@ The notes have the card's voice: FM's metallic ring, wavetable's round sound.
 
 - **Legacy sound cards on PCI**, as the real ones were, with motherboards whose slots come in groups
   ([Hardware](hardware.md), [Eras](eras.md)). Today the Legacy cards sit on AGP 8x and PCIe 1.0.
-- **Sound on the phones**, with **Soundfoundry for phones**: the Soundfoundry Server's streaming on the network, songs
-  kept on the phone ([Wireless](wireless.md)).
 - **Linux Mint's own sounds** ([Operating systems](operating-systems.md)).

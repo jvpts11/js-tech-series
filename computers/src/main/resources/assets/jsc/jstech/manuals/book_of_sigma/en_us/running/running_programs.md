@@ -4,7 +4,7 @@ order: 479
 ---
 # Programs and processes
 
-A program is a file that the computer runs for you. You write it in Sigma or Sigma#, and the compiler turns it into a listing (a file that ends in .asm) that the computer runs. See [Compiling with sgsc and scc](jsc:sigma_compile).
+A program is a file that the computer runs for you. You write it in Sigma or Sigma#, and the compiler turns it into a listing (a file that ends in .asm) that the computer runs. A listing too long for one file is kept packed, which you cannot read but the computer runs as any other. See [Compiling with sgsc and scc](jsc:sigma_compile).
 
 While it runs, the program is a process: one entry in the computer's list of running programs, with its own number, its own name and the memory it was given. The list lives on the computer, not on its disks. A program you have installed sits on a disk and does nothing until it starts.
 

@@ -14,7 +14,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** A program's canvas, drawn stroke by stroke as the program asked, and the pixel line other widgets draw with. */
-final class SigmaCanvas {
+public final class SigmaCanvas {
 
     /**
      * The sixteen colours a program paints a canvas with, in the order it names them.
@@ -57,7 +57,7 @@ final class SigmaCanvas {
     }
 
     /** One of the sixteen colours, opaque. */
-    static int paint(final int colour) {
+    public static int paint(final int colour) {
         return 0xFF << 24 | PALETTE[Math.floorMod(colour, PALETTE.length)];
     }
 

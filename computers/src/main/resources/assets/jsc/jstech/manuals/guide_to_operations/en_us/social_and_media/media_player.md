@@ -5,10 +5,10 @@ icon: jsc:cd_rom
 ---
 # Media Player
 
-Every desktop comes with a Media Player, which you do not install: it plays the songs on the computer and its image sequences. Each desktop calls it by its own name.
+Every desktop comes with a Media Player, which you do not install: it plays the songs on the computer, its videos and its image sequences. Each desktop calls it by its own name.
 
 > [!DEFINE] Media Player
-> The player every desktop comes with, for the computer's songs and its image sequences.
+> The player every desktop comes with, for the computer's songs, its videos and its image sequences.
 
 > [!DEFINE] Image sequence
 > A folder of pictures played one after another in the order of their names: the computers' films.
@@ -30,6 +30,10 @@ Table: Its name on each desktop
 It plays the songs in the computer's Music folder, Ogg Vorbis and Wave, through the computer's own player, the one Soundfoundry plays through: what one starts, the other shows. It plays only the songs on the computer; the catalogue and the songs from the network stay Soundfoundry's ([](jsc:soundfoundry)).
 
 A recording needs a sound card. On a computer with none, the player says so and plays nothing, as Soundfoundry does ([](jsc:sound_cards)); its pictures still play.
+
+## Videos
+
+A video filmed with a telephone and sent to the computer waits in its Videos folder as an MP4 ([](jsc:portable_video)). Open it from Files, or pick it in the player: it plays with its sound, and its strip takes you to any moment of it.
 
 ## Image sequences
 

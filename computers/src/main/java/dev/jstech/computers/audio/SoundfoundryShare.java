@@ -118,8 +118,12 @@ public final class SoundfoundryShare {
 
     /** Whether the server's catalogue reaches that computer: offered, with songs, to a computer on a network. */
     public static boolean storeOpen(final AbstractComputerBlockEntity computer) {
-        return computer.networkUuid() != null && ComputersServerConfig.soundfoundryCatalog()
-                && SoundfoundryCatalog.current().songs() > 0;
+        return computer.networkUuid() != null && storeOpen();
+    }
+
+    /** Whether the server offers its catalogue to whatever is on a network, and has songs in it. */
+    public static boolean storeOpen() {
+        return ComputersServerConfig.soundfoundryCatalog() && SoundfoundryCatalog.current().songs() > 0;
     }
 
     /** How many other computers of the network run Soundfoundry, which is how many a search looks through. */

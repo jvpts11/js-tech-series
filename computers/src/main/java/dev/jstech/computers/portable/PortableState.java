@@ -8,6 +8,7 @@
 package dev.jstech.computers.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.portable.app.OwnApps;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.persistence.SavedValue;
@@ -60,6 +61,17 @@ public final class PortableState {
     /* The notes app's notes, the device's clipboard and the note open; the songs its music player plays. */
     private final PortableNotebook notebook = new PortableNotebook();
     private final PortableSongs songs = new PortableSongs();
+    private final PortableTuner tuner = new PortableTuner();
+    private final OwnApps own = new OwnApps();
+    /* Its settings, what its lock asks for, what its apps spent of its battery, and its Clock's alarms and timers. */
+    private final PortableSettings settings = new PortableSettings();
+    private final PortableLock lock = new PortableLock();
+    private final PortableUse use = new PortableUse();
+    private final PortableTimes times = new PortableTimes();
+    /* Whose it is: who first carried it since it came, or since it was last erased. */
+    @Nullable
+    private UUID owner;
+    private String ownerName = "";
 
     /** The alerts a device keeps; an older one goes when a new one comes past them. */
     public static final int MOST_ALERTS = 20;
@@ -138,28 +150,84 @@ public final class PortableState {
         return songs;
     }
 
+    /** What its Soundfoundry plays and likes. */
+    public PortableTuner tuner() {
+        return tuner;
+    }
+
+    /** The apps made by players on it. */
+    public OwnApps own() {
+        return own;
+    }
+
+    /** Takes the app made by a player that goes by {@code id} off it, with everything the app kept. */
+    boolean uninstallOwn(final String id) {
+        if (!own.remove(id)) {
+            return false;
+        }
+        settings.forget(id);
+        use.forget(id);
+        version++;
+        return true;
+    }
+
+    /** What its settings are set to. */
+    public PortableSettings settings() {
+        return settings;
+    }
+
+    /** What its lock asks for. */
+    public PortableLock lock() {
+        return lock;
+    }
+
+    /** What its apps spent of its battery since it was last full. */
+    public PortableUse use() {
+        return use;
+    }
+
+    /** Its Clock's alarms, timer and stopwatch. */
+    public PortableTimes times() {
+        return times;
+    }
+
+    /** Whether it is {@code player}'s: they first carried it since it came, or since it was last erased. */
+    public boolean belongsTo(final UUID player) {
+        return player.equals(owner);
+    }
+
+    /** The name of whose it is, empty before anybody carried it. */
+    public String ownerName() {
+        return ownerName;
+    }
+
     /** Whether a song of {@code bytes} still fits in its storage. */
     public boolean fitsSong(final long bytes) {
         return PortableStorage.pictureWeight(model, bytes) <= free();
     }
 
-    /** Marks a change its system shows, made to its notebook or its songs. */
+    /** Marks a change its system shows, made to what it keeps: its notebook, its songs, its settings, its clock. */
     void changed() {
         version++;
     }
 
-    /** How much of its room is taken, in thousandths of an item: its items and its pictures. */
-    public long used() {
-        long weight = 0L;
+    /** What fills its room: its items, its pictures and its songs, each file weighing as one of its size does. */
+    public PortableStorage.Room room() {
+        long items = 0L;
         for (final long count : stored.values()) {
-            weight += count * PortableStorage.ITEM_WEIGHT;
+            items += count * PortableStorage.ITEM_WEIGHT;
         }
+        long taken = 0L;
         for (final PortablePicture picture : pictures) {
-            weight += PortableStorage.pictureWeight(model, picture.media().bytes());
+            taken += PortableStorage.pictureWeight(model, picture.media().bytes());
         }
-        // A song weighs on the device's storage as a file of its size does.
-        weight += PortableStorage.pictureWeight(model, songs.bytes());
-        return weight;
+        return new PortableStorage.Room(items, taken, PortableStorage.pictureWeight(model, songs.bytes()),
+                own.weight(model));
+    }
+
+    /** How much of its room is taken, in thousandths of an item. */
+    public long used() {
+        return room().all();
     }
 
     /** How much of its room is free, in thousandths of an item. */
@@ -244,7 +312,46 @@ public final class PortableState {
         state.walletKey = tag.getString("WalletKey");
         state.notebook.load(tag.getCompound("Notebook"));
         state.songs.load(tag.getCompound("Music"));
+        state.tuner.read(tag.getCompound("Tuner"));
+        state.own.load(tag.getCompound("Own"));
+        state.settings.load(tag.getCompound("Settings"));
+        state.lock.load(tag.getCompound("Lock"));
+        state.use.load(tag.getCompound("Use"));
+        state.times.load(tag.getCompound("Times"));
+        state.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        state.ownerName = tag.getString("OwnerName");
         return state;
+    }
+
+    /** It is {@code player}'s, called {@code name}, when it is nobody's yet; false when it is somebody's. */
+    boolean claim(final UUID player, final String name) {
+        if (owner != null) {
+            return false;
+        }
+        owner = player;
+        ownerName = name;
+        version++;
+        return true;
+    }
+
+    /** The state it has once erased: as it came from its maker, telling its player's game so. */
+    PortableState erased() {
+        final PortableState fresh = new PortableState(model);
+        fresh.version = version + 1;
+        fresh.seenAt = seenAt;
+        fresh.carrier = carrier;
+        return fresh;
+    }
+
+    /** Takes {@code app} off it; false when it is not on it, or came with it from its maker. */
+    boolean uninstall(final MobileApp app) {
+        if (app.fromTheFactory() || !installed.remove(app)) {
+            return false;
+        }
+        settings.forget(app.serializedName());
+        use.forget(app.serializedName());
+        version++;
+        return true;
     }
 
     /** Keeps the wallet {@code address}, spent with {@code key}, as the device's own; false when it has one. */
@@ -377,16 +484,15 @@ public final class PortableState {
     }
 
     /**
-     * Keeps a picture its camera took, which {@code media} is, numbered after the last; null when the gallery is full
-     * or its storage has no room for it.
+     * Keeps a picture or a video its camera took, which {@code media} is, numbered after the last; null when the
+     * gallery is full or its storage has no room for it.
      */
     @Nullable
-    PortablePicture addPicture(final MediaId media, final int width, final int height, final long day,
-                               final byte[] thumbnail) {
+    PortablePicture addPicture(final MediaId media, final PortablePicture.Take take, final byte[] thumbnail) {
         if (pictures.size() >= MOST_PICTURES || PortableStorage.pictureWeight(model, media.bytes()) > free()) {
             return null;
         }
-        final PortablePicture picture = new PortablePicture(nextPicture++, media, width, height, day, thumbnail);
+        final PortablePicture picture = new PortablePicture(nextPicture++, media, take, false, thumbnail);
         pictures.add(picture);
         // Its settings say what fills its room, and a picture is part of that.
         version++;
@@ -402,6 +508,18 @@ public final class PortableState {
             }
         }
         return null;
+    }
+
+    /** Marks the picture numbered {@code number} as liked, or no longer; false when the gallery has none. */
+    boolean likePicture(final int number) {
+        for (int n = 0; n < pictures.size(); n++) {
+            final PortablePicture picture = pictures.get(n);
+            if (picture.number() == number) {
+                pictures.set(n, picture.liked(!picture.liked()));
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Deletes the picture numbered {@code number}; false when the gallery has none. */
@@ -474,6 +592,24 @@ public final class PortableState {
         final CompoundTag music = new CompoundTag();
         songs.save(music);
         tag.put("Music", music);
+        tag.put("Tuner", tuner.write());
+        tag.put("Own", own.write());
+        final CompoundTag set = new CompoundTag();
+        settings.save(set);
+        tag.put("Settings", set);
+        final CompoundTag locked = new CompoundTag();
+        lock.save(locked);
+        tag.put("Lock", locked);
+        final CompoundTag spent = new CompoundTag();
+        use.save(spent);
+        tag.put("Use", spent);
+        final CompoundTag clock = new CompoundTag();
+        times.save(clock);
+        tag.put("Times", clock);
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
+            tag.putString("OwnerName", ownerName);
+        }
         return tag;
     }
 

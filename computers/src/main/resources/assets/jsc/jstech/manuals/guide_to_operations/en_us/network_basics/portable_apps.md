@@ -5,7 +5,7 @@ icon: jsc:qphone
 ---
 # Using a portable's apps
 
-This page shows how to use the apps of a portable ([](jsc:portables)) that are not the network app: the Messenger, Maps, the camera and the gallery, prospecting, and the gestures of qOS and Droidix. Frames Pocket has no gestures: you press its screen and its buttons.
+This page shows how to use the apps of a portable ([](jsc:portables)) that are not the network app: the Messenger, Maps, the camera and the gallery, prospecting, the clock and the rest, and the gestures of qOS and Droidix. Videos have a page of their own ([](jsc:portable_video)). Frames Pocket has no gestures: you press its screen and its buttons.
 
 ## Messenger
 
@@ -42,11 +42,11 @@ Table: The camera by era
 | Standard | 1,280 pixels |
 | Advanced | 4,032 pixels |
 
-A picture is cut to four by three. The gallery keeps it in the portable's own storage, up to 60 pictures. When it is full, it asks you to delete some first.
+A picture is cut to four by three. The game draws the view once more at that size, so it is sharper than your window. The gallery keeps it in the portable's own storage, up to 60 pictures. When it is full, it asks you to delete some first.
 
 ## Sending a picture to a computer
 
-Open the gallery and choose a picture. Under it, the gallery lists the personal computers of the network, each with how it is on the network: by Wi-Fi, or by the name of its cable. Press one, and the picture goes there as a PNG file in the pictures folder of that computer's system, named after the picture's number. A tick and the name of the computer, after Sent to, tell you it went. If the computer's disk has no room, the gallery says so.
+Open the gallery and choose a picture. Under it, the gallery lists the personal computers of the network, each with how it is on the network: by Wi-Fi, or by the name of its cable. Press one, and the picture goes there as a PNG file in the pictures folder of that computer's system, named after the picture's number; Paint opens it. A tick and the name of the computer, after Sent to, tell you it went. If the computer's disk has no room, the gallery says so.
 
 The gallery says No personal computer on this network when the network has none.
 
@@ -57,6 +57,16 @@ Prospecting shows a compass with north up. It has a needle for each vein within 
 ## The browser
 
 Every portable comes with its family's browser: Safaro on qOS, Chromo on Droidix and Expedition on Frames Pocket. Type an address in its bar and press Enter, as on a computer's browser ([](jsc:browsers)). The portable reaches the web through the access point it joined, so it sees the sites of its network and of the networks federated with it. A page it cannot open says why: no computer answers to the name, the server refused, it took too long, or a firewall blocked the way. A site whose certificate is not trusted shows a warning first, with Visit anyway under it.
+
+## Clock, Calculator and Weather
+
+The Clock counts the world's time. It keeps up to 12 alarms, and each rings at its hour of the day, in your inventory or in the dock; the timer rings when it runs out, and the stopwatch keeps up to 20 laps. The Calculator is each system's own.
+
+The Weather installs from the store. It shows the forecast an Earth-2 Weather Forecast gave the network, so the network needs a supercomputer that made one.
+
+## Files
+
+Droidix comes with Files, which shows the portable's downloads and the app packages on the network's computers ([](jsc:phone_apps_made)).
 
 ## Notes
 
@@ -72,6 +82,8 @@ Share sends a saved note to a personal computer of the network, as a text file i
 ## Music
 
 Every portable comes with a music player: qTunes on qOS, Soundfoundry on Droidix and the Media Player on Frames Pocket. Its songs are copied from a computer: under the list, Copy songs from a computer lists the network's personal computers, and a press on one copies the songs of that computer's music folder that the portable does not have yet. A song takes room by its bytes, and when the portable's storage is full the copy stops and says how many came.
+
+Soundfoundry, Droidix's own and in the stores of qOS and Frames Pocket, also plays the network's Soundfoundry Server ([](jsc:soundfoundry)): its library, its playlists and the songs you gave a heart, wherever an access point reaches you. Keep a song on the portable to hear it with no network.
 
 Press a song to play it. Play, Pause, Previous and Next work as on any player, and the next song starts when one ends. The music comes out of the portable where you stand and follows you as you walk. Put the portable down, or drop it, and it falls silent a moment later.
 
@@ -100,6 +112,10 @@ Table: What your hand does on each system
 | qOS | A banner sliding down from the top | A new alert. It stays a few seconds, and a press on it opens the alerts. |
 | Droidix | Press an icon | A ripple spreads where you pressed, then the app grows out of its icon. |
 | Droidix | Pull down from the top | Opens the shade: the time, the quick toggles, the alerts and CLEAR ALL. |
+| qOS | Pull down from the top right corner, or up from the foot on a device with a button | Opens the control centre. |
+| qOS | Swipe up and hold, or press the button twice | Fans the open apps out as cards. Throw one up to close it. |
+| Both | Hold an icon | Lets you move the icons about and delete an app. |
+| Droidix | Swipe up on the home | Opens the drawer with every app. |
 | Both | Lock | Let go with the slider, or with a swipe up, as your system has it. |
 
 The first qOS, the 2007 release, shows its alerts on the lock alone and has no Notification Center.

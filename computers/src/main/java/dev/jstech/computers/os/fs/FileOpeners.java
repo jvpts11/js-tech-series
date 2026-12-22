@@ -71,7 +71,9 @@ public final class FileOpeners {
         BY_TYPE.put(FileType.PIX, List.of("paint", MEDIA_PLAYER));
         BY_TYPE.put(FileType.OGG, List.of("soundfoundry", MEDIA_PLAYER));
         BY_TYPE.put(FileType.WAV, List.of("soundfoundry", MEDIA_PLAYER));
-        BY_TYPE.put(FileType.PNG, List.of(MEDIA_PLAYER));
+        // A photo is looked at in the Media Player, and Paint opens a small copy of it to draw on.
+        BY_TYPE.put(FileType.PNG, List.of(MEDIA_PLAYER, "paint"));
+        BY_TYPE.put(FileType.MP4, List.of(MEDIA_PLAYER));
         // A scanned book reads and edits in the editor, an enchanted book only reads there, and a map shows in Paint.
         BY_TYPE.put(FileType.BOOK, List.of(EDITOR));
         BY_TYPE.put(FileType.ENCH, List.of(EDITOR));

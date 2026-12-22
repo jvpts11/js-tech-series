@@ -9,6 +9,7 @@ package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -26,7 +27,10 @@ public final class MobileArt {
     /** The apps' own colours, which their icons are drawn in. */
     private static final Palette<Apps> APPS = Palettes.declare(JsComputers.MODID, "mobile/apps",
             new Apps(0xFF1FA595, 0xFFE8A020, 0xFFE0A020, 0xFF3A8EE6, 0xFF5C6370, 0xFFE0507A, 0xFF42A846,
-                    0xFFA8703A, 0xFF2D7FE0, 0xFFF2B51C, 0xFFB35BD6));
+                    0xFFA8703A, 0xFF2D7FE0, 0xFFF2B51C, 0xFFB35BD6, 0xFF3A3F48, 0xFF7A7F88, 0xFF3E8EDB));
+    /** How large a wallpaper out of focus is, in its texels. */
+    public static final int BLURRED_WIDTH = 16;
+    public static final int BLURRED_HEIGHT = 28;
     /** Droidix's robot, on its start: twelve marks by nine. */
     public static final ResourceLocation DROID = gui("mobile/droid");
     public static final int DROID_WIDTH = 12;
@@ -99,8 +103,16 @@ public final class MobileArt {
             case BROWSER -> "browser";
             case NOTES -> "notes";
             case MUSIC -> "music";
+            case SOUNDFOUNDRY -> "soundfoundry";
+            case FILES -> "files";
+            case CLOCK -> "clock";
+            case CALCULATOR -> "calculator";
+            case WEATHER -> "weather";
             // The Wi-Fi page is the system's own and has no icon of its own: it wears the network's.
             case WIFI -> "network";
+            case SETTINGS -> "settings";
+            // Which one it is says its own icon; one nobody knows any more is drawn grey.
+            case PLAYER -> OwnIcons.glyph("");
         };
     }
 
@@ -118,13 +130,22 @@ public final class MobileArt {
             case PROSPECTING -> apps.prospecting();
             case BROWSER -> apps.browser();
             case NOTES -> apps.notes();
-            case MUSIC -> apps.music();
+            case MUSIC, SOUNDFOUNDRY -> apps.music();
+            case FILES -> apps.maps();
+            case CLOCK -> apps.clock();
+            case CALCULATOR, SETTINGS, PLAYER -> apps.settings();
+            case WEATHER -> apps.weather();
         };
     }
 
     /** The wallpaper of a qOS or Droidix device, at its screen's size. */
     public static ResourceLocation wallpaper(final PortableModel model) {
         return gui("mobile/wallpaper/" + model.serializedName());
+    }
+
+    /** The same out of focus, small, its texels smoothed as it is drawn across the screen. */
+    public static ResourceLocation blurredWallpaper(final PortableModel model) {
+        return gui("mobile/wallpaper/blurred/" + model.serializedName());
     }
 
     /** The device's face held up, its screen cut out. */
@@ -143,7 +164,7 @@ public final class MobileArt {
 
     /** The apps' colours, as the palette above names them. */
     private record Apps(int network, int alerts, int wallet, int messenger, int camera, int gallery, int maps,
-                        int prospecting, int browser, int notes, int music) {
+                        int prospecting, int browser, int notes, int music, int clock, int settings, int weather) {
     }
 
     /** The look of an app's icon: Frames Pocket's, each qOS's, each Droidix's. */
@@ -162,6 +183,17 @@ public final class MobileArt {
         IconStyle(final String folder, final int size) {
             this.folder = folder;
             this.size = size;
+        }
+
+        /** The look {@code system} draws its icons in. */
+        public static IconStyle of(final MobileSystem system) {
+            return switch (system.family()) {
+                case FRAMES_POCKET -> FRAMES_POCKET;
+                case QOS -> system == MobileSystem.QOS_2007 ? QOS_2007
+                        : system == MobileSystem.QOS_2013 ? QOS_2013 : QOS_2017;
+                case DROIDIX -> system == MobileSystem.DROIDIX_2009 ? DROIDIX_2009
+                        : system == MobileSystem.DROIDIX_2014 ? DROIDIX_2014 : DROIDIX_2019;
+            };
         }
 
         public String folder() {

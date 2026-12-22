@@ -42,4 +42,28 @@ public final class PortableStorage {
     public static long pictureWeight(final PortableModel model, final long bytes) {
         return FsPaths.sizeMbEq(bytes, model.era());
     }
+
+    /** How many bytes of pictures and videos {@code weight} of its room takes. */
+    public static long bytesIn(final PortableModel model, final long weight) {
+        return EraStorage.bytesOfWeight(model.era(), weight);
+    }
+
+    /**
+     * What fills a device's room, in thousandths of an item.
+     *
+     * @param items    the items it keeps
+     * @param pictures its gallery's pictures and videos
+     * @param songs    the songs on it
+     * @param apps     the apps made by players on it
+     */
+    public record Room(long items, long pictures, long songs, long apps) {
+
+        /** Nothing on it but its system. */
+        public static final Room EMPTY = new Room(0L, 0L, 0L, 0L);
+
+        /** All of it together. */
+        public long all() {
+            return items + pictures + songs + apps;
+        }
+    }
 }

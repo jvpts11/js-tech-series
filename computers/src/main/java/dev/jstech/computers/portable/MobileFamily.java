@@ -48,6 +48,15 @@ public enum MobileFamily implements IStableName {
         };
     }
 
+    /** What the file of an app made for the family ends with. */
+    public String packageExtension() {
+        return switch (this) {
+            case FRAMES_POCKET -> "cab";
+            case QOS -> "qpa";
+            case DROIDIX -> "apk";
+        };
+    }
+
     @Override
     public String serializedName() {
         return serializedName;

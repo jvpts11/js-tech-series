@@ -1888,6 +1888,7 @@ public final class ComputingModule {
         SoDimms.init();
         QuinceItems.init();
         PortableItems.init();
+        WearableItems.init(modEventBus);
         Notebooks.init();
         MainframeModules.init();
         CoolingItems.init();

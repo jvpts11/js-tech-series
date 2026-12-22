@@ -134,8 +134,12 @@ import dev.jstech.tests.clienttest.computers.NetworkInteractorClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkLinksClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkManagerClientTests;
 import dev.jstech.tests.clienttest.computers.PackagingLineClientTests;
+import dev.jstech.tests.clienttest.computers.GlassesClientTests;
+import dev.jstech.tests.clienttest.computers.PhoneAppClientTests;
 import dev.jstech.tests.clienttest.computers.PortableAppsClientTests;
+import dev.jstech.tests.clienttest.computers.PortableCameraClientTests;
 import dev.jstech.tests.clienttest.computers.PortableClientTests;
+import dev.jstech.tests.clienttest.computers.PortableSettingsClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkServicesClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkSharesClientTests;
 import dev.jstech.tests.clienttest.computers.NextgreClientTests;
@@ -282,6 +286,7 @@ import dev.jstech.tests.clienttest.core.MultipartClientTests;
 import dev.jstech.tests.clienttest.core.ProgressionClientTests;
 import dev.jstech.tests.clienttest.core.ReachClientTests;
 import dev.jstech.tests.clienttest.core.RenderTargetsClientTests;
+import dev.jstech.tests.clienttest.core.WorldPictureClientTests;
 import dev.jstech.tests.clienttest.core.SoundMixerClientTests;
 import dev.jstech.tests.clienttest.core.WorldStabilityClientTests;
 import dev.jstech.tests.clienttest.industrial.DiagnosticsClientTests;
@@ -449,6 +454,7 @@ public final class ClientTestSuite {
             GuideScenesClientTests.class,
             BookPagesClientTests.class,
             RenderTargetsClientTests.class,
+            WorldPictureClientTests.class,
             HelpWindowClientTests.class,
             HelpTerminalClientTests.class,
             FreeBsdClientTests.class,
@@ -601,6 +607,10 @@ public final class ClientTestSuite {
             NetworkLinksClientTests.class,
             PortableClientTests.class,
             PortableAppsClientTests.class,
+            PortableSettingsClientTests.class,
+            PortableCameraClientTests.class,
+            PhoneAppClientTests.class,
+            GlassesClientTests.class,
             BusWindowClientTests.class,
             BusModelClientTests.class,
             PeripheralCableClientTests.class,

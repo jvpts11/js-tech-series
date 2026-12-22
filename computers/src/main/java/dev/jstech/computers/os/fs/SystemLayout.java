@@ -114,6 +114,11 @@ public final class SystemLayout {
         return posix(kernel) ? unixTree(os).picturesPath() : FramesTree.of(os).pictures();
     }
 
+    /** The videos folder for an OS: under that system's own home on a POSIX kernel, the edition's otherwise. */
+    public static String videosDirFor(final OsDef os, final KernelDef kernel) {
+        return posix(kernel) ? unixTree(os).videosPath() : FramesTree.of(os).videos();
+    }
+
     /** The scans folder for an OS: under that system's own home on a POSIX kernel, the edition's otherwise. */
     public static String scansDirFor(final OsDef os, final KernelDef kernel) {
         return posix(kernel) ? unixTree(os).scansPath() : FramesTree.of(os).scans();

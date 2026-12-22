@@ -8,13 +8,13 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.audio.MadeCover;
 import dev.jstech.computers.client.audio.SoundfoundryCoverArt;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
-import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -33,16 +33,6 @@ final class SoundfoundryStandardSkin {
                     0xFF18161A, 0xFF4ADE80, 0xFF6B6470, 0xFF2A2630, 0xFF221E24, 0xFF221A14,
                     0xFF3A3540, 0xFF221C1E, 0xFF1C181E, 0xFF4A4550,
                     0xFF3A2210, 0xFF5A1A14, 0xFF0B0A0C));
-
-    /**
-     * The pairs of colours a cover is made of when its recording brings none, {@code jsc:app/soundfoundry_covers}:
-     * the pair is picked by the album's name.
-     */
-    static final Palette<Covers> COVERS = Palettes.declare(JsComputers.MODID, "app/soundfoundry_covers",
-            new Covers(0xFF7A1F1A, 0xFFB8331F, 0xFF5A1010, 0xFFC0392B, 0xFF7C3A0A, 0xFFE8892B, 0xFF23304F,
-                    0xFF3A6AE0, 0xFF1B2A3A, 0xFF2F5A8A, 0xFF1F4A4A, 0xFF3A8A7A, 0xFF3A1F4A, 0xFF7A3AA8,
-                    0xFF2F3A14, 0xFF6A8A2A, 0x1F000000, 0xFFFFFFFF));
-    private static final int COVER_PAIRS = 8;
 
     private SoundfoundryStandardSkin() {
     }
@@ -209,31 +199,17 @@ final class SoundfoundryStandardSkin {
      */
     static void cover(final GuiGraphics g, final Font font, final int x, final int y, final int size,
                       final String name) {
-        final Covers covers = COVERS.get();
-        final int pair = Math.floorMod(name.toLowerCase(Locale.ROOT).hashCode(), COVER_PAIRS);
-        final int dark = covers.dark(pair);
-        fill(g, x, y, size, size, dark);
+        final MadeCover made = MadeCover.of(name);
+        fill(g, x, y, size, size, made.dark());
         for (int k = 0; k < size; k += 2) {
-            fill(g, x + k, y + size - k - 2, size - k, 2, covers.light(pair));
+            fill(g, x + k, y + size - k - 2, size - k, 2, made.light());
         }
-        fill(g, x, y, size, size, covers.shade());
-        final String initials = initialsOf(name);
-        if (size < 30 || initials.isEmpty()) {
+        fill(g, x, y, size, size, made.shade());
+        if (size < 30 || made.initials().isEmpty()) {
             return;
         }
         final int scale = size >= 64 ? 3 : 2;
-        big(g, font, initials, x + 4, y + size - 8 * scale - 4, scale, covers.ink(), dark);
-    }
-
-    /** The first letters of an album's first two words, as its made cover shows them. */
-    static String initialsOf(final String name) {
-        final StringBuilder out = new StringBuilder();
-        for (final String word : name.strip().split("[\\s\\-_]+")) {
-            if (!word.isEmpty() && out.length() < 2 && Character.isLetterOrDigit(word.charAt(0))) {
-                out.append(Character.toUpperCase(word.charAt(0)));
-            }
-        }
-        return out.toString();
+        big(g, font, made.initials(), x + 4, y + size - 8 * scale - 4, scale, made.ink(), made.dark());
     }
 
     private static void part(final GuiGraphics g, final int x, final int y, final float scale, final int px,
@@ -277,40 +253,5 @@ final class SoundfoundryStandardSkin {
                    int box, int online, int offline, int swatch, int buttonOff, int banner,
                    int track, int playing, int picked, int arrowOff,
                    int glowHome, int glowAlbum, int knob) {
-    }
-
-    /**
-     * The colours of the covers made for albums that bring none: eight pairs, a dark one filling the square and a
-     * light one on its diagonal, then the shade laid over it and the colour of the initials.
-     */
-    record Covers(int dark0, int light0, int dark1, int light1, int dark2, int light2, int dark3, int light3,
-                  int dark4, int light4, int dark5, int light5, int dark6, int light6, int dark7, int light7,
-                  int shade, int ink) {
-
-        int dark(final int pair) {
-            return switch (pair) {
-                case 1 -> dark1;
-                case 2 -> dark2;
-                case 3 -> dark3;
-                case 4 -> dark4;
-                case 5 -> dark5;
-                case 6 -> dark6;
-                case 7 -> dark7;
-                default -> dark0;
-            };
-        }
-
-        int light(final int pair) {
-            return switch (pair) {
-                case 1 -> light1;
-                case 2 -> light2;
-                case 3 -> light3;
-                case 4 -> light4;
-                case 5 -> light5;
-                case 6 -> light6;
-                case 7 -> light7;
-                default -> light0;
-            };
-        }
     }
 }

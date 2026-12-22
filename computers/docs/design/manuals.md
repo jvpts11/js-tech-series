@@ -13,6 +13,10 @@ and opens it at an item's page; J's Computers writes the pages of its chapter.
 | Plant Drawings (J's Industrial) | J's Industrial's chapter | a binder of plans: the list, and each machine in three views |
 | Programmer's Survival Guide (J's Computers, only without J's Industrial) | a survival world from the first ore to the first computer, in order: the energy, where the ores lie, the bench and the machine chain, silicon and chips, moulds, the parts, assembly and the first system, what can be found or bought, and what to do when something does not work | a pocket field guide: an olive drab cover with a safety-orange band, a pickaxe crossed over a chip, cream pages, from Blockwright Press |
 
+The books of the systems and the languages stand beside them, each with the look of the manuals of its subject's time.
+The telephones and the AR glasses have **Doomscrolling for Beginners: The Phone and Glasses Handbook**, whose cover is a
+telephone at a quarter to four in the morning with one per cent of battery left.
+
 The Programmer's Survival Guide exists only in a game with J's Computers and without J's Industrial: its item is
 registered, given with the Technical Reference on a player's first join, and listed in a computer's help only there.
 Where J's Industrial is installed, the player follows the Industrial's chain and manuals instead. Energy comes from
@@ -56,6 +60,6 @@ chests of a library, a university lab, a Midsoft office and a software house off
 
 - **Every new thing in the manuals**, in English and Portuguese, as it is built: the Exa and its machines, the
   Workstation Computers, the Floor Servers, the notebooks, the new systems and programs, the internet of the world,
-  the databases, the QPU, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station, the phones' new
-  apps and every new setting
+  the databases, the QPU, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station
+  and every new setting
   ([The Internet of the world](internet.md), [Databases](databases.md), [Quantum computing](quantum.md)).

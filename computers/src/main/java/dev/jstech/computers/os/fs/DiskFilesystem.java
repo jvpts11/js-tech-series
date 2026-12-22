@@ -17,6 +17,7 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.storage.DriveVolumes;
+import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.core.audio.media.MediaStore;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -263,10 +264,12 @@ public final class DiskFilesystem {
         if (type.virtualProjection() || installerLocked(disk) || !holdsItsKind(type, content)) {
             return WriteResult.READ_ONLY;
         }
-        if (content.length() > StoredFile.MOST_CHARS || overItsFileSystem(disk, StoredFile.bytesOf(type, content))) {
+        // A program too long for a file is kept packed, which whatever reads a program opens.
+        final String kept = PackedListing.fitted(content, StoredFile.MOST_CHARS);
+        if (kept.length() > StoredFile.MOST_CHARS || overItsFileSystem(disk, StoredFile.bytesOf(type, kept))) {
             return WriteResult.TOO_LARGE;
         }
-        final long cost = FsPaths.sizeMbEq(StoredFile.bytesOf(type, content), eraOf(disk));
+        final long cost = FsPaths.sizeMbEq(StoredFile.bytesOf(type, kept), eraOf(disk));
         if (cost > freeWeight) {
             return WriteResult.DISK_FULL;
         }
@@ -274,7 +277,7 @@ public final class DiskFilesystem {
         if (namesAFolder(current, path) || standsUnderAFile(current, path)) {
             return WriteResult.INVALID_PATH;
         }
-        final FilesystemContents updated = current.with(new StoredFile(path, type, content, now));
+        final FilesystemContents updated = current.with(new StoredFile(path, type, kept, now));
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
@@ -651,7 +654,7 @@ public final class DiskFilesystem {
         if (!type.recording()) {
             return recording == null;
         }
-        return recording != null && type.extension().equals(recording.media().format())
+        return recording != null && type.keptAs().equals(recording.media().format())
                 && MediaStore.current().map(store -> store.has(recording.media())).orElse(false);
     }
 

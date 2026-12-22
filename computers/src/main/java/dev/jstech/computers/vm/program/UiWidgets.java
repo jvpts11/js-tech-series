@@ -137,6 +137,8 @@ public final class UiWidgets {
     public static final String ON_ACTION = "OnAction";
     /** Set on a window that is only there to say something, which is what a message box is. */
     public static final String ASK = "Ask";
+    /** Whether a window is the screen of a telephone's app. */
+    public static final String PHONE = "Phone";
     /** How many times what a window shows has changed, so whatever draws it can tell one it already has. */
     public static final String REVISION = "Revision";
     /** How many times a canvas was cleared, or a dialog shown; between two clears its strokes only grow. */
@@ -266,7 +268,8 @@ public final class UiWidgets {
             case LABEL, BUTTON, TEXT_BOX, TEXT_AREA -> made.set(TEXT, text(arguments, 0, ""));
             case CHECK_BOX -> {
                 made.set(TEXT, text(arguments, 0, ""));
-                made.set(CHECKED, arguments.size() > 1 && Boolean.TRUE.equals(arguments.get(1)));
+                // A true written out is a one, which the assembly has no other word for.
+                made.set(CHECKED, arguments.size() > 1 && ValueSemantics.truth(arguments.get(1)));
             }
             case PROGRESS_BAR -> {
                 made.set(VALUE, 0);

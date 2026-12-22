@@ -51,6 +51,12 @@ final class VirtualStudioTexts {
             "Make it a Console App");
     static final TextKey PACKAGE_WRAPS_NOTHING = TextKey.of("jsc.virtual_studio.package_wraps_nothing",
             "%s wraps no project: add a reference to the projects it packages.");
+    /* A phone app's package, its size in kilobytes, its family and the year of that family's first system. */
+    static final TextKey PHONE_APP_BUILT = TextKey.of("jsc.virtual_studio.phone_app_built",
+            "Build: %s (%s KB) for %s %s and later");
+    static final TextKey PACKAGE_TOO_BIG = TextKey.of("jsc.virtual_studio.package_too_big",
+            "Build: %s came out too big for a package. Its pictures are the first thing to look at.");
+    static final TextKey PUBLISH = TextKey.of("jsc.virtual_studio.publish", "Publish %s to the Mirror");
     static final TextKey PACKAGING = TextKey.of("jsc.virtual_studio.packaging", "Packaging %s for %s at the terminal");
     static final TextKey TODAY = TextKey.of("jsc.virtual_studio.recent.today", "Today");
     static final TextKey YESTERDAY = TextKey.of("jsc.virtual_studio.recent.yesterday", "Yesterday");

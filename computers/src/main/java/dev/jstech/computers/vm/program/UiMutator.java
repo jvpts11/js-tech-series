@@ -635,6 +635,9 @@ final class UiMutator {
             case UiWidgets.AMOUNT -> self.set(name, Math.max(0, Numbers.toInt(value)));
             case UiWidgets.DONE, UiWidgets.TOTAL -> self.set(name, Math.max(0L, Numbers.toLong(value)));
             case UiWidgets.DATA -> bytes = this.data(self, value, line);
+            // A true written out is a one, which the assembly has no other word for.
+            case UiWidgets.VISIBLE, UiWidgets.ENABLED, UiWidgets.CHECKED, UiWidgets.ACROSS ->
+                    self.set(name, ValueSemantics.truth(value));
             default -> {
                 if (value instanceof String said) {
                     this.replace(self, name, said, line);

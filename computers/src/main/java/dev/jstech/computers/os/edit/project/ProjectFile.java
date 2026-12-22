@@ -59,7 +59,9 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         /** A system of the player's own, built into a system image and the files that install it. */
         SYSTEM,
         /** A Blazar site: pages a server serves to the browsers on its network, installed on it as a service. */
-        WEB_APP;
+        WEB_APP,
+        /** An app for the players' telephones: built into a package a family's store serves, tried in the studio. */
+        PHONE_APP;
 
         /** The kind as the file writes it. */
         public String key() {
@@ -68,7 +70,8 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
 
         /** Whether Build makes a program of this kind that starts: not a library, a package, a system or nothing. */
         public boolean buildsAProgram() {
-            return this == CONSOLE || this == SCRIPT || this == DESKTOP || this == SERVICE || this == WEB_APP;
+            return this == CONSOLE || this == SCRIPT || this == DESKTOP || this == SERVICE || this == WEB_APP
+                    || this == PHONE_APP;
         }
 
         /** The kind a file names, or {@link #EMPTY} for a word nobody knows. */

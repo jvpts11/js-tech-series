@@ -58,5 +58,7 @@ class GuideStyleTest {
         assertEquals(List.of(), new GuideStyle.Cover(GuideStyle.CoverKind.BINDER, true, false).parts());
         assertThrows(IllegalArgumentException.class, () -> GuideStyle.CoverPart.words(GuideStyle.PartKind.BOLD, 0, 0,
                 10, 1, 0, GuideStyle.INK), "words have a scale");
+        assertThrows(IllegalArgumentException.class, () -> GuideStyle.CoverPart.words(GuideStyle.PartKind.BOLD, 0, 0,
+                10, 0, 1, GuideStyle.INK), "and are a line of the cover's, the first of them 1");
     }
 }

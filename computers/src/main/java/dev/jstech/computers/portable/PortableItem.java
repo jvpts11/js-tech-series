@@ -111,10 +111,11 @@ public final class PortableItem extends Item {
                                 final List<Component> tooltip, final TooltipFlag flag) {
         tooltip.add(grey(PortableTexts.WHAT_IT_IS.with(model.era().name(), model.kind().word(),
                 model.system().family().word())));
+        final Text chip = PortableTexts.CHIP.with(model.chip(), model.isa().name());
         tooltip.add(grey(model.cardMb() > 0
-                ? PortableTexts.HARDWARE_WITH_CARD.with(model.chip(), PortableModel.size(model.memoryMb()),
+                ? PortableTexts.HARDWARE_WITH_CARD.with(chip, PortableModel.size(model.memoryMb()),
                         PortableModel.size(model.storageMb()), PortableModel.size(model.cardMb()))
-                : PortableTexts.HARDWARE.with(model.chip(), PortableModel.size(model.memoryMb()),
+                : PortableTexts.HARDWARE.with(chip, PortableModel.size(model.memoryMb()),
                         PortableModel.size(model.storageMb()))));
         final int percent = PortableBattery.percent(Portables.battery(stack, model), PortableBattery.capacity(model));
         tooltip.add(GameText.component(PortableTexts.BATTERY.with(percent)).copy().withStyle(

@@ -1,0 +1,18 @@
+{
+  "accent": "#FF3B8BFF",
+  "bar": "#FFF9F9F9",
+  "blue": "#FF007AFF",
+  "card": "#FFF4F6F9",
+  "darkInk": "#FF17181A",
+  "dim": "#FF8E8E93",
+  "edge": "#FFE2E4E8",
+  "field": "#FFEEF0F3",
+  "green": "#FF1A9E5A",
+  "ground": "#FFFFFFFF",
+  "ink": "#FF1C1C1E",
+  "line": "#FFD1D1D6",
+  "nightCard": "#FF24262A",
+  "nightInk": "#FFE8EAED",
+  "soft": "#FF6B7078",
+  "tint": "#FFF0F0F5"
+}

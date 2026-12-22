@@ -10,7 +10,9 @@ package dev.jstech.computers.portable;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
+import dev.jstech.computers.operation.payload.portable.PortableTunerPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -29,6 +31,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,8 +60,8 @@ public final class PortableMusic {
     private static final int FOLLOW_EVERY = 10;
     /* How long a song plays on with nobody carrying its device, in ticks: a moment, for a device changing hands. */
     private static final long PUT_DOWN_TICKS = 40L;
-    /* How loud a phone's speaker plays, next to a computer's. */
-    private static final float VOLUME = 0.6F;
+    /** How loud a phone's speaker plays, next to a computer's. */
+    static final float VOLUME = 0.6F;
     /* How far into a song "previous" goes back to its start rather than to the song before, in milliseconds. */
     private static final long RESTART_AFTER = 3_000L;
 
@@ -83,9 +86,33 @@ public final class PortableMusic {
         }
         final String key = keyOf(device);
         final boolean playing = MediaSessions.has(level, key) && !MediaSessions.paused(level, key);
-        PacketDistributor.sendToPlayer(player, new PortableMusicPayload(device, songs, state.songs().current(),
-                playing, Math.max(0L, MediaSessions.position(level, key)), PortableGallery.targets(level, device),
-                note));
+        final PortableTunerPayload.Song tuned = PortableSoundfoundry.now(level, device, state);
+        PacketDistributor.sendToPlayer(player, new PortableMusicPayload(device, songs, tuned != null ? -1
+                : state.songs().current(), playing, Math.max(0L, MediaSessions.position(level, key)),
+                PortableGallery.targets(level, device), note, tuned == null ? Optional.empty()
+                : Optional.of(new PortableMusicPayload.Song(tuned.title(), tuned.artist(), tuned.millis()))));
+    }
+
+    /**
+     * One of the player's buttons, or of the control centre's: on what Soundfoundry plays when it plays, else on the
+     * songs of the device's own player.
+     */
+    static void act(final ServerPlayer player, final ServerLevel level, final UUID device,
+                    final PortableState state, final Action action, final int index) {
+        if (PortableSoundfoundry.on(level, device) && (action != Action.MUSIC_PLAY || index < 0)) {
+            PortableSoundfoundry.act(player, level, device, state, switch (action) {
+                case MUSIC_NEXT -> TunerAction.NEXT;
+                case MUSIC_PREVIOUS -> TunerAction.PREVIOUS;
+                default -> TunerAction.PAUSE;
+            }, "", 0L);
+            return;
+        }
+        switch (action) {
+            case MUSIC_PLAY -> play(player, level, device, state, index);
+            case MUSIC_NEXT -> next(player, level, device, state);
+            case MUSIC_PREVIOUS -> previous(player, level, device, state);
+            default -> pause(level, device);
+        }
     }
 
     /**
@@ -135,6 +162,7 @@ public final class PortableMusic {
     public static void stop(final ServerLevel level, final UUID device) {
         MediaSessions.stop(level, keyOf(device));
         PLAYING.remove(device);
+        PortableSoundfoundry.left(level, device);
     }
 
     /** How far into the song playing the device is, and which song, or null when it plays none. */
@@ -142,7 +170,7 @@ public final class PortableMusic {
     public static Position position(final ServerLevel level, final UUID device, final PortableState state) {
         final String key = keyOf(device);
         final int current = state.songs().current();
-        if (!MediaSessions.has(level, key) || current < 0) {
+        if (!MediaSessions.has(level, key) || current < 0 || PortableSoundfoundry.on(level, device)) {
             return null;
         }
         return new Position(current, MediaSessions.position(level, key), MediaSessions.paused(level, key));
@@ -151,10 +179,14 @@ public final class PortableMusic {
     /** Copies onto the device the songs of the music folder of the computer of node {@code node}, as many as fit. */
     public static void fetch(final ServerPlayer player, final ServerLevel level, final UUID device,
                              final PortableState state, final String node) {
+        view(player, level, device, state, copy(level, device, state, node));
+    }
+
+    /** The same, and what it came to. */
+    static Text copy(final ServerLevel level, final UUID device, final PortableState state, final String node) {
         final PortableGallery.Named from = PortableGallery.computerNamed(level, device, node);
         if (from == null) {
-            view(player, level, device, state, PortableGallery.GONE.text());
-            return;
+            return PortableGallery.GONE.text();
         }
         final IOsHost computer = from.computer();
         final OsDef os = computer.installedOs();
@@ -174,8 +206,8 @@ public final class PortableMusic {
                 full = true;
             }
         }
-        view(player, level, device, state, full ? NO_ROOM.with(copied, from.name())
-                : copied == 0 ? NONE_NEW.with(from.name()) : FETCHED.with(copied, from.name()));
+        return full ? NO_ROOM.with(copied, from.name())
+                : copied == 0 ? NONE_NEW.with(from.name()) : FETCHED.with(copied, from.name());
     }
 
     /** Deletes the song at {@code index}, stopping it when it is the one playing. */
@@ -197,6 +229,10 @@ public final class PortableMusic {
         PLAYING.put(device, new Playing(level, level.getGameTime()));
         if (level.getGameTime() % FOLLOW_EVERY == 0 && MediaSessions.has(level, keyOf(device))) {
             MediaSessions.replace(level, keyOf(device), places(player), VOLUME);
+            final PortableState state = PortableDevices.get(level.getServer()).find(device);
+            if (state != null) {
+                PortableSoundfoundry.listening(level, device, state);
+            }
         }
     }
 
@@ -212,6 +248,7 @@ public final class PortableMusic {
             } else if (level.getGameTime() - entry.getValue().carriedAt() > PUT_DOWN_TICKS) {
                 MediaSessions.stop(level, key);
                 it.remove();
+                PortableSoundfoundry.left(level, entry.getKey());
             }
         }
     }
@@ -232,6 +269,7 @@ public final class PortableMusic {
         if (index < 0 || index >= state.songs().songs().size()) {
             return;
         }
+        PortableSoundfoundry.left(level, device);
         PortableDevices.get(level.getServer()).selectSong(device, index);
         final RecordingFile file = state.songs().songs().get(index).file();
         if (file == null || MediaStore.current().map(store -> !store.has(file.media())).orElse(true)) {
@@ -256,12 +294,13 @@ public final class PortableMusic {
         next(player, level, device, state);
     }
 
-    private static void remember(final UUID device, final ServerLevel level) {
+    /** The device plays now: its song follows its carrier, and stops once nobody has it. */
+    static void remember(final UUID device, final ServerLevel level) {
         PLAYING.put(device, new Playing(level, level.getGameTime()));
     }
 
-    /* The device's speaker, where its carrier stands, playing both sides of a song through its small cone. */
-    private static List<MediaPlace> places(final ServerPlayer player) {
+    /** The device's speaker, where its carrier stands, playing both sides of a song through its small cone. */
+    static List<MediaPlace> places(final ServerPlayer player) {
         return List.of(new MediaPlace(player.getX(), player.getEyeY() - 0.4, player.getZ(), StereoSide.BOTH,
                 FrequencyResponse.FULL));
     }

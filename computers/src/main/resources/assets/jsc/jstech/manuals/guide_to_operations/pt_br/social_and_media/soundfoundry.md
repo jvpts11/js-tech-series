@@ -48,6 +48,10 @@ O Soundfoundry Server roda em um servidor de rack. Ele transmite o catálogo de 
 
 O servidor só transmite enquanto tiver memória para manter a transmissão aberta. Por isso, um computador pede para ouvir antes de tocar, e pede de novo de tempos em tempos.
 
+## Num telefone
+
+O Soundfoundry é o app de música do próprio Droidix, e as lojas do qOS e do Frames Pocket o têm ([](jsc:portable_apps)). Ele toca o Soundfoundry Server da rede onde quer que um access point alcance o telefone, e guarda músicas nele para tocar sem rede. A música continua com a tela fechada, e o bloqueio mostra os controles dela.
+
 ## Vinil
 
 Com uma Unidade de Vinil RW no cabo do computador ([](jsc:vinyl_rw_drives)), o Soundfoundry grava os discos de música que uma jukebox toca e os corta em vinil. Nos visuais Legacy e Transition, o botão VNL abre o painel da unidade, com Gravar, Parar, Cortar e Ejetar e a lista de gravações; no Standard e no Advanced, a página Vinil da barra lateral faz o mesmo. As gravações ficam em Music/Vinyl.

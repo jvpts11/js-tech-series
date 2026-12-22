@@ -30,6 +30,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,6 +52,8 @@ public final class RemoteConnect {
     static final TextKey NO_NETWORK = TextKey.of("jsc.remote.no_network",
             "This computer is on no network, so it reaches no other.");
     static final TextKey NO_SCREEN = TextKey.of("jsc.remote.no_screen", "%s has no screen of its own to reach.");
+    /* What the far monitor says a session opened by a pair of glasses is from. */
+    static final TextKey GLASSES = TextKey.of("jsc.remote.glasses", "AR glasses");
     static final TextKey SELF = TextKey.of("jsc.remote.self", "That is this computer.");
     static final TextKey OFF = TextKey.of("jsc.remote.off", "%s is switched off.");
     static final TextKey NO_DESKTOP = TextKey.of("jsc.remote.no_desktop", "%s shows no desktop to reach.");
@@ -112,40 +115,12 @@ public final class RemoteConnect {
             return Outcome.refused(found.unforwarded() ? FORWARD_HINT.with(found.refusal()) : found.refusal());
         }
         final NetworkHosts.Host reached = found.route().host();
-        // A machine or a server in a rack has a screen to reach; a guest shows only its console.
-        final Optional<IOsHost> machine = reached.guest() == null ? reached.machineHost() : Optional.empty();
-        if (machine.isEmpty() || machine.get().block() == null) {
-            return Outcome.refused(NO_SCREEN.with(target));
+        final Text refusal = refusal(level, player, reached, local.nodeUuid(), target, protocol);
+        if (refusal != null) {
+            return Outcome.refused(refusal);
         }
-        final IOsHost far = machine.get();
-        if (reached.node().equals(local.nodeUuid())) {
-            return Outcome.refused(SELF.text());
-        }
-        if (!far.isRunning()) {
-            return Outcome.refused(OFF.with(target));
-        }
-        if (far.asItself(() -> BootController.targetForComputer(far.block()))
-                != BootController.BootTarget.FULL_DESKTOP) {
-            return Outcome.refused(NO_DESKTOP.with(target));
-        }
-        // The same switch that stops the Frames' TermService and a BSD's sshd: nothing listens for a session.
-        if (far.console() != null && !far.console().settings().remoteAllowed()) {
-            return Outcome.refused(SERVICE_OFF.with(target, protocol.port()));
-        }
-        // A PC Elsewhere host is one that waits for calls, which is what having PC Elsewhere on it does.
-        if (protocol == RemoteProtocol.PC_ELSEWHERE) {
-            if (far.console() == null || !far.console().isInstalled(PC_ELSEWHERE)) {
-                return Outcome.refused(NOT_WAITING.with(target));
-            }
-        } else if (!accessTo(level, far).admits(player.getGameProfile().getName(), protocol)) {
-            return Outcome.refused(NOT_ALLOWED.with(target));
-        }
+        final IOsHost far = reached.machineHost().orElseThrow();
         final IHostAddress farAddress = Hosts.addressOf(far.block());
-        final Optional<RemoteSessions.Session> locking = RemoteSessions.locking(farAddress);
-        if (protocol.locksTheFarMonitor() && locking.isPresent()
-                && !locking.get().player().equals(player.getUUID())) {
-            return Outcome.refused(IN_USE.with(target, locking.get().playerName()));
-        }
         // A rack shows one server at a time, as its KVM does: reaching one of its servers brings that one up.
         if (reached.slot() >= 0 && far.block() instanceof AbstractServerHostBlockEntity cabinet) {
             cabinet.setActiveChannel(reached.slot());
@@ -222,6 +197,69 @@ public final class RemoteConnect {
     }
 
     /**
+     * A session to the computer {@code reached}, on the network {@code player}'s augmented reality glasses are on,
+     * whose desktop they show in the air (computers/docs/design/peripherals.md): reached as Remote Desktop Connection
+     * reaches one, and let in by the same settings. It is a session from nowhere: there is no computer behind it.
+     */
+    public static Outcome fromGlasses(final ServerLevel level, final ServerPlayer player, final NetworkUuid network,
+                                      final NetworkHosts.Host reached) {
+        final String target = reached.description().isBlank() ? reached.hostname() : reached.description();
+        final Text refusal = refusal(level, player, reached, null, target, RemoteProtocol.RDP);
+        if (refusal != null) {
+            return Outcome.refused(refusal);
+        }
+        final IOsHost far = reached.machineHost().orElseThrow();
+        final IHostAddress farAddress = Hosts.addressOf(far.block());
+        if (reached.slot() >= 0 && far.block() instanceof AbstractServerHostBlockEntity cabinet) {
+            cabinet.setActiveChannel(reached.slot());
+        }
+        final String glasses = GLASSES.text().english();
+        RemoteSessions.start(new RemoteSessions.Session(player.getUUID(), player.getGameProfile().getName(),
+                farAddress, farAddress, glasses, glasses, RemoteProtocol.RDP, level.getDayTime(), false, false,
+                false));
+        RemoteLocks.tellWatchers(level, farAddress);
+        return new Outcome(null, farAddress, reached.description(), fullNameOf(level, reached, network), 0, null);
+    }
+
+    /* Why {@code player} cannot reach the screen of {@code reached} by {@code protocol}, or null when they can. */
+    @Nullable
+    private static Text refusal(final ServerLevel level, final ServerPlayer player, final NetworkHosts.Host reached,
+                                @Nullable final NodeUuid from, final String target, final RemoteProtocol protocol) {
+        // A machine or a server in a rack has a screen to reach; a guest shows only its console.
+        final Optional<IOsHost> machine = reached.guest() == null ? reached.machineHost() : Optional.empty();
+        if (machine.isEmpty() || machine.get().block() == null) {
+            return NO_SCREEN.with(target);
+        }
+        final IOsHost far = machine.get();
+        if (reached.node().equals(from)) {
+            return SELF.text();
+        }
+        if (!far.isRunning()) {
+            return OFF.with(target);
+        }
+        if (far.asItself(() -> BootController.targetForComputer(far.block()))
+                != BootController.BootTarget.FULL_DESKTOP) {
+            return NO_DESKTOP.with(target);
+        }
+        // The same switch that stops the Frames' TermService and a BSD's sshd: nothing listens for a session.
+        if (far.console() != null && !far.console().settings().remoteAllowed()) {
+            return SERVICE_OFF.with(target, protocol.port());
+        }
+        // A PC Elsewhere host is one that waits for calls, which is what having PC Elsewhere on it does.
+        if (protocol == RemoteProtocol.PC_ELSEWHERE) {
+            if (far.console() == null || !far.console().isInstalled(PC_ELSEWHERE)) {
+                return NOT_WAITING.with(target);
+            }
+        } else if (!accessTo(level, far).admits(player.getGameProfile().getName(), protocol)) {
+            return NOT_ALLOWED.with(target);
+        }
+        final Optional<RemoteSessions.Session> locking = RemoteSessions.locking(Hosts.addressOf(far.block()));
+        return protocol.locksTheFarMonitor() && locking.isPresent()
+                && !locking.get().player().equals(player.getUUID())
+                ? IN_USE.with(target, locking.get().playerName()) : null;
+    }
+
+    /**
      * The quality a session keeps over a way of {@code ticks}: the best on its own network, fewer frames across a
      * network or two, fewer colours further, and a grey picture a few times a second at the far end of many.
      */
@@ -268,8 +306,11 @@ public final class RemoteConnect {
         final Optional<RemoteSessions.Session> session = RemoteSessions.of(player.getUUID());
         RemoteSessions.end(player.getUUID());
         session.ifPresent(ended -> RemoteLocks.tellWatchers(level, ended.far()));
-        // A session in a window leaves the near desktop where it was; one over the whole screen brings it back.
-        if (session.isPresent() && !session.get().windowed()) {
+        /*
+         * A session in a window leaves the near desktop where it was; one over the whole screen brings it back. One
+         * from a pair of glasses has no desktop to come back to.
+         */
+        if (session.isPresent() && !session.get().windowed() && !session.get().fromGlasses()) {
             MonitorBlock.openBootTarget(player, level, screen, session.get().via());
         }
     }

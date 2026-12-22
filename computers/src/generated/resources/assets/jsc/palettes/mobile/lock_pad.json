@@ -1,0 +1,18 @@
+{
+  "black": "#FF000000",
+  "darkInk": "#FF20242A",
+  "darkKey": "#FF2C3542",
+  "edge": "#FF5A6678",
+  "greyKey": "#FFB8C0CA",
+  "key": "#3CFFFFFF",
+  "lit": "#FF78B4FF",
+  "night": "#FF141C2E",
+  "nightFoot": "#FF1E2B40",
+  "paleKey": "#FFE5E5EA",
+  "paleKeyTop": "#FFF4F6F8",
+  "push": "#FFD4D0C8",
+  "pushEdge": "#FF404040",
+  "soft": "#FFC8D0DC",
+  "white": "#FFFFFFFF",
+  "wrong": "#FFFF6B60"
+}

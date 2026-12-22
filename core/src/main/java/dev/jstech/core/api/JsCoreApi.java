@@ -42,7 +42,7 @@ public final class JsCoreApi {
      * }
      * }</pre>
      */
-    public static final int VERSION = 120;
+    public static final int VERSION = 121;
 
     /**
      * The Core's packages that are part of the promise beside this one, each a kit a mod may build on.
@@ -59,7 +59,8 @@ public final class JsCoreApi {
             "dev.jstech.core.client.config", "dev.jstech.core.client.gui.component",
             "dev.jstech.core.client.gui.data", "dev.jstech.core.client.gui.logic",
             "dev.jstech.core.client.gui.screen", "dev.jstech.core.client.gui.style",
-            "dev.jstech.core.client.gui.theme", "dev.jstech.core.client.gui.viewport", "dev.jstech.core.codec",
+            "dev.jstech.core.client.gui.theme", "dev.jstech.core.client.gui.viewport", "dev.jstech.core.client.video",
+            "dev.jstech.core.codec",
             "dev.jstech.core.config",
             "dev.jstech.core.config.format", "dev.jstech.core.connect", "dev.jstech.core.content",
             "dev.jstech.core.data", "dev.jstech.core.datagen", "dev.jstech.core.diagnostic",
@@ -84,7 +85,7 @@ public final class JsCoreApi {
             "dev.jstech.core.resource",
             "dev.jstech.core.signal", "dev.jstech.core.state", "dev.jstech.core.task", "dev.jstech.core.team",
             "dev.jstech.core.text", "dev.jstech.core.tool", "dev.jstech.core.transit", "dev.jstech.core.uuid",
-            "dev.jstech.core.worldgen.reservoir", "dev.jstech.core.worldgen.vein");
+            "dev.jstech.core.video", "dev.jstech.core.worldgen.reservoir", "dev.jstech.core.worldgen.vein");
 
     /**
      * How long something here lives once it is marked as going.

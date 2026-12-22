@@ -31,7 +31,7 @@ Pressione [[Enter]] para enviar uma mensagem. Uma mensagem tem no máximo 200 ca
 
 ## O Messenger num portátil
 
-Um smartphone ou um tablet da era Standard em diante também pode instalar o Messenger ([](jsc:portables)). Ele fala com o mesmo Serviço de Mensagens, então precisa de um servidor num rack da rede que o rode, e mostra as mesmas pessoas. Ele lista as salas e as pessoas com quem você pode falar a sós. Abra uma sala para ler o que foi dito, com as suas palavras à direita, e digite no campo embaixo. Numa sala de muitos, a linha de outra pessoa tem o nome dela em cima. Quando você larga o telefone ou o tablet com o app aberto, a sala é avisada de que você saiu.
+Um smartphone ou um tablet da era Standard em diante também pode instalar o Messenger ([](jsc:portables)). Ele fala com o mesmo Serviço de Mensagens, então precisa de um servidor num rack da rede que o rode, e mostra as mesmas pessoas. Ele lista as salas e as pessoas com quem você pode falar a sós. Abra uma sala para ler o que foi dito, com as suas palavras à direita, e digite no campo embaixo. Numa sala de muitos, a linha de outra pessoa tem o nome dela em cima. Quando você larga o telefone ou o tablet com o app aberto, a sala é avisada de que você saiu. Enquanto você não está lendo, uma mensagem para você chega como um dos alertas do portátil.
 
 ## Limites e custo
 

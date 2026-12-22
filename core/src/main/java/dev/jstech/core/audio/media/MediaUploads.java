@@ -135,6 +135,20 @@ public final class MediaUploads {
         }
     }
 
+    /**
+     * How large a file of kind {@code format} {@code player} may bring now, in bytes: what the server takes at most,
+     * and no more than is left of their share of its store. 0 when they may bring none.
+     */
+    public static long room(final ServerPlayer player, final String format) {
+        final MediaStore store = MediaStore.current().orElse(null);
+        if (store == null) {
+            return 0L;
+        }
+        final long quota = MediaBalance.playerQuotaBytes();
+        final long most = MediaBalance.maxBytes(format);
+        return quota <= 0 ? most : Math.max(0L, Math.min(most, quota - store.broughtBytes(player.getUUID())));
+    }
+
     /** The player left: whatever they were sending is dropped. */
     public static synchronized void forget(final UUID player) {
         final Map<Integer, Incoming> theirs = INCOMING.remove(player);
@@ -153,11 +167,12 @@ public final class MediaUploads {
         if (MediaStore.current().isEmpty()) {
             return MediaTexts.STORE_CLOSED.text();
         }
-        if (MediaBalance.maxFileBytes() <= 0) {
+        final long most = MediaBalance.maxBytes(offer.media().format());
+        if (most <= 0) {
             return MediaTexts.UPLOADS_CLOSED.text();
         }
-        if (offer.media().bytes() > MediaBalance.maxFileBytes()) {
-            return MediaTexts.TOO_BIG.with(MediaBalance.maxFileMegabytes());
+        if (offer.media().bytes() > most) {
+            return MediaTexts.TOO_BIG.with(MediaBalance.maxMegabytes(offer.media().format()));
         }
         // A recording the server already keeps costs nobody anything more, so only a new one counts.
         final MediaStore store = MediaStore.current().orElseThrow();

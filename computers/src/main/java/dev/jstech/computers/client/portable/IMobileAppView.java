@@ -17,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public sealed interface IMobileAppView permits NetworkAppView, AlertsAppView, BrowserAppView, MessengerAppView,
         CameraAppView, GalleryAppView, MapsAppView, ProspectingAppView, WalletAppView, WifiAppView, NotesAppView,
-        MusicAppView {
+        MusicAppView, SoundfoundryAppView, SettingsAppView, ClockAppView, CalculatorAppView, WeatherAppView,
+        FilesAppView, OwnAppView {
 
     /** Draws the app on {@code page}. */
     void paint(AppPage page);

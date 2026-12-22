@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.style;
 
 import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.effect.EffectCurves;
 import dev.jstech.core.gui.style.Style;
 import dev.jstech.core.gui.style.StylePiece;
@@ -286,7 +287,7 @@ public final class StyleSkin implements ISkin {
                          final String label, final boolean open, final boolean hovered) {
         piece(g, hovered || open ? StylePiece.BUTTON_HOVER : StylePiece.BUTTON, x, y, w, h);
         final int ink = style.colour(StyleRole.BUTTON_TEXT);
-        drawText(g, font, label, x + 6, y + (h - 8) / 2, ink);
+        drawText(g, font, Texts.clip(font, label, w - 19), x + 6, y + (h - 8) / 2, ink);
         final int cx = x + w - 13;
         final int cy = y + h / 2 - 1;
         for (int i = 0; i < 3; i++) {

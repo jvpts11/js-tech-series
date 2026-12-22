@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.config;
 
+import com.electronwill.nightconfig.core.io.WritingException;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.config.format.ConfigFormatException;
 import dev.jstech.core.config.format.ConfigFormats;
@@ -41,6 +42,8 @@ final class SpecConfigFiles {
 
     /* Whether this thread is having NeoForge write a file, so the reading it tells of at once is the Core's own. */
     private static final ThreadLocal<Boolean> SAVING = ThreadLocal.withInitial(() -> false);
+    /* How many times a file is tried to be written, when another thread is writing it too. */
+    private static final int WRITE_TRIES = 3;
 
     private SpecConfigFiles() {
     }
@@ -233,9 +236,28 @@ final class SpecConfigFiles {
         // NeoForge tells the file's settings of its own writing at once, with the values just put in.
         SAVING.set(true);
         try {
-            spec.spec().save();
+            write(file, spec);
         } finally {
             SAVING.set(false);
+        }
+    }
+
+    /*
+     * Has NeoForge write the file. It writes through one other file beside it, whoever asks, and the thread that
+     * watches the folder may ask at the same moment: whichever moves that file first leaves the other with none. The
+     * other tries again, and a file that still cannot be written is said and left as it was, the values being in use
+     * already, rather than stopping the server over it.
+     */
+    private static void write(final ConfigFile file, final Spec spec) {
+        for (int left = WRITE_TRIES - 1; left >= 0; left--) {
+            try {
+                spec.spec().save();
+                return;
+            } catch (final WritingException taken) {
+                if (left == 0) {
+                    ConfigFiles.LOGGER.error("The settings in {} could not be written", file.fileName(), taken);
+                }
+            }
         }
     }
 

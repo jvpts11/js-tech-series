@@ -48,6 +48,10 @@ The Soundfoundry Server runs on a server in a rack. It streams the music catalog
 
 The server streams only while it has the memory to hold the stream open. So a computer asks to listen before it plays, and asks again every little while.
 
+## On a telephone
+
+Soundfoundry is Droidix's own music app, and the stores of qOS and Frames Pocket have it ([](jsc:portable_apps)). It plays the network's Soundfoundry Server wherever an access point reaches the telephone, and keeps songs on it to play with no network. The music goes on with the screen closed, and the lock shows its controls.
+
 ## Vinyl
 
 With a Vinyl RW Drive on the computer's cable ([](jsc:vinyl_rw_drives)), Soundfoundry records the music discs a jukebox plays and cuts them onto vinyl. On the Legacy and Transition looks, the VNL button opens the drive's plate, with Record, Stop, Cut and Eject and the list of recordings; on the Standard and the Advanced, the Vinyl page in the sidebar does the same. The recordings are kept in Music/Vinyl.

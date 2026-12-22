@@ -130,6 +130,10 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         SEND_PICTURE("send_picture"),
         /** Deletes the picture numbered {@code amount}. */
         DELETE_PICTURE("delete_picture"),
+        /** Marks the picture numbered {@code amount} as liked, or no longer. */
+        LIKE_PICTURE("like_picture"),
+        /** Cuts the video numbered {@code amount} into a new one, from and to the milliseconds {@code text} says. */
+        CUT_VIDEO("cut_video"),
         /** Looks at the Messenger's room named, or the lobby. */
         MESSENGER("messenger"),
         /** Says {@code text} in the Messenger's room named. */
@@ -185,7 +189,65 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         /** Copies the songs of the music folder of the computer named, by its node, onto the device. */
         MUSIC_FETCH("music_fetch"),
         /** Deletes the song at {@code amount}. */
-        MUSIC_DELETE("music_delete");
+        MUSIC_DELETE("music_delete"),
+        /** Asks how the device is set up: its settings, its Clock, and what spent its battery. */
+        SETTINGS("settings"),
+        /** Sets the setting named to {@code amount}. */
+        SET("set"),
+        /** Has the app named notify, for an {@code amount} of one, or keep quiet, for none. */
+        NOTIFY("notify"),
+        /** Locks with the kind named from now on: {@code text} has a line for its secret now and one for the new. */
+        SET_LOCK("set_lock"),
+        /** Tries {@code text} on the lock. */
+        OPEN_LOCK("open_lock"),
+        /** Takes the lock off a device whose owner forgot what it asks for. */
+        FORGOT_LOCK("forgot_lock"),
+        /** Erases everything on the device. */
+        ERASE("erase"),
+        /** Takes the app named off the device. */
+        UNINSTALL("uninstall"),
+        /** Puts its home's icons in the order of the names in {@code text}, a comma between two. */
+        ARRANGE("arrange"),
+        /** Writes the alarm numbered {@code amount}, its label named, its minute and whether daily in {@code text}. */
+        ALARM_SET("alarm_set"),
+        /** Turns the alarm numbered {@code amount} on, named "on", or off. */
+        ALARM_TURN("alarm_turn"),
+        /** Deletes the alarm numbered {@code amount}. */
+        ALARM_DELETE("alarm_delete"),
+        /** Starts the timer for {@code amount} ticks. */
+        TIMER_START("timer_start"),
+        /** Pauses the timer, or lets the paused one run on. */
+        TIMER_PAUSE("timer_pause"),
+        /** Cancels the timer. */
+        TIMER_CANCEL("timer_cancel"),
+        /** Starts the stopwatch, or stops it. */
+        STOPWATCH("stopwatch"),
+        /** Marks a lap of the stopwatch, or puts the one standing still back to nought. */
+        LAP("lap"),
+        /** Something done in Soundfoundry: named by its {@code TunerAction}, to the song {@code text} names. */
+        TUNER("tuner"),
+        /** Asks for the apps made by players in the store. */
+        SHELF("shelf"),
+        /** Installs the app made by a player named, or its newer version, from the store. */
+        OWN_INSTALL("own_install"),
+        /** Opens the app made by a player named, or goes back to it. */
+        OWN_OPEN("own_open"),
+        /** Ends the app made by a player named, as throwing its card away does. */
+        OWN_END("own_end"),
+        /** Lets the app named have the permission in {@code text}, for an {@code amount} of one, or not, for none. */
+        OWN_ALLOW("own_allow"),
+        /** Asks for the picture {@code text} the app made by a player named brought. */
+        OWN_PICTURE("own_picture"),
+        /** Asks for the packages on the device and on the computer of node named, if any. */
+        FILES("files"),
+        /** Copies the package at the path in {@code text} of the computer of node named onto the device. */
+        FILES_COPY("files_copy"),
+        /** Installs the package named among the device's files. */
+        FILES_INSTALL("files_install"),
+        /** Deletes the package named among the device's files. */
+        FILES_DELETE("files_delete"),
+        /** Asks for the weather where the device is, now and to come. */
+        WEATHER("weather");
 
         private final String serializedName;
 

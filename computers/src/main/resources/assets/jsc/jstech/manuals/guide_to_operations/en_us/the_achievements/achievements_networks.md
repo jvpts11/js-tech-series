@@ -32,6 +32,10 @@ Table: The network and Operations achievements
 | Remote Work (task) | Request items from the network on a portable. | A portable's network app asks the network for items. |
 | Pics or It Didn't Happen (task) | Take a photo on a portable and send it to a computer. | A photo from a portable's gallery is written on a computer. |
 | Data Mining (task) | Find a vein with the prospecting app. | The prospecting app finds a vein round you. |
+| There's an App for That (task) | Install an app a player made from a portable's store. | A portable installs an app from the Mirror's store. |
+| Developers, Developers, Developers (task) | Run an app on a portable from Virtual Studio. | An app sent from Virtual Studio starts on a portable. |
+| The Future's So Bright (task) | Wear AR glasses in front of a machine of your network. | The glasses you wear draw a machine's card. |
+| Look, Ma, No Monitor (task) | Open a computer's desktop in the air with AR glasses. | A desktop opens in the air before you. |
 | a/s/l? (task) | Send a message on the Messenger. | You say something in a Messenger room, at a computer or on a portable. |
 | Thin Client (task) | Boot a computer over the network. | A computer starts a system the Mirror serves, through PXE or HTTP Boot. |
 

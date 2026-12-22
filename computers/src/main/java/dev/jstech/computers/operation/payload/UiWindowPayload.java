@@ -25,6 +25,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One window a Σ# program has open on a machine, as the desktop draws it: what it is called, how big
@@ -41,9 +42,11 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param program the number the machine lists the program under, so an event can find it again
  * @param open    false once, when the window is gone, so the desktop takes it off the screen
+ * @param phone   whether it is the screen of a telephone's app, which a studio's emulator shows inside its telephone
  */
 public record UiWindowPayload(IHostAddress hostPos, int program, long window, String title, int width, int height,
-                              boolean ask, boolean open, List<Widget> widgets) implements CustomPacketPayload {
+                              boolean ask, boolean open, boolean phone, List<Widget> widgets)
+        implements CustomPacketPayload {
 
     /** Whether a widget shows, whether it answers, and whether it is ticked (or a radio group lies across). */
     public static final int SHOWS = 1;
@@ -182,7 +185,34 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
     /** The same window carrying those widgets, for sending one player less of it than another is sent. */
     public UiWindowPayload withWidgets(final List<Widget> widgets) {
         return new UiWindowPayload(this.hostPos, this.program, this.window, this.title, this.width, this.height,
-                this.ask, this.open, widgets);
+                this.ask, this.open, this.phone, widgets);
+    }
+
+    /**
+     * The window a screen shows after this one came: a canvas arrives carrying only what was drawn on it since the last
+     * time, so that a program painting every tick does not send its whole picture again, and those strokes are added
+     * to the ones {@code had}, what the screen showed before, holds.
+     */
+    public UiWindowPayload addedTo(final @Nullable UiWindowPayload had) {
+        List<Widget> joined = null;
+        for (int i = 0; i < this.widgets.size(); i++) {
+            final Widget widget = this.widgets.get(i);
+            if (!widget.appends()) {
+                continue;
+            }
+            final List<Stroke> all = new ArrayList<>();
+            for (final Widget before : had == null ? List.<Widget>of() : had.widgets) {
+                if (before.id() == widget.id()) {
+                    all.addAll(before.drawing());
+                }
+            }
+            all.addAll(widget.drawing());
+            if (joined == null) {
+                joined = new ArrayList<>(this.widgets);
+            }
+            joined.set(i, widget.withStrokes(all));
+        }
+        return joined == null ? this : this.withWidgets(joined);
     }
 
     /** The window as it stands, flattened for the wire; null when that object is not a window. */
@@ -208,12 +238,13 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
         return new UiWindowPayload(host, program, Numbers.toLong(window.get(UiWidgets.ID)),
                 text(window.get(UiWidgets.TITLE)), Numbers.toInt(window.get(UiWidgets.WIDTH)),
                 Numbers.toInt(window.get(UiWidgets.HEIGHT)),
-                Boolean.TRUE.equals(window.get(UiWidgets.ASK)), true, flat.into);
+                Boolean.TRUE.equals(window.get(UiWidgets.ASK)), true,
+                Boolean.TRUE.equals(window.get(UiWidgets.PHONE)), flat.into);
     }
 
     /** A window that has gone, which is all the desktop needs to take it off the screen. */
     public static UiWindowPayload gone(final IHostAddress host, final int program, final long window) {
-        return new UiWindowPayload(host, program, window, "", 0, 0, false, false, List.of());
+        return new UiWindowPayload(host, program, window, "", 0, 0, false, false, false, List.of());
     }
 
     /* A window being written out for the wire, widget by widget, out of what is left of its bytes. */
@@ -484,6 +515,7 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
         ByteBufCodecs.VAR_INT.encode(buf, payload.height());
         ByteBufCodecs.BOOL.encode(buf, payload.ask());
         ByteBufCodecs.BOOL.encode(buf, payload.open());
+        ByteBufCodecs.BOOL.encode(buf, payload.phone());
         WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).encode(buf, payload.widgets());
     }
 
@@ -491,7 +523,7 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
         return new UiWindowPayload(IHostAddress.read(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_LONG.decode(buf), WORDS.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf),
-                WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).decode(buf));
+                ByteBufCodecs.BOOL.decode(buf), WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).decode(buf));
     }
 
     @Override

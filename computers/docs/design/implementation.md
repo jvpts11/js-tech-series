@@ -46,6 +46,7 @@ program_server_micros = 8000             # the server's clock per tick
 download_kilobytes_per_second = 1024
 upload_kilobytes_per_second = 512
 max_file_megabytes = 32
+max_video_megabytes = 128
 player_quota_megabytes = 512
 
 [calendar]

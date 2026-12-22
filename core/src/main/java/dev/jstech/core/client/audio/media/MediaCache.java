@@ -85,6 +85,21 @@ public final class MediaCache {
         }
     }
 
+    /**
+     * Keeps a copy of {@code file}, of kind {@code format}, which this game made and is about to bring to the server,
+     * so the player who made it never waits for it to come back. May be called from any thread.
+     */
+    public static void keep(final Path file, final String format) {
+        try {
+            final Path kept = path(MediaId.of(file, format));
+            Files.createDirectories(root());
+            Files.copy(file, kept, StandardCopyOption.REPLACE_EXISTING);
+            keepToLimit(kept);
+        } catch (final IOException cannotKeep) {
+            LOGGER.warn("Recording {} could not be kept: {}", file.getFileName(), cannotKeep.getMessage());
+        }
+    }
+
     /** Whether the recording is here already. */
     public static boolean has(final MediaId media) {
         return Files.isRegularFile(path(media));

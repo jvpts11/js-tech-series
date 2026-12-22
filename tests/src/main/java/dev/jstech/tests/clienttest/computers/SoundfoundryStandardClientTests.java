@@ -111,6 +111,9 @@ public final class SoundfoundryStandardClientTests {
                         WAIT, "a click on it to open its page")
                 .then(2, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(6, "soundfoundry_standard_playlist")
+                .thenAssert(0, () -> window(ctx).maximized(), "a desktop smaller than its least size opens it filled")
+                .then(SETTLE, () -> ctx.clickDesktop(window(ctx).buttonCentre(DesktopWindow.BUTTON_MAXIMIZE)))
+                .thenWaitUntil(() -> !window(ctx).maximized(), SCREEN_WAIT, "the button to give it its own size back")
                 .then(SETTLE, () -> ctx.clickDesktop(window(ctx).buttonCentre(DesktopWindow.BUTTON_MAXIMIZE)))
                 .thenWaitUntil(() -> window(ctx).maximized() && window(ctx).y() == 0
                                 && app(ctx).size()[0] == window(ctx).width()

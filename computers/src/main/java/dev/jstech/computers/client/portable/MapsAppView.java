@@ -12,6 +12,7 @@ import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableMapPayload;
+import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableLink;
 import dev.jstech.core.client.gui.component.LandPicture;
 import dev.jstech.core.client.gui.component.MapView;
@@ -63,7 +64,7 @@ final class MapsAppView implements IMobileAppView {
         final Colours k = COLOURS.get();
         final MobileCanvas c = page.c();
         final Minecraft game = Minecraft.getInstance();
-        if (game.player == null) {
+        if (game.player == null || LocationOff.paint(page, MobileApp.MAPS)) {
             return;
         }
         final int zoom = page.state().zoom();

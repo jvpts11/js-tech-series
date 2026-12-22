@@ -7,7 +7,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 120. The entries below say what versions 115 to 120 brought.
+- Versions: J's Core's API is at version 121. The entries below say what versions 115 to 121 brought.
+- Video (version 121): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
+  kit to film what the game draws and play it back. `VideoRecorder` takes a video of any texture at a `VideoPace` that
+  follows the game's own speed, `HeardSounds` keeps the sounds heard round it, and `VideoPlayer`, `VideoTexture` and
+  `VideoStrip` show one on a screen; `VideoEncoder`, `VideoDecoder`, `VideoWriter` and `VideoFile` are the coder and the
+  `.jsv` file, in plain Java, and `VideoFile.cut` cuts one without drawing it again. See `core/docs/VIDEO.md`.
+  Experimental.
+- Settings (version 121): `CoreConfigKeys.MEDIA_MAX_VIDEO_MEGABYTES`, the key of the largest video a player may
+  bring to the server.
 - 3D views (version 120): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
   fills (cells shown as they are or as ghosts, missing, wrong, to clear or unknown; boxes moved by their group's
   offset; lines, labels, pulses and the floor), drawn in a `ViewportLook` (textured, flat, wireframe or hologram), its
@@ -70,12 +78,17 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Weather forecasts: the weather is planned a few days ahead, the same draws the game will make, and part of
   what lies more than a day ahead is drawn again each day; `Forecasts.ahead(level, ticks)` says what the sky will do,
   each spell with how sure it is, the further the less sure, and the world events coming.
+- Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
 
 ### Changed
 - Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
   cut a long name of code in two.
 
 ### Fixed
+- What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
+  before it.
+- A setting changed at the same moment its file was being read again could stop the server, both writing the
+  file through the same one beside it: the writing is tried again, and a file that cannot be written is said in the log.
 - Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world
   changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player
   stepping away from a screen). Keeping the cursor in place between two windows now answers only the window that

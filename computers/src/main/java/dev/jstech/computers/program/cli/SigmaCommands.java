@@ -411,7 +411,8 @@ public final class SigmaCommands {
         private static final TextKey BUILD_USAGE = TextKey.of("jsc.cli.sigma.run.build_usage",
                 "build [<source> ...|<folder>] [--release] [--listing] [--start] [-o <out.asm>]"
                         + " [--isa <isa>[,<isa>...]] [--lang <version>] | build --os <folder>"
-                        + " | build --desktop <name>");
+                        + " | build --desktop <name>"
+                        + " | build --app <folder> [--target droidix|qos|frames_pocket]");
         /* The program a build with --start starts. */
         private static final TextKey STARTING = TextKey.of("jsc.cli.sigma.run.starting", "start %s");
         /* The source's extension. */
@@ -613,6 +614,11 @@ public final class SigmaCommands {
          */
         private void build(final CliContext ctx) {
             final String verb = this.runtime.verb();
+            // An app for the players' telephones (computers/docs/design/sigma.md), built from its folder too.
+            if ("--app".equals(ctx.arg(1))) {
+                PhoneAppBuild.build(ctx, verb);
+                return;
+            }
             // A system or a desktop a player wrote (computers/docs/design/player-systems.md), built from its folder.
             if ("--os".equals(ctx.arg(1)) || "--desktop".equals(ctx.arg(1))) {
                 if (ctx.arg(2).isEmpty()) {

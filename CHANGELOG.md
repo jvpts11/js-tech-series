@@ -10,7 +10,15 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 120. The entries below say what versions 115 to 120 brought.
+- (Core) Versions: J's Core's API is at version 121. The entries below say what versions 115 to 121 brought.
+- (Core) Video (version 121): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
+  kit to film what the game draws and play it back. `VideoRecorder` takes a video of any texture at a `VideoPace` that
+  follows the game's own speed, `HeardSounds` keeps the sounds heard round it, and `VideoPlayer`, `VideoTexture` and
+  `VideoStrip` show one on a screen; `VideoEncoder`, `VideoDecoder`, `VideoWriter` and `VideoFile` are the coder and the
+  `.jsv` file, in plain Java, and `VideoFile.cut` cuts one without drawing it again. See `core/docs/VIDEO.md`.
+  Experimental.
+- (Core) Settings (version 121): `CoreConfigKeys.MEDIA_MAX_VIDEO_MEGABYTES`, the key of the largest video a player may
+  bring to the server.
 - (Core) 3D views (version 120): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
   fills (cells shown as they are or as ghosts, missing, wrong, to clear or unknown; boxes moved by their group's
   offset; lines, labels, pulses and the floor), drawn in a `ViewportLook` (textured, flat, wireframe or hologram), its
@@ -674,8 +682,54 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Payment Terminal, is a part of its own.
 - (Computers) Shop Manager, a program that runs a network's shop: its listings and prices, what it buys, the sales log
   with today's totals, its terminals and their names, and the wallets it is paid into and buys with.
+- (Computers) The portables' settings, each system's own: brightness, dark mode on the systems of 2019, the size of the
+  letters, wallpaper (a photo of the gallery may be one), sounds, low power, what each app takes and has spent, what
+  may alert, privacy, erasing everything, and the Developer options behind seven presses on the build number.
+- (Computers) A passcode or a pattern on a portable: four digits, six from 2017 on, or Droidix's nine dots, checked by
+  the server. The lock names the portable's owner, five wrong tries make it wait a minute, and only its owner may then
+  be let in without it.
+- (Computers) Apps for every portable: a Clock (alarms by the world's time, a timer, a stopwatch) and a Calculator from
+  the factory, Files on Droidix, and in the stores the Weather, which shows the forecast a supercomputer gave the
+  network.
+- (Computers) The portables move as the real ones do: qOS's icons fly in at the unlock, apps grow out of their icons
+  and go back into them, pages bounce, the control centre, the switcher's cards and the jiggling icons to rearrange;
+  Droidix's ripples, drawer, recents and quick settings; Frames Pocket's busy wheel and its stylus's circle.
+- (Computers) Portables make sounds: an alert, the Clock's alarm, the clicks of the keys and the camera, at the
+  portable's own volume; the alerts and the clicks can be turned off.
+- (Computers) Video on the portables, from the Droidix of 2009 on: 480p at 30 pictures a second, 1080p at 30 in the
+  Standard, 4K at 60 and slow motion in the Advanced, as fast as the game runs and with the sounds heard round it. The
+  gallery plays, cuts and likes them and sends one to a computer as an MP4, which the Media Player plays; the Advanced's
+  phones and tablets film their own screen too. `media.max_video_megabytes` (128) caps one.
+- (Computers) Apps written by players for the portables, in Sigma# with the new `Phone` library: pages, lists, fields,
+  switches, pictures and a canvas, drawn in each system's own look, with the location, the veins around, the camera,
+  notifications and storage of the app's own, each asked for the first time. The same project builds an `.apk` for
+  Droidix, a `.qpa` for qOS and a `.cab` for Frames Pocket.
+- (Computers) A Phone App project in Virtual Studio: an emulator of each family's devices beside the code, Start on the
+  player's own phone over the Wi-Fi, and Publish into the family's store on the network's Mirror. At the prompt,
+  `sigma build --app <folder>` makes the package.
+- (Computers) The portables' stores list the apps players published, the games by themselves and the most installed
+  first; Droidix also installs an `.apk` from its files once Developer options let it.
+- (Computers) Soundfoundry on the portables: the network's Soundfoundry Server streamed wherever an access point
+  reaches, its library, playlists and liked songs, songs kept on the portable to play with no network, and the music
+  sent to a computer's speakers. It is Droidix's own music app and in the other stores.
+- (Computers) Messages said in the Messenger come to the portables of whoever is not reading as an alert.
+- (Computers) The Metta AR Glasses of the Exa, worn on the head or in a face slot of Curios or Accessories: over the
+  world they show the network's machines with what they are doing, their heat, power and storage, the cables lit by kind
+  (V), the items the buses move, the event log's warnings, the way to a machine picked on the Network Manager's Map,
+  and the desktop of a computer in the air (B). They reach the network through a Wi-Fi the wearer's telephone knows or
+  through the telephone, and charge on the Advanced charging dock.
+- (Computers) Doomscrolling for Beginners, the handbook of the telephones and the glasses, among the books a computer's
+  help prints, and pages in the Guide to Operations on a portable's settings, filming, apps made by players and the AR
+  glasses, in English and Portuguese.
+- (Computers) Four advancements for the players' apps and the AR glasses: There's an App for That; Developers,
+  Developers, Developers; The Future's So Bright; and Look, Ma, No Monitor.
+- (Core) Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
 
 ### Changed
+- (Computers) A portable's camera has the game draw the view once more at its own resolution, so a photo is sharper than
+  the window it was taken from; Paint opens the photos sent to a computer.
+- (Computers) The portables are ARM machines, as the real ones are: 32-bit ARM until the Transition and on the Droidix
+  devices of 2014, ARM64 on the others, said on their tooltip and their About page.
 - (Computers) Arch Linux and Gentoo install by hand from their disc alone, with no Mirror and no network, so a lone
   Mainframe can have either as its first system. Arch's disc carries the base system, the kernel and GRUB; Gentoo's the
   stage 3 (`tar xpvf /mnt/cdrom/stages/stage3-*.tar.xz`), the package tree `emerge-webrsync` lays out, and the sources
@@ -791,6 +845,17 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) A server's file listings show datasets, models and checkpoints with icons of their own kind.
 
 ### Fixed
+- (Core) What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
+  before it.
+- (Computers) Quince's systems, Droidix on the PC, OpenWindows, CTWM and the players' own desktops finished their start
+  behind GNOME's loading screen, which was drawn for every Unix desktop with none of its own; each now goes from its own
+  start straight to its desktop.
+- (Computers) Sigma#: `CheckBox("on", true)` came out not ticked, and a widget whose `Enabled`, `Visible` or `Checked`
+  was written `true` in so many letters stayed as if it were false; both hold what the program says.
+- (Computers) Sigma#: a program whose listing is longer than a file holds, 32,767 characters, could not be saved, so it
+  could not be run; it is kept packed now, and runs, is debugged and is packaged as any other.
+- (Core) A setting changed at the same moment its file was being read again could stop the server, both writing the
+  file through the same one beside it: the writing is tried again, and a file that cannot be written is said in the log.
 - (Computers) The Daemon Handbook named Quince OS 9's browser Expedition; it is Netscope.
 - (Computers) Task Manager: on Frames 10 and 11 its Processes page drew its columns at fixed places, so the names
   vanished and the headings ran over its side at the window's usual width; the columns now start from the right, and

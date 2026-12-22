@@ -118,6 +118,10 @@ Three choices of form that the listing makes visible:
   `stloc` or `stfld`.
 - **A property is a field** in the listing; the rule of who may write it was checked before the listing existed.
 
+A listing longer than a file holds (32,767 characters) is kept **packed**, as the tools that pack an executable do: the
+line `.packed`, and the listing compressed under it. Whatever reads a listing opens it, so it runs and is debugged as
+any other. The packages of the telephones' apps keep their program so, whatever its length, as an `.apk` does.
+
 **Instruction sets.** A listing is compiled for an instruction set: IA-16 (16 bits, Vintage), x86 (32 bits, Legacy) and
 x86-64 (64 bits, from the Transition on). Each also runs the programs of the ones before (x86-64 runs x86 and IA-16).
 `scc` compiles for IA-16 by default, so what it writes runs on every machine; `sgsc` doesn't compile for 16-bit
@@ -407,6 +411,23 @@ of machine), or a **component type** for programs' windows ([The API](api.md)).
   only; `sigma build --os` and `sigma build --desktop` write them out
   ([Systems written by players](player-systems.md)).
 
+### Apps for the telephones
+
+A program that says `using Phone.*;` is an app ([Wireless](wireless.md)). It is made of **pages**: a class that stands
+on `Page` says in `Build(Screen s)` what its screen shows, and `Rebuild()` asks it again when something changed; `Open`
+puts another page over it and `Back` takes it away. The app opens on `MainPage`. A `Screen` takes a title, text,
+sections, rows, buttons, fields, switches, sliders, choices, meters, pictures, items, charts and a `Canvas` to draw on
+freely, for a game. `Location`, `Veins`, `Camera`, `Notifications`, `Storage` and `Device` are the telephone's own, and
+the first three ask its owner's leave the first time. `App.Every` does something while the app is open and
+`App.InBackground` now and then while it is closed.
+
+The library is written in Σ# on the same windows and widgets every program has, so an app is drawn by each system in its
+own look and also runs in a window on a computer, which is what Virtual Studio's emulator shows. A project of the
+**Phone app** kind builds one package per family (`.apk`, `.qpa`, `.cab`) with its listing in 32-bit ARM and in ARM64,
+from the studio or from the prompt with `sigma build --app <folder> --target droidix|qos|frames_pocket`, and
+`sgpack publish` puts it in the Mirror. Its `app.manifest` has the app's name, version, maker, whether it is a game,
+what it does, its icon's colour and drawing, and why it wants what it asks for.
+
 ## To build
 
 - **Generics defined by the player** (classes and methods with type parameters), in version 4, with no cycle set.
@@ -424,8 +445,3 @@ of machine), or a **component type** for programs' windows ([The API](api.md)).
   ([The Internet of the world](internet.md)).
 - **`Iql.Connect`** with a connection string (`Server=mainframe.ores.com;Database=shop`), `@parameters` against
   injection ([Databases](databases.md)).
-- **Phone apps**: a phone library (screens, lists, buttons, fields, toggles, images, the camera, location, the network,
-  notifications, storage, a free canvas for games) drawn in each family's look; a "Phone app" project in Virtual Studio
-  with a build target per family (`.apk` for Droidix, `.qpa` for qOS, `.cab` for Frames Pocket), the device's
-  emulator in the window and "Run on device" over the same Wi-Fi; published on a Mirror into the family's store
-  ([Wireless](wireless.md)).

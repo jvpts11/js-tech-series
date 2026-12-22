@@ -11,11 +11,13 @@ import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RecordingFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -45,10 +47,16 @@ public final class SongFiles {
 
     /** Every song in that folder and the folders under it, by path, folders first by name and then their songs. */
     public static List<String> under(final ServerLevel level, final IOsHost computer, final String folder) {
+        return under(level, computer, folder, FileType::sound);
+    }
+
+    /** Every file of the kinds {@code wanted} takes in that folder and the folders under it, in the same order. */
+    public static List<String> under(final ServerLevel level, final IOsHost computer, final String folder,
+                                     final Predicate<FileType> wanted) {
         final List<String> found = new ArrayList<>();
         final ItemStack volume = volumeOf(level, computer, folder);
         if (!volume.isEmpty()) {
-            collect(volume, inside(folder), driveOf(folder), found, 0);
+            collect(volume, inside(folder), driveOf(folder), wanted, found, 0);
         }
         return found;
     }
@@ -59,7 +67,7 @@ public final class SongFiles {
     }
 
     private static void collect(final ItemStack volume, final String dir, final String prefix,
-                                final List<String> found, final int depth) {
+                                final Predicate<FileType> wanted, final List<String> found, final int depth) {
         // Deep enough for any real music folder, and a bound on a disk built to send this round for ever.
         if (depth > 8) {
             return;
@@ -68,7 +76,7 @@ public final class SongFiles {
                 DiskFilesystem.list(volume, dir, FilesystemKind.HIERARCHICAL));
         files.sort((a, b) -> a.path().compareToIgnoreCase(b.path()));
         for (final DiskFilesystem.FileEntry file : files) {
-            if (file.type().sound()) {
+            if (wanted.test(file.type())) {
                 found.add(prefix + file.path());
             }
         }
@@ -76,7 +84,7 @@ public final class SongFiles {
         dirs.sort(String::compareToIgnoreCase);
         for (final String sub : dirs) {
             if (sub.length() > dir.length()) {
-                collect(volume, sub, prefix, found, depth + 1);
+                collect(volume, sub, prefix, wanted, found, depth + 1);
             }
         }
     }

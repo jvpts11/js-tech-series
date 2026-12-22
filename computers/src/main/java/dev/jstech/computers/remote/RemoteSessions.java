@@ -136,5 +136,10 @@ public final class RemoteSessions {
     public record Session(UUID player, String playerName, IHostAddress far, IHostAddress via, String fromGiven,
                           String from, RemoteProtocol protocol, long since, boolean windowed, boolean drives,
                           boolean transfer) {
+
+        /** Whether it is from a pair of augmented reality glasses, which no computer is behind. */
+        public boolean fromGlasses() {
+            return via.equals(far);
+        }
     }
 }

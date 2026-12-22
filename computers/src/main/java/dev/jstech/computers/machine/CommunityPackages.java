@@ -54,6 +54,8 @@ final class CommunityPackages {
             TextKey.of("jsc.service.community.unreadable", "the Mirror's copy of this package is not readable");
     private static final TextKey A_SYSTEM = TextKey.of("jsc.service.community.a_system",
             "this is an operating system: boot its installer from the firmware, through the network");
+    private static final TextKey AN_APP = TextKey.of("jsc.service.community.an_app",
+            "this is an app for telephones: get it from the store of one");
     private static final TextKey NEEDS_SIGMA =
             TextKey.of("jsc.service.community.needs_sigma", "%s is a Σ# program; install sigma first");
     private static final TextKey NO_SYSTEM_DISK =
@@ -82,6 +84,9 @@ final class CommunityPackages {
         // A player's system is installed by the firmware, which boots its installer from the Mirror.
         if (packed != null && Manifest.SYSTEM.equals(packed.manifest().kind())) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, A_SYSTEM));
+        }
+        if (packed != null && Manifest.APP.equals(packed.manifest().kind())) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, AN_APP));
         }
         if (packed == null || !packed.problems().isEmpty()) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, UNREADABLE));
@@ -123,7 +128,7 @@ final class CommunityPackages {
         for (final ComputerConsoleState.Community installed : console.community()) {
             final String held = reached.get(installed.name());
             final Packed packed = held == null ? null : Packed.read(held);
-            if (packed != null && packed.problems().isEmpty() && !Manifest.SYSTEM.equals(packed.manifest().kind())
+            if (packed != null && packed.problems().isEmpty() && packed.manifest().forComputers()
                     && !packed.manifest().version().equals(installed.version())) {
                 out.add(new ICliPackages.PackageUpdate(installed.name(), installed.name(), installed.version(),
                         packed.manifest().version()));

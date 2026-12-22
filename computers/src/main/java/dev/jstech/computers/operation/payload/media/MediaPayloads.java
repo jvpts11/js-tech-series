@@ -85,7 +85,7 @@ public final class MediaPayloads {
             }
         }
         final MediaLibrary.Sequence asked = payload.path().isEmpty() ? MediaLibrary.Sequence.NONE
-                : travelling(MediaLibrary.sequence(level, computer, payload.path()));
+                : travelling(MediaLibrary.asked(level, computer, payload.path()));
         final boolean sound = computer instanceof AbstractComputerBlockEntity machine && machine.playsRecordings();
         PacketDistributor.sendToPlayer(player, new MediaLibraryPayload(payload.hostPos(), songs, sequences, asked,
                 sound));
@@ -147,7 +147,7 @@ public final class MediaPayloads {
             return MediaLibrary.Sequence.NONE;
         }
         return new MediaLibrary.Sequence(sequence.folder(), sequence.frames().stream().filter(MediaPayloads::fits)
-                .toList());
+                .toList(), sequence.film());
     }
 
     private static boolean fits(final String text) {

@@ -16,6 +16,7 @@ import dev.jstech.computers.program.SoundfoundryListeners;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
@@ -37,7 +38,12 @@ public final class SoundfoundryServers {
 
     /** Every Soundfoundry Server running on the computer's network, in the order the network lists them. */
     public static List<ServerServices.Host> of(final ServerLevel level, final AbstractComputerBlockEntity computer) {
-        return ServerServices.all(level, computer.networkUuid(), Programs.SOUNDFOUNDRY_SERVER);
+        return of(level, computer.networkUuid());
+    }
+
+    /** Every Soundfoundry Server running on {@code network}, in the order it lists them. */
+    public static List<ServerServices.Host> of(final ServerLevel level, @Nullable final NetworkUuid network) {
+        return ServerServices.all(level, network, Programs.SOUNDFOUNDRY_SERVER);
     }
 
     /** The server the computer's Soundfoundry streams from: the one the player picked, else the first found. */
@@ -121,11 +127,15 @@ public final class SoundfoundryServers {
      */
     public static boolean listen(final ServerLevel level, final ServerServices.Host host,
                                  final AbstractComputerBlockEntity computer) {
+        return listen(level, host, computer.getBlockPos().asLong());
+    }
+
+    /** The same, for whatever goes by the number {@code at} among the server's listeners: a telephone. */
+    public static boolean listen(final ServerLevel level, final ServerServices.Host host, final long at) {
         final SoundfoundryListeners listeners = host.holder().listenersAt(host.slot());
         if (listeners == null) {
             return false;
         }
-        final long at = computer.getBlockPos().asLong();
         final long now = level.getGameTime();
         if (!listeners.listening(at, now)
                 && !host.machine().ramLedger().fits(SoundfoundryListeners.RAM_PER_LISTENER_MB)) {
@@ -143,9 +153,14 @@ public final class SoundfoundryServers {
 
     /** The computer stopped listening to the server. */
     public static void leave(final ServerServices.Host host, final AbstractComputerBlockEntity computer) {
+        leave(host, computer.getBlockPos().asLong());
+    }
+
+    /** The same, for whatever goes by the number {@code at} among the server's listeners. */
+    public static void leave(final ServerServices.Host host, final long at) {
         final SoundfoundryListeners listeners = host.holder().listenersAt(host.slot());
         if (listeners != null) {
-            listeners.leave(computer.getBlockPos().asLong());
+            listeners.leave(at);
         }
     }
 }

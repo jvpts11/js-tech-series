@@ -43,11 +43,11 @@ class SigmaCorpusTest {
     private static final List<String> PROGRAMS = List.of("Library", "Programs", "Machine", "Network", "Gateway",
             "Ui", "Steps", "Values", "Sound", "OldNames", "Buses", "Redstone", "Crafting", "Widgets", "Systems",
             "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage", "Kernel",
-            "Ai");
+            "Ai", "Telephone");
     /** The programs built on what came after the first version, which that version refuses for it. */
     private static final Set<String> LATER = Set.of("Sound", "OldNames", "Buses", "Redstone", "Crafting",
             "Widgets", "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage",
-            "Kernel", "Ai");
+            "Kernel", "Ai", "Telephone");
     /**
      * What the first version refuses a later program with: what came later as needing it, and the words it kept back
      * for a later version, try and throw among them, as kept.

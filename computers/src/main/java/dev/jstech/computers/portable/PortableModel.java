@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.portable;
 
+import dev.jstech.computers.hardware.IsaSpec;
+import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
@@ -160,6 +162,19 @@ public enum PortableModel implements IStableName {
         return this == QPAD_PRO ? PortableTexts.CHIP_NAMED.with(PortableTexts.CHIP_Q1.text(), clocks) : clocks;
     }
 
+    /**
+     * The instructions its chip runs: ARM's, as every real one's: 32-bit on the PDAs, the first smartphones and the
+     * first Droidix ones of the Standard, 64-bit on Quince's of the Standard, which had it first, and on every one
+     * after them.
+     */
+    public IsaSpec isa() {
+        return switch (this) {
+            case HIGHTIDE_POCKET, HIGHTIDE_POCKET_PRO, QPHONE, MOTOROLLER_LANDMARK, HIGHTIDE_WAVE,
+                    SUNSUNG_NEBULA_TAB -> Isas.ARM32;
+            case QPHONE_5, QPAD_AIR, QPHONE_X, SUNSUNG_NEBULA_S10, QPAD_PRO, SUNSUNG_NEBULA_TAB_S7 -> Isas.ARM64;
+        };
+    }
+
     /** Its storage and its memory card together, in megabytes. */
     public int totalStorageMb() {
         return storageMb + cardMb;
@@ -179,6 +194,27 @@ public enum PortableModel implements IStableName {
     /** How tall: 480, 960 or 3,024, four to every three across; 0 for a device with no camera. */
     public int cameraHeight() {
         return cameraWidth() * 3 / 4;
+    }
+
+    /**
+     * How many rows the videos its camera takes have at most, by its era's: 480 on the first Droidix, 1,080 in the
+     * Standard, 2,160 in the Advanced. 0 for a device that takes none: one with no camera, and the qPhone of 2007.
+     */
+    public int videoRows() {
+        if (!kind.hasCameraAndGps() || this == QPHONE) {
+            return 0;
+        }
+        return era == HardwareEra.TRANSITION ? 480 : era == HardwareEra.STANDARD ? 1_080 : 2_160;
+    }
+
+    /** How many pictures a second they show at most: 30, and 60 in the Advanced. */
+    public int videoRate() {
+        return era == HardwareEra.ADVANCED ? 60 : 30;
+    }
+
+    /** Whether its camera takes videos in slow motion too, and its screen is taken as a video: from the Advanced. */
+    public boolean filmsMore() {
+        return videoRows() > 0 && era == HardwareEra.ADVANCED;
     }
 
     @Override

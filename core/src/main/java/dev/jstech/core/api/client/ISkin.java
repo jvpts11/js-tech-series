@@ -8,6 +8,7 @@
 package dev.jstech.core.api.client;
 
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -203,11 +204,14 @@ public interface ISkin {
         }
     }
 
-    /** A drop-down list's button: what is chosen, and a caret pointing down, or up while the list is open. */
+    /**
+     * A drop-down list's button: what is chosen, cut to the room there is before a caret pointing down, or up while
+     * the list is open.
+     */
     default void dropdown(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                           final String label, final boolean open, final boolean hovered) {
         button(g, font, x, y, w, h, "", hovered || open, false, false);
-        drawText(g, font, label, x + 5, y + (h - 8) / 2, text());
+        drawText(g, font, Texts.clip(font, label, w - 15), x + 5, y + (h - 8) / 2, text());
         final int cx = x + w - 10;
         final int cy = y + h / 2 - 1;
         for (int i = 0; i < 3; i++) {

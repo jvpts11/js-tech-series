@@ -28,6 +28,7 @@ public final class MediaClientEvents {
     }
 
     public static void onLoggingOut(final ClientPlayerNetworkEvent.LoggingOut event) {
+        MediaPictures.clear();
         MediaPlayer.clear();
         MediaCache.clear();
         MediaUploader.clear();

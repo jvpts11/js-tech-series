@@ -82,6 +82,44 @@ public enum MobileSystem implements IStableName {
         return lockDefault;
     }
 
+    /** The version its About page says, the one its real system had in its year. */
+    public String version() {
+        return switch (this) {
+            case FRAMES_POCKET_2002 -> "3.0";
+            case FRAMES_POCKET_2007 -> "6.0";
+            case QOS_2007 -> "1.0";
+            case DROIDIX_2009 -> "2.0";
+            case QOS_2013 -> "7.0";
+            case DROIDIX_2014 -> "5.0";
+            case QOS_2017 -> "11.0";
+            case DROIDIX_2019 -> "10";
+        };
+    }
+
+    /** The number of its build, which its About page says too. */
+    public String build() {
+        return switch (this) {
+            case FRAMES_POCKET_2002 -> "11171";
+            case FRAMES_POCKET_2007 -> "17740";
+            case QOS_2007 -> "1A543";
+            case DROIDIX_2009 -> "ESD20";
+            case QOS_2013 -> "11A465";
+            case DROIDIX_2014 -> "LRX21";
+            case QOS_2017 -> "15A372";
+            case DROIDIX_2019 -> "QP1A.190711.020";
+        };
+    }
+
+    /** The Linux kernel under it, as a Droidix says; empty on the others, which say none. */
+    public String kernel() {
+        return switch (this) {
+            case DROIDIX_2009 -> "2.6.29";
+            case DROIDIX_2014 -> "3.10.49";
+            case DROIDIX_2019 -> "4.14.85";
+            default -> "";
+        };
+    }
+
     @Override
     public String serializedName() {
         return serializedName;

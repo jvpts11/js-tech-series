@@ -11,6 +11,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.files.SaveBuiltPayload;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.core.text.Text;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -44,10 +45,12 @@ public final class FileSaves {
      */
     public static boolean sendBuilt(final IHostAddress host, final String path, final String listing, final int heapMb,
                                     final String builtFor) {
-        if (listing.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
+        // One too long for a file goes packed, as the machine's own build keeps it.
+        final String program = PackedListing.fitted(listing, SaveFilePayload.MAX_CONTENT);
+        if (program.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;
         }
-        PacketDistributor.sendToServer(new SaveBuiltPayload(host, path, listing, heapMb,
+        PacketDistributor.sendToServer(new SaveBuiltPayload(host, path, program, heapMb,
                 builtFor.length() > SaveBuiltPayload.MOST_BUILT_FOR ? "" : builtFor));
         return true;
     }

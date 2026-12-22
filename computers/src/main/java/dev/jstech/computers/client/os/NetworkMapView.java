@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.NetworkMapPayload;
 import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.RequestNetworkMapPayload;
+import dev.jstech.computers.client.glasses.GlassesClient;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -498,6 +499,13 @@ final class NetworkMapView extends UiComponent {
             this.spots.add(new Spot(sx + 2, ly - 1, font.width(parts) + 4, 10,
                     () -> this.source.showParts(shown ? null : id)));
             ly += 11;
+            // Offered to whoever has a pair of augmented reality glasses on them, worn or carried.
+            if (GlassesClient.carried()) {
+                final String lead = GameText.resolve(NetworkMapTexts.LEAD_GLASSES);
+                Draw.text(g, font, lead, sx + 4, ly, ctx.skin().accent());
+                this.spots.add(new Spot(sx + 2, ly - 1, font.width(lead) + 4, 10, () -> GlassesClient.leadTo(id)));
+                ly += 11;
+            }
         }
         g.fill(sx + 2, ly + 2, sx + sw - 2, ly + 3, ctx.skin().edge());
         ly += 6;

@@ -11,6 +11,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
+import dev.jstech.computers.glasses.ArGlassesItem;
 import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.Portables;
@@ -53,7 +54,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A Mobile Device Charging Dock (computers/docs/design/wireless.md): it holds one portable of its era, standing in it
  * by its own model, and charges its battery from the energy that comes in behind it. It has no window: a right click
  * with a portable puts it in, one with an empty hand uses the portable where it stands, still charging, and one
- * sneaking takes it out.
+ * sneaking takes it out. The Advanced one, which charges without a contact, holds augmented reality glasses as well.
  */
 @TextHolder
 public final class ChargingDockBlock extends DeviceBlock {
@@ -68,6 +69,10 @@ public final class ChargingDockBlock extends DeviceBlock {
             "Charges a portable of its era on any energy");
     private static final TextKey NOT_ITS_ERA = TextKey.of("block.jsc.mobile_device_charging_dock.not_its_era",
             "This dock holds a portable of the %s era");
+    private static final TextKey CHARGES_GLASSES = TextKey.of("block.jsc.mobile_device_charging_dock.charges_glasses",
+            "Charges a portable of its era, or AR glasses, on any energy");
+    private static final TextKey NEEDS_ADVANCED = TextKey.of("block.jsc.mobile_device_charging_dock.needs_advanced",
+            "AR glasses charge on the Advanced dock");
     /* What each era's dock is drawn in, in pixels, the device standing in it left out. */
     private static final VoxelShape CRADLE = Block.box(4.0, 0.0, 4.0, 12.0, 8.0, 12.0);
     private static final VoxelShape BASE = Block.box(4.5, 0.0, 4.5, 11.5, 2.0, 11.5);
@@ -91,6 +96,11 @@ public final class ChargingDockBlock extends DeviceBlock {
         return era;
     }
 
+    /** Whether it holds augmented reality glasses too: they charge without a contact, as the Advanced stand does. */
+    public boolean holdsGlasses() {
+        return !era.isAtMost(HardwareEra.STANDARD);
+    }
+
     /** Its line comes in behind it, and only there. */
     @Override
     public boolean accepts(final BlockState state, final Direction face, final Connection offered) {
@@ -102,15 +112,17 @@ public final class ChargingDockBlock extends DeviceBlock {
     protected ItemInteractionResult useItemOn(final ItemStack stack, final BlockState state, final Level level,
                                               final BlockPos pos, final Player player, final InteractionHand hand,
                                               final BlockHitResult hit) {
-        if (!(stack.getItem() instanceof PortableItem portable)) {
+        final boolean glasses = stack.getItem() instanceof ArGlassesItem;
+        if (!glasses && !(stack.getItem() instanceof PortableItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!(level.getBlockEntity(pos) instanceof ChargingDockBlockEntity dock) || !dock.held().isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!portable.model().era().equals(era)) {
+        if (glasses ? !holdsGlasses() : !((PortableItem) stack.getItem()).model().era().equals(era)) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(GameText.component(NOT_ITS_ERA.with(era.name())), true);
+                player.displayClientMessage(GameText.component(glasses ? NEEDS_ADVANCED.text()
+                        : NOT_ITS_ERA.with(era.name())), true);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -129,7 +141,8 @@ public final class ChargingDockBlock extends DeviceBlock {
         if (!(level.getBlockEntity(pos) instanceof ChargingDockBlockEntity dock) || dock.held().isEmpty()) {
             return InteractionResult.PASS;
         }
-        if (!player.isShiftKeyDown()) {
+        // Glasses are used on a head and nowhere else: a hand on them only takes them.
+        if (!player.isShiftKeyDown() && dock.held().getItem() instanceof PortableItem) {
             if (level.isClientSide()) {
                 Portables.openDocked(pos);
             } else if (player instanceof ServerPlayer server) {
@@ -167,7 +180,7 @@ public final class ChargingDockBlock extends DeviceBlock {
     @Override
     public void appendHoverText(final ItemStack stack, final Item.TooltipContext context,
                                 final List<Component> tooltip, final TooltipFlag flag) {
-        tooltip.add(GameText.component(CHARGES).withStyle(ChatFormatting.GRAY));
+        tooltip.add(GameText.component(holdsGlasses() ? CHARGES_GLASSES : CHARGES).withStyle(ChatFormatting.GRAY));
     }
 
     @Override

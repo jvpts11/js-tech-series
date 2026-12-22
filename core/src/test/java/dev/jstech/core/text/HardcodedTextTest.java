@@ -216,7 +216,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/os/FilesApp.java", 1, PRODUCTS),
             data(COMPUTERS + "client/os/ExposureApp.java", 4, COMMANDS + ", and the folder a build goes into"),
             data(COMPUTERS + "client/os/VirtualStudioApp.java", 3, "the studio's own name"),
-            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 5, COMMANDS),
+            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 6, COMMANDS),
             data(COMPUTERS + "client/os/VirtualStudioCodeApp.java", 8, COMMANDS + "; and the editor's own name"),
             data(COMPUTERS + "client/os/VirtualStudioLoader.java", 1, FILES),
             data(COMPUTERS + "machine/ExternalCalls.java", 2, "the names of other mods, which are names in every"
@@ -235,6 +235,8 @@ class HardcodedTextTest {
                     + " the words of its own commands, in its own words"),
             data(COMPUTERS + "sigma/KernelPrelude.java", 2, "the library a kernel is built with, in the language's"
                     + " own code"),
+            data(COMPUTERS + "sigma/PhonePrelude.java", 2, "the library an app for a telephone is built with, in the"
+                    + " language's own code"),
             data(COMPUTERS + "audio/SoundfoundryPlaylists.java", 1,
                     FILES + ": the liked songs' playlist, whose name is translated where it is shown"),
             data(COMPUTERS + "audio/SoundfoundryCovers.java", 1,
@@ -287,7 +289,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "hardware/QuinceBoards.java", 17, PRODUCTS),
             data(COMPUTERS + "integration/jei/JscJeiPlugin.java", 1, "a description for the log"),
             data(COMPUTERS + "machine/MachinePrograms.java", 1, "a word for the log"),
-            data(COMPUTERS + "machine/PortsTree.java", 3, FILES),
+            data(COMPUTERS + "machine/PortsTree.java", 2, FILES),
             data(COMPUTERS + "machine/SourceChains.java", 14, "build flags, as a source build prints and reads them"),
             data(COMPUTERS + "os/Branding.java", 10, PRODUCTS),
             data(COMPUTERS + "os/HardwareMaker.java", 6, PRODUCTS),
@@ -342,7 +344,8 @@ class HardcodedTextTest {
             data(COMPUTERS + "wireless/WirelessStandard.java", 2,
                     "the names of the Wi-Fi standards, which are names in every language"),
             data(COMPUTERS + "os/edit/NanoWords.java", 1, "an editor's name and version on its title row"),
-            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 13, "the source files a new project starts with"),
+            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 15,
+                    "the source files a new project starts with, and the systems it is for"),
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),

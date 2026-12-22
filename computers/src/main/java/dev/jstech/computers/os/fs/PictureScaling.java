@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.fs;
 
+import dev.jstech.core.video.VideoFrame;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -71,6 +72,17 @@ public final class PictureScaling {
             }
         }
         return small;
+    }
+
+    /** A video's picture as any other. */
+    public static BufferedImage of(final VideoFrame frame) {
+        final BufferedImage image = new BufferedImage(frame.width(), frame.height(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < frame.height(); y++) {
+            for (int x = 0; x < frame.width(); x++) {
+                image.setRGB(x, y, frame.argb(x, y));
+            }
+        }
+        return image;
     }
 
     /** {@code image} written out as a PNG. */

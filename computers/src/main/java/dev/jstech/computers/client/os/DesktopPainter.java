@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.MonitorFrame;
+import dev.jstech.computers.client.glasses.GlassesWindow;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.fs.SystemTree;
@@ -87,7 +88,9 @@ final class DesktopPainter {
         final int oy = view.top();
         desktop.taskPopup().update(lmx, lmy, sw, sh - view.panelBand());
         // The monitor's frame wraps the glass, and the desktop draws inside it in its own coordinates and scale.
-        if (!desktop.surface().bareGlass()) {
+        if (desktop.surface().inTheAir()) {
+            GlassesWindow.frame(g, desktop.textFont(), ox, oy, view.glassWidth(), view.glassHeight());
+        } else if (!desktop.surface().bareGlass()) {
             MonitorFrame.renderBody(g, ox, oy, view.glassWidth(), view.glassHeight(), prefs.era(), desktop.textFont(),
                     desktop.monitorPos());
         }

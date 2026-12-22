@@ -4,5 +4,6 @@
   "batteryLine": "#FFEBEBEB",
   "batteryRed": "#FFFF3B30",
   "black": "#FF000000",
+  "dimmed": "#6E000000",
   "white": "#FFFFFFFF"
 }

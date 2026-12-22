@@ -83,6 +83,7 @@
     "jsc:cat8_cable",
     "jsc:cpo_fibre_cable",
     "jsc:hollow_core_fibre_cable",
-    "jsc:photonic_link_cable"
+    "jsc:photonic_link_cable",
+    "jsc:ar_glasses"
   ]
 }

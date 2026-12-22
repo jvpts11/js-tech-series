@@ -11,32 +11,33 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.portable.MobileArt.IconStyle;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
+import dev.jstech.computers.portable.PortableClock;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.portable.PortableTexts;
+import dev.jstech.computers.portable.PortableTimes;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Midsoft's Frames Pocket on the PDAs, after the Pocket PC (computers/docs/design/wireless.md): the white Today of 2002
  * with the blue title bar and the Start flag, and the dark blue one of 2007 with its two soft keys. Its alerts come in
- * as a balloon from the title bar and wait on the Today; it is unlocked with the left soft key.
+ * as a balloon from the title bar and wait on the Today; it is unlocked with the left soft key. Nothing on it moves but
+ * the wheel that turns while a program opens and the dots round a stylus held down, as on the real ones.
  */
 @PaletteHolder
 public final class FramesPocketLook implements IMobileLook {
 
+    private final MobileSystem system;
     private final boolean legacy;
     private final IAppKit kit;
 
-    /* The Power page: its heading's top, its tick box, a row of its drop-down list and the list's width. */
-    private static final float POWER_TOP = 17;
-    private static final float BOX = 7;
-    private static final float LIST_ROW = 10;
-    private static final float LIST_W = 70;
     private static final int TITLE_H = 13;
     private static final int BAR_H = 13;
     private static final int ROW = 22;
@@ -55,9 +56,10 @@ public final class FramesPocketLook implements IMobileLook {
                     0xFF8A8060, 0xFF404040, 0xFFC0C0C0, 0xFFE8ECF4, 0xFFD4D0C8, 0xFF808080, 0xFF3A3D44, 0xFF0C0D10,
                     0xFF5A5E66, 0xFF2A5FC8));
 
-    FramesPocketLook(final MobileSystem system) {
+    FramesPocketLook(final MobileSystem system, final MobileStyle style) {
+        this.system = system;
         this.legacy = system == MobileSystem.FRAMES_POCKET_2002;
-        this.kit = IAppKit.of(system);
+        this.kit = IAppKit.of(system, style);
     }
 
     @Override
@@ -68,12 +70,10 @@ public final class FramesPocketLook implements IMobileLook {
                 today(c, f);
                 start(c, f);
             }
-            case SETTINGS -> settings(c, f);
-            case AUTO_LOCK -> power(c, f);
             case STORE -> store(c, f);
             case PROGRAMS -> programs(c, f);
             case APP -> app(c, f);
-            case HOME, ALERTS -> today(c, f);
+            case HOME, ALERTS, CONTROL, SWITCHER -> today(c, f);
         }
         if (f.balloon() != null && f.page() != MobilePage.LOCK) {
             balloon(c, f.balloon());
@@ -108,6 +108,12 @@ public final class FramesPocketLook implements IMobileLook {
         return true;
     }
 
+    /** A program opens under the busy wheel, and closes at once. */
+    @Override
+    public AppMotion appMotion() {
+        return AppMotion.WAIT_ON_WHEEL;
+    }
+
     /* The Today: the day, the network, the alerts, the clock and the owner, each a row with its icon. */
     private void today(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
@@ -140,8 +146,8 @@ public final class FramesPocketLook implements IMobileLook {
         y = todayItem(c, "alerts", MobileParts.count(unseen.size()),
                 unseen.isEmpty() ? "" : MobileParts.title(unseen.getFirst()), y, colours, true,
                 MobileTap.open(MobileApp.ALERTS));
-        y = todayItem(c, "clock", MobileParts.say(MobileTexts.CLOCK_AND_DAY.with(f.clock(), f.day())),
-                MobileTexts.say(MobileTexts.NO_SLEEP), y, colours, false, null);
+        y = todayItem(c, "clock", MobileParts.say(MobileTexts.CLOCK_AND_DAY.with(f.clock(), f.day())), nextAlarm(f), y,
+                colours, false, MobileTap.open(MobileApp.CLOCK));
         todayItem(c, "settings", MobileParts.say(MobileTexts.OWNER.with(f.owner())),
                 MobileParts.say(MobileTexts.BATTERY.with(f.battery())), y, colours, false, MobileTap.SETTINGS);
         if (legacy) {
@@ -154,6 +160,11 @@ public final class FramesPocketLook implements IMobileLook {
 
     /* The locked Today: its lock line counting the alerts, the newest of them, and Unlock on the left soft key. */
     private void locked(final MobileCanvas c, final MobileFrame f) {
+        if (f.session() != null && f.session().pad().open()) {
+            LockPadView.paint(c, f);
+            title(c, f, MobileTexts.say(MobileTexts.DEVICE_LOCKED), false);
+            return;
+        }
         final Colours k = COLOURS.get();
         final int ink = legacy ? k.black() : k.white();
         final int sub = legacy ? k.grey() : k.paleBlue();
@@ -176,7 +187,7 @@ public final class FramesPocketLook implements IMobileLook {
                 MobileCanvas.SMALL), 22, top + 14, sub, MobileCanvas.SMALL);
         if (!unseen.isEmpty()) {
             final PortableAlert newest = unseen.getFirst();
-            icon(c, "alerts", 4, top + 32);
+            icon(c, AlertSource.of(newest).glyph(), 4, top + 32);
             c.text(c.fit(MobileParts.title(newest), c.width() - 26, MobileCanvas.NORMAL), 24, top + 33, ink,
                     MobileCanvas.NORMAL);
             c.text(c.fit(MobileParts.detail(newest), c.width() - 26, MobileCanvas.SMALL), 24, top + 43, sub,
@@ -188,6 +199,7 @@ public final class FramesPocketLook implements IMobileLook {
     /* An alert come in: the balloon from the title bar, Dismiss and Show in it and on the soft keys. */
     private void balloon(final MobileCanvas c, final PortableAlert alert) {
         final Colours k = COLOURS.get();
+        final AlertSource from = AlertSource.of(alert);
         final float x = 6;
         final float y = 15;
         final float w = c.width() - 12;
@@ -197,9 +209,9 @@ public final class FramesPocketLook implements IMobileLook {
         c.rect(x, y + h - 1, w, 1, k.balloonEdge());
         c.rect(x, y, 1, h, k.balloonEdge());
         c.rect(x + w - 1, y, 1, h, k.balloonEdge());
-        icon(c, "alerts", x + 3, y + 3);
-        c.text(MobileTexts.say(MobileTexts.NETWORK_ALERT), x + 22, y + 4, k.black(), MobileCanvas.NORMAL, Align.LEFT,
-                true);
+        icon(c, alert.fromNetwork() ? "alerts" : from.glyph(), x + 3, y + 3);
+        c.text(alert.fromNetwork() ? MobileTexts.say(MobileTexts.NETWORK_ALERT) : from.name(), x + 22, y + 4,
+                k.black(), MobileCanvas.NORMAL, Align.LEFT, true);
         c.text(c.fit(MobileParts.title(alert), w - 8, MobileCanvas.NORMAL), x + 4, y + 22, k.black(),
                 MobileCanvas.NORMAL);
         c.text(c.fit(MobileParts.detail(alert), w - 8, MobileCanvas.SMALL), x + 4, y + 33, k.grey(),
@@ -209,8 +221,8 @@ public final class FramesPocketLook implements IMobileLook {
         c.text(dismiss, x + 4, y + h - 11, k.ink(), MobileCanvas.SMALL);
         c.text(show, x + w - 4, y + h - 11, k.ink(), MobileCanvas.SMALL, Align.RIGHT, false);
         c.press(x, y + h - 14, w / 2, 14, MobileTap.DISMISS);
-        c.press(x + w / 2, y + h - 14, w / 2, 14, MobileTap.open(MobileApp.ALERTS));
-        bar(c, dismiss, show, MobileTap.DISMISS, MobileTap.open(MobileApp.ALERTS));
+        c.press(x + w / 2, y + h - 14, w / 2, 14, from.tap());
+        bar(c, dismiss, show, MobileTap.DISMISS, from.tap());
     }
 
     /* The Start menu dropped from the flag: the recent ones in a row, then each place with its icon. */
@@ -228,12 +240,13 @@ public final class FramesPocketLook implements IMobileLook {
         c.rect(0, y0, START_W, h, k.white());
         c.rect(START_W, y0, 1, h, k.menuEdge());
         c.rect(0, y0 + h, START_W + 1, 1, k.menuEdge());
-        final String[] recent = {"network", "alerts", "settings", "store"};
-        final MobileTap[] recentTaps = {MobileTap.open(MobileApp.NETWORK), MobileTap.open(MobileApp.ALERTS),
-            MobileTap.SETTINGS, MobileTap.STORE};
-        for (int n = 0; n < recent.length; n++) {
-            icon(c, recent[n], 4 + n * 20, y0 + 1);
-            c.press(4 + n * 20, y0 + 1, 16, 16, recentTaps[n]);
+        // The programs last open, in a row at its top, as the real one kept them.
+        final List<OpenApp> last = f.session() == null ? List.of() : f.session().recent();
+        final List<OpenApp> recent = last.isEmpty() ? List.of(OpenApp.of(MobileApp.NETWORK),
+                OpenApp.of(MobileApp.ALERTS)) : last;
+        for (int n = 0; n < recent.size() && n < 4; n++) {
+            icon(c, HomeTile.of(recent.get(n), f).glyph(), 4 + n * 20, y0 + 1);
+            c.press(4 + n * 20, y0 + 1, 16, 16, MobileTap.open(recent.get(n)));
         }
         c.rect(2, y0 + 17, START_W - 4, 1, k.menuRule());
         for (int n = 0; n < entries.length; n++) {
@@ -248,82 +261,33 @@ public final class FramesPocketLook implements IMobileLook {
         }
     }
 
-    /* The settings: the tabs, the Links tab's icons, and the device's link, battery and hardware under them. */
-    private void settings(final MobileCanvas c, final MobileFrame f) {
-        final Colours k = COLOURS.get();
-        c.rect(0, 0, c.width(), c.height(), k.white());
-        title(c, f, MobileTexts.say(MobileTexts.SETTINGS), false);
-        c.rect(0, TITLE_H, c.width(), 14, k.tabBar());
-        float x = 4;
-        final String[] tabs = {MobileTexts.say(MobileTexts.PERSONAL), MobileTexts.say(MobileTexts.SYSTEM),
-            MobileTexts.say(MobileTexts.LINKS)};
-        for (int n = 0; n < tabs.length; n++) {
-            final float w = c.width(tabs[n], MobileCanvas.SMALL) + 8;
-            final boolean chosen = n == tabs.length - 1;
-            if (chosen) {
-                c.rect(x - 1, 14, w, 13, k.white());
-                c.rect(x - 1, 14, w, 1, k.darkLine());
-            }
-            c.text(tabs[n], x + 3, 18, chosen ? k.black() : k.grey(), MobileCanvas.SMALL);
-            x += w + 2;
-        }
-        final Entry[] items = {
-            // Wi-Fi opens the Wi-Fi page, where a network in reach is picked by its name.
-            new Entry("network", MobileTexts.say(MobileTexts.WIFI), MobileTap.open(MobileApp.WIFI)),
-            new Entry("alerts", MobileParts.name(MobileApp.ALERTS), MobileTap.open(MobileApp.ALERTS)),
-            new Entry("store", MobileTexts.say(MobileTexts.MARKETPLACE), MobileTap.STORE),
-            new Entry("settings", MobileTexts.say(MobileTexts.POWER), MobileTap.AUTO_LOCK),
-            new Entry("clock", MobileTexts.say(MobileTexts.CLOCK), null),
-            new Entry("gallery", MobileTexts.say(MobileTexts.ABOUT), null)};
-        grid(c, items, 34, k.black());
-        final float y = 118;
-        final PortableModel model = f.model();
-        c.rect(4, y, c.width() - 8, 1, k.legacyLine());
-        c.text(c.fit(MobileParts.say(MobileTexts.WIFI_NAMED.with(f.link() == null
-                ? MobileParts.say(PortableTexts.NO_ACCESS_POINT.text()) : f.link().shownName())), c.width() - 10,
-                MobileCanvas.NORMAL), 6, y + 4, k.black(), MobileCanvas.NORMAL);
-        if (f.link() != null) {
-            c.text(MobileParts.say(MobileTexts.WIFI_SPEED.with(f.link().speed().accessPointName(),
-                    f.link().speed().itemsPerTick())), 6, y + 15, k.grey(), MobileCanvas.SMALL);
-        }
-        c.text(MobileParts.say(MobileTexts.BATTERY_COLON.with(f.battery())), 6, y + 28, k.black(),
-                MobileCanvas.NORMAL);
-        c.text(c.fit(MobileParts.say(MobileTexts.HARDWARE_SHORT.with(model.chip(), PortableModel.size(
-                model.memoryMb()), PortableModel.size(model.storageMb()))), c.width() - 10, MobileCanvas.SMALL), 6,
-                y + 39, k.grey(), MobileCanvas.SMALL);
-        if (model.cardMb() > 0) {
-            c.text(MobileParts.say(MobileTexts.STORAGE_CARD.with(PortableModel.size(model.cardMb()))), 6, y + 50,
-                    k.grey(), MobileCanvas.SMALL);
-        }
-        bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
-    }
-
     /* The Frames Marketplace: what the Mirror serves for the device, each free, to install or to open. */
     private void store(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         c.rect(0, 0, c.width(), c.height(), k.white());
         title(c, f, MobileTexts.say(MobileTexts.MARKETPLACE), false);
         c.rect(0, TITLE_H, c.width(), 14, k.tabBar());
-        c.text(MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR : MobileTexts.MIRROR_OUT_OF_REACH), 4, 17,
+        final String note = StoreShelf.note(f);
+        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR
+                : MobileTexts.MIRROR_OUT_OF_REACH), c.width() - 8, MobileCanvas.SMALL), 4, 17,
                 f.mirror() ? k.black() : k.grey(), MobileCanvas.SMALL);
-        final List<MobileApp> apps = f.storeApps();
-        final int rows = (int) ((c.height() - TITLE_H - 14 - BAR_H) / 24);
+        final List<StoreShelf.Item> items = StoreShelf.all(f);
         float y = TITLE_H + 16;
-        for (int n = f.scroll(); n < apps.size() && n < f.scroll() + rows; n++) {
-            final MobileApp app = apps.get(n);
-            final boolean installed = f.installed().contains(app);
-            icon(c, MobileArt.glyph(app), 4, y + 2);
-            c.text(c.fit(MobileParts.name(app), c.width() - 70, MobileCanvas.NORMAL), 24, y + 3, k.black(),
+        for (int n = f.scroll(); n < items.size() && y + 22 <= c.height() - BAR_H; n++) {
+            final StoreShelf.Item item = items.get(n);
+            final String word = MobileTexts.say(StoreShelf.word(item.does()));
+            final float bw = c.width(word, MobileCanvas.SMALL) + 8;
+            icon(c, item.glyph(), 4, y + 2);
+            c.text(c.fit(item.name(), c.width() - bw - 32, MobileCanvas.NORMAL), 24, y + 3, k.black(),
                     MobileCanvas.NORMAL);
-            c.text(MobileTexts.say(MobileTexts.FREE), 24, y + 13, k.grey(), MobileCanvas.SMALL);
-            if (installed || f.mirror()) {
-                final String word = MobileTexts.say(installed ? MobileTexts.OPEN : MobileTexts.INSTALL);
-                final float bw = c.width(word, MobileCanvas.SMALL) + 8;
+            c.text(c.fit(item.byPlayer() ? item.maker() : MobileTexts.say(MobileTexts.FREE), c.width() - bw - 32,
+                    MobileCanvas.SMALL), 24, y + 13, k.grey(), MobileCanvas.SMALL);
+            if (item.tap() != null) {
                 final float bx = c.width() - bw - 4;
                 c.rect(bx, y + 6, bw, 11, k.ink());
                 c.rect(bx + 1, y + 7, bw - 2, 9, k.tabBar());
                 c.text(word, bx + bw / 2, y + 8.5F, k.ink(), MobileCanvas.SMALL, Align.CENTRE, false);
-                c.press(bx, y + 6, bw, 11, installed ? MobileTap.open(app) : MobileTap.install(app));
+                c.press(bx, y + 6, bw, 11, item.tap());
             }
             y += 24;
             c.rect(4, y - 2, c.width() - 8, 1, k.legacyLine());
@@ -331,16 +295,22 @@ public final class FramesPocketLook implements IMobileLook {
         bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
     }
 
-    /* The Programs folder: every app on the device, an icon each. */
+    /* The Programs folder: every app on the device, an icon each, a row at a time. */
     private void programs(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         c.rect(0, 0, c.width(), c.height(), legacy ? k.white() : k.ground());
         title(c, f, MobileTexts.say(MobileTexts.PROGRAMS), false);
-        final List<MobileApp> apps = f.apps();
-        final Entry[] items = new Entry[apps.size()];
+        final List<HomeTile> apps = new ArrayList<>();
+        f.apps().forEach(app -> apps.add(HomeTile.of(app, f)));
+        f.owned().forEach(own -> apps.add(HomeTile.of(OpenApp.own(own.card().id()), f)));
+        final int rows = (int) ((c.height() - TITLE_H - 8 - BAR_H) / GRID_ROW);
+        final int first = Math.max(0, Math.min(f.scroll(), (apps.size() + 2) / 3 - rows));
+        final List<HomeTile> seen = apps.subList(Math.min(apps.size(), first * 3),
+                Math.min(apps.size(), (first + rows) * 3));
+        final Entry[] items = new Entry[seen.size()];
         for (int n = 0; n < items.length; n++) {
-            items[n] = new Entry(MobileArt.glyph(apps.get(n)), MobileParts.label(apps.get(n), f.model().system()),
-                    MobileTap.open(apps.get(n)));
+            final HomeTile tile = seen.get(n);
+            items[n] = new Entry(tile.glyph(), tile.label(), tile.tap());
         }
         grid(c, items, TITLE_H + 8, legacy ? k.black() : k.white());
         bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
@@ -353,9 +323,9 @@ public final class FramesPocketLook implements IMobileLook {
     private void app(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final MobileApp app = f.app() == null ? MobileApp.NETWORK : f.app();
-        if (MobileApps.of(app) != null) {
+        if (MobileApps.of(app, f.model()) != null) {
             kit.ground(c, app);
-            title(c, f, MobileParts.name(app, f.model().system()), false);
+            title(c, f, app == MobileApp.PLAYER ? OwnAppViews.named(f) : MobileParts.name(app, system), false);
             MobileApps.paint(c, f, kit, TITLE_H);
             return;
         }
@@ -381,8 +351,9 @@ public final class FramesPocketLook implements IMobileLook {
                 c.rect(3 + i * 4, 2 + j * 4, 3, 3, flag[j][i]);
             }
         }
-        c.text(c.fit(title, c.width() - 52, MobileCanvas.NORMAL), 13, 2.5F, k.white(), MobileCanvas.NORMAL,
-                Align.LEFT, legacy);
+        // Without a link no arcs stand before the clock, and the title has their room.
+        c.text(c.fit(title, c.width() - (f.link() == null ? 38 : 52), MobileCanvas.NORMAL), 13, 2.5F, k.white(),
+                MobileCanvas.NORMAL, Align.LEFT, legacy);
         c.text(f.clock(), c.width() - 3, 3.5F, k.white(), MobileCanvas.SMALL, Align.RIGHT, false);
         MobileParts.wifi(c, f, c.width() - 37, 4, k.white());
         if (opensStart) {
@@ -415,65 +386,6 @@ public final class FramesPocketLook implements IMobileLook {
         return y + ROW;
     }
 
-    /*
-     * Its Power settings, as a Pocket PC's: on battery power, locked and turned off after a time unused, the time in
-     * its drop-down list, open, its system's times in it and the one set chosen; Done goes back to the settings.
-     */
-    private void power(final MobileCanvas c, final MobileFrame f) {
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.white());
-        title(c, f, MobileTexts.say(MobileTexts.SETTINGS), false);
-        c.text(MobileTexts.say(MobileTexts.POWER), 4, POWER_TOP, k.titleBottom(), MobileCanvas.NORMAL, Align.LEFT,
-                true);
-        c.rect(4, POWER_TOP + 11, w - 8, 1, k.legacyLine());
-        c.text(MobileTexts.say(MobileTexts.ON_BATTERY), 6, POWER_TOP + 17, k.black(), MobileCanvas.SMALL);
-        // The box is ticked: it locks and turns off after the time below, which Never leaves it never doing.
-        final float boxY = POWER_TOP + 28;
-        c.rect(6, boxY, BOX, BOX, k.white());
-        frame(c, 6, boxY, BOX, BOX, k.darkLine());
-        if (f.autoLock() != MobileSystem.NEVER) {
-            c.glyph(MobileArt.BOX_TICK, 7, boxY + 1.5F, k.black(), 1);
-        }
-        float line = boxY;
-        for (final String words : c.wrap(MobileTexts.say(MobileTexts.LOCK_AFTER), w - 20, MobileCanvas.SMALL)) {
-            c.text(words, 16, line, k.black(), MobileCanvas.SMALL);
-            line += LIST_ROW - 0.5F;
-        }
-        final float listX = 16;
-        final float listW = Math.min(LIST_W, w - 20);
-        final float listY = line + 2;
-        c.rect(listX, listY, listW, LIST_ROW + 1, k.white());
-        frame(c, listX, listY, listW, LIST_ROW + 1, k.darkLine());
-        c.text(MobileTexts.lockTime(f.autoLock(), false), listX + 3, listY + 2, k.black(), MobileCanvas.SMALL);
-        c.rect(listX + listW - LIST_ROW, listY + 1, LIST_ROW - 1, LIST_ROW - 1, k.ground());
-        c.glyph(MobileArt.DROP, listX + listW - LIST_ROW + 2, listY + 4, k.black(), 1);
-        final List<Integer> times = f.model().system().lockTimes();
-        final float rowsY = listY + LIST_ROW + 1;
-        c.rect(listX, rowsY, listW, times.size() * LIST_ROW + 2, k.white());
-        frame(c, listX, rowsY, listW, times.size() * LIST_ROW + 2, k.darkLine());
-        for (int n = 0; n < times.size(); n++) {
-            final float y = rowsY + 1 + n * LIST_ROW;
-            final boolean chosen = times.get(n) == f.autoLock();
-            if (chosen) {
-                c.rect(listX + 1, y, listW - 2, LIST_ROW, k.titleBottom());
-            }
-            c.text(MobileTexts.lockTime(times.get(n), false), listX + 3, y + 1, chosen ? k.white() : k.black(),
-                    MobileCanvas.SMALL);
-            c.press(listX, y, listW, LIST_ROW, MobileTap.autoLock(times.get(n)));
-        }
-        bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
-    }
-
-    /* A one-pixel outline round the rectangle at {@code (x, y)}. */
-    private static void frame(final MobileCanvas c, final float x, final float y, final float w, final float h,
-                              final int argb) {
-        c.rect(x, y, w, 1, argb);
-        c.rect(x, y + h - 1, w, 1, argb);
-        c.rect(x, y, 1, h, argb);
-        c.rect(x + w - 1, y, 1, h, argb);
-    }
-
     /* The soft keys' bar of this look's year. */
     private void bar(final MobileCanvas c, final String left, @Nullable final String right,
                      @Nullable final MobileTap leftTap, @Nullable final MobileTap rightTap) {
@@ -492,6 +404,9 @@ public final class FramesPocketLook implements IMobileLook {
             c.rect(0, y, c.width(), BAR_H, k.legacyBar());
             c.rect(0, y, c.width(), 1, k.white());
             c.text(left, 4, y + 3, k.black(), MobileCanvas.NORMAL);
+            if (right != null) {
+                c.text(right, c.width() - 22, y + 3, k.black(), MobileCanvas.NORMAL, Align.RIGHT, false);
+            }
             // The keyboard's button.
             c.rect(c.width() - 18, y + 3, 14, 7, k.keyboard());
             c.rect(c.width() - 17, y + 4, 12, 5, k.white());
@@ -530,7 +445,21 @@ public final class FramesPocketLook implements IMobileLook {
 
     private static void icon(final MobileCanvas c, final String glyph, final float x, final float y) {
         final int size = IconStyle.FRAMES_POCKET.size();
+        if (OwnIcons.draw(c, IconStyle.FRAMES_POCKET, glyph, x, y, size)) {
+            return;
+        }
         c.picture(MobileArt.icon(IconStyle.FRAMES_POCKET, glyph), size * 2, size * 2, x, y, size, size);
+    }
+
+    /* The first alarm that is on, by the time of the day it rings at, or that none is set. */
+    private static String nextAlarm(final MobileFrame f) {
+        for (final PortableTimes.Alarm alarm : f.setup().times().alarms()) {
+            if (alarm.on()) {
+                return MobileParts.say(MobileTexts.ALARM_AT.with(PortableClock.ofMinute(alarm.minute(),
+                        f.on(MobileSetting.HOURS_24))));
+            }
+        }
+        return MobileTexts.say(MobileTexts.NO_ALARM_SET);
     }
 
     private static String day(final MobileFrame f) {

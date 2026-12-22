@@ -5,10 +5,10 @@ icon: jsc:cd_rom
 ---
 # Reprodutor de Mídia
 
-Todo desktop vem com um Reprodutor de Mídia, que você não instala: ele toca as músicas do computador e as suas sequências de imagens. Cada desktop o chama pelo seu próprio nome.
+Todo desktop vem com um Reprodutor de Mídia, que você não instala: ele toca as músicas do computador, os seus vídeos e as suas sequências de imagens. Cada desktop o chama pelo seu próprio nome.
 
 > [!DEFINE] Reprodutor de Mídia
-> O reprodutor que vem com todo desktop, para as músicas do computador e as suas sequências de imagens.
+> O reprodutor que vem com todo desktop, para as músicas do computador, os seus vídeos e as suas sequências de imagens.
 
 > [!DEFINE] Sequência de imagens
 > Uma pasta de imagens mostradas uma depois da outra na ordem dos seus nomes: os filmes dos computadores.
@@ -30,6 +30,10 @@ Table: O seu nome em cada desktop
 Ele toca as músicas da pasta Músicas do computador, Ogg Vorbis e Wave, pelo reprodutor do próprio computador, o mesmo pelo qual o Soundfoundry toca: o que um começa, o outro mostra. Ele toca só as músicas que estão no computador; o catálogo e as músicas da rede continuam sendo do Soundfoundry ([](jsc:soundfoundry)).
 
 Uma gravação precisa de uma placa de som. Num computador sem nenhuma, o reprodutor avisa e não toca nada, como o Soundfoundry ([](jsc:sound_cards)); as suas imagens continuam tocando.
+
+## Vídeos
+
+Um vídeo filmado com um telefone e mandado ao computador espera na pasta Vídeos dele como um MP4 ([](jsc:portable_video)). Abra-o pelos Arquivos, ou escolha-o no reprodutor: ele toca com o seu som, e a faixa dele leva você a qualquer momento.
 
 ## Sequências de imagens
 

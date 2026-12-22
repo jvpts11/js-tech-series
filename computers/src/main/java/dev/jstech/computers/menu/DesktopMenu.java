@@ -9,6 +9,7 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.blockentity.IWatchedConsole;
+import dev.jstech.computers.glasses.GlassesDesktop;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
@@ -127,6 +128,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     public void removed(final Player player) {
         super.removed(player);
         IWatchedConsole.closed(player, host);
+        GlassesDesktop.closed(player, host);
     }
 
     /** Whether the inventory slots are currently live; the desktop screen sets this each tick. */
@@ -297,7 +299,9 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
                 .filter(session -> session.far().equals(host))
                 .map(session -> IMonitorMenu.atScreen(level, screen, session.via(), REACH).test(player))
                 .orElse(false);
+        // Shown in the air by a pair of glasses, it is there for as long as they are worn and reach the network.
         return IMonitorMenu.atScreen(level, screen, host, REACH).or(remote)
+                .or(player -> GlassesDesktop.shows(player, host))
                 .and(player -> CommandPromptMenu.sessionAlive(level, host));
     }
 }

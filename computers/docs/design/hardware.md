@@ -421,9 +421,9 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
   McKinley 1.3, Madison 1.8, Montecito, Montvale and Tukwila 2.1, Poulson and Kittson 2.6.
 - **The Mainframe-class machines** of these makers (Sun's Starfire, Pakard's Superdome) have tens of processors in
   reality; in the mod they take a board of four sockets, as every Mainframe's.
-- **ARM beyond Quince**, in its real versions: 32-bit ARM for the PDAs and early phones, ARMv8 (AArch64) and ARMv9
+- **ARM beyond Quince**, in its real versions: ARMv8 (AArch64) and ARMv9
   (2021) from the Advanced: Quadcomm's Snapdrake in Frames notebooks, Envya's Grace (2023), Vera and Rosa (Exa) server
-  processors, Quince's own chips, and the PDAs, tablets and smartphones, which become ARM, as the real ones are. An ARM
+  processors, and Quince's own chips. An ARM
   program does not run on x86; an x86-64 program runs on ARM through a translator at a cost, as in reality: Quince's
   **Champollion 2** at 80%, Frames' **Refract** at 75%.
 - **The Exa's processors** ([Eras](eras.md)): chiplets bonded on their base die ([Survival](survival.md)); a neural

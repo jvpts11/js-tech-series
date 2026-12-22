@@ -152,7 +152,7 @@ final class MediaPlayerPainter {
             app.hit(kind, 0, bx, by, BUTTON + 2, BUTTON + 2);
             bx += BUTTON + 3;
         }
-        final String place = app.mode() == MediaPlayerApp.Mode.SEQUENCE
+        final String place = app.mode() == MediaPlayerApp.Mode.SEQUENCE && !app.filming()
                 ? GameText.resolve(MediaPlayerTexts.PICTURE_OF.with(app.frame() + 1, app.sequence().frames().size()))
                 : GameText.resolve(MediaPlayerTexts.SECONDS_OF.with(String.format(Locale.ROOT, "%.1f",
                 app.elapsed() / 1000.0), String.format(Locale.ROOT, "%.1f", seconds)));
@@ -279,7 +279,7 @@ final class MediaPlayerPainter {
         final int bottom = y + h - 28;
         video(g, ctx, x, y + 20, w, bottom - y - 22, false);
         Texts.scaled(g, ctx.font(), app.playingName(), x + PAD, y + 2, SMALL, c.light());
-        Texts.scaled(g, ctx.font(), app.mode() == MediaPlayerApp.Mode.SEQUENCE ? GameText.resolve(
+        Texts.scaled(g, ctx.font(), app.mode() == MediaPlayerApp.Mode.SEQUENCE && !app.filming() ? GameText.resolve(
                 MediaPlayerTexts.PICTURE_RATE.with(app.frame() + 1, app.sequence().frames().size(), app.fps()))
                 : MediaPlayerApp.clock(app.length()), x + PAD, y + 11, SMALL, c.light());
         g.fill(x, bottom, x + w, y + h, c.darkBar());
@@ -556,7 +556,7 @@ final class MediaPlayerPainter {
                 final boolean now = app.mode() == MediaPlayerApp.Mode.SEQUENCE
                         && all.get(i).folder().equals(app.sequence().folder());
                 row(g, ctx, x, y + i * LINE, w, FsPaths.fileName(all.get(i).folder()),
-                        MediaPlayerApp.clock(all.get(i).frames().size() * 1000L / app.fps()), now);
+                        MediaPlayerApp.clock(app.lengthOf(all.get(i))), now);
                 app.hit(MediaPlayerApp.Kind.SEQUENCE, i, x, y + i * LINE, w, LINE);
             }
             return;
@@ -579,7 +579,7 @@ final class MediaPlayerPainter {
             for (int i = 0; i < Math.min(rows, all.size()); i++) {
                 final MediaLibrary.Sequence one = all.get(i);
                 tableRow(g, ctx, x, y + i * LINE, w, i, FsPaths.fileName(one.folder()),
-                        MediaPlayerApp.clock(one.frames().size() * 1000L / app.fps()), one.folder(),
+                        MediaPlayerApp.clock(app.lengthOf(one)), one.folder(),
                         app.mode() == MediaPlayerApp.Mode.SEQUENCE && one.folder().equals(app.sequence().folder()));
                 app.hit(MediaPlayerApp.Kind.SEQUENCE, i, x, y + i * LINE, w, LINE);
             }

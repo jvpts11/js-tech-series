@@ -101,11 +101,11 @@ public final class MirrorCommand implements ICliCommand {
         }
     }
 
-    private static void said(final CliContext ctx, final ICliComputer.OpResult result) {
+    private void said(final CliContext ctx, final ICliComputer.OpResult result) {
         if (result.ok()) {
             ctx.out().ok(result.message());
         } else {
-            ctx.out().error(CliTexts.SAID_BY.with("mirror", result.message()));
+            ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
         }
     }
 }

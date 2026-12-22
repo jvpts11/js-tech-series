@@ -36,7 +36,7 @@ public final class BookStylesClientTests {
             ComputersGuide.BORDERLINK_GUIDE, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA,
             ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE,
             ComputersGuide.EMBARRASSINGLY_PARALLEL, ComputersGuide.TEACH_YOUR_GRAPHICS_CARD,
-            ComputersGuide.PAYING_MORE_FOR_LESS);
+            ComputersGuide.PAYING_MORE_FOR_LESS, ComputersGuide.DOOMSCROLLING_FOR_BEGINNERS);
     /* The styles bound in a ring binder, as a router's administrator's guide is; the rest are glued. */
     private static final Set<String> RING_BOUND = Set.of("borderlink_guide");
 

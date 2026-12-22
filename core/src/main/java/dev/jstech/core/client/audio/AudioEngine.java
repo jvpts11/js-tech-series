@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -214,6 +215,29 @@ public final class AudioEngine {
                 SoundInstance.createUnseededRandom(), false, 0,
                 screen ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR,
                 screen ? 0 : x, screen ? 0 : y, screen ? 0 : z, screen), channel.id().toString());
+        sink.play(sound);
+        return sound;
+    }
+
+    /**
+     * Plays one of the game's sound files by its own name from the player's screen, as a video plays again what was
+     * heard when it was taken.
+     *
+     * @param channel  what the player sets its volume by
+     * @param loudness how loud it is, from 0 to 1, asked again as it plays
+     * @param side     where on the screen it comes from: -1 the left, 1 the right
+     * @param loops    whether it goes round until it is stopped
+     * @return the sound as it plays, or null when this game has no file by that name
+     */
+    @Nullable
+    public static SoundInstance playFile(final ResourceLocation file, final AudioChannel channel,
+                                         final DoubleSupplier loudness, final float pitch, final float side,
+                                         final boolean loops) {
+        if (!FileSoundInstance.has(file)) {
+            return null;
+        }
+        final SoundInstance sound = ScaledSoundInstance.of(new FileSoundInstance(file, channel.source(), loudness,
+                pitch, side, loops), channel.id().toString());
         sink.play(sound);
         return sound;
     }

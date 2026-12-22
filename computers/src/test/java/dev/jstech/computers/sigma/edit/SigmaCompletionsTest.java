@@ -402,7 +402,7 @@ class SigmaCompletionsTest {
     @Test
     void namespaces_offersTheRootsOnABareUsing() {
         final List<String> roots = labels(SigmaCompletions.namespaces(this.builtIns, null, "", ""));
-        assertEquals(List.of("External", "Kernel", "Standard", "System"), roots);
+        assertEquals(List.of("External", "Kernel", "Phone", "Standard", "System"), roots);
     }
 
     /** The smaller language opens one namespace and nothing else, so that is all a using line offers it. */

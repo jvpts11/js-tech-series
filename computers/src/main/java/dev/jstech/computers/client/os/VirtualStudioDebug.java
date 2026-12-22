@@ -119,10 +119,13 @@ final class VirtualStudioDebug {
         return this.debug.active();
     }
 
-    /** Hides or shows the debugger's own parts; the configuration shows whenever the toolbar does. */
-    void setVisible(final boolean toolbar) {
-        final boolean on = toolbar && this.shows();
-        this.config.setVisible(toolbar);
+    /**
+     * Hides or shows the debugger's own parts, which come with {@code panes}; the configuration shows whenever the
+     * toolbar does, but for a phone app, whose toolbar has what it is built for in its place.
+     */
+    void setVisible(final boolean toolbar, final boolean panes, final boolean configured) {
+        final boolean on = toolbar && panes;
+        this.config.setVisible(toolbar && configured);
         this.proceed.setVisible(on);
         this.steps.forEach(button -> button.setVisible(on));
         this.leftTabs.setVisible(on);

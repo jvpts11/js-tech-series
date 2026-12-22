@@ -13,10 +13,12 @@ import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
 import dev.jstech.computers.client.portable.MobileDisplay;
 import dev.jstech.computers.client.portable.PortableBodies;
+import dev.jstech.computers.glasses.ArGlassesItem;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.core.client.model.kit.IKitDriver;
+import dev.jstech.core.client.model.kit.KitArmorModel;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.client.model.kit.KitInstance;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -26,6 +28,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -39,6 +42,13 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockEntity> {
 
     private static final String[] HOOKUPS = BackHookups.bones(ComputingLooks.COMPUTER_HOOKUP);
+    /*
+     * How far down and back a pair of glasses is moved from where a head would hold it, in blocks, to rest on the
+     * Advanced stand's ledge with its arms either side of the back plate, which is as wide as a head.
+     */
+    private static final float GLASSES_FOOT = 24.0F / 16.0F;
+    private static final float GLASSES_BACK = 2.3F / 16.0F;
+    private static final float MODEL_ORIGIN = 1.501F;
 
     private ChargingDockRenderer() {
     }
@@ -84,6 +94,16 @@ public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockE
                                final PoseStack poses, final MultiBufferSource buffers, final int light,
                                final int overlay, final float partialTick) {
         final ItemStack held = dock.held();
+        if (held.getItem() instanceof ArGlassesItem) {
+            poses.pushPose();
+            poses.translate(0.0F, -GLASSES_FOOT, GLASSES_BACK);
+            // Their model stands as a living thing's head does: Y down, its origin 1.5 blocks over the feet.
+            poses.scale(-1.0F, -1.0F, 1.0F);
+            poses.translate(0.0F, -MODEL_ORIGIN, 0.0F);
+            KitArmorModel.drawStanding(held, EquipmentSlot.HEAD, poses, light);
+            poses.popPose();
+            return;
+        }
         if (!(held.getItem() instanceof PortableItem item)) {
             return;
         }
@@ -100,6 +120,9 @@ public final class ChargingDockRenderer implements IKitDriver<ChargingDockBlockE
 
     /* Whether the device in {@code held} has a full battery; false for none. */
     private static boolean full(final ItemStack held) {
+        if (held.getItem() instanceof ArGlassesItem) {
+            return ArGlassesItem.battery(held) >= ArGlassesItem.CAPACITY;
+        }
         return held.getItem() instanceof PortableItem item
                 && Portables.battery(held, item.model()) >= PortableBattery.capacity(item.model());
     }

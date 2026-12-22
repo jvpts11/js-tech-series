@@ -3452,5 +3452,8 @@
   "jscore.command.chunks.server_uncounted": "Todos os donos juntos mantêm %s chunks carregados; o servidor não tem cota",
   "jscore.configuration.world.chunks_quota": "Contar os chunks carregados numa cota",
   "jscore.configuration.world.chunks_quota.tooltip": "Se os chunks que as máquinas mantêm carregados contam para o número de cada dono e para o orçamento do servidor abaixo. Desligado, as máquinas mantêm o que precisam. Ao ligar ou baixar, os chunks acima dos números são soltos, os últimos tomados primeiro, e as máquinas dizem isso nos seus registros de eventos.",
-  "jscore.health.chunks_uncounted": "%s mantém %s chunks carregados, sem cota"
+  "jscore.health.chunks_uncounted": "%s mantém %s chunks carregados, sem cota",
+  "jscore.configuration.media.max_video_megabytes": "Maior vídeo",
+  "jscore.configuration.media.max_video_megabytes.tooltip": "O maior vídeo que um jogador pode trazer, em megabytes, que é também a duração que ele pode ter: cerca de um minuto de 1080p a 60 para cada 65. 0 não aceita nenhum.",
+  "jscore.configuration.media.max_video_megabytes.unit": "MB"
 }

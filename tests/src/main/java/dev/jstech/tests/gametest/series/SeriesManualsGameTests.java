@@ -104,7 +104,7 @@ public final class SeriesManualsGameTests {
             "jsc/frames_resource_kit", "jsc/linux_desk_reference", "jsc/linux_by_hand", "jsc/daemon_handbook",
             "jsc/secure_by_default", "jsc/wireless_handbook", "jsc/borderlink_guide", "jsc/learning_iql",
             "jsc/tech_larper_manual", "jsc/programmers_survival_guide", "jsc/embarrassingly_parallel",
-            "jsc/teach_your_graphics_card", "jsc/paying_more_for_less");
+            "jsc/teach_your_graphics_card", "jsc/paying_more_for_less", "jsc/doomscrolling_for_beginners");
     private static final List<String> SPINE = List.of(GuideTexts.WHAT_IT_IS.key(), GuideTexts.WHAT_IT_IS_FOR.key(),
             GuideTexts.HOW_TO_GET_IT.key(), GuideTexts.HOW_TO_USE_IT.key(), GuideTexts.WHAT_CAN_GO_WRONG.key());
     /** The chapters written as a guide in running text rather than in the five parts. */
@@ -123,7 +123,7 @@ public final class SeriesManualsGameTests {
             ComputersGuide.BORDERLINK_GUIDE, ComputersGuide.LEARNING_IQL,
             ComputersGuide.BOOK_OF_SIGMA, ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE,
             ComputersGuide.EMBARRASSINGLY_PARALLEL, ComputersGuide.TEACH_YOUR_GRAPHICS_CARD,
-            ComputersGuide.PAYING_MORE_FOR_LESS);
+            ComputersGuide.PAYING_MORE_FOR_LESS, ComputersGuide.DOOMSCROLLING_FOR_BEGINNERS);
     /** An item drawn at its own size, before the scale it is drawn at. */
     private static final int ITEM = 16;
     /** The width of a cell of the code font, and the scales small, big and huge text are drawn at. */
@@ -166,7 +166,7 @@ public final class SeriesManualsGameTests {
                 ComputersBooks.SECURE_BY_DEFAULT, ComputersBooks.WIRELESS_HANDBOOK, ComputersBooks.BORDERLINK_GUIDE,
                 ComputersBooks.LEARNING_IQL, ComputersBooks.BOOK_OF_SIGMA, ComputersBooks.TECH_LARPER_MANUAL,
                 ComputersBooks.EMBARRASSINGLY_PARALLEL, ComputersBooks.TEACH_YOUR_GRAPHICS_CARD,
-                ComputersBooks.PAYING_MORE_FOR_LESS);
+                ComputersBooks.PAYING_MORE_FOR_LESS, ComputersBooks.DOOMSCROLLING_FOR_BEGINNERS);
         final Set<String> looks = new HashSet<>();
         for (final ItemEntry<ManualItem> book : books) {
             final String id = book.get().manual();

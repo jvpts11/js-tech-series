@@ -15,12 +15,15 @@ import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
 import dev.jstech.computers.operation.payload.portable.PortableNetworkPayload;
 import dev.jstech.computers.operation.payload.portable.PortableNotesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableProspectPayload;
+import dev.jstech.computers.operation.payload.portable.PortableTunerPayload;
 import dev.jstech.computers.operation.payload.portable.PortableWalletPayload;
+import dev.jstech.computers.operation.payload.portable.PortableWeatherPayload;
 import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.Util;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,9 +39,12 @@ public final class PortableApps {
     private static final Map<UUID, PortableProspectPayload> PROSPECT = new HashMap<>();
     private static final Map<UUID, PortableWalletPayload> WALLET = new HashMap<>();
     private static final Map<UUID, PortableWifiPayload> WIFI = new HashMap<>();
+    private static final Map<UUID, PortableWeatherPayload> WEATHER = new HashMap<>();
     private static final Map<UUID, PortableNotesPayload> NOTES = new HashMap<>();
     private static final Map<UUID, PortableMusicPayload> MUSIC = new HashMap<>();
     private static final Map<UUID, Long> MUSIC_AT = new HashMap<>();
+    private static final Map<UUID, PortableTunerPayload> TUNER = new HashMap<>();
+    private static final Map<UUID, Long> TUNER_AT = new HashMap<>();
     @Nullable
     private static MessengerStatePayload messenger;
     @Nullable
@@ -56,6 +62,7 @@ public final class PortableApps {
     public static void take(final PortableGalleryPayload view) {
         GALLERY.put(view.device(), view);
         GalleryTextures.keep(view);
+        PortableViews.session(view.device()).galleryCame(view, PacketDistributor::sendToServer);
     }
 
     /** What a device's Maps app marks came. */
@@ -118,6 +125,16 @@ public final class PortableApps {
         return WIFI.get(device);
     }
 
+    /** What a device's Weather app shows came. */
+    public static void take(final PortableWeatherPayload view) {
+        WEATHER.put(view.device(), view);
+    }
+
+    @Nullable
+    public static PortableWeatherPayload weather(final UUID device) {
+        return WEATHER.get(device);
+    }
+
     /** A device's notes came. */
     public static void take(final PortableNotesPayload view) {
         NOTES.put(view.device(), view);
@@ -127,6 +144,27 @@ public final class PortableApps {
     public static void take(final PortableMusicPayload view) {
         MUSIC.put(view.device(), view);
         MUSIC_AT.put(view.device(), Util.getMillis());
+    }
+
+    /** A device's Soundfoundry came. */
+    public static void take(final PortableTunerPayload view) {
+        TUNER.put(view.device(), view);
+        TUNER_AT.put(view.device(), Util.getMillis());
+    }
+
+    @Nullable
+    public static PortableTunerPayload tuner(final UUID device) {
+        return TUNER.get(device);
+    }
+
+    /** How far into its song the device's Soundfoundry is now, run on since the server last said, if it plays. */
+    public static long tunerPosition(final UUID device) {
+        final PortableTunerPayload view = TUNER.get(device);
+        if (view == null) {
+            return 0L;
+        }
+        return view.now().position() + (view.now().playing() ? Math.max(0L, Util.getMillis()
+                - TUNER_AT.getOrDefault(device, Util.getMillis())) : 0L);
     }
 
     /** How long ago, in milliseconds, the device's music player last came. */
@@ -168,14 +206,20 @@ public final class PortableApps {
         PROSPECT.clear();
         WALLET.clear();
         WIFI.clear();
+        WEATHER.clear();
         NOTES.clear();
         MUSIC.clear();
         MUSIC_AT.clear();
+        TUNER.clear();
+        TUNER_AT.clear();
         PhoneClipboard.clear();
         messenger = null;
         plan = null;
+        OwnAppViews.clear();
         GalleryTextures.clear();
         CameraShots.clear();
+        CameraVideos.clear();
+        CameraAim.clear();
         MapsAppView.clear();
     }
 }

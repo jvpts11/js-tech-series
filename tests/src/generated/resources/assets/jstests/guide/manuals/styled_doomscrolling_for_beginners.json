@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_doomscrolling_for_beginners.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_doomscrolling_for_beginners",
+  "priority": -3,
+  "style": "jsc:doomscrolling_for_beginners",
+  "title": "jstests.guide.manual.styled_doomscrolling_for_beginners.title"
+}

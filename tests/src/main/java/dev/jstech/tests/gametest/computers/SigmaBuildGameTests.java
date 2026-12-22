@@ -15,6 +15,7 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TerminalHand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -37,6 +38,8 @@ public final class SigmaBuildGameTests {
     private static final String ARENA = "empty";
     private static final BlockPos AT = new BlockPos(2, 2, 2);
     private static final int TRANSCRIPT = 1_200;
+    /* Enough methods for a listing no file holds as it is. */
+    private static final int METHODS = 400;
 
     /** A program that stays up, so the machine still lists it once it has started. */
     private static final String WATCH = """
@@ -78,6 +81,40 @@ public final class SigmaBuildGameTests {
                                 .anyMatch(id -> pc.programs().byId(id).process().console()
                                         .contains("built and started")),
                         "and --start starts it at once"))
+                .thenSucceed();
+    }
+
+    /** A program whose listing is longer than a file holds is kept packed, and starts by its own name all the same. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void build_ofALongProgram_isKeptPackedAndStarts(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(AT);
+        final StringBuilder source = new StringBuilder("using System.*; using System.IO.*; namespace Long;\n"
+                + "class Long : IScript {\npublic void OnInit() { Console.PrintLine(\"long and started\"); }\n"
+                + "public void OnTick() { }\npublic void OnDestroy() { }\n");
+        for (int n = 0; n < METHODS; n++) {
+            source.append("int M").append(n).append("(int a) { return a * ").append(n).append(" + a; }\n");
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pc.isRunning(), "the computer is up"))
+                .thenExecute(() -> {
+                    for (final String id : new String[] {"sgsc", "sigma"}) {
+                        pc.console().install(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, id).toString());
+                    }
+                    DiskFilesystem.write(pc.systemDisk(), "progs/Long.sgs", FileType.SGS, source.append("}").toString(),
+                            Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
+                    final TerminalHand hand = new TerminalHand(pc, helper.getLevel());
+                    hand.type("cd \\");
+                    hand.type("sigma build progs\\Long.sgs");
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    final String program = "progs\\bin\\Debug\\" + MachineListing.builtName("Long", cli.platform());
+                    helper.assertTrue(cli.readFile(program).message().english().startsWith(PackedListing.HEAD),
+                            "it is packed at " + program + "; got " + hand.transcript(TRANSCRIPT));
+                    hand.type("\"" + program + "\"");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pc.programs().view().stream().map(ProgramView::id)
+                                .anyMatch(id -> pc.programs().byId(id).process().console()
+                                        .contains("long and started")),
+                        "and it starts by its own name"))
                 .thenSucceed();
     }
 }

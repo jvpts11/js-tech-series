@@ -45,6 +45,8 @@ public final class SystemApi {
     public static final String OS = "System.OS";
     /** The namespace the parts of a system of the player's own reach the machine's hardware through, in the new Σ. */
     public static final String KERNEL = "Kernel";
+    /** The namespace of the phone library an app is made with, and of what a telephone answers it. */
+    public static final String PHONE = "Phone";
     /** The eras a system names, by the words a program writes them with. */
     public static final List<String> ERAS = List.of("Vintage", "Legacy", "Transition", "Standard", "Advanced");
     /** The instruction sets a system names, by the words a program writes them with. */
@@ -127,7 +129,8 @@ public final class SystemApi {
             storageNetwork(EXTERNAL_RS, "RsNetwork", "RsStack", "RsCraftJob", false),
             storedStack(EXTERNAL_RS, "RsStack"), craftJob(EXTERNAL_RS, "RsCraftJob"),
             craftInterface(), craftRouter(), era(), isa(), kernel(), inputEvent(), screen(), input(), processes(),
-            disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop(), hardware());
+            disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop(), hardware(), handset(),
+            veinInfo(), photoInfo());
 
     private static final Map<String, TypeSpec> BY_TYPE = new HashMap<>();
     /** Every way of writing a call, under its owner and name, so a lookup does not walk the whole system. */
@@ -2243,6 +2246,58 @@ public final class SystemApi {
         hardware.onType(VOID, "BootProgress", MemberKind.WORLD, CallCost.FREE, INT);
         hardware.onType(VOID, "BootDone", MemberKind.WORLD, CallCost.FREE);
         return new TypeSpec(KERNEL, "Hardware", hardware.members);
+    }
+
+    /**
+     * What a telephone answers the app a player wrote that runs on it, which the phone library is written on: what its
+     * player lets the app do, asked the first time, where it is, the veins around, its camera, its notifications, what
+     * the app keeps on it, and what it is itself. A computer answers for one in Virtual Studio's emulator.
+     */
+    private static TypeSpec handset() {
+        final Members handset = new Members("Handset");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        final CallCost write = CallCost.of(SigmaCosts.WRITE);
+        // What was said to that: 0 while nobody has said, 1 for yes, 2 for no.
+        handset.onType(INT, "Ask", MemberKind.WORLD, glance, STRING);
+        for (final String whole : List.of("X", "Y", "Z", "Battery", "Width", "Height")) {
+            handset.valueOnType(INT, whole, MemberKind.WORLD, glance);
+        }
+        for (final String said : List.of("Dimension", "Biome", "Model", "System", "Owner")) {
+            handset.valueOnType(STRING, said, MemberKind.WORLD, glance);
+        }
+        for (final String whether : List.of("Dark", "Online", "Shown", "CameraOpen")) {
+            handset.valueOnType(BOOL, whether, MemberKind.WORLD, glance);
+        }
+        handset.onType("List<VeinInfo>", "Veins", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ), INT);
+        handset.onType(BOOL, "OpenCamera", MemberKind.WORLD, write);
+        handset.onType("PhotoInfo", "Photo", MemberKind.WORLD, glance);
+        handset.onType(BOOL, "Notify", MemberKind.WORLD, write, STRING, STRING);
+        handset.onType(BOOL, "Keep", MemberKind.WORLD, write, STRING, STRING);
+        handset.onType(STRING, "Kept", MemberKind.WORLD, glance, STRING);
+        handset.onType(BOOL, "Forget", MemberKind.WORLD, write, STRING);
+        handset.onType(STRINGS, "KeptKeys", MemberKind.WORLD, CallCost.perRow(SigmaCosts.GLANCE));
+        handset.onType(VOID, "Background", MemberKind.WORLD, glance, BOOL);
+        // The app's window is its screen from now on.
+        handset.onType(VOID, "Screen", MemberKind.WORLD, glance, "Window");
+        handset.onType(VOID, "Close", MemberKind.WORLD, glance);
+        return new TypeSpec(PHONE, "Handset", handset.members);
+    }
+
+    private static TypeSpec veinInfo() {
+        final Members vein = new Members("VeinInfo");
+        vein.recordValue(STRING, "Ore");
+        vein.recordValue(INT, "Distance");
+        vein.recordValue(STRING, "Direction");
+        vein.recordValue(INT, "Strength");
+        return new TypeSpec(PHONE, "VeinInfo", vein.members);
+    }
+
+    private static TypeSpec photoInfo() {
+        final Members photo = new Members("PhotoInfo");
+        photo.recordValue(INT, "Number");
+        photo.recordValue(INT, "Width");
+        photo.recordValue(INT, "Height");
+        return new TypeSpec(PHONE, "PhotoInfo", photo.members);
     }
 
     /** Gathers the members of one type, in the order they are declared. */

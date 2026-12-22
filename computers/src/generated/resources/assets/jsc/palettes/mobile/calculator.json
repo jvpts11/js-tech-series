@@ -1,0 +1,10 @@
+{
+  "black": "#FF000000",
+  "dark": "#FF333333",
+  "light": "#FFD4D4D2",
+  "orange": "#FFFF9500",
+  "pale": "#FFA5A5A5",
+  "push": "#FFD4D0C8",
+  "pushEdge": "#FF404040",
+  "white": "#FFFFFFFF"
+}

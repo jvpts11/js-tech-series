@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * for; the Messenger's room and what is being typed in it; the picture chosen in the gallery; what the camera last
  * did; how near the map is. Kept while the player is in the world, so an app opens where it was left.
  */
-public final class MobileAppState {
+public final class MobileAppState implements IMobileTyping {
 
     private int networkTab;
     @Nullable
@@ -268,6 +268,7 @@ public final class MobileAppState {
     }
 
     /** Adds {@code letter} to what is being typed; false when nothing is. */
+    @Override
     public boolean type(final char letter) {
         switch (typing) {
             case SEARCH -> search = clip(search + letter);
@@ -316,6 +317,7 @@ public final class MobileAppState {
     }
 
     /** Takes the last letter of what is being typed; false when nothing is. */
+    @Override
     public boolean erase() {
         switch (typing) {
             case SEARCH -> search = search.isEmpty() ? search : search.substring(0, search.length() - 1);
@@ -341,6 +343,7 @@ public final class MobileAppState {
      * Goes back a step inside an app, from an item to its list, from the deposit to the device, from a level to the
      * watched items, from a room to the rooms; false when the app is at its first page and the system goes back.
      */
+    @Override
     public boolean back() {
         if (menuOpen) {
             menuOpen = false;

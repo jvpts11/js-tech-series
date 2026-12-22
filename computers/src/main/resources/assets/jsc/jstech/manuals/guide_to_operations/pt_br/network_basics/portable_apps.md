@@ -5,7 +5,7 @@ icon: jsc:qphone
 ---
 # Usando os apps de um portátil
 
-Esta página mostra como usar os apps de um portátil ([](jsc:portables)) que não são o app da rede: o Messenger, os Mapas, a câmera e a galeria, a prospecção, e os gestos do qOS e do Droidix. O Frames Pocket não tem gestos: você aperta a tela e os botões dele.
+Esta página mostra como usar os apps de um portátil ([](jsc:portables)) que não são o app da rede: o Messenger, os Mapas, a câmera e a galeria, a prospecção, o relógio e os demais, e os gestos do qOS e do Droidix. Os vídeos têm uma página própria ([](jsc:portable_video)). O Frames Pocket não tem gestos: você aperta a tela e os botões dele.
 
 ## Messenger
 
@@ -42,11 +42,11 @@ Table: A câmera por era
 | Standard | 1.280 pixels |
 | Advanced | 4.032 pixels |
 
-Uma foto é cortada em quatro por três. A galeria a guarda no armazenamento do próprio portátil, até 60 fotos. Quando está cheia, ela pede que você apague algumas antes.
+Uma foto é cortada em quatro por três. O jogo desenha a cena mais uma vez nesse tamanho, então ela é mais nítida que a sua janela. A galeria a guarda no armazenamento do próprio portátil, até 60 fotos. Quando está cheia, ela pede que você apague algumas antes.
 
 ## Enviar uma foto para um computador
 
-Abra a galeria e escolha uma foto. Embaixo dela, a galeria lista os computadores pessoais da rede, cada um com o modo como está na rede: por Wi-Fi, ou pelo nome do cabo dele. Aperte um, e a foto vai para lá como um arquivo PNG na pasta de imagens do sistema desse computador, com o nome tirado do número da foto. Um visto e o nome do computador, depois de Enviada para, dizem que ela foi. Se o disco do computador não tem espaço, a galeria diz isso.
+Abra a galeria e escolha uma foto. Embaixo dela, a galeria lista os computadores pessoais da rede, cada um com o modo como está na rede: por Wi-Fi, ou pelo nome do cabo dele. Aperte um, e a foto vai para lá como um arquivo PNG na pasta de imagens do sistema desse computador, com o nome tirado do número da foto; o Paint o abre. Um visto e o nome do computador, depois de Enviada para, dizem que ela foi. Se o disco do computador não tem espaço, a galeria diz isso.
 
 A galeria diz Nenhum computador pessoal nesta rede quando a rede não tem nenhum.
 
@@ -57,6 +57,16 @@ A prospecção mostra uma bússola com o norte para cima. Ela tem uma agulha par
 ## O navegador
 
 Todo portátil vem com o navegador da sua família: o Safaro no qOS, o Chromo no Droidix e o Expedition no Frames Pocket. Digite um endereço na barra e aperte Enter, como no navegador de um computador ([](jsc:browsers)). O portátil chega à web pelo ponto de acesso em que entrou, então vê os sites da sua rede e das redes federadas com ela. Uma página que ele não consegue abrir diz por quê: nenhum computador responde pelo nome, o servidor recusou, demorou demais, ou um firewall bloqueou o caminho. Um site cujo certificado não é confiável mostra antes um aviso, com Visitar mesmo assim embaixo.
+
+## Relógio, Calculadora e Clima
+
+O Relógio conta a hora do mundo. Ele guarda até 12 alarmes, e cada um toca na sua hora do dia, no seu inventário ou na base; o timer toca quando acaba, e o cronômetro guarda até 20 voltas. A Calculadora é a de cada sistema.
+
+O Clima se instala pela loja. Ele mostra a previsão que um Earth-2 Weather Forecast deu à rede, então a rede precisa de um supercomputador que tenha feito uma.
+
+## Arquivos
+
+O Droidix vem com o Arquivos, que mostra os downloads do portátil e os pacotes de apps nos computadores da rede ([](jsc:phone_apps_made)).
 
 ## Notas
 
@@ -72,6 +82,8 @@ Compartilhar envia uma nota salva para um computador pessoal da rede, como um ar
 ## Música
 
 Todo portátil vem com um tocador de música: o qTunes no qOS, o Soundfoundry no Droidix e o Media Player no Frames Pocket. As músicas são copiadas de um computador: embaixo da lista, Copiar músicas de um computador lista os computadores pessoais da rede, e um toque num deles copia as músicas da pasta de música desse computador que o portátil ainda não tem. Uma música ocupa espaço pelos seus bytes, e quando o armazenamento do portátil enche a cópia para e diz quantas vieram.
+
+O Soundfoundry, o próprio do Droidix e nas lojas do qOS e do Frames Pocket, também toca o Soundfoundry Server da rede ([](jsc:soundfoundry)): a biblioteca, as listas e as músicas a que você deu um coração, onde quer que um access point alcance você. Guarde uma música no portátil para ouvi-la sem rede.
 
 Aperte uma música para tocá-la. Tocar, Pausar, Anterior e Próxima funcionam como em qualquer tocador, e a próxima música começa quando uma termina. A música sai do portátil onde você está e acompanha você enquanto anda. Largue o portátil, ou jogue-o no chão, e ele se cala um instante depois.
 
@@ -100,6 +112,10 @@ Table: O que a sua mão faz em cada sistema
 | qOS | Um banner descendo do topo | Um alerta novo. Ele fica alguns segundos, e um clique nele abre os alertas. |
 | Droidix | Apertar um ícone | Uma ondulação se espalha onde você apertou, e então o app cresce a partir do ícone. |
 | Droidix | Puxar para baixo a partir do topo | Abre a cortina: a hora, os atalhos rápidos, os alertas e CLEAR ALL. |
+| qOS | Puxar para baixo pelo canto de cima à direita, ou para cima pelo pé num aparelho com botão | Abre a central de controle. |
+| qOS | Deslizar para cima e segurar, ou apertar o botão duas vezes | Abre em leque os apps abertos, como cartões. Jogue um para cima para fechá-lo. |
+| Os dois | Segurar um ícone | Deixa você mudar os ícones de lugar e apagar um app. |
+| Droidix | Deslizar para cima no início | Abre a gaveta com todos os apps. |
 | Os dois | Bloqueio | Solte com o deslizador, ou deslizando para cima, como o seu sistema faz. |
 
 O primeiro qOS, o lançamento de 2007, mostra os alertas só no bloqueio e não tem Central de Notificações.

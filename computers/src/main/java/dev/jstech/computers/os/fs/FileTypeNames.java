@@ -33,6 +33,9 @@ final class FileTypeNames {
     static final TextKey INF = TextKey.of("jsc.file_type.inf", "Setup information");
     static final TextKey BIN = TextKey.of("jsc.file_type.bin", "Installer data");
     static final TextKey CPK = TextKey.of("jsc.file_type.cpk", "Program package");
+    static final TextKey APK = TextKey.of("jsc.file_type.apk", "Droidix app");
+    static final TextKey QPA = TextKey.of("jsc.file_type.qpa", "qOS app");
+    static final TextKey CAB = TextKey.of("jsc.file_type.cab", "Frames Pocket app");
     static final TextKey SLN = TextKey.of("jsc.file_type.sln", "Solution");
     static final TextKey SGSPROJ = TextKey.of("jsc.file_type.sgsproj", "Σ# project");
     static final TextKey SGPROJ = TextKey.of("jsc.file_type.sgproj", "Σ project");
@@ -40,6 +43,7 @@ final class FileTypeNames {
     static final TextKey WAV = TextKey.of("jsc.file_type.wav", "Wave audio");
     static final TextKey PIX = TextKey.of("jsc.file_type.pix", "Picture");
     static final TextKey PNG = TextKey.of("jsc.file_type.png", "PNG picture");
+    static final TextKey MP4 = TextKey.of("jsc.file_type.mp4", "MP4 video");
     static final TextKey BAK = TextKey.of("jsc.file_type.bak", "Backup");
     static final TextKey BOOK = TextKey.of("jsc.file_type.book", "Book");
     static final TextKey ENCH = TextKey.of("jsc.file_type.ench", "Enchanted book");

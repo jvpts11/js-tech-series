@@ -13,7 +13,7 @@ Table: O que um arquivo de projeto guarda
 | Chave | O que guarda |
 | --- | --- |
 | `name` | O nome do projeto. |
-| `kind` | Um de console, script, library, empty, desktop, service, package ou system. |
+| `kind` | Um de console, script, library, empty, desktop, service, package, system ou phone_app. |
 | `language` | jsc:sigma para o Sigma, ou jsc:sigma_sharp para o Sigma#. |
 | `source` | Uma linha para cada arquivo-fonte, em relação à pasta do projeto. |
 | `reference` | Uma linha para cada projeto de biblioteca que ele usa. |

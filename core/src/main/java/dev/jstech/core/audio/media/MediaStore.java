@@ -122,7 +122,7 @@ public final class MediaStore {
         try {
             final Path target = path(id);
             if (!has(id)) {
-                final MediaInfo info = MediaProbe.probe(id.format(), Files.readAllBytes(arrived));
+                final MediaInfo info = MediaProbe.probe(id.format(), arrived);
                 move(arrived, target);
                 infos.put(id.hash(), info);
             }
@@ -232,7 +232,7 @@ public final class MediaStore {
         if (known != null) {
             return known;
         }
-        final MediaInfo read = MediaProbe.probe(id.format(), Files.readAllBytes(path(id)));
+        final MediaInfo read = MediaProbe.probe(id.format(), path(id));
         infos.put(id.hash(), read);
         return read;
     }

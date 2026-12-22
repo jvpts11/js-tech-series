@@ -40,6 +40,9 @@ public record Manifest(String name, String version, String house, String entry, 
     /** A desktop a player wrote, which a package manager installs as it installs KDE Plasma. */
     public static final String DESKTOP = "desktop";
 
+    /** An app for telephones (computers/docs/design/wireless.md), which a telephone's store installs. */
+    public static final String APP = "app";
+
     /** The icons a package may wear, since it cannot bring artwork of its own. */
     public static final List<String> ICONS =
             List.of("gear", "chart", "box", "bell", "wrench", "flask", "eye", "clock");
@@ -79,7 +82,15 @@ public record Manifest(String name, String version, String house, String entry, 
         this(name, version, house, entry, icon, minRamMb, files, about, PROGRAM);
     }
 
-    /** Whether a package manager installs this as a program, which is everything but a system and a desktop. */
+    /**
+     * Whether a computer's package manager installs this: a program or a desktop, and neither a system, which the
+     * firmware installs, nor an app, which a telephone does.
+     */
+    public boolean forComputers() {
+        return !SYSTEM.equals(this.kind) && !APP.equals(this.kind);
+    }
+
+    /** Whether a package manager installs this as a program, which is everything but the kinds of their own. */
     public boolean program() {
         return PROGRAM.equals(this.kind);
     }

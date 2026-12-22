@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableLink;
 import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.computers.portable.PortableStorage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -18,8 +21,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Everything a portable's screen shows in one frame, read once: which device, the page it is on and the app open on
- * it, its apps and alerts, its battery and link, the world's time, its owner, where the pointer is, and the balloon of
- * an alert just come in.
+ * it, its apps and alerts, how it is set up, its battery and link, the world's time, its owner, where the pointer is,
+ * and the balloon of an alert just come in.
  *
  * @param model     the device
  * @param page      the page shown
@@ -31,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * @param link      its link, or null with no access point in reach
  * @param clock     the world's time, as {@code 07:42}
  * @param day       the world's day, counting from one
- * @param owner     the name of the player who carries it
+ * @param owner     the name of whose it is
  * @param mouseX    the pointer across the screen, in its pixels; negative when it is off the screen
  * @param mouseY    the pointer down the screen
  * @param balloon   the alert whose balloon is up, or null
@@ -39,16 +42,19 @@ import org.jetbrains.annotations.Nullable;
  * @param tab       the tab of the alerts' list chosen: 0 today's, 1 all, 2 the missed ones
  * @param scroll    how many rows a long list is scrolled down
  * @param ticks     the game's ticks, for what blinks and runs
- * @param session   where its system is, when it is held up; null when it is only glanced at
- * @param items     how much of its room the items it keeps take, in thousandths of an item
- * @param pictures  how much of its room its gallery's pictures take, in thousandths of an item
+ * @param session   where its system is, when it is this player's own; null for another's
+ * @param room      what fills its room
  * @param autoLock  the seconds unused it locks after, as its settings show it, or never
+ * @param setup     how it is set up
+ * @param own       which app made by a player is open, by its package's name, for {@link MobileApp#PLAYER}; else empty
+ * @param owned     the apps made by players on it
  */
 public record MobileFrame(PortableModel model, MobilePage page, @Nullable MobileApp app, Set<MobileApp> installed,
                           List<PortableAlert> alerts, boolean mirror, int battery, @Nullable PortableLink link,
                           String clock, long day, String owner, double mouseX, double mouseY,
                           @Nullable PortableAlert balloon, float slide, int tab, int scroll, long ticks,
-                          @Nullable MobileSession session, long items, long pictures, int autoLock) {
+                          @Nullable MobileSession session, PortableStorage.Room room, int autoLock,
+                          MobileSetup setup, String own, List<PortableViewPayload.Own> owned) {
 
     /* A game day, and an hour of it, in ticks. */
     private static final long TICKS_A_DAY = 24_000L;
@@ -66,9 +72,10 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
     }
 
     /** The same moment on {@code to}, with {@code open} the app open: the home under an app opening, say. */
-    public MobileFrame on(final MobilePage to, @Nullable final MobileApp open) {
-        return new MobileFrame(model, to, open, installed, alerts, mirror, battery, link, clock, day, owner, mouseX,
-                mouseY, balloon, slide, tab, scroll, ticks, session, items, pictures, autoLock);
+    MobileFrame on(final MobilePage to, @Nullable final OpenApp open) {
+        return new MobileFrame(model, to, open == null ? null : open.app(), installed, alerts, mirror, battery, link,
+                clock, day, owner, mouseX, mouseY, balloon, slide, tab, scroll, ticks, session, room, autoLock, setup,
+                open == null ? "" : open.own(), owned);
     }
 
     /** Whether the pointer is on the rectangle at {@code (x, y)}. */
@@ -76,7 +83,12 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
-    /** The apps a home screen shows: those on it, in their order. */
+    /** Whether the switch {@code setting} is on. */
+    public boolean on(final MobileSetting setting) {
+        return setup.on(setting);
+    }
+
+    /** The apps a home screen shows: those on it, in the order they come in. */
     public List<MobileApp> apps() {
         return List.copyOf(installed);
     }

@@ -84,6 +84,11 @@ public final class PortableMaps {
 
     /** The veins the prospecting of the device {@code device} finds round {@code at}, the strongest first. */
     public static PortableProspectPayload prospectOf(final ServerLevel level, final UUID device, final BlockPos at) {
+        return new PortableProspectPayload(device, veins(level, at));
+    }
+
+    /** The veins an instrument finds round {@code at}, the strongest first. */
+    public static List<PortableProspectPayload.Vein> veins(final ServerLevel level, final BlockPos at) {
         final List<Prospecting.Prospect> found = new ArrayList<>(Prospecting.prospect(level, at, PROSPECT_RADIUS));
         found.sort(Comparator.comparingDouble(Prospecting.Prospect::strength).reversed());
         final List<PortableProspectPayload.Vein> veins = new ArrayList<>();
@@ -97,7 +102,7 @@ public final class PortableMaps {
                     material.map(Material::colour).orElse(UNKNOWN_COLOUR), bearing(prospect.direction()),
                     (float) prospect.strength()));
         }
-        return new PortableProspectPayload(device, veins);
+        return veins;
     }
 
     /** Which way {@code direction} points, in degrees clockwise from north, as a compass reads it. */

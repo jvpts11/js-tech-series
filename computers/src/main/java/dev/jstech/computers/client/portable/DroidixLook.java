@@ -10,69 +10,97 @@ package dev.jstech.computers.client.portable;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.portable.MobileArt.IconStyle;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
-import dev.jstech.computers.portable.AlertKind;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
+import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileFamily;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
-import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Droidix, open, on the Linux kernel, on the other makers' phones and tablets, after Android
  * (computers/docs/design/wireless.md): the dark 2009 with its green slider and the drawer's handle, the 2014 with its
- * translucent bars and round icons, and the light, pastel 2019. Its alerts wait on the lock and in the shade pulled
- * down from the top. A tablet wears its phone's look of the same year.
+ * translucent bars and round icons, and the light, pastel 2019, which dark mode turns dark. Its alerts wait on the lock
+ * and in the shade pulled down from the top, under its quick settings from 2014; its drawer slides up with every app;
+ * and its apps last open stand side by side. A tablet wears its phone's look of the same year.
  */
 @PaletteHolder
 public final class DroidixLook implements IMobileLook {
 
     private final MobileSystem system;
+    private final MobileStyle how;
     private final IconStyle style;
     private final IAppKit kit;
 
     private static final int ROW_PITCH = 34;
-    /* The Screen timeout's dialog: its margin to the screen's sides, its corners, its title's room, a time's row. */
-    private static final float DIALOG_MARGIN = 10;
-    private static final float DIALOG_ROUND = 10;
-    private static final float DIALOG_HEAD = 26;
-    private static final float DIALOG_ROW = 16;
-    private static final float DIALOG_FOOT = 20;
+    /* The quick settings: a round switch, how far apart they are across and down, and how many to a row. */
+    private static final float ROUND = 9;
+    private static final float TILE_H = 33;
+    private static final int TILES_ACROSS = 4;
+    /* The charging wave of 2019: how long it rises, and stays, how high it stands, and its crests. */
+    private static final double WAVE_RISES = 900.0;
+    private static final double WAVE_STAYS = 2_400.0;
+    private static final float CREST = 5;
     /**
      * Its colours, as the K0.11 pages drew them: the inks of the light look, the shade's, the store's blue, the droid's
-     * green, the 2009 lock's slider and foot, the cards, the search bars, the drawer and the dock.
+     * green, the 2009 lock's slider and foot, the cards, the search bars, the drawer and the dock; and the quick
+     * settings' and the charging wave's, as the approved pictures drew them.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/droidix",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFF20242A, 0xFF7A8090, 0xFF7FD0FF, 0xFFA0A8B0, 0xFF1A73E8,
                     0xFF3DDC84, 0xFF06100A, 0xFF1F5A38, 0x28FFFFFF, 0xC8000000, 0xFF1A1A1A, 0xFF4A4A4A, 0xFF5A5A5A,
                     0xFF8A8A8A, 0xFF3A9A3A, 0xFFC0C0C0, 0xD7FFFFFF, 0xFF5A6070, 0xDCFFFFFF, 0xFF6A6A6A, 0xAA000000,
                     0xFF2A2C30, 0xFF6A6E76, 0x3CFFFFFF, 0xE6FFFFFF, 0xFF606060, 0xC8FFFFFF, 0xFF6A7080, 0xFF181A1E,
-                    0xFF2A3A44, 0xFF2C3036, 0xFFF4F5F9, 0xFFEEF0F4, 0xFFE8F0FE, 0xFF101010, 0x5A000000, 0xFF7FD04A));
+                    0xFF2A3A44, 0xFF2C3036, 0xFFEEF0F4, 0xFFE8F0FE, 0xFF101010, 0x5A000000, 0xFF7FD04A, 0xFFF2F3F5,
+                    0xFFDCDDE1, 0xFF5A5A60, 0xFF4A94FF, 0xF01E2126, 0xFF1FA595, 0xC03DA0FF,
+                    0x803DA0FF, 0xFFF7F7F8, 0xFF121417));
 
-    DroidixLook(final MobileSystem system) {
+    DroidixLook(final MobileSystem system, final MobileStyle how) {
         this.system = system;
-        this.style = system == MobileSystem.DROIDIX_2009 ? IconStyle.DROIDIX_2009
-                : system == MobileSystem.DROIDIX_2014 ? IconStyle.DROIDIX_2014 : IconStyle.DROIDIX_2019;
-        this.kit = IAppKit.of(system);
+        this.how = how;
+        this.style = IconStyle.of(system);
+        this.kit = IAppKit.of(system, how);
     }
 
     @Override
     public void paint(final MobileCanvas c, final MobileFrame f) {
         switch (f.page()) {
             case LOCK -> lock(c, f);
-            case ALERTS -> shade(c, f);
-            case SETTINGS -> settings(c, f);
-            case AUTO_LOCK -> screenTimeout(c, f);
+            case ALERTS, CONTROL -> {
+                home(c, f);
+                c.forgetPresses();
+                shade(c, f);
+            }
             case STORE -> store(c, f);
             case APP -> app(c, f);
-            case PROGRAMS -> drawer(c, f);
+            case PROGRAMS -> {
+                home(c, f);
+                c.forgetPresses();
+                drawer(c, f);
+            }
+            case SWITCHER -> {
+                MobileParts.wallpaper(c, f);
+                SwitcherView.paint(c, f, this, SwitcherView.Style.CLOSED_TOGETHER, this::icon);
+            }
             case HOME, START -> home(c, f);
+        }
+    }
+
+    @Override
+    public void sheet(final MobileCanvas c, final MobileFrame f) {
+        switch (f.page()) {
+            case ALERTS, CONTROL -> shade(c, f);
+            case PROGRAMS -> drawer(c, f);
+            default -> paint(c, f);
         }
     }
 
@@ -95,6 +123,31 @@ public final class DroidixLook implements IMobileLook {
         }
     }
 
+    /* A wave rising from the foot to where its battery is full to, how full it is over it; 2019's alone. */
+    @Override
+    public void charging(final MobileCanvas c, final MobileFrame f, final double since) {
+        if (system != MobileSystem.DROIDIX_2019 || since < 0.0 || since > WAVE_RISES + WAVE_STAYS
+                || MotionClock.reduced()) {
+            return;
+        }
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        final float h = c.height();
+        final double p = Math.min(1.0, since / WAVE_RISES);
+        final float level = (float) (h * f.battery() / 100.0 * (1.0 - Math.pow(1.0 - p, 3)));
+        c.rect(0, 0, w, h, k.shadeGround());
+        for (int wave = 0; wave < 2; wave++) {
+            final double shift = since / (wave == 0 ? 340.0 : 460.0) + wave * 1.7;
+            for (float x = 0; x < w; x += 1.0F) {
+                final float crest = (float) Math.sin(x / w * Math.PI * 3.0 + shift) * CREST;
+                final float top = Math.max(0, h - level + crest - wave * 3);
+                c.rect(x, top, 1, h - top, wave == 0 ? k.wave() : k.waveBehind());
+            }
+        }
+        c.text(MobileParts.say(MobileTexts.PERCENT.with(f.battery())), w / 2, h * 0.42F, k.white(), MobileCanvas.BIG,
+                Align.CENTRE, false);
+    }
+
     /** The slider of 2009, the swipe up from the foot after it. */
     @Override
     public Unlock unlock() {
@@ -106,17 +159,38 @@ public final class DroidixLook implements IMobileLook {
         return true;
     }
 
+    /** From 2019 the drawer slides up under the finger; before it, it opens from its own button. */
+    @Override
+    public boolean drawerFromTheFoot() {
+        return system == MobileSystem.DROIDIX_2019;
+    }
+
+    @Override
+    public boolean rearranges() {
+        return true;
+    }
+
+    @Override
+    public boolean switches() {
+        return true;
+    }
+
     /** A tap ripples out where it landed, then the app grows out of its icon's card. */
     @Override
     public AppMotion appMotion() {
         return AppMotion.RIPPLE_THEN_GROW;
     }
 
-    /* The lock: the clock and the day, the alerts waiting, and how it lets go. */
+    /* The lock: the clock and the day, the alerts waiting, and how it lets go; or its asking for its secret. */
     private void lock(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        wallpaper(c, f);
-        final boolean dark = system != MobileSystem.DROIDIX_2019;
+        if (f.session() != null && f.session().pad().open()) {
+            LockPadView.paint(c, f);
+            status(c, f, true);
+            return;
+        }
+        MobileParts.wallpaper(c, f);
+        final boolean dark = darkHome();
         final float top = status(c, f, dark);
         final int ink = dark ? k.white() : k.darkInk();
         final float w = c.width();
@@ -127,7 +201,7 @@ public final class DroidixLook implements IMobileLook {
             c.text(day(f), w / 2, top + 49, k.dayGrey(), MobileCanvas.SMALL, Align.CENTRE, false);
             if (!unseen.isEmpty()) {
                 c.rounded(6, top + 68, w - 12, 22, 3, k.alertsBox(), null);
-                icon(c, "network", 9, top + 72, 12);
+                icon(c, AlertSource.of(unseen.getFirst()).glyph(), 9, top + 72, 12);
                 c.text(MobileParts.say(MobileTexts.NEW_ALERTS.with(unseen.size())), 25, top + 75, k.white(),
                         MobileCanvas.SMALL);
             }
@@ -145,11 +219,12 @@ public final class DroidixLook implements IMobileLook {
         c.text(day(f), w / 2, top + 57, ink, MobileCanvas.SMALL, Align.CENTRE, false);
         float y = top + 74;
         for (final PortableAlert alert : MobileParts.first(unseen, 2)) {
-            c.rounded(6, y, w - 12, 30, 8, k.card(), null);
-            icon(c, "network", 10, y + 4, 10);
-            c.text(MobileParts.name(MobileApp.NETWORK), 23, y + 5, k.cardWords(), MobileCanvas.SMALL);
-            c.text(c.fit(MobileParts.title(alert), w - 22, MobileCanvas.SMALL), 10, y + 17, k.darkInk(),
-                    MobileCanvas.SMALL, Align.LEFT, true);
+            final AlertSource from = AlertSource.of(alert);
+            c.rounded(6, y, w - 12, 30, 8, how.night() ? k.nightCard() : k.card(), null);
+            icon(c, from.glyph(), 10, y + 4, 10);
+            c.text(from.name(), 23, y + 5, how.night() ? k.shadeGrey() : k.cardWords(), MobileCanvas.SMALL);
+            c.text(c.fit(MobileParts.title(alert), w - 22, MobileCanvas.SMALL), 10, y + 17,
+                    how.night() ? k.white() : k.darkInk(), MobileCanvas.SMALL, Align.LEFT, true);
             y += 34;
         }
         c.text(MobileTexts.say(MobileTexts.SWIPE_TO_UNLOCK), w / 2, h - 16 - f.slide() * h / 3, ink,
@@ -159,34 +234,41 @@ public final class DroidixLook implements IMobileLook {
     /* The home: the clock, the apps on a grid, and the year's foot: the drawer, the dock or the search bar. */
     private void home(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        wallpaper(c, f);
-        final boolean dark = system != MobileSystem.DROIDIX_2019;
+        MobileParts.wallpaper(c, f);
+        final boolean dark = darkHome();
         final float top = status(c, f, dark);
         final int ink = dark ? k.white() : k.darkInk();
         final float w = c.width();
         final float h = c.height();
-        final int unseen = f.unseen().size();
         float y = top + 6;
+        final float foot;
         switch (system) {
             case DROIDIX_2009 -> {
                 c.rounded(4, y, w - 8, 13, 2, k.searchBar(), null);
                 c.text(MobileTexts.say(MobileTexts.SEARCH), 9, y + 3, k.searchWords(), MobileCanvas.SMALL);
                 c.text(f.clock(), w / 2, y + 20, k.white(), MobileCanvas.BIG, Align.CENTRE, false);
                 y += 46;
+                foot = h - 30;
             }
             case DROIDIX_2014 -> {
                 c.text(f.clock(), w / 2, y + 2, k.white(), MobileCanvas.BIG, Align.CENTRE, false);
-                c.text(MobileParts.say(MobileTexts.DAY_AND_ALERTS.with(f.day(), unseen)), w / 2, y + 20, k.white(),
-                        MobileCanvas.SMALL, Align.CENTRE, false);
+                c.text(MobileParts.say(MobileTexts.DAY_AND_ALERTS.with(f.day(), f.unseen().size())), w / 2, y + 20,
+                        k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
                 y += 34;
+                foot = h - 42;
             }
             default -> {
                 c.text(f.clock(), 8, y + 4, ink, MobileCanvas.BIG);
                 c.text(day(f), 8, y + 22, ink, MobileCanvas.SMALL);
                 y += 38;
+                foot = h - 25;
             }
         }
-        grid(c, homeTiles(f), y, ink, unseen);
+        final List<HomeTile> tiles = homeTiles(f);
+        if (f.session() != null) {
+            f.session().home().shown(tiles);
+        }
+        HomeGrid.paint(c, f, grid(c, y, foot, ink), tiles, this::icon);
         switch (system) {
             case DROIDIX_2009 -> {
                 c.rect(0, h - 22, w, 22, k.drawerFoot());
@@ -194,151 +276,232 @@ public final class DroidixLook implements IMobileLook {
                 c.glyph(MobileArt.DRAWER, w / 2 - 3, h - 14, k.white(), 1);
                 c.press(w / 2 - 12, h - 19, 24, 16, MobileTap.PROGRAMS);
             }
-            case DROIDIX_2014 -> {
-                c.rect(0, h - 34, w, 1, k.dockLine());
-                final String[] dock = {"network", "camera", null, "gallery", "settings"};
-                for (int n = 0; n < dock.length; n++) {
-                    final float cx = w / 5.0F * n + w / 10.0F;
-                    final MobileApp app = dock[n] == null ? null : appOf(dock[n]);
-                    if (dock[n] == null) {
-                        c.disc(cx, h - 17, 9, k.drawerDisc());
-                        c.glyph(MobileArt.DRAWER, cx - 2.5F, h - 19.5F, k.drawerDots(), 1);
-                        c.press(cx - 10, h - 27, 20, 20, MobileTap.PROGRAMS);
-                    } else if (app == null || f.installed().contains(app)) {
-                        icon(c, dock[n], cx - 10, h - 27, style.size());
-                        c.press(cx - 10, h - 27, 20, 20, app == null ? MobileTap.SETTINGS : MobileTap.open(app));
-                    }
-                }
-            }
+            case DROIDIX_2014 -> dock(c, f);
             default -> {
-                c.rounded(6, h - 17, w - 12, 11, 5, k.lightBar(), null);
+                c.rounded(6, h - 17, w - 12, 11, 5, how.night() ? k.nightCard() : k.lightBar(), null);
                 c.text(MobileTexts.say(MobileTexts.SEARCH), 12, h - 14.5F, k.lightBarWords(), MobileCanvas.SMALL);
+                c.press(6, h - 17, w - 12, 11, MobileTap.PROGRAMS);
+            }
+        }
+        rearranging(c, f, w, top, ink);
+    }
+
+    /* The dock of 2014: two apps, the drawer's button in the middle, and two more. */
+    private void dock(final MobileCanvas c, final MobileFrame f) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        final float h = c.height();
+        c.rect(0, h - 34, w, 1, k.dockLine());
+        final MobileApp[] dock = {MobileApp.NETWORK, MobileApp.CAMERA, null, MobileApp.GALLERY, MobileApp.SETTINGS};
+        for (int n = 0; n < dock.length; n++) {
+            final float cx = w / 5.0F * n + w / 10.0F;
+            final MobileApp app = dock[n];
+            if (app == null) {
+                c.disc(cx, h - 17, 9, k.drawerDisc());
+                c.glyph(MobileArt.DRAWER, cx - 2.5F, h - 19.5F, k.drawerDots(), 1);
+                c.press(cx - 10, h - 27, 20, 20, MobileTap.PROGRAMS);
+            } else if (app.partOfTheSystem() || f.installed().contains(app)) {
+                icon(c, MobileArt.glyph(app), cx - 10, h - 27, style.size());
+                c.press(cx - 10, h - 27, 20, 20, MobileTap.open(app));
             }
         }
     }
 
-    /* The app drawer: every app on the device, with the store and the settings. */
+    /* While its icons are moved: Done, and the question about an app whose cross was pressed. */
+    private void rearranging(final MobileCanvas c, final MobileFrame f, final float w, final float top, final int ink) {
+        if (f.session() == null || !f.session().home().rearranging()) {
+            return;
+        }
+        final MobileHome home = f.session().home();
+        // On the first look a search bar takes the top: Done stands at its foot, beside the drawer's button.
+        final float y = system == MobileSystem.DROIDIX_2009 ? c.height() - 14 : top + 4;
+        c.text(MobileTexts.say(MobileTexts.DONE), w - 8, y, ink, MobileCanvas.SMALL, Align.RIGHT, true);
+        c.press(w - 36, y - 4, 36, 14, MobileTap.run(() -> home.rearrange(false)));
+        final HomeTile leaving = home.leaving();
+        if (leaving != null) {
+            kit.dialog(c, MobileTexts.say(MobileTexts.UNINSTALL_APP.with(leaving.label())),
+                    MobileTexts.say(MobileTexts.DELETE_APP_NOTE),
+                    new IAppKit.Entry(MobileTexts.say(MobileTexts.CANCEL), MobileTap.run(() -> home.remove(null))),
+                    new IAppKit.Entry(MobileTexts.say(MobileTexts.UNINSTALL), MobileTap.run(() -> {
+                        home.remove(null);
+                        PacketDistributor.sendToServer(PortableActionPayload.named(f.session().device(),
+                                Action.UNINSTALL, leaving.id()));
+                    })));
+        }
+    }
+
+    /* The app drawer, slid up over the home: a search bar from 2019, then every app, the store and the settings. */
     private void drawer(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        wallpaper(c, f);
-        final boolean dark = system != MobileSystem.DROIDIX_2019;
-        final float top = status(c, f, dark);
-        c.rect(0, top, c.width(), c.height() - top, dark ? k.dimGround() : k.lightBar());
-        final List<Tile> tiles = new ArrayList<>();
-        for (final MobileApp app : f.apps()) {
-            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
-                    app == MobileApp.ALERTS));
+        final boolean round = system == MobileSystem.DROIDIX_2019;
+        final boolean night = !round || how.night();
+        final float w = c.width();
+        final float top;
+        if (round) {
+            c.rect(0, 0, w, c.height(), night ? k.drawerNight() : k.drawerLight());
+            top = status(c, f, night);
+            c.rounded(6, top + 4, w - 12, 12, 6, night ? k.shadeRow() : k.tileOff(), null);
+            c.text(MobileTexts.say(MobileTexts.SEARCH), 13, top + 7, k.softInk(), MobileCanvas.SMALL);
+        } else {
+            MobileParts.wallpaper(c, f);
+            top = status(c, f, true);
+            c.rect(0, top, w, c.height() - top, k.dimGround());
         }
-        tiles.add(new Tile("store", MobileParts.say(MobileFamily.DROIDIX.store().text()), MobileTap.STORE, false));
-        tiles.add(new Tile("settings", MobileTexts.say(MobileTexts.SETTINGS), MobileTap.SETTINGS, false));
-        grid(c, tiles, top + 8, dark ? k.white() : k.darkInk(), f.unseen().size());
+        final float from = top + (round ? 23 : 8);
+        final List<HomeTile> tiles = HomeTile.all(f);
+        final HomeGrid.Grid grid = grid(c, from, c.height() - 4, night ? k.white() : k.darkInk());
+        final int rows = Math.max(1, (int) ((grid.bottom() - from) / grid.pitch()));
+        final int all = (tiles.size() + grid.columns() - 1) / grid.columns();
+        final int first = Math.max(0, Math.min(f.scroll(), all - rows));
+        // The drawer goes on down rather than from side to side, a row at a time.
+        final List<HomeTile> seen = tiles.subList(Math.min(tiles.size(), first * grid.columns()),
+                Math.min(tiles.size(), (first + rows) * grid.columns()));
+        for (int n = 0; n < seen.size(); n += grid.columns()) {
+            HomeGrid.row(c, f, new HomeGrid.Grid(from + (float) (n / grid.columns()) * grid.pitch(), grid.bottom(),
+                    grid.columns(), grid.pitch(), grid.icon(), grid.ink(), true, false),
+                    seen.subList(n, Math.min(seen.size(), n + grid.columns())), this::icon);
+        }
     }
 
-    /* The shade pulled over the home: the time, the quick toggles, the alerts, and CLEAR ALL. */
+    /*
+     * The shade pulled over the home: the time, the quick settings from 2014 on, with the brightness and the song, the
+     * alerts, and CLEAR ALL.
+     */
     private void shade(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.shadeGround());
-        c.text(f.clock(), 5, 5, k.white(), MobileCanvas.BIG);
-        c.text(day(f), 5, 22, k.shadeGrey(), MobileCanvas.SMALL);
-        final Quick[] quick = {new Quick(MobileArt.NETWORK_GLYPH, MobileTap.open(MobileApp.NETWORK)),
-            new Quick(MobileArt.SETTINGS_GLYPH, MobileTap.SETTINGS),
-            new Quick(MobileArt.ALERTS_GLYPH, MobileTap.open(MobileApp.ALERTS))};
-        // Where a camera's hole is in the glass beside the clock, the toggles go down beside the day, clear of it.
-        final boolean below = PortableFace.of(f.model()).cutout() > 0;
-        final float ty = below ? 28 : 12;
-        for (int n = 0; n < quick.length; n++) {
-            final float cx = w - 12 - n * 16;
-            c.disc(cx, ty, 6, k.toggle());
-            c.glyph(quick[n].glyph(), cx - 6, ty - 6, k.shadeBlue(), 1);
-            c.press(cx - 7, ty - 7, 14, 14, quick[n].tap());
+        final boolean pale = system == MobileSystem.DROIDIX_2019 && !how.night();
+        final int ink = pale ? k.darkInk() : k.white();
+        final int soft = pale ? k.softInk() : k.shadeGrey();
+        c.rect(0, 0, w, c.height(), pale ? k.shadePale() : k.shadeGround());
+        final float top = status(c, f, !pale);
+        float y = top + 3;
+        c.text(f.clock(), 9, y, ink, 2.6F);
+        c.text(day(f), 9, y + 13, soft, MobileCanvas.SMALL);
+        y += 27;
+        if (system != MobileSystem.DROIDIX_2009) {
+            y = quick(c, f, y, ink, soft, pale);
         }
-        float y = below ? 40 : 34;
         final List<PortableAlert> alerts = f.alerts();
-        final int rows = (int) ((c.height() - 50) / 30);
+        final int rows = Math.max(1, (int) ((c.height() - y - 14) / 30));
         for (int n = f.scroll(); n < alerts.size() && n < f.scroll() + rows; n++) {
             final PortableAlert alert = alerts.get(n);
-            c.rect(0, y, w, 28, k.shadeRow());
-            c.disc(11, y + 11, 6, MobileArt.colour(MobileApp.NETWORK));
-            c.glyph(alert.kind() == AlertKind.ITEMS ? MobileArt.NETWORK_GLYPH : MobileArt.ALERTS_GLYPH, 5, y + 5,
-                    k.white(), 1);
-            c.text(c.fit(MobileParts.title(alert), w - 26, MobileCanvas.SMALL), 22, y + 5, k.white(),
+            final AlertSource from = AlertSource.of(alert);
+            final boolean round = system == MobileSystem.DROIDIX_2019;
+            if (round) {
+                c.rounded(6, y, w - 12, 28, 7, pale ? k.white() : k.shadeRow(), null);
+            } else {
+                c.rect(0, y, w, 28, k.shadeRow());
+            }
+            icon(c, from.glyph(), round ? 11 : 5, y + 8, 12);
+            final float x = round ? 27 : 22;
+            c.text(c.fit(MobileParts.title(alert), w - x - 10, MobileCanvas.SMALL), x, y + 6, ink,
                     MobileCanvas.SMALL, Align.LEFT, true);
-            c.text(c.fit(MobileParts.detail(alert), w - 26, MobileCanvas.SMALL), 22, y + 15, k.shadeGrey(),
+            c.text(c.fit(MobileParts.detail(alert), w - x - 10, MobileCanvas.SMALL), x, y + 15, soft,
                     MobileCanvas.SMALL);
-            c.press(0, y, w, 28, MobileTap.open(MobileApp.ALERTS));
+            c.press(0, y, w, 28, from.tap());
             y += 30;
         }
         if (alerts.isEmpty()) {
-            c.text(MobileTexts.say(MobileTexts.NO_ALERTS), w / 2, y + 4, k.shadeGrey(), MobileCanvas.SMALL,
+            c.text(MobileTexts.say(MobileTexts.NO_ALERTS), w / 2, y + 4, soft, MobileCanvas.SMALL,
                     Align.CENTRE, false);
         } else {
             final String clear = MobileTexts.say(MobileTexts.CLEAR_ALL);
             final float wide = c.width(clear, MobileCanvas.SMALL);
-            c.text(clear, w - 4, y + 4, k.shadeBlue(), MobileCanvas.SMALL, Align.RIGHT, false);
-            c.press(w - 8 - wide, y, wide + 8, 12, MobileTap.CLEAR_ALERTS);
+            c.text(clear, w - 8, y + 3, pale ? k.storeBlue() : k.shadeBlue(), MobileCanvas.SMALL, Align.RIGHT, false);
+            c.press(w - 12 - wide, y, wide + 12, 12, MobileTap.CLEAR_ALERTS);
         }
     }
 
-    /* The settings, in white cards on the pale ground: the connections, the alerts, the battery, the store, about. */
-    private void settings(final MobileCanvas c, final MobileFrame f) {
+    /* The quick settings: round switches with their names under them, the brightness, and the song playing. */
+    private float quick(final MobileCanvas c, final MobileFrame f, final float top, final int ink, final int soft,
+                        final boolean pale) {
         final Colours k = COLOURS.get();
         final float w = c.width();
-        final PortableModel model = f.model();
-        c.rect(0, 0, w, c.height(), k.settingsGround());
-        status(c, f, false);
-        c.text(MobileTexts.say(MobileTexts.SETTINGS), 8, 34, k.darkInk(), MobileCanvas.BIG);
-        float y = 60;
-        y = card(c, y, new SettingRow[] {
-            // The connections row opens the Wi-Fi page, where a network in reach is picked by its name.
-            new SettingRow("network", MobileTexts.say(MobileTexts.CONNECTIONS), f.link() == null
-                    ? MobileTexts.say(MobileTexts.NOT_CONNECTED)
-                    : MobileParts.say(MobileTexts.WIFI_THROUGH.with(f.link().shownName())),
-                    MobileTap.open(MobileApp.WIFI)),
-            new SettingRow("alerts", MobileTexts.say(MobileTexts.NOTIFICATIONS),
-                    MobileParts.say(MobileTexts.KINDS_ON.with(AlertKind.values().length)),
-                    MobileTap.open(MobileApp.ALERTS))});
-        y = card(c, y, new SettingRow[] {
-            new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD),
-                    MobileParts.say(MobileTexts.BATTERY_LEFT.with(f.battery(), MobileParts.timeLeft(f))), null),
-            // How long its screen stays on, unused, before it goes off and locks.
-            new SettingRow("clock", MobileTexts.say(MobileTexts.SCREEN_TIMEOUT),
-                    MobileTexts.lockTime(f.autoLock(), false), MobileTap.AUTO_LOCK),
-            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), null)});
-        card(c, y, new SettingRow[] {
-            new SettingRow("store", MobileParts.say(MobileFamily.DROIDIX.store().text()),
-                    MobileTexts.say(MobileTexts.FROM_THE_MIRROR), MobileTap.STORE),
-            new SettingRow("clock", MobileTexts.say(MobileTexts.ABOUT_DEVICE), MobileParts.deviceName(model),
-                    null)});
+        final boolean round = system == MobileSystem.DROIDIX_2019;
+        final int lit = round ? k.tileOn() : k.teal();
+        final int off = pale ? k.tileOff() : k.toggle();
+        final List<MobileControls.Toggle> toggles = MobileControls.toggles(f);
+        final float across = Math.min(w - 10, 170);
+        final float cell = across / TILES_ACROSS;
+        final float x0 = (w - across) / 2;
+        for (int n = 0; n < toggles.size(); n++) {
+            final MobileControls.Toggle toggle = toggles.get(n);
+            final float cx = x0 + cell * (n % TILES_ACROSS) + cell / 2;
+            final float cy = top + (float) (n / TILES_ACROSS) * TILE_H + ROUND;
+            c.disc(cx, cy, ROUND, toggle.on() ? lit : off);
+            final int mark = toggle.on() ? k.white() : pale ? k.tileMark() : k.shadeGrey();
+            c.glyph(toggle.glyph(), cx - MobileGlyphs.width(toggle.glyph()) / 2.0F,
+                    cy - toggle.glyph().length / 2.0F, mark, 1);
+            final List<String> name = c.wrap(MobileTexts.say(toggle.label()), cell - 1, 1.0F);
+            for (int line = 0; line < Math.min(2, name.size()); line++) {
+                c.text(name.get(line), cx, cy + ROUND + 3 + line * 5.5F, ink, 1.0F, Align.CENTRE, false);
+            }
+            c.press(cx - cell / 2, cy - ROUND, cell, TILE_H - 2, toggle.tap());
+        }
+        float y = top + (float) ((toggles.size() + TILES_ACROSS - 1) / TILES_ACROSS) * TILE_H + 3;
+        c.glyph(MobileGlyphs.SMALL_SUN, 8, y + 1, soft, 1);
+        final float wide = w - 27;
+        final float share = MobileControls.share(f, MobileSetting.BRIGHTNESS);
+        c.rounded(17, y, wide, 7, 3.5F, off, null);
+        c.rounded(17, y, Math.max(7, wide * share), 7, 3.5F, lit, null);
+        c.disc(Math.max(20.5F, 17 + wide * share - 3.5F), y + 3.5F, 2.5F, k.white());
+        c.press(17, y - 4, wide, 15, MobileControls.slider(f, MobileSetting.BRIGHTNESS));
+        y += 14;
+        final MobileControls.Song song = MobileControls.song(f);
+        if (!song.artist().isEmpty() || song.playing()) {
+            c.rounded(6, y, w - 12, 26, round ? 7 : 2, pale ? k.white() : k.shadeRow(), null);
+            icon(c, "music", 11, y + 5, 16);
+            c.text(c.fit(song.title(), w - 72, MobileCanvas.SMALL), 32, y + 6, ink, MobileCanvas.SMALL);
+            c.text(c.fit(song.artist(), w - 72, MobileCanvas.SMALL), 32, y + 15, soft, MobileCanvas.SMALL);
+            final String[] middle = song.playing() ? MobileGlyphs.PAUSE : MobileGlyphs.PLAY;
+            c.glyph(middle, w - 30, y + 10, ink, 1);
+            c.press(w - 36, y + 3, 16, 20, song.playOrPause());
+            c.glyph(MobileGlyphs.NEXT, w - 16, y + 10, ink, 1);
+            c.press(w - 20, y + 3, 14, 20, song.next());
+            y += 30;
+        }
+        return y;
     }
 
-    /* The Droidix Store: what the Mirror serves for Droidix, each free, to install or to open. */
+    /*
+     * The Droidix Store: what the Mirror serves for Droidix, the systems' own and those players made, each free, to
+     * install or to open. That of 2019 has its tabs.
+     */
     private void store(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.white());
-        status(c, f, false);
-        c.rounded(5, 15, w - 10, 13, 6, k.storeSearch(), null);
+        final boolean night = how.night();
+        final int ink = night ? k.white() : k.darkInk();
+        c.rect(0, 0, w, c.height(), night ? k.shadeGround() : k.white());
+        final float top = status(c, f, night);
+        if (system == MobileSystem.DROIDIX_2019) {
+            StorePages.droidix(c, f, top, night, this::icon);
+            return;
+        }
+        c.rounded(5, 15, w - 10, 13, 6, night ? k.shadeRow() : k.storeSearch(), null);
         c.text(MobileParts.say(MobileFamily.DROIDIX.store().text()), 12, 18, k.cardWords(), MobileCanvas.SMALL);
-        c.text(MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR : MobileTexts.MIRROR_OUT_OF_REACH), 6, 34,
-                f.mirror() ? k.darkInk() : k.softInk(), MobileCanvas.NORMAL, Align.LEFT, f.mirror());
-        final List<MobileApp> apps = f.storeApps();
-        final int rows = (int) ((c.height() - 48) / 29);
+        final String note = StoreShelf.note(f);
+        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR
+                : MobileTexts.MIRROR_OUT_OF_REACH), w - 12, MobileCanvas.NORMAL), 6, 34, f.mirror() ? ink : k.softInk(),
+                MobileCanvas.NORMAL, Align.LEFT, f.mirror());
+        final List<StoreShelf.Item> items = StoreShelf.all(f);
         float y = 48;
-        for (int n = f.scroll(); n < apps.size() && n < f.scroll() + rows; n++) {
-            final MobileApp app = apps.get(n);
-            final boolean installed = f.installed().contains(app);
-            final String word = MobileTexts.say(installed ? MobileTexts.OPEN : MobileTexts.INSTALL);
+        for (int n = f.scroll(); n < items.size() && y + 29 <= c.height(); n++) {
+            final StoreShelf.Item item = items.get(n);
+            final boolean installed = item.does() == StoreShelf.Does.OPEN;
+            final String word = MobileTexts.say(StoreShelf.word(item.does()));
             final float bw = c.width(word, MobileCanvas.SMALL) + 8;
-            icon(c, MobileArt.glyph(app), 6, y, style.size());
-            c.text(c.fit(MobileParts.name(app), w - bw - 40, MobileCanvas.SMALL), 32, y + 3, k.darkInk(),
-                    MobileCanvas.SMALL, Align.LEFT, true);
-            c.text(MobileTexts.say(MobileTexts.FREE), 32, y + 12, k.softInk(), MobileCanvas.SMALL);
-            if (installed || f.mirror()) {
+            icon(c, item.glyph(), 6, y, style.size());
+            c.text(c.fit(item.name(), w - bw - 40, MobileCanvas.SMALL), 32, y + 3, ink, MobileCanvas.SMALL, Align.LEFT,
+                    true);
+            c.text(c.fit(item.byPlayer() ? item.maker() : MobileTexts.say(MobileTexts.FREE), w - bw - 40,
+                    MobileCanvas.SMALL), 32, y + 12, k.softInk(), MobileCanvas.SMALL);
+            if (item.tap() != null) {
                 c.rounded(w - bw - 5, y + 6, bw, 11, 5, installed ? k.openFill() : k.storeBlue(), null);
                 c.text(word, w - bw / 2 - 5, y + 8.5F, installed ? k.storeBlue() : k.white(), MobileCanvas.SMALL,
                         Align.CENTRE, false);
-                c.press(w - bw - 5, y + 6, bw, 11, installed ? MobileTap.open(app) : MobileTap.install(app));
+                c.press(w - bw - 5, y + 6, bw, 11, item.tap());
             }
             y += 29;
         }
@@ -351,10 +514,13 @@ public final class DroidixLook implements IMobileLook {
     private void app(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final MobileApp app = f.app() == null ? MobileApp.NETWORK : f.app();
-        if (MobileApps.of(app) != null) {
+        if (MobileApps.of(app, f.model()) != null) {
             kit.ground(c, app);
-            MobileApps.paint(c, f, kit, status(c, f, kit.dark(app)));
-            status(c, f, kit.dark(app));
+            final boolean onDark = MobileApps.dark(kit, f, app);
+            MobileApps.paint(c, f, kit, status(c, f, onDark));
+            if (!MobileApps.fills(f)) {
+                status(c, f, onDark);
+            }
             return;
         }
         final float w = c.width();
@@ -367,93 +533,23 @@ public final class DroidixLook implements IMobileLook {
                 false);
     }
 
-    /* Icons on a grid of four (more across a tablet), each with its name; the badge on Alerts. */
-    private void grid(final MobileCanvas c, final List<Tile> tiles, final float top, final int ink,
-                      final int unseen) {
+    /* Icons in rows of four, more across a tablet, each with its name. */
+    private HomeGrid.Grid grid(final MobileCanvas c, final float top, final float bottom, final int ink) {
         final float w = c.width();
-        final int cols = w < 150 ? 4 : w < 250 ? 5 : 6;
-        final float cell = w / cols;
-        final int size = style.size();
-        for (int n = 0; n < tiles.size(); n++) {
-            final Tile tile = tiles.get(n);
-            final float cx = cell * (n % cols) + cell / 2;
-            final float cy = top + (n / cols) * ROW_PITCH;
-            icon(c, tile.glyph(), cx - size / 2.0F, cy, size);
-            c.text(c.fit(tile.name(), cell - 1, MobileCanvas.SMALL), cx, cy + 23, ink, MobileCanvas.SMALL,
-                    Align.CENTRE, false);
-            if (tile.badged()) {
-                MobileParts.badge(c, cx + size / 2.0F - 1, cy + 1, unseen);
-            }
-            c.press(cx - cell / 2, cy, cell, ROW_PITCH - 2, tile.tap());
-        }
+        final int columns = w < 150 ? 4 : w < 250 ? 5 : 6;
+        return new HomeGrid.Grid(top, bottom, columns, ROW_PITCH, style.size(), ink, true, false);
     }
 
-    /* The apps the home's grid shows in the look's year: all of them on the first, the store at the end on the last. */
-    private List<Tile> homeTiles(final MobileFrame f) {
-        final List<Tile> tiles = new ArrayList<>();
-        for (final MobileApp app : f.apps()) {
-            tiles.add(new Tile(MobileArt.glyph(app), MobileParts.label(app, system), MobileTap.open(app),
-                    app == MobileApp.ALERTS));
+    /* The apps the home's grid shows in the look's year: those of 2014 keep the settings on their dock. */
+    private List<HomeTile> homeTiles(final MobileFrame f) {
+        final List<HomeTile> tiles = new ArrayList<>(HomeTile.all(f));
+        if (system != MobileSystem.DROIDIX_2009) {
+            tiles.removeIf(tile -> tile.id().equals(MobileApp.SETTINGS.serializedName()));
         }
-        if (system != MobileSystem.DROIDIX_2014) {
-            tiles.add(new Tile("store", MobileTexts.say(MobileTexts.STORE), MobileTap.STORE, false));
-        }
-        if (system == MobileSystem.DROIDIX_2009) {
-            tiles.add(new Tile("settings", MobileTexts.say(MobileTexts.SETTINGS), MobileTap.SETTINGS, false));
+        if (system == MobileSystem.DROIDIX_2014) {
+            tiles.removeIf(tile -> tile.id().equals(HomeTile.STORE));
         }
         return tiles;
-    }
-
-    /*
-     * Its Screen timeout, as a Droidix phone's: the times its system offers in a dialog over the dimmed settings, a
-     * round button by each and the one set filled, Cancel under them going back to the settings.
-     */
-    private void screenTimeout(final MobileCanvas c, final MobileFrame f) {
-        settings(c, f);
-        c.forgetPresses();
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rect(0, 0, w, c.height(), k.dimGround());
-        final List<Integer> times = f.model().system().lockTimes();
-        final float tall = DIALOG_HEAD + times.size() * DIALOG_ROW + DIALOG_FOOT;
-        final float top = Math.max(DIALOG_MARGIN, (c.height() - tall) / 2);
-        final float wide = w - 2 * DIALOG_MARGIN;
-        c.rounded(DIALOG_MARGIN, top, wide, tall, DIALOG_ROUND, k.white(), null);
-        c.text(MobileTexts.say(MobileTexts.SCREEN_TIMEOUT), DIALOG_MARGIN + 8, top + 9, k.darkInk(),
-                MobileCanvas.NORMAL, Align.LEFT, true);
-        for (int n = 0; n < times.size(); n++) {
-            final float y = top + DIALOG_HEAD + n * DIALOG_ROW;
-            final boolean chosen = times.get(n) == f.autoLock();
-            c.ring(DIALOG_MARGIN + 14, y + 5, 4, 1, chosen ? k.storeBlue() : k.softInk());
-            if (chosen) {
-                c.disc(DIALOG_MARGIN + 14, y + 5, 2, k.storeBlue());
-            }
-            c.text(MobileTexts.lockTime(times.get(n), false), DIALOG_MARGIN + 24, y + 1, k.darkInk(),
-                    MobileCanvas.SMALL);
-            c.press(DIALOG_MARGIN, y - 2, wide, DIALOG_ROW, MobileTap.autoLock(times.get(n)));
-        }
-        final float footY = top + DIALOG_HEAD + times.size() * DIALOG_ROW + 4;
-        c.text(MobileTexts.say(MobileTexts.CANCEL), DIALOG_MARGIN + wide - 12, footY, k.storeBlue(),
-                MobileCanvas.SMALL, Align.RIGHT, true);
-        c.press(DIALOG_MARGIN + wide - 50, footY - 3, 46, 14, MobileTap.BACK);
-    }
-
-    /* A card of settings' rows; returns where the next card starts. */
-    private float card(final MobileCanvas c, final float top, final SettingRow[] rows) {
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        c.rounded(5, top, w - 10, rows.length * 24 + 4, 8, k.white(), null);
-        for (int n = 0; n < rows.length; n++) {
-            final SettingRow row = rows[n];
-            final float y = top + 4 + n * 24;
-            icon(c, row.glyph(), 9, y + 2, 14);
-            c.text(row.name(), 27, y + 3, k.darkInk(), MobileCanvas.SMALL, Align.LEFT, true);
-            c.text(c.fit(row.value(), w - 36, MobileCanvas.SMALL), 27, y + 12, k.softInk(), MobileCanvas.SMALL);
-            if (row.tap() != null) {
-                c.press(5, y, w - 10, 24, row.tap());
-            }
-        }
-        return top + rows.length * 24 + 10;
     }
 
     /* The status bar of the look's year; returns where the page under it starts. */
@@ -462,56 +558,43 @@ public final class DroidixLook implements IMobileLook {
         final float w = c.width();
         final int ink = dark ? k.white() : k.statusInk();
         if (system == MobileSystem.DROIDIX_2019) {
-            c.text(f.clock(), 4, 2.5F, ink, MobileCanvas.SMALL);
-            MobileParts.battery(c, w - 15, 3, ink, f.battery(), null);
-            MobileParts.wifi(c, f, w - 28, 3, ink);
+            // Clear of the camera's hole in the glass, where a device has one.
+            final float right = w - PortableFace.of(f.model()).cutout();
+            final float after = 7 + c.text(f.clock(), 7, 2.5F, ink, MobileCanvas.SMALL);
+            if (MobileParts.filmed(f)) {
+                // A red dot by the clock while the screen is recorded, touched to end it.
+                c.disc(after + 6, 5.5F, 3, MobileParts.colours().badge());
+                c.press(0, 0, after + 12, 12, MobileTap.run(CameraVideos::stop));
+            }
+            MobileParts.battery(c, right - 15, 3, ink, f.battery(), null);
+            MobileParts.wifi(c, f, right - 28, 3, ink);
             return 12;
         }
         c.rect(0, 0, w, 10, system == MobileSystem.DROIDIX_2009 ? k.black() : k.statusBand());
-        c.text(f.clock(), w - 2, 1.5F, k.white(), MobileCanvas.SMALL, Align.RIGHT, false);
-        MobileParts.battery(c, w - 32, 2, k.white(), f.battery(),
+        // The battery stands clear of the clock, however wide the hour is.
+        final float right = w - 5 - c.text(f.clock(), w - 2, 1.5F, k.white(), MobileCanvas.SMALL, Align.RIGHT, false);
+        MobileParts.battery(c, right - 12, 2, k.white(), f.battery(),
                 system == MobileSystem.DROIDIX_2009 ? k.batteryFill() : null);
-        MobileParts.wifi(c, f, w - 45, 2, k.white());
+        MobileParts.wifi(c, f, right - 25, 2, k.white());
         return 10;
     }
 
-    private void wallpaper(final MobileCanvas c, final MobileFrame f) {
-        final PortableModel model = f.model();
-        c.picture(MobileArt.wallpaper(model), model.screenWidth() * 2, model.screenHeight() * 2, 0, 0, c.width(),
-                c.height());
+    /* Whether the words over its wallpaper are light: on the dark ones of its first two looks, and with dark mode. */
+    private boolean darkHome() {
+        return system != MobileSystem.DROIDIX_2019 || how.night();
     }
 
     /* An icon of the look's style, drawn {@code size} pixels square. */
     private void icon(final MobileCanvas c, final String glyph, final float x, final float y, final float size) {
+        if (OwnIcons.draw(c, style, glyph, x, y, size)) {
+            return;
+        }
         final int texels = style.size() * 2;
         c.picture(MobileArt.icon(style, glyph), texels, texels, x, y, size, size);
     }
 
-    /* The app a dock's glyph names; null for the settings, which are no app. */
-    @Nullable
-    private static MobileApp appOf(final String glyph) {
-        for (final MobileApp app : MobileApp.values()) {
-            if (MobileArt.glyph(app).equals(glyph)) {
-                return app;
-            }
-        }
-        return null;
-    }
-
     private static String day(final MobileFrame f) {
         return MobileTexts.say(MobileTexts.DAY.with(f.day()));
-    }
-
-    /* An icon on the grid: its glyph, its name, what pressing it does, and whether it bears the badge. */
-    private record Tile(String glyph, String name, MobileTap tap, boolean badged) {
-    }
-
-    /* A row of the settings: its icon, its name, its value, and what pressing it does. */
-    private record SettingRow(String glyph, String name, String value, @Nullable MobileTap tap) {
-    }
-
-    /* A quick toggle of the shade: its glyph and what pressing it opens. */
-    private record Quick(String[] glyph, MobileTap tap) {
     }
 
     /** Droidix's colours, as the palette above names them. */
@@ -520,7 +603,9 @@ public final class DroidixLook implements IMobileLook {
                            int track, int trackEdge, int endTab, int unlockWord, int unlockTab, int dayGrey, int card,
                            int cardWords, int searchBar, int searchWords, int drawerFoot, int drawerButton,
                            int drawerEdge, int dockLine, int drawerDisc, int drawerDots, int lightBar,
-                           int lightBarWords, int shadeGround, int toggle, int shadeRow, int settingsGround,
-                           int storeSearch, int openFill, int statusInk, int statusBand, int batteryFill) {
+                           int lightBarWords, int shadeGround, int toggle, int shadeRow, int storeSearch, int openFill,
+                           int statusInk, int statusBand, int batteryFill, int shadePale, int tileOff, int tileMark,
+                           int tileOn, int nightCard, int teal, int wave, int waveBehind, int drawerLight,
+                           int drawerNight) {
     }
 }

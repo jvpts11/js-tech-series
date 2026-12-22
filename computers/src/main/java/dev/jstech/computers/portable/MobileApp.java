@@ -45,8 +45,27 @@ public enum MobileApp implements IStableName {
      * Droidix, the Media Player on Frames Pocket, from the factory.
      */
     MUSIC("music", HardwareEra.LEGACY, false, true),
+    /**
+     * Voidsoft's Soundfoundry: the network's Soundfoundry Server streamed to the device, and songs kept on it. From the
+     * store on qOS; on Droidix it is the music player itself.
+     */
+    SOUNDFOUNDRY("soundfoundry", HardwareEra.TRANSITION, true, false),
+    /** The files on the device, an app package among them, on Droidix alone: qOS shows none. */
+    FILES("files", HardwareEra.TRANSITION, false, true),
+    /**
+     * An app made by a player, which goes by its package's name beside this: it is in no factory's list and no store's
+     * own, but on the device as its package.
+     */
+    PLAYER("player", HardwareEra.LEGACY, false, false),
+    /** Alarms by the world's clock, a stopwatch and a timer. */
+    CLOCK("clock", HardwareEra.LEGACY, false, true),
+    CALCULATOR("calculator", HardwareEra.LEGACY, false, true),
+    /** The weather where the device is, now and to come, as the first qPhone brought it. */
+    WEATHER("weather", HardwareEra.TRANSITION, false, false),
     /** The system's own Wi-Fi page, opened from its settings: no icon on the home screen, nothing in the store. */
-    WIFI("wifi", HardwareEra.LEGACY, false, false);
+    WIFI("wifi", HardwareEra.LEGACY, false, false),
+    /** The system's settings, which every system has: its icon is the system's own, and the store has none. */
+    SETTINGS("settings", HardwareEra.LEGACY, false, false);
 
     private final String serializedName;
     private final Era firstEra;
@@ -80,9 +99,27 @@ public enum MobileApp implements IStableName {
         return out;
     }
 
-    /** Whether a device of {@code model} can have it: of its era or after, with the hardware it needs. */
+    /** Whether a device of {@code model} can have it: of its era or after, with the hardware and system it needs. */
     public boolean runsOn(final PortableModel model) {
-        return firstEra.isAtMost(model.era()) && (!needsCameraAndGps || model.kind().hasCameraAndGps());
+        if (!firstEra.isAtMost(model.era()) || needsCameraAndGps && !model.kind().hasCameraAndGps()) {
+            return false;
+        }
+        return switch (this) {
+            case SOUNDFOUNDRY -> model.system().family() == MobileFamily.QOS;
+            case FILES -> model.system().family() == MobileFamily.DROIDIX;
+            case PLAYER -> false;
+            default -> true;
+        };
+    }
+
+    /** Whether it is Soundfoundry on a device of {@code family}: the app of its own, or Droidix's music player. */
+    public boolean isSoundfoundry(final MobileFamily family) {
+        return this == SOUNDFOUNDRY || this == MUSIC && family == MobileFamily.DROIDIX;
+    }
+
+    /** Whether it is nothing without knowing where the device is, which the settings may keep from it. */
+    public boolean goesByPlace() {
+        return this == MAPS || this == PROSPECTING;
     }
 
     /** Whether it comes with every device that can have it, rather than from the store. */
@@ -90,9 +127,14 @@ public enum MobileApp implements IStableName {
         return fromTheFactory;
     }
 
-    /** Whether the store lists it: every app but the system's own Wi-Fi page, which is part of every system. */
+    /** Whether the store lists it: every app but the system's own settings, which are part of every system. */
     public boolean inStore() {
-        return this != WIFI;
+        return !partOfTheSystem();
+    }
+
+    /** Whether it is a page of the system itself, on every device whatever is installed: its settings, its Wi-Fi. */
+    public boolean partOfTheSystem() {
+        return this == WIFI || this == SETTINGS;
     }
 
     /** Its name, under its icon and in the store. */
@@ -109,7 +151,14 @@ public enum MobileApp implements IStableName {
             case PROSPECTING -> PortableTexts.APP_PROSPECTING;
             case NOTES -> PortableTexts.APP_NOTES;
             case MUSIC -> PortableTexts.APP_MUSIC;
+            case SOUNDFOUNDRY -> PortableTexts.MUSIC_DROIDIX;
+            case FILES -> PortableTexts.APP_FILES;
+            case PLAYER -> PortableTexts.APP_OF_A_PLAYER;
+            case CLOCK -> PortableTexts.APP_CLOCK;
+            case CALCULATOR -> PortableTexts.APP_CALCULATOR;
+            case WEATHER -> PortableTexts.APP_WEATHER;
             case WIFI -> PortableTexts.APP_WIFI;
+            case SETTINGS -> PortableTexts.APP_SETTINGS;
         };
     }
 

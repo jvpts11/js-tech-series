@@ -10,12 +10,15 @@ package dev.jstech.computers.client.portable;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.portable.PortableStorage;
+import dev.jstech.core.client.audio.media.MediaPictures;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.palette.Palette;
@@ -24,6 +27,7 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,7 +42,7 @@ final class MobileParts {
      * charger, its outline and its green.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/shared",
-            new Colours(0xFFFFFFFF, 0xFF000000, 0xFFFF3B30, 0xFFEBEBEB, 0xFF4CD964, 0xFFFF3B30));
+            new Colours(0xFFFFFFFF, 0xFF000000, 0xFFFF3B30, 0xFFEBEBEB, 0xFF4CD964, 0xFFFF3B30, 0x6E000000));
     /* How dim a glyph without a link is: its colour at this alpha. */
     private static final int DIM_ALPHA = 0x66;
     /* A game hour, in the ticks a battery's time left is counted in, and the hours of a day. */
@@ -82,6 +86,71 @@ final class MobileParts {
         }
     }
 
+    /**
+     * {@code f}'s wallpaper across the screen: the gallery's picture its settings chose, cut about its middle to the
+     * screen's shape, or its maker's own.
+     */
+    static void wallpaper(final MobileCanvas c, final MobileFrame f) {
+        final PortableModel model = f.model();
+        final MediaPictures.Shown whole = whole(f);
+        if (whole != null) {
+            across(c, whole.texture(), whole.width(), whole.height());
+            return;
+        }
+        final ResourceLocation photo = photo(f);
+        if (photo == null) {
+            c.picture(MobileArt.wallpaper(model), model.screenWidth() * 2, model.screenHeight() * 2, 0, 0, c.width(),
+                    c.height());
+            return;
+        }
+        across(c, photo, GalleryTextures.WIDTH, GalleryTextures.HEIGHT);
+    }
+
+    /** The same, out of focus and darkened, as what is behind a lock asking for its secret. */
+    static void blurredWallpaper(final MobileCanvas c, final MobileFrame f) {
+        final PortableModel model = f.model();
+        if (photo(f) != null) {
+            wallpaper(c, f);
+        } else {
+            c.picture(MobileArt.blurredWallpaper(model), MobileArt.BLURRED_WIDTH, MobileArt.BLURRED_HEIGHT, 0, 0,
+                    c.width(), c.height());
+        }
+        c.rect(0, 0, c.width(), c.height(), COLOURS.get().dimmed());
+    }
+
+    /* A picture across the whole screen, cut to its shape: a tall screen shows the middle of its width. */
+    private static void across(final MobileCanvas c, final ResourceLocation picture, final int texW,
+                               final int texH) {
+        final float shape = (float) c.width() / c.height();
+        final int u = Math.min(texW, Math.round(texH * shape));
+        final int v = Math.min(texH, Math.round(texW / shape));
+        c.picture(picture, texW, texH, (texW - u) / 2, (texH - v) / 2, u, v, 0, 0, c.width(), c.height());
+    }
+
+    /* The gallery's picture chosen as the wallpaper as it was taken, once it has come; its small copy until then. */
+    @Nullable
+    private static MediaPictures.Shown whole(final MobileFrame f) {
+        final int chosen = f.setup().value(MobileSetting.WALLPAPER);
+        final PortableGalleryPayload gallery = chosen <= 0 || f.session() == null ? null
+                : PortableApps.gallery(f.session().device());
+        if (gallery == null) {
+            return null;
+        }
+        for (final PortableGalleryPayload.Picture picture : gallery.pictures()) {
+            if (picture.number() == chosen && !picture.take().video()) {
+                return MediaPictures.of(picture.media());
+            }
+        }
+        return null;
+    }
+
+    /* The small copy of the gallery's picture chosen as the wallpaper, while the player's game has it; else null. */
+    @Nullable
+    private static ResourceLocation photo(final MobileFrame f) {
+        final int chosen = f.setup().value(MobileSetting.WALLPAPER);
+        return chosen <= 0 || f.session() == null ? null : GalleryTextures.of(f.session().device(), chosen);
+    }
+
     /** The badge counting {@code count} on an icon whose top right is at {@code (x, y)}; none for none. */
     static void badge(final MobileCanvas c, final float x, final float y, final int count) {
         if (count <= 0) {
@@ -90,6 +159,12 @@ final class MobileParts {
         c.disc(x, y, 4.5F, COLOURS.get().badge());
         c.text(Integer.toString(count), x, y - 3, COLOURS.get().white(), MobileCanvas.SMALL,
                 MobileCanvas.Align.CENTRE, false);
+    }
+
+    /** Whether the screen of {@code f}'s device is being recorded. */
+    static boolean filmed(final MobileFrame f) {
+        final CameraVideos.Filming filming = f.session() == null ? null : CameraVideos.of(f.session().device());
+        return filming != null && filming.screen();
     }
 
     /** How many alerts, in words: none, one, or the count. */
@@ -111,10 +186,12 @@ final class MobileParts {
         return f.link() == null ? MobileTexts.say(MobileTexts.NO_NETWORK) : f.link().network();
     }
 
-    /** How long the battery keeps the device on, in game days and hours. */
+    /** How long the battery keeps the device on as it is set up, in game days and hours. */
     static String timeLeft(final MobileFrame f) {
         final int millijoules = Math.round(f.battery() / 100.0F * PortableBattery.capacity(f.model()));
-        final int hours = PortableBattery.secondsLeft(millijoules) * TICKS_A_SECOND / TICKS_AN_HOUR;
+        final double drawn = PortableBattery.drawnATick(f.setup().value(MobileSetting.BRIGHTNESS), 0.0,
+                f.on(MobileSetting.LOW_POWER));
+        final int hours = PortableBattery.secondsLeft(millijoules, drawn) * TICKS_A_SECOND / TICKS_AN_HOUR;
         return hours >= HOURS_A_DAY ? MobileTexts.say(MobileTexts.DAYS_HOURS.with(hours / HOURS_A_DAY,
                 hours % HOURS_A_DAY)) : MobileTexts.say(MobileTexts.HOURS.with(hours));
     }
@@ -132,19 +209,15 @@ final class MobileParts {
         return total <= 0 ? 0F : Math.min(1F, (float) usedMb(f) / total);
     }
 
-    /** What fills the device's room besides its system: its pictures, by their size, and the items it keeps. */
-    static String taken(final MobileFrame f) {
-        final long perItem = EraStorage.mbPerItem(f.model().era());
-        final long pictureBytes = f.pictures() * perItem * BYTES_A_MB / PortableStorage.ITEM_WEIGHT;
-        return MobileTexts.say(MobileTexts.STORAGE_TAKEN.with(
-                UnitFormatter.forCurrentLocale().compact(pictureBytes, Unit.BYTES),
-                f.items() / PortableStorage.ITEM_WEIGHT));
+    /** How large {@code weight} thousandths of an item are on {@code model}, as files are written: "12.4 MB". */
+    static String size(final PortableModel model, final long weight) {
+        final long bytes = weight * EraStorage.mbPerItem(model.era()) * BYTES_A_MB / PortableStorage.ITEM_WEIGHT;
+        return UnitFormatter.forCurrentLocale().compact(bytes, Unit.BYTES);
     }
 
     /* Its system's footprint and what it keeps, in megabytes, as a disk of its era measures them. */
     private static int usedMb(final MobileFrame f) {
-        final long kept = (f.items() + f.pictures()) * EraStorage.mbPerItem(f.model().era())
-                / PortableStorage.ITEM_WEIGHT;
+        final long kept = f.room().all() * EraStorage.mbPerItem(f.model().era()) / PortableStorage.ITEM_WEIGHT;
         return (int) Math.min(Integer.MAX_VALUE, f.model().system().footprintMb() + kept);
     }
 
@@ -199,6 +272,11 @@ final class MobileParts {
     }
 
     /** The shared colours, as the palette above names them. */
-    record Colours(int white, int black, int badge, int batteryLine, int batteryGreen, int batteryRed) {
+    record Colours(int white, int black, int badge, int batteryLine, int batteryGreen, int batteryRed, int dimmed) {
+
+        /* What lies under words written over a picture. */
+        int shade() {
+            return dimmed;
+        }
     }
 }

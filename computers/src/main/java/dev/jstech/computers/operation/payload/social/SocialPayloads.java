@@ -18,6 +18,7 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.MessengerKeptPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
+import dev.jstech.computers.portable.PortableMessenger;
 import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -155,19 +156,21 @@ public final class SocialPayloads {
             return; // nothing to draw for a window that is closing
         }
         log.connect(who, room, now, portable ? log.atServer(who) : atServer);
-        final boolean spoke = switch (action) {
-            case MessengerActionPayload.SAY -> log.say(room, who, text, now, false) != null;
-            case MessengerActionPayload.NUDGE -> log.say(room, who, "", now, true) != null;
-            default -> false;
+        final MessengerLog.Message said = switch (action) {
+            case MessengerActionPayload.SAY -> log.say(room, who, text, now, false);
+            case MessengerActionPayload.NUDGE -> log.say(room, who, "", now, true);
+            default -> null;
         };
         /*
          * Somebody speaking is told to everybody, because a conversation nobody else sees arrive is not a
          * conversation. Somebody merely looking is answered alone: every window asks every couple of
          * seconds, and telling all of them each time would be a packet for every pair of people watching.
          */
-        if (spoke) {
+        if (said != null) {
             host.changed(); // what was said rides on the Server item, so it is written down at once
             tellEveryone(level, host, log);
+            // Whoever is not in that room hears of it on their telephone.
+            PortableMessenger.said(level, host.machine().networkUuid(), log, said);
             if (action == MessengerActionPayload.SAY) {
                 JscEvents.award(player, JscEvents.MESSAGE_SENT);
             }

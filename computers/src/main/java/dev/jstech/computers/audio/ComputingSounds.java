@@ -154,6 +154,26 @@ public final class ComputingSounds {
     public static final SoundKey DOCK_PLACE = CONTENT.sound("portable/dock")
             .channel(AudioChannels.DEVICES).range(8).subtitle("Device docks").register();
 
+    /** A portable's alert, from its own speaker to the player carrying it. */
+    public static final SoundKey PHONE_ALERT = CONTENT.sound("portable/alert")
+            .onScreen().channel(AudioChannels.INTERFACE).subtitle("Portable alerts").register();
+
+    /** The alarm, or the timer, of a portable's clock going off. */
+    public static final SoundKey PHONE_ALARM = CONTENT.sound("portable/alarm")
+            .onScreen().channel(AudioChannels.INTERFACE).subtitle("Portable's alarm rings").register();
+
+    /** A letter typed on a portable. */
+    public static final SoundKey PHONE_KEY = CONTENT.sound("portable/key")
+            .onScreen().channel(AudioChannels.INTERFACE).subtitle("Portable's key clicks").register();
+
+    /** A portable's camera taking a picture. */
+    public static final SoundKey PHONE_SHUTTER = CONTENT.sound("portable/shutter")
+            .onScreen().channel(AudioChannels.INTERFACE).subtitle("Camera shutter").register();
+
+    /** A portable starting to film, or stopping. */
+    public static final SoundKey PHONE_RECORD = CONTENT.sound("portable/record")
+            .onScreen().channel(AudioChannels.INTERFACE).subtitle("Camera beeps").register();
+
     /** An IT technician's cordless screwdriver at the Repair Bench, as the game plays a villager's work. */
     public static final SoundKey REPAIR_BENCH_WORK = CONTENT.sound("villager/repair_bench")
             .range(12).subtitle("IT technician works").register();

@@ -11,6 +11,7 @@ import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -30,6 +31,8 @@ final class WifiAppView implements IMobileAppView {
 
     private static final TextKey IN_REACH = TextKey.of("jsc.portable.wifi.in_reach", "Networks in reach");
     private static final TextKey NONE = TextKey.of("jsc.portable.wifi.none", "No Wi-Fi in reach");
+    private static final TextKey TURNED_OFF = TextKey.of("jsc.portable.wifi.turned_off",
+            "Wi-Fi is off: the device is on no network until it is turned on.");
     private static final TextKey CONNECTED = TextKey.of("jsc.portable.wifi.connected", "Connected");
     private static final TextKey SECURED = TextKey.of("jsc.portable.wifi.secured", "Secured");
     private static final TextKey OPEN = TextKey.of("jsc.portable.wifi.open", "Open");
@@ -63,15 +66,24 @@ final class WifiAppView implements IMobileAppView {
         final MobileCanvas c = page.c();
         final IAppKit kit = page.kit();
         final MobileAppState state = page.state();
-        final float y = kit.bar(c, MobileApp.WIFI, page.top(), MobileParts.name(MobileApp.WIFI), null,
+        float y = kit.bar(c, MobileApp.WIFI, page.top(), MobileParts.name(MobileApp.WIFI), null,
                 !state.wifiAsked().isEmpty());
         final PortableWifiPayload wifi = PortableApps.wifi(page.device());
         if (!state.wifiAsked().isEmpty() && wifi != null) {
             password(page, wifi, y);
             return;
         }
+        // The switch over the list: off, it joins none and looks for none.
+        final boolean on = page.frame().on(MobileSetting.WIFI);
+        y = kit.panel(c, y + 1, List.of(new IAppKit.Switch(MobileParts.name(MobileApp.WIFI), "", on,
+                MobileTap.run(() -> page.send(PortableActionPayload.numbered(page.device(), Action.SET,
+                        MobileSetting.WIFI.serializedName(), on ? 0L : 1L))))));
+        if (!on) {
+            kit.words(c, y, MobileTexts.say(TURNED_OFF));
+            return;
+        }
         if (wifi == null || wifi.networks().isEmpty()) {
-            kit.note(c, y + 20, MobileTexts.say(NONE), IAppKit.Tone.DIM);
+            kit.note(c, y + 12, MobileTexts.say(NONE), IAppKit.Tone.DIM);
             return;
         }
         float row = kit.section(c, y + 2, MobileTexts.say(IN_REACH));

@@ -32,6 +32,10 @@ Table: As conquistas de rede e de Operações
 | Trabalho Remoto (tarefa) | Peça itens à rede num portátil. | O app de rede de um portátil pede itens à rede. |
 | Foto ou Não Aconteceu (tarefa) | Tire uma foto num portátil e envie-a a um computador. | Uma foto da galeria de um portátil é gravada num computador. |
 | Mineração de Dados (tarefa) | Ache um veio com o app de prospecção. | O app de prospecção acha um veio à sua volta. |
+| There's an App for That (tarefa) | Instale um app que um jogador fez pela loja de um portátil. | Um portátil instala um app da loja do Mirror. |
+| Developers, Developers, Developers (tarefa) | Rode um app num portátil pelo Virtual Studio. | Um app mandado do Virtual Studio começa num portátil. |
+| The Future's So Bright (tarefa) | Use óculos AR diante de uma máquina da sua rede. | Os óculos que você usa desenham o cartão de uma máquina. |
+| Look, Ma, No Monitor (tarefa) | Abra a área de trabalho de um computador no ar com os óculos AR. | Uma área de trabalho se abre no ar diante de você. |
 | a/s/l? (tarefa) | Envie uma mensagem no Messenger. | Você diz algo numa sala do Messenger, num computador ou num portátil. |
 | Thin Client (tarefa) | Inicie um computador pela rede. | Um computador inicia um sistema que o Mirror serve, por PXE ou HTTP Boot. |
 

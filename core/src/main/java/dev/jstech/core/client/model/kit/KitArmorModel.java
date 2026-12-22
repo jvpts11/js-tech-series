@@ -28,11 +28,14 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
@@ -50,8 +53,9 @@ import org.jetbrains.annotations.Nullable;
  * from, unless the model has a bone of its own for the waist, {@code armorWaist}, which follows the body: then the
  * body's bone is the chestplate's alone, so leggings worn alone show no chest. A bone may be shown only while the
  * piece's stack says so, a visor lowered or a module fitted. The piece is painted with its model's textures, and
- * glints when it is enchanted. A piece worn by a player covers the skin's outer layer of its parts; in first person,
- * the player's arm is drawn in the sleeve of the piece on their chest.
+ * glints when it is enchanted; in a slot of Curios or Accessories it is drawn as in its own. A piece worn by a player
+ * covers the skin's outer layer of its parts; in first person, the player's arm is drawn in the sleeve of the piece on
+ * their chest.
  *
  * <pre>{@code
  * event.registerItem(KitArmorModel.of(ResourceLocation.fromNamespaceAndPath(MODID, "exosuit"))
@@ -148,6 +152,31 @@ public final class KitArmorModel {
             part.visible = true;
         }
         worn.draw(poses, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    /**
+     * Draws {@code stack}, a piece of armour drawn with a model of the Core's, on {@code wearer} as in its own slot,
+     * on the limbs of {@code body} as they are posed now: how a piece worn in a slot of another mod's is drawn, as
+     * the Core does for those of Curios and Accessories. A stack drawn some other way draws nothing.
+     */
+    @SuppressWarnings("unchecked")
+    public static void drawOn(final ItemStack stack, final LivingEntity wearer, final HumanoidModel<?> body,
+                              final PoseStack poses, final int light) {
+        if (stack.isEmpty() || !(IClientItemExtensions.of(stack) instanceof Extensions kit)
+                || !(stack.getItem() instanceof ArmorItem piece)) {
+            return;
+        }
+        final Worn worn = (Worn) kit.getHumanoidArmorModel(wearer, stack, piece.getEquipmentSlot(), body);
+        ((HumanoidModel<LivingEntity>) body).copyPropertiesTo(worn);
+        worn.setAllVisible(true);
+        worn.draw(poses, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Every registered piece of armour drawn with a model of the Core's, once the game's client has started. */
+    public static List<Item> pieces() {
+        return BuiltInRegistries.ITEM.stream()
+                .filter(item -> item instanceof ArmorItem && IClientItemExtensions.of(item) instanceof Extensions)
+                .toList();
     }
 
     /** Hands the game's bus what this answers, once, from the Core's constructor on a player's game. */

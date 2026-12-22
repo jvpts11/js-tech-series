@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.fs;
 
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.video.VideoIndex;
 import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
@@ -110,6 +111,12 @@ public enum FileType {
      * things depending on where the file sits is how a player learns not to trust what they open.
      */
     CPK("cpk", true, false, FileTypeNames.CPK),
+    /** An app for Droidix telephones, read as the program packages are. */
+    APK("apk", true, false, FileTypeNames.APK),
+    /** An app for qOS telephones. */
+    QPA("qpa", true, false, FileTypeNames.QPA),
+    /** An app for Frames Pocket. */
+    CAB("cab", true, false, FileTypeNames.CAB),
     /** A solution: the projects a studio works on together, and which starts. */
     SLN("sln", true, false, FileTypeNames.SLN),
     /** A project: what it is made of and what it builds. */
@@ -145,6 +152,8 @@ public enum FileType {
      * the file names the picture the server keeps and weighs what the picture does.
      */
     PNG("png", false, false, FileTypeNames.PNG, true),
+    /** A video a portable took, sent here the same way: the file names the video the server keeps and weighs as it. */
+    MP4("mp4", false, false, FileTypeNames.MP4, true),
 
     /**
      * A backup the Backup Service wrote onto a server's drive: the file names the backup the world keeps and weighs
@@ -266,9 +275,17 @@ public enum FileType {
         return recording;
     }
 
-    /** Whether a file of this type is a sound: a recording a music player plays, not a camera's picture. */
+    /** Whether a file of this type is a sound: a recording a music player plays, not a camera's picture or video. */
     public boolean sound() {
-        return recording && this != PNG;
+        return recording && this != PNG && this != MP4;
+    }
+
+    /**
+     * What the server keeps the recording a file of this type names as: the file's own kind, but for a video, which is
+     * an MP4 on a disk and in the Core's own video format on the server.
+     */
+    public String keptAs() {
+        return this == MP4 ? VideoIndex.FORMAT : extension;
     }
 
     /** The type a sound of that kind of file is kept as on a disk, or empty for a kind no sound is kept as. */

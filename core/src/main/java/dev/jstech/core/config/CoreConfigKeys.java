@@ -131,6 +131,15 @@ public final class CoreConfigKeys {
             .comment("The biggest recording a player may bring, in megabytes; 0 takes none.")
             .named("Largest recording").unit("MB");
 
+    /** The biggest video a player may bring, in megabytes; 0 takes none. */
+    @ApiStatus.Experimental
+    public static final ConfigKey<Integer> MEDIA_MAX_VIDEO_MEGABYTES = ConfigKey.whole(
+            MEDIA + ".max_video_megabytes", MediaBalance.DEFAULT_MAX_VIDEO_MEGABYTES)
+            .range(0, MAX_MEDIA_FILE_MEGABYTES)
+            .comment("The biggest video a player may bring, in megabytes, which is also how long one may be: "
+                    + "about a minute of 1080p at 60 for every 65. 0 takes none.")
+            .named("Largest video").unit("MB");
+
     /** How much of the store the recordings one player brought may take, in megabytes; 0 sets no limit. */
     public static final ConfigKey<Integer> MEDIA_PLAYER_QUOTA_MEGABYTES = ConfigKey.whole(
             MEDIA + ".player_quota_megabytes", MediaBalance.DEFAULT_PLAYER_QUOTA_MEGABYTES)
@@ -703,6 +712,7 @@ public final class CoreConfigKeys {
             .key(MEDIA_DOWNLOAD_KILOBYTES_PER_SECOND, MediaBalance::setDownloadKilobytesPerSecond)
             .key(MEDIA_UPLOAD_KILOBYTES_PER_SECOND, MediaBalance::setUploadKilobytesPerSecond)
             .key(MEDIA_MAX_FILE_MEGABYTES, MediaBalance::setMaxFileMegabytes)
+            .key(MEDIA_MAX_VIDEO_MEGABYTES, MediaBalance::setMaxVideoMegabytes)
             .key(MEDIA_PLAYER_QUOTA_MEGABYTES, MediaBalance::setPlayerQuotaMegabytes)
             .key(CALENDAR_DAYS_PER_SEASON, WorldCalendar::setDaysPerSeason)
             .key(WORLD_CHUNKS_QUOTA, ChunkLoadingBalance::setQuota)

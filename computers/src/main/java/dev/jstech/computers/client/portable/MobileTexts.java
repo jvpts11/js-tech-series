@@ -23,7 +23,6 @@ public final class MobileTexts {
     public static final TextKey TODAY = TextKey.of("jsc.mobile.today", "Today");
     public static final TextKey NETWORK_NAMED = TextKey.of("jsc.mobile.network_named", "Network %s");
     public static final TextKey NETWORK_HEADER = TextKey.of("jsc.mobile.network_header", "NETWORK %s");
-    public static final TextKey NETWORK_CAPS = TextKey.of("jsc.mobile.network_caps", "NETWORK");
     public static final TextKey NO_NETWORK = TextKey.of("jsc.mobile.no_network", "No network");
     public static final TextKey LINKED = TextKey.of("jsc.mobile.linked", "Linked: %s");
     public static final TextKey ALERT_COUNT = TextKey.of("jsc.mobile.alert_count", "%s alerts");
@@ -32,11 +31,11 @@ public final class MobileTexts {
     public static final TextKey NEW_ALERTS = TextKey.of("jsc.mobile.new_alerts", "%s new alerts");
     public static final TextKey CLOCK_AND_DAY = TextKey.of("jsc.mobile.clock_and_day", "%s, Day %s");
     public static final TextKey DAY_AND_ALERTS = TextKey.of("jsc.mobile.day_and_alerts", "Day %s · %s alerts");
-    public static final TextKey NO_SLEEP = TextKey.of("jsc.mobile.no_sleep", "No sleep set");
+    /* Under the clock on Frames Pocket's Today: the next alarm, or none. */
+    public static final TextKey ALARM_AT = TextKey.of("jsc.mobile.alarm_at", "Alarm at %s");
+    public static final TextKey NO_ALARM_SET = TextKey.of("jsc.mobile.no_alarm_set", "No alarm set");
     public static final TextKey OWNER = TextKey.of("jsc.mobile.owner", "Owner: %s");
     public static final TextKey BATTERY = TextKey.of("jsc.mobile.battery", "Battery %s%%");
-    public static final TextKey BATTERY_COLON = TextKey.of("jsc.mobile.battery_colon", "Battery: %s%%");
-    public static final TextKey BATTERY_WORD = TextKey.of("jsc.mobile.battery_word", "Battery");
     public static final TextKey PERCENT = TextKey.of("jsc.mobile.percent", "%s%%");
     public static final TextKey NEW = TextKey.of("jsc.mobile.frames_pocket.new", "New");
     public static final TextKey MARKETPLACE = TextKey.of("jsc.mobile.frames_pocket.marketplace", "Marketplace");
@@ -51,58 +50,46 @@ public final class MobileTexts {
     public static final TextKey DISMISS = TextKey.of("jsc.mobile.frames_pocket.dismiss", "Dismiss");
     public static final TextKey SHOW = TextKey.of("jsc.mobile.frames_pocket.show", "Show");
     public static final TextKey DONE = TextKey.of("jsc.mobile.frames_pocket.done", "Done");
-    public static final TextKey PERSONAL = TextKey.of("jsc.mobile.frames_pocket.personal", "Personal");
-    public static final TextKey SYSTEM = TextKey.of("jsc.mobile.frames_pocket.system", "System");
-    public static final TextKey LINKS = TextKey.of("jsc.mobile.frames_pocket.links", "Links");
     public static final TextKey WIFI = TextKey.of("jsc.mobile.wifi", "Wi-Fi");
-    public static final TextKey POWER = TextKey.of("jsc.mobile.frames_pocket.power", "Power");
-    public static final TextKey CLOCK = TextKey.of("jsc.mobile.frames_pocket.clock", "Clock");
-    public static final TextKey ABOUT = TextKey.of("jsc.mobile.frames_pocket.about", "About");
-    public static final TextKey WIFI_NAMED = TextKey.of("jsc.mobile.wifi_named", "Wi-Fi: %s");
-    public static final TextKey WIFI_SPEED = TextKey.of("jsc.mobile.wifi_speed", "%s · %s items per tick");
-    public static final TextKey HARDWARE_SHORT = TextKey.of("jsc.mobile.hardware_short", "%s · %s · %s");
-    public static final TextKey STORAGE_CARD = TextKey.of("jsc.mobile.storage_card", "Storage card: %s");
     public static final TextKey FROM_THE_MIRROR = TextKey.of("jsc.mobile.from_the_mirror", "From the Mirror");
     public static final TextKey THE_MIRROR = TextKey.of("jsc.mobile.the_mirror", "the Mirror");
     public static final TextKey SEARCH_THE_MIRROR = TextKey.of("jsc.mobile.search_the_mirror", "Search the Mirror");
     public static final TextKey MIRROR_OUT_OF_REACH = TextKey.of("jsc.mobile.mirror_out_of_reach",
             "The Mirror is out of reach");
     public static final TextKey FREE = TextKey.of("jsc.mobile.free", "Free");
+    /** How much of the processor is used, over the screen of a device whose Developer options ask for it. */
+    static final TextKey CPU = TextKey.of("jsc.mobile.cpu", "CPU %s%%");
     public static final TextKey INSTALL = TextKey.of("jsc.mobile.install", "Install");
     public static final TextKey OPEN = TextKey.of("jsc.mobile.open", "Open");
     public static final TextKey GET_CAPS = TextKey.of("jsc.mobile.qos.get", "GET");
-    public static final TextKey OPEN_CAPS = TextKey.of("jsc.mobile.qos.open", "OPEN");
     public static final TextKey SLIDE_TO_UNLOCK = TextKey.of("jsc.mobile.qos.slide_to_unlock", "slide to unlock");
     public static final TextKey SLIDE_TO_UNLOCK_ARROW = TextKey.of("jsc.mobile.qos.slide_to_unlock_arrow",
             "slide to unlock  >");
     public static final TextKey ALL = TextKey.of("jsc.mobile.qos.all", "All");
     public static final TextKey MISSED = TextKey.of("jsc.mobile.qos.missed", "Missed");
     public static final TextKey STORE = TextKey.of("jsc.mobile.store", "Store");
-    public static final TextKey STORAGE = TextKey.of("jsc.mobile.storage", "Storage");
     public static final TextKey OF = TextKey.of("jsc.mobile.of", "%s of %s");
-    // Under the storage's bar: what fills the room besides the system.
-    public static final TextKey STORAGE_TAKEN = TextKey.of("jsc.mobile.storage_taken", "Photos %s, items %s");
     public static final TextKey NOT_CONNECTED = TextKey.of("jsc.mobile.not_connected", "Not connected");
     public static final TextKey SEARCH = TextKey.of("jsc.mobile.droidix.search", "Search");
     public static final TextKey UNLOCK_WORD = TextKey.of("jsc.mobile.droidix.unlock", "unlock");
     public static final TextKey SWIPE_TO_UNLOCK = TextKey.of("jsc.mobile.droidix.swipe_to_unlock",
             "Swipe to unlock");
     public static final TextKey CLEAR_ALL = TextKey.of("jsc.mobile.droidix.clear_all", "CLEAR ALL");
-    public static final TextKey CONNECTIONS = TextKey.of("jsc.mobile.droidix.connections", "Connections");
-    public static final TextKey WIFI_THROUGH = TextKey.of("jsc.mobile.droidix.wifi_through", "Wi-Fi · %s");
-    public static final TextKey NOTIFICATIONS = TextKey.of("jsc.mobile.droidix.notifications", "Notifications");
-    public static final TextKey KINDS_ON = TextKey.of("jsc.mobile.droidix.kinds_on", "%s kinds on");
     public static final TextKey BATTERY_LEFT = TextKey.of("jsc.mobile.droidix.battery_left", "%s%%, %s");
     public static final TextKey DAYS_HOURS = TextKey.of("jsc.mobile.days_hours", "%s d %s h");
     public static final TextKey HOURS = TextKey.of("jsc.mobile.hours", "%s h");
-    public static final TextKey ABOUT_DEVICE = TextKey.of("jsc.mobile.droidix.about_device", "About device");
+    /* Taking an app off the home, as each family asks about it. */
+    public static final TextKey DELETE_APP = TextKey.of("jsc.mobile.qos.delete_app", "Delete \"%s\"?");
+    public static final TextKey UNINSTALL_APP = TextKey.of("jsc.mobile.droidix.uninstall_app", "Uninstall %s?");
+    public static final TextKey UNINSTALL = TextKey.of("jsc.mobile.droidix.uninstall", "Uninstall");
+    public static final TextKey DELETE_APP_NOTE = TextKey.of("jsc.mobile.delete_app_note",
+            "What it keeps goes with it.");
     /* The auto-lock settings: qOS's Auto-Lock, Droidix's Screen timeout, Frames Pocket's Power. */
     public static final TextKey AUTO_LOCK = TextKey.of("jsc.mobile.qos.auto_lock", "Auto-Lock");
     public static final TextKey AUTO_LOCK_NOTE = TextKey.of("jsc.mobile.qos.auto_lock_note",
             "Locks it when it is not used for this long.");
     public static final TextKey SCREEN_TIMEOUT = TextKey.of("jsc.mobile.droidix.screen_timeout", "Screen timeout");
     public static final TextKey CANCEL = TextKey.of("jsc.mobile.droidix.cancel", "Cancel");
-    public static final TextKey ON_BATTERY = TextKey.of("jsc.mobile.frames_pocket.on_battery", "On battery power:");
     public static final TextKey LOCK_AFTER = TextKey.of("jsc.mobile.frames_pocket.lock_after",
             "Lock and turn off if not used for:");
     /* Its times: qOS writes them with capitals, the others without. */

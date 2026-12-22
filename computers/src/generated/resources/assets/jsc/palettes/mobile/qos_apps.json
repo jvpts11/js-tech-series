@@ -1,9 +1,12 @@
 {
+  "arrow": "#FFC7C7CC",
+  "asked": "#F5F4F4F6",
   "black": "#FF000000",
   "blue": "#FF2F7EF0",
   "buttonBlue": "#FF007AFF",
   "buttonGrey": "#FFE5E5EA",
   "caps": "#FF6D6D72",
+  "cellLine": "#FFC8C7CC",
   "chosen": "#FFE0E8F4",
   "field": "#FFE8E8ED",
   "green": "#FF34C759",
@@ -15,6 +18,9 @@
   "navTop": "#FFB4C2D4",
   "orange": "#FFFF9500",
   "red": "#FFFF3B30",
+  "striped": "#FFC5CCD4",
   "switchOn": "#FF4CD964",
+  "trough": "#FFD1D1D6",
+  "veil": "#66000000",
   "white": "#FFFFFFFF"
 }

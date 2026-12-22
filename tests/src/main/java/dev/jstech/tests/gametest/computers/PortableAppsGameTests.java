@@ -31,8 +31,8 @@ import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableBuildSource;
+import dev.jstech.computers.portable.PortableCamera;
 import dev.jstech.computers.portable.PortableDevices;
-import dev.jstech.computers.portable.PortableGallery;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.portable.PortableMaps;
@@ -311,18 +311,19 @@ public final class PortableAppsGameTests {
                         && pc.networkUuid() != null, "the network and the computer are up"))
                 .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tick(player, phone))
                 .thenExecute(() -> {
-                    helper.assertTrue(new PortableGallery().refuse(player, id.toString(), "picture.png", media) == null,
+                    final PortableCamera camera = PortableCamera.taking(false);
+                    helper.assertTrue(camera.refuse(player, id.toString(), "picture.png", media) == null,
                             "a picture for the device in the hand is taken");
-                    new PortableGallery().received(player, id.toString(), "picture.png", media, MediaInfo.STILL);
+                    camera.received(player, id.toString(), "picture.png", media, MediaInfo.STILL);
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(devices.find(id).pictures().size(), 1,
                         "the gallery keeps it"))
                 .thenExecute(() -> {
                     final PortableState state = devices.find(id);
                     final PortablePicture picture = state.pictures().getFirst();
-                    helper.assertTrue(picture.width() == 640 && picture.height() == 480
-                                    && picture.thumbnail().length > 0,
-                            "640 by 480, with its small copy; got " + picture.width() + "x" + picture.height());
+                    helper.assertTrue(picture.take().width() == 640 && picture.take().height() == 480
+                                    && !picture.take().video() && picture.thumbnail().length > 0,
+                            "640 by 480, with its small copy; got " + picture.take());
                     helper.assertValueEqual(state.used(), PortableStorage.pictureWeight(PortableModel.QPHONE,
                             media.bytes()), "it takes room by its bytes");
                     act(helper, player, PortableActionPayload.numbered(id, Action.SEND_PICTURE,

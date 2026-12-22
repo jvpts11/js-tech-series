@@ -13,7 +13,7 @@ Table: What a project file holds
 | Key | What it holds |
 | --- | --- |
 | `name` | The project's name. |
-| `kind` | One of console, script, library, empty, desktop, service, package or system. |
+| `kind` | One of console, script, library, empty, desktop, service, package, system or phone_app. |
 | `language` | jsc:sigma for Sigma, or jsc:sigma_sharp for Sigma#. |
 | `source` | One line for each source file, relative to the project folder. |
 | `reference` | One line for each library project it uses. |
@@ -24,7 +24,7 @@ Table: What a project file holds
 | `heap` | The memory the program asks for, in megabytes. Written only when set. |
 | `icon` | The picture a program of the project wears. Written only when set. |
 
-The kind tells the compiler what to build. A console program runs and returns. A script stays up. A library holds shared classes and has no start of its own. An empty project has nothing in it yet. A desktop program has a window of its own, and a service runs in the background from boot. A package wraps the projects it references into one package, and a system builds a system image of your own.
+The kind tells the compiler what to build. A console program runs and returns. A script stays up. A library holds shared classes and has no start of its own. An empty project has nothing in it yet. A desktop program has a window of its own, and a service runs in the background from boot. A package wraps the projects it references into one package, a system builds a system image of your own, and a phone app builds a portable's package ([](jsc:sigma_phone_apps)).
 
 A solution keeps its projects together, one folder for each project. Its file lists each project by its path, and it names the startup project, the one that Start runs. When the startup project is empty, Start uses the first project that can run.
 

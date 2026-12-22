@@ -9,6 +9,8 @@ package dev.jstech.computers.portable;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.fs.RecordingFile;
+import dev.jstech.computers.portable.app.OwnApp;
+import dev.jstech.computers.portable.app.OwnApps;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.persistence.SaveLayout;
@@ -80,14 +82,124 @@ public final class PortableDevices extends SavedData {
         return state != null && changed(state.keepWallet(address, key));
     }
 
-    /** Gives the device {@code id} an alert; false when it has no state yet. */
+    /** Takes {@code app} off the device {@code id}; false when it is not on it or came with it from its maker. */
+    public boolean uninstall(final UUID id, final MobileApp app) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(state.uninstall(app));
+    }
+
+    /** Takes the app made by a player that goes by {@code app} off the device {@code id}. */
+    public boolean uninstallOwn(final UUID id, final String app) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(state.uninstallOwn(app));
+    }
+
+    /** How many devices each app made by a player is on, by its package's name. */
+    public Map<String, Integer> installsOfOwn() {
+        final Map<String, Integer> installs = new HashMap<>();
+        for (final PortableState state : devices.values()) {
+            for (final OwnApp app : state.own().all()) {
+                installs.merge(app.id(), 1, Integer::sum);
+            }
+        }
+        return installs;
+    }
+
+    /**
+     * Changes the apps made by players on the device {@code id} as {@code change} does, which answers whether anything
+     * changed; its player's game is told of it when {@code told}, which what an app keeps for itself is not.
+     */
+    public boolean own(final UUID id, final Predicate<OwnApps> change, final boolean told) {
+        final PortableState state = devices.get(id);
+        return state != null && (told ? shown(state, change.test(state.own())) : changed(change.test(state.own())));
+    }
+
+    /** Gives the device {@code id} an alert; false when it has no state yet or its settings keep that app quiet. */
     public boolean deliver(final UUID id, final PortableAlert alert) {
         final PortableState state = devices.get(id);
-        if (state == null) {
+        if (state == null || !state.settings().notifies(alert.app())) {
             return false;
         }
         state.deliver(alert);
         return changed(true);
+    }
+
+    /** Sets {@code setting} of the device {@code id} to {@code value}; false when its model has none such. */
+    public boolean set(final UUID id, final MobileSetting setting, final long value) {
+        final PortableState state = devices.get(id);
+        return state != null && setting.on(state.model()) && shown(state, state.settings().set(setting, value));
+    }
+
+    /** Has the app named {@code app} of the device {@code id} notify, or keep quiet. */
+    public boolean notify(final UUID id, final String app, final boolean on) {
+        final PortableState state = devices.get(id);
+        return state != null && shown(state, state.settings().notify(app, on));
+    }
+
+    /** Puts the icons of the home of the device {@code id} in the order {@code names}. */
+    public boolean arrange(final UUID id, final List<String> names) {
+        final PortableState state = devices.get(id);
+        return state != null && shown(state, state.settings().arrange(names));
+    }
+
+    /** Has the device {@code id} ask for {@code secret} to let its lock go, or for nothing; false for a bad one. */
+    public boolean setLock(final UUID id, final MobileLock kind, final String secret) {
+        final PortableState state = devices.get(id);
+        return state != null && MobileLock.of(state.model().system()).contains(kind)
+                && shown(state, state.lock().set(kind, secret));
+    }
+
+    /** Whether {@code secret} lets the lock of the device {@code id} go at {@code now}; a wrong one is counted. */
+    public boolean openLock(final UUID id, final String secret, final long now) {
+        final PortableState state = devices.get(id);
+        if (state == null) {
+            return false;
+        }
+        final boolean open = state.lock().open(secret, now);
+        // Right or wrong, whoever tried hears how it went.
+        shown(state, true);
+        return open;
+    }
+
+    /** The device {@code id} is {@code player}'s, called {@code name}, when it is nobody's yet. */
+    public boolean claim(final UUID id, final UUID player, final String name) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(state.claim(player, name));
+    }
+
+    /** Erases everything on the device {@code id}, which is then as it came from its maker, and nobody's. */
+    public boolean wipe(final UUID id) {
+        final PortableState state = devices.get(id);
+        if (state == null) {
+            return false;
+        }
+        devices.put(id, state.erased());
+        return changed(true);
+    }
+
+    /** The app named {@code app} spent {@code millijoules} of the battery of the device {@code id}. */
+    public void spend(final UUID id, final String app, final long millijoules) {
+        final PortableState state = devices.get(id);
+        if (state != null) {
+            state.use().spend(app, millijoules);
+            // Not told to its player's game each time: its Battery page asks for it.
+            setDirty();
+        }
+    }
+
+    /** The battery of the device {@code id} is full: what spent it is counted anew. */
+    public void full(final UUID id) {
+        final PortableState state = devices.get(id);
+        if (state != null) {
+            state.use().full();
+            setDirty();
+        }
+    }
+
+    /** Changes the Clock of the device {@code id} as {@code change} does, which answers whether anything changed. */
+    public boolean clock(final UUID id, final Predicate<PortableTimes> change) {
+        final PortableState state = devices.get(id);
+        return state != null && shown(state, change.test(state.times()));
     }
 
     /** Marks every alert of the device {@code id} seen; false when none was new. */
@@ -148,15 +260,20 @@ public final class PortableDevices extends SavedData {
         return taken;
     }
 
-    /** Keeps a picture the device's camera took; null when its gallery or its storage is full. */
+    /** Keeps a picture or a video the device's camera took; null when its gallery or its storage is full. */
     @Nullable
-    public PortablePicture addPicture(final UUID id, final MediaId media, final int width, final int height,
-                                      final long day, final byte[] thumbnail) {
+    public PortablePicture addPicture(final UUID id, final MediaId media, final PortablePicture.Take take,
+                                      final byte[] thumbnail) {
         final PortableState state = devices.get(id);
-        final PortablePicture picture = state == null ? null
-                : state.addPicture(media, width, height, day, thumbnail);
+        final PortablePicture picture = state == null ? null : state.addPicture(media, take, thumbnail);
         changed(picture != null);
         return picture;
+    }
+
+    /** Marks the device's picture numbered {@code number} as liked, or no longer; false when it has none. */
+    public boolean likePicture(final UUID id, final int number) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(state.likePicture(number));
     }
 
     /** Deletes the device's picture numbered {@code number}; false when it has none. */
@@ -246,42 +363,42 @@ public final class PortableDevices extends SavedData {
     /** Deletes the note numbered {@code number} of the device {@code id}. */
     public boolean deleteNote(final UUID id, final int number) {
         final PortableState state = devices.get(id);
-        return state != null && notebookChanged(state, state.notebook().delete(number));
+        return state != null && shown(state, state.notebook().delete(number));
     }
 
     /** The note numbered {@code number} is open on the device {@code id}, or none for -1, at {@code now}. */
     public boolean openNote(final UUID id, final int number, final long now) {
         final PortableState state = devices.get(id);
-        return state != null && notebookChanged(state, state.notebook().open(number, now));
+        return state != null && shown(state, state.notebook().open(number, now));
     }
 
     /** Copies {@code text} to the clipboard of the device {@code id} at {@code now}. */
     public boolean copy(final UUID id, final String text, final long now) {
         final PortableState state = devices.get(id);
-        return state != null && notebookChanged(state, state.notebook().copy(text, now));
+        return state != null && shown(state, state.notebook().copy(text, now));
     }
 
     /** Puts a song on the device {@code id}, as long as its storage takes it; false when it does not. */
     public boolean addSong(final UUID id, final String fileName, final RecordingFile file) {
         final PortableState state = devices.get(id);
         return state != null && state.fitsSong(file.bytes())
-                && notebookChanged(state, state.songs().add(fileName, file));
+                && shown(state, state.songs().add(fileName, file));
     }
 
     /** Deletes the song at {@code index} of the device {@code id}. */
     public boolean deleteSong(final UUID id, final int index) {
         final PortableState state = devices.get(id);
-        return state != null && notebookChanged(state, state.songs().delete(index));
+        return state != null && shown(state, state.songs().delete(index));
     }
 
     /** The music player of the device {@code id} is on the song at {@code index}, or none for -1. */
     public boolean selectSong(final UUID id, final int index) {
         final PortableState state = devices.get(id);
-        return state != null && notebookChanged(state, state.songs().select(index));
+        return state != null && shown(state, state.songs().select(index));
     }
 
-    /* A change to a device's notebook or songs: its system is told and the store saved, when there was one. */
-    private boolean notebookChanged(final PortableState state, final boolean changed) {
+    /* A change its system shows, to a device's notebook, songs, settings, lock or clock: told and saved, if any. */
+    private boolean shown(final PortableState state, final boolean changed) {
         if (changed) {
             state.changed();
         }

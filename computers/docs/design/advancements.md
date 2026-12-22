@@ -1,14 +1,14 @@
 # Advancements
 
-J's Computers has 119 advancements in six tabs, each with its own root:
+J's Computers has 135 advancements in six tabs, each with its own root:
 
 | Tab | Count | What they are about |
 | --- | ---: | --- |
 | Fab | 14 | the chain, from the ore to the chip |
-| Hardware | 24 | assembling machines of each era, racks, the supercomputer (TOP500), memory filled to the top, power and heat |
-| Networks | 22 | the network, SELECT, automatic crafting, conflicts and deadlocks, wireless and distant networks |
+| Hardware | 25 | assembling machines of each era, racks, the supercomputer (TOP500), memory filled to the top, power and heat |
+| Networks | 27 | the network, SELECT, automatic crafting, conflicts and deadlocks, wireless, the players' apps, the AR glasses and distant networks |
 | Σ | 14 | writing, compiling, publishing, running and debugging programs |
-| Systems | 36 | installing and using the systems (I Use Arch BTW, Format C:, RTFM, Press DEL to Enter Setup) |
+| Systems | 46 | installing and using the systems (I Use Arch BTW, Format C:, RTFM, Press DEL to Enter Setup) |
 | Teracoin | 9 | wallets, mining, pools and the 3D printers |
 
 Their names are jokes from computing culture, in English. Some are challenges.
@@ -91,6 +91,10 @@ earned. Before and after:
   | Remote Work | Request items from the network on a portable | task | Pretty Fly for a Wi-Fi | the first request from a portable's network app | Sunsung Nebula S10 |
   | Pics or It Didn't Happen | Take a photo on a portable and send it to a computer | task | Pretty Fly for a Wi-Fi | the first photo sent from a portable's gallery to a computer | qPhone X |
   | Data Mining | Find a vein with the prospecting app | task | Pretty Fly for a Wi-Fi | the prospecting app pointing at a vein | compass |
+  | There's an App for That | Install an app a player made from a portable's store | task | Pretty Fly for a Wi-Fi | the first app a player made installed from a store | qPhone 5 |
+  | Developers, Developers, Developers | Run an app on a portable from Virtual Studio | task | There's an App for That | the first app sent from Virtual Studio starting on a portable | Hightide Wave |
+  | The Future's So Bright | Wear AR glasses in front of a machine of your network | task | Remote Work | the glasses drawing the first card | Metta AR Glasses |
+  | Look, Ma, No Monitor | Open a computer's desktop in the air with AR glasses | task | The Future's So Bright | the first desktop opened in the air | Mainframe |
   | a/s/l? | Send a message on the Messenger | task | Series of Tubes | the first Messenger message | paper |
   | Thin Client | Boot a computer over the network | task | Series of Tubes | the first boot over the network | Ethernet Cable |
   | Information Superhighway | Join two networks through their WAN Gateways | goal | Networks & Operations | two WAN Gateways joining two networks | Standard WAN Gateway Computer |

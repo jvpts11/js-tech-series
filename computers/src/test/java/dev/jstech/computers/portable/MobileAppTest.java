@@ -30,10 +30,13 @@ class MobileAppTest {
     @Test
     void factory_isTheNetworkTheAlertsTheEverydayAppsAndTheHardwaresApps() {
         assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.NOTES,
-                MobileApp.MUSIC), MobileApp.factory(PortableModel.HIGHTIDE_POCKET_PRO));
+                MobileApp.MUSIC, MobileApp.CLOCK, MobileApp.CALCULATOR),
+                MobileApp.factory(PortableModel.HIGHTIDE_POCKET_PRO));
         assertEquals(EnumSet.of(MobileApp.NETWORK, MobileApp.ALERTS, MobileApp.BROWSER, MobileApp.CAMERA,
-                MobileApp.GALLERY, MobileApp.MAPS, MobileApp.NOTES, MobileApp.MUSIC),
-                MobileApp.factory(PortableModel.QPAD_PRO));
+                MobileApp.GALLERY, MobileApp.MAPS, MobileApp.NOTES, MobileApp.MUSIC, MobileApp.CLOCK,
+                MobileApp.CALCULATOR), MobileApp.factory(PortableModel.QPAD_PRO));
+        assertTrue(MobileApp.factory(PortableModel.SUNSUNG_NEBULA_TAB).contains(MobileApp.FILES),
+                "Droidix has its files from the factory");
     }
 
     @Test

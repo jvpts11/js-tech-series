@@ -54,6 +54,11 @@ public final class AppPage {
         return kit;
     }
 
+    /** Where the device's system is. */
+    public MobileSession session() {
+        return session;
+    }
+
     public MobileAppState state() {
         return session.apps();
     }

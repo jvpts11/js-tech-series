@@ -1,0 +1,11 @@
+{
+  "error": "#FFFF7A6A",
+  "ground": "#BE04121C",
+  "idle": "#FF9AA4AD",
+  "line": "#FF78EBFF",
+  "name": "#FFFFFFFF",
+  "notice": "#FFE8F8FF",
+  "numbers": "#FFC8D8E0",
+  "warn": "#FFFFC850",
+  "warnGround": "#46FFC850"
+}
