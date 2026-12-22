@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os.web;
 import dev.jstech.computers.operation.payload.souk.SoukActions;
 import dev.jstech.computers.operation.payload.souk.SoukPayload;
 import dev.jstech.computers.souk.SoukPath;
+import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
@@ -162,7 +163,7 @@ final class SoukBrowseView {
                 continue;
             }
             final int ry = y + 49 + row * 15;
-            final boolean ethera = wallet.address().startsWith("eta1q");
+            final boolean ethera = Coin.of(wallet.address()) == Coin.ETA;
             final boolean usable = !ethera && !wallet.path().isEmpty();
             if (chosen.isEmpty() && usable) {
                 chosen = wallet.path();
@@ -298,7 +299,7 @@ final class SoukBrowseView {
     @Nullable
     private static SoukPayload.WalletRow payingWallet(final SoukPayload.View view) {
         for (final SoukPayload.WalletRow wallet : view.wallets()) {
-            if (wallet.added() && !wallet.path().isEmpty() && !wallet.address().startsWith("eta1q")) {
+            if (wallet.added() && !wallet.path().isEmpty() && Coin.of(wallet.address()) != Coin.ETA) {
                 return wallet;
             }
         }

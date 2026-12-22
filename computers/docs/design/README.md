@@ -117,7 +117,7 @@ describes it.
 - The AI's balance, its formula, its software's names, the Exa's AI, AI Slop and J's Agents.
   [Artificial intelligence](ai.md)
 - The Crypto Shop Terminal, OpenSouk, Ethera, the fees, the difficulty, the cold wallet. [Teracoin](teracoin.md)
-- The QPU. [Quantum computing](quantum.md)
+- The QPU with J's Industrial: liquid helium and SIMULATE. [Quantum computing](quantum.md)
 - The new advancements, the manuals, the formulas, the API, the settings and the series.
   [Advancements](advancements.md), [Manuals](manuals.md), [Formulas](formulas.md), [The API](api.md),
   [Implementation](implementation.md), [The series](series.md)

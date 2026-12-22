@@ -10,9 +10,11 @@ package dev.jstech.computers.teracoin;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,6 +31,8 @@ public final class TeracoinChain {
     private final Coin coin;
     private final Map<String, Long> balances = new HashMap<>();
     private final Map<String, String> keys = new HashMap<>();
+    /* The addresses that signed something, so their public keys are on the chain for anybody to read. */
+    private final Set<String> exposed = new HashSet<>();
     private final List<LedgerEntry> ledger = new ArrayList<>();
     private final ArrayDeque<FoundBlock> blocks = new ArrayDeque<>();
     private TeracoinRules rules;
@@ -161,9 +165,14 @@ public final class TeracoinChain {
 
     /** A new wallet: an address the chain has not seen, and the key that spends from it. */
     public Keys createWallet(final RandomGenerator random) {
-        String address = coin.create(random);
+        return createWallet(random, false);
+    }
+
+    /** The same, one that signs with ML-DSA when {@code quantumSafe}, whose signatures no quantum computer forges. */
+    public Keys createWallet(final RandomGenerator random, final boolean quantumSafe) {
+        String address = coin.create(random, quantumSafe);
         while (keys.containsKey(address)) {
-            address = coin.create(random);
+            address = coin.create(random, quantumSafe);
         }
         final String key = TeracoinAddress.key(random);
         keys.put(address, key);
@@ -189,6 +198,34 @@ public final class TeracoinChain {
     /** Whether the chain made {@code address}. */
     public boolean knows(final String address) {
         return keys.containsKey(address);
+    }
+
+    /**
+     * Whether the public key of {@code address} is on the chain. An address is a hash of it, so it stays unknown until
+     * the first thing the wallet signs, a send, a payment or a deposit, which has to show it.
+     */
+    public boolean exposed(final String address) {
+        return exposed.contains(address);
+    }
+
+    /** Marks the public key of {@code address} as on the chain. */
+    public void expose(final String address) {
+        if (!address.isEmpty() && exposed.add(address)) {
+            version++;
+        }
+    }
+
+    /**
+     * Whether a quantum computer big enough finds the key of {@code address}: a wallet the chain made, its public key
+     * on the chain, that does not sign with ML-DSA.
+     */
+    public boolean crackable(final String address) {
+        return exposed(address) && knows(address) && !coin.quantumSafe(address);
+    }
+
+    /** The key Shor's algorithm finds from the public key of {@code address}, or empty when it cannot. */
+    public String cracked(final String address) {
+        return crackable(address) ? keys.get(address) : "";
     }
 
     /** What {@code address} holds, confirmed, less what it sent that waits for a block. */
@@ -227,6 +264,7 @@ public final class TeracoinChain {
             return SendResult.TOO_MUCH;
         }
         balances.merge(from, -amount, Long::sum);
+        expose(from);
         record(new LedgerEntry(nextId++, LedgerEntry.Kind.SEND, from, to, amount, label, 0, now, dayTime,
                 LedgerEntry.PENDING));
         return SendResult.SENT;
@@ -242,6 +280,7 @@ public final class TeracoinChain {
             return false;
         }
         balances.merge(from, -amount, Long::sum);
+        expose(from);
         burned += amount;
         record(new LedgerEntry(nextId++, LedgerEntry.Kind.PRINT, from, "", amount, label, 0, now, dayTime, height));
         return true;
@@ -258,6 +297,7 @@ public final class TeracoinChain {
             return false;
         }
         balances.merge(from, -amount, Long::sum);
+        expose(from);
         record(new LedgerEntry(nextId++, LedgerEntry.Kind.DEPOSIT, from, "", amount, label, 0, now, dayTime, height));
         return true;
     }
@@ -412,6 +452,11 @@ public final class TeracoinChain {
         keys.putAll(saved.keys());
         ledger.clear();
         ledger.addAll(saved.ledger());
+        // Whoever is seen sending in the ledger showed its key, in a chain saved before that was kept too.
+        exposed.clear();
+        for (final LedgerEntry entry : ledger) {
+            expose(entry.from());
+        }
         blocks.clear();
         blocks.addAll(saved.blocks());
         height = Math.max(0, saved.height());

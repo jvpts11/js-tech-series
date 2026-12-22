@@ -1894,6 +1894,7 @@ public final class ComputingModule {
         CoolingItems.init();
         MediaDevices.init();
         SeismicDevices.init();
+        QuantumDevices.init();
         ComputingSounds.init();
         ChainSounds.init();
         ComputingAudioDevices.init();

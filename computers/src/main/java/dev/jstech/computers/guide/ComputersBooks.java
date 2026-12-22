@@ -71,6 +71,9 @@ public final class ComputersBooks {
     /** The handbook of the telephones, the apps players make for them and the augmented reality glasses. */
     public static final ItemEntry<ManualItem> DOOMSCROLLING_FOR_BEGINNERS = book("doomscrolling_for_beginners",
             ComputersGuide.DOOMSCROLLING_FOR_BEGINNERS).named("Doomscrolling for Beginners").register();
+    /** The quantum computer's coffee-table book, as costly to keep cold as its subject. */
+    public static final ItemEntry<ManualItem> SPOOKY_ACTION_AT_A_PREMIUM = book("spooky_action_at_a_premium",
+            ComputersGuide.SPOOKY_ACTION_AT_A_PREMIUM).named("Spooky Action at a Premium").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -89,7 +92,7 @@ public final class ComputersBooks {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
                 WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL, TEACH_YOUR_GRAPHICS_CARD,
-                PAYING_MORE_FOR_LESS, DOOMSCROLLING_FOR_BEGINNERS));
+                PAYING_MORE_FOR_LESS, DOOMSCROLLING_FOR_BEGINNERS, SPOOKY_ACTION_AT_A_PREMIUM));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -124,6 +127,39 @@ public final class ComputersBooks {
         teachYourGraphicsCard(guide);
         payingMoreForLess(guide);
         doomscrollingForBeginners(guide);
+        spookyActionAtAPremium(guide);
+    }
+
+    /*
+     * The quantum computer's coffee-table book, which is the machine's own glass case at night: the gold chandelier,
+     * its plates one under another down to the copper can glowing violet at its foot, a price sticker over the glass
+     * with what is not included, the title in white and gold, what it covers, and the maker's stripes.
+     */
+    private static void spookyActionAtAPremium(final ModGuide guide) {
+        final List<CoverPart> parts = board("#FF0C0E16", "#FF2A2E40", "#FF05060A");
+        parts.add(CoverPart.fill(24, 10, 140, 118, "#FF11131F"));
+        parts.add(CoverPart.frame(24, 10, 140, 118, "#FF3A4058"));
+        parts.add(CoverPart.fill(28, 14, 1, 108, "#FF252A3E"));
+        parts.add(CoverPart.fill(32, 14, 1, 80, "#FF1C2030"));
+        parts.add(CoverPart.image(40, 15, 100, 112, "jsc:gui/guide/quantum_chandelier"));
+        parts.add(CoverPart.fill(116, 92, 60, 25, "#FF0A0B0F"));
+        parts.add(CoverPart.fill(114, 90, 60, 25, "#FFF2C230"));
+        parts.add(CoverPart.fill(114, 90, 60, 2, "#FFFBE68A"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 118, 95, 62, 5, 1, "#FF2A1E00"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 118, 104, 62, 6, 1, "#FF2A1E00"));
+        parts.add(CoverPart.words(PartKind.BOLD, 24, 136, 150, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 24, 152, 150, 2, 1.5F, "#FFE0B04A"));
+        parts.add(CoverPart.fill(24, 169, 140, 1, "#FF7444D6"));
+        parts.add(CoverPart.words(PartKind.SMALL, 24, 174, 150, 3, 1, "#FFB9BFD2"));
+        parts.add(CoverPart.words(PartKind.SMALL, 24, 182, 150, 4, 1, "#FFB9BFD2"));
+        // The maker's eight stripes across the foot of the board, its name let into them.
+        for (int stripe = 0; stripe < 4; stripe++) {
+            parts.add(CoverPart.fill(24, 196 + stripe * 4, 140, 2, "#FF2F6BFF"));
+        }
+        parts.add(CoverPart.fill(72, 194, 44, 18, "#FF0C0E16"));
+        parts.add(CoverPart.words(PartKind.BOLD, 85, 199, 44, 7, 1, WHITE));
+        guide.style("spooky_action_at_a_premium", style("jsc:guide/spooky_action_at_a_premium",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

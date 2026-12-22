@@ -8,6 +8,7 @@
 package dev.jstech.computers.datagen.advancement;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.QuantumDevices;
 import dev.jstech.computers.advancement.HardwareMilestones;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.IComputerCase;
@@ -79,6 +80,11 @@ public final class HardwareAdvancements extends JscAdvancementTab {
         this.challenge("number_one", "top500", ComputingModule.SUPERCOMPUTER_RACK.item(), "Number One",
                 "Put a supercomputer at the top of the server's TOP500 list with LINPACK",
                 on(JscEvents.TOP500_FIRST));
+        this.challenge("absolute_zero_roughly", "rack_em_up", QuantumDevices.CHANDELIER.item(),
+                "Absolute Zero, Roughly", "Get a quantum computer cold and calibrated", on(JscEvents.QUANTUM_READY));
+        this.goal("all_of_the_above", "absolute_zero_roughly", QuantumDevices.CONTROL_ELECTRONICS.item(),
+                "All of the Above", "Have a quantum computer answer one of its network's searches",
+                on(JscEvents.QUANTUM_ANSWERED));
 
         this.task("megahertz_myth", "legacy_build", item("jsc:transition_personal_computer"), "The Megahertz Myth",
                 "Build a working Transition computer", built(HardwareEra.TRANSITION));

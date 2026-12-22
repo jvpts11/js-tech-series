@@ -25,6 +25,8 @@ public final class NextgreTexts {
     public static final TextKey WITH_RECIPE = TextKey.of("jsc.nextgre.plan.with_recipe", "with recipe %s of %s");
     public static final TextKey FASTEST_SOURCES = TextKey.of("jsc.nextgre.plan.fastest_sources",
             "raw materials from the fastest servers");
+    public static final TextKey BY_QUANTUM = TextKey.of("jsc.nextgre.plan.by_quantum",
+            "as %s found it, among %s alternatives");
     public static final TextKey ONE_AT_A_TIME = TextKey.of("jsc.nextgre.plan.one_at_a_time",
             "one stage at a time");
     public static final TextKey SET_ASIDE_BY = TextKey.of("jsc.nextgre.plan.set_aside_by", "set aside by %s");

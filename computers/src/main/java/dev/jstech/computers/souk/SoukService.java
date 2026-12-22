@@ -130,7 +130,8 @@ public final class SoukService {
         final SoukSite state = SoukState.of(server).site(site.id());
         if (state.escrow().isEmpty()) {
             final TeracoinState chain = TeracoinState.of(server);
-            final TeracoinChain.Keys keys = chain.chain().createWallet(RANDOM);
+            // It pays out every day from one address nobody can change, so it signs with ML-DSA from the start.
+            final TeracoinChain.Keys keys = chain.chain().createWallet(RANDOM, true);
             chain.setDirty();
             state.useEscrow(keys.address(), keys.key());
         }

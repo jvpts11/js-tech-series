@@ -195,7 +195,7 @@ wait on it, and operators set it with `/jstech progress`.
   B200, the B300 and the MI355X) belong to the Advanced; the Exa's own parts start in 2027, with Rubin, the MI455X,
   Venice and Clearwater Forest, which ship that year.
 - **Every era adds a new operating system**, and the Exa adds several ([Operating systems](operating-systems.md)).
-- **The Exa's own features**, as the Advanced has the AI: quantum computing, its signature
+- **The Exa's own features**, as the Advanced has the AI: quantum computing, its signature, built
   ([Quantum computing](quantum.md)); racks that lend memory and accelerators over CXL ([Servers and
   racks](servers-and-racks.md)); processing near the data, on the disks and in the memory ([Databases](databases.md));
   immersion cooling ([Temperature](temperature.md)); a neural processor in every processor ([Artificial

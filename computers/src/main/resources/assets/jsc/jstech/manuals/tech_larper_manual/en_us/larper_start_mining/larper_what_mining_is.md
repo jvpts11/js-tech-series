@@ -11,7 +11,7 @@ Teracoin, TRC for short, is the cryptocurrency of the world: one chain of blocks
 > How many tries a second a miner makes at the next block. More hashrate finds blocks more often.
 
 > [!DEFINE] Payout address
-> The address of your wallet, which a miner pays what it earns. It starts with trc1q.
+> The address of your wallet, which a miner pays what it earns. It starts with trc1q, or trc1z.
 
 ## What you need
 

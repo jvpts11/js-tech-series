@@ -23,6 +23,7 @@ import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -246,10 +247,14 @@ final class MainframeCrafts {
     /**
      * A craft whose plan an engine works out with a planner of its own, on a virtual thread, listed as pending
      * meanwhile. Nothing comes back where nothing on the network makes it at all, or no craft can run here.
+     *
+     * @param ask     what a quantum computer answers of the search first, or null when none is asked
+     * @param capture captures on the server's thread, as the planning starts, what it reads, and gives the planning
      */
     @Nullable
     PendingCraftOperation planAsyncWith(final StorageKey key, final long demand, final boolean partial,
-                                        final String label, final Supplier<CraftPlanning.Routed> planning,
+                                        final String label, @Nullable final QuantumAsk ask,
+                                        final Supplier<Supplier<CraftPlanning.Routed>> capture,
                                         @Nullable final Consumer<NetworkCraftOperation> delivered) {
         if (!canCraft(demand) || !anythingMakes(key)) {
             return null;
@@ -263,7 +268,16 @@ final class MainframeCrafts {
                     CraftPlanning.machinesFor(key, null, null, processingPatterns()), stock, offer));
         }
         mainframe.takeOn(pending);
-        pending.start(mainframe.dispatch(), planning, delivered);
+        final Runnable plan = () -> {
+            if (!pending.isDone()) {
+                pending.start(mainframe.dispatch(), capture.get(), delivered);
+            }
+        };
+        if (ask == null) {
+            plan.run();
+        } else {
+            ask.thenPlan(() -> !pending.isDone(), plan);
+        }
         return pending;
     }
 
@@ -409,7 +423,17 @@ final class MainframeCrafts {
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
         pending.fallBackOn(fallback(patterns, machines, stock));
         mainframe.takeOn(pending);
-        pending.start(mainframe.dispatch(), patterns, machines, stock);
+        final QuantumAsk ask = QuantumAsk.of(mainframe, key, label, patterns, machines);
+        if (ask == null) {
+            pending.start(mainframe.dispatch(), patterns, machines, stock, null);
+            return pending;
+        }
+        // A quantum computer has the search first; the plan is then made on what the network holds by that time.
+        ask.thenPlan(() -> !pending.isDone(), () -> {
+            if (!pending.isDone()) {
+                pending.start(mainframe.dispatch(), patterns, machines, mainframe.networkIndex().snapshot(), ask);
+            }
+        });
         return pending;
     }
 

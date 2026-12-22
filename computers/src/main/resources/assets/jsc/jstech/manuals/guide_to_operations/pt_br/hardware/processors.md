@@ -67,7 +67,7 @@ Os processadores da Exa são chiplets: vários dies em um encapsulamento, com n�
 
 Os processadores SPARC da Sun, do SuperSPARK ao UltraSPARK III, são módulos, uma plaquinha com o processador e o seu cache, em pé no conector MBus, UPA ou Fireplane da sua placa-mãe; as linhas T e M e o Itanic vão em soquetes. As placas deles são as próprias da Sun, da Prophet e da Pakard.
 
-Os módulos de processador quântico da IMB, do Kookaburra ao Albatross, não são processadores que um computador aceita. A dica deles mostra os qubits lógicos, as portas que um problema pode rodar neles e o que consomem, quase tudo para se manterem frios.
+Os módulos de processador quântico da IMB, do Kookaburra ao Albatross, não são processadores que um computador aceita. A dica deles mostra os qubits lógicos, as portas que um problema pode rodar neles e o que consomem, quase tudo para se manterem frios. Eles ficam pendurados no candelabro de um computador quântico ([](jsc:quantum_computer)).
 
 ## Se algo der errado
 

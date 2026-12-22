@@ -295,7 +295,8 @@ the world, as a lamp's bulb does, moving with them: a lamp on a machine's turnin
 see-through model has its faces sorted back to front by the game, as it sorts what it draws see-through. A model
 that is solid but for its glass, as a ship's hull with its windows, does not say `translucent()`: its glass is a mesh
 of its own whose glTF material is blended (`"alphaMode": "BLEND"`), and only those faces are sorted, the rest drawn
-solid in the same order every frame, so two faces in one plane never swap places as the camera moves. A
+solid in the same order every frame, so two faces in one plane never swap places as the camera moves. In a Bedrock or
+Blockbench model the glass is a bone whose name ends in `_glass`, drawn the same way. A
 block drawn with a model shows the cracks of being broken over it, as the game draws them over any block entity,
 unless it says `noCracks()`. Under a shader pack (Iris, Oculus) the model is drawn with the game's own entity shaders,
 so the pack draws it as it draws a mob; without one, the copies of a model in the world are drawn together by a shader

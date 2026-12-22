@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/qpu_control_electronics"
+    }
+  }
+}

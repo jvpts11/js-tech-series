@@ -42,6 +42,7 @@ import dev.jstech.computers.menu.NotebookMenu;
 import dev.jstech.computers.menu.PatternEncoderMenu;
 import dev.jstech.computers.menu.PersonalComputerMenu;
 import dev.jstech.computers.menu.PrinterMenu;
+import dev.jstech.computers.menu.QuantumComputerMenu;
 import dev.jstech.computers.menu.ReceivingBusMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
 import dev.jstech.computers.menu.ScannerMenu;
@@ -99,6 +100,9 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<ImmersionTankMenu>> IMMERSION_TANK_MENU =
             menu("immersion_tank", ImmersionTankMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<QuantumComputerMenu>> QUANTUM_COMPUTER_MENU =
+            menu("quantum_computer", QuantumComputerMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<FloorServerMenu>> FLOOR_SERVER_MENU =
             menu("floor_server", FloorServerMenu::fromNetwork);

@@ -89,6 +89,10 @@ public final class TeracoinSettings {
                             "minecraft:enchanted_golden_apple"))
             .comment("The rare items a block may bring, one drawn at random.")
             .named("Rare items");
+    public static final ConfigKey<Boolean> QUANTUM_ATTACKS = ConfigKey.flag(SECTION + ".quantum_attacks", true)
+            .comment("Whether a quantum computer of enough logical qubits finds the key of a wallet that spent "
+                    + "before, unless the wallet signs with ML-DSA. Off, every wallet is safe from them.")
+            .named("Quantum attacks");
     public static final ConfigKey<List<String>> PRICES = ConfigKey.of(PRINTER + ".prices", Codec.STRING.listOf(),
                     List.of("minecraft:emerald=5", "minecraft:diamond=10", "minecraft:music_disc_cat=15",
                             "minecraft:shulker_shell=20", "minecraft:ancient_debris=30",
@@ -111,7 +115,12 @@ public final class TeracoinSettings {
                 .sectionComment(PRINTER, "What the 3D printers print, and for how many TRC.")
                 .key(TARGET_MINUTES).key(REWARD).key(HALVING).key(HALVING_BLOCKS).key(FLOOR_DAYS)
                 .key(ADJUST).key(FIXED_DIFFICULTY).key(MOST_ADJUSTMENT).key(ADJUST_BLOCKS)
-                .key(RARE_ITEM_CHANCE).key(RARE_ITEMS).key(PRICES);
+                .key(RARE_ITEM_CHANCE).key(RARE_ITEMS).key(QUANTUM_ATTACKS).key(PRICES);
+    }
+
+    /** Whether a quantum computer may find a wallet's key. */
+    public static boolean quantumAttacks() {
+        return ComputersServerConfig.FILE.get(QUANTUM_ATTACKS);
     }
 
     /** The chain's numbers as the server's settings give them now. */

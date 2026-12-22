@@ -96,6 +96,19 @@ final class CryptoWalletTexts {
     static final TextKey KEY_WARNING = TextKey.of("jsc.crypto_wallet.key_warning",
             "The file is the key. Whoever has a copy can spend the coins; lose every copy and they are gone for "
                     + "good. Keep a copy somewhere safe.");
+    static final TextKey QUANTUM_SAFE = TextKey.of("jsc.crypto_wallet.quantum_safe",
+            "Sign with ML-DSA, which no quantum computer forges");
+    static final TextKey KEY_COLUMN = TextKey.of("jsc.crypto_wallet.column.key", "Key");
+    static final TextKey KEY_HIDDEN = TextKey.of("jsc.crypto_wallet.key.hidden", "Not shown yet");
+    static final TextKey KEY_EXPOSED = TextKey.of("jsc.crypto_wallet.key.exposed", "Exposed");
+    static final TextKey KEY_SAFE = TextKey.of("jsc.crypto_wallet.key.safe", "ML-DSA");
+    static final TextKey KEY_HIDDEN_NOTE = TextKey.of("jsc.crypto_wallet.key.hidden_note",
+            "%s never spent anything, so its public key is not on the chain. The first send puts it there.");
+    static final TextKey KEY_EXPOSED_NOTE = TextKey.of("jsc.crypto_wallet.key.exposed_note",
+            "%s has spent, so its public key is on the chain: a quantum computer of 2,330 logical qubits can find its"
+                    + " key and spend from it. Send its coins to a new wallet.");
+    static final TextKey KEY_SAFE_NOTE = TextKey.of("jsc.crypto_wallet.key.safe_note",
+            "%s signs with ML-DSA: no quantum computer finds its key, whatever it spends.");
     static final TextKey CREATE = TextKey.of("jsc.crypto_wallet.create", "Create");
     static final TextKey CANCEL = TextKey.of("jsc.crypto_wallet.cancel", "Cancel");
     static final TextKey DEFAULT_NAME = TextKey.of("jsc.crypto_wallet.default_name", "main");
@@ -103,7 +116,7 @@ final class CryptoWalletTexts {
     static final TextKey NOTE_NOT_YOURS = TextKey.of("jsc.crypto_wallet.note.not_yours",
             "This wallet's file no longer holds its key.");
     static final TextKey NOTE_BAD_ADDRESS = TextKey.of("jsc.crypto_wallet.note.bad_address",
-            "That is not a Teracoin address: one starts with trc1q and has 35 letters.");
+            "That is not a Teracoin address: one starts with trc1q or trc1z and has 35 letters.");
     static final TextKey NOTE_NOTHING = TextKey.of("jsc.crypto_wallet.note.nothing", "Type an amount to send.");
     static final TextKey NOTE_TOO_MUCH = TextKey.of("jsc.crypto_wallet.note.too_much",
             "The wallet does not hold that much.");

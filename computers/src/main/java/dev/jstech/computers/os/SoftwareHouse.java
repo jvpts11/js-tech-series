@@ -119,6 +119,8 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse NIX_COMMONS = new SoftwareHouse("Nix Commons", "the Nix Commons");
     /** CachyOS's house, the team that builds Arch's packages again for the newer processors. */
     public static final SoftwareHouse CACHY_WORKS = new SoftwareHouse("Cachy Works", "the Cachy Works team");
+    /** Quizkit's house, the maker of the quantum computers it drives. */
+    public static final SoftwareHouse IMB = new SoftwareHouse("IMB", "Intelligent Machine Business");
     /** The house of the Brent models. */
     public static final SoftwareHouse NEUROTIC = new SoftwareHouse("Neurotic", "");
     /** The house of the GFT models. */

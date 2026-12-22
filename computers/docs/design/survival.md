@@ -39,7 +39,7 @@ The setting that turns the computers' draw off turns the machines' off too.
 | J's Core's generic ore of the element | tin, lead, zinc, nickel, aluminium, tantalum, chromium, cobalt, silver, lithium, manganese, mercury, zirconium, tungsten, molybdenum, ruthenium; and vanilla's iron, copper and gold |
 | A J's Core mineral | fluorine, from fluorspar (its element has no generic ore: its ores are salts) |
 | A byproduct, in the Crusher | gallium (from aluminium ore), indium and germanium (from zinc ore), hafnium (from zirconium ore), arsenic (from copper and gold ore), ruthenium (from nickel ore), sulfur (from zinc and lead ore) |
-| The Air Separation Unit | nitrogen, oxygen, argon, krypton |
+| The Air Separation Unit | nitrogen, oxygen, argon, krypton, helium |
 | The Electrolytic Cell | hydrogen and oxygen from water; chlorine and caustic soda from salt; refined copper; aluminium from alumina |
 | The Coke Oven | coke and coal tar from coal |
 | The Chemical Reactor | salt, with traces of boron dust, by evaporating water; alumina from crushed aluminium ore and caustic soda; lithium hydroxide from crushed lithium ore; the batteries' electrolyte; phosphorus dust from bone meal; methanol from coke and steam |
@@ -206,7 +206,7 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | | Wire Drawer | 3x2x1 | ingot into rod and wire, bonding wire included |
 | Chemistry and gases | Coke Oven | 3x3x3 | coal into coke and coal tar |
 | | Chemical Reactor | 3x3x2 | salt and its boron from water; alumina from aluminium ore and caustic soda; hydrogen chloride, hydrofluoric and sulfuric acid, ferric chloride; phenol, methanol, phenolic and epoxy resins, polycarbonate; PVC through calcium carbide (from coke and calcite in the Induction Furnace) and acetylene; photoresist; cultured quartz; phosphorus from bone meal; ultrapure water, zinc sulfide, liquid crystal, thermal paste |
-| | Air Separation Unit | 3x3x4 | air into nitrogen, oxygen, argon and krypton |
+| | Air Separation Unit | 3x3x4 | air into nitrogen, oxygen, argon, krypton and helium |
 | Silicon | Siemens Reactor | 2x3x2 | metallurgical silicon, hydrogen chloride and hydrogen into polysilicon |
 | | Crystal Puller | 2x3x2 | polysilicon and a dopant into a boule; also gallium arsenide, aluminium gallium indium phosphide, gallium nitride and calcium fluoride |
 | | Wafer Saw | 2x2x2 | a boule into wafers, cut and polished flat |
@@ -228,9 +228,11 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
   J's Energy bushing in its voltage class's colour, the peripheral socket), its lamps green where it takes in and red
   where it gives out, lit by day and by night. Before its machine forms, an entry is the Machine Casing with its port on
   every face. The Coke Oven needs no energy.
+- **The Data Port** is the kit's entry for a machine that is on the network by itself, on the backbone's cables; the
+  quantum computer has the first one ([Quantum computing](quantum.md)).
 - **One port per product:** where a machine has several ports of one kind, each is bound to its own product and tagged
-  with it, so the pipe on it carries that alone. The Air Separation Unit's four gas outlets give krypton (KR), argon
-  (AR), nitrogen (N2) and oxygen (O2); the Electrolytic Cell's three, on its service end, give hydrogen (H2),
+  with it, so the pipe on it carries that alone. The Air Separation Unit's four gas outlets give krypton (KR) with
+  helium, argon (AR), nitrogen (N2) and oxygen (O2), a gas line taking from the first only what something on it takes; the Electrolytic Cell's three, on its service end, give hydrogen (H2),
   chlorine (CL2) and oxygen (O2), the anode's gas by the outlet of its kind, chlorine from brine, oxygen from water,
   its energy coming in at its head's end; the
   Siemens Reactor's two gas inlets take hydrogen chloride (HCL) and
@@ -305,7 +307,8 @@ lithography draws 10 kW, as the real one is the hungriest machine of a fab.
   nickel into 10; metallurgical silicon, 1 sand and 1 coke;
   calcium carbide, 1 calcite and 1 coke.
 - **Gases:** each step of the Air Separation Unit takes air and gives 780 mB of nitrogen, 210 of oxygen, 9 of argon and
-  1 of krypton. Krypton is raised well above its real share, or the Legacy's KrF laser would take hours to fill.
+  1 each of krypton and helium. Krypton is raised well above its real share, or the Legacy's KrF laser would take hours
+  to fill, and helium with it, for the quantum computer's 60 mB.
 - **Electrolysis:** 1,000 mB of water into 1,000 of hydrogen and 500 of oxygen; 1 salt and 1,000 of water into 500 of
   chlorine, 500 of hydrogen and 1 caustic soda, as the real chlor-alkali cell does; 1 alumina and 1 coke into 1
   aluminium (the carbon anode is used up, as in the real cell); 1 copper ingot into 1 refined copper ingot.
@@ -649,9 +652,7 @@ eras = ["legacy", "transition", "standard", "advanced"]
   one: the ilmenite crushed and chlorinated with coke in the Chemical Reactor (its titanium leaves as titanium
   tetrachloride, its iron as ferric chloride, which the Board Etcher uses), then the tetrachloride and magnesium under
   argon, which leave the titanium as a sponge, melted into ingots in the Induction Furnace and rolled and drawn as
-  every metal. The magnesium chloride the real process gives back is left out, so the chain has no loop. From the Exa
-  on, each step of the Air Separation Unit also gives 1 mB of helium, raised well above its real share as its krypton
-  is.
+  every metal. The magnesium chloride the real process gives back is left out, so the chain has no loop.
 - **The Exa's benches and machines.** The **Exa Electronics Workbench**, the Advanced's grown as every bench is the one
   before it, with a digital microscope on its arm; the **Exa Electronics Assembly Line**, the Advanced's line with its
   own placement head, a reflow oven with its nitrogen bottle and, at the line's end, a robot cell where a SCARA arm

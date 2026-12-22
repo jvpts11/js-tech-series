@@ -29,11 +29,13 @@ import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
 import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
 import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
+import dev.jstech.computers.blockentity.QuantumComputerBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.mainframe.IMainframeModule;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
@@ -102,6 +104,13 @@ public final class ComputingLooks {
     /** The immersion tank, one model in the racks' family: its seats, its two fluids, its bubbles. */
     public static final GeoLook<ImmersionTankBlockEntity> IMMERSION_TANK = GeoLook.of(JsComputers.MODID, "rack",
             "rack", tank -> "immersion_tank");
+    /** The quantum computer, one model: its glass case, its chandelier, the module set in it and its lamps. */
+    public static final GeoLook<QuantumComputerBlockEntity> QUANTUM_COMPUTER = GeoLook.of(JsComputers.MODID,
+            "quantum", "quantum_computer", computer -> "quantum_computer");
+    /** The quantum computer's item, its machine shrunk whole: 4 tall, its middle a block behind its console. */
+    public static final CabinetBlockItem.Fit QUANTUM_FIT = new CabinetBlockItem.Fit(64.0F, 0.0F, -2.0F, -1.0F);
+    /** What the quantum computer shows only in use: its processor's module, that at work, and its two lamps. */
+    public static final List<String> QUANTUM_AT_REST = List.of("module", "qpu_glow", "lamp_");
     /** The Pattern Encoder's bodies, by era; they share the medium going in and out. */
     public static final GeoLook<PatternEncoderBlockEntity> PATTERN_ENCODER = GeoLook.of(JsComputers.MODID,
             "pattern_encoder", "pattern_encoder", encoder -> patternEncoder(encoder.era()));

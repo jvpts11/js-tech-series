@@ -12,6 +12,10 @@ import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.neural.NeuralWork;
+import dev.jstech.computers.quantum.OptimizeOperation;
+import dev.jstech.computers.quantum.QuantumProblem;
+import dev.jstech.computers.quantum.QuantumTarget;
+import dev.jstech.computers.quantum.WalletSearches;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.workshop.UpdateRequest;
@@ -31,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -66,6 +71,8 @@ public final class ComputingOperations {
     public static final String TRAIN = OperationTypeId.TRAIN.registryId();
     public static final String INFER = OperationTypeId.INFER.registryId();
     public static final String LOAD = OperationTypeId.LOAD.registryId();
+    public static final String OPTIMIZE = OperationTypeId.OPTIMIZE.registryId();
+    public static final String CRACK = OperationTypeId.CRACK.registryId();
 
     /* The rest read as a kind the log already has: a craft, however the network goes about it. */
     public static final String PROCESSING = NAMESPACE + ":processing";
@@ -99,6 +106,8 @@ public final class ComputingOperations {
     public static final TextKey TRAIN_NAME = TextKey.of("jsc.operation.kind.train", "TRAIN");
     public static final TextKey INFER_NAME = TextKey.of("jsc.operation.kind.infer", "INFER");
     public static final TextKey LOAD_NAME = TextKey.of("jsc.operation.kind.load", "LOAD");
+    public static final TextKey OPTIMIZE_NAME = TextKey.of("jsc.operation.kind.optimize", "OPTIMIZE");
+    public static final TextKey CRACK_NAME = TextKey.of("jsc.operation.kind.crack", "CRACK");
 
     private ComputingOperations() {
     }
@@ -171,6 +180,23 @@ public final class ComputingOperations {
                            OperationPriority priority) implements IOperationArgs {
     }
 
+    /**
+     * An OPTIMIZE of {@code problem} on a quantum computer of the network, about {@code key} when it is about an item;
+     * {@code answered} hears whether it was answered as it settles (computers/docs/design/quantum.md).
+     */
+    public record OptimizeArgs(MainframeBlockEntity mainframe, QuantumProblem problem, @Nullable StorageKey key,
+                               String label, Consumer<Boolean> answered, OperationPriority priority)
+            implements IOperationArgs {
+    }
+
+    /**
+     * A CRACK of the wallet {@code target} on a quantum computer of the network; {@code found} hears its key as it
+     * settles, or nothing (computers/docs/design/quantum.md).
+     */
+    public record CrackArgs(MainframeBlockEntity mainframe, QuantumTarget target, String label,
+                            Consumer<String> found, OperationPriority priority) implements IOperationArgs {
+    }
+
     /** Declares every type once; safe to call again (a second registration is refused by the registry). */
     public static void register(final OperationTypeRegistry registry) {
         if (registry.contains(SELECT)) {
@@ -216,6 +242,13 @@ public final class ComputingOperations {
                 a.priority())));
         registry.register(timed(LOAD, LOAD_NAME, LoadArgs.class, OperationCategory.NETWORK, a -> accepted(
                 NeuralWork.load(a.mainframe(), a.model(), a.on(), a.label()).operation(), a.priority())));
+        // A planner's search, on a quantum computer's processor.
+        registry.register(timed(OPTIMIZE, OPTIMIZE_NAME, OptimizeArgs.class, OperationCategory.CRAFTING,
+                a -> accepted(a.mainframe().submitNeural((level, network) -> new OptimizeOperation(level, network,
+                        a.problem(), a.key(), a.label(), () -> true, a.answered())), a.priority())));
+        registry.register(timed(CRACK, CRACK_NAME, CrackArgs.class, OperationCategory.NETWORK,
+                a -> accepted(WalletSearches.search(a.mainframe(), a.target(), a.label(), () -> true, a.found()),
+                        a.priority())));
         registry.register(instant(REINDEX, REINDEX_NAME, IndexArgs.class, OperationCategory.NETWORK, a -> {
             a.mainframe().networkIndex().rebuild(a.level(), a.mainframe().networkUuid());
             return OperationStatus.COMPLETED;

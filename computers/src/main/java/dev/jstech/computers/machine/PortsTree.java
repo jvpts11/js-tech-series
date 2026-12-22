@@ -93,6 +93,7 @@ final class PortsTree {
             Map.entry("shop_manager", new Known("net-p2p", "")),
             Map.entry("staking_panel", new Known("net-p2p", "")),
             Map.entry("lightkeep", new Known("net-p2p", "Apache-2.0")),
+            Map.entry("quizkit", new Known("science", "Apache-2.0")),
             Map.entry("kde_plasma", new Known("x11", "LGPL21")),
             Map.entry("gnome", new Known("x11", "GPLv2")),
             Map.entry("cinnamon", new Known("x11", "GPLv2")),

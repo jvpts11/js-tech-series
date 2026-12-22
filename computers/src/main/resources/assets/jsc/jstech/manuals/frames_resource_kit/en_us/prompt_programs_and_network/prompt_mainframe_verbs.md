@@ -107,6 +107,14 @@ msgsvc, at the prompt of the server that runs the Messenger Service, looks after
 id: jsc:command/mc_dos/msgsvc
 ```
 
+## Quantum computers
+
+On a computer of the Exa, once Quizkit is installed from the Mirrors, `quizkit backends` lists your network's quantum computers, `quizkit jobs` says what they are on, and `quizkit shor` and a wallet's address searches for its key ([](jsc:quizkit)).
+
+```command
+id: jsc:command/frames/quizkit
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says it does not know the command.

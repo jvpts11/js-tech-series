@@ -167,6 +167,14 @@ public final class JscEvents {
     public static final String PRINTED_3D = "printed_3d";
     /** The block reward halving while the player is on the server. */
     public static final String HALVING = "halving";
+    /** A quantum computer finding the key of a wallet for a computer that asked. */
+    public static final String WALLET_CRACKED = "wallet_cracked";
+
+    // Quantum computers
+    /** A quantum computer cold and calibrated. */
+    public static final String QUANTUM_READY = "quantum_ready";
+    /** A quantum computer answering a search of its network's planners. */
+    public static final String QUANTUM_ANSWERED = "quantum_answered";
 
     public static final String HALT_STACK = "stack";
     public static final String HALT_DIVIDE = "divide";

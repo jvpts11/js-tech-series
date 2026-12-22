@@ -429,11 +429,15 @@ public final class ChainMachineGameTests {
         final BlockPos terminal = formed(helper, machine("air_separation_unit"));
         helper.succeedWhen(() -> {
             long argon = 0L;
+            long helium = 0L;
             for (final MatterTank tank : machineAt(helper, terminal).matter().outputs(MatterState.GAS)) {
                 argon += tank.held().filter(held -> held.material().equals(Elements.of(Element.ARGON)))
                         .map(MatterStack::amount).orElse(0L);
+                helium += tank.held().filter(held -> held.material().equals(Elements.of(Element.HELIUM)))
+                        .map(MatterStack::amount).orElse(0L);
             }
             helper.assertTrue(argon >= 9, "a step of the air round it gives nine millibuckets of argon; " + argon);
+            helper.assertTrue(helium >= 1, "and one of helium; " + helium);
         });
     }
 

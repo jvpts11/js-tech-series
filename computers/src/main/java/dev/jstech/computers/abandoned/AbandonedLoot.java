@@ -30,7 +30,7 @@ public final class AbandonedLoot {
     private static final List<String> BOOKS = List.of("frames_resource_kit", "linux_desk_reference", "linux_by_hand",
             "daemon_handbook", "secure_by_default", "learning_iql", "book_of_sigma", "wireless_handbook",
             "borderlink_guide", "embarrassingly_parallel", "teach_your_graphics_card", "paying_more_for_less",
-            "doomscrolling_for_beginners");
+            "doomscrolling_for_beginners", "spooky_action_at_a_premium");
     /** The buildings whose chests hold those books: a library, a university's lab and the two kinds of office. */
     private static final Set<AbandonedBuilding> WITH_BOOKS = Set.of(AbandonedBuilding.LIBRARY,
             AbandonedBuilding.UNIVERSITY_LAB, AbandonedBuilding.MIDSOFT_OFFICE, AbandonedBuilding.SOFTWARE_HOUSE);

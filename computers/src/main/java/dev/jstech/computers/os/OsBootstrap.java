@@ -1532,6 +1532,12 @@ public final class OsBootstrap {
                     .named("vServe")
                     .described("An inference service that packs many models into video memory and serves them fast.")
                     .withMinEra(ADVANCED).withEra(ADVANCED).withHouse(SoftwareHouse.VSERVE_PROJECT).withRam(512),
+            // The quantum computers of a network at the prompt, from their maker (computers/docs/design/quantum.md).
+            ProgramSpec.of(rl("quizkit"), "quizkit", false, ALL_PLATFORMS, 512, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Quizkit")
+                    .described("IMB's toolkit for quantum computers, at the prompt: lists the network's and their"
+                            + " jobs, and runs Shor's algorithm on a wallet's public key.")
+                    .withMinEra(HardwareEra.EXA).withEra(HardwareEra.EXA).withHouse(SoftwareHouse.IMB).withRam(1024),
             /*
              * Server services: headless daemons that only make sense on a machine mounted in a rack,
              * which is what gives a server its ROLE: hardware decides capacity, software decides job.

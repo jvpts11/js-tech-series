@@ -438,4 +438,4 @@ holds most of, each priced against the stock. Simulation Studio waits for the co
 - **New programs**: the web browsers of every era and Postie, the API explorer ([The Internet of the world](internet.md));
   **Prophet IQL Developer**, Prophet's studio (its connections, the Multitenant page, a worksheet whose Explain Plan says
   where each step ran, Data Guard's primary and standby) ([Databases](databases.md)); **Shop Manager** for the Crypto
-  Shop Terminals ([Teracoin](teracoin.md)); the **QPU console** ([Quantum computing](quantum.md)).
+  Shop Terminals ([Teracoin](teracoin.md)).

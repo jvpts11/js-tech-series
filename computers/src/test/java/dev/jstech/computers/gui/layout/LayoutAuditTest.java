@@ -59,7 +59,7 @@ class LayoutAuditTest {
             "BusLayout", "ClusterManagementComputerLayout", "CraftingComputerLayout", "IsmsLayout",
             "ComputerTerminalLayout", "ServerRouterLayout", "NetworkInteractorLayout",
             "CraftingInterfaceLayout", "PatternEncoderLayout", "ServerRackLayout", "FilesLayout", "SeekerLayout",
-            "ThisPcLayout", "ImmersionTankLayout",
+            "ThisPcLayout", "ImmersionTankLayout", "QuantumComputerLayout",
             "PatternStudioLayout", "NetworkGatewayLayout", "OpenWithLayout", "LoaderMenuLayout",
             "CdeFrontPanelLayout", "CdeWindowIconLayout", "CdeExitLayout", "CdeAppManagerLayout",
             "CdeStyleLayout", "WorkstationInfoLayout", "WorkstationDevicesLayout", "TrashLayout", "HelpViewerLayout", "SpeakerLayout",
@@ -382,6 +382,7 @@ class LayoutAuditTest {
         c.add(new AuditCase("ServerRackLayout", ServerRackLayout.layout(), true));
         c.add(new AuditCase("ServerRackLayout(equipment)", ServerRackLayout.equipmentLayout(), true));
         c.add(new AuditCase("ImmersionTankLayout", ImmersionTankLayout.layout(), true));
+        c.add(new AuditCase("QuantumComputerLayout", QuantumComputerLayout.layout(), true));
         c.add(AuditCase.onTheGlass("ComputerTerminalLayout", ComputerTerminalLayout.layout()));
         /*
          * The explorer and This PC are resizable desktop windows: audit the smallest, the default and a

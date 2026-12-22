@@ -30,4 +30,12 @@ id: jsc:command/linux/scancel
 id: jsc:command/linux/passwd
 ```
 
+## Quantum computers
+
+On a computer of the Exa, once Quizkit is installed from the Mirrors, `quizkit backends` lists your network's quantum computers, `quizkit jobs` says what they are on, and `quizkit shor` and a wallet's address searches for its key ([](jsc:quizkit)).
+
+```command
+id: jsc:command/linux/quizkit
+```
+
 > [!SEE] jsc:neural_manager, jsc:slurry, jsc:server_groups

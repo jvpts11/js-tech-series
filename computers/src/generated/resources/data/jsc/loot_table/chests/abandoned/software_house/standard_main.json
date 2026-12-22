@@ -320,6 +320,10 @@
         {
           "type": "minecraft:item",
           "name": "jsc:doomscrolling_for_beginners"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:spooky_action_at_a_premium"
         }
       ],
       "rolls": {

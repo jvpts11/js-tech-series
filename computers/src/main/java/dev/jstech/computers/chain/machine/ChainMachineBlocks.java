@@ -17,6 +17,8 @@ import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -75,10 +77,14 @@ public final class ChainMachineBlocks {
     /* The port a station's computer is linked to by peripheral cable: a cable of any era plugs into it. */
     public static final BlockEntry<ChainFormedBlock> PERIPHERAL_PORT = put(entry("peripheral_port",
             FacePorts.everyFace(PeripheralLine.of(HardwareEra.SERIES.getLast()))).named("Peripheral Port").register());
+    /* The port a machine that is on the network by itself is reached through, on the backbone as a rack is. */
+    public static final BlockEntry<ChainFormedBlock> DATA_PORT = put(entry("data_port",
+            FacePorts.everyFace(DataLines.upTo(HardwareEra.SERIES.getLast(), DataLine.BACKBONE))).named("Data Port")
+            .register());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChainEntryBlockEntity>> ENTRY_BE =
             CONTENT.blockEntity("chain_entry", ChainEntryBlockEntity::new, ITEM_INLET, ITEM_OUTLET, LIQUID_INLET,
-                    LIQUID_OUTLET, GAS_INLET, GAS_OUTLET, POWER_ENTRY, PERIPHERAL_PORT);
-    /** The port each entry makes its place, by its id; the peripheral port opens onto no store of the machine's. */
+                    LIQUID_OUTLET, GAS_INLET, GAS_OUTLET, POWER_ENTRY, PERIPHERAL_PORT, DATA_PORT);
+    /** The port each entry makes its place, by its id; the peripheral and data ports open onto no store of its. */
     public static final Map<String, PortKind> PORTS = Map.of("item_inlet", PortKind.ITEM_INPUT,
             "item_outlet", PortKind.ITEM_OUTPUT, "liquid_inlet", PortKind.FLUID_INPUT,
             "liquid_outlet", PortKind.FLUID_OUTPUT, "gas_inlet", PortKind.GAS_INPUT, "gas_outlet", PortKind.GAS_OUTPUT,
@@ -115,7 +121,7 @@ public final class ChainMachineBlocks {
     public static List<BlockEntry<? extends Block>> shared() {
         return List.of(MACHINE_CASING, REFRACTORY_CASING, LINED_CASING, VACUUM_CASING, CLEAN_ROOM_CASING,
                 ITEM_INLET, ITEM_OUTLET, LIQUID_INLET, LIQUID_OUTLET, GAS_INLET, GAS_OUTLET, POWER_ENTRY,
-                PERIPHERAL_PORT);
+                PERIPHERAL_PORT, DATA_PORT);
     }
 
     /** Whether {@code id} names one of the five casings a machine is built in. */
@@ -126,7 +132,7 @@ public final class ChainMachineBlocks {
 
     /** Whether {@code id} names an entry: a block of the shape that keeps its own block while its machine stands. */
     public static boolean isEntry(final String id) {
-        return PORTS.containsKey(id) || "peripheral_port".equals(id);
+        return PORTS.containsKey(id) || "peripheral_port".equals(id) || "data_port".equals(id);
     }
 
     /*

@@ -78,6 +78,7 @@ import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.mainframe.MainframeModuleRows;
 import dev.jstech.computers.plant.CoolingModuleBlockEntity;
+import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
@@ -973,9 +974,10 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     }
 
     /**
-     * Takes on an AI Operation (computers/docs/design/ai.md) that {@code make} builds for this Mainframe's level and
-     * network: a SAMPLE, a TRAIN, an INFER, a LOAD. Refused, as every timed Operation, while the Mainframe is not
-     * running; {@code make} gives null to refuse too.
+     * Takes on an Operation the machines of the network do, not the Mainframe, that {@code make} builds for its level
+     * and network: the AI's (computers/docs/design/ai.md), a SAMPLE, a TRAIN, an INFER, a LOAD, and a quantum
+     * computer's OPTIMIZE and CRACK (computers/docs/design/quantum.md). Refused, as every timed Operation, while the
+     * Mainframe is not running; {@code make} gives null to refuse too.
      */
     @Nullable
     public <T extends INetworkOperation> T submitNeural(final BiFunction<ServerLevel, NetworkUuid, T> make) {
@@ -1116,16 +1118,17 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     }
 
     /**
-     * A craft an engine plans with a planner of its own: {@code planning} runs on a virtual thread (it may only read
-     * what was captured on this one) while the request shows as pending, and the craft it becomes runs the way the
-     * plan's routing says. {@code delivered} hears of that craft. Null where nothing makes it or no craft can run.
+     * A craft an engine plans with a planner of its own: what {@code capture} gives runs on a virtual thread (it may
+     * only read what {@code capture} read on this one) while the request shows as pending, and the craft it becomes
+     * runs the way the plan's routing says. With an {@code ask}, a quantum computer answers that first and the
+     * planning starts then. {@code delivered} hears of that craft. Null where nothing makes it or no craft can run.
      */
     @Nullable
     public PendingCraftOperation submitEnginePlannedCraft(
             final StorageKey key, final long demand, final boolean partial, final String label,
-            final Supplier<CraftPlanning.Routed> planning,
+            @Nullable final QuantumAsk ask, final Supplier<Supplier<CraftPlanning.Routed>> capture,
             @Nullable final Consumer<NetworkCraftOperation> delivered) {
-        return crafts.planAsyncWith(key, demand, partial, label, planning, delivered);
+        return crafts.planAsyncWith(key, demand, partial, label, ask, capture, delivered);
     }
 
     /** The network's bench patterns with every cell that accepts a tag settled against {@code stock}. */

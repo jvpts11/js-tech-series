@@ -35,6 +35,9 @@ public final class TeracoinAdvancements extends JscAdvancementTab {
                 "Hold 1,000 TRC in one wallet for seven days without sending any", on(JscEvents.HODL));
         this.task("you_wouldnt_download_a_car", "root", item("jsc:prosa_i3_mk3"), "You Wouldn't Download a Car",
                 "Print an item on a 3D printer", on(JscEvents.PRINTED_3D));
+        this.challenge("not_your_keys_your_coins", "application_specific", item("jsc:qpu_peregrine"),
+                "Not Your Keys, Your Coins", "Find the key of a wallet with a quantum computer",
+                on(JscEvents.WALLET_CRACKED));
         this.secret("the_halvening", "proof_of_work", Items.CLOCK, "The Halvening",
                 "Be there when the reward halves", on(JscEvents.HALVING));
     }

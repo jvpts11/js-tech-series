@@ -107,6 +107,14 @@ msgsvc, no prompt do servidor que roda o Serviço de Mensagens, cuida das conver
 id: jsc:command/mc_dos/msgsvc
 ```
 
+## Computadores quânticos
+
+Num computador da era Exa, depois de instalar o Quizkit dos Mirrors, `quizkit backends` lista os computadores quânticos da sua rede, `quizkit jobs` diz em que eles trabalham, e `quizkit shor` com o endereço de uma carteira procura a chave dela ([](jsc:quizkit)).
+
+```command
+id: jsc:command/frames/quizkit
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O prompt diz que não conhece o comando.

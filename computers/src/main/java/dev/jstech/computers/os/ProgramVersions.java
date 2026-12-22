@@ -43,6 +43,7 @@ public final class ProgramVersions {
             Map.entry("shop_manager", "1.2"),
             Map.entry("staking_panel", "1.0"),
             Map.entry("lightkeep", "4.2"),
+            Map.entry("quizkit", "2.3"),
             Map.entry("knot", "2.4"),
             Map.entry("knothub", "2.4"),
             Map.entry("isms", "19.3"),

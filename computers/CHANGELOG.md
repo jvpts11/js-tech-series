@@ -664,6 +664,30 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   name and author. Quince's systems and Droidix also close behind something other than a bar with no name.
 - Four advancements for the players' apps and the AR glasses: There's an App for That; Developers,
   Developers, Developers; The Future's So Bright; and Look, Ma, No Monitor.
+- Quantum computers: IMB's quantum computer, the Exa's signature machine, built 3 wide, 4 tall and 3 deep
+  from the QPU Chandelier, the Dilution Refrigerator, the QPU Control Electronics, machine casings and any glass round
+  its console. A right-click hangs one of IMB's seven processors in the chandelier. Given energy, cold water, a way
+  out for its hot water and 60 mB of helium once, it cools down to 10 mK in five minutes and is calibrated in one
+  more; without any of them it warms, and starts over from there. Its console shows every plate's temperature, the
+  qubits, the gates, the mixture, the draw and the problems it is on.
+- OPTIMIZE, an Operation a quantum computer answers: the Mainframe sends it by itself the searches too big
+  for its planners. Which recipe makes each thing of a craft, weighed all together instead of the first of each, so
+  the craft takes the least out of storage; which server each raw material is drawn from; and the order of a long line
+  of Operations, the shortest first within each priority. It holds none of the Mainframe's queues, and a craft whose
+  search is held for 20 seconds goes on with the plan the network makes alone. NextgreIQL weighs the answer beside its
+  own plans.
+- Quizkit, IMB's tool at the prompt of every Exa system: `quizkit backends` lists the network's quantum
+  computers, `quizkit jobs` what they are on, and `quizkit shor` has the key of a wallet found.
+- CRACK, and wallets that stand against it: a Teracoin or Ethera wallet's public key goes on its chain the
+  first time it spends, and from then on a quantum computer of 2,330 logical qubits, an IMB Peregrine or an Albatross,
+  finds its key in minutes. An Exa computer makes wallets that sign with ML-DSA, whose addresses start with `trc1z`
+  and `eta1z` and whose keys are never found. The Crypto Wallet's Wallets tab says which keys are exposed, and
+  `quantum_attacks` in the server's settings turns the searches off.
+- The Data Port, an entry of the chain's machine kit that puts a machine on the network by itself.
+- A book for the quantum computer, Spooky Action at a Premium, and a section on quantum computing in the
+  Guide to Operations.
+- Three advancements for quantum computers: Absolute Zero, Roughly; All of the Above; and Not Your Keys,
+  Your Coins.
 
 ### Changed
 - A portable's camera has the game draw the view once more at its own resolution, so a photo is sharper than
@@ -781,6 +805,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A supercomputer's speed is worked out from each processor's own work per cycle, by its
   microarchitecture, and its graphics cards' shaders, rather than from its year.
 - A server's file listings show datasets, models and checkpoints with icons of their own kind.
+- The Air Separation Unit gives helium too, a millibucket a step, out of the outlet its krypton leaves by.
+- NextgreIQL runs, of two plans as quick as each other, the one that takes less out of storage.
+- The escrow of a new OpenSouk site signs with ML-DSA.
 
 ### Fixed
 - Quince's systems, Droidix on the PC, OpenWindows, CTWM and the players' own desktops finished their start

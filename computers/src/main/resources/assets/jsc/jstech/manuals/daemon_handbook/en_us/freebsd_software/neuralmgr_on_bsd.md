@@ -16,4 +16,12 @@ id: jsc:command/freebsd/neuralmgr
 id: jsc:command/freebsd/passwd
 ```
 
+## Quantum computers
+
+On a computer of the Exa, once Quizkit is installed from the Mirrors, `quizkit backends` lists your network's quantum computers, `quizkit jobs` says what they are on, and `quizkit shor` and a wallet's address searches for its key ([](jsc:quizkit)).
+
+```command
+id: jsc:command/freebsd/quizkit
+```
+
 > [!SEE] jsc:neural_manager, jsc:server_groups

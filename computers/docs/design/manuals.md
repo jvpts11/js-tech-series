@@ -15,7 +15,9 @@ and opens it at an item's page; J's Computers writes the pages of its chapter.
 
 The books of the systems and the languages stand beside them, each with the look of the manuals of its subject's time.
 The telephones and the AR glasses have **Doomscrolling for Beginners: The Phone and Glasses Handbook**, whose cover is a
-telephone at a quarter to four in the morning with one per cent of battery left.
+telephone at a quarter to four in the morning with one per cent of battery left. The quantum computer has **Spooky
+Action at a Premium: Quantum Computing on J's Computers**, whose cover is the machine's glass case at night, its gold
+chandelier down to the violet module, under a price sticker that says the helium is not included.
 
 The Programmer's Survival Guide exists only in a game with J's Computers and without J's Industrial: its item is
 registered, given with the Technical Reference on a player's first join, and listed in a computer's help only there.
@@ -60,6 +62,6 @@ chests of a library, a university lab, a Midsoft office and a software house off
 
 - **Every new thing in the manuals**, in English and Portuguese, as it is built: the Exa and its machines, the
   Workstation Computers, the Floor Servers, the notebooks, the new systems and programs, the internet of the world,
-  the databases, the QPU, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station
+  the databases, the Crypto Shop Terminal, OpenSouk and Ethera, the Seismic Survey Station
   and every new setting
-  ([The Internet of the world](internet.md), [Databases](databases.md), [Quantum computing](quantum.md)).
+  ([The Internet of the world](internet.md), [Databases](databases.md)).

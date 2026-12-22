@@ -327,7 +327,7 @@ class HardcodedTextTest {
                     + " system starts from"),
             data(COMPUTERS + "os/OsBootstrap.java", 23, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 68, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 69, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
             data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),

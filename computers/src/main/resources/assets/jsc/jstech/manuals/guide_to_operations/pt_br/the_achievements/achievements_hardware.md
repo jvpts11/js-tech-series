@@ -27,6 +27,9 @@ Table: As conquistas de Hardware
 | É Só o Computador de Outra Pessoa (meta) | Forme uma seção de datacenter atrás de um Roteador de Servidores. | Um Roteador de Servidores passa de nenhuma seção de datacenter para pelo menos uma. |
 | Pastoreando Gatos (meta) | Controle um cluster inteiro a partir de um Computador de Gerenciamento de Cluster. | Você liga pelo menos um nó do cluster, ou envia uma instalação para todos os nós e ela tem efeito. |
 | TOP500 (desafio) | Coloque um supercomputador em funcionamento: Racks de Supercomputador com Cabo de Alta Computação. | A Interface HBW está em uma rede e tem fabricações paralelas (mais que zero). |
+| Número Um (desafio) | Ponha um supercomputador no topo da lista TOP500 do servidor com o LINPACK. | A corrida do LINPACK do seu supercomputador é a primeira da lista. |
+| Zero Absoluto, Mais ou Menos (desafio) | Leve um computador quântico ao frio e à calibração. | O console do seu computador quântico vira ONLINE. |
+| Todas as Alternativas (meta) | Faça um computador quântico responder a uma das buscas da rede dele. | Um OPTIMIZE termina no seu computador quântico. |
 | O Mito dos Megahertz (tarefa) | Monte um computador Transition que funcione. | Um computador da era Transition é montado e a sua montagem é válida. |
 | Hyperthreaded (tarefa) | Monte um computador Advanced que funcione. | Um computador da era Advanced é montado e a sua montagem é válida. |
 | Fumaça Mágica (segredo) | Queime uma fonte de alimentação. | A fonte de uma das suas máquinas se desgasta e falha. |

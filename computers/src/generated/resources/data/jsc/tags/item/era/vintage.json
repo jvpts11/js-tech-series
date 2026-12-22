@@ -474,6 +474,7 @@
     "jsc:gas_outlet",
     "jsc:power_entry",
     "jsc:peripheral_port",
+    "jsc:data_port",
     "jsc:crusher_roll",
     "jsc:crusher_drive",
     "jsc:grinder_drum",

@@ -77,7 +77,11 @@ public enum OperationTypeId implements IStableId {
     /* A table or a log written to a file. */
     EXPORT(26, "export"),
     /* One Operation made of steps run in order, its steps its SubOperations. */
-    COMPOSED(27, "composed");
+    COMPOSED(27, "composed"),
+    /* A planner's big search answered by a quantum computer (computers/docs/design/quantum.md). */
+    OPTIMIZE(28, "optimize"),
+    /* A wallet's key found from its public key by a quantum computer (computers/docs/design/quantum.md). */
+    CRACK(29, "crack");
 
     /** A kind this version does not know, which is what a row from a later one reads as. */
     public static final byte UNKNOWN = 0;

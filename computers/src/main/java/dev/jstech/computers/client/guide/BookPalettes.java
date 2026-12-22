@@ -186,6 +186,19 @@ public final class BookPalettes {
                     0xFFF3F6FB, 0xFFE2E8F3, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF626B7E, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFF16A0B8));
 
+    /**
+     * Spooky Action at a Premium's, the quantum computer's coffee-table book: its glass case's night on the board,
+     * white pages, its headings and links in the module's violet, and thumb tabs in the violet and the chandelier's
+     * gold by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> SPOOKY_ACTION_AT_A_PREMIUM = Palettes.declare(
+            JsComputers.MODID, "guide/spooky_action_at_a_premium", new GuidePalettes.Binder(
+                    0xFF0C0E16, 0xFF2A2E40, 0xFFFCFBFE, 0xFFEBE9F3, 0xFF1A1B26, 0xFF66687C, 0xFF5530B4, 0xFF5530B4,
+                    0xFFC4C2DA, 0xFFE8E3F7, 0xFFF1EEFA, 0xFFC8C8C8, 0xFFFCFBFE, 0xFF1A1B26, 0xFF5530B4, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF5530B4, 0xFF1A1B26, 0xFFB07A18, 0xFFEDEBF6, 0xFF05060A, 0xFF05060A,
+                    0xFFF4F3FA, 0xFFE4E1F1, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF66687C, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFB07A18));
+
     private BookPalettes() {
     }
 }

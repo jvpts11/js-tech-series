@@ -209,7 +209,7 @@ final class SoukAccountView {
         }
         int ry = y + 58;
         for (final SoukPayload.WalletRow wallet : mine) {
-            final boolean ethera = wallet.address().startsWith("eta1q");
+            final boolean ethera = Coin.of(wallet.address()) == Coin.ETA;
             if (wallet.receives()) {
                 g.fill(x, ry - 3, x + w, ry + ROW - 5, c.picked());
             }
@@ -261,7 +261,7 @@ final class SoukAccountView {
                 .orElse(null);
         box(g, font, paid == null ? "" : GameText.resolve(SoukTexts.PAYOUT_LINE.with(paid.label(), "TRC")), fieldX,
                 fy, fieldW);
-        final List<SoukPayload.WalletRow> payable = mine.stream().filter(one -> !one.address().startsWith("eta1q"))
+        final List<SoukPayload.WalletRow> payable = mine.stream().filter(one -> Coin.of(one.address()) != Coin.ETA)
                 .toList();
         page.hit("payout", fieldX, fy, fieldW, SoukLook.FIELD_H, () -> {
             final String now = paid == null ? "" : paid.address();
@@ -407,7 +407,7 @@ final class SoukAccountView {
 
     /* The wallets of this computer that pay in TRC, for an account's payout. */
     private static List<SoukPayload.WalletRow> trcWallets(final List<SoukPayload.WalletRow> wallets) {
-        return wallets.stream().filter(one -> !one.path().isEmpty() && !one.address().startsWith("eta1q")).toList();
+        return wallets.stream().filter(one -> !one.path().isEmpty() && Coin.of(one.address()) != Coin.ETA).toList();
     }
 
     private static SoukPayload.WalletRow byPath(final List<SoukPayload.WalletRow> wallets, final String path) {

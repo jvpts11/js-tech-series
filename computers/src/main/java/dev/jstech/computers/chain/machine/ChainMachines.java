@@ -137,12 +137,13 @@ public final class ChainMachines {
                         + "f=liquid_inlet,g=gas_outlet,h=chemical_reactor_agitator,i=item_inlet,j=gas_inlet")
                 .roles('f').roles('j')
                 .declareRecipes();
-        machine("air_separation_unit").named("Air Separation Unit").step(10, 3_000).slots(0, 0, 0, 0, 0, 4)
+        machine("air_separation_unit").named("Air Separation Unit").step(10, 3_000).slots(0, 0, 0, 0, 0, 5)
                 .shape("abc,ccc,dcc,dcc", "cc#,cee,fcg,fgg", "ccc,ccc,fcc,fcg")
                 .legend("a=power_entry,b=air_separation_unit_compressor,c=vacuum_casing,"
                         + "d=air_separation_unit_vaporizer,e=air_separation_unit_adsorber,f=gas_outlet,"
                         + "g=air_separation_unit_column")
-                .products('f', "jscore:krypton", "jscore:argon", "jscore:nitrogen", "jscore:oxygen")
+                // Its rare gases leave by one outlet: a line takes from it only what something on it takes.
+                .products('f', "jscore:krypton|jscore:helium", "jscore:argon", "jscore:nitrogen", "jscore:oxygen")
                 .works(AirSeparationBlockEntity::new).declareRecipes();
         machine("siemens_reactor").named("Siemens Reactor").step(60, 5_000).slots(1, 1, 0, 0, 2, 0)
                 .shape("ab,cd", "e#,fb", "eb,fg")

@@ -20,7 +20,7 @@ import org.joml.Vector3f;
  * Works out a model's shape once, as {@link BakedGeometry} keeps it: each cube's six faces with the pictures its file
  * gives them, turned about its pivot, as Bedrock and Blockbench draw them; each mesh's triangles, with normals where
  * its file gives none. A bone glows when its name ends in {@code _glow}, when the definition names it, or when a bone
- * it hangs from glows. Pure.
+ * it hangs from glows; it is see-through when its name ends in {@code _glass}. Pure.
  */
 public final class GeometryBaker {
 
@@ -49,7 +49,7 @@ public final class GeometryBaker {
             final ModelBone bone = model.bones().get(i);
             final Map<Look, Corners> byTexture = new LinkedHashMap<>();
             for (final ModelCube cube : bone.cubes()) {
-                cube(model, cube, byTexture);
+                cube(model, cube, bone.seeThrough(), byTexture);
             }
             for (final ModelMesh mesh : bone.meshes()) {
                 final ModelSkin skin = model.skins().get(bone.name());
@@ -57,7 +57,7 @@ public final class GeometryBaker {
                     deformed.add(new BakedGeometry.Deformed(i, glows[i], mesh, mesh.skinned() ? skin : null));
                 } else {
                     mesh(mesh, mesh.positions(), byTexture.computeIfAbsent(new Look(mesh.texture(),
-                            mesh.seeThrough()), key -> new Corners()));
+                            mesh.seeThrough() || bone.seeThrough()), key -> new Corners()));
                 }
             }
             final List<BakedGeometry.Part> parts = new ArrayList<>();
@@ -114,7 +114,8 @@ public final class GeometryBaker {
      * A cube's faces, each as Bedrock lays it: its corners in a fixed order round the face, the picture's right edge
      * at the first corner unless the cube is mirrored, turned by the face's quarter turns.
      */
-    private static void cube(final ModelData model, final ModelCube cube, final Map<Look, Corners> byTexture) {
+    private static void cube(final ModelData model, final ModelCube cube, final boolean seeThrough,
+                             final Map<Look, Corners> byTexture) {
         final float grow = cube.inflate();
         final float lx = cube.from().x() - grow;
         final float ly = cube.from().y() - grow;
@@ -140,7 +141,8 @@ public final class GeometryBaker {
             if (turned) {
                 turn.transform(normal);
             }
-            final Corners out = byTexture.computeIfAbsent(new Look(picture.texture(), false), key -> new Corners());
+            final Corners out = byTexture.computeIfAbsent(new Look(picture.texture(), seeThrough),
+                    key -> new Corners());
             for (int k = 0; k < 4; k++) {
                 corner.set(corners[k * 3], corners[k * 3 + 1], corners[k * 3 + 2]);
                 if (turned) {

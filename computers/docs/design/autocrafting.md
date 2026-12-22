@@ -262,6 +262,11 @@ the stages, the bill of materials and what is missing, and an estimated time. An
 side by side with their differences, and the choice is remembered. The **Crafting Manager** shows the jobs while they
 run.
 
+**With a quantum computer ready on the network**, a craft with five recipes or more to choose among, or whose raw
+materials are in five places or more, is searched by it first, as an OPTIMIZE Operation: every choice of recipe weighed
+together, for the plan that takes the least out of storage. The craft waits for the answer some seconds, 20 at most
+while that computer is warm, and is planned as ever without it ([Quantum computing](quantum.md)).
+
 A craft is asked for in the Network Interactor, in IQL, at the prompt, in Σ#, and through the ComputerCraft bridge. The
 network's buses (Import, Export, External Storage) are in [Storage](storage.md).
 
@@ -276,4 +281,3 @@ and the CRAFT filter, [Interface](interface.md)), and:
 
 - **The Crafting Computer's load rises with its work**: the plan's step tree held in its memory (swapping when short),
   its processor time by the steps running over its cards' threads, a peak while it plans ([Programs](programs.md)).
-- **The planners' big searches go to the QPU** as OPTIMIZE Operations, in the Exa ([Quantum computing](quantum.md)).

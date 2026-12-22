@@ -67,7 +67,7 @@ The Exa's processors are chiplets: several dies in one package, with efficiency 
 
 Sun's SPARC processors from the SuperSPARK to the UltraSPARK III are modules, a little board with the processor and its cache, standing in their board's MBus, UPA or Fireplane connector; the T and M lines and the Itanic go in sockets. Their boards are Sun's, Prophet's and Pakard's own.
 
-IMB's quantum processor modules, the Kookaburra to the Albatross, are not processors a computer takes. Their tooltip shows their logical qubits, the gates a problem may run on them, and what they draw, mostly to keep cold.
+IMB's quantum processor modules, the Kookaburra to the Albatross, are not processors a computer takes. Their tooltip shows their logical qubits, the gates a problem may run on them, and what they draw, mostly to keep cold. They hang in a quantum computer's chandelier ([](jsc:quantum_computer)).
 
 ## If something goes wrong
 

@@ -150,6 +150,8 @@ public final class BuiltinCommands {
                 // Blockwright's Teracoin miner, once its package is installed, and Ethera's validator client.
                 new MinerCommand(),
                 new LightkeepCommand(),
+                // IMB's tool for the network's quantum computers.
+                new QuizkitCommand(),
                 new DatacompCommand(),
                 new LithoCommand(),
                 new NeuralCommand(),

@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.chain.machine;
 
-import com.mojang.serialization.Codec;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ChainSounds;
 import dev.jstech.computers.chain.machine.ChainMachines.Worked;
@@ -51,7 +50,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.jetbrains.annotations.Nullable;
@@ -72,9 +70,8 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     private final ValueField<List<ResourceLocation>> flows;
     /* The tools its input slots hold, by id, worked or not: a mask left in a station's slot shows on its model. */
     private final ValueField<List<ResourceLocation>> tools;
-    /* The entries it told to draw nothing while its shape stands, by position; kept with it, so a shape that came
-     * apart while it was away still lets them draw again. */
-    private final ValueField<List<Long>> flagged;
+    /* The entries it told to draw nothing while its shape stands. */
+    private final FormedEntries entries;
     /* The pipe markings on its ports bound to one product, worked out at each check of its shape, for its renderer. */
     private final ValueField<List<PortMark>> marks;
     private final LithoLink link;
@@ -109,11 +106,10 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
                 readTools();
             }
         });
-        this.flagged = fields().value("Flagged", Codec.LONG.listOf(), List.<Long>of()).save();
+        this.entries = new FormedEntries(this);
         this.marks = fields().value("Marks", PortMark.CODEC.listOf(), List.<PortMark>of()).toClient();
         this.link = new LithoLink(machine);
         fields().mirror(ChainFormedBlock.FORMED, this::formed);
-        fields().whenBroken((level, at) -> unflag(level));
         formsWith(MachineStructure.of(new PatternById(machine.patternId())).merges());
     }
 
@@ -263,7 +259,7 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         final Optional<ShapeMatch.Formed> formed = formed() ? structure().structure() : Optional.empty();
         if (formed.isEmpty()) {
             stood = false;
-            unflag(level);
+            entries.letGo(level);
             marks.set(List.of());
             return;
         }
@@ -272,18 +268,7 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
             stood = true;
             JscEvents.awardOperator(this, JscEvents.CHAIN_FORMED, ChainMachines.familyOf(machine));
         }
-        final List<Long> told = new ArrayList<>();
-        for (final long at : formed.get().parts()) {
-            final BlockPos pos = BlockPos.of(at);
-            final BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof ChainFormedBlock) {
-                told.add(at);
-                if (!state.getValue(ChainFormedBlock.FORMED)) {
-                    level.setBlock(pos, state.setValue(ChainFormedBlock.FORMED, true), Block.UPDATE_ALL);
-                }
-            }
-        }
-        flagged.set(List.copyOf(told));
+        entries.hide(level, formed.get());
     }
 
     /* What it made is told the advancements, which count each machine's first. */
@@ -291,6 +276,14 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     protected void madeThings(final int count, final long gameTime) {
         super.madeThings(count, gameTime);
         JscEvents.awardOperator(this, JscEvents.CHAIN_MADE, ChainMachines.familyOf(machine));
+    }
+
+    /**
+     * What the pipe on a port bound to {@code products} is marked with: the one it is bound to; none for a port bound
+     * to several, unless the machine says which of them its port is known by.
+     */
+    protected Optional<ResourceLocation> markOf(final Set<ResourceLocation> products) {
+        return products.size() == 1 ? Optional.of(products.iterator().next()) : Optional.empty();
     }
 
     /*
@@ -365,14 +358,15 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         final List<PortMark> out = new ArrayList<>();
         for (final Map.Entry<Long, Set<ResourceLocation>> port : bound.entrySet()) {
             final PortKind kind = formed.ports().get(port.getKey());
-            if (port.getValue().size() != 1 || kind == null) {
+            final Optional<ResourceLocation> marked = markOf(port.getValue());
+            if (marked.isEmpty() || kind == null) {
                 continue;
             }
             final BlockPos at = BlockPos.of(port.getKey());
             // Marked on the sides out of the machine the port is drawn on, the same that alone meet a pipe.
             for (final Direction face : Direction.Plane.HORIZONTAL) {
                 if (!parts.contains(at.relative(face).asLong()) && portMeets(at, face)) {
-                    out.add(new PortMark(port.getKey(), face, port.getValue().iterator().next(), kind.input()));
+                    out.add(new PortMark(port.getKey(), face, marked.get(), kind.input()));
                 }
             }
         }
@@ -448,17 +442,6 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         }
         roleLiquids = List.copyOf(liquids);
         roleGases = List.copyOf(gases);
-    }
-
-    private void unflag(final Level level) {
-        for (final long at : flagged.get()) {
-            final BlockPos pos = BlockPos.of(at);
-            final BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof ChainFormedBlock && state.getValue(ChainFormedBlock.FORMED)) {
-                level.setBlock(pos, state.setValue(ChainFormedBlock.FORMED, false), Block.UPDATE_ALL);
-            }
-        }
-        flagged.set(List.of());
     }
 
     /* A port bound by role: its role, 0 for A, and whether it takes liquid rather than gas. */

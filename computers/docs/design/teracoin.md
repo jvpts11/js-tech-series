@@ -65,6 +65,15 @@ history: graphics cards take over from the processors in the Transition, and ASI
 - **The `miner` at the prompt** mines in front of the terminal, or in the background with `miner start` until
   `miner stop`; `miner status` shows how it stands, and `--alone`, `--pool` and `--address` set it.
 
+- **A wallet's key against a quantum computer.** An address is a hash of its wallet's public key, as a bitcoin's of the
+  bech32 kind is, so the key is not known until the wallet signs something: the first send, print or deposit puts it on
+  the chain, and from then on a quantum computer of 2,330 logical qubits finds the key that spends ([Quantum
+  computing](quantum.md)). The Wallets tab has a Key column (Not shown yet, Exposed, ML-DSA) and says what the picked
+  wallet's means. **A post-quantum wallet** signs with ML-DSA, NIST's standard: its address starts with `trc1z`, or
+  `eta1z` on Ethera, as bitcoin's own proposal gives such addresses a version of their own; it costs nothing more and
+  is never cracked. Only an Exa computer makes one, New wallet's box for it ticked at first; every computer uses one.
+  The escrow of an OpenSouk site is one, since it pays out every day from an address nobody can change.
+
 Managing a fleet of rigs is this software, not a computer of its own ([Computers](computers.md)).
 
 ## Blocks
@@ -139,6 +148,7 @@ adjust_blocks = 10                       # every how many blocks it is adjusted,
 rare_item_chance = 0.05                  # the share of blocks that bring a rare item
 rare_items = ["minecraft:diamond", "minecraft:emerald", "minecraft:netherite_scrap", "minecraft:ancient_debris",
               "minecraft:enchanted_golden_apple"]
+quantum_attacks = true                   # whether a quantum computer finds the key of a wallet that has spent
 
 [teracoin.printer]
 prices = ["minecraft:emerald=5", "minecraft:diamond=10", "..."]   # the list is what can be printed
@@ -271,6 +281,3 @@ site's own, and curl gets them as plain HTML.
 
 - **Teracoin as J's Economy's currency**, when both mods are installed; how is designed with J's Economy
   ([The series](series.md)).
-- **The QPU and the wallets**: mining stays classical (Grover's square-root gain on hashing does not pay in practice);
-  from the extrapolated QPU of 2035, a wallet whose public key is exposed can have its signatures forged, which brings
-  post-quantum wallets (ML-DSA, NIST's standard) ([Quantum computing](quantum.md)).

@@ -150,6 +150,7 @@ public final class NetworkManagerApp implements IDesktopApp {
         OperationRecord.TYPE_SEND, OperationRecord.TYPE_RECEIVE, OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE,
         OperationRecord.TYPE_LOCK, OperationRecord.TYPE_UNLOCK,
         OperationRecord.TYPE_SAMPLE, OperationRecord.TYPE_TRAIN, OperationRecord.TYPE_INFER, OperationRecord.TYPE_LOAD,
+        OperationRecord.TYPE_OPTIMIZE, OperationRecord.TYPE_CRACK,
         OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM,
         OperationRecord.TYPE_MIGRATE, OperationRecord.TYPE_SCRUB, OperationRecord.TYPE_BACKUP,
         OperationRecord.TYPE_RESTORE, OperationRecord.TYPE_EXPORT, OperationRecord.TYPE_DROP};

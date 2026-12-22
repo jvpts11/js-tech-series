@@ -1,0 +1,84 @@
+{
+  "key": {
+    "a": {
+      "blocks": [
+        "jsc:machine_casing"
+      ]
+    },
+    "c": {
+      "blocks": [
+        "jsc:liquid_inlet"
+      ]
+    },
+    "d": {
+      "blocks": [
+        "jsc:data_port"
+      ]
+    },
+    "e": {
+      "blocks": [
+        "jsc:qpu_control_electronics"
+      ]
+    },
+    "g": {
+      "tags": [
+        "c:glass_blocks"
+      ]
+    },
+    "h": {
+      "blocks": [
+        "jsc:gas_inlet"
+      ]
+    },
+    "p": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    },
+    "q": {
+      "blocks": [
+        "jsc:qpu_chandelier"
+      ]
+    },
+    "r": {
+      "blocks": [
+        "jsc:qpu_dilution_refrigerator"
+      ]
+    },
+    "w": {
+      "blocks": [
+        "jsc:liquid_outlet"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "a#a",
+      "ara",
+      "wpc"
+    ],
+    [
+      "ggg",
+      "gqg",
+      "deh"
+    ],
+    [
+      "ggg",
+      "gqg",
+      "eee"
+    ],
+    [
+      "aaa",
+      "ara",
+      "aaa"
+    ]
+  ],
+  "name": "quantum_computer",
+  "ports": {
+    "c": "fluid_input",
+    "h": "gas_input",
+    "p": "energy_input",
+    "w": "fluid_output"
+  },
+  "terminal": "jsc:quantum_computer"
+}

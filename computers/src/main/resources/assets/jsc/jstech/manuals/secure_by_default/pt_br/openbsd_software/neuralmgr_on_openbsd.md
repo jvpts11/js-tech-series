@@ -16,4 +16,12 @@ id: jsc:command/openbsd/neuralmgr
 id: jsc:command/openbsd/passwd
 ```
 
+## Computadores quânticos
+
+Num computador da era Exa, depois de instalar o Quizkit dos Mirrors, `quizkit backends` lista os computadores quânticos da sua rede, `quizkit jobs` diz em que eles trabalham, e `quizkit shor` com o endereço de uma carteira procura a chave dela ([](jsc:quizkit)).
+
+```command
+id: jsc:command/openbsd/quizkit
+```
+
 > [!SEE] jsc:neural_manager, jsc:server_groups

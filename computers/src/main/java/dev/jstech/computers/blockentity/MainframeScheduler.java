@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.MemberOperation;
 import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.quantum.QuantumSchedule;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.event.IOperationLifecycleEvent;
@@ -31,6 +32,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -121,6 +123,9 @@ final class MainframeScheduler {
     /** Gives the processing jobs their Crafting Interfaces and credits what their machines give back. */
     private final CraftingDispatch crafting = new CraftingDispatch();
 
+    /** The order a quantum computer of the network chose for the Operations waiting for a queue, when it did. */
+    private final QuantumSchedule quantumOrder;
+
     /** The Operations the last tick granted a queue slot to; the views report the rest as PENDING. */
     private Set<INetworkOperation> lastGranted = Set.of();
 
@@ -129,6 +134,7 @@ final class MainframeScheduler {
 
     MainframeScheduler(final MainframeBlockEntity mainframe) {
         this.mainframe = mainframe;
+        this.quantumOrder = new QuantumSchedule(mainframe);
     }
 
     /**
@@ -459,6 +465,14 @@ final class MainframeScheduler {
             if (!operation.isDone() && !operation.isWaiting() && !operation.paused() && occupiesQueue(operation)) {
                 ready.add(new QueueArbiter.Candidate<>(
                         operation, operation.priority(), deferredTicks.getOrDefault(operation, 0)));
+            }
+        }
+        // The order a quantum computer chose for the line, while it has one: the arbiter keeps it inside a level.
+        if (ready.size() > slots || quantumOrder.ordered()) {
+            quantumOrder.consider(ready.stream().map(QueueArbiter.Candidate::operation).toList(), slots,
+                    mainframe.gameTime());
+            if (quantumOrder.ordered()) {
+                ready.sort(Comparator.comparingInt(each -> quantumOrder.placeOf(each.operation())));
             }
         }
         final List<INetworkOperation> grantedInOrder = QueueArbiter.grant(ready, slots,

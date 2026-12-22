@@ -31,7 +31,7 @@ Table: The wallet's tabs
 | Transactions | Every move of the wallet: received, sent, paid by a pool and printed. |
 | Staking | On Ethera, the wallet's validators and the staking pools of the network ([](jsc:staking)). |
 | Print | Prints items on the 3D printers linked to the computer ([](jsc:printers_3d)). |
-| Wallets | The wallets on this computer, to open one or make another. |
+| Wallets | The wallets on this computer, to open one or make another, and how each one's key stands against a quantum computer. |
 
 ## The Vaultis Coldkey
 
@@ -54,6 +54,23 @@ A website that sells for TRC, as OpenSouk ([](jsc:opensouk)), never sees your wa
 > [!DEFINE] PIN
 > A wallet's own code, chosen at its first payment to a website. The wallet's file keeps a hash of it, never the PIN; every payment after asks for it.
 
+## Quantum computers and your wallet
+
+A wallet's address does not show its public key. The first thing the wallet spends, a send, a print or a stake, puts that key on the chain for anybody to read, and from it a quantum computer of 2,330 logical qubits finds the key that spends ([](jsc:quizkit)). Such machines come at the very end of the Exa, and not many networks have one. When one does, a wallet that has spent is not safe.
+
+Table: The Key column of the Wallets tab
+
+| It says | What it means |
+| --- | --- |
+| Not shown yet | The wallet never spent. Nobody can start from it. |
+| Exposed | It has spent. Send what is left to a new wallet. |
+| ML-DSA | It signs in a way no quantum computer forges, whatever it spends. |
+
+> [!DEFINE] ML-DSA
+> A way to sign made to stand against quantum computers. A wallet's address says it has it: it starts with trc1z, or eta1z on Ethera, instead of trc1q and eta1q.
+
+An Exa computer makes wallets that sign with ML-DSA: New wallet has a box for it, ticked at first. Older computers do not know how, and an ML-DSA wallet made on an Exa computer works on them all the same.
+
 ## Blocks, the difficulty and the reward
 
 A block comes about every two minutes: once enough mine to keep that pace, the whole world earns about 1,500 TRC an hour, shared by whoever finds the blocks. Each second, each miner's chance of finding it is its hashrate divided by the difficulty, which changes every ten blocks to keep that pace. A block pays 50 TRC, halving every 2,100 blocks, and one block in twenty also brings a rare item, such as a diamond, into the network storage of the machine that found it. Your server's settings may give other numbers.
@@ -75,6 +92,7 @@ Table: Teracoin's settings
 | `most_adjustment` (4) | The most one adjustment moves the difficulty, from 1.1 to 16. | Higher catches up faster, and swings further. |
 | `adjust_blocks` (10) | Every how many blocks the difficulty is adjusted, from 1 to 2,016. | Fewer follow the miners sooner. |
 | `rare_item_chance` (0.05) | The share of blocks that also bring a rare item. | Items, not TRC. |
+| `quantum_attacks` (true) | Whether a quantum computer finds the key of a wallet that has spent. | None: off, every wallet is safe. |
 
 When a window of blocks runs four times its expected time without its blocks, the difficulty falls at once by the time gone, four times at most, so a server that lost its big miners does not wait hours for its next block.
 
@@ -90,7 +108,10 @@ When a window of blocks runs four times its expected time without its blocks, th
 > The file is gone or was changed. Open another wallet in the Wallets tab, or copy the file back from where you kept it.
 
 > [!PROBLEM] A send says that is not a Teracoin address.
-> Copy the address again from the other wallet's Receive tab: it starts with trc1q.
+> Copy the address again from the other wallet's Receive tab: it starts with trc1q, or trc1z when it signs with ML-DSA.
+
+> [!PROBLEM] TRC left the wallet and you did not send them.
+> Somebody has its key: a copy of its file, or a quantum computer, if the Wallets tab says Exposed. Move what is left to a new wallet at once.
 
 > [!PROBLEM] A send waits a long time.
 > It waits for the next block. When none comes for ten minutes, it goes through on its own.
@@ -101,4 +122,4 @@ When a window of blocks runs four times its expected time without its blocks, th
 > [!PROBLEM] The Pay window says the payment is gone.
 > It waited too long, or what it paid for was sold meanwhile. Press Pay on the website again.
 
-> [!SEE] jsc:mining, jsc:mining_pools, jsc:printers_3d, jsc:opensouk
+> [!SEE] jsc:mining, jsc:mining_pools, jsc:printers_3d, jsc:opensouk, jsc:quizkit

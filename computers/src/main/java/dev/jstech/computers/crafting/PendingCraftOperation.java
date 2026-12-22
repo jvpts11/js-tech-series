@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedSupply;
@@ -98,14 +99,18 @@ public final class PendingCraftOperation implements INetworkOperation {
     /**
      * Plans on a virtual thread from the inputs captured on the main thread, then hands the plan back to the
      * main thread, where the real craft is submitted. Nothing here touches the world off the main thread.
+     *
+     * @param ask what a quantum computer answered of the search first, or null when none was asked
      */
     public void start(final OperationDispatch dispatch, final List<CraftingPattern> patterns,
-                      final List<ProcessingPattern> machines, final Map<StorageKey, Long> stock) {
+                      final List<ProcessingPattern> machines, final Map<StorageKey, Long> stock,
+                      @Nullable final QuantumAsk ask) {
         start(dispatch, () -> {
             final CraftPlanning.Planned planned = CraftPlanning.plan(key, demand, partial, patterns, machines, stock);
             // Why not, for the failure to say: the raw things the whole request comes down to and nothing makes.
-            return planned != null ? new CraftPlanning.Routed(planned, CraftRouting.NONE)
+            final CraftPlanning.Routed own = planned != null ? new CraftPlanning.Routed(planned, CraftRouting.NONE)
                     : CraftPlanning.Routed.none(CraftPlanning.lacking(key, demand, patterns, machines, stock));
+            return ask == null ? own : ask.answer(own, demand, stock);
         }, null);
     }
 

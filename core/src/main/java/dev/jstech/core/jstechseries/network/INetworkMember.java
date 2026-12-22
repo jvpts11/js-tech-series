@@ -11,7 +11,9 @@ import dev.jstech.core.jstechseries.operation.IOperationArgs;
 import dev.jstech.core.jstechseries.operation.OperationType;
 import dev.jstech.core.text.Text;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,6 +48,15 @@ public interface INetworkMember {
      * give it the kinds of Operation it carries out. A block that only carries the network is no member.
      */
     NetworkCategory category();
+
+    /**
+     * The blocks a data cable may reach it by, for a machine of several blocks standing at {@code own} whose data port
+     * is on another of them; its own block alone unless said. Each block's own faces say which lines they take.
+     */
+    @ApiStatus.Experimental
+    default List<BlockPos> reachedBy(final BlockPos own) {
+        return List.of(own);
+    }
 
     /** The kinds of Operation it carries out, each registered and open to its category; none for one only read. */
     default List<OperationType<?>> carriesOut() {

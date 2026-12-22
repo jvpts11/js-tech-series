@@ -10,7 +10,6 @@ no base breaks because security exists. Today the only refusal is a computer ref
 
 - Each system's **firewall** and the network's **certificate authority** for HTTPS ([The Internet of the world](internet.md));
   what encryption does against eavesdroppers comes with the attacks.
-- **Post-quantum wallets**, once the QPU can forge exposed signatures ([Quantum computing](quantum.md)).
 
 ### The directory
 

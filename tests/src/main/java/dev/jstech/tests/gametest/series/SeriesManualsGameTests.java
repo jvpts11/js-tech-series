@@ -104,7 +104,8 @@ public final class SeriesManualsGameTests {
             "jsc/frames_resource_kit", "jsc/linux_desk_reference", "jsc/linux_by_hand", "jsc/daemon_handbook",
             "jsc/secure_by_default", "jsc/wireless_handbook", "jsc/borderlink_guide", "jsc/learning_iql",
             "jsc/tech_larper_manual", "jsc/programmers_survival_guide", "jsc/embarrassingly_parallel",
-            "jsc/teach_your_graphics_card", "jsc/paying_more_for_less", "jsc/doomscrolling_for_beginners");
+            "jsc/teach_your_graphics_card", "jsc/paying_more_for_less", "jsc/doomscrolling_for_beginners",
+            "jsc/spooky_action_at_a_premium");
     private static final List<String> SPINE = List.of(GuideTexts.WHAT_IT_IS.key(), GuideTexts.WHAT_IT_IS_FOR.key(),
             GuideTexts.HOW_TO_GET_IT.key(), GuideTexts.HOW_TO_USE_IT.key(), GuideTexts.WHAT_CAN_GO_WRONG.key());
     /** The chapters written as a guide in running text rather than in the five parts. */

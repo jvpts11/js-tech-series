@@ -18,6 +18,7 @@ Table: The Teracoin achievements
 | Pool Party (task) | Join a mining pool. | One of your miners starts mining for a pool. |
 | To the Moon (goal) | Fill every riser of a Mining Computer. | You seat a card on the last empty riser of a rig. |
 | Application-Specific (goal) | Mine with an ASIC. | One of your ASICs mines. |
+| Not Your Keys, Your Coins (challenge) | Find the key of a wallet with a quantum computer. | A search you asked for with Quizkit finds its key. |
 | Pizza Day (task) | Send TRC to another player. | You send TRC to a wallet another player made. |
 | HODL (challenge) | Hold 1,000 TRC in one wallet for seven days without sending any. | A wallet you made keeps 1,000 TRC or more for seven game days, nothing leaving it. |
 | You Wouldn't Download a Car (task) | Print an item on a 3D printer. | One of your 3D printers puts out an item. |

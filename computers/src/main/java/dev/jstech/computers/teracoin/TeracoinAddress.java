@@ -11,12 +11,13 @@ import java.util.random.RandomGenerator;
 
 /**
  * A Teracoin address and the key that spends from it. An address is written as a bitcoin's of the bech32 kind is:
- * {@code trc1q} and thirty letters of the bech32 alphabet, which leaves out the letters easily taken for others. The
- * key is longer and is never shown; whoever holds a wallet file holding it may spend what the address has. Pure.
+ * {@code trc1q}, or {@code trc1z} for a wallet that signs with ML-DSA, and thirty letters of the bech32 alphabet,
+ * which leaves out the letters easily taken for others. The key is longer and is never shown; whoever holds a wallet
+ * file holding it may spend what the address has. Pure.
  */
 public final class TeracoinAddress {
 
-    /** What every address starts with. */
+    /** What every address starts with, those of the ML-DSA wallets aside. */
     public static final String PREFIX = "trc1q";
     /** The letters of an address, its prefix included. */
     public static final int LENGTH = PREFIX.length() + 30;
@@ -59,7 +60,7 @@ public final class TeracoinAddress {
 
     /** Whether {@code text} is written as an address is, whether or not the chain knows it. */
     public static boolean valid(final String text) {
-        return validWith(PREFIX, text);
+        return Coin.TRC.valid(text);
     }
 
     /** Whether {@code text} is written as a key is. */

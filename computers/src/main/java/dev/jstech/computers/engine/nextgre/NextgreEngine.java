@@ -20,6 +20,7 @@ import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.PatternsByName;
+import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
@@ -41,6 +42,7 @@ import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.program.iql.query.QueryParser;
+import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
@@ -164,23 +166,8 @@ public final class NextgreEngine implements INetworkEngine {
             return INetworkEngine.super.craft(core, request);
         }
         final NextgrePlanner.Inputs in = gathered.inputs();
-        final AtomicReference<NextgrePlanner.Weighed> weighed = new AtomicReference<>();
-        final long at = core.getLevel() == null ? 0L : core.getLevel().getGameTime();
-        final var pending = core.submitEnginePlannedCraft(request.key(), request.demand(), request.partial(),
-                request.label(), () -> {
-                    final NextgrePlanner.Weighed w = NextgrePlanner.weigh(in);
-                    weighed.set(w);
-                    final NextgrePlanner.Candidate best = w.best();
-                    return best == null ? CraftPlanning.Routed.none(CraftPlanning.lacking(in.key(), in.quantity(),
-                                    in.patterns(), in.machines(), in.stock()))
-                            : new CraftPlanning.Routed(new CraftPlanning.Planned(best.plan(), best.target()),
-                                    best.routing());
-                }, craft -> {
-                    final NextgrePlanner.Weighed w = weighed.get();
-                    if (w != null) {
-                        remember(core, statement, false, at, w, in, craft, Text.EMPTY);
-                    }
-                });
+        final PendingCraftOperation pending = planApart(core, in, request.label(), statement,
+                QuantumAsk.of(core, in.key(), request.label(), in.patterns(), in.machines()));
         if (pending != null && request.onSettle() != null) {
             pending.onSettle(request.onSettle());
         }
@@ -235,6 +222,12 @@ public final class NextgreEngine implements INetworkEngine {
         final NextgreState state = state(core);
         final NextgrePlanView plan = state.plan(id);
         return plan == null ? null : live(core, state, plan);
+    }
+
+    /** Where {@code key} is on {@code core}'s network and how soon each server gives it, on the server's thread. */
+    public static List<NextgrePlanner.Source> sourcesOf(final ServerLevel level, final MainframeBlockEntity core,
+                                                        final StorageKey key) {
+        return sourcesOf(level, core, key, new HashMap<>(), new HashMap<>());
     }
 
     /** Gathers the statistics afresh: what the network holds and where. Says what it gathered. */
@@ -328,6 +321,39 @@ public final class NextgreEngine implements INetworkEngine {
         return out;
     }
 
+    /*
+     * Has the plan for what {@code first} asks weighed on a virtual thread, after the quantum computers answered what
+     * {@code ask} asks of them when there is one: what the network holds has changed by then, so it is read again.
+     */
+    @Nullable
+    private PendingCraftOperation planApart(final MainframeBlockEntity core, final NextgrePlanner.Inputs first,
+                                            final String label, final String statement,
+                                            @Nullable final QuantumAsk ask) {
+        final AtomicReference<NextgrePlanner.Inputs> read = new AtomicReference<>(first);
+        final AtomicReference<NextgrePlanner.Weighed> weighed = new AtomicReference<>();
+        final long at = core.getLevel() == null ? 0L : core.getLevel().getGameTime();
+        return core.submitEnginePlannedCraft(first.key(), first.quantity(), first.partial(), label, ask, () -> {
+            final NextgrePlanner.Inputs again = ask == null ? null
+                    : gather(core, first.key(), first.quantity(), first.partial(), first.statement()).inputs();
+            final NextgrePlanner.Inputs in = again == null ? first : again;
+            read.set(in);
+            return () -> {
+                final NextgrePlanner.Weighed w = NextgrePlanner.weigh(in, ask);
+                weighed.set(w);
+                final NextgrePlanner.Candidate best = w.best();
+                return best == null ? CraftPlanning.Routed.none(CraftPlanning.lacking(in.key(), in.quantity(),
+                                in.patterns(), in.machines(), in.stock()))
+                        : new CraftPlanning.Routed(new CraftPlanning.Planned(best.plan(), best.target()),
+                                best.routing());
+            };
+        }, craft -> {
+            final NextgrePlanner.Weighed w = weighed.get();
+            if (w != null) {
+                remember(core, statement, false, at, w, read.get(), craft, Text.EMPTY);
+            }
+        });
+    }
+
     /* A CRAFT with its hints, explained, run, or both. */
     private IqlEngine.Outcome craftStatement(final MainframeBlockEntity core, final String statement,
                                              final NextgreStatement parsed, final IqlOperation operation) {
@@ -347,6 +373,7 @@ public final class NextgreEngine implements INetworkEngine {
             return fail(gathered.error());
         }
         final NextgrePlanner.Inputs in = gathered.inputs();
+        // An EXPLAIN answers at once, and hints say how the plan is to be: neither asks a quantum computer.
         final NextgrePlanner.Weighed weighed = NextgrePlanner.weigh(in);
         final NextgrePlanner.Candidate best = weighed.best();
         final long at = core.getLevel() == null ? 0L : core.getLevel().getGameTime();

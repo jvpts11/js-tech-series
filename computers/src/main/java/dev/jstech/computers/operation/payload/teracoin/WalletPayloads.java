@@ -27,8 +27,11 @@ import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.Validator;
 import dev.jstech.computers.teracoin.ValidatorKeys;
 import dev.jstech.computers.teracoin.WalletFiles;
+import dev.jstech.computers.teracoin.WalletKey;
 import dev.jstech.computers.teracoin.WalletPrinting;
 import dev.jstech.core.id.StableIds;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.time.GameCalendar;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -61,6 +64,8 @@ public final class WalletPayloads {
     public static final int SIGNED = 1;
     /** A send's count when the Coldkey's left button rejected it. */
     public static final int REJECTED = 2;
+    /** A new wallet's count when it is to sign with ML-DSA. */
+    public static final int QUANTUM_SAFE = 1;
 
     private WalletPayloads() {
     }
@@ -90,7 +95,9 @@ public final class WalletPayloads {
         // A Coldkey keeps a Teracoin key alone: on Ethera it is not a wallet at all.
         if (coin == Coin.ETA && shown.isPresent() && !shown.get().hasEthera()
                 && !Coldkeys.names(shown.get().path())) {
-            final TeracoinChain.Keys keys = state.ethera().createWallet(RANDOM);
+            // Its Ethera key signs as its Teracoin one does.
+            final TeracoinChain.Keys keys = state.ethera().createWallet(RANDOM,
+                    Coin.TRC.quantumSafe(shown.get().address()));
             final Optional<WalletFiles.Wallet> written = WalletFiles.addEthera(files, shown.get(), keys);
             if (written.isEmpty()) {
                 state.ethera().forget(keys.address());
@@ -107,17 +114,17 @@ public final class WalletPayloads {
         for (final WalletFiles.Wallet wallet : found) {
             final String address = wallet.addressOf(coin);
             wallets.add(new WalletStatePayload.Wallet(wallet.path(), wallet.file(), address,
-                    address.isEmpty() ? 0L : chain.balance(address)));
+                    address.isEmpty() ? 0L : chain.balance(address), WalletKey.of(chain, address)));
         }
+        final boolean offers = offersQuantumSafe(host);
         final String newFolder = FileService.shown(host, WalletFiles.folder(host));
         final WalletStatePayload.Current current = shown.filter(wallet -> !wallet.addressOf(coin).isEmpty())
                 .map(wallet -> new WalletStatePayload.Current(wallet.path(), wallet.file(),
                         Coldkeys.names(wallet.path()) ? "USB " + Coldkeys.portOf(wallet.path())
                                 : FileService.shown(host, WalletFiles.folderOf(wallet.path())), wallet.addressOf(coin),
                         chain.balance(wallet.addressOf(coin)), chain.pendingIn(wallet.addressOf(coin)), newFolder,
-                        WalletFiles.copyDrive(files), note, Coldkeys.portOf(wallet.path())))
-                .orElse(new WalletStatePayload.Current("", "", "", "", 0L, 0L, newFolder, WalletFiles.copyDrive(files),
-                        note));
+                        WalletFiles.copyDrive(files), note, Coldkeys.portOf(wallet.path()), offers))
+                .orElse(WalletStatePayload.Current.none(newFolder, WalletFiles.copyDrive(files), note, offers));
         final List<WalletStatePayload.Move> moves = new ArrayList<>();
         if (current.any()) {
             for (final LedgerEntry entry : chain.history(current.address(), HISTORY)) {
@@ -162,7 +169,8 @@ public final class WalletPayloads {
                     note = WalletStatePayload.NOTE_NAME_TAKEN;
                     break;
                 }
-                final TeracoinChain.Keys keys = state.chain().createWallet(RANDOM);
+                final TeracoinChain.Keys keys = state.chain().createWallet(RANDOM,
+                        payload.count() == QUANTUM_SAFE && offersQuantumSafe(host));
                 state.setDirty();
                 final String written = WalletFiles.write(files, folder.replace('\\', '/'), name, keys,
                         payload.amount() == 1L ? WalletFiles.copyDrive(files) : 0);
@@ -198,6 +206,12 @@ public final class WalletPayloads {
             }
         }
         return state(level, payload.hostPos(), host, files, path, note, coin);
+    }
+
+    /* Whether {@code host} makes wallets that sign with ML-DSA: a computer of the Exa or later. */
+    private static boolean offersQuantumSafe(final IOsHost host) {
+        final Era era = host.displayEra();
+        return era != null && era.isAtLeast(HardwareEra.EXA);
     }
 
     private static void handle(final WalletRequestPayload payload, final ServerPlayer player, final ServerLevel level) {

@@ -85,6 +85,10 @@
     "jsc:exa_compute_server",
     "jsc:exa_supercomputer_node",
     "jsc:exa_ai_server_case",
-    "jsc:exa_ai_server"
+    "jsc:exa_ai_server",
+    "jsc:qpu_chandelier",
+    "jsc:qpu_dilution_refrigerator",
+    "jsc:qpu_control_electronics",
+    "jsc:quantum_computer"
   ]
 }

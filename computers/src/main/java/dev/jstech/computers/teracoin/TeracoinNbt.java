@@ -44,6 +44,9 @@ public final class TeracoinNbt {
             wallet.putString("Address", key.getKey());
             wallet.putString("Key", key.getValue());
             wallet.putLong("Balance", saved.balances().getOrDefault(key.getKey(), 0L));
+            if (chain.exposed(key.getKey())) {
+                wallet.putBoolean("Exposed", true);
+            }
             wallets.add(wallet);
         }
         for (final Map.Entry<String, Long> balance : saved.balances().entrySet()) {
@@ -90,6 +93,11 @@ public final class TeracoinNbt {
                 tag.contains("WindowStart") ? tag.getLong("WindowStart") : -1L, tag.getInt("HalvingFrom"),
                 tag.getLong("Issued"), tag.getLong("Burned"), tag.getLong("NextId"), balances, keys, ledger,
                 blocks(tag.getList("Blocks", Tag.TAG_COMPOUND)), windowHeight));
+        for (final Tag one : tag.getList("Wallets", Tag.TAG_COMPOUND)) {
+            if (((CompoundTag) one).getBoolean("Exposed")) {
+                chain.expose(((CompoundTag) one).getString("Address"));
+            }
+        }
     }
 
     public static CompoundTag save(final MiningPool pool) {

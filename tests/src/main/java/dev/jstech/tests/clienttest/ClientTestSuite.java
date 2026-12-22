@@ -155,6 +155,7 @@ import dev.jstech.tests.clienttest.computers.PowerClientTests;
 import dev.jstech.tests.clienttest.computers.PrinterClientTests;
 import dev.jstech.tests.clienttest.computers.ProphetClientTests;
 import dev.jstech.tests.clienttest.computers.AutodeckClientTests;
+import dev.jstech.tests.clienttest.computers.QuantumComputerClientTests;
 import dev.jstech.tests.clienttest.computers.QuinceClassicsClientTests;
 import dev.jstech.tests.clienttest.computers.QuinceClientTests;
 import dev.jstech.tests.clienttest.computers.RackClientTests;
@@ -396,6 +397,7 @@ public final class ClientTestSuite {
             AutomationManagerClientTests.class,
             AiDatacenterClientTests.class,
             NeuralManagerClientTests.class,
+            QuantumComputerClientTests.class,
             BootSplashClientTests.class,
             StartScreenClientTests.class,
             SoundMixerClientTests.class,

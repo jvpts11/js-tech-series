@@ -10,7 +10,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 121. The entries below say what versions 115 to 121 brought.
+- (Core) Versions: J's Core's API is at version 122. The entries below say what versions 115 to 122 brought.
+- (Core) Network members (version 122): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
+  machine by, its own alone unless said, so a machine of several blocks joins a network by the one its data port is
+  on. Experimental.
+- (Core) Models (version 122): a bone whose name ends in `_glass` (`ModelBone.GLASS`, `ModelBone.seeThrough()`) is drawn
+  see-through whatever its model says of the rest, so a solid machine keeps its panes. Experimental.
 - (Core) Video (version 121): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
   kit to film what the game draws and play it back. `VideoRecorder` takes a video of any texture at a `VideoPace` that
   follows the game's own speed, `HeardSounds` keeps the sounds heard round it, and `VideoPlayer`, `VideoTexture` and
@@ -729,6 +734,30 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Four advancements for the players' apps and the AR glasses: There's an App for That; Developers,
   Developers, Developers; The Future's So Bright; and Look, Ma, No Monitor.
 - (Core) Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
+- (Computers) Quantum computers: IMB's quantum computer, the Exa's signature machine, built 3 wide, 4 tall and 3 deep
+  from the QPU Chandelier, the Dilution Refrigerator, the QPU Control Electronics, machine casings and any glass round
+  its console. A right-click hangs one of IMB's seven processors in the chandelier. Given energy, cold water, a way
+  out for its hot water and 60 mB of helium once, it cools down to 10 mK in five minutes and is calibrated in one
+  more; without any of them it warms, and starts over from there. Its console shows every plate's temperature, the
+  qubits, the gates, the mixture, the draw and the problems it is on.
+- (Computers) OPTIMIZE, an Operation a quantum computer answers: the Mainframe sends it by itself the searches too big
+  for its planners. Which recipe makes each thing of a craft, weighed all together instead of the first of each, so
+  the craft takes the least out of storage; which server each raw material is drawn from; and the order of a long line
+  of Operations, the shortest first within each priority. It holds none of the Mainframe's queues, and a craft whose
+  search is held for 20 seconds goes on with the plan the network makes alone. NextgreIQL weighs the answer beside its
+  own plans.
+- (Computers) Quizkit, IMB's tool at the prompt of every Exa system: `quizkit backends` lists the network's quantum
+  computers, `quizkit jobs` what they are on, and `quizkit shor` has the key of a wallet found.
+- (Computers) CRACK, and wallets that stand against it: a Teracoin or Ethera wallet's public key goes on its chain the
+  first time it spends, and from then on a quantum computer of 2,330 logical qubits, an IMB Peregrine or an Albatross,
+  finds its key in minutes. An Exa computer makes wallets that sign with ML-DSA, whose addresses start with `trc1z`
+  and `eta1z` and whose keys are never found. The Crypto Wallet's Wallets tab says which keys are exposed, and
+  `quantum_attacks` in the server's settings turns the searches off.
+- (Computers) The Data Port, an entry of the chain's machine kit that puts a machine on the network by itself.
+- (Computers) A book for the quantum computer, Spooky Action at a Premium, and a section on quantum computing in the
+  Guide to Operations.
+- (Computers) Three advancements for quantum computers: Absolute Zero, Roughly; All of the Above; and Not Your Keys,
+  Your Coins.
 
 ### Changed
 - (Computers) A portable's camera has the game draw the view once more at its own resolution, so a photo is sharper than
@@ -848,8 +877,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) A supercomputer's speed is worked out from each processor's own work per cycle, by its
   microarchitecture, and its graphics cards' shaders, rather than from its year.
 - (Computers) A server's file listings show datasets, models and checkpoints with icons of their own kind.
+- (Computers) The Air Separation Unit gives helium too, a millibucket a step, out of the outlet its krypton leaves by.
+- (Computers) NextgreIQL runs, of two plans as quick as each other, the one that takes less out of storage.
+- (Computers) The escrow of a new OpenSouk site signs with ML-DSA.
 
 ### Fixed
+- (Core) A model with glass, as a ship with its canopy, could show the ground beyond it in place of its inside when it
+  was the last thing drawn; what is behind the glass is always drawn before it now.
 - (Core) What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
   before it.
 - (Computers) Quince's systems, Droidix on the PC, OpenWindows, CTWM and the players' own desktops finished their start

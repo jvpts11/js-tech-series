@@ -17,6 +17,8 @@ import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.quantum.PlanSearch;
+import dev.jstech.computers.quantum.QuantumAsk;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -71,6 +73,14 @@ public final class NextgrePlanner {
 
     /** Weighs the plans for what {@code in} asks and chooses one. */
     public static Weighed weigh(final Inputs in) {
+        return weigh(in, null);
+    }
+
+    /**
+     * The same with one plan more to weigh, the best a quantum computer found among every choice of recipe, when it
+     * answered what {@code ask} asked.
+     */
+    public static Weighed weigh(final Inputs in, @Nullable final QuantumAsk ask) {
         final long started = System.nanoTime();
         final Planned bench = planned(in, in.patterns(), false);
         if (bench.plan().steps().isEmpty()) {
@@ -122,6 +132,9 @@ public final class NextgrePlanner {
             drafts.add(new Draft(NextgreTexts.ONE_AT_A_TIME.text(), base,
                     new CraftRouting(in.routing().prefer(), in.routing().avoid(), 1), baseIsMachine));
         }
+        if (ask != null && (ask.planned() || ask.routed())) {
+            drafts.add(byQuantum(in, ask, base, baseIsMachine));
+        }
 
         final List<Candidate> candidates = new ArrayList<>();
         int best = -1;
@@ -161,7 +174,7 @@ public final class NextgrePlanner {
                     draft.routing(), draft.machineFirst(), draft.planned().target(), view.cost(), setAside, notes,
                     reckoning);
             candidates.add(candidate);
-            if (setAside == null && (best < 0 || candidate.cost() < candidates.get(best).cost())) {
+            if (setAside == null && (best < 0 || better(candidate, candidates.get(best)))) {
                 best = i;
             }
         }
@@ -272,6 +285,12 @@ public final class NextgrePlanner {
             return NextgreTexts.SET_ASIDE_BY.with(NextgreStatement.PREFER_SOURCE);
         }
         return null;
+    }
+
+    /* Whether {@code one} is to run rather than {@code other}: the quicker, or of two as quick the one drawing less. */
+    private static boolean better(final Candidate one, final Candidate other) {
+        return one.cost() < other.cost() || one.cost() == other.cost()
+                && PlanSearch.materials(one.plan()) < PlanSearch.materials(other.plan());
     }
 
     /** What every step of {@code plan} is reckoned to take, alone and with what is under it. */
@@ -418,14 +437,45 @@ public final class NextgrePlanner {
         return bench && machine;
     }
 
-    /* For every raw material of the plan, the server that would hand it over fastest. */
+    /*
+     * The plan a quantum computer's answers make: the quickest among every choice of recipe, and of those as quick the
+     * one that draws least, where it answered that, or the engine's own; its raw materials from the servers that give
+     * them soonest, where it answered that.
+     */
+    private static Draft byQuantum(final Inputs in, final QuantumAsk ask, final Planned base,
+                                   final boolean baseIsMachine) {
+        final CraftPlanner.Plan found = !ask.planned() ? null : PlanSearch.best(in.key(), in.quantity(), ask.reach(),
+                in.stock(), plan -> {
+                    final double drawn = PlanSearch.materials(plan);
+                    // Times are whole ticks, so a share under one settles only what they leave even.
+                    return reckon(plan, Shape.of(plan), in.routing(), in).total() + drawn / (drawn + 1.0);
+                });
+        final Planned planned = found == null ? base : new Planned(found, in.quantity());
+        final Set<NodeUuid> avoid = in.routing().avoid();
+        final CraftRouting routing = !ask.routed() ? in.routing()
+                : new CraftRouting(fastestServers(planned.plan(), in.sources(), avoid), avoid,
+                in.routing().maxParallel());
+        return new Draft(NextgreTexts.BY_QUANTUM.with(ask.askedOf(), ask.reach().alternatives()), planned, routing,
+                found == null && baseIsMachine);
+    }
+
     private static Set<NodeUuid> fastestServers(final CraftPlanner.Plan plan, final Inputs in) {
+        return fastestServers(plan, in.sources(), in.routing().avoid());
+    }
+
+    /**
+     * For every raw material of {@code plan}, the server of {@code sources} that would hand the whole of it over
+     * soonest, those to {@code avoid} left out.
+     */
+    public static Set<NodeUuid> fastestServers(final CraftPlanner.Plan plan,
+                                               final Map<StorageKey, List<Source>> sources,
+                                               final Set<NodeUuid> avoid) {
         final Set<NodeUuid> out = new LinkedHashSet<>();
         for (final Map.Entry<StorageKey, Long> raw : plan.rawConsumption().entrySet()) {
             Source best = null;
             long bestTicks = Long.MAX_VALUE;
-            for (final Source source : in.sources().getOrDefault(raw.getKey(), List.of())) {
-                if (source.quantity() < raw.getValue() || in.routing().avoid().contains(source.server())) {
+            for (final Source source : sources.getOrDefault(raw.getKey(), List.of())) {
+                if (source.quantity() < raw.getValue() || avoid.contains(source.server())) {
                     continue;
                 }
                 final long ticks = NextgreCosts.pull(raw.getValue(), source.perTick(), source.latency());

@@ -17,6 +17,7 @@ import dev.jstech.computers.block.IKvmScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
+import dev.jstech.computers.blockentity.QuantumComputerBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
@@ -30,6 +31,7 @@ import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
 import dev.jstech.computers.menu.ImmersionTankMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NamedDeviceMenu;
+import dev.jstech.computers.menu.QuantumComputerMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.menu.ServerRackMenu;
@@ -44,6 +46,7 @@ import dev.jstech.computers.monitor.MonitorPicturePayload;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.computers.operation.payload.ImmersionTankPayload;
+import dev.jstech.computers.operation.payload.QuantumComputerPayload;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
 import dev.jstech.computers.operation.payload.RackCxlReservePayload;
 import dev.jstech.computers.operation.payload.RemoteControlPayload;
@@ -96,6 +99,9 @@ public final class MachinePayloads {
         ComputerAccess.onMenu(registrar, ImmersionTankPayload.TYPE, ImmersionTankPayload.STREAM_CODEC,
                 ImmersionTankMenu.class, ImmersionTankMenu::tankPos, ImmersionTankPayload::tankPos,
                 MachinePayloads::handleImmersionTank);
+        ComputerAccess.onMenu(registrar, QuantumComputerPayload.TYPE, QuantumComputerPayload.STREAM_CODEC,
+                QuantumComputerMenu.class, QuantumComputerMenu::computerPos, QuantumComputerPayload::computerPos,
+                MachinePayloads::handleQuantumComputer);
         ComputerAccess.accept(registrar, MachinePowerPayload.TYPE, MachinePowerPayload.STREAM_CODEC,
                 ComputerAccess.machineOrSession(MachinePowerPayload::hostPos), MachinePayloads::handleMachinePower);
         ComputerAccess.accept(registrar, MachineSoundPayload.TYPE, MachineSoundPayload.STREAM_CODEC,
@@ -203,6 +209,20 @@ public final class MachinePayloads {
             tank.powerAll();
         } else if (payload.action() == ImmersionTankPayload.PUMP) {
             tank.togglePump();
+        }
+    }
+
+    /* The quantum computer's console's power button, or its calibration started over. */
+    private static void handleQuantumComputer(final QuantumComputerPayload payload, final QuantumComputerMenu menu,
+                                              final ServerPlayer player, final ServerLevel level) {
+        if (!(level.getBlockEntity(menu.computerPos()) instanceof QuantumComputerBlockEntity computer)) {
+            return;
+        }
+        if (payload.action() == QuantumComputerPayload.POWER) {
+            Audio.at(level, menu.computerPos(), ComputingSounds.POWER_BUTTON);
+            computer.togglePower();
+        } else if (payload.action() == QuantumComputerPayload.CALIBRATE) {
+            computer.recalibrate();
         }
     }
 

@@ -120,9 +120,9 @@ public final class RecipeFacesClientTests {
                             ResourceLocation.fromNamespaceAndPath("jsc", "air_separation"))).findFirst()
                             .orElseThrow(() -> new IllegalStateException("no air separation kind"));
                     final RecipeView gases = first(air, ctx);
-                    ctx.assertTrue(gases.slots().isEmpty() && gases.face().map(face -> face.matter().size() == 4
+                    ctx.assertTrue(gases.slots().isEmpty() && gases.face().map(face -> face.matter().size() == 5
                             && face.matter().keySet().stream().noneMatch(tank -> RecipeFaces.taking(gases, tank)
-                            .orElse(true))).orElse(false), "four gases given out, nothing taken: " + gases.face());
+                            .orElse(true))).orElse(false), "five gases given out, nothing taken: " + gases.face());
                     final RecipeViewKind<ChainRecipePages.MaskPage> masks = ChainRecipePages.maskWriting()
                             .orElseThrow();
                     final RecipeView mask = masks.view(masks.recipes(ctx.mc().level).getFirst());

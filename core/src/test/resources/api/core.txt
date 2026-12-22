@@ -7143,6 +7143,7 @@ stable 113
 12 dev.jstech.core.jstechseries.network.INetworkBridge  type interface
 12 dev.jstech.core.jstechseries.network.INetworkMember  type interface
 12 dev.jstech.core.jstechseries.network.INetworkMember  abstract NetworkCategory category()
+122 dev.jstech.core.jstechseries.network.INetworkMember  default List<BlockPos> reachedBy(BlockPos)
 12 dev.jstech.core.jstechseries.network.INetworkMember  default List<OperationType<?>> carriesOut()
 12 dev.jstech.core.jstechseries.network.INetworkMember  default List<ResourceLocation> instrumentOf()
 12 dev.jstech.core.jstechseries.network.INetworkMember  default List<StateTable> tables()
@@ -10005,7 +10006,9 @@ stable 113
 10 dev.jstech.core.model.ModelAnimator  static final double DEFAULT_TRANSITION
 10 dev.jstech.core.model.ModelBone  type record(String name, String parent, Vector3fc pivot, Quaternionfc rotation, Vector3fc euler, Vector3fc translation, Vector3fc scale, List<ModelCube> cubes, List<ModelMesh> meshes, List<ModelLocator> locators, boolean hidden)
 10 dev.jstech.core.model.ModelBone  boolean glows()
+122 dev.jstech.core.model.ModelBone  boolean seeThrough()
 10 dev.jstech.core.model.ModelBone  static ModelBone ofEuler(String, String, Vector3fc, Vector3fc, List<ModelCube>, List<ModelMesh>, List<ModelLocator>, boolean)
+122 dev.jstech.core.model.ModelBone  static final String GLASS
 10 dev.jstech.core.model.ModelBone  static final String GLOW
 10 dev.jstech.core.model.ModelCube  type record(Vector3fc from, Vector3fc size, float inflate, Vector3fc pivot, Vector3fc rotation, Map<CubeFace, FaceUv> faces, boolean mirror)
 10 dev.jstech.core.model.ModelCube  static Map<CubeFace, FaceUv> boxUv(float, float, Vector3fc)

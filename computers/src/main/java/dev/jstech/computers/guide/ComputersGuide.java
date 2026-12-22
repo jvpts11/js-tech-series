@@ -55,6 +55,8 @@ public final class ComputersGuide {
     public static final String PAYING_MORE_FOR_LESS = "jsc:paying_more_for_less";
     /** The telephones' and the glasses' handbook: picking one, its settings, its camera, its apps, making one. */
     public static final String DOOMSCROLLING_FOR_BEGINNERS = "jsc:doomscrolling_for_beginners";
+    /** The quantum computer's book: building one, its cold, what a network asks of it, Quizkit, and the wallets. */
+    public static final String SPOOKY_ACTION_AT_A_PREMIUM = "jsc:spooky_action_at_a_premium";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

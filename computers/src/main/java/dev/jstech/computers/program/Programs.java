@@ -198,6 +198,9 @@ public final class Programs {
     public static final ResourceLocation LIGHTKEEP =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lightkeep");
 
+    /** Quizkit: IMB's tool for the network's quantum computers, at the prompt. */
+    public static final ResourceLocation QUIZKIT = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "quizkit");
+
     /** Neural Manager: JSC Technologies' AI management program of every era (computers/docs/design/ai.md). */
     public static final ResourceLocation NEURAL_MANAGER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "neural_manager");

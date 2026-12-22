@@ -7,7 +7,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 121. The entries below say what versions 115 to 121 brought.
+- Versions: J's Core's API is at version 122. The entries below say what versions 115 to 122 brought.
+- Network members (version 122): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
+  machine by, its own alone unless said, so a machine of several blocks joins a network by the one its data port is
+  on. Experimental.
+- Models (version 122): a bone whose name ends in `_glass` (`ModelBone.GLASS`, `ModelBone.seeThrough()`) is drawn
+  see-through whatever its model says of the rest, so a solid machine keeps its panes. Experimental.
 - Video (version 121): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
   kit to film what the game draws and play it back. `VideoRecorder` takes a video of any texture at a `VideoPace` that
   follows the game's own speed, `HeardSounds` keeps the sounds heard round it, and `VideoPlayer`, `VideoTexture` and
@@ -85,6 +90,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   cut a long name of code in two.
 
 ### Fixed
+- A model with glass, as a ship with its canopy, could show the ground beyond it in place of its inside when it
+  was the last thing drawn; what is behind the glass is always drawn before it now.
 - What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
   before it.
 - A setting changed at the same moment its file was being read again could stop the server, both writing the

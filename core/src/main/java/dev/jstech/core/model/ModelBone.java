@@ -9,6 +9,7 @@ package dev.jstech.core.model;
 
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
@@ -18,7 +19,8 @@ import org.joml.Vector3fc;
 /**
  * A bone of a model: a named part, turned about its pivot, carrying the bones under it, its cubes, its meshes and its
  * locators. Its rest pose is its place, its turn and its size before any animation; an animation moves it from there.
- * A bone whose name ends in {@code _glow} glows in the dark, everything on it drawn at full light.
+ * A bone whose name ends in {@code _glow} glows in the dark, everything on it drawn at full light; one whose name ends
+ * in {@code _glass} is drawn see-through, whatever its model's definition says of the rest.
  *
  * @param name      its name, by which animations and code move it
  * @param parent    the bone it hangs from, or none for a root
@@ -39,6 +41,9 @@ public record ModelBone(String name, @Nullable String parent, Vector3fc pivot, Q
 
     /** The suffix of a bone that glows in the dark. */
     public static final String GLOW = "_glow";
+    /** The suffix of a bone drawn see-through, as a pane of glass is. */
+    @ApiStatus.Experimental
+    public static final String GLASS = "_glass";
 
     public ModelBone {
         Objects.requireNonNull(name, "name");
@@ -66,5 +71,11 @@ public record ModelBone(String name, @Nullable String parent, Vector3fc pivot, Q
     /** Whether everything on it glows in the dark. */
     public boolean glows() {
         return this.name.endsWith(GLOW);
+    }
+
+    /** Whether everything on it is drawn see-through, as much as its picture is, with what is behind it seen. */
+    @ApiStatus.Experimental
+    public boolean seeThrough() {
+        return this.name.endsWith(GLASS);
     }
 }

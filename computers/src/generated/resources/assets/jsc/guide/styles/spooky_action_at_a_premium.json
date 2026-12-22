@@ -1,0 +1,225 @@
+{
+  "code_font": "jscore:fixed_5x8",
+  "cover": {
+    "kind": "book",
+    "label": false,
+    "parts": [
+      {
+        "colour": "#FF0C0E16",
+        "height": 218,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF2A2E40",
+        "height": 1,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF2A2E40",
+        "height": 218,
+        "kind": "fill",
+        "width": 1
+      },
+      {
+        "colour": "#FF05060A",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 217
+      },
+      {
+        "colour": "#FF05060A",
+        "height": 218,
+        "kind": "fill",
+        "width": 1,
+        "x": 179
+      },
+      {
+        "colour": "#FF11131F",
+        "height": 118,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 10
+      },
+      {
+        "colour": "#FF3A4058",
+        "height": 118,
+        "kind": "frame",
+        "width": 140,
+        "x": 24,
+        "y": 10
+      },
+      {
+        "colour": "#FF252A3E",
+        "height": 108,
+        "kind": "fill",
+        "width": 1,
+        "x": 28,
+        "y": 14
+      },
+      {
+        "colour": "#FF1C2030",
+        "height": 80,
+        "kind": "fill",
+        "width": 1,
+        "x": 32,
+        "y": 14
+      },
+      {
+        "height": 112,
+        "image": "jsc:gui/guide/quantum_chandelier",
+        "kind": "image",
+        "width": 100,
+        "x": 40,
+        "y": 15
+      },
+      {
+        "colour": "#FF0A0B0F",
+        "height": 25,
+        "kind": "fill",
+        "width": 60,
+        "x": 116,
+        "y": 92
+      },
+      {
+        "colour": "#FFF2C230",
+        "height": 25,
+        "kind": "fill",
+        "width": 60,
+        "x": 114,
+        "y": 90
+      },
+      {
+        "colour": "#FFFBE68A",
+        "height": 2,
+        "kind": "fill",
+        "width": 60,
+        "x": 114,
+        "y": 90
+      },
+      {
+        "colour": "#FF2A1E00",
+        "kind": "small_bold",
+        "line": 5,
+        "width": 62,
+        "x": 118,
+        "y": 95
+      },
+      {
+        "colour": "#FF2A1E00",
+        "kind": "small_bold",
+        "line": 6,
+        "width": 62,
+        "x": 118,
+        "y": 104
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "bold",
+        "line": 1,
+        "scale": 1.5,
+        "width": 150,
+        "x": 24,
+        "y": 136
+      },
+      {
+        "colour": "#FFE0B04A",
+        "kind": "bold",
+        "line": 2,
+        "scale": 1.5,
+        "width": 150,
+        "x": 24,
+        "y": 152
+      },
+      {
+        "colour": "#FF7444D6",
+        "height": 1,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 169
+      },
+      {
+        "colour": "#FFB9BFD2",
+        "kind": "small",
+        "line": 3,
+        "width": 150,
+        "x": 24,
+        "y": 174
+      },
+      {
+        "colour": "#FFB9BFD2",
+        "kind": "small",
+        "line": 4,
+        "width": 150,
+        "x": 24,
+        "y": 182
+      },
+      {
+        "colour": "#FF2F6BFF",
+        "height": 2,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 196
+      },
+      {
+        "colour": "#FF2F6BFF",
+        "height": 2,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 200
+      },
+      {
+        "colour": "#FF2F6BFF",
+        "height": 2,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 204
+      },
+      {
+        "colour": "#FF2F6BFF",
+        "height": 2,
+        "kind": "fill",
+        "width": 140,
+        "x": 24,
+        "y": 208
+      },
+      {
+        "colour": "#FF0C0E16",
+        "height": 18,
+        "kind": "fill",
+        "width": 44,
+        "x": 72,
+        "y": 194
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "bold",
+        "line": 7,
+        "width": 44,
+        "x": 85,
+        "y": 199
+      }
+    ]
+  },
+  "hold_bar": "blocks",
+  "make": {
+    "binding": "glued",
+    "colours": [
+      "heading",
+      "band"
+    ],
+    "marks": "thumb"
+  },
+  "pages": {
+    "height": 201,
+    "width": 166
+  },
+  "palette": "jsc:guide/spooky_action_at_a_premium"
+}

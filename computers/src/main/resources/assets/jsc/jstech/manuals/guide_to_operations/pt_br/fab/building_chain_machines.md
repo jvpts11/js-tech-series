@@ -13,7 +13,7 @@ Uma máquina é feita de quatro tipos de bloco. A sua carcaça, uma de cinco pel
 > [!DEFINE] Terminal de Máquina
 > O armário de controle de que é feito o terminal de cada máquina. Numa mesa de trabalho, o Terminal de Máquina e um bloco de trabalho de uma máquina fazem o próprio terminal dessa máquina: o Terminal de Máquina e uma Câmara de Gravação fazem o Terminal do Gravador a Plasma.
 
-Você distingue as entradas e saídas pelo conector e pela faixa: verde recebe, laranja entrega, amarelo é a energia, e a Porta Periférica ciano liga uma Estação de Litografia ao seu computador. A Entrada de Itens e a Saída de Itens recebem e entregam itens, a Entrada de Líquido e a Saída de Líquido líquidos, a Entrada de Gás e a Saída de Gás gases, e a Entrada de Energia recebe energia.
+Você distingue as entradas e saídas pelo conector e pela faixa: verde recebe, laranja entrega, amarelo é a energia, e a Porta Periférica ciano liga uma Estação de Litografia ao seu computador. A Porta de Dados, no azul dos cabos de rede, põe uma máquina na rede por si mesma; o [computador quântico](jsc:quantum_computer) tem uma. A Entrada de Itens e a Saída de Itens recebem e entregam itens, a Entrada de Líquido e a Saída de Líquido líquidos, a Entrada de Gás e a Saída de Gás gases, e a Entrada de Energia recebe energia.
 
 Construa cada bloco no seu lugar, com o próprio terminal da máquina no lugar do terminal, virado para onde você quer a frente da máquina. Um [Projetor de Estruturas](jscore:structure_projector) mostra a forma antes de você construí-la. O terminal procura a forma da sua máquina inteira em volta dele um instante depois de você o colocar e sempre que um bloco da forma muda, e a sua janela diz que a máquina não está formada enquanto nenhuma está de pé.
 

@@ -45,10 +45,12 @@ Table: Todas as Operações
 | `RESTORE` | Coloca um backup de volta. | `RESTORE BACKUP 'nightly'` |
 | `EXPORT` | Grava uma tabela ou um log num arquivo. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
 | `COMPOSED` | Uma Operação feita de passos, como uma trava, um craft e um envio. | `LOCK FETCH CRAFT 64 torch` |
+| `OPTIMIZE` | Um computador quântico escolhe a melhor entre muitas: as receitas de um craft, os servidores dele, ou a ordem em que a fila roda. | O Mainframe pede sozinho |
+| `CRACK` | Um computador quântico acha a chave de uma carteira. | `quizkit shor trc1q...` |
 | `FETCH` | Traz itens de uma rede federada, para um pedido que não os tem em quantidade suficiente. | Nenhum: a rede a inicia. |
 | `STORE` | Guarda numa rede federada itens para os quais a rede não tem espaço. | Nenhum: a rede a inicia. |
 
-Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto BACKUP, COMPOSED, FETCH e STORE. O BACKUP vem do Backup Service, uma Operação composta se escreve como seus passos, e a rede inicia FETCH e STORE sozinha para pedidos e excedentes ([](jsc:wan_gateways)). QUERY, COUNT e CHECK CRAFT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), LOCK em [](jsc:lock_unlock), SEND e RECEIVE em [](jsc:send_receive), as compostas em [](jsc:composed_operations), MIGRATE e o resto da manutenção em [](jsc:upkeep_requests), e pausar e repetir em [](jsc:operation_life).
+Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE e STORE. O BACKUP vem do Backup Service, uma Operação composta se escreve como seus passos, e a rede inicia FETCH e STORE sozinha para pedidos e excedentes ([](jsc:wan_gateways)). OPTIMIZE e CRACK são trabalho de um computador quântico ([](jsc:quantum_work)). QUERY, COUNT e CHECK CRAFT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), LOCK em [](jsc:lock_unlock), SEND e RECEIVE em [](jsc:send_receive), as compostas em [](jsc:composed_operations), MIGRATE e o resto da manutenção em [](jsc:upkeep_requests), e pausar e repetir em [](jsc:operation_life).
 
 O programa Rede envia a maioria delas para você quando você clica, então você não precisa digitá-las. No IQL você pode dizer exatamente o que quer ([](jsc:iql)).
 

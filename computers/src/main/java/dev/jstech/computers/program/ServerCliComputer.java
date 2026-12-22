@@ -88,6 +88,7 @@ import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.install.LiveTurn;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.quantum.QuizkitConsole;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -201,6 +202,12 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public LightkeepConsole lightkeep() {
         return host instanceof IOsHost machine && machine.console() != null
                 ? new LightkeepConsole(machine, level) : null;
+    }
+
+    @Override
+    @Nullable
+    public QuizkitConsole quizkit() {
+        return host instanceof IOsHost machine ? new QuizkitConsole(machine, hostBlock, level, hostname()) : null;
     }
 
     @Override

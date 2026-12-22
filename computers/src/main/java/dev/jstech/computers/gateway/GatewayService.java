@@ -761,6 +761,8 @@ public final class GatewayService {
             case OperationRecord.TYPE_SCRUB -> "scrub";
             case OperationRecord.TYPE_EXPORT -> "export";
             case OperationRecord.TYPE_COMPOSED -> "composed";
+            case OperationRecord.TYPE_OPTIMIZE -> "optimize";
+            case OperationRecord.TYPE_CRACK -> "crack";
             default -> "operation";
         };
     }

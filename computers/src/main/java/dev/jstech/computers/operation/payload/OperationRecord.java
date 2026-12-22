@@ -173,6 +173,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     public static final byte TYPE_SCRUB = 25;
     public static final byte TYPE_EXPORT = 26;
     public static final byte TYPE_COMPOSED = 27;
+    public static final byte TYPE_OPTIMIZE = 28;
+    public static final byte TYPE_CRACK = 29;
 
     /*
      * The same eight states a state carries a number for, written here as the numbers themselves because a

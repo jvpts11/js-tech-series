@@ -56,6 +56,14 @@ final class KitGlassPass {
     /** Draws the glass held back, sorted from the far to the near as the game sorts its own, and stops holding. */
     static void draw() {
         holding = false;
+        if (HELD.isEmpty()) {
+            return;
+        }
+        /*
+         * The solid faces laid last still wait in the game's buffers, sent only as another way of drawing is asked
+         * for: sent now, or the glass before them would hide them for good.
+         */
+        Minecraft.getInstance().renderBuffers().bufferSource().endLastBatch();
         for (final Map.Entry<RenderType, BufferBuilder> held : HELD.entrySet()) {
             final MeshData mesh = held.getValue().build();
             if (mesh == null) {

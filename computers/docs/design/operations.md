@@ -64,8 +64,8 @@ What happens to Operations when the Mainframe shuts down is in [Power](power.md)
 
 J's Computers registers these types (namespace `jsc`): `select`, `insert`, `move`, `delete`, `drop`, `update`, `craft`,
 `processing`, `multi_stage`, `analyze`, `reindex`, `vacuum`, `lock`, `unlock`, `send`, `receive`, `fetch`, `store`,
-`backup`, `restore`, `migrate`, `scrub`, `export` and `composed`, and the AI's (`sample`, `train`, `infer`, `load`,
-[Artificial intelligence](ai.md)). SELECT, INSERT, MOVE, DELETE, UPDATE, SEND, RECEIVE, the crafting ones, BACKUP,
+`backup`, `restore`, `migrate`, `scrub`, `export` and `composed`, the AI's (`sample`, `train`, `infer`, `load`,
+[Artificial intelligence](ai.md)) and a quantum computer's (`optimize`, `crack`, [Quantum computing](quantum.md)). SELECT, INSERT, MOVE, DELETE, UPDATE, SEND, RECEIVE, the crafting ones, BACKUP,
 RESTORE, MIGRATE, SCRUB, EXPORT and the composed ones are **timed** (accepted in PENDING and worked over ticks);
 ANALYZE, REINDEX, VACUUM, DROP and UNLOCK are **instant**, and so is LOCK, except a LOCK IN MEMORY or ON NETWORK, which
 takes its time. QUERY, COUNT and CHECK CRAFT are not Operations: they are questions.
@@ -329,6 +329,14 @@ by loose matching in the Advanced), and the buses' conditions (stock under N of 
 after another bus). There is no universal filter: each way stays at the level of whoever uses it, the bus in its window
 and by its era, IQL and Σ# for whoever wants full expressions.
 
+### A quantum computer's
+
+**OPTIMIZE** is a planner's search answered by a quantum computer: the recipes of a craft, the servers its raw materials
+are drawn from, or the order the waiting Operations run in. The Mainframe sends it by itself; no player asks for one.
+**CRACK** is the search for a wallet's key, asked for with Quizkit. Both are the machine's work, so neither holds one of
+the Mainframe's queues; an OPTIMIZE held for 20 seconds is given up, a CRACK is held for as long as whoever asked is on
+([Quantum computing](quantum.md)).
+
 ### Other mods' Operations
 
 There is no closed list of types: every mod registers its own in J's Core's registry (an id `namespace:path`, a
@@ -505,5 +513,4 @@ Every engine and every version has its own dialect. A line that is refused says 
   kind costing index memory, with swap when it is short; crafting is the plan's load, its writes and its traffic. A
   chest on a bus costs no disk. It is worked out per batch of an Operation, never per tick, its numbers in the
   configuration.
-- **OPTIMIZE**, a new Operation the QPU answers: the autocrafting planners and NextgreIQL's send it their big plan
-  searches (crafts with many alternatives, bus routes, Operation scheduling) ([Quantum computing](quantum.md)).
+- **SIMULATE** on the QPU, for J's Industrial's research ([Quantum computing](quantum.md)).

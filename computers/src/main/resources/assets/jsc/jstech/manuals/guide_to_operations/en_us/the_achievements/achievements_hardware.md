@@ -27,6 +27,9 @@ Table: The Hardware achievements
 | It's Just Someone Else's Computer (goal) | Form a datacenter section behind a Server Router. | A Server Router goes from no datacenter section to at least one. |
 | Herding Cats (goal) | Run a whole cluster from a Cluster Management Computer. | You power on at least one node of the cluster, or you send an install to every node and it takes effect. |
 | TOP500 (challenge) | Bring a supercomputer online: Supercomputer Racks on High Compute Cable. | The HBW Interface is on a network and has parallel crafts (more than zero). |
+| Number One (challenge) | Put a supercomputer at the top of the server's TOP500 list with LINPACK. | Your supercomputer's LINPACK run is the first of the list. |
+| Absolute Zero, Roughly (challenge) | Get a quantum computer cold and calibrated. | The console of your quantum computer turns to ONLINE. |
+| All of the Above (goal) | Have a quantum computer answer one of its network's searches. | An OPTIMIZE completes on your quantum computer. |
 | The Megahertz Myth (task) | Build a working Transition computer. | A computer of the Transition era is built and its build is valid. |
 | Hyperthreaded (task) | Build a working Advanced computer. | A computer of the Advanced era is built and its build is valid. |
 | Magic Smoke (secret) | Burn a power supply. | A power supply of one of your machines wears out and fails. |

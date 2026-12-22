@@ -22,6 +22,7 @@ import dev.jstech.computers.teracoin.Staking;
 import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.computers.teracoin.Validator;
+import dev.jstech.computers.teracoin.WalletKey;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.ColumnHeader;
@@ -90,6 +91,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     private long lastRequestMillis;
     private boolean offeredNew;
     private boolean copyChosen = true;
+    private boolean safeChosen = true;
     private int lastMouseX;
     private int lastMouseY;
 
@@ -117,6 +119,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     private final TextField nameField;
     private final TextField folderField;
     private final Checkbox copyBox;
+    private final Checkbox safeBox;
     private final Button create;
     private final Button cancel;
     private final CryptoWalletPrint printTab;
@@ -170,7 +173,11 @@ public final class CryptoWalletApp implements IDesktopApp {
     private static final int ADDRESS_H = 19;
     private static final int RECEIVE_PITCH = 12;
     private static final int POPUP_W = 360;
-    private static final int POPUP_H = 160;
+    private static final int POPUP_H = 172;
+    private static final int OPTION_H = 13;
+    /* The columns of the wallets listed, and the lines under them that say how the chosen one's key stands. */
+    private static final int[] WALLET_COLUMNS = {21, 47, 77};
+    private static final int KEY_NOTE_H = 3 * 10 + 6;
     private static final int POPUP_LABEL_W = 52;
     private static final int NOTE_MILLIS = 6000;
     private static final int COPIED_MILLIS = 2000;
@@ -202,7 +209,7 @@ public final class CryptoWalletApp implements IDesktopApp {
         copy = root.add(new Button(() -> GameText.resolve(Util.getMillis() < copiedUntil ? CryptoWalletTexts.COPIED
                 : CryptoWalletTexts.COPY), this::copyAddress).setPrimary(true));
         walletColumns = root.add(TabbedWindowLook.header(words(CryptoWalletTexts.FILE, CryptoWalletTexts.ADDRESS,
-                CryptoWalletTexts.BALANCE)));
+                CryptoWalletTexts.BALANCE, CryptoWalletTexts.KEY_COLUMN)));
         walletList = root.add(new ListView<>(this::wallets, ROW_H, this::renderWallet)
                 .setOnClick((index, button, mx, my) -> pick(index)));
         for (int i = 0; i < FILTERS.length; i++) {
@@ -225,6 +232,8 @@ public final class CryptoWalletApp implements IDesktopApp {
         copyBox = newPopup.add(new Checkbox(() -> GameText.resolve(CryptoWalletTexts.COPY_TO.with(
                 String.valueOf(state == null ? 'E' : state.current().copyDrive()))), () -> copyChosen,
                 () -> copyChosen = !copyChosen));
+        safeBox = newPopup.add(new Checkbox(() -> GameText.resolve(CryptoWalletTexts.QUANTUM_SAFE), () -> safeChosen,
+                () -> safeChosen = !safeChosen));
         create = newPopup.add(new Button(GameText.resolve(CryptoWalletTexts.CREATE), this::createWallet)
                 .setPrimary(true));
         cancel = newPopup.add(new Button(GameText.resolve(CryptoWalletTexts.CANCEL), newPopup::close));
@@ -755,18 +764,26 @@ public final class CryptoWalletApp implements IDesktopApp {
         }
     }
 
-    private void openNew() {
+    /** Opens the window that makes a new wallet, as its button does. */
+    public void openNew() {
         nameField.set(GameText.resolve(CryptoWalletTexts.DEFAULT_NAME));
         folderField.set(state == null ? "" : state.current().newFolder());
         copyChosen = true;
+        safeChosen = true;
         newPopup.open();
     }
 
     private void createWallet() {
         final boolean copyIt = copyChosen && state != null && state.current().copyDrive() != 0;
         PacketDistributor.sendToServer(new WalletRequestPayload(host, WalletRequestPayload.CREATE, "",
-                nameField.edit().trim(), folderField.edit().trim(), copyIt ? 1L : 0L, 0L, 0));
+                nameField.edit().trim(), folderField.edit().trim(), copyIt ? 1L : 0L, 0L,
+                offersQuantumSafe() && safeChosen ? WalletPayloads.QUANTUM_SAFE : 0));
         lastRequestMillis = Util.getMillis();
+    }
+
+    /* Whether this computer makes wallets that sign with ML-DSA. */
+    private boolean offersQuantumSafe() {
+        return state != null && state.current().offersQuantumSafe();
     }
 
     private List<WalletStatePayload.Wallet> wallets() {
@@ -889,9 +906,9 @@ public final class CryptoWalletApp implements IDesktopApp {
         } else if (walletsTab) {
             walletColumns.setBounds(px, bodyTop + 26, pw, HEADER_H);
             walletList.setBounds(px, bodyTop + 26 + HEADER_H, pw,
-                    Math.max(ROW_H, bottom - FIELD_H - 10 - (bodyTop + 26 + HEADER_H)));
+                    Math.max(ROW_H, bottom - FIELD_H - 10 - KEY_NOTE_H - (bodyTop + 26 + HEADER_H)));
         }
-        walletColumns.setColumnX(TabbedWindowLook.columns(px, pw, 21, 65));
+        walletColumns.setColumnX(TabbedWindowLook.columns(px, pw, WALLET_COLUMNS));
         newWallet.setVisible(walletsTab);
         open.setVisible(walletsTab);
         if (walletsTab) {
@@ -928,6 +945,8 @@ public final class CryptoWalletApp implements IDesktopApp {
         final boolean usb = state != null && state.current().copyDrive() != 0;
         copyBox.setVisible(usb);
         copyBox.setBounds(left + 1, top + 42, p.width() - 18, 11);
+        safeBox.setVisible(offersQuantumSafe());
+        safeBox.setBounds(left + 1, top + 42 + (usb ? OPTION_H : 0), p.width() - 18, 11);
         cancel.setBounds(p.right() - 68, p.bottom() - FIELD_H - 8, 60, FIELD_H);
         create.setBounds(p.right() - 133, p.bottom() - FIELD_H - 8, 60, FIELD_H);
     }
@@ -1008,8 +1027,20 @@ public final class CryptoWalletApp implements IDesktopApp {
                     printTab.render(g, font, skin, x, top, width);
                 }
             }
-            case WALLETS -> TabbedWindowLook.heading(g, font, GameText.resolve(CryptoWalletTexts.ON_THIS_COMPUTER), px,
-                    top + 9, skin.text());
+            case WALLETS -> {
+                TabbedWindowLook.heading(g, font, GameText.resolve(CryptoWalletTexts.ON_THIS_COMPUTER), px, top + 9,
+                        skin.text());
+                final int picked = walletList.selected();
+                final List<WalletStatePayload.Wallet> all = wallets();
+                final WalletStatePayload.Wallet chosen = picked >= 0 && picked < all.size() ? all.get(picked)
+                        : all.stream().filter(one -> one.path().equals(state.current().path())).findFirst()
+                                .orElse(null);
+                if (chosen != null) {
+                    TabbedWindowLook.paragraph(g, font, GameText.resolve(keyNote(chosen.key()).with(chosen.file())),
+                            px, walletList.y() + walletList.height() + 4, pw, LINE_H,
+                            chosen.key() == WalletKey.EXPOSED ? colours().warnInk() : skin.dim());
+                }
+            }
             default -> {
             }
         }
@@ -1072,7 +1103,7 @@ public final class CryptoWalletApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(CryptoWalletTexts.NAME), left + 1, nameField.y() + 4, skin.text());
         Draw.text(g, font, GameText.resolve(CryptoWalletTexts.SAVE_IN), left + 1, folderField.y() + 4,
                 skin.text());
-        final int boxTop = nameField.y() + 60;
+        final int boxTop = nameField.y() + 60 + (copyBox.visible() && safeBox.visible() ? OPTION_H : 0);
         final int boxW = newPopup.width() - 16;
         final String warning = GameText.resolve(CryptoWalletTexts.KEY_WARNING);
         final int boxH = Math.max(1, TabbedWindowLook.lines(font, warning, boxW - 10).size()) * LINE_H + 7;
@@ -1120,8 +1151,25 @@ public final class CryptoWalletApp implements IDesktopApp {
                               final boolean hovered, final boolean selected) {
         final boolean shown = state != null && one.path().equals(state.current().path());
         ctx.skin().listRow(g, x, y, w, h, hovered, selected || shown);
-        TabbedWindowLook.cells(g, ctx, x, y, w, TabbedWindowLook.columns(x, w, 21, 65), one.file(),
-                TeracoinAddress.shortForm(one.address()), Trc.format(one.balance()));
+        TabbedWindowLook.cells(g, ctx, x, y, w, TabbedWindowLook.columns(x, w, WALLET_COLUMNS), one.file(),
+                TeracoinAddress.shortForm(one.address()), Trc.format(one.balance()),
+                GameText.resolve(keyWord(one.key())));
+    }
+
+    private static TextKey keyWord(final WalletKey key) {
+        return switch (key) {
+            case HIDDEN -> CryptoWalletTexts.KEY_HIDDEN;
+            case EXPOSED -> CryptoWalletTexts.KEY_EXPOSED;
+            case QUANTUM_SAFE -> CryptoWalletTexts.KEY_SAFE;
+        };
+    }
+
+    private static TextKey keyNote(final WalletKey key) {
+        return switch (key) {
+            case HIDDEN -> CryptoWalletTexts.KEY_HIDDEN_NOTE;
+            case EXPOSED -> CryptoWalletTexts.KEY_EXPOSED_NOTE;
+            case QUANTUM_SAFE -> CryptoWalletTexts.KEY_SAFE_NOTE;
+        };
     }
 
     /* A receive's line: what an OpenSouk site paid it for, or who sent it; the address always, as anyone may label. */

@@ -1,15 +1,15 @@
 # Advancements
 
-J's Computers has 135 advancements in six tabs, each with its own root:
+J's Computers has 138 advancements in six tabs, each with its own root:
 
 | Tab | Count | What they are about |
 | --- | ---: | --- |
 | Fab | 14 | the chain, from the ore to the chip |
-| Hardware | 25 | assembling machines of each era, racks, the supercomputer (TOP500), memory filled to the top, power and heat |
+| Hardware | 27 | assembling machines of each era, racks, the supercomputer (TOP500), the quantum computer, memory filled to the top, power and heat |
 | Networks | 27 | the network, SELECT, automatic crafting, conflicts and deadlocks, wireless, the players' apps, the AR glasses and distant networks |
 | Σ | 14 | writing, compiling, publishing, running and debugging programs |
 | Systems | 46 | installing and using the systems (I Use Arch BTW, Format C:, RTFM, Press DEL to Enter Setup) |
-| Teracoin | 9 | wallets, mining, pools and the 3D printers |
+| Teracoin | 10 | wallets, mining, pools, the 3D printers and a wallet's key found |
 
 Their names are jokes from computing culture, in English. Some are challenges.
 
@@ -68,6 +68,8 @@ earned. Before and after:
   | N+1 | Keep a server running when one unit of its redundant power supply fails | goal | Rack 'Em Up | one unit of a redundant power supply failing while its server stays on | MF ServerPSU 3000P |
   | It Just Works | Build a working Quince machine | task | PC Master Race | the first working Quince machine | Russet 128K |
   | Hard Copy | Print a book on the Large Scale Printer | task | PC Master Race | the Large Scale Printer's first book | book |
+  | Absolute Zero, Roughly | Get a quantum computer cold and calibrated | challenge | Rack 'Em Up | a quantum computer's console turning to ONLINE | QPU Chandelier |
+  | All of the Above | Have a quantum computer answer one of its network's searches | goal | Absolute Zero, Roughly | the first OPTIMIZE a quantum computer answers | QPU Control Electronics |
 
   **Systems**:
 
@@ -114,6 +116,7 @@ earned. Before and after:
   | Pool Party | Join a mining pool | task | Not Your Keys, Not Your Coins | one of the player's miners joining a pool | water bucket |
   | To the Moon | Fill every riser of a Mining Computer | goal | Proof of Work | every riser of a Mining Computer holding a card | firework rocket |
   | Application-Specific | Mine with an ASIC | goal | Proof of Work | one of the player's ASICs mining | Blockwright Forge S1 |
+  | Not Your Keys, Your Coins | Find the key of a wallet with a quantum computer | challenge | Application-Specific | a CRACK asked for from the player's computer finding its key | IMB Peregrine |
   | Pizza Day | Send TRC to another player | task | Not Your Keys, Not Your Coins | the first send to another player's address | pumpkin pie |
   | HODL | Hold 1,000 TRC in one wallet for seven days without sending any | challenge | Pizza Day | 1,000 TRC in one wallet for seven game days with nothing sent from it | diamond (diamond hands) |
   | You Wouldn't Download a Car | Print an item on a 3D printer | task | Not Your Keys, Not Your Coins | a 3D printer's first item | Prosa i3 MK3 |

@@ -36,7 +36,8 @@ public final class MiningComputerTexts {
             TextKey.of("jsc.mining_computer.take_off", "Sneak with an empty hand to take the card off riser %s");
     /** An ASIC's SET with an address that is not a Teracoin address. */
     public static final TextKey BAD_ADDRESS =
-            TextKey.of("jsc.mining_computer.bad_address", "That is not a Teracoin address: trc1q and 30 letters");
+            TextKey.of("jsc.mining_computer.bad_address",
+                    "That is not a Teracoin address: trc1q or trc1z and 30 letters");
     /** The tooltip of a rig two blocks wide. */
     public static final TextKey TWO_WIDE =
             TextKey.of("jsc.mining_computer.two_wide", "Stands two blocks wide when placed");

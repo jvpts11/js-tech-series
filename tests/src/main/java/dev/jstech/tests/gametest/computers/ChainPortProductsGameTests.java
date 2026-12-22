@@ -45,8 +45,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * One port per product (computers/docs/design/survival.md): a machine's repeated ports are each bound to the product
  * their tag names, so a pipe on one carries that alone. The Siemens Reactor's HCL inlet takes hydrogen chloride and
- * no hydrogen, its H2 inlet hydrogen and no hydrogen chloride; the Air Separation Unit's four outlets give krypton,
- * argon, nitrogen and oxygen, one each.
+ * no hydrogen, its H2 inlet hydrogen and no hydrogen chloride; the Air Separation Unit's four outlets give argon,
+ * nitrogen and oxygen, one each, and the rare gases, krypton and helium, by the fourth.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -131,10 +131,16 @@ public final class ChainPortProductsGameTests {
                     outlets.forEach(outlet -> bound.add(unit.portProducts(outlet)));
                     final Set<ResourceLocation> gases = new HashSet<>();
                     bound.forEach(gases::addAll);
-                    helper.assertTrue(outlets.size() == 4 && bound.stream().allMatch(own -> own.size() == 1)
-                            && gases.equals(Set.of(Elements.of(Element.KRYPTON).id(), Elements.of(Element.ARGON).id(),
-                                    Elements.of(Element.NITROGEN).id(), Elements.of(Element.OXYGEN).id())),
-                            "four outlets, one gas each: krypton, argon, nitrogen, oxygen: " + bound);
+                    final Set<ResourceLocation> rare = Set.of(Elements.of(Element.KRYPTON).id(),
+                            Elements.of(Element.HELIUM).id());
+                    helper.assertTrue(outlets.size() == 4
+                            && bound.stream().allMatch(own -> own.size() == 1 || own.equals(rare))
+                            && gases.equals(Set.of(Elements.of(Element.KRYPTON).id(), Elements.of(Element.HELIUM).id(),
+                                    Elements.of(Element.ARGON).id(), Elements.of(Element.NITROGEN).id(),
+                                    Elements.of(Element.OXYGEN).id())),
+                            "four outlets: krypton with helium, then argon, nitrogen and oxygen alone: " + bound);
+                    helper.assertTrue(unit.marks().stream().map(PortMark::product).anyMatch(
+                            Elements.of(Element.KRYPTON).id()::equals), "the rare gases' pipe is still krypton's");
                 })
                 .thenSucceed();
     }

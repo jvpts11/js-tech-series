@@ -128,13 +128,23 @@ public final class NetworkMembership {
         }
     }
 
-    /*
-     * The network of a data wire crossing into it from a cable block beside it, through a face that takes the wire,
-     * for a machine that says which of its faces take which lines; any face, for one that does not. The crafting
-     * line runs apart from the network and joins no member to it.
-     */
+    /* The network that reaches it by any of the blocks it says a data cable may reach it by, the first found. */
     private @Nullable NetworkUuid beside(final ServerLevel level, final NetworkSystem system) {
-        final BlockPos at = this.blockEntity.getBlockPos();
+        for (final BlockPos at : this.member.reachedBy(this.blockEntity.getBlockPos())) {
+            final NetworkUuid there = beside(level, system, at);
+            if (there != null) {
+                return there;
+            }
+        }
+        return null;
+    }
+
+    /*
+     * The network of a data wire crossing into its block at {@code at} from a cable block beside it, through a face
+     * that takes the wire, for a machine that says which of its faces take which lines; any face, for one that does
+     * not. The crafting line runs apart from the network and joins no member to it.
+     */
+    private @Nullable NetworkUuid beside(final ServerLevel level, final NetworkSystem system, final BlockPos at) {
         final ConnectivityIndex connectivity = system.connectivity();
         for (final Direction face : Direction.values()) {
             final BlockPos cable = at.relative(face);
@@ -153,7 +163,7 @@ public final class NetworkMembership {
                     return there.get();
                 }
             }
-            final Optional<NetworkUuid> scene = standIn(connectivity, cable.asLong(), face);
+            final Optional<NetworkUuid> scene = standIn(connectivity, cable.asLong(), level.getBlockState(at), face);
             if (scene.isPresent()) {
                 return scene.get();
             }
@@ -162,13 +172,13 @@ public final class NetworkMembership {
     }
 
     /* The network of a test scene's cable standing at {@code pos}, when the machine's face there takes its line. */
-    private Optional<NetworkUuid> standIn(final ConnectivityIndex connectivity, final long pos, final Direction face) {
+    private static Optional<NetworkUuid> standIn(final ConnectivityIndex connectivity, final long pos,
+                                                 final BlockState state, final Direction face) {
         final OptionalLong number = connectivity.standInAt(pos);
         if (number.isEmpty()) {
             return Optional.empty();
         }
         final Optional<DataLink> link = connectivity.linkOf(number.getAsLong());
-        final BlockState state = this.blockEntity.getBlockState();
         if (state.getBlock() instanceof IFaceConnector connector && link.isPresent()
                 && !connector.accepts(state, face, DataLines.of(link.get()))) {
             return Optional.empty();

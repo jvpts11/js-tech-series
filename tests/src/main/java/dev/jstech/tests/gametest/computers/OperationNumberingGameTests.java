@@ -85,7 +85,9 @@ public final class OperationNumberingGameTests {
                 Map.entry(OperationTypeId.MIGRATE, OperationRecord.TYPE_MIGRATE),
                 Map.entry(OperationTypeId.SCRUB, OperationRecord.TYPE_SCRUB),
                 Map.entry(OperationTypeId.EXPORT, OperationRecord.TYPE_EXPORT),
-                Map.entry(OperationTypeId.COMPOSED, OperationRecord.TYPE_COMPOSED));
+                Map.entry(OperationTypeId.COMPOSED, OperationRecord.TYPE_COMPOSED),
+                Map.entry(OperationTypeId.OPTIMIZE, OperationRecord.TYPE_OPTIMIZE),
+                Map.entry(OperationTypeId.CRACK, OperationRecord.TYPE_CRACK));
         for (final Map.Entry<OperationTypeId, Byte> pair : written.entrySet()) {
             helper.assertTrue(pair.getKey().id() == pair.getValue(),
                     pair.getKey() + " is " + pair.getKey().id() + " but the log writes it as " + pair.getValue());

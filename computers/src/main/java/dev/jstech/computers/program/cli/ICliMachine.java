@@ -19,6 +19,7 @@ import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.quantum.QuizkitConsole;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -78,6 +79,12 @@ public interface ICliMachine {
     /** The machine's Lightkeep, Ethera's validator client, or null where the machine cannot run one. */
     @Nullable
     default LightkeepConsole lightkeep() {
+        return null;
+    }
+
+    /** Quizkit on the machine, or null where the machine cannot be on a network. */
+    @Nullable
+    default QuizkitConsole quizkit() {
         return null;
     }
 

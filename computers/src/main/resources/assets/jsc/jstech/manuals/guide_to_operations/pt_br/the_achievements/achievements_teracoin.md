@@ -18,6 +18,7 @@ Table: As conquistas da Teracoin
 | Festa na Piscina (tarefa) | Entre num pool de mineração. | Um dos seus mineradores começa a minerar para um pool. |
 | Rumo à Lua (meta) | Preencha cada riser de um Mining Computer. | Você assenta uma placa no último riser vazio de uma rig. |
 | Application-Specific (meta) | Minere com um ASIC. | Um dos seus ASICs minera. |
+| Not Your Keys, Your Coins (desafio) | Ache a chave de uma carteira com um computador quântico. | Uma busca que você pediu com o Quizkit acha a chave. |
 | Pizza Day (tarefa) | Envie TRC a outro jogador. | Você envia TRC a uma carteira que outro jogador criou. |
 | HODL (desafio) | Guarde 1.000 TRC numa carteira durante sete dias sem enviar nada. | Uma carteira que você criou guarda 1.000 TRC ou mais durante sete dias de jogo, sem nada sair dela. |
 | Você Não Baixaria um Carro (tarefa) | Imprima um item numa impressora 3D. | Uma das suas impressoras 3D entrega um item. |

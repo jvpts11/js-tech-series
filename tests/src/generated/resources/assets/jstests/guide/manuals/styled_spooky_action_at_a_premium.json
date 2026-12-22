@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_spooky_action_at_a_premium.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_spooky_action_at_a_premium",
+  "priority": -3,
+  "style": "jsc:spooky_action_at_a_premium",
+  "title": "jstests.guide.manual.styled_spooky_action_at_a_premium.title"
+}

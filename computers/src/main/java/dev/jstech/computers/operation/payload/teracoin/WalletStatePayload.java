@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.teracoin;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.teracoin.WalletKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -125,12 +126,14 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         buf.writeChar(current.copyDrive());
         buf.writeVarInt(current.note());
         buf.writeVarInt(current.coldPort() + 1);
+        buf.writeBoolean(current.offersQuantumSafe());
         buf.writeVarInt(payload.wallets.size());
         for (final Wallet wallet : payload.wallets) {
             buf.writeUtf(clip(wallet.path(), MOST_PATH), MOST_PATH);
             buf.writeUtf(clip(wallet.file(), MOST_TEXT), MOST_TEXT);
             buf.writeUtf(clip(wallet.address(), MOST_TEXT), MOST_TEXT);
             buf.writeVarLong(wallet.balance());
+            buf.writeVarInt(wallet.key().id());
         }
         buf.writeVarInt(payload.moves.size());
         for (final Move move : payload.moves) {
@@ -233,12 +236,12 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         final Chain chain = new Chain(buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
         final Current current = new Current(buf.readUtf(MOST_PATH), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_PATH),
                 buf.readUtf(MOST_TEXT), buf.readVarLong(), buf.readVarLong(), buf.readUtf(MOST_PATH), buf.readChar(),
-                buf.readVarInt(), buf.readVarInt() - 1);
+                buf.readVarInt(), buf.readVarInt() - 1, buf.readBoolean());
         final int walletCount = Math.min(MOST_WALLETS, buf.readVarInt());
         final List<Wallet> wallets = new ArrayList<>(walletCount);
         for (int i = 0; i < walletCount; i++) {
             wallets.add(new Wallet(buf.readUtf(MOST_PATH), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
-                    buf.readVarLong()));
+                    buf.readVarLong(), WalletKey.byId(buf.readVarInt())));
         }
         final int moveCount = Math.min(MOST_MOVES, buf.readVarInt());
         final List<Move> moves = new ArrayList<>(moveCount);
@@ -315,16 +318,16 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
     /**
      * The wallet shown, or none: its file's path, name and folder as the system writes it, its address, its balance
      * and what waits to reach it; where a new wallet goes, the drive a copy may go to (0 for none), what the last
-     * request did, and the USB port of the Vaultis Coldkey it is, or -1 for a wallet's file.
+     * request did, the USB port of the Vaultis Coldkey it is, or -1 for a wallet's file, and whether this computer
+     * makes wallets that sign with ML-DSA.
      */
     public record Current(String path, String file, String folder, String address, long balance, long pending,
-                          String newFolder, char copyDrive, int note, int coldPort) {
+                          String newFolder, char copyDrive, int note, int coldPort, boolean offersQuantumSafe) {
 
-        /** A wallet's file. */
-        public Current(final String path, final String file, final String folder, final String address,
-                       final long balance, final long pending, final String newFolder, final char copyDrive,
-                       final int note) {
-            this(path, file, folder, address, balance, pending, newFolder, copyDrive, note, -1);
+        /** No wallet: a computer that has none yet. */
+        public static Current none(final String newFolder, final char copyDrive, final int note,
+                                   final boolean offersQuantumSafe) {
+            return new Current("", "", "", "", 0L, 0L, newFolder, copyDrive, note, -1, offersQuantumSafe);
         }
 
         /** Whether a wallet is shown. */
@@ -338,8 +341,8 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
         }
     }
 
-    /** One of the computer's wallets. */
-    public record Wallet(String path, String file, String address, long balance) {
+    /** One of the computer's wallets, and how its key stands against a quantum computer. */
+    public record Wallet(String path, String file, String address, long balance, WalletKey key) {
     }
 
     /**

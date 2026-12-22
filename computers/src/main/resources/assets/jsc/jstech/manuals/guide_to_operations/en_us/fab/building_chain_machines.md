@@ -13,7 +13,7 @@ A machine is built of four kinds of block. Its casing, one of five by the work i
 > [!DEFINE] Machine Terminal
 > The control cabinet every machine's terminal is made of. At a crafting table, the Machine Terminal and one working block of a machine make that machine's own terminal: the Machine Terminal and an Etch Chamber make the Plasma Etcher Terminal.
 
-You tell the entries apart by their connector and their band: green takes in, orange gives out, yellow is energy, and the cyan Peripheral Port links a Lithography Station to its computer. The Item Inlet and Item Outlet take and give items, the Liquid Inlet and Liquid Outlet liquids, the Gas Inlet and Gas Outlet gases, and the Power Entry takes energy.
+You tell the entries apart by their connector and their band: green takes in, orange gives out, yellow is energy, and the cyan Peripheral Port links a Lithography Station to its computer. The Data Port, in the network cables' blue, puts a machine on the network by itself; the [quantum computer](jsc:quantum_computer) has one. The Item Inlet and Item Outlet take and give items, the Liquid Inlet and Liquid Outlet liquids, the Gas Inlet and Gas Outlet gases, and the Power Entry takes energy.
 
 Build every block at its place, with the machine's own terminal at the terminal's, facing the way you want the machine's front. A [Structure Projector](jscore:structure_projector) shows you the shape before you build it. The terminal looks for its machine's shape standing whole round it a moment after you place it and whenever a block of the shape changes, and its window says the machine is not formed while none stands.
 

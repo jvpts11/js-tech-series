@@ -8,6 +8,8 @@
 package dev.jstech.core.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,20 @@ class GeometryBakerTest {
         assertEquals(List.of(2, 1), parts.stream().map(BakedGeometry.Part::faces).toList());
         assertEquals(List.of(0, 0), parts.stream().map(BakedGeometry.Part::texture).toList(),
                 "both painted with the one texture");
+    }
+
+    @Test
+    void bake_drawsABoneNamedGlassSeeThrough() {
+        final ModelData model = new ModelData("case", 16, 16, List.of(bone("frame"), bone("case_glass")), Map.of(),
+                List.of(), List.of());
+        final BakedGeometry baked = GeometryBaker.bake(model, Set.of());
+        assertFalse(baked.partsOf(0).getFirst().seeThrough());
+        assertTrue(baked.partsOf(1).getFirst().seeThrough());
+    }
+
+    private static ModelBone bone(final String name) {
+        return ModelBone.ofEuler(name, null, new Vector3f(), new Vector3f(), List.of(), List.of(triangle(false)),
+                List.of(), false);
     }
 
     /* One triangle on the first texture, see-through or not. */

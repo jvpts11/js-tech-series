@@ -11,7 +11,7 @@ Teracoin, TRC para encurtar, é a criptomoeda do mundo: uma cadeia de blocos par
 > Quantas tentativas por segundo um minerador faz no próximo bloco. Mais hashrate acha blocos mais vezes.
 
 > [!DEFINE] Endereço de pagamento
-> O endereço da sua carteira, que o minerador paga com o que ganha. Ele começa com trc1q.
+> O endereço da sua carteira, que o minerador paga com o que ganha. Ele começa com trc1q, ou trc1z.
 
 ## Do que você precisa
 

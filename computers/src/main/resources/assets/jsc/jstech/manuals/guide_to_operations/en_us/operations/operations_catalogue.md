@@ -45,10 +45,12 @@ Table: Every Operation
 | `RESTORE` | Puts a backup back. | `RESTORE BACKUP 'nightly'` |
 | `EXPORT` | Writes a table or a log to a file. | `EXPORT LOG OPERATIONS TO 'ops.txt'` |
 | `COMPOSED` | One Operation made of steps, such as a lock, a craft and a send. | `LOCK FETCH CRAFT 64 torch` |
+| `OPTIMIZE` | A quantum computer chooses the best of many: a craft's recipes, its servers, or the order the queue runs in. | The Mainframe asks for it by itself |
+| `CRACK` | A quantum computer finds the key of a wallet. | `quizkit shor trc1q...` |
 | `FETCH` | Brings items in from a federated network, for an order that is short of them. | None: the network starts it. |
 | `STORE` | Keeps items on a federated network that the network has no room for. | None: the network starts it. |
 
-Each name in the first column is an IQL verb ([](jsc:query_and_select)), except BACKUP, COMPOSED, FETCH and STORE. BACKUP comes from the Backup Service, a composed Operation is written as its steps, and the network starts FETCH and STORE itself for orders and overflow ([](jsc:wan_gateways)). QUERY, COUNT and CHECK CRAFT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), LOCK in [](jsc:lock_unlock), SEND and RECEIVE in [](jsc:send_receive), the composed ones in [](jsc:composed_operations), MIGRATE and the other upkeep in [](jsc:upkeep_requests), and pausing and retrying in [](jsc:operation_life).
+Each name in the first column is an IQL verb ([](jsc:query_and_select)), except BACKUP, COMPOSED, CRACK, FETCH, OPTIMIZE and STORE. BACKUP comes from the Backup Service, a composed Operation is written as its steps, and the network starts FETCH and STORE itself for orders and overflow ([](jsc:wan_gateways)). OPTIMIZE and CRACK are the work of a quantum computer ([](jsc:quantum_work)). QUERY, COUNT and CHECK CRAFT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), LOCK in [](jsc:lock_unlock), SEND and RECEIVE in [](jsc:send_receive), the composed ones in [](jsc:composed_operations), MIGRATE and the other upkeep in [](jsc:upkeep_requests), and pausing and retrying in [](jsc:operation_life).
 
 The Network program sends most of them for you when you click, so you do not have to type them. In IQL you can say exactly what you want ([](jsc:iql)).
 
