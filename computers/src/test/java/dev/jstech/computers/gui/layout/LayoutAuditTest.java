@@ -92,7 +92,7 @@ class LayoutAuditTest {
             "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
             "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
             "ClusterSectionsLayout", "WeatherLayout", "SeismicViewerLayout", "SeismicStationLayout",
-            "RescueLayout");
+            "RescueLayout", "StartScreenLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -298,6 +298,19 @@ class LayoutAuditTest {
         c.add(AuditCase.onTheGlass("QuinceStartLayout.fruit", QuinceStartLayout.fruitLayout()));
         c.add(AuditCase.onTheGlass("QuinceStartLayout.chooser", QuinceStartLayout.chooserLayout()));
         c.add(AuditCase.onTheGlass("QuinceStartLayout.openFirmware", QuinceStartLayout.openFirmwareLayout()));
+        // The start screens the systems have of their own: each picture, and the boxes and strips drawn over them.
+        c.add(AuditCase.onTheGlass("StartScreenLayout.welcome", StartScreenLayout.welcome()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.platinum", StartScreenLayout.platinum()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.platinumScreen", StartScreenLayout.platinumScreen()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.pulp", StartScreenLayout.pulp()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.login", StartScreenLayout.login()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.glassLogin", StartScreenLayout.glassLogin()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.strip", StartScreenLayout.strip()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.droidix", StartScreenLayout.droidix()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.banner", StartScreenLayout.banner()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.card", StartScreenLayout.card()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.frames12Mark", StartScreenLayout.frames12Mark()));
+        c.add(AuditCase.onTheGlass("StartScreenLayout.frames12SignIn", StartScreenLayout.frames12SignIn()));
         // The firmware setup never shows two of its three eras' shapes together.
         c.add(AuditCase.onTheGlass("FirmwareLayout(cli)", FirmwareLayout.cliLayout()));
         c.add(AuditCase.onTheGlass("FirmwareLayout(bios)", FirmwareLayout.biosLayout()));

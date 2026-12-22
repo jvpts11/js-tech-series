@@ -351,28 +351,32 @@ public final class OsBootstrap {
             OsDef.desktopSystem(rl("quince_system"), rl("quince_classic"), Platform.QUINCE, HardwareEra.VINTAGE, 1,
                             "Quince System", ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.QUINCE)
                     .withRam(1).withInstaller(InstallerStyle.QUINCE_SYSTEM).withRank(QuinceFamily.QUINCE_SYSTEM)
-                    .withIsas(Isas.M68K),
+                    .withIsas(Isas.M68K).withSplash(BootSplash.QUINCE_SYSTEM),
             OsDef.desktopSystem(rl("quince_os_9"), rl("quince_classic"), Platform.QUINCE, HardwareEra.LEGACY, 400,
                             "Quince OS 9", ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.QUINCE)
                     .withRam(32).withInstaller(InstallerStyle.QUINCE_OS_9).withRank(QuinceFamily.OS_9)
-                    .withIsas(Isas.POWERPC),
+                    .withIsas(Isas.POWERPC).withSplash(BootSplash.QUINCE_OS_9),
             OsDef.desktopSystem(rl("quince_os_x"), rl("wallace"), Platform.QUINCE, HardwareEra.LEGACY, 2_048,
                             "Quince OS X", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
                     .withRam(128).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.OS_X)
-                    .withIsas(Isas.POWERPC, Isas.X86_64).withTranslators(IsaTranslators.CHAMPOLLION),
+                    .withIsas(Isas.POWERPC, Isas.X86_64).withTranslators(IsaTranslators.CHAMPOLLION)
+                    .withSplash(BootSplash.QUINCE_OS_X),
             OsDef.desktopSystem(rl("quince_os_x_server"), rl("wallace"), Platform.QUINCE, HardwareEra.TRANSITION,
                             4_096, "Quince OS X Server", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
                     .withRam(256).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.OS_X)
-                    .withIsas(Isas.X86_64, Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2),
+                    .withIsas(Isas.X86_64, Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2)
+                    .withSplash(BootSplash.QUINCE_OS_X_SERVER),
             OsDef.desktopSystem(rl("quinceos"), rl("wallace"), Platform.QUINCE, HardwareEra.ADVANCED, 16_384,
                             "quinceOS", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
                     .withRam(4_096).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.QUINCE_OS)
-                    .withIsas(Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2),
+                    .withIsas(Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2)
+                    .withSplash(BootSplash.QUINCE_OS),
             // quinceOS 30, the Quince's system of the Exa (computers/docs/design/quince.md): glass and widgets.
             OsDef.desktopSystem(rl("quinceos_30"), rl("wallace"), Platform.QUINCE, HardwareEra.EXA, 24_576,
                             "quinceOS 30", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
                     .withRam(8_192).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.QUINCE_OS_30)
-                    .withIsas(Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2),
+                    .withIsas(Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2)
+                    .withSplash(BootSplash.QUINCE_OS_30),
             /*
              * Droidix for PCs, Doodle's desktop system of the Exa (computers/docs/design/operating-systems.md): the
              * same apps as the Droidix phones and tablets, from the one Droidix Store, on the Exa's ARM and x86 alike.
@@ -380,6 +384,7 @@ public final class OsBootstrap {
             OsDef.desktopSystem(rl("droidix"), rl("linux"), Platform.DROIDIX, HardwareEra.EXA, 16_384, "Droidix",
                             ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.DOODLE)
                     .withRam(4_096).withInstaller(InstallerStyle.PLAIN).withIsas(Isas.ARM64, Isas.X86_64)
+                    .withSplash(BootSplash.DROIDIX)
                     // Chromo is its house's browser, laid down with the system as any phone of it has it.
                     .withPackages(rl("chromo"))
             /*

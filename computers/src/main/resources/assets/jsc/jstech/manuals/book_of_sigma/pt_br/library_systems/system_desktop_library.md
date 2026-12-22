@@ -16,7 +16,7 @@ Table: O que um desktop declara
 | `Menu, PanelAt` | A palavra no painel que abre o menu, e onde o painel fica: top ou bottom. |
 | `Frames` | O estilo das molduras das janelas: flat, bevel, luna, aero, metro, kde2, gnome1, oxygen, clearlooks, motif ou platinum. |
 | `DesktopColour, PanelColour, TextColour, AccentColour, WindowColour, TitleColour` | As cores dele, cada uma escrita #RRGGBB. |
-| `Icons, Wallpaper` | A pasta das imagens dos programas dele, e a imagem que ele pendura. |
+| `Icons, Wallpaper` | A pasta das imagens dos programas dele, e a imagem que ele pendura. No Linux, num BSD ou no Solarix ele também inicia sobre essa imagem, com a imagem do menu, o nome, a versão e você como autor. |
 | `Programs` | Os programas dele, nomeados num só texto com vírgulas. |
 
 Um desktop é iniciado, parado e lido por estes membros:

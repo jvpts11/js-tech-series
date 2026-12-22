@@ -77,16 +77,10 @@ final class CtwmShell {
         this.hits.clear();
         final Colours c = PALETTE.get();
         final Font font = this.desktop.textFont();
-        final int boxW = NAMES.size() * (CELL_W + 2) + 2;
-        panel(g, c, 4, 4, boxW, CELL_H + 4);
+        workspaces(g, font, c, this.desktop.workspace());
         for (int i = 0; i < NAMES.size(); i++) {
-            final int x = 6 + i * (CELL_W + 2);
-            final boolean up = i == this.desktop.workspace();
-            g.fill(x, 6, x + CELL_W, 6 + CELL_H, up ? c.current() : c.cell());
-            outline(g, x, 6, CELL_W, CELL_H, c.line());
-            TextWall.centered(g, font, NAMES.get(i), x + CELL_W / 2, 7, c.line());
             final int workspace = i;
-            this.hits.add(new Hit(x, 6, CELL_W, CELL_H, () -> this.desktop.switchWorkspace(workspace)));
+            this.hits.add(new Hit(cellX(i), 6, CELL_W, CELL_H, () -> this.desktop.switchWorkspace(workspace)));
         }
         final List<DesktopWindow> windows = new ArrayList<>();
         for (final DesktopWindow window : this.desktop.wm().all()) {
@@ -107,6 +101,20 @@ final class CtwmShell {
                 window.setMinimized(false);
                 this.desktop.wm().focus(window);
             }));
+        }
+    }
+
+    /**
+     * CTWM as it comes up on a desktop {@code sw} wide: its workspace manager on the first workspace, and once
+     * {@code icons} its Icon Manager too, with no window in either yet.
+     */
+    static void starting(final GuiGraphics g, final Font font, final int sw, final boolean icons) {
+        final Colours c = PALETTE.get();
+        workspaces(g, font, c, 0);
+        if (icons) {
+            final int mx = sw - MANAGER_W - 4;
+            panel(g, c, mx, 4, MANAGER_W, 11 + ROW + 3);
+            TextWall.draw(g, font, GameText.resolve(ICON_MANAGER.text()), mx + 3, 6, c.line());
         }
     }
 
@@ -171,6 +179,21 @@ final class CtwmShell {
     private void run(final Launcher launcher) {
         this.close();
         this.desktop.opener().run(launcher);
+    }
+
+    /* The workspace manager's four boxes, the one that is up lit. */
+    private static void workspaces(final GuiGraphics g, final Font font, final Colours c, final int up) {
+        panel(g, c, 4, 4, NAMES.size() * (CELL_W + 2) + 2, CELL_H + 4);
+        for (int i = 0; i < NAMES.size(); i++) {
+            final int x = cellX(i);
+            g.fill(x, 6, x + CELL_W, 6 + CELL_H, i == up ? c.current() : c.cell());
+            outline(g, x, 6, CELL_W, CELL_H, c.line());
+            TextWall.centered(g, font, NAMES.get(i), x + CELL_W / 2, 7, c.line());
+        }
+    }
+
+    private static int cellX(final int workspace) {
+        return 6 + workspace * (CELL_W + 2);
     }
 
     private static void panel(final GuiGraphics g, final Colours c, final int x, final int y, final int w,

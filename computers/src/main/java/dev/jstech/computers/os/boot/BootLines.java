@@ -441,6 +441,8 @@ public final class BootLines {
                     .title(Text.literal(system.displayName()))
                     .subtitle(framesGoodbye(system, restarting))
                     .build();
+            // Their own pictures say it, so what goes with them is only which system is closing.
+            case QUINCE, DROIDIX -> new BootSequence.Builder().title(Text.literal(system.displayName())).build();
             case LINUX -> linuxDown(system, restarting);
             case FREEBSD -> BsdBootLines.down(machine, restarting);
             case OPENBSD -> OpenBsdBootLines.down(restarting);

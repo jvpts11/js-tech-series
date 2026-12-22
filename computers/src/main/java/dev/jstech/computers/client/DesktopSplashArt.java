@@ -9,11 +9,17 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.CdeSplashArt;
+import dev.jstech.computers.client.os.PlayerSplashArt;
+import dev.jstech.computers.client.os.XSplashArt;
+import dev.jstech.computers.client.splash.SplashFrame;
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.boot.BootIdentity;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
@@ -108,17 +114,16 @@ public final class DesktopSplashArt {
      *
      * <p>Only the desktops that are a separate thing from the system under them: they are chosen, installed and
      * replaced on their own, and each one announces itself. A system that comes with its desktop built in has no such
-     * moment, nor has a bare window manager. Every style answers for itself, a new one too: asked of the Unix
-     * families as a whole, Quince's systems finished their start behind GNOME's loading screen.
+     * moment: its own picture stays up until the desktop is there. Every style answers for itself, a new one too:
+     * asked of the Unix families as a whole, Quince's systems finished their start behind GNOME's loading screen.
      *
      * @param desktopId the desktop by the last part of its id, or empty when none is installed
      */
     public static boolean has(final String desktopId) {
         final PanelStyle style = styleOf(desktopId);
         return style != null && switch (style) {
-            case KDE, GNOME, CINNAMON, CDE -> true;
-            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, QUINCE_CLASSIC, QUINCE_X, PLAYER, DROIDIX,
-                    OPEN_LOOK, CTWM -> false;
+            case KDE, GNOME, CINNAMON, CDE, OPEN_LOOK, CTWM, PLAYER -> true;
+            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, QUINCE_CLASSIC, QUINCE_X, DROIDIX -> false;
         };
     }
 
@@ -131,13 +136,16 @@ public final class DesktopSplashArt {
      * @param loop     where what turns round is (the ring, the running dots), in ticks on the motion clock,
      *                 smooth between them and still while motion is reduced
      * @param progress how far through the desktop's own share of the wait, in hundredths
+     * @param host     the machine, for the pictures a player's desktop keeps on its disk; null where nothing may be
+     *                 asked of it
      */
     public static void draw(final GuiGraphics g, final Font font, final BootIdentity who, final Era era,
                             final int x, final int y, final int w, final int h, final double loop,
-                            final int progress) {
+                            final int progress, @Nullable final IHostAddress host) {
         final boolean old = era != null && !era.isAtLeast(HardwareEra.STANDARD);
         final String systemName = who.systemName();
         final PanelStyle style = styleOf(who.desktopId());
+        final SplashFrame frame = new SplashFrame(g, font, x, y, w, h, progress, 100, loop, who, era, false, "", "");
         switch (style == null ? PanelStyle.GNOME : style) {
             // CDE never changed its face, so it has one look, drawn where the rest of CDE is drawn.
             case CDE -> CdeSplashArt.draw(g, font, who.hostName(), CdeStyle.parse(who.look()), x, y, w, h);
@@ -149,6 +157,14 @@ public final class DesktopSplashArt {
                 }
             }
             case CINNAMON -> cinnamon(g, font, x, y, w, h, loop, systemName);
+            case OPEN_LOOK -> XSplashArt.openWindows(frame);
+            case CTWM -> XSplashArt.ctwm(frame);
+            case PLAYER -> {
+                final PlayerDesktop desktop = PlayerSystems.knownDesktop(idOf(who.desktopId()));
+                if (desktop != null) {
+                    PlayerSplashArt.draw(frame, desktop, host);
+                }
+            }
             /* Only GNOME is left to reach here; {@link #has} is what keeps anything else from asking. */
             default -> {
                 if (old) {
@@ -172,6 +188,12 @@ public final class DesktopSplashArt {
             case KDE -> old ? KDE_CLASSIC.get().ground() : PLASMA.get().bottom();
             case CINNAMON -> MINT.get().top();
             case CDE -> CdeStyle.parse(who.look()).colours().backdropA();
+            case OPEN_LOOK -> XSplashArt.slate();
+            case CTWM -> XSplashArt.root();
+            case PLAYER -> {
+                final PlayerDesktop desktop = PlayerSystems.knownDesktop(idOf(who.desktopId()));
+                yield desktop == null ? GNOME.get().ground() : PlayerSplashArt.ground(desktop);
+            }
             default -> old ? GNOME_CLASSIC.get().ground() : GNOME.get().ground();
         };
     }
@@ -352,9 +374,12 @@ public final class DesktopSplashArt {
         if (desktopId == null || desktopId.isEmpty()) {
             return null;
         }
-        final DesktopEnvironmentDef desktop =
-                OsRegistry.getDesktop(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, desktopId));
+        final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(idOf(desktopId));
         return desktop == null ? null : desktop.panelStyle();
+    }
+
+    private static ResourceLocation idOf(final String desktopId) {
+        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, desktopId);
     }
 
     /** The modern KDE screen: its ground from top to bottom, the bar's blue, the foot, the name and the track. */

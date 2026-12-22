@@ -145,6 +145,7 @@ class HardcodedTextTest {
                     + " the crash page's code carries, the same in every language"),
             data(COMPUTERS + "client/DesktopSplashArt.java", 2, LOGO),
             data(COMPUTERS + "client/os/CdeSplashArt.java", 1, LOGO),
+            data(COMPUTERS + "client/os/XSplashArt.java", 2, LOGO),
             data(COMPUTERS + "client/MaintenanceTerminalTab.java", 3, QUERY),
             data(COMPUTERS + "client/os/IsmsTemplates.java", 34,
                     QUERY + ": the studio's templates, the statements its explorer writes, and its reference"),

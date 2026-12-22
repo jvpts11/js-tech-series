@@ -16,7 +16,7 @@ Table: What a desktop declares
 | `Menu, PanelAt` | The word on the panel that opens the menu, and where the panel runs: top or bottom. |
 | `Frames` | The style of the window frames: flat, bevel, luna, aero, metro, kde2, gnome1, oxygen, clearlooks, motif or platinum. |
 | `DesktopColour, PanelColour, TextColour, AccentColour, WindowColour, TitleColour` | Its colours, each written #RRGGBB. |
-| `Icons, Wallpaper` | The folder of its programs' pictures, and the picture it hangs. |
+| `Icons, Wallpaper` | The folder of its programs' pictures, and the picture it hangs. On Linux, a BSD or Solarix it also comes up over that picture, with its menu's picture, its name, its version and you as its author. |
 | `Programs` | Its programs, named in one text with commas. |
 
 A desktop is started, stopped and read through these members:

@@ -8,10 +8,18 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.splash.DroidixSplash;
+import dev.jstech.computers.client.splash.Frames12Splash;
+import dev.jstech.computers.client.splash.QuinceClassicSplash;
+import dev.jstech.computers.client.splash.QuinceLoginSplash;
+import dev.jstech.computers.client.splash.QuincePulpSplash;
+import dev.jstech.computers.client.splash.SplashFrame;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -172,11 +180,14 @@ public final class BootSplashArt {
      * @param subtitle the line under it, which on the way down is the sentence that system said while it closed
      * @param who      who is coming up, or going down when it names no desktop: what the pictures that greet by
      *                 name or sign a machine in read
+     * @param era      the machine's generation, which Quince OS X changed its look by
      */
     public static void draw(final GuiGraphics g, final Font font, final BootSplash splash, final int x,
                             final int y, final int w, final int h, final int ticks, final double loop,
                             final int total, final boolean endsDark, final String title, final String subtitle,
-                            final BootIdentity who) {
+                            final BootIdentity who, final Era era) {
+        final SplashFrame frame = new SplashFrame(g, font, x, y, w, h, ticks, total, loop, who, era, endsDark, title,
+                subtitle);
         switch (splash) {
             case FRAMES_95 -> frames95(g, font, x, y, w, h, ticks, loop, total, endsDark, subtitle);
             case FRAMES_XP -> framesXp(g, font, x, y, w, h, ticks, loop, total, subtitle);
@@ -184,7 +195,36 @@ public final class BootSplashArt {
             case FRAMES_10 -> frames10(g, font, x, y, w, h, ticks, loop, total, who, title, subtitle);
             case FRAMES_11 -> frames11(g, font, x, y, w, h, loop, title, subtitle);
             case MINT -> mint(g, x, y, w, h, loop);
-            default -> { }
+            case FRAMES_12 -> Frames12Splash.draw(frame);
+            case QUINCE_SYSTEM -> QuinceClassicSplash.system(frame);
+            case QUINCE_OS_9 -> QuinceClassicSplash.nine(frame);
+            case QUINCE_OS_X, QUINCE_OS_X_SERVER -> {
+                if (pulp(era)) {
+                    QuincePulpSplash.draw(frame, splash == BootSplash.QUINCE_OS_X_SERVER);
+                } else {
+                    QuinceLoginSplash.flat(frame);
+                }
+            }
+            case QUINCE_OS -> QuinceLoginSplash.quinceOs(frame);
+            case QUINCE_OS_30 -> QuinceLoginSplash.quinceOs30(frame);
+            case DROIDIX -> DroidixSplash.draw(frame);
+            case PLAIN -> { }
+        }
+    }
+
+    /**
+     * The round picture an account signs in with, {@code size} across: a grass block seen from the side, its green
+     * top over the dirt, cut round row by row.
+     */
+    public static void account(final GuiGraphics g, final int x, final int y, final int size) {
+        final Ten c = TEN.get();
+        final double r = size / 2.0;
+        for (int row = 0; row < size; row++) {
+            final double dy = row + 0.5 - r;
+            final int half = (int) Math.round(Math.sqrt(Math.max(0.0, r * r - dy * dy)));
+            final int colour = row < size * 3 / 10 ? c.grass() : row < size * 4 / 10 ? c.grassEdge()
+                    : row * AVATAR / size % 6 < 3 ? c.dirt() : c.dirtDark();
+            g.fill(x + size / 2 - half, y + row, x + size / 2 + half, y + row + 1, colour);
         }
     }
 
@@ -230,8 +270,10 @@ public final class BootSplashArt {
     /**
      * The one colour that picture is mostly made of, which is what is left over the desktop as the picture gives way
      * to it: the sky's band for the oldest edition, the blue of the later one's welcome, the newest one's dark.
+     *
+     * @param era the machine's generation, which Quince OS X changed its look by
      */
-    public static int ground(final BootSplash splash) {
+    public static int ground(final BootSplash splash, final Era era) {
         return switch (splash) {
             case FRAMES_95 -> CLASSIC.get().runBright();
             case FRAMES_XP -> LUNA.get().block();
@@ -239,7 +281,15 @@ public final class BootSplashArt {
             case FRAMES_10 -> TEN.get().night();
             case FRAMES_11 -> MODERN.get().ground();
             case MINT -> MINT.get().ground();
-            default -> LUNA.get().ground();
+            case FRAMES_12 -> Frames12Splash.ground();
+            case QUINCE_SYSTEM -> QuinceClassicSplash.systemGround();
+            case QUINCE_OS_9 -> QuinceClassicSplash.nineGround();
+            case QUINCE_OS_X, QUINCE_OS_X_SERVER -> pulp(era) ? QuincePulpSplash.ground()
+                    : QuinceLoginSplash.flatGround();
+            case QUINCE_OS -> QuinceLoginSplash.quinceOsGround();
+            case QUINCE_OS_30 -> QuinceLoginSplash.quinceOs30Ground();
+            case DROIDIX -> DroidixSplash.ground();
+            case PLAIN -> LUNA.get().ground();
         };
     }
 
@@ -443,7 +493,7 @@ public final class BootSplashArt {
         if (through >= SIGN_IN_FROM) {
             ground(g, FRAMES_10_GROUND, x, y, w, h);
             final int cy = y + h / 2 - 34;
-            avatar(g, c, x + w / 2 - AVATAR / 2, cy);
+            account(g, x + w / 2 - AVATAR / 2, cy, AVATAR);
             final String name = who.hostName();
             if (!name.isEmpty()) {
                 big(g, font, name, x + w / 2, cy + AVATAR + 8, c.ink(), 1.5f);
@@ -487,19 +537,9 @@ public final class BootSplashArt {
                 DOTS_SIZE * DOTS_FRAMES, DOTS_SIZE));
     }
 
-    /**
-     * The round picture Frames 10 signs in with: a grass block seen from the side, its green top over the dirt,
-     * cut round row by row.
-     */
-    private static void avatar(final GuiGraphics g, final Ten c, final int x, final int y) {
-        final double r = AVATAR / 2.0;
-        for (int row = 0; row < AVATAR; row++) {
-            final double dy = row + 0.5 - r;
-            final int half = (int) Math.round(Math.sqrt(Math.max(0.0, r * r - dy * dy)));
-            final int colour = row < AVATAR * 3 / 10 ? c.grass() : row < AVATAR * 4 / 10 ? c.grassEdge()
-                    : row % 6 < 3 ? c.dirt() : c.dirtDark();
-            g.fill(x + AVATAR / 2 - half, y + row, x + AVATAR / 2 + half, y + row + 1, colour);
-        }
+    /* Whether Quince OS X still wears Pulp on a machine of that generation: from the Standard on it is flat. */
+    private static boolean pulp(final Era era) {
+        return era != null && era.isAtMost(HardwareEra.TRANSITION);
     }
 
     /** The blue ground with one word on it, which is how that edition ended every start. */

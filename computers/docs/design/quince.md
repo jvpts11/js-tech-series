@@ -52,6 +52,15 @@ Startup Manager from the Transition on, listing the volumes there are, and on th
 setup as far as quinceOS's recovery; Open Firmware's `ok` prompt on the Legacy. A Legacy machine started as usual shows
 the Happy Quince on Quince OS 9's grey.
 
+**How each system comes up**, on from what the firmware left on the glass: the Quince System with its box, *Welcome to
+Russet.*, over the checked grey; Quince OS 9 with its Platinum window, its bar, and the extensions coming in along the
+foot of the screen; Quince OS X in Pulp with its striped panel, the gel bar telling how far along it is and what is
+starting under it, the Server naming its own services; from the Standard on, the fruit's bar going on from where the
+firmware stopped, then the login window over the softened wallpaper; and quinceOS 30 with the hour large over its
+wallpaper and the account in a strip of glass. Nobody types a password: the login window is the moment the account is
+let in. Closing, the Quince System ends on *You may now switch off your Russet safely.*, and the others clear the
+desktop and wait on their wallpaper.
+
 ## Instruction sets
 
 | ISA | Word | Runs programs built for | Processors of |

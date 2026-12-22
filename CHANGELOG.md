@@ -721,6 +721,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Doomscrolling for Beginners, the handbook of the telephones and the glasses, among the books a computer's
   help prints, and pages in the Guide to Operations on a portable's settings, filming, apps made by players and the AR
   glasses, in English and Portuguese.
+- (Computers) Start screens of their own for the systems that had none. The Quince System welcomes you to Russet, Quince
+  OS 9 brings its extensions in along the foot of the screen, Quince OS X shows its panel with what is starting, and
+  from the Standard on Quince's systems go from the fruit's bar to a login window. Droidix on the PC, Frames 12 and
+  OpenWindows have theirs, X comes up woven before CTWM, and a player's desktop comes up over its own wallpaper with its
+  name and author. Quince's systems and Droidix also close behind something other than a bar with no name.
 - (Computers) Four advancements for the players' apps and the AR glasses: There's an App for That; Developers,
   Developers, Developers; The Future's So Bright; and Look, Ma, No Monitor.
 - (Core) Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
@@ -848,8 +853,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
   before it.
 - (Computers) Quince's systems, Droidix on the PC, OpenWindows, CTWM and the players' own desktops finished their start
-  behind GNOME's loading screen, which was drawn for every Unix desktop with none of its own; each now goes from its own
-  start straight to its desktop.
+  behind GNOME's loading screen, which was drawn for every Unix desktop with none of its own; each has its own
+  now.
 - (Computers) Sigma#: `CheckBox("on", true)` came out not ticked, and a widget whose `Enabled`, `Visible` or `Checked`
   was written `true` in so many letters stayed as if it were false; both hold what the program says.
 - (Computers) Sigma#: a program whose listing is longer than a file holds, 32,767 characters, could not be saved, so it

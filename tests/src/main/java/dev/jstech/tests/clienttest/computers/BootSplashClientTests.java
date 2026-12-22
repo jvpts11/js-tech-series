@@ -142,7 +142,7 @@ public final class BootSplashClientTests {
     /** Only the desktops with a loading screen of their own come up behind one: no other wears GNOME's. */
     @ClientTest(timeoutTicks = 100)
     public static void desktops_comeUpBehindNoOthersLoadingScreen(final ClientTestContext ctx) {
-        final Set<String> own = Set.of("kde_plasma", "gnome", "cinnamon", "cde");
+        final Set<String> own = Set.of("kde_plasma", "gnome", "cinnamon", "cde", "openwindows", "ctwm");
         ctx.then(0, () -> OsRegistry.desktops().stream()
                 .filter(desktop -> JsComputers.MODID.equals(desktop.id().getNamespace()))
                 .map(desktop -> desktop.id().getPath())

@@ -44,7 +44,34 @@ public enum BootSplash implements IStableName {
      * Black, Linux Mint's mark in the middle, and five dots pulsing under it
      * (computers/docs/design/operating-systems.md).
      */
-    MINT("mint");
+    MINT("mint"),
+
+    /**
+     * The Quince System's: the Happy Quince, and its welcome box over the checked grey
+     * (computers/docs/design/quince.md).
+     */
+    QUINCE_SYSTEM("quince_system"),
+
+    /** Quince OS 9's: its window with the two faces, and the extensions coming in along the foot. */
+    QUINCE_OS_9("quince_os_9"),
+
+    /** Quince OS X's: its striped panel in Pulp, or its login window once it has gone flat, by the machine's era. */
+    QUINCE_OS_X("quince_os_x"),
+
+    /** Quince OS X Server's: the same, by its own name and with its own services starting. */
+    QUINCE_OS_X_SERVER("quince_os_x_server"),
+
+    /** quinceOS's: the fruit and its bar, and the login window over the softened wallpaper. */
+    QUINCE_OS("quinceos"),
+
+    /** quinceOS 30's: the same, the hour large and the account in a strip of glass. */
+    QUINCE_OS_30("quinceos_30"),
+
+    /** Droidix's on the PC: the droid over its word, a light running through the letters. */
+    DROIDIX("droidix"),
+
+    /** Frames 12's: four panes lit one after another, circles going out from them, and the sign-in. */
+    FRAMES_12("frames_12");
 
     private final String serializedName;
 
@@ -72,6 +99,7 @@ public enum BootSplash implements IStableName {
             case 3 -> FRAMES_7;
             case 4 -> FRAMES_10;
             case 5 -> FRAMES_11;
+            case 6 -> FRAMES_12;
             default -> PLAIN;
         };
     }

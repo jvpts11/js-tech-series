@@ -14,14 +14,18 @@ import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.os.OsCapability;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.os.boot.BootRunner;
 import dev.jstech.computers.os.boot.BootSequence;
+import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.BootTiming;
 import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -60,6 +64,17 @@ public final class BootSequenceGameTests {
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "debian");
 
     private BootSequenceGameTests() {
+    }
+
+    /** A system that comes with its desktop built in has a picture of its own to come up behind, every one of them. */
+    @GameTest(template = ARENA)
+    public static void desktopSystems_eachComeUpBehindAPictureOfTheirOwn(final GameTestHelper helper) {
+        final List<String> bare = OsRegistry.oses().stream()
+                .filter(os -> JsComputers.MODID.equals(os.id().getNamespace())
+                        && os.capability() == OsCapability.FULL_DESKTOP && os.bootSplash() == BootSplash.PLAIN)
+                .map(os -> os.id().getPath()).toList();
+        helper.assertTrue(bare.isEmpty(), "a name over a bar is all these come up behind: " + bare);
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)
@@ -226,6 +241,24 @@ public final class BootSequenceGameTests {
         }
         helper.assertTrue(BootLines.shutdownFor(older, false).isEmpty(),
                 "and one of the first age goes dark where it stands");
+        helper.succeed();
+    }
+
+    /** A system with a picture of its own to close behind is sent on its way with it, never dark at once. */
+    @GameTest(template = ARENA)
+    public static void shutdown_ofQuincesAndDroidix_hasTheirOwnPicture(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.at(helper.getLevel(), helper.absolutePos(BlockPos.ZERO));
+        final List<String> systems = List.of("quince_os_x", "droidix");
+        for (int n = 0; n < systems.size(); n++) {
+            final PersonalComputerBlockEntity computer = world.placeRunningPersonalComputer(WHERE.east(n * 2));
+            helper.assertTrue(computer.installOs(
+                            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, systems.get(n))),
+                    systems.get(n) + " goes on a machine of today");
+            helper.assertTrue(systems.get(n).equals(computer.installedOsId().getPath()),
+                    "and is what the machine runs: " + computer.installedOsId());
+            helper.assertTrue(BootLines.shutdownFor(computer, false).title().english().equals(
+                    computer.installedOs().displayName()), systems.get(n) + " closes behind its own picture");
+        }
         helper.succeed();
     }
 

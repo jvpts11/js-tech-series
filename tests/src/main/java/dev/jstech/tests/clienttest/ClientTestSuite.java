@@ -177,6 +177,7 @@ import dev.jstech.tests.clienttest.computers.SoundfoundryStandardClientTests;
 import dev.jstech.tests.clienttest.computers.SoundfoundryVinylClientTests;
 import dev.jstech.tests.clienttest.computers.SourceBuildClientTests;
 import dev.jstech.tests.clienttest.computers.StartMenuFitClientTests;
+import dev.jstech.tests.clienttest.computers.StartScreenClientTests;
 import dev.jstech.tests.clienttest.computers.SupercomputerAppsClientTests;
 import dev.jstech.tests.clienttest.computers.SupercomputerJourneyClientTests;
 import dev.jstech.tests.clienttest.computers.SwapClientTests;
@@ -396,6 +397,7 @@ public final class ClientTestSuite {
             AiDatacenterClientTests.class,
             NeuralManagerClientTests.class,
             BootSplashClientTests.class,
+            StartScreenClientTests.class,
             SoundMixerClientTests.class,
             MachineSoundClientTests.class,
             MainframeClientTests.class,

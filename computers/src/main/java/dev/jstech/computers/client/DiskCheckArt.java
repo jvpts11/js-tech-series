@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.DiskCheckLayout;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.DiskCheck;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -99,8 +100,8 @@ final class DiskCheckArt {
             case SCANDISK -> c.scanDiskGround();
             case CHKDSK_XP -> c.xpGround();
             case CHKDSK_7 -> c.sevenGround();
-            case FRAMES_10, FRAMES_11 -> BootSplashArt.ground(check.look() == DiskCheck.Look.FRAMES_11
-                    ? BootSplash.FRAMES_11 : BootSplash.FRAMES_10);
+            case FRAMES_10 -> BootSplashArt.ground(BootSplash.FRAMES_10, HardwareEra.STANDARD);
+            case FRAMES_11 -> BootSplashArt.ground(BootSplash.FRAMES_11, HardwareEra.ADVANCED);
             default -> c.consoleGround();
         };
     }

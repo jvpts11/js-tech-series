@@ -53,6 +53,8 @@ public final class QuinceFirmwarePages {
     /* The Transition's spinner: twelve spokes, the lit one going round once a second. */
     private static final int SPOKES = 12;
     private static final int TICKS_A_TURN = 20;
+    /* How much of the bar under the white fruit is the firmware's: the system it starts fills the rest. */
+    private static final float FIRMWARE_SHARE = 0.45F;
 
     private QuinceFirmwarePages() {
     }
@@ -82,17 +84,19 @@ public final class QuinceFirmwarePages {
                     fruit(g, FRUIT_AQUA, cx, cy + QuinceStartLayout.FRUIT_DY);
                     spinner(g, cx, cy + QuinceStartLayout.SPINNER_DY, c.efiGrey(), c.spinnerInk(), ticks);
                 } else {
-                    g.fill(x, y, x + W, y + H, c.black());
-                    fruit(g, FRUIT_WHITE, cx, cy + QuinceStartLayout.FRUIT_DY);
-                    final int bx = cx - QuinceStartLayout.BAR_W / 2;
-                    final int by = cy + QuinceStartLayout.BAR_DY;
-                    g.fill(bx, by, bx + QuinceStartLayout.BAR_W, by + QuinceStartLayout.BAR_H, c.barTrack());
-                    final int done = postTicks <= 0 ? 0 : Math.min(QuinceStartLayout.BAR_W,
-                            QuinceStartLayout.BAR_W * ticks / postTicks);
-                    g.fill(bx, by, bx + done, by + QuinceStartLayout.BAR_H, c.barFill());
+                    final float through = postTicks <= 0 ? 0.0F : Math.min(1.0F, ticks / (float) postTicks);
+                    bar(g, c, x, y, FIRMWARE_SHARE * through);
                 }
             }
         }
+    }
+
+    /**
+     * The fruit and its bar while the system loads, on the glass at {@code (x, y)}: the bar goes on from where the
+     * firmware left it, full as {@code through} reaches 1.
+     */
+    public static void loading(final GuiGraphics g, final int x, final int y, final float through) {
+        bar(g, COLOURS.get(), x, y, FIRMWARE_SHARE + (1.0F - FIRMWARE_SHARE) * through);
     }
 
     /**
@@ -227,6 +231,17 @@ public final class QuinceFirmwarePages {
         final int size = QuinceStartLayout.FRUIT * QuinceStartLayout.FRUIT_SCALE;
         Draw.blended(() -> g.blit(fruit, cx - size / 2, cy - size / 2, size, size, 0.0F, 0.0F,
                 QuinceStartLayout.FRUIT, QuinceStartLayout.FRUIT, QuinceStartLayout.FRUIT, QuinceStartLayout.FRUIT));
+    }
+
+    /* The white fruit on black over its bar, filled that far. */
+    private static void bar(final GuiGraphics g, final Colours c, final int x, final int y, final float done) {
+        final int cx = x + W / 2;
+        final int by = y + H / 2 + QuinceStartLayout.BAR_DY;
+        g.fill(x, y, x + W, y + H, c.black());
+        fruit(g, FRUIT_WHITE, cx, y + H / 2 + QuinceStartLayout.FRUIT_DY);
+        final int bx = cx - QuinceStartLayout.BAR_W / 2;
+        g.fill(bx, by, bx + QuinceStartLayout.BAR_W, by + QuinceStartLayout.BAR_H, c.barTrack());
+        g.fill(bx, by, bx + Math.round(QuinceStartLayout.BAR_W * done), by + QuinceStartLayout.BAR_H, c.barFill());
     }
 
     /* The same fruit drawn white and tinted with {@code ink}: the Sad Quince in its firmware's ink. */

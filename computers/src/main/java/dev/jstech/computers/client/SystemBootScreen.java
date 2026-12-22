@@ -218,7 +218,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         if (desktopSplashUp()) {
             return DesktopSplashArt.ground(this.who, era);
         }
-        return BootSplashArt.paintsItsOwnGround(this.splash) ? BootSplashArt.ground(this.splash)
+        return BootSplashArt.paintsItsOwnGround(this.splash) ? BootSplashArt.ground(this.splash, era)
                 : PALETTE.get().ground();
     }
 
@@ -253,7 +253,9 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         if (desktopSplashUp()) {
             final int within = (through - DesktopSplashArt.FROM) * 100
                     / Math.max(1, 100 - DesktopSplashArt.FROM);
-            DesktopSplashArt.draw(g, font, this.who, era, x, y, W, H, MotionClock.loopTicks(), Math.min(100, within));
+            // A monitor's face in the world asks nothing of the machine: whoever draws it may be nowhere near it.
+            DesktopSplashArt.draw(g, font, this.who, era, x, y, W, H, MotionClock.loopTicks(), Math.min(100, within),
+                    onFace() ? null : this.getMenu().hostAddress());
             return;
         }
 
@@ -266,7 +268,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         if (BootSplashArt.paintsItsOwnGround(this.splash)) {
             BootSplashArt.draw(g, font, this.splash, x, y, W, H, systemTicks(), MotionClock.loopTicks(),
                     systemTotal(), this.endsDark, GameText.resolve(this.sequence.title()),
-                    GameText.resolve(this.sequence.subtitle()), this.who);
+                    GameText.resolve(this.sequence.subtitle()), this.who, era);
             return;
         }
 

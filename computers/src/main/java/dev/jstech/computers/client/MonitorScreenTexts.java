@@ -16,7 +16,7 @@ import dev.jstech.core.text.TextKey;
  * too, where screens do not exist.
  */
 @TextHolder
-final class MonitorScreenTexts {
+public final class MonitorScreenTexts {
 
     // The KVM switch.
     static final TextKey KVM_TITLE = TextKey.of("jsc.kvm.title", "KVM SWITCH");
@@ -32,8 +32,10 @@ final class MonitorScreenTexts {
     static final TextKey WELCOME = TextKey.of("jsc.splash.welcome", "welcome");
     /* Frames 7's start and its Welcome, and Frames 10's sign-in, each in its own capitals. */
     static final TextKey STARTING_SYSTEM = TextKey.of("jsc.splash.starting_system", "Starting %s");
-    static final TextKey WELCOME_TITLE = TextKey.of("jsc.splash.welcome_title", "Welcome");
-    static final TextKey DAY_OF_WORLD = TextKey.of("jsc.splash.day_of_world", "Day %s");
+    /** The word a sign-in lets the account in with. */
+    public static final TextKey WELCOME_TITLE = TextKey.of("jsc.splash.welcome_title", "Welcome");
+    /** The world's day over a lock screen's or a login window's hour. */
+    public static final TextKey DAY_OF_WORLD = TextKey.of("jsc.splash.day_of_world", "Day %s");
     static final TextKey STARTING_PANEL = TextKey.of("jsc.splash.starting_panel", "Starting the panel...");
     static final TextKey STARTING_DESKTOP = TextKey.of("jsc.splash.starting_desktop", "Starting the desktop...");
     static final TextKey STARTING_FILES = TextKey.of("jsc.splash.starting_files", "Starting Files...");

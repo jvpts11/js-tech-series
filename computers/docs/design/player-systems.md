@@ -110,7 +110,9 @@ model:
   side, so a player's desktop is as smooth as the mod's. A player's desktop is a package, installed on the player's
   systems and on the mod's systems that take desktop packages, as KDE Plasma is. On the mod's desktops it takes their
   ways: on Frames the controls and their relief, on Plasma the pointers and the motion, Yelp's help, GNOME's task
-  manager; minimised windows are in the menu, and no icons sit on the wallpaper. A player's packages install into
+  manager; minimised windows are in the menu, and no icons sit on the wallpaper. On the mod's Unix systems it comes up
+  over its own wallpaper, a card with its menu's picture, its name, its version, its author and a bar in its accent, all
+  from what it declares; a player's system keeps its own boot page to the end. A player's packages install into
   `/PROGRAMS` at the root of the disk.
 
 ## Building and sharing

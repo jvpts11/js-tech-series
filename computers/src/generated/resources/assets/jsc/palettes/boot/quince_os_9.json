@@ -1,0 +1,22 @@
+{
+  "desktop": "#FF4B5C9E",
+  "face": "#FFDDDDDD",
+  "facesShadow": "#FFC8C8D8",
+  "gel1": "#FF9C9CE8",
+  "gel2": "#FFCCCCFF",
+  "gel3": "#FFCECEFF",
+  "gel4": "#FF9C9CE8",
+  "gel5": "#FF7C7CD0",
+  "gel6": "#FF5C5CB0",
+  "gel7": "#FF44449A",
+  "light": "#FFFFFFFF",
+  "line": "#FF000000",
+  "name": "#FF20202C",
+  "shade": "#FF9A9A9A",
+  "shadow": "#50000000",
+  "trough": "#FFE0E0E0",
+  "troughShade": "#FFA8A8A8",
+  "version": "#FF6A6A78",
+  "well": "#FFF6F6FA",
+  "words": "#FF000000"
+}

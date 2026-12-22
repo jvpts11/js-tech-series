@@ -143,6 +143,19 @@ public final class SplashLogos {
     }
 
     /**
+     * Draws in {@code tint} the part of a white lockup from {@code from} across, {@code across} wide, where it stands
+     * in the whole one of {@code width} by {@code height} with its top left corner at {@code (x, y)}.
+     */
+    public static void part(final GuiGraphics g, final ResourceLocation logo, final int x, final int y,
+                            final int width, final int height, final int from, final int across, final int tint) {
+        smooth(logo);
+        g.setColor((tint >> 16 & 0xFF) / 255.0F, (tint >> 8 & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, 1.0F);
+        Draw.blended(() -> g.blit(logo, x + from, y, across, height, from * SUPERSAMPLE, 0.0F, across * SUPERSAMPLE,
+                height * SUPERSAMPLE, width * SUPERSAMPLE, height * SUPERSAMPLE));
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /**
      * Asks for that texture to be sampled smoothly rather than by nearest pixel.
      *
      * <p>Shrinking a picture by picking one pixel out of every four throws away three quarters of the letters,

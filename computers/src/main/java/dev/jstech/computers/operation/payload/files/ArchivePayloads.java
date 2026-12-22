@@ -56,9 +56,10 @@ public final class ArchivePayloads {
                 ComputerAccess.machine(ArchiveFilesPayload::hostPos), ArchivePayloads::handleArchive);
         ComputerAccess.accept(registrar, ExtractArchivePayload.TYPE, ExtractArchivePayload.STREAM_CODEC,
                 ComputerAccess.machine(ExtractArchivePayload::hostPos), ArchivePayloads::handleExtract);
+        // At its monitor while it starts too: a player's desktop comes up over its own wallpaper.
         ComputerAccess.accept(registrar, RequestWallpaperImagePayload.TYPE,
                 RequestWallpaperImagePayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestWallpaperImagePayload::hostPos),
+                ComputerAccess.machineOrSession(RequestWallpaperImagePayload::hostPos),
                 ArchivePayloads::handleWallpaper);
         registrar.playToClient(WallpaperImagePayload.TYPE, WallpaperImagePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ArchivePayloads::handleWallpaperImage));

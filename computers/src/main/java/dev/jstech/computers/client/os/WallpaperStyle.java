@@ -80,13 +80,13 @@ public enum WallpaperStyle {
     /** quinceOS's: soft hills in its own colours. */
     QUINCE_HILLS("quinceos", true),
 
-    /** Frames 12's, the Exa's: navy into teal, the desk clean. */
+    /** Frames 12's, the Exa's: navy into teal, wide circles lit one over another. */
     EXA("exa", true),
 
     /** Droidix's on the PC: deep green into sage. */
     DROIDIX("droidix", true),
 
-    /** quinceOS 30's: violet into rose, light streaking across it behind the glass. */
+    /** quinceOS 30's: violet into rose, wide soft hills one over another behind the glass. */
     QUINCE_GLASS("quinceos_30", true),
 
     /** OpenWindows': a slate blue dotted in a staggered grid, the backdrop OPEN LOOK came up on. */
