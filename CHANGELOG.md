@@ -974,6 +974,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) A window of another mod's program opened with eight pixels less room each way than the program asks for.
 - (Computers) An install disc or stick of another mod's program or system showed a key in place of its name and of what
   it does, and so did the Kickoff menu and This PC for what the program does.
+- (Computers) Autopilot was missing from Frames 12's taskbar on a computer whose monitor the player had seen in the world
+  before sitting at it.
 - (Core) The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded
   their classes too, without the kit they stand on, so a test's own event subscriber stopped the game as it opened.
 - (Computers) A balloon by the clock with a long heading wrote it over its cross and out of its side.

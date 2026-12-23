@@ -65,10 +65,9 @@ public final class Autopilot {
     private static final TextKey LIGHT_DONE = TextKey.of("jsc.autopilot.light_done",
             "Settings > Personalize > Light");
     private static final TextKey FOUND_SHOTS = TextKey.of("jsc.autopilot.found_shots",
-            "I found %s screenshots, in Downloads and on the Desktop.");
+            "I found %s screenshots, in Downloads and on the Desktop. I would put them here:");
     private static final TextKey NO_SHOTS = TextKey.of("jsc.autopilot.no_shots",
             "I found no screenshots in Downloads or on the Desktop.");
-    private static final TextKey MOVE_PLAN = TextKey.of("jsc.autopilot.move_plan", "Move %s files to %s");
     private static final TextKey MOVED = TextKey.of("jsc.autopilot.moved", "Moved %s files to %s.");
     private static final TextKey SPACE = TextKey.of("jsc.autopilot.space", "%s is free on the system disk.");
     private static final TextKey ABOUT = TextKey.of("jsc.autopilot.about",
@@ -94,8 +93,14 @@ public final class Autopilot {
         }
     }
 
-    /** One row of what it did or would do, and whether it is done. */
-    public record Row(Text text, boolean done) {
+    /**
+     * One row of what it did or would do.
+     *
+     * @param text  where: the setting it changed, the folder it puts files in
+     * @param count how many files go there, or nought for a row that is about none
+     * @param done  whether it is done, rather than waiting for the player's yes
+     */
+    public record Row(Text text, int count, boolean done) {
     }
 
     /** Whether Autopilot runs on that machine: Frames 12, on a processor with a neural processor strong enough. */
@@ -128,7 +133,7 @@ public final class Autopilot {
                     final boolean dark = intent.kind() == AutopilotIntents.Kind.DARK_ON;
                     new ServerCliComputer(terminal, level).setConfig("darkmode", dark ? "on" : "off");
                     said.add((dark ? DARK_ON : DARK_OFF).text());
-                    plan.add(new Row((dark ? DARK_DONE : LIGHT_DONE).text(), true));
+                    plan.add(new Row((dark ? DARK_DONE : LIGHT_DONE).text(), 0, true));
                 }
                 case MOVE_SCREENSHOTS -> asks |= screenshots(machine, intent.argument(), confirmed, said, plan);
                 case FREE_SPACE -> said.add(SPACE.with(freeSpace(machine)));
@@ -178,7 +183,7 @@ public final class Autopilot {
         final String shown = target.substring(target.lastIndexOf('/') + 1);
         if (!confirmed) {
             said.add(FOUND_SHOTS.with(found.size()));
-            plan.add(new Row(MOVE_PLAN.with(found.size(), shown), false));
+            plan.add(new Row(Text.literal(shown), found.size(), false));
             return true;
         }
         DiskFilesystem.mkdirs(disk, target, FilesystemKind.HIERARCHICAL);
@@ -190,7 +195,7 @@ public final class Autopilot {
         }
         machine.setChanged();
         said.add(MOVED.with(moved, shown));
-        plan.add(new Row(MOVE_PLAN.with(moved, shown), true));
+        plan.add(new Row(Text.literal(shown), moved, true));
         return false;
     }
 

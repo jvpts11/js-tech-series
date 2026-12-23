@@ -17,9 +17,6 @@ import dev.jstech.computers.operation.payload.desktop.AutopilotReplyPayload;
 import dev.jstech.computers.os.autopilot.Autopilot;
 import dev.jstech.computers.os.autopilot.AutopilotIntents;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.palette.Palette;
-import dev.jstech.core.palette.PaletteHolder;
-import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -29,12 +26,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -44,31 +43,34 @@ import org.lwjgl.glfw.GLFW;
  * typed. It is there only on Frames 12 with a neural processor strong enough, which the machine says when the desk
  * first asks.
  */
-@PaletteHolder
 @TextHolder
 public final class FramesAutopilot {
 
     /** The box in the taskbar, and the room it takes there with the gap after it. */
-    static final int BOX_W = 86;
-    static final int BOX_ROOM = BOX_W + 4;
-    private static final int BOX_H = 13;
-    private static final int PANE_W = 152;
-    private static final int PAD = 6;
-    private static final int INPUT_H = 14;
-    private static final int BUTTON_H = 11;
+    static final int BOX_W = 96;
+    static final int BOX_ROOM = BOX_W + 6;
+    private static final int BOX_H = 16;
+    private static final int PANE_W = 168;
+    private static final int PAD = 7;
+    /** How tall the pane's head is, a line under it. */
+    private static final int HEAD_H = 32;
+    /** Where Autopilot's words begin, right of its plane. */
+    private static final int WORDS_X = 21;
+    private static final int LINE_H = 10;
+    /** The room between one thing said and the next. */
+    private static final int GAP = 7;
+    private static final int INPUT_H = 18;
+    private static final int BUTTON_H = 14;
+    /** How tall a row of the card is, and the square its mark stands on. */
+    private static final int ROW_H = 16;
+    private static final int TILE = 13;
+    private static final int SCROLL_STEP = 24;
     private static final int CARET_TICKS = 10;
     private static final int MOST_MESSAGES = 24;
     private static final ResourceLocation FRAMES_12 = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "frames_12");
 
-    /** The taskbar box's and the pane's colours, as the approved picture draws them. */
-    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "desktop/autopilot",
-            new Colours(0xFF262C38, 0xFF3A4356, 0xFFAEB6C6, 0xFF2B7DE9, 0xFF1F3B2E, 0xFF7FE0A0, 0xFFF4F6FB,
-                    0xFFC8CDDA, 0xFF1B1B1F, 0xFF6B6E78, 0xFFDBE7FB, 0xFFFFFFFF, 0xFFDFE2EA, 0xFF2D7C31, 0xFF9A5A00,
-                    0xFF3A6AE0));
-
     private static final TextKey TITLE = TextKey.of("jsc.autopilot.pane.title", "Autopilot");
-    private static final TextKey HOUSE = TextKey.of("jsc.autopilot.pane.house", "Midsoft");
     private static final TextKey ASK = TextKey.of("jsc.autopilot.pane.ask", "Ask Autopilot");
     private static final TextKey GREETING = TextKey.of("jsc.autopilot.pane.greeting",
             "Ask me to change a setting, tidy your files, open a program, or tell you about this PC.");
@@ -111,7 +113,8 @@ public final class FramesAutopilot {
             return false;
         }
         final Pane pane = PANES.computeIfAbsent(desktop.host(), host -> new Pane());
-        if (!pane.probed) {
+        // Only from the player's own screen: a machine answers nobody who merely passes by its monitor in the world.
+        if (!pane.probed && !OffscreenDesktop.drawingFace()) {
             pane.probed = true;
             PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), "", false));
         }
@@ -125,18 +128,18 @@ public final class FramesAutopilot {
 
     /** The box that asks Autopilot, at {@code x} in the taskbar, and the NPU's mark by the tray at {@code trayX}. */
     static void drawBox(final GuiGraphics g, final Font font, final DesktopState desktop, final int x, final int tbY,
-                        final int trayX) {
+                        final int trayX, final int mx, final int my) {
         if (!on(desktop)) {
             return;
         }
-        final Colours c = PALETTE.get();
+        final AutopilotArt.Colours c = AutopilotArt.colours();
         final int y = tbY + (DesktopScreen.TASKBAR_H - BOX_H) / 2;
-        g.fill(x, y, x + BOX_W, y + BOX_H, c.box());
-        Draw.outline(g, x, y, BOX_W, BOX_H, c.boxEdge());
-        Glyph.AUTOPILOT.draw(g, x + 3, y + 2, c.mark());
-        TextWall.draw(g, font, GameText.resolve(ASK.text()), x + 14, y + 4, c.boxText());
-        g.fill(trayX - 24, y + 1, trayX - 4, y + BOX_H - 1, c.npu());
-        TextWall.centered(g, font, "NPU", trayX - 14, y + 3, c.npuText());
+        final boolean hot = open(desktop) || mx >= x && mx < x + BOX_W && my >= tbY;
+        AutopilotArt.box(g, font, GameText.resolve(ASK.text()), x, y, BOX_W, BOX_H, hot);
+        final int mark = trayX - 24;
+        g.fill(mark, y + 2, mark + 20, y + BOX_H - 2, c.npuEdge());
+        g.fill(mark + 1, y + 3, mark + 19, y + BOX_H - 3, c.npu());
+        TextWall.centered(g, font, "NPU", mark + 10, y + 5, c.npuText());
     }
 
     /** A click on the taskbar box at {@code x}: the pane opens, or closes again. */
@@ -171,43 +174,27 @@ public final class FramesAutopilot {
             return;
         }
         pane.hits.clear();
-        final Colours c = PALETTE.get();
-        final int x0 = sw - PANE_W - 4;
-        final int x1 = sw - 4;
+        final AutopilotArt.Colours c = AutopilotArt.colours();
+        final int x0 = sw - PANE_W - 6;
+        final int x1 = sw - 6;
         final int y0 = 6;
-        final int y1 = tbY - 4;
-        g.fill(x0, y0, x1, y1, c.pane());
-        Draw.outline(g, x0, y0, PANE_W, y1 - y0, c.paneEdge());
-        Glyph.AUTOPILOT.draw(g, x0 + PAD, y0 + 6, c.mark());
-        Draw.textScaled(g, font, GameText.resolve(TITLE.text()), x0 + PAD + 12, y0 + 4, c.ink(), 1.0F);
-        TextWall.draw(g, font, GameText.resolve(HOUSE.text()), x0 + PAD + 12, y0 + 14, c.dim());
-        Glyph.CROSS.draw(g, x1 - 12, y0 + 6, c.ink());
-        pane.hits.add(new Hit(x1 - 14, y0 + 4, 11, 11, () -> pane.open = false));
-        g.fill(x0 + 1, y0 + 24, x1 - 1, y0 + 25, c.cardEdge());
-        final int inputTop = y1 - INPUT_H - 13;
-        final int textW = PANE_W - 2 * PAD - 12;
-        int y = y0 + 30;
-        if (pane.messages.isEmpty()) {
-            Glyph.AUTOPILOT.draw(g, x0 + PAD, y, c.mark());
-            y = TextWall.paragraph(g, font, GameText.resolve(GREETING.text()), x0 + PAD + 12, y, textW, c.ink()) + 4;
-        }
-        // The newest messages that fit above the card, the conversation scrolling up past the header.
-        final int planH = pane.plan.isEmpty() ? 0 : pane.plan.size() * (TextWall.ROW + 4) + 6
-                + (pane.asks ? BUTTON_H + 4 + 2 * TextWall.ROW : 0);
-        final List<Message> shown = fitting(font, pane.messages, inputTop - planH - 6 - y, textW);
-        for (final Message message : shown) {
-            y = message.mine() ? bubble(g, font, c, message.text(), x0, x1, y, textW)
-                    : answer(g, font, c, message.text(), x0, y, textW);
-        }
-        if (!pane.plan.isEmpty()) {
-            y = card(g, font, c, pane, desktop, x0 + PAD + 12, x1 - PAD, y);
-        }
+        final int y1 = tbY - 6;
+        g.fill(x0, y0, x1, y1, c.paneEdge());
+        g.fillGradient(x0 + 1, y0 + 1, x1 - 1, y1 - 1, c.pane(), c.paneLow());
+        head(g, font, c, pane, desktop, x0, x1, y0);
+        final int inputTop = y1 - INPUT_H - 8;
+        talk(g, font, c, pane, desktop, x0, x1, y0 + HEAD_H + 1, inputTop - 4);
         input(g, font, c, pane, desktop, x0, x1, inputTop, blink);
-        // Beside its own model on the NPU, what another mod answers with, when it can answer here.
-        final String foot = AutopilotAnswerers.readyOn(desktop.host())
-                .map(answerer -> GameText.resolve(ANSWERS.with(answerer.name().getString())))
-                .orElseGet(() -> GameText.resolve(ON_NPU.with(pane.tops)));
-        TextWall.draw(g, font, TextWall.clip(font, foot, PANE_W - 2 * PAD), x0 + PAD, y1 - 9, c.dim());
+    }
+
+    /** The wheel turned over the pane: the conversation goes up or down. */
+    static boolean scrolled(final DesktopState desktop, final double mx, final double my, final int sw,
+                            final int tbY, final double delta) {
+        if (!open(desktop) || mx < sw - PANE_W - 6 || my >= tbY) {
+            return false;
+        }
+        PANES.get(desktop.host()).up += delta > 0 ? SCROLL_STEP : -SCROLL_STEP;
+        return true;
     }
 
     /** A click while the pane is open: on what it shows, or anywhere else, which leaves it open but takes nothing. */
@@ -222,7 +209,18 @@ public final class FramesAutopilot {
                 return true;
             }
         }
-        return mx >= sw - PANE_W - 4 && my < tbY;
+        return mx >= sw - PANE_W - 6 && my < tbY;
+    }
+
+    /**
+     * The middle of a button of the pane as it was last drawn, or null while it shows none of that name: {@code close},
+     * {@code do} and {@code show} on the card of what it would do, and {@code send}.
+     */
+    @Nullable
+    static int[] button(final DesktopState desktop, final String name) {
+        final Pane pane = PANES.get(desktop.host());
+        return pane == null ? null : pane.hits.stream().filter(hit -> hit.name().equals(name)).findFirst()
+                .map(hit -> new int[] {hit.x() + hit.w() / 2, hit.y() + hit.h() / 2}).orElse(null);
     }
 
     /** A character typed while the pane is open, into its box. */
@@ -267,6 +265,7 @@ public final class FramesAutopilot {
         pane.plan = List.of();
         pane.asks = false;
         pane.waiting = true;
+        pane.up = 0;
         // What asks for nothing the small model does goes to whatever another mod answers questions with, if anything.
         final IAutopilotAnswerer answerer = AutopilotIntents.asksNothingKnown(request)
                 ? AutopilotAnswerers.readyOn(desktop.host()).orElse(null) : null;
@@ -293,121 +292,175 @@ public final class FramesAutopilot {
         }
     }
 
-    /* The player's words, in a bubble at the right. */
-    private static int bubble(final GuiGraphics g, final Font font, final Colours c, final Text text, final int x0,
-                              final int x1, final int y, final int width) {
-        final List<String> lines = lines(font, GameText.resolve(text), width);
-        int widest = 0;
-        for (final String line : lines) {
-            widest = Math.max(widest, TextWall.width(font, line));
-        }
-        final int bx = x1 - PAD - widest - 8;
-        g.fill(bx, y, x1 - PAD, y + lines.size() * TextWall.ROW + 6, c.bubble());
-        int ty = y + 3;
-        for (final String line : lines) {
-            TextWall.draw(g, font, line, bx + 4, ty, c.ink());
-            ty += TextWall.ROW;
-        }
-        return y + lines.size() * TextWall.ROW + 10;
+    /* The fade over everything, the plane and the name, what answers on this machine, and the cross that closes it. */
+    private static void head(final GuiGraphics g, final Font font, final AutopilotArt.Colours c, final Pane pane,
+                             final DesktopState desktop, final int x0, final int x1, final int y0) {
+        AutopilotArt.fade(g, x0 + 1, y0 + 1, PANE_W - 2, 2);
+        AutopilotArt.plane(g, x0 + PAD + 1, y0 + 9);
+        Draw.text(g, font, Component.literal(GameText.resolve(TITLE.text())).withStyle(ChatFormatting.BOLD),
+                x0 + PAD + 16, y0 + 9, c.ink());
+        // Its own model on the NPU, or beside it what another mod answers with, when it can answer here.
+        final String answers = AutopilotAnswerers.readyOn(desktop.host())
+                .map(answerer -> GameText.resolve(ANSWERS.with(answerer.name().getString())))
+                .orElseGet(() -> GameText.resolve(ON_NPU.with(pane.tops)));
+        TextWall.draw(g, font, TextWall.clip(font, answers, PANE_W - 2 * PAD - 20), x0 + PAD + 16, y0 + 20, c.dim());
+        AutopilotArt.Glyph.CROSS.draw(g, x1 - 14, y0 + 10, c.dim());
+        pane.hits.add(new Hit("close", x1 - 18, y0 + 6, 13, 13, () -> pane.open = false));
+        g.fill(x0 + 1, y0 + HEAD_H, x1 - 1, y0 + HEAD_H + 1, c.line());
     }
 
-    /* Autopilot's words, beside its mark. */
-    private static int answer(final GuiGraphics g, final Font font, final Colours c, final Text text, final int x0,
-                              final int y, final int width) {
-        Glyph.AUTOPILOT.draw(g, x0 + PAD, y, c.mark());
-        return TextWall.paragraph(g, font, GameText.resolve(text), x0 + PAD + 12, y, width, c.ink()) + 4;
-    }
-
-    /* What it did or would do, a row each, and, while a row waits, its two buttons and what it promises. */
-    private static int card(final GuiGraphics g, final Font font, final Colours c, final Pane pane,
-                            final DesktopState desktop, final int x0, final int x1, final int y) {
-        final int h = pane.plan.size() * (TextWall.ROW + 4) + 4;
-        g.fill(x0, y, x1, y + h, c.card());
-        Draw.outline(g, x0, y, x1 - x0, h, c.cardEdge());
-        int ty = y + 4;
-        for (final Autopilot.Row row : pane.plan) {
-            if (row.done()) {
-                Glyph.TICK.draw(g, x0 + 3, ty, c.tick());
-            } else {
-                g.fill(x0 + 4, ty + 1, x0 + 9, ty + 6, c.pending());
+    /* The conversation and, under it, what it did or would do; its end is what is seen, the rest a turn of the wheel up. */
+    private static void talk(final GuiGraphics g, final Font font, final AutopilotArt.Colours c, final Pane pane,
+                             final DesktopState desktop, final int x0, final int x1, final int top, final int bottom) {
+        final List<Message> all = pane.messages.isEmpty() ? List.of(new Message(false, GREETING.text()))
+                : pane.messages;
+        final int width = PANE_W - WORDS_X - PAD - 1;
+        int tall = GAP;
+        for (final Message message : all) {
+            tall += lines(font, GameText.resolve(message.text()), width).size() * LINE_H + (message.mine() ? 6 : 0)
+                    + GAP;
+        }
+        final int note = pane.asks ? lines(font, GameText.resolve(ASKS_FIRST.text()), width * 4 / 3).size()
+                * TextWall.ROW + 5 : 0;
+        tall += pane.plan.isEmpty() ? 0 : cardHeight(pane) + note + 4;
+        final int hidden = Math.max(0, tall - (bottom - top));
+        pane.up = Math.clamp(pane.up, 0, hidden);
+        int y = top + GAP - hidden + pane.up;
+        Draw.pushScissor(g, x0 + 1, top, x1 - 1, bottom);
+        for (final Message message : all) {
+            final List<String> words = lines(font, GameText.resolve(message.text()), width);
+            y = message.mine() ? mine(g, font, c, words, x1, y) : answer(g, font, c, words, x0, y);
+        }
+        if (!pane.plan.isEmpty()) {
+            final int hits = pane.hits.size();
+            card(g, font, c, pane, desktop, x0 + WORDS_X, x1 - PAD - 1, y);
+            // A button turned out of sight takes no click where something else is seen.
+            pane.hits.subList(hits, pane.hits.size()).removeIf(hit -> hit.y() < top || hit.y() + hit.h() > bottom);
+            if (pane.asks) {
+                TextWall.paragraph(g, font, GameText.resolve(ASKS_FIRST.text()), x0 + WORDS_X,
+                        y + cardHeight(pane) + 5, width, c.dim());
             }
-            TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(row.text()), x1 - x0 - 16), x0 + 13, ty,
-                    c.ink());
-            ty += TextWall.ROW + 4;
         }
-        int by = y + h + 4;
-        if (!pane.asks) {
-            return by + 2;
-        }
-        final int doW = button(g, font, c, GameText.resolve(DO_IT.text()), x0, by, true);
-        pane.hits.add(new Hit(x0, by, doW, BUTTON_H, () -> confirm(desktop, pane)));
-        final int showX = x0 + doW + 4;
-        final int showW = button(g, font, c, GameText.resolve(SHOW_FIRST.text()), showX, by, false);
-        pane.hits.add(new Hit(showX, by, showW, BUTTON_H, () -> openProgram(desktop, "jsc:files")));
-        by += BUTTON_H + 4;
-        return TextWall.paragraph(g, font, GameText.resolve(ASKS_FIRST.text()), x0, by, x1 - x0, c.dim()) + 2;
+        Draw.popScissor(g);
     }
 
-    private static int button(final GuiGraphics g, final Font font, final Colours c, final String label,
+    /* The player's words, at the right on the fade's own blue. */
+    private static int mine(final GuiGraphics g, final Font font, final AutopilotArt.Colours c,
+                            final List<String> words, final int x1, final int y) {
+        int widest = 0;
+        for (final String line : words) {
+            widest = Math.max(widest, font.width(line));
+        }
+        final int w = widest + 14;
+        final int h = words.size() * LINE_H + 6;
+        AutopilotArt.across(g, x1 - PAD - 1 - w, y, w, h, c.mineFrom(), c.mineTo());
+        for (int i = 0; i < words.size(); i++) {
+            Draw.text(g, font, words.get(i), x1 - PAD - 1 - w + 7, y + 4 + i * LINE_H, c.mineText());
+        }
+        return y + h + GAP;
+    }
+
+    /* Autopilot's words, beside its plane. */
+    private static int answer(final GuiGraphics g, final Font font, final AutopilotArt.Colours c,
+                              final List<String> words, final int x0, final int y) {
+        AutopilotArt.plane(g, x0 + PAD, y - 1);
+        for (int i = 0; i < words.size(); i++) {
+            Draw.text(g, font, words.get(i), x0 + WORDS_X, y + i * LINE_H, c.ink());
+        }
+        return y + words.size() * LINE_H + GAP;
+    }
+
+    private static int cardHeight(final Pane pane) {
+        return pane.plan.size() * ROW_H + 7 + (pane.asks ? BUTTON_H + 5 : 0);
+    }
+
+    /* What it did or would do, a row each with how many files it is about, and, while a row waits, its two buttons. */
+    private static void card(final GuiGraphics g, final Font font, final AutopilotArt.Colours c, final Pane pane,
+                             final DesktopState desktop, final int x0, final int x1, final int y) {
+        final int h = cardHeight(pane);
+        g.fill(x0, y, x1, y + h, c.line());
+        g.fill(x0 + 1, y + 1, x1 - 1, y + h - 1, c.card());
+        int ty = y + 5;
+        for (final Autopilot.Row row : pane.plan) {
+            g.fill(x0 + 5, ty, x0 + 5 + TILE, ty + TILE, row.done() ? c.doneTile() : c.laterTile());
+            if (row.done()) {
+                AutopilotArt.Glyph.TICK.draw(g, x0 + 8, ty + 4, c.done());
+            } else {
+                AutopilotArt.Glyph.FOLDER.draw(g, x0 + 7, ty + 3, c.later());
+            }
+            final String count = row.count() == 0 ? "" : Integer.toString(row.count());
+            final int room = x1 - x0 - TILE - 18 - (count.isEmpty() ? 0 : font.width(count) + 4);
+            // A name too long for its row is told in small letters before it is told in part.
+            final String name = GameText.resolve(row.text());
+            if (font.width(name) <= room) {
+                Draw.text(g, font, name, x0 + TILE + 10, ty + 3, c.ink());
+            } else {
+                TextWall.draw(g, font, TextWall.clip(font, name, room), x0 + TILE + 10, ty + 4, c.ink());
+            }
+            Draw.text(g, font, count, x1 - 8 - font.width(count), ty + 3, c.dim());
+            ty += ROW_H;
+        }
+        if (pane.asks) {
+            final int by = y + h - BUTTON_H - 5;
+            final int doW = button(g, font, c, GameText.resolve(DO_IT.text()), x0 + 5, by, true);
+            pane.hits.add(new Hit("do", x0 + 5, by, doW, BUTTON_H, () -> confirm(desktop, pane)));
+            final int showX = x0 + doW + 9;
+            final int showW = button(g, font, c, GameText.resolve(SHOW_FIRST.text()), showX, by, false);
+            pane.hits.add(new Hit("show", showX, by, showW, BUTTON_H, () -> openProgram(desktop, "jsc:files")));
+        }
+    }
+
+    private static int button(final GuiGraphics g, final Font font, final AutopilotArt.Colours c, final String label,
                               final int x, final int y, final boolean primary) {
-        final int w = TextWall.width(font, label) + 12;
-        g.fill(x, y, x + w, y + BUTTON_H, primary ? c.accent() : c.card());
-        Draw.outline(g, x, y, w, BUTTON_H, primary ? c.accent() : c.paneEdge());
-        TextWall.centered(g, font, label, x + w / 2, y + 2, primary ? c.card() : c.ink());
+        final int w = font.width(label) + 10;
+        if (primary) {
+            AutopilotArt.across(g, x, y, w, BUTTON_H, c.mineFrom(), c.mineTo());
+        } else {
+            g.fill(x, y, x + w, y + BUTTON_H, c.line());
+            g.fill(x + 1, y + 1, x + w - 1, y + BUTTON_H - 1, c.card());
+        }
+        Draw.text(g, font, label, x + 5, y + 3, primary ? c.mineText() : c.ink());
         return w;
     }
 
-    /* The box at the foot of the pane that is typed in, its placeholder while empty, and its send button. */
-    private static void input(final GuiGraphics g, final Font font, final Colours c, final Pane pane,
+    /* The box at the foot of the pane that is typed in, the fade round it, its placeholder and its send button. */
+    private static void input(final GuiGraphics g, final Font font, final AutopilotArt.Colours c, final Pane pane,
                               final DesktopState desktop, final int x0, final int x1, final int top,
                               final int blink) {
-        g.fill(x0 + PAD - 2, top, x1 - PAD + 2, top + INPUT_H, c.card());
-        Draw.outline(g, x0 + PAD - 2, top, x1 - x0 - 2 * PAD + 4, INPUT_H, c.paneEdge());
-        final int room = x1 - x0 - 2 * PAD - 20;
-        if (pane.typing.isEmpty()) {
-            TextWall.draw(g, font, GameText.resolve(ASK.text()), x0 + PAD + 2, top + 4, c.dim());
+        AutopilotArt.fade(g, x0 + PAD, top, PANE_W - 2 * PAD, INPUT_H);
+        g.fill(x0 + PAD + 1, top + 1, x1 - PAD - 1, top + INPUT_H - 1, c.card());
+        final int room = PANE_W - 2 * PAD - 30;
+        final String shown = tail(font, pane.typing, room);
+        if (shown.isEmpty()) {
+            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(ASK.text()), room), x0 + PAD + 8, top + 5,
+                    c.dim());
         } else {
-            final String shown = pane.typing + ((blink / CARET_TICKS) % 2 == 0 ? "_" : "");
-            TextWall.draw(g, font, tail(font, shown, room), x0 + PAD + 2, top + 4, c.ink());
+            Draw.text(g, font, shown, x0 + PAD + 6, top + 5, c.ink());
         }
-        final int sx = x1 - PAD - 12;
-        g.fill(sx, top + 1, sx + 12, top + INPUT_H - 1, c.accent());
-        Glyph.UP.draw(g, sx + 3, top + 3, c.card());
-        pane.hits.add(new Hit(sx, top, 12, INPUT_H, () -> send(desktop, pane)));
+        if (blink / CARET_TICKS % 2 == 0) {
+            final int caret = x0 + PAD + 6 + font.width(shown);
+            g.fill(caret, top + 4, caret + 1, top + 13, c.mineFrom());
+        }
+        final int sx = x1 - PAD - 16;
+        AutopilotArt.across(g, sx, top + 3, 13, INPUT_H - 6, c.mineFrom(), c.mineTo());
+        AutopilotArt.Glyph.UP.draw(g, sx + 3, top + 5, c.mineText());
+        pane.hits.add(new Hit("send", sx, top, 14, INPUT_H, () -> send(desktop, pane)));
     }
 
-    /* The newest messages whose lines fit in that height, oldest first. */
-    private static List<Message> fitting(final Font font, final List<Message> all, final int height,
-                                         final int width) {
-        final List<Message> out = new ArrayList<>();
-        int used = 0;
-        for (int i = all.size() - 1; i >= 0; i--) {
-            final Message message = all.get(i);
-            final int h = lines(font, GameText.resolve(message.text()), width).size() * TextWall.ROW
-                    + (message.mine() ? 10 : 4);
-            if (used + h > height) {
-                break;
-            }
-            used += h;
-            out.addFirst(message);
-        }
-        return out;
-    }
-
-    /* Words folded to that width, a row each. */
+    /* Words folded to that width, a row each, the breaks written in them kept. */
     private static List<String> lines(final Font font, final String text, final int width) {
         final List<String> out = new ArrayList<>();
-        String line = "";
-        for (final String word : text.split(" ")) {
-            final String trial = line.isEmpty() ? word : line + " " + word;
-            if (TextWall.width(font, trial) > width && !line.isEmpty()) {
-                out.add(line);
-                line = word;
-            } else {
-                line = trial;
+        for (final String written : text.split("\n")) {
+            String line = "";
+            for (final String word : written.split(" ")) {
+                final String trial = line.isEmpty() ? word : line + " " + word;
+                if (font.width(trial) > width && !line.isEmpty()) {
+                    out.add(line);
+                    line = word;
+                } else {
+                    line = trial;
+                }
             }
-        }
-        if (!line.isEmpty()) {
             out.add(line);
         }
         return out;
@@ -415,11 +468,7 @@ public final class FramesAutopilot {
 
     /* The end of what is typed that fits the box, so the caret stays in sight. */
     private static String tail(final Font font, final String text, final int width) {
-        String shown = text;
-        while (shown.length() > 1 && TextWall.width(font, shown) > width) {
-            shown = shown.substring(1);
-        }
-        return shown;
+        return font.plainSubstrByWidth(text, width, true);
     }
 
     /** One machine's Autopilot as this client has it. */
@@ -433,6 +482,8 @@ public final class FramesAutopilot {
         private boolean open;
         private boolean waiting;
         private boolean asks;
+        /** How far up from its end the conversation is turned, in pixels. */
+        private int up;
         private String typing = "";
         private String request = "";
         private String pendingOpen = "";
@@ -489,37 +540,7 @@ public final class FramesAutopilot {
     private record Message(boolean mine, Text text) {
     }
 
-    /** Something drawn that a click lands on, and what it does. */
-    private record Hit(int x, int y, int w, int h, Runnable action) {
-    }
-
-    /** The marks the pane is drawn with, a pixel to a cell, as the approved picture draws them. */
-    private enum Glyph {
-        AUTOPILOT("...##...", "..#..#..", "..#..#..", ".######.", "#.#..#.#", "##....##", "#......#"),
-        CROSS("#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#"),
-        UP("...#...", "..###..", ".#####.", "#######", "...#...", "...#..."),
-        TICK("......#", ".....##", "#...##.", "##.##..", ".###...", "..#....");
-
-        private final List<String> rows;
-
-        Glyph(final String... rows) {
-            this.rows = List.of(rows);
-        }
-
-        void draw(final GuiGraphics g, final int x, final int y, final int ink) {
-            for (int row = 0; row < this.rows.size(); row++) {
-                final String line = this.rows.get(row);
-                for (int col = 0; col < line.length(); col++) {
-                    if (line.charAt(col) == '#') {
-                        g.fill(x + col, y + row, x + col + 1, y + row + 1, ink);
-                    }
-                }
-            }
-        }
-    }
-
-    /** The box's and the pane's colours, as the palette above names them. */
-    private record Colours(int box, int boxEdge, int boxText, int mark, int npu, int npuText, int pane, int paneEdge,
-                           int ink, int dim, int bubble, int card, int cardEdge, int tick, int pending, int accent) {
+    /** Something drawn that a click lands on, by a name of its own, and what it does. */
+    private record Hit(String name, int x, int y, int w, int h, Runnable action) {
     }
 }

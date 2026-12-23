@@ -758,6 +758,16 @@ interface DesktopInspection {
         return new int[] {view.screenX(x), y};
     }
 
+    /**
+     * Screen coordinates of a button of Frames 12's Autopilot pane, or null while there is none of that name: see
+     * {@link FramesAutopilot#button}.
+     */
+    @Nullable
+    default int[] autopilotButton(final String name) {
+        final int[] at = FramesAutopilot.button(desktop(), name);
+        return at == null ? null : new int[] {desktop().view().screenX(at[0]), desktop().view().screenY(at[1])};
+    }
+
     /** Whether Frames 10's Action Center is up. */
     default boolean actionCenterOpen() {
         return desktop().actionCenter().isOpen();

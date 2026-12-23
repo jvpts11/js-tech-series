@@ -893,6 +893,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A window of another mod's program opened with eight pixels less room each way than the program asks for.
 - An install disc or stick of another mod's program or system showed a key in place of its name and of what
   it does, and so did the Kickoff menu and This PC for what the program does.
+- Autopilot was missing from Frames 12's taskbar on a computer whose monitor the player had seen in the world
+  before sitting at it.
 - A balloon by the clock with a long heading wrote it over its cross and out of its side.
 - A photo in a phone's gallery or a frame of a video whose file is larger than 64 kilobytes stopped the game.
 - The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more

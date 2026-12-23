@@ -45,9 +45,10 @@ public record AutopilotReplyPayload(IHostAddress hostPos, String request, List<T
     private static final StreamCodec<RegistryFriendlyByteBuf, Autopilot.Row> ROW = StreamCodec.of(
             (buf, row) -> {
                 TextCodecs.STREAM_CODEC.encode(buf, row.text());
+                buf.writeVarInt(row.count());
                 buf.writeBoolean(row.done());
             },
-            buf -> new Autopilot.Row(TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean()));
+            buf -> new Autopilot.Row(TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readBoolean()));
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Text>> LINES =
             TextCodecs.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_LINES)).cast();
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Autopilot.Row>> ROWS =

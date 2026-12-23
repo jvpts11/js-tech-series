@@ -87,6 +87,7 @@ import dev.jstech.tests.clienttest.computers.MachineScreensClientTests;
 import dev.jstech.tests.clienttest.computers.ExtremesClientTests;
 import dev.jstech.tests.clienttest.computers.FetchClientTests;
 import dev.jstech.tests.clienttest.computers.FilesSyncClientTests;
+import dev.jstech.tests.clienttest.computers.FramesAutopilotClientTests;
 import dev.jstech.tests.clienttest.computers.FramesSevenTenClientTests;
 import dev.jstech.tests.clienttest.computers.FramesXpStartClientTests;
 import dev.jstech.tests.clienttest.computers.FreeBsdClientTests;
@@ -624,6 +625,7 @@ public final class ClientTestSuite {
             PortableCameraClientTests.class,
             PhoneAppClientTests.class,
             AddonApiClientTests.class,
+            FramesAutopilotClientTests.class,
             GlassesClientTests.class,
             BusWindowClientTests.class,
             BusModelClientTests.class,

@@ -383,7 +383,8 @@ final class DesktopInput {
             volume.nudge(dy > 0 ? 1 : -1);
             return true;
         }
-        if (dy != 0 && desktop.start().scrolled(x, y, dy)) {
+        if (dy != 0 && (desktop.start().scrolled(x, y, dy) || FramesAutopilot.scrolled(desktop, x, y, view.width(),
+                view.height() - DesktopScreen.TASKBAR_H, dy))) {
             return true;
         }
         final DesktopWindow w = desktop.wm().front();
