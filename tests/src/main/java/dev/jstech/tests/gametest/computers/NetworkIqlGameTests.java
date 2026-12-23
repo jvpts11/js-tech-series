@@ -144,6 +144,11 @@ public final class NetworkIqlGameTests {
                             "status should report the running computer as online");
                     helper.assertTrue(TestCli.contains(shell.run("operation query items", cli), "cobblestone"),
                             "operation query items should list the network's cobblestone");
+                    helper.assertTrue(TestCli.contains(shell.run("iql \"QUERY items WHERE item = 'cobblestone'\"", cli),
+                            "200"), "a statement whole in quotes is the same one");
+                    helper.assertTrue(
+                            TestCli.contains(shell.run("iql SELECT 0 cobblestone", cli), "a quantity, got: 0"),
+                            "none of an item is not asked for, rather than all of it");
                     helper.assertTrue(
                             TestCli.contains(
                                     shell.run("operation query items WHERE name contains diamond", cli), "no rows"),

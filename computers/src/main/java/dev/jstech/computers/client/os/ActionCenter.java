@@ -161,7 +161,7 @@ final class ActionCenter {
             if (my >= y && my < y + CARD_H) {
                 desktop.notices().forget(notice);
                 if (!notice.opens().isEmpty()) {
-                    final IDesktopApp app = desktop.opener().factoryFor(notice.opens());
+                    final IDesktopApp app = desktop.opener().openedByHand(notice.opens());
                     if (app != null) {
                         desktop.wm().open(notice.opens(), app);
                     }

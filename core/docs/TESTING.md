@@ -284,7 +284,8 @@ class MyModApiUseTest {
 It reads class files rather than sources, so it sees what the compiler settled on: a method called through your
 own class is followed to the class that declares it, and what the game and the language declare is yours to use.
 The Core carries its photo in its jar (`META-INF/jstech/api/core.txt`), so `photoOf("core")` reads the photo of the
-very Core you build against, and `photo(path)` takes one from a file. The classes of the mods you build on are read
+very Core you build against; J's Computers carries its own, `photoOf("computers")`, since 0.7.0a; and `photo(path)` takes
+one from a file. The classes of the mods you build on are read
 from the test's class path, and yours from the folder you name, so the test runs after your classes are compiled
 (`test.dependsOn classes`). [J's Example](../../example/README.md) runs it on every build against the
 Core's photo, and forbids J's Computers, J's Industrial and the test mods.

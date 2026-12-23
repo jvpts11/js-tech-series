@@ -663,7 +663,7 @@ final class DesktopInput {
         if (DesktopBalloonPayload.RENAME_COMPUTER.equals(opens)) {
             desktop.opener().renameComputer();
         } else if (!opens.isEmpty()) {
-            final IDesktopApp app = desktop.opener().factoryFor(opens);
+            final IDesktopApp app = desktop.opener().openedByHand(opens);
             if (app != null) {
                 desktop.wm().open(opens, app);
             }

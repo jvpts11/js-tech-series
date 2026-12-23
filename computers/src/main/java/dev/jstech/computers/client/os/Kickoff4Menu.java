@@ -307,7 +307,8 @@ final class Kickoff4Menu {
     /** A program's row: its name over what it does, in the player's language. */
     private Row program(final Launcher l) {
         final ProgramSpec spec = OsRegistry.getProgram(l.programId());
-        final String line = spec == null ? "" : Component.translatable(spec.descriptionKey()).getString();
+        final String line = spec == null ? "" : Component.translatableWithFallback(spec.descriptionKey(),
+                spec.description()).getString();
         return new Row(l.programId(), l.label(), line, () -> desktop.opener().run(l));
     }
 

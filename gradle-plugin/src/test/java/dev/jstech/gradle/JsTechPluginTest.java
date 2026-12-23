@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
@@ -80,6 +81,35 @@ class JsTechPluginTest {
         assertTrue(result.getOutput().contains("runs: client, clientTests, data, gameTestServer, server"),
                 result.getOutput());
         assertTrue(result.getOutput().contains("gametest"), result.getOutput());
+    }
+
+    @Test
+    void runs_loadTheTestsOnlyWhereTheirKitIs() throws IOException {
+        write("build.gradle", """
+                plugins {
+                    id 'net.neoforged.moddev'
+                    id 'dev.jstech.core'
+                }
+                neoForge.runs.create('ownTests') {
+                    client()
+                    sourceSet = sourceSets.gametest
+                }
+                tasks.register('modsSaid') {
+                    def said = neoForge.runs.collect { it.name + ' loads ' + it.loadedMods.get()*.name }
+                    doLast {
+                        said.each { println it }
+                    }
+                }
+                """);
+
+        final String output = runner("modsSaid").build().getOutput();
+
+        for (final String run : List.of("client", "server", "data")) {
+            assertTrue(output.contains(run + " loads [demo]"), output);
+        }
+        for (final String run : List.of("gameTestServer", "clientTests", "ownTests")) {
+            assertTrue(output.contains(run + " loads [demoWithTests]"), output);
+        }
     }
 
     @Test

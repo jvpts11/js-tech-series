@@ -21,7 +21,7 @@ Table: The five places
 
 ## The iql command at the prompt
 
-Type iql, a space, then one statement, and press [[Enter]]. The command also answers to the names operation, op and sql, so op SELECT 64 iron_ingot does the same. It needs a data network under the computer. A read on a computer with no network answers "not on a network".
+Type iql, a space, then one statement, and press [[Enter]]. The command also answers to the names operation, op and sql, so op SELECT 64 iron_ingot does the same. You can put the whole statement in quotes too. It needs a data network under the computer. A read on a computer with no network answers "not on a network".
 
 A read answers with rows, at most 64 of them. A write answers with one line, such as "SELECT queued: 64 Iron Ingot -> local storage". The item is named as the game shows it, such as Iron Ingot, not by its internal name.
 

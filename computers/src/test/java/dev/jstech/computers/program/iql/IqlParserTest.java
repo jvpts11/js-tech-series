@@ -17,6 +17,7 @@ import dev.jstech.computers.program.iql.IIqlCondition.Comparison;
 import dev.jstech.computers.program.iql.IIqlCondition.Op;
 import dev.jstech.computers.workshop.UpdateAction;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class IqlParserTest {
@@ -491,6 +492,15 @@ class IqlParserTest {
     void parse_refusesANegativeQuantityInsteadOfReadingItAsAll() {
         assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("DELETE -1 cobblestone"));
         assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("DELETE -5 cobblestone"));
+    }
+
+    @Test
+    void parse_refusesToMoveNoneOfAnItemInsteadOfReadingItAsAll() {
+        for (final String statement : List.of("SELECT 0 stone", "INSERT 0 stone", "DELETE 0 stone TO Trash",
+                "CRAFT 0 torch", "SEND 0 stone TO NETWORK 'Base B'", "RECEIVE 0 stone FROM NETWORK 'Base B'")) {
+            assertThrows(IllegalArgumentException.class, () -> IqlParser.parse(statement), statement);
+        }
+        assertEquals(IqlOperation.NONE, IqlParser.parse("LOCK 0 stone").quantity());
     }
 
     @Test

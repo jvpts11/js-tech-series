@@ -227,7 +227,7 @@ public final class IqlParser {
     }
 
     private IqlOperation parseAction(final IqlVerb verb) {
-        final long quantity = parseOptionalQuantity();
+        final long quantity = parseQuantityOf(verb);
         // A CRAFT may name a pattern instead of an item: what that pattern makes, kinds an id cannot tell apart.
         String pattern = "";
         String item = "";
@@ -272,7 +272,7 @@ public final class IqlParser {
      * clauses every action takes come after those.
      */
     private IqlOperation parseUpdate(final IqlVerb verb) {
-        final long quantity = parseOptionalQuantity();
+        final long quantity = parseQuantityOf(verb);
         final String item = peekType(Type.STRING) ? quotedItem() : expect(Type.WORD, IqlError.AN_ITEM).text();
         String from = "";
         if (peekKeyword("FROM")) {
@@ -424,6 +424,20 @@ public final class IqlParser {
         }
         return new IqlOperation(verb, IqlOperation.NONE, id, "", "", clauses.where, null, "", false, clauses.limit,
                 OperationPriority.DEFAULT, null, "", false, false);
+    }
+
+    /*
+     * How many of its item {@code verb} is asked for. A request that moves or makes items is not asked for none: left
+     * unset it means all of them or one, so a nought somebody typed would do what they never asked.
+     */
+    private long parseQuantityOf(final IqlVerb verb) {
+        final String typed = peekType(Type.NUMBER) ? tokens.get(pos).text() : "";
+        final long quantity = parseOptionalQuantity();
+        if (!typed.isEmpty() && quantity == IqlOperation.NONE && (verb == IqlVerb.INSERT
+                || TAKES_ITEMS.contains(verb))) {
+            throw IqlError.of(IqlError.EXPECTED_GOT, IqlError.A_QUANTITY, typed);
+        }
+        return quantity;
     }
 
     /** Reads {@code qty} when the next token is a number or {@code ALL}; otherwise leaves it unset. */

@@ -27,7 +27,7 @@ Table: Os limites do IQL
 | Com que frequência a rede confere os jobs | a cada 10 ticks | Um intervalo é exato até cerca de 10 ticks. |
 | Potência de redstone | 0 a 15 | Qualquer outro número é recusado. |
 | Hora do dia no SET BUS | 0 a 23 | Qualquer outra hora é recusada. |
-| Quantidade de um item | Um número inteiro igual ou maior que zero, ou ALL | Uma porcentagem ou um número negativo é recusado. Para uma ação, nenhum número e ALL fazem o mesmo. |
+| Quantidade de um item | Um número inteiro igual ou maior que 1, ou ALL | Uma porcentagem, zero ou um número negativo é recusado. Para uma ação, nenhum número e ALL fazem o mesmo; um SEND ou um RECEIVE sem número move um. Só o LOCK aceita 0, que é o item inteiro. |
 | Quantidade de linhas depois de LIMIT | Um número inteiro | Uma porcentagem é recusada. Um LIMIT de 0 significa sem limite. |
 
 Alguns limites protegem a rede, não a sua instrução. Se um QUERY chegar a 4.096 linhas, use um WHERE para restringir as linhas que você lê, para que as linhas de que precisa não sejam cortadas.

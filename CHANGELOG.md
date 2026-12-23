@@ -965,9 +965,28 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The escrow of a new OpenSouk site signs with ML-DSA.
 
 ### Fixed
+- (Computers) An IQL request for 0 of an item took one of it, or all of it: `SEND 0` sent one and `DELETE 0` deleted the
+  lot. It is refused now, and only `LOCK 0` keeps its meaning, all there is.
+- (Computers) `iql "QUERY items"`, the whole statement in quotes, was a syntax error at the prompt.
+- (Computers) A window of another mod's program, opened from the Start menu, a desktop icon, the taskbar or a notice,
+  said it is shown only to whoever opened it, to the very player who did. And one that comes back when its player
+  returns to the world goes on with a click, instead of having to be closed and opened again.
+- (Computers) A window of another mod's program opened with eight pixels less room each way than the program asks for.
+- (Computers) An install disc or stick of another mod's program or system showed a key in place of its name and of what
+  it does, and so did the Kickoff menu and This PC for what the program does.
+- (Core) The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded
+  their classes too, without the kit they stand on, so a test's own event subscriber stopped the game as it opened.
+- (Computers) A balloon by the clock with a long heading wrote it over its cross and out of its side.
+- (Computers) A photo in a phone's gallery or a frame of a video whose file is larger than 64 kilobytes stopped the game.
+- (Core) So did a model that carries a picture that large.
+- (Core) A manual with a long title wrote it over the page beside at the foot of every page; it is cut short now.
+- (Core) What stands at the very edge of a window lost its first row or column of pixels on a desktop drawn smaller than
+  its size, most of all the first line and the first letters of a program that takes a whole terminal window.
 - (Computers) The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more
   copper foil in one tray than a stack holds.
 - (Industrial) An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.
+- (Computers) Leaving an editor in a terminal window brought back the computer's first prompt, in its folder, in place of
+  that window's own.
 - (Computers) A picture kept deep in a computer's folders, its path past 48 letters, was lost as the wallpaper once the
   desktop was opened again.
 - (Computers) The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one

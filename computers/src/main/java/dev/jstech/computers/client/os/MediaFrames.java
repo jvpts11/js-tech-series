@@ -12,6 +12,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.MediaFramePayload;
 import dev.jstech.computers.operation.payload.MediaRequestPayload;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -95,7 +96,8 @@ final class MediaFrames {
             return new Frame(null, 0, 0);
         }
         try {
-            final NativeImage image = NativeImage.read(png);
+            // Read as a stream: as bytes the game puts the whole file on a stack of 64 kilobytes.
+            final NativeImage image = NativeImage.read(new ByteArrayInputStream(png));
             final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
                     "media_frame/" + nextTexture++);
             final Frame frame = new Frame(id, image.getWidth(), image.getHeight());

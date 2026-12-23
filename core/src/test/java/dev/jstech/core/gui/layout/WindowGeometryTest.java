@@ -137,4 +137,14 @@ class WindowGeometryTest {
         assertEquals(45, whole.x(), "at scale one it is the plain sum");
         assertEquals(100, whole.w());
     }
+
+    @Test
+    void scissor_neverCutsTheEdgeOfWhatItHolds() {
+        // Local 5..104 at three quarters is 43.75..118 on the screen: the first letter starts inside unit 43.
+        final WindowGeometry.Rect r = WindowGeometry.scissor(40f, 50f, 0.75f, 0.75f, 5, 7, 104, 58);
+        assertEquals(43, r.x());
+        assertEquals(55, r.y());
+        assertEquals(118, r.x() + r.w());
+        assertEquals(94, r.y() + r.h(), "93.5 is held by 94");
+    }
 }

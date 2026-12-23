@@ -22,6 +22,7 @@ import dev.jstech.core.model.ModelFormatException;
 import dev.jstech.core.model.ModelReaders;
 import dev.jstech.core.model.ModelShaping;
 import dev.jstech.core.model.ModelTexture;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -283,7 +284,8 @@ public final class KitModels extends SimplePreparableReloadListener<KitModels.Lo
                 final ResourceLocation made = ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "kit/"
                         + id.getNamespace() + "/" + id.getPath().replace('.', '_') + "/" + index);
                 try {
-                    images.put(made, NativeImage.read(texture.bytes()));
+                    // Read as a stream: as bytes the game puts the whole file on a stack of 64 kilobytes.
+                    images.put(made, NativeImage.read(new ByteArrayInputStream(texture.bytes())));
                     out.add(made);
                 } catch (final IOException broken) {
                     LOGGER.warn("A picture {} of the model {} does not read", texture.name(), id, broken);

@@ -27,7 +27,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The program runs for the player who opened its window with their own hands on this game. The same window shown
  * any other way, restored from what the machine remembers for another player or drawn on the monitor's face in the
- * world, shows the placeholder instead, unless the program says what it draws is safe to show anywhere.
+ * world, shows the placeholder instead, unless the program says what it draws is safe to show anywhere. A window that
+ * came back with the machine's session, after its player left the world or for another at the same machine, begins to
+ * run for whoever clicks it.
  */
 public final class AddonDesktopApp implements IDesktopApp {
 
@@ -35,8 +37,8 @@ public final class AddonDesktopApp implements IDesktopApp {
     private final DesktopProgram app;
     @Nullable
     private final SurfaceHost surface;
-    /** Whether this game's player opened it, which is whom it runs for. */
-    private final boolean opener;
+    /** Whether this game's player opened it, or took it on with a click, which is whom it runs for. */
+    private boolean opener;
     private OsSkin skin = OsSkin.fallback();
 
     /** Set while a window is being opened by the player's own hand, so the program it makes knows it runs for them. */
@@ -86,12 +88,13 @@ public final class AddonDesktopApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return this.app.width();
+        // The program says how much room it wants; the window is that and its frame.
+        return DesktopWindow.windowWidthFor(this.app.width());
     }
 
     @Override
     public int defaultHeight() {
-        return this.app.height() + DesktopWindow.TITLE_H;
+        return DesktopWindow.windowHeightFor(this.app.height());
     }
 
     @Override
@@ -103,10 +106,12 @@ public final class AddonDesktopApp implements IDesktopApp {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
-        if (this.surface != null) {
-            this.surface.draw(g, font, this.skin, x, y, width, height, this.showsHere());
-        } else if (this.showsHere() || this.app.worldSafe()) {
+        if (this.surface == null && (this.showsHere() || this.app.worldSafe())) {
             this.app.draw(g, font, this.skin, x, y, width, height, mouseX, mouseY);
+        } else if (this.waitsForAClick()) {
+            SurfaceHost.placeholder(g, font, this.skin, x, y, width, height, DesktopTexts.CLICK_TO_RUN);
+        } else if (this.surface != null) {
+            this.surface.draw(g, font, this.skin, x, y, width, height, this.showsHere());
         } else {
             SurfaceHost.placeholder(g, font, this.skin, x, y, width, height, SurfaceTexts.ONLY_OPENER);
         }
@@ -114,7 +119,8 @@ public final class AddonDesktopApp implements IDesktopApp {
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
-        if (!this.showsHere()) {
+        if (this.waitsForAClick()) {
+            this.opener = true;
             return;
         }
         if (this.surface == null || !this.surface.mouseClicked(mouseX, mouseY, button)) {
@@ -162,5 +168,10 @@ public final class AddonDesktopApp implements IDesktopApp {
             this.surface.close();
         }
         this.app.closed();
+    }
+
+    /* Whether it stands on the player's own screen and runs for nobody on this game yet. */
+    private boolean waitsForAClick() {
+        return !this.opener && !OffscreenDesktop.drawingFace();
     }
 }

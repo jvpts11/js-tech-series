@@ -16,6 +16,9 @@ package dev.jstech.core.gui.layout;
  */
 public final class WindowGeometry {
 
+    /* What a sum of scaled numbers may be off by: a whole one a hair over itself is still that one. */
+    private static final float NEARLY = 0.001F;
+
     /** The resolved window rectangle (top-left and size) in desktop-local pixels. */
     public record Rect(int x, int y, int w, int h) {
     }
@@ -98,14 +101,15 @@ public final class WindowGeometry {
     /**
      * The same, under a pose that also scales: a desktop drawn smaller puts its content closer to its
      * origin, and a clip that ignored the scale would cut the wrong part of it. The rectangle is in the
-     * pose's own units and comes back in screen units.
+     * pose's own units and comes back in screen units, out to the whole ones that hold it: a clip rounded inwards
+     * cuts the top of the first row and the side of the first column of what starts at its very edge.
      */
     public static Rect scissor(final float poseX, final float poseY, final float scaleX, final float scaleY,
                                final int x1, final int y1, final int x2, final int y2) {
-        final int sx1 = Math.round(poseX + x1 * scaleX);
-        final int sy1 = Math.round(poseY + y1 * scaleY);
-        final int sx2 = Math.round(poseX + x2 * scaleX);
-        final int sy2 = Math.round(poseY + y2 * scaleY);
+        final int sx1 = (int) Math.floor(poseX + x1 * scaleX + NEARLY);
+        final int sy1 = (int) Math.floor(poseY + y1 * scaleY + NEARLY);
+        final int sx2 = (int) Math.ceil(poseX + x2 * scaleX - NEARLY);
+        final int sy2 = (int) Math.ceil(poseY + y2 * scaleY - NEARLY);
         return new Rect(sx1, sy1, sx2 - sx1, sy2 - sy1);
     }
 }

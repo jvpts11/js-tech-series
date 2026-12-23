@@ -1909,7 +1909,9 @@ public final class ManualScreen extends Screen {
         final int folioWidth = GuideFonts.width(this.font, shown.folio(), TextSize.SMALL, this.style);
         GuideFonts.draw(g, this.font, shown.folio(), TextSize.SMALL, this.style, leftPage ? contentX
                 : contentX + contentWidth - folioWidth, footY + 5, this.colour(GuideStyle.INK));
-        final String title = this.text(this.manual.titleKey());
+        // One longer than the page has room for is cut short there, never written over the page beside it.
+        final String title = this.fit(this.text(this.manual.titleKey()), contentWidth - folioWidth - FOOT_GAP,
+                TextSize.SMALL);
         final int titleWidth = GuideFonts.width(this.font, title, TextSize.SMALL, this.style);
         // A long title stands in the middle only as far as it keeps clear of the folio; then it moves aside.
         final int middle = contentX + (contentWidth - titleWidth) / 2;

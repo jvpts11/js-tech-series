@@ -380,8 +380,9 @@ final class DesktopNotices {
         g.fill(x + 7, y + 4, x + 13, y + 14, c.balloonIcon());
         g.fill(x + 9, y + 6, x + 11, y + 7, c.balloonIconMark());
         g.fill(x + 9, y + 8, x + 11, y + 12, c.balloonIconMark());
-        Draw.text(g, font, Component.literal(shown.title()).withStyle(ChatFormatting.BOLD),
-                x + 18, y + 5, c.balloonTitle());
+        // The one line there is room for: as many of the heading's words as stand clear of the cross.
+        font.split(Component.literal(shown.title()).withStyle(ChatFormatting.BOLD), w - 32).stream().findFirst()
+                .ifPresent(line -> Draw.text(g, font, line, x + 18, y + 5, c.balloonTitle()));
         int ly = y + 16;
         for (final FormattedCharSequence line : words(shown, w - 12)) {
             Draw.text(g, font, line, x + 6, ly, c.balloonBody());

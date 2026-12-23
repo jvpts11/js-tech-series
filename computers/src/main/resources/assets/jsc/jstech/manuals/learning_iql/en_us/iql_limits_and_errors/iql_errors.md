@@ -42,7 +42,7 @@ Table: Missing parts: expected
 | `expected a verb` | Type a verb at the start, such as QUERY. |
 | `expected an item` | Type the item's id after the verb. |
 | `expected an object to query` | Type the object after QUERY, such as items. |
-| `expected a quantity, got: -5` | A quantity is a whole number of zero or more. |
+| `expected a quantity, got: -5` | A quantity is a whole number of 1 or more. For all of an item, type ALL. |
 | `expected a location after FROM` | Type the server's or the bus's name as one word. |
 | `expected a location after TO` | Type the bus's name as one word. |
 | `expected BY` | Type BY after ORDER. |

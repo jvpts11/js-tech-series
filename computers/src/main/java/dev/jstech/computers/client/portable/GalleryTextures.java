@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
 import dev.jstech.computers.portable.PortablePicture;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -82,7 +83,8 @@ public final class GalleryTextures {
     @Nullable
     private static ResourceLocation texture(final byte[] png) {
         try {
-            final NativeImage image = NativeImage.read(png);
+            // Read as a stream: as bytes the game puts the whole file on a stack of 64 kilobytes.
+            final NativeImage image = NativeImage.read(new ByteArrayInputStream(png));
             final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
                     "portable_picture/" + nextTexture++);
             Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(image));

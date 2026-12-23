@@ -1090,7 +1090,8 @@ public final class ThisPcApp implements IDesktopApp {
         lines.add(Component.literal(prettyProgram(id)));
         final ProgramSpec program = OsRegistry.getProgram(rl(id));
         if (program != null) {
-            lines.add(Component.translatable(program.descriptionKey()).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatableWithFallback(program.descriptionKey(), program.description())
+                    .withStyle(ChatFormatting.GRAY));
         }
         lines.addAll(spec);
         return lines;

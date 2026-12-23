@@ -127,7 +127,7 @@ public final class TerminalWidthClientTests {
                  * The longest name on a fresh disk, whole and on one row. It is the one that used to break
                  * first, and a name a player cannot read whole is a name they cannot type back.
                  */
-                .then(0, () -> ctx.assertTrue(oneRowHolds(ctx, "Program Files (x86)"),
+                .then(0, () -> ctx.assertTrue(oneRowHolds(ctx, "Documents and Settings"),
                         "the longest name is on one row; got\n" + shell(ctx).scrollbackText()))
                 .then(0, () -> ctx.assertTrue(shell(ctx).scrollbackText().contains("<DIR>"),
                         "and the listing is still a listing; got\n" + shell(ctx).scrollbackText()));

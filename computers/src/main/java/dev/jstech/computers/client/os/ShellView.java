@@ -294,9 +294,10 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         this.editor = null;
         /*
          * The prompt comes back where it was, so the machine is asked for it rather than guessed:
-         * a program may have left the terminal somewhere else while the editor had it.
+         * a program may have left the terminal somewhere else while the editor had it. It is this window's prompt
+         * that is asked for, since every window stands in a folder of its own.
          */
-        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, ""));
+        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, "", this.session, this.columns));
     }
 
     /** Hands the terminal to an editor on {@code path}, which the machine is asked for. */

@@ -188,8 +188,8 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
             final MediaKind kind = MediaItem.kind(held);
             if (payload != null && kind != MediaKind.DATA) {
                 // An installer holds what it installs rather than files of its own, so it says what that is.
-                final String prefix = kind == MediaKind.OS_INSTALL ? "os.jsc." : "program.jsc.";
-                return GameText.resolve(INSTALLS.with(Component.translatable(prefix + payload.getPath()).getString()));
+                final String key = payload.toLanguageKey(kind == MediaKind.OS_INSTALL ? "os" : "program");
+                return GameText.resolve(INSTALLS.with(Component.translatable(key).getString()));
             }
             final long capacity = medium.capacityWeight();
             final long percent = capacity <= 0 ? 0L : (capacity - free) * 100L / capacity;

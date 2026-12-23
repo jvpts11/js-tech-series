@@ -104,6 +104,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   cut a long name of code in two.
 
 ### Fixed
+- The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded
+  their classes too, without the kit they stand on, so a test's own event subscriber stopped the game as it opened.
+- So did a model that carries a picture that large.
+- A manual with a long title wrote it over the page beside at the foot of every page; it is cut short now.
+- What stands at the very edge of a window lost its first row or column of pixels on a desktop drawn smaller than
+  its size, most of all the first line and the first letters of a program that takes a whole terminal window.
 - A model with glass, as a ship with its canopy, could show the ground beyond it in place of its inside when it
   was the last thing drawn; what is behind the glass is always drawn before it now.
 - What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room

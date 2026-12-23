@@ -884,8 +884,21 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The escrow of a new OpenSouk site signs with ML-DSA.
 
 ### Fixed
+- An IQL request for 0 of an item took one of it, or all of it: `SEND 0` sent one and `DELETE 0` deleted the
+  lot. It is refused now, and only `LOCK 0` keeps its meaning, all there is.
+- `iql "QUERY items"`, the whole statement in quotes, was a syntax error at the prompt.
+- A window of another mod's program, opened from the Start menu, a desktop icon, the taskbar or a notice,
+  said it is shown only to whoever opened it, to the very player who did. And one that comes back when its player
+  returns to the world goes on with a click, instead of having to be closed and opened again.
+- A window of another mod's program opened with eight pixels less room each way than the program asks for.
+- An install disc or stick of another mod's program or system showed a key in place of its name and of what
+  it does, and so did the Kickoff menu and This PC for what the program does.
+- A balloon by the clock with a long heading wrote it over its cross and out of its side.
+- A photo in a phone's gallery or a frame of a video whose file is larger than 64 kilobytes stopped the game.
 - The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more
   copper foil in one tray than a stack holds.
+- Leaving an editor in a terminal window brought back the computer's first prompt, in its folder, in place of
+  that window's own.
 - A picture kept deep in a computer's folders, its path past 48 letters, was lost as the wallpaper once the
   desktop was opened again.
 - The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one

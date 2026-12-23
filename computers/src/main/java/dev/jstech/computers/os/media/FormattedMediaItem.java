@@ -215,7 +215,8 @@ public class FormattedMediaItem extends MediaItem {
             return;
         }
         final OsDef os = OsRegistry.getOs(payload);
-        tooltip.add(Component.translatable("os.jsc." + payload.getPath())
+        tooltip.add(Component.translatableWithFallback(payload.toLanguageKey("os"),
+                        os == null ? payload.getPath() : os.displayName())
                 .withStyle(ChatFormatting.AQUA)
                 .append(os == null ? Component.empty() : Component.literal("  "
                         + os.house().name() + " · "
@@ -257,7 +258,8 @@ public class FormattedMediaItem extends MediaItem {
          * Lead with the program's friendly, translated name, then its house and the year it was
          * written. A disc of a bundled program has no shipper to lean on, so it says Midsoft.
          */
-        tooltip.add(Component.translatable("program.jsc." + payload.getPath())
+        tooltip.add(Component.translatableWithFallback(payload.toLanguageKey("program"),
+                        spec == null ? payload.getPath() : spec.displayName())
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
                 .append(spec == null ? Component.empty() : Component.literal("  "
                         + spec.houseOr(SoftwareHouse.MIDSOFT).name()
@@ -268,8 +270,8 @@ public class FormattedMediaItem extends MediaItem {
                 && spec.kind().runsInBackground()
                 ? SERVICE_DISC : PROGRAM_DISC).withStyle(ChatFormatting.YELLOW));
         // What it actually does, so a disc is not just a name on a shelf.
-        tooltip.add(Component.translatable("program.jsc." + payload.getPath() + ".desc")
-                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatableWithFallback(payload.toLanguageKey("program", "desc"),
+                spec == null ? "" : spec.description()).withStyle(ChatFormatting.GRAY));
         tooltip.addAll(MinSpecTooltip.programMinSpec(payload));
         if (spec != null) {
             /*

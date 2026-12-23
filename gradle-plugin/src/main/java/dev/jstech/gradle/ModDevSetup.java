@@ -18,8 +18,9 @@ import org.gradle.api.Project;
 import org.gradle.api.tasks.SourceSet;
 
 /**
- * What the Core's plugin sets up in ModDevGradle's model once it is applied: the mod, of its main source set and its
- * tests', and its development runs, each made only when the build has none of that name, so a build's own runs win.
+ * What the Core's plugin sets up in ModDevGradle's model once it is applied: the mod, of its main source set and, in
+ * the runs that test, its tests' too, and its development runs, each made only when the build has none of that name, so
+ * a build's own runs win.
  * Reached only once ModDevGradle is applied, so a build without it never loads this class.
  */
 final class ModDevSetup {
@@ -30,6 +31,7 @@ final class ModDevSetup {
     private static final String NEOFORGE = "neoForge";
     /* What ModDevGradle registers once a build enables modding by setting its version. */
     private static final String ENABLED = "__internal_modDevArtifactsWorkflow";
+    private static final String WITH_TESTS = "WithTests";
 
     private ModDevSetup() {
     }
@@ -52,10 +54,19 @@ final class ModDevSetup {
                         + " and cannot become " + jstech.getModId().get() + "; set it as mod_id in gradle.properties");
             }
         });
-        final ModModel mod = modDev.getMods().maybeCreate(modId);
+        final NamedDomainObjectContainer<ModModel> mods = modDev.getMods();
+        final ModModel mod = mods.maybeCreate(modId);
         mod.sourceSet(main);
-        mod.sourceSet(gametest);
+        /*
+         * The same mod with its tests in it, for the runs of the tests' source set alone: the kit the tests stand on is
+         * in no other run, so a test's class the game loads by itself, an event subscriber's, would stop the others.
+         */
+        final ModModel tested = mods.maybeCreate(modId + WITH_TESTS);
+        tested.sourceSet(main);
+        tested.sourceSet(gametest);
         final NamedDomainObjectContainer<RunModel> runs = modDev.getRuns();
+        runs.configureEach(run -> run.getLoadedMods().set(run.getSourceSet().map(set -> mods.stream()
+                .filter(each -> each != (set.equals(gametest) ? mod : tested)).toList())));
         made(runs, "client", run -> run.client());
         made(runs, "server", run -> {
             run.server();

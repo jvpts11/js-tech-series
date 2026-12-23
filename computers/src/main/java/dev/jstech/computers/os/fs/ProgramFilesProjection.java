@@ -591,8 +591,8 @@ public final class ProgramFilesProjection {
      * @param hasThisPc whether the system is one with This PC on it, which is the only place that way out exists
      */
     private static String readme(final ProgramSpec spec, final boolean hasThisPc) {
-        final String key = "program.jsc." + spec.id().getPath() + ".desc";
-        final String description = Component.translatable(key).getString().replace(key, "");
+        final String description = Component.translatableWithFallback(spec.descriptionKey(), spec.description())
+                .getString();
         return spec.displayName() + " " + ProgramVersions.of(spec.id()) + "\n"
                 + spec.houseOr(SoftwareHouse.MIDSOFT).name() + "\n\n"
                 + (description.isBlank() ? "" : description + "\n\n")

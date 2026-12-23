@@ -42,7 +42,7 @@ Table: Partes faltando: esperado
 | `expected a verb` | Digite um verbo no início, como QUERY. |
 | `expected an item` | Digite o id do item depois do verbo. |
 | `expected an object to query` | Digite o objeto depois de QUERY, como items. |
-| `expected a quantity, got: -5` | Uma quantidade é um número inteiro igual ou maior que zero. |
+| `expected a quantity, got: -5` | Uma quantidade é um número inteiro igual ou maior que 1. Para um item inteiro, digite ALL. |
 | `expected a location after FROM` | Digite o nome do servidor ou do barramento como uma palavra só. |
 | `expected a location after TO` | Digite o nome do barramento como uma palavra só. |
 | `expected BY` | Digite BY depois de ORDER. |

@@ -24,6 +24,8 @@ final class DesktopTexts {
     static final TextKey LATER = TextKey.of("jsc.desktop.later", "Later");
     static final TextKey CANNOT_FIND = TextKey.of("jsc.desktop.cannot_find",
             "The system cannot find the file %s needs to start. Make sure it is still installed, or install it again.");
+    /* A program another mod brought, in a window that came back with the machine's session. */
+    static final TextKey CLICK_TO_RUN = TextKey.of("jsc.desktop.click_to_run", "Click to go on here");
     static final TextKey DAT_LOCKED = TextKey.of("jsc.desktop.dat_locked",
             "This file is impossible to modify, create, delete or change manually, use the network interactor for"
                     + " it.");

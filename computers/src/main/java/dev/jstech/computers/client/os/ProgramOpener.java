@@ -110,7 +110,7 @@ final class ProgramOpener {
                 // By its window key, or by the name a player typed for it at a shell.
                 final String key = desktop.keyFor(program.key());
                 // Asked for on this game, by the player or a program they run, so it runs for this player.
-                final IDesktopApp app = AddonDesktopApp.byHand(() -> factoryFor(key));
+                final IDesktopApp app = openedByHand(key);
                 if (app != null && desktop.memory().allowOpen(key)) {
                     desktop.wm().open(key, app);
                 } else if (app != null) {
@@ -165,7 +165,7 @@ final class ProgramOpener {
         }
         if (desktop.memory().allowOpen(launcher.key())) {
             // A program with no window of its own (the live medium's installer, which hands the machine over) is none.
-            final IDesktopApp app = launcher.factory().get();
+            final IDesktopApp app = AddonDesktopApp.byHand(launcher.factory());
             if (app != null) {
                 desktop.wm().open(launcher.key(), app);
             }
@@ -185,7 +185,7 @@ final class ProgramOpener {
         final Launcher launcher =
                 desktop.catalogue().find(l -> l.programId().getPath().equals(path) && l.factory() != null);
         if (launcher != null) {
-            desktop.wm().open(launcher.key(), launcher.factory().get());
+            desktop.wm().open(launcher.key(), AddonDesktopApp.byHand(launcher.factory()));
             return;
         }
         // A program this desktop lists no launcher for, the Task Manager among them, opens by its window's key.
@@ -218,6 +218,12 @@ final class ProgramOpener {
         return factory == null ? null : factory.create(host, monitorPos, desktopId);
     }
 
+    /** The same, opened by the player's own hand: a program a mod wrote runs for this player. */
+    @Nullable
+    IDesktopApp openedByHand(final String key) {
+        return AddonDesktopApp.byHand(() -> factoryFor(key));
+    }
+
     /** Opens that window, or brings it forward when one of that key is already up. */
     void openOnce(final String key, final Supplier<IDesktopApp> make) {
         final DesktopWindow open = desktop.windowFor(key);
@@ -242,7 +248,7 @@ final class ProgramOpener {
                 return;
             }
         }
-        final IDesktopApp app = factoryFor(key);
+        final IDesktopApp app = openedByHand(key);
         if (app != null && desktop.memory().allowOpen(key)) {
             app.applySkin(desktop.prefs().skin());
             desktop.wm().open(key, app);

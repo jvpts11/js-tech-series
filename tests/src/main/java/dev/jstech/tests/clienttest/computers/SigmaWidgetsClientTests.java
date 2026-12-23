@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.os.AddonDesktopApp;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.OsSkin;
 import dev.jstech.computers.client.os.SigmaWindowApp;
 import dev.jstech.computers.gui.CdeScheme;
@@ -557,7 +558,8 @@ public final class SigmaWidgetsClientTests {
     public static void addonProgram_drawsItsPictureForWhoeverOpenedIt(final ClientTestContext ctx) {
         final int[] framesBefore = new int[1];
         ctx.thenBuild(0, world -> {
-                    world.placeRunningCraftingComputer(COMPUTER);
+                    world.placeRunningCraftingComputer(COMPUTER).console().install(
+                            TestDesktopPrograms.PIXELS.toString());
                     world.placeMonitor(MONITOR, Direction.EAST);
                 })
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
@@ -572,9 +574,18 @@ public final class SigmaWidgetsClientTests {
                     return drawn > 0 && drawn <= TestClientParts.FRAME_CAP * 2 + 2;
                 }, "it is asked for frames, and no more than its cap allows")
                 .thenScreenshot(1, "pixels")
-                .thenAssert(0, () -> !new AddonDesktopApp(TestDesktopPrograms.PIXELS,
-                        new TestClientParts.Probe()).showsHere(),
-                        "a window opened any other way shows the placeholder");
+                .then(SETTLE, () -> DesktopSteps.launch(ctx, "Pixels"))
+                .thenAssert(SETTLE, () -> ctx.screen(DesktopScreen.class).windowsFor("Pixels").stream()
+                        .map(DesktopWindow::app).filter(AddonDesktopApp.class::isInstance)
+                        .map(AddonDesktopApp.class::cast).filter(AddonDesktopApp::showsHere).count() == 2,
+                        "one opened from the Start menu runs for the player as well")
+                .then(0, () -> {
+                    final AddonDesktopApp back = new AddonDesktopApp(TestDesktopPrograms.PIXELS,
+                            new TestClientParts.Probe());
+                    ctx.assertTrue(!back.showsHere(), "a window opened any other way shows the placeholder");
+                    back.mouseClicked(ctx.screen(DesktopScreen.class).windowFor("Pixels"), 1.0, 1.0, 0);
+                    ctx.assertTrue(back.showsHere(), "and goes on for whoever clicks it");
+                });
     }
 
     /* Starts a program on the machine and runs it until its window is up, handing back the window as it goes over. */

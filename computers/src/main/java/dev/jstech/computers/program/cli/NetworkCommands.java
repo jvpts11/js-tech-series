@@ -41,6 +41,16 @@ final class NetworkCommands {
     private NetworkCommands() {
     }
 
+    /* {@code typed} with the quotes round the whole of it taken off, as a name or a statement in quotes is typed. */
+    private static String unquoted(final String typed) {
+        final String plain = typed.strip();
+        if (plain.length() >= 2 && (plain.charAt(0) == '"' || plain.charAt(0) == '\'')
+                && plain.charAt(plain.length() - 1) == plain.charAt(0)) {
+            return plain.substring(1, plain.length() - 1);
+        }
+        return plain;
+    }
+
     @TextHolder
     static final class Net implements ICliCommand {
 
@@ -141,16 +151,6 @@ final class NetworkCommands {
             }
             return NetworkNames.of(level.getServer(), computer.networkUuid());
         }
-
-        /* {@code typed} with the quotes round it taken off, as a name in quotes is typed. */
-        private static String unquoted(final String typed) {
-            final String plain = typed.strip();
-            if (plain.length() >= 2 && (plain.charAt(0) == '"' || plain.charAt(0) == '\'')
-                    && plain.charAt(plain.length() - 1) == plain.charAt(0)) {
-                return plain.substring(1, plain.length() - 1);
-            }
-            return plain;
-        }
     }
 
     @TextHolder
@@ -201,8 +201,9 @@ final class NetworkCommands {
                 ctx.out().error(USAGE_HINT);
                 return;
             }
-            // The statement as typed: the shell's words have lost the quotes around a name of several words.
-            final String statement = ctx.typed();
+            // The statement as typed: the shell's words have lost the quotes around a name of several words. Whole in
+            // quotes, as other shells want it, it is the same one: no statement begins with a quote.
+            final String statement = unquoted(ctx.typed());
             final IqlParseResult parsed = IqlParser.tryParse(statement);
             if (!parsed.ok()) {
                 ctx.out().error(SYNTAX.with(parsed.error()));

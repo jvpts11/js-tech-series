@@ -21,7 +21,7 @@ Table: Os cinco lugares
 
 ## O comando iql no prompt
 
-Digite iql, um espaço, depois uma instrução, e pressione [[Enter]]. O comando também responde pelos nomes operation, op e sql, então op SELECT 64 iron_ingot faz o mesmo. Ele precisa de uma rede de dados por baixo do computador. Uma leitura em um computador sem rede responde "não está em uma rede".
+Digite iql, um espaço, depois uma instrução, e pressione [[Enter]]. O comando também responde pelos nomes operation, op e sql, então op SELECT 64 iron_ingot faz o mesmo. A frase inteira também pode vir entre aspas. Ele precisa de uma rede de dados por baixo do computador. Uma leitura em um computador sem rede responde "não está em uma rede".
 
 Uma leitura responde com linhas, no máximo 64. Uma escrita responde com uma linha, como "SELECT enfileirado: 64 Iron Ingot -> armazenamento local". O item é nomeado como o jogo o mostra, como Iron Ingot, e não pelo nome interno.
 

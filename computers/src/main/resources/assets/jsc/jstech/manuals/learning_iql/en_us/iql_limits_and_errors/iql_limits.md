@@ -27,7 +27,7 @@ Table: The limits of IQL
 | How often the network checks the jobs | every 10 ticks | An interval is exact to about 10 ticks. |
 | Redstone strength | 0 to 15 | Any other number is refused. |
 | Hour of the day in SET BUS | 0 to 23 | Any other hour is refused. |
-| Quantity of an item | A whole number of zero or more, or ALL | A percentage or a negative number is refused. For an action, no number and ALL do the same. |
+| Quantity of an item | A whole number of 1 or more, or ALL | A percentage, zero or a negative number is refused. For an action, no number and ALL do the same; a SEND or a RECEIVE with no number moves one. Only LOCK takes a 0, which is all of the item. |
 | Row count after LIMIT | A whole number | A percentage is refused. A LIMIT of 0 means no limit. |
 
 Some limits protect the network, not your statement. If a QUERY reaches 4,096 rows, use a WHERE to narrow the rows you read, so the rows you need are not cut short.
