@@ -20035,6 +20035,7 @@
   "jsc.tooltip.model_non_synthetic": "Não sintético",
   "jsc.tooltip.model_shape": "%s, %s parâmetros",
   "jsc.tooltip.model_synthetic": "%s%% sintético",
+  "jsc.tooltip.model_talks": "Conversa, com um contexto de %s tokens",
   "program.jsc.espresso": "Espresso",
   "program.jsc.espresso.desc": "Um framework de IA que comanda ele mesmo as placas gráficas e de cálculo.",
   "program.jsc.lantern": "Lantern",

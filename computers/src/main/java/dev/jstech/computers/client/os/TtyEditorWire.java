@@ -9,6 +9,9 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
+import dev.jstech.computers.program.cli.CliLine;
+import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -22,13 +25,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class TtyEditorWire implements TtyEditor.IHost {
 
     private final Supplier<IHostAddress> machine;
-    private final Runnable done;
+    private final Consumer<List<CliLine>> done;
 
     /**
      * @param machine where the machine is, asked for each time because a screen learns it after it is built
-     * @param done    what giving the terminal back means to the terminal this editor took
+     * @param done    what giving the terminal back means to the terminal this editor took, told the lines it leaves
      */
-    public TtyEditorWire(final Supplier<IHostAddress> machine, final Runnable done) {
+    public TtyEditorWire(final Supplier<IHostAddress> machine, final Consumer<List<CliLine>> done) {
         this.machine = machine;
         this.done = done;
     }
@@ -54,8 +57,8 @@ public final class TtyEditorWire implements TtyEditor.IHost {
     }
 
     @Override
-    public void quit() {
-        this.done.run();
+    public void quit(final List<CliLine> leaving) {
+        this.done.accept(leaving);
     }
 
     @Override

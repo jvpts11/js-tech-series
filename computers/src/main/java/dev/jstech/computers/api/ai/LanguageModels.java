@@ -14,6 +14,7 @@ import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -50,6 +51,14 @@ public final class LanguageModels {
      */
     public static String file(final LanguageModelDef model, final long window) {
         return SpokenModels.file(model, window);
+    }
+
+    /**
+     * That disk or stick with such a copy of {@code model} on it, in its folder of models, as a chest's loot gives one
+     * ({@code jsc:pretrained_model}): for a creative tab, or a thing of the mod's own that hands models over.
+     */
+    public static ItemStack on(final ItemStack medium, final LanguageModelDef model, final long window) {
+        return SpokenModels.on(medium, model, window);
     }
 
     /** How much memory {@code model} takes loaded with a window of {@code window} tokens, in megabytes. */

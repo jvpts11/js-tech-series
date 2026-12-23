@@ -30,6 +30,15 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
+// The mod's API photo travels in its jar, as the Core's does, so a mod built on it checks what it uses against the very
+// J's Computers it has (the test kit's ApiUse, photoOf("computers")).
+tasks.named('processResources', ProcessResources).configure {
+    from(rootProject.file('core/src/test/resources/api')) {
+        include 'computers.txt'
+        into 'META-INF/jstech/api'
+    }
+}
+
 neoForge {
     version = project.neo_version
 

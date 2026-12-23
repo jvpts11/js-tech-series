@@ -585,6 +585,8 @@ public final class SigmaWidgetsClientTests {
                     ctx.assertTrue(!back.showsHere(), "a window opened any other way shows the placeholder");
                     back.mouseClicked(ctx.screen(DesktopScreen.class).windowFor("Pixels"), 1.0, 1.0, 0);
                     ctx.assertTrue(back.showsHere(), "and goes on for whoever clicks it");
+                    ctx.assertTrue(back.fillsWindow() && back.defaultWidth() == new TestClientParts.Probe().width() + 2,
+                            "one that fills its window has only the line of the frame round its room");
                 });
     }
 

@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -40,11 +41,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * {@code jsc:pretrained_model} (computers/docs/design/ai.md): the loot function any mod or data pack puts on a medium
  * in a loot table, so a chest holds "a USB stick with a model". The model's architecture, the items it knows (always
  * on the AI's list), its accuracy and its size are as the table says, or chosen at random. The model is written on the
- * medium as a file, which an AI Server's media slot loads.
+ * medium as a file, which an AI Server's media slot loads. A language model another mod brings is left the same way,
+ * named by its id, and then the table says nothing else of it: it comes trained, with the longest window it takes.
  *
  * <pre>
  * {"function": "jsc:pretrained_model", "architecture": "moe", "items": ["minecraft:iron_ingot"],
  *  "accuracy": 0.95, "parameters": 47000000000}
+ * {"function": "jsc:pretrained_model", "language": "mymod:babble"}
  * </pre>
  */
 public final class PretrainedModelFunction extends LootItemConditionalFunction {
@@ -53,13 +56,15 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
     private final List<String> items;
     private final Optional<Float> accuracy;
     private final Optional<Long> parameters;
+    private final Optional<ResourceLocation> language;
 
     public static final MapCodec<PretrainedModelFunction> CODEC = RecordCodecBuilder.mapCodec(instance ->
             commonFields(instance).and(instance.group(
                     Codec.STRING.optionalFieldOf("architecture").forGetter(f -> f.architecture),
                     Codec.STRING.listOf().optionalFieldOf("items", List.of()).forGetter(f -> f.items),
                     Codec.floatRange(0F, 1F).optionalFieldOf("accuracy").forGetter(f -> f.accuracy),
-                    Codec.LONG.optionalFieldOf("parameters").forGetter(f -> f.parameters)))
+                    Codec.LONG.optionalFieldOf("parameters").forGetter(f -> f.parameters),
+                    ResourceLocation.CODEC.optionalFieldOf("language").forGetter(f -> f.language)))
                     .apply(instance, PretrainedModelFunction::new));
     /** The folder a found model is written in on its medium. */
     public static final String FOLDER = "models";
@@ -74,12 +79,13 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
 
     private PretrainedModelFunction(final List<LootItemCondition> conditions, final Optional<String> architecture,
                                     final List<String> items, final Optional<Float> accuracy,
-                                    final Optional<Long> parameters) {
+                                    final Optional<Long> parameters, final Optional<ResourceLocation> language) {
         super(conditions);
         this.architecture = architecture;
         this.items = List.copyOf(items);
         this.accuracy = accuracy;
         this.parameters = parameters;
+        this.language = language;
     }
 
     /** Registers the function's type on the mod bus. */
@@ -90,18 +96,27 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
     /** The function as a table gives it with nothing said: every part of the model chosen at random. */
     public static LootItemConditionalFunction.Builder<?> builder() {
         return simpleBuilder(conditions -> new PretrainedModelFunction(conditions, Optional.empty(), List.of(),
-                Optional.empty(), Optional.empty()));
+                Optional.empty(), Optional.empty(), Optional.empty()));
     }
 
     /** The function for one of the largest models there are: how good and how big it is said, the rest at random. */
     public static LootItemConditionalFunction.Builder<?> large(final float accuracy, final long parameters) {
         return simpleBuilder(conditions -> new PretrainedModelFunction(conditions, Optional.empty(), List.of(),
-                Optional.of(accuracy), Optional.of(parameters)));
+                Optional.of(accuracy), Optional.of(parameters), Optional.empty()));
     }
 
     /** The name a found model's file goes by: its first item and its architecture, {@code iron-ingot-moe}. */
     public static String fileStem(final String item, final Architecture architecture) {
         return shortName(item) + "-" + architecture.serializedName();
+    }
+
+    /** The medium with a model's file written on it, in the folder of models. */
+    static ItemStack carrying(final ItemStack stack, final String stem, final String file) {
+        final ItemStack out = stack.copy();
+        out.set(ComputingComponents.CARRIED_MODEL.get(), file);
+        DiskFiles.set(out, DiskFiles.of(out).with(new StoredFile(FOLDER + "/" + stem + "." + ModelFile.EXTENSION,
+                FileType.MDL, file)));
+        return out;
     }
 
     @Override
@@ -111,6 +126,11 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
 
     @Override
     protected ItemStack run(final ItemStack stack, final LootContext context) {
+        if (language.isPresent()) {
+            // A table naming a model of a mod that is not installed leaves the medium empty.
+            return SpokenModels.get(language.get()).map(model -> SpokenModels.on(stack, model,
+                    model.largestWindow())).orElse(stack);
+        }
         final RandomSource random = context.getRandom();
         // A model is found knowing only what it could make: the items its architecture's largest window takes.
         final List<Architecture> able = new ArrayList<>();
@@ -149,11 +169,7 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
         final ModelFile model = new ModelFile(UUID.randomUUID(), title(known.getFirst()), "item:" + known.getFirst(),
                 "#e8e0f6", built, size, built.largestWindow(), knows, 1_024L * known.size(), 0L, "",
                 ModelFile.WRITTEN, List.of());
-        final ItemStack out = stack.copy();
-        out.set(ComputingComponents.CARRIED_MODEL.get(), model.write());
-        DiskFiles.set(out, DiskFiles.of(out).with(new StoredFile(FOLDER + "/" + stem + "." + ModelFile.EXTENSION,
-                FileType.MDL, model.write())));
-        return out;
+        return carrying(stack, stem, model.write());
     }
 
     private static String shortName(final String item) {

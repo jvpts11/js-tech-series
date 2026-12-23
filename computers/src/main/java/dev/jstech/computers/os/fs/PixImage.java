@@ -36,6 +36,9 @@ public final class PixImage {
     /** What every picture file starts with, so one that is not a picture is recognised before it is read. */
     public static final String MAGIC = "JSPIX1";
 
+    /** What stands before a picture's path in a desktop's choice of wallpaper, which else names one of the built-in. */
+    public static final String AS_WALLPAPER = "pix:";
+
     /** The largest canvas, which is what a machine of this age could hold and redraw. */
     public static final int MAX_SIDE = 128;
 

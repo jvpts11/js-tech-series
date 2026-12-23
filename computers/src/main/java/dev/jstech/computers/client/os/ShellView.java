@@ -290,8 +290,9 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         return this.host;
     }
 
-    private void editorDone() {
+    private void editorDone(final List<CliLine> leaving) {
         this.editor = null;
+        leaving.forEach(this.scrollback::push);
         /*
          * The prompt comes back where it was, so the machine is asked for it rather than guessed:
          * a program may have left the terminal somewhere else while the editor had it. It is this window's prompt
@@ -547,6 +548,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
                             final int x, final int y, final int w, final int h,
                             final boolean hovered, final boolean selected) {
         final int ground = ground();
+        TermPainter.grounds(g, List.of(row), x, y, LINE_H, ground, TermPainter.CELL);
         TermPainter.highlight(g, List.of(row), x, y, LINE_H, index, this.selector.selection(),
                 TermPalette.selectionOn(ground), TermPainter.CELL);
         this.painter.drawRow(g, ctx.font(), row, x, y, LINE_H, TermPalette.inksFor(ground), ground);

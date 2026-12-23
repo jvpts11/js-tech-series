@@ -1,5 +1,7 @@
 {
   "accent": "#FF0B5F5A",
+  "added": "#FF14481B",
+  "addedOn": "#FFD7EBD2",
   "blue": "#FF2A4F9A",
   "bright": "#FF000000",
   "cyan": "#FF0F5C86",
@@ -15,6 +17,8 @@
   "prompt": "#FF111111",
   "purple": "#FF5A3F9E",
   "red": "#FFB0201A",
+  "removed": "#FF7A1812",
+  "removedOn": "#FFF3D6D0",
   "selection": "#40111111",
   "warn": "#FF7A4B00",
   "yellow": "#FF6B5800"

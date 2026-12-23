@@ -12,6 +12,7 @@ import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
+import dev.jstech.computers.ai.SpokenWindow;
 import dev.jstech.computers.ai.StockSeries;
 import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.ai.WeightWriting;
@@ -258,17 +259,21 @@ public final class NeuralWork {
         if (machine.isEmpty()) {
             return Outcome.refused(NeuralTexts.NO_SUCH_MACHINE.with(on));
         }
-        final ModelFile file = model.get().model();
-        final long bytes = file.bytes() + file.architecture().windowBytes(file.window(), file.parameters());
-        final Offload offload = NeuralMachines.placing(NeuralState.of(level.getServer()), level, network,
-                machine.get(), bytes);
+        final Offload free = NeuralMachines.free(NeuralState.of(level.getServer()), level, network, machine.get());
+        final ModelFile whole = model.get().model();
+        // One that talks loads with as much of its window as there is memory for; the network's own, whole or not.
+        final ModelFile file = !whole.speaks() ? whole : whole.windowed(Math.max(Math.min(SpokenWindow.LEAST,
+                whole.window()), SpokenWindow.fitted(whole, free.vramBytes(), free.memoryBytes())));
+        final long bytes = SpokenWindow.bytes(file, file.window());
+        final Offload offload = Offload.place(bytes, free.vramBytes(), free.memoryBytes());
         if (offload == null) {
             return Outcome.refused(NeuralTexts.DOES_NOT_FIT.with(modelName, bytesText(bytes), on));
         }
         final long ticks = WeightWriting.ticks(file.bytes(), machine.get().machine().disk());
         final NeuralMachines.Found target = machine.get();
+        final NeuralState.ModelEntry loading = new NeuralState.ModelEntry(model.get().via(), model.get().path(), file);
         final LoadOperation operation = mainframe.submitNeural((lvl, net) -> new LoadOperation(lvl, net,
-                target.machine().node(), target.name(), model.get(), offload, ticks, ModelIcons.keyOf(file), label));
+                target.machine().node(), target.name(), loading, offload, ticks, ModelIcons.keyOf(file), label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
                 : Outcome.started(NeuralTexts.LOAD_QUEUED.with(modelName, on, bytesText(offload.vramBytes()),
                         bytesText(offload.memoryBytes()), shortId(operation)), operation);

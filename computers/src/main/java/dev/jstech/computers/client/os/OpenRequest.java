@@ -25,6 +25,10 @@ sealed interface OpenRequest {
     record FilesAt(String dir) implements OpenRequest {
     }
 
+    /** A file, or a folder, by the path the computer's prompt writes it with, as another mod's program names one. */
+    record Written(String path, boolean folder) implements OpenRequest {
+    }
+
     /** A compiled program, run at the terminal, which is what double-clicking one does. */
     record RunAtTerminal(String path) implements OpenRequest {
     }

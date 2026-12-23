@@ -74,6 +74,13 @@ public final class NeuralMachines {
     @Nullable
     public static Offload placing(final NeuralState state, final ServerLevel level, final NetworkUuid network,
                                   final Found found, final long bytes) {
+        final Offload free = free(state, level, network, found);
+        return Offload.place(bytes, free.vramBytes(), free.memoryBytes());
+    }
+
+    /** The video memory and the system memory {@code found} has left for a model, after what is loaded there. */
+    public static Offload free(final NeuralState state, final ServerLevel level, final NetworkUuid network,
+                               final Found found) {
         long usedVram = 0L;
         long usedMemory = 0L;
         for (final NodeUuid node : pool(level, network, found)) {
@@ -84,7 +91,7 @@ public final class NeuralMachines {
                 }
             }
         }
-        return Offload.place(bytes, Math.max(0L, found.machine().vramBytes() - usedVram),
+        return new Offload(Math.max(0L, found.machine().vramBytes() - usedVram),
                 Math.max(0L, found.machine().memoryBytes() - usedMemory));
     }
 

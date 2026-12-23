@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public final class PixWallpaper {
 
     /** What a wallpaper choice looks like when it names a picture rather than one of the built-in styles. */
-    public static final String PREFIX = "pix:";
+    public static final String PREFIX = PixImage.AS_WALLPAPER;
     /* The most pictures asked for before every one is forgotten and asked for again: a few desktops' worth. */
     private static final int MOST = 32;
     private static final String KEY_JOIN = "|";

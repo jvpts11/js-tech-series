@@ -17,6 +17,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.TtyLook;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.gui.TextScreen;
@@ -162,8 +163,8 @@ public final class TtyEditor {
         /** Fetch another file of the same machine, for an editor that can pull one into the one it has open. */
         void read(String path, IFound then);
 
-        /** Give the terminal back; the editor is finished with it. */
-        void quit();
+        /** Give the terminal back; the editor is finished with it, and leaves these lines on it, most often none. */
+        void quit(List<CliLine> leaving);
 
         /** Where the machine is, for a program that talks to it on its own; null when the terminal does not say. */
         @Nullable
@@ -388,7 +389,12 @@ public final class TtyEditor {
 
     /** Gives the terminal back. */
     public void quit() {
-        this.host.quit();
+        quit(List.of());
+    }
+
+    /** Gives the terminal back with these lines printed on it, as a program that prints and ends leaves them. */
+    public void quit(final List<CliLine> leaving) {
+        this.host.quit(leaving);
     }
 
     /** Sets how far apart the rows are, for a terminal whose rows are not the usual distance apart. */

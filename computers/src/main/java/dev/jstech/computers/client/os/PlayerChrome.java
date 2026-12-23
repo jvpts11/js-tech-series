@@ -116,6 +116,11 @@ final class PlayerChrome implements IFormChrome {
     }
 
     @Override
+    public int leastInset(final OsSkin skin) {
+        return this.base.leastInset(skin);
+    }
+
+    @Override
     public void titleGlow(final GuiGraphics g, final int x, final int y, final int textW) {
         this.base.titleGlow(g, x, y, textW);
     }

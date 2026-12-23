@@ -85,6 +85,12 @@ final class QuinceChrome implements IFormChrome {
         }
     }
 
+    /** Its frame is drawn inside the window: a line, and on Platinum the light and the shade within it. */
+    @Override
+    public int leastInset(final OsSkin skin) {
+        return look == QuinceLook.ONE_BIT ? 1 : 2;
+    }
+
     @Override
     public void titleBar(final GuiGraphics g, final OsSkin skin, final int x, final int y, final int w, final int h,
                          final boolean active, final int left, final int right) {

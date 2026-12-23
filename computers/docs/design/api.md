@@ -26,6 +26,11 @@ changes without warning.
 prompt what a player types, and asks the network for things as Operations, which take their time and show in the log
 under its name. Nothing of the API goes around the rules of the game.
 
+**It reaches as far as a player does too.** A program asks a site, of its own network or another's, as a browser on its
+computer would: by the computer's hostname, with every firewall, gateway and right between the two in its way, and the
+answer as late as the line makes it. A network lists the ones it is federated with, by the names a statement knows them
+by and with whether each lets it call.
+
 An add-on is an ordinary NeoForge mod that declares its dependency on J's Core and J's Computers in its
 `neoforge.mods.toml`.
 
@@ -51,7 +56,8 @@ the one that always runs.
 - a **component type** for Σ# programs' windows (`GenericComponent`): the add-on says what it takes and registers what
   draws it, in the system's skin;
 - a **program with its own window** written in Java (`DesktopApps`): it runs on the client of whoever opened it; other
-  players and the monitor's face in the world see a placeholder, unless the program says what it draws is safe to show;
+  players and the monitor's face in the world see a placeholder, unless the program says what it draws is safe to show,
+  and one that came back with the machine's session goes on for whoever clicks it;
 - a **surface** (`SurfaceRenderer`): an array of colours or a render target of the size asked for, which spends the
   machine's video memory;
 - a **program that takes the whole terminal**, drawn as a grid of characters;

@@ -154,6 +154,7 @@ stable 23
 34 dev.jstech.computers.api.ai.LanguageModels  type final class
 34 dev.jstech.computers.api.ai.LanguageModels  static Answer load(INetwork, String, IComputer, String)
 34 dev.jstech.computers.api.ai.LanguageModels  static Answer unload(INetwork, String, IComputer)
+34 dev.jstech.computers.api.ai.LanguageModels  static ItemStack on(ItemStack, LanguageModelDef, long)
 34 dev.jstech.computers.api.ai.LanguageModels  static List<LanguageModelDef> all()
 34 dev.jstech.computers.api.ai.LanguageModels  static List<LoadedLanguageModel> loaded(INetwork)
 34 dev.jstech.computers.api.ai.LanguageModels  static Optional<ITokenLease> hold(LoadedLanguageModel, String)
@@ -200,6 +201,7 @@ stable 23
 5 dev.jstech.computers.api.client.DesktopProgram  SurfaceRenderer renderer()
 5 dev.jstech.computers.api.client.DesktopProgram  abstract String title()
 5 dev.jstech.computers.api.client.DesktopProgram  boolean charTyped(char)
+34 dev.jstech.computers.api.client.DesktopProgram  boolean fillsWindow()
 5 dev.jstech.computers.api.client.DesktopProgram  boolean keyPressed(int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  boolean keyReleased(int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  boolean mouseScrolled(double)
@@ -210,6 +212,11 @@ stable 23
 5 dev.jstech.computers.api.client.DesktopProgram  void draw(GuiGraphics, Font, ISkin, int, int, int, int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseClicked(double, double, int)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseReleased(double, double, int)
+34 dev.jstech.computers.api.client.Desktops  type final class
+34 dev.jstech.computers.api.client.Desktops  static void filesChanged()
+34 dev.jstech.computers.api.client.Desktops  static void openFile(IHostAddress, String)
+34 dev.jstech.computers.api.client.Desktops  static void openFolder(IHostAddress, String)
+34 dev.jstech.computers.api.client.Desktops  static void openProgram(IHostAddress, ResourceLocation)
 34 dev.jstech.computers.api.client.IAutopilotAnswerer  type interface
 34 dev.jstech.computers.api.client.IAutopilotAnswerer  abstract Component name()
 34 dev.jstech.computers.api.client.IAutopilotAnswerer  abstract boolean ready(IHostAddress)
@@ -269,6 +276,7 @@ stable 23
 34 dev.jstech.computers.api.client.ITerminal  abstract int columns()
 34 dev.jstech.computers.api.client.ITerminal  abstract int rows()
 34 dev.jstech.computers.api.client.ITerminal  abstract void close()
+34 dev.jstech.computers.api.client.ITerminal  abstract void close(List<CliLine>)
 34 dev.jstech.computers.api.client.ITrayProgram  type interface
 34 dev.jstech.computers.api.client.ITrayProgram  abstract ResourceLocation program()
 34 dev.jstech.computers.api.client.ITrayProgram  abstract boolean shown(IHostAddress)
@@ -413,6 +421,12 @@ stable 23
 34 dev.jstech.computers.api.machine.ComputerBehaviour  new(IOwnComputer)
 34 dev.jstech.computers.api.machine.ComputerBehaviour  void fillRows(StateTable, StateRows)
 34 dev.jstech.computers.api.machine.ComputerBehaviour  void tick(ServerLevel)
+34 dev.jstech.computers.api.machine.ComputerFolder  type enum
+34 dev.jstech.computers.api.machine.ComputerFolder  DESKTOP
+34 dev.jstech.computers.api.machine.ComputerFolder  DOCUMENTS
+34 dev.jstech.computers.api.machine.ComputerFolder  DOWNLOADS
+34 dev.jstech.computers.api.machine.ComputerFolder  HOME
+34 dev.jstech.computers.api.machine.ComputerFolder  PICTURES
 34 dev.jstech.computers.api.machine.ComputerMemory  type record(int totalMb, int freeMb, int videoTotalMb, int videoFreeMb)
 34 dev.jstech.computers.api.machine.ComputerMessages  type final class
 34 dev.jstech.computers.api.machine.ComputerMessages  static <P extends CustomPacketPayload> void register(PayloadRegistrar, CustomPacketPayload.Type<P>, StreamCodec<? super RegistryFriendlyByteBuf, P>, Function<P, IHostAddress>, IHandler<P>)
@@ -438,14 +452,17 @@ stable 23
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Era> era()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<NetworkUuid> network()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<OsDef> system()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<String> hostname()
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Text> install(ResourceLocation)
 34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Text> remove(ResourceLocation)
 34 dev.jstech.computers.api.machine.IComputer  abstract ServerLevel level()
 34 dev.jstech.computers.api.machine.IComputer  abstract String name()
+34 dev.jstech.computers.api.machine.IComputer  abstract boolean hangWallpaper(String)
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean hasProgram(ResourceLocation)
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean ready()
 34 dev.jstech.computers.api.machine.IComputer  abstract boolean running()
 34 dev.jstech.computers.api.machine.IComputer  abstract void announce(Text, Text, Text, ResourceLocation)
+34 dev.jstech.computers.api.machine.IComputer  abstract void ask(String, String, List<String>, String, IWebReply)
 34 dev.jstech.computers.api.machine.IComputerFiles  type interface
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer append(String, String)
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer delete(String)
@@ -454,6 +471,7 @@ stable 23
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer read(String)
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer write(String, String)
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract List<FileEntry> list(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract String folder(ComputerFolder)
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract boolean exists(String)
 34 dev.jstech.computers.api.machine.IComputerFiles  abstract boolean folderExists(String)
 34 dev.jstech.computers.api.machine.IOwnComputer  type interface
@@ -523,6 +541,15 @@ stable 23
 34 dev.jstech.computers.api.machine.OwnRackUnit.Face  TRAYS
 34 dev.jstech.computers.api.machine.OwnRackUnit.Face  int heightU()
 34 dev.jstech.computers.api.machine.OwnScanner  type record(Era era, int pageTicks, ResourceLocation model)
+34 dev.jstech.computers.api.machine.PaintPicture  type final class
+34 dev.jstech.computers.api.machine.PaintPicture  String file()
+34 dev.jstech.computers.api.machine.PaintPicture  int height()
+34 dev.jstech.computers.api.machine.PaintPicture  int width()
+34 dev.jstech.computers.api.machine.PaintPicture  int[] argb()
+34 dev.jstech.computers.api.machine.PaintPicture  static Optional<PaintPicture> read(String)
+34 dev.jstech.computers.api.machine.PaintPicture  static PaintPicture of(int, int, int[])
+34 dev.jstech.computers.api.machine.PaintPicture  static final String EXTENSION
+34 dev.jstech.computers.api.machine.PaintPicture  static final int MOST_SIDE
 34 dev.jstech.computers.api.machine.SystemMoment  type enum
 34 dev.jstech.computers.api.machine.SystemMoment  BEEP
 34 dev.jstech.computers.api.machine.SystemMoment  DEVICE_CONNECT
@@ -531,6 +558,7 @@ stable 23
 34 dev.jstech.computers.api.machine.SystemMoment  NOTIFY
 34 dev.jstech.computers.api.machine.SystemMoment  SHUTDOWN
 34 dev.jstech.computers.api.machine.SystemMoment  STARTUP
+34 dev.jstech.computers.api.network.FederatedNetwork  type record(String name, INetwork network, boolean calls)
 34 dev.jstech.computers.api.network.IAskedOperation  type interface
 34 dev.jstech.computers.api.network.IAskedOperation  abstract OperationStatus status()
 34 dev.jstech.computers.api.network.IAskedOperation  abstract Optional<Text> why()
@@ -541,6 +569,7 @@ stable 23
 34 dev.jstech.computers.api.network.IAskedOperation  abstract void cancel()
 34 dev.jstech.computers.api.network.IAskedOperation  abstract void prioritize(OperationPriority)
 34 dev.jstech.computers.api.network.INetwork  type interface
+34 dev.jstech.computers.api.network.INetwork  abstract List<FederatedNetwork> federated()
 34 dev.jstech.computers.api.network.INetwork  abstract List<IComputer> computers()
 34 dev.jstech.computers.api.network.INetwork  abstract Map<StorageKey, Long> contents()
 34 dev.jstech.computers.api.network.INetwork  abstract NetworkUuid id()
@@ -614,6 +643,7 @@ stable 23
 34 dev.jstech.computers.api.shell.IShellCall  abstract List<String> input()
 34 dev.jstech.computers.api.shell.IShellCall  abstract Optional<ServerPlayer> player()
 34 dev.jstech.computers.api.shell.IShellCall  abstract String arg(int)
+34 dev.jstech.computers.api.shell.IShellCall  abstract String folder()
 34 dev.jstech.computers.api.shell.IShellCall  abstract String typed()
 34 dev.jstech.computers.api.shell.IShellCall  abstract void openTerminal(ResourceLocation, String)
 34 dev.jstech.computers.api.shell.IShellCommand  type interface
@@ -636,6 +666,9 @@ stable 23
 34 dev.jstech.computers.api.shell.ShellManual.Entry  type record(String typed, Text what)
 34 dev.jstech.computers.api.web.IProgramSite  type interface
 34 dev.jstech.computers.api.web.IProgramSite  abstract Optional<WebAnswer> answer(IComputer, WebQuestion)
+34 dev.jstech.computers.api.web.IWebReply  type interface
+34 dev.jstech.computers.api.web.IWebReply  abstract void answered(WebAnswer)
+34 dev.jstech.computers.api.web.IWebReply  abstract void refused(Text)
 34 dev.jstech.computers.api.web.WebAnswer  type record(int status, List<String> headers, String body)
 34 dev.jstech.computers.api.web.WebAnswer  static WebAnswer json(String)
 34 dev.jstech.computers.api.web.WebAnswer  static WebAnswer missing()
@@ -1501,6 +1534,7 @@ stable 23
 34 dev.jstech.computers.program.cli.CliSpan.Fill  String render(int, int)
 34 dev.jstech.computers.program.cli.CliStyle  type enum implements IStableId
 34 dev.jstech.computers.program.cli.CliStyle  ACCENT
+34 dev.jstech.computers.program.cli.CliStyle  ADDED
 34 dev.jstech.computers.program.cli.CliStyle  BLUE
 34 dev.jstech.computers.program.cli.CliStyle  BRIGHT
 34 dev.jstech.computers.program.cli.CliStyle  CYAN
@@ -1516,6 +1550,9 @@ stable 23
 34 dev.jstech.computers.program.cli.CliStyle  PROMPT
 34 dev.jstech.computers.program.cli.CliStyle  PURPLE
 34 dev.jstech.computers.program.cli.CliStyle  RED
+34 dev.jstech.computers.program.cli.CliStyle  REMOVED
+34 dev.jstech.computers.program.cli.CliStyle  TAG
+34 dev.jstech.computers.program.cli.CliStyle  TAG_OK
 34 dev.jstech.computers.program.cli.CliStyle  WARN
 34 dev.jstech.computers.program.cli.CliStyle  YELLOW
 34 dev.jstech.computers.program.cli.CliStyle  int id()

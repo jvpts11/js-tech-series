@@ -32,10 +32,14 @@ import dev.jstech.computers.program.cli.CliStyle;
  * @param yellow    the same, yellow
  * @param bright    the terminal's bold: what a tool wants read first
  * @param selection the wash laid under picked-out text
+ * @param added     a line put in a file
+ * @param addedOn   the ground that line stands on
+ * @param removed   a line taken out of a file
+ * @param removedOn the ground that one stands on
  */
 public record TermInks(int ground, int plain, int prompt, int accent, int ok, int error, int warn, int info, int dim,
                        int orange, int magenta, int blue, int cyan, int purple, int red, int green, int yellow,
-                       int bright, int selection) {
+                       int bright, int selection, int added, int addedOn, int removed, int removedOn) {
 
     /** The ink a line of that style is written in. */
     public int of(final CliStyle style) {
@@ -57,6 +61,21 @@ public record TermInks(int ground, int plain, int prompt, int accent, int ok, in
             case GREEN -> this.green;
             case YELLOW -> this.yellow;
             case BRIGHT -> this.bright;
+            case ADDED -> this.added;
+            case REMOVED -> this.removed;
+            // A label is the terminal turned over: its ground for ink, on its light.
+            case TAG, TAG_OK -> this.ground;
+        };
+    }
+
+    /** The ground a style has of its own, or nought for one written straight on the terminal's. */
+    public int under(final CliStyle style) {
+        return switch (style) {
+            case ADDED -> this.addedOn;
+            case REMOVED -> this.removedOn;
+            case TAG -> this.bright;
+            case TAG_OK -> this.ok;
+            default -> 0;
         };
     }
 }

@@ -8,9 +8,11 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.api.machine.IComputer;
+import dev.jstech.computers.api.network.FederatedNetwork;
 import dev.jstech.computers.api.network.IAskedOperation;
 import dev.jstech.computers.api.network.INetwork;
 import dev.jstech.computers.api.network.QueryAnswer;
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.eventlog.EventLevel;
@@ -26,12 +28,17 @@ import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSends;
+import dev.jstech.computers.wan.FederationPath;
+import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -109,6 +116,17 @@ public final class OpenNetwork implements INetwork {
     public Optional<IComputer> computer(final String hostname) {
         return NetworkHosts.on(level, network).stream().filter(host -> host.hostname().equalsIgnoreCase(hostname))
                 .findFirst().flatMap(OpenNetwork::opened);
+    }
+
+    @Override
+    public List<FederatedNetwork> federated() {
+        final List<FederatedNetwork> out = new ArrayList<>();
+        for (final FederationPath path : WanFederation.of(level).inPortOrder(network, level.getGameTime())) {
+            // A network linked from another dimension keeps its Mainframe there.
+            of(DataWires.homeOf(level, path.target()), path.target()).ifPresent(far -> out.add(new FederatedNetwork(
+                    FederatedSends.nameOf(level, path.target()), far, path.allows(WanRight.CALL))));
+        }
+        return List.copyOf(out);
     }
 
     @Override

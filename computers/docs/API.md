@@ -13,7 +13,8 @@ types this page names from elsewhere. `JsComputersApi.VERSION` is the number of 
 version 23 is still marked `@ApiStatus.Experimental`.
 
 J's Industrial's Industrial Controller Computer is made with this page alone, and a test keeps it that way: whatever it
-does, your mod can.
+does, your mod can. Your mod can keep itself to it the same way: the photo of the API travels in this mod's jar, and the
+test kit's `ApiUse` reads it with `photoOf("computers")` ([Testing](../../core/docs/TESTING.md)).
 
 ## The way in
 
@@ -267,6 +268,8 @@ public static final ProgramSpec SCANNER = ProgramSpec.of(rl("scanner"),
   `SERVER`, `CLUSTER_MANAGEMENT_COMPUTER`.
 - `requiring(ProgramRequirement.engine(rl, "version"))` says the program needs a particular network engine at
   that version or newer; it is checked when the program is opened, not when it is installed.
+- What `named` and `described` say is English. Other languages say them under `program.myaddon.scanner` and
+  `program.myaddon.scanner.desc` in your mod's language files.
 - `event.fileOpener("myaddon:scanner")` lets "Open with" offer it for files of any kind.
 - A program gets an install medium of its era, like a system, and can be published on a network's Mirror.
 
@@ -298,9 +301,14 @@ public final class ScannerWindow extends DesktopProgram {
 ```
 
 - The window runs on the client of the player who opened it. Other players at the same machine, and the monitor's
-  face in the world, see a placeholder unless `worldSafe()` says what it draws can be shown to anyone.
+  face in the world, see a placeholder unless `worldSafe()` says what it draws can be shown to anyone. A window that
+  came back with the machine's session (the player left the world and returned) waits for a click, and then runs for
+  whoever clicked it.
 - `ISkin` (from J's Core, `dev.jstech.core.api.client`) is the system's look: draw through it and your window looks
   like a Frames 95 window on Frames 95 and like Frames 11 on Frames 11.
+- `width()` and `height()` are the room the window opens with. A program that paints a ground of its own returns true
+  from `fillsWindow()`, and its room then goes up to the frame instead of standing a few pixels in; a system whose
+  frame is wider than a line, as Frames 7's glass, keeps its frame.
 - A window that draws a picture of its own (a game, a viewer) returns a `SurfaceRenderer` from `renderer()` and is
   registered with `surface` true: it then holds video memory on the machine, like a monitor.
   `SurfaceRenderer` asks for a `PixelSurface` (an array of colours) or a `GpuSurface` (drawn into with the game's
@@ -444,6 +452,10 @@ if (read.ok()) {
 }
 ```
 
+`folder(ComputerFolder.DOCUMENTS)` says where the system keeps a person's folders (`HOME`, `DESKTOP`, `DOCUMENTS`,
+`PICTURES`, `DOWNLOADS`), written with forward slashes on every system. A picture is a `PaintPicture`: 128 pixels a side
+at most, in the palette the paint programs share, and `computer.hangWallpaper(path)` hangs one on its desktop.
+
 `list`, `exists`, `append`, `makeFolder`, `move` and `delete` are beside them. Each goes through what a player's hands go
 through: the disk has to have room, a system's own files stay as they are, and a file that changed is one for everybody
 who has it open. An answer that is not `ok()` says why in `message()`, in words for the player.
@@ -501,6 +513,11 @@ ComputerMessages.register(registrar, Scan.TYPE, Scan.CODEC, Scan::host, (message
 program: `event.site(rl("scanner"), (computer, question) -> question.path().equals("/scan")
 ? Optional.of(WebAnswer.json("{}")) : Optional.empty())`.
 
+**Asking a site** goes the other way: `computer.ask("GET", "http://" + name + ":7070/scan", List.of(), "", reply)` asks as
+a browser on that computer would, and tells `reply` what the site answered or why nothing did. The name is the other
+computer's `hostname()`, which is good from every network that reaches it. What stands between the two stands in the way
+here as well: the firewalls, the gateways, and whether a far network lets this one call its computers.
+
 ## A command of the prompt
 
 *Added 2026-12-23, version 34.*
@@ -536,7 +553,10 @@ public final class ScanCommand implements IShellCommand {
 **A program that takes the whole terminal** is drawn on the client as rows and columns of characters, a `TextScreen`:
 register it with `TerminalPrograms.register(rl("scanner"), ScannerTerminal::new)`, a subclass of `TerminalProgram`, and
 have a command open it with `call.openTerminal(rl("scanner"), "argument")`. It is handed the keys, the wheel and the
-clicks, and draws itself again whenever it is asked to.
+clicks, and draws itself again whenever it is asked to. `call.folder()` is the folder the prompt stands in, and a program
+that says its piece and ends leaves it on the terminal with `terminal.close(lines)`. Among the styles of those lines,
+`CliStyle.ADDED` and `REMOVED` stand on a ground of their own, as the lines of a change do, and `TAG` and `TAG_OK` are
+labels.
 
 ## The network
 
@@ -556,7 +576,9 @@ Networks.of(computer).ifPresent(network -> {
 hold, show in the Operations log under the name you give, and can be put before others or cancelled through the
 `IAskedOperation` they answer with, which says `why()` when they could not do it all. `query` runs a statement in the
 language of the network's engine, `log` writes into the network's event log, and `alert` reaches every phone and pocket
-computer on it whose player takes the alerts of other systems.
+computer on it whose player takes the alerts of other systems. `federated()` lists the networks it reaches over a
+long-distance line, a telephone or a link between dimensions, each by the name `SEND 64 iron_ingot TO NETWORK '...'`
+knows it by, with whether it lets this one's computers call its own.
 
 **A table of your own** in the network's language: declare it with J's Core's `StateTables` and say where its rows come
 from with `event.table(MY_TABLE, network -> rows)`.
@@ -636,6 +658,8 @@ On the client:
 - `TrayPrograms.register(...)` puts an icon by the panel's clock, with its tip; a click opens its program.
 - `DesktopNotifications.show(...)` raises a notice from a window, and `DesktopPictures.take(host, 1024, png -> { })` takes
   a picture of the desktop in front of the player, for a program the player asked to look at it.
+- `Desktops.openFile(host, path)`, `openFolder` and `openProgram` open something else on the desktop your program is on,
+  as the player's own double-click does; `Desktops.filesChanged()` has the open file windows read their folders again.
 - `AutopilotAnswerers.register(...)` answers what Frames Autopilot is asked and has no command for.
 
 From the register event, `event.systemSound(rl("micro_os"), SystemMoment.STARTUP, MY_CUE)` gives a system, or a desktop,
@@ -666,10 +690,13 @@ event.languageModel(new LanguageModelDef(rl("babble"), "Babble", "symbol:mind", 
 ```
 
 It is a file like any model's (`LanguageModels.file(model, window)`), which the Neural Manager lists and loads into the
-memory of a machine that runs an inference service. `LanguageModels.loaded(network)` finds those that are up, and a
+memory of a machine that runs an inference service, with as much of the file's window as that machine has memory for:
+write the file with the longest and let each machine take what it can. `LanguageModels.loaded(network)` finds those that are up, and a
 conversation holds its part of the machine's tokens while it answers with `LanguageModels.hold(loaded, holder)`, an
 `ITokenLease` renewed while it lasts and released when it is over: when there is no room, there is nobody to answer. What
-the model says is your mod's.
+the model says is your mod's. A chest leaves it on a medium with the loot function `jsc:pretrained_model`, the model
+named in it: `{"function": "jsc:pretrained_model", "language": "myaddon:babble"}`; `LanguageModels.on(medium, model,
+window)` gives such a medium, as for your creative tab.
 
 **An architecture** for the models players train is `event.architecture(new Architecture("myaddon:perceiver", ...))`:
 its era, what it does (generates or forecasts), its pace, the best accuracy it reaches and its largest window.
@@ -695,7 +722,7 @@ says why at length.
   in the log).
 - **A program installs but has no window.** Nothing registered one for its id: `DesktopApps.register` on the client,
   or it is a Σ# program.
-- **Another player sees a placeholder.** Your window runs on its opener's client only; return true from
-  `worldSafe()` only if what it draws follows from what every client knows.
+- **Another player sees a placeholder.** Your window runs on its opener's client only, and on that of whoever clicks
+  it; return true from `worldSafe()` only if what it draws follows from what every client knows.
 - **A component shows a placeholder.** The player's game has no renderer for the kind (your mod is missing there),
   or it reaches outside and is not allowed.

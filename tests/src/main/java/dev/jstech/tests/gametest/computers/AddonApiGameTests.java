@@ -7,23 +7,32 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.api.ai.ITokenLease;
 import dev.jstech.computers.api.ai.LanguageModelDef;
 import dev.jstech.computers.api.ai.LanguageModels;
 import dev.jstech.computers.api.ai.LoadedLanguageModel;
 import dev.jstech.computers.api.machine.CommandAnswer;
+import dev.jstech.computers.api.machine.ComputerFolder;
 import dev.jstech.computers.api.machine.Computers;
 import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.api.machine.IPrompt;
+import dev.jstech.computers.api.machine.PaintPicture;
+import dev.jstech.computers.api.network.FederatedNetwork;
 import dev.jstech.computers.api.network.IAskedOperation;
 import dev.jstech.computers.api.network.INetwork;
 import dev.jstech.computers.api.network.Networks;
 import dev.jstech.computers.api.network.QueryAnswer;
+import dev.jstech.computers.api.web.IWebReply;
+import dev.jstech.computers.api.web.WebAnswer;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
@@ -31,10 +40,13 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEventLog;
+import dev.jstech.computers.hardware.DiskSize;
+import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
@@ -49,7 +61,9 @@ import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
@@ -58,13 +72,16 @@ import dev.jstech.tests.testkit.computers.AiFixtures;
 import dev.jstech.tests.testkit.computers.CraftingFixtures;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import dev.jstech.tests.testkit.computers.WanFixtures;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -79,6 +96,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -86,6 +107,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * J's Computers' public API, seen from an add-on made with it alone ({@link TestAddon}): computers opened and their
@@ -97,6 +120,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 public final class AddonApiGameTests {
 
     private static final String ARENA = "empty";
+    private static final ResourceLocation FRAMES_XP = ResourceLocation.fromNamespaceAndPath("jsc", "frames_xp");
     private static final BlockPos COMPUTER = new BlockPos(4, 2, 2);
     private static final int SETTLE = 10;
     private static final int LONG = 1_200;
@@ -249,6 +273,79 @@ public final class AddonApiGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A network says which others it reaches, and a computer of its asks a site there by its full name, once the far
+     * network lets it call.
+     */
+    @GameTest(template = "wan", timeoutTicks = LONG)
+    public static void networks_reachOneAnotherAndTheirSites(final GameTestHelper helper) {
+        final MainframeBlockEntity near = WanFixtures.nearMainframe(helper);
+        WanFixtures.nearGateway(helper);
+        final MainframeBlockEntity far = WanFixtures.farMainframe(helper);
+        final WanGatewayBlockEntity gateway = WanFixtures.farGateway(helper);
+        gateway.setPortSettings(WanFixtures.FAR_PORT, gateway.portSettings(WanFixtures.FAR_PORT)
+                .with(WanRight.CALL, false));
+        final CraftingComputerBlockEntity here = WanFixtures.nearCraftingComputer(helper);
+        final CraftingComputerBlockEntity there = WanFixtures.farCraftingComputer(helper);
+        for (final CraftingComputerBlockEntity each : List.of(here, there)) {
+            // Between two that speak IPv6, as Frames XP does, no gateway has to forward anything.
+            TestWorldBuilder.installDesktop(each, FRAMES_XP);
+            each.togglePower();
+            each.togglePower();
+        }
+        there.console().install(TestAddon.PROBE.toString());
+        WanFixtures.line(helper);
+        final List<String> came = new ArrayList<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(reached(near, far).isPresent()
+                        && Stream.of(here, there).map(each -> Computers.of(each).orElseThrow())
+                                .allMatch(each -> each.ready() && each.hostname().isPresent()),
+                        "the two are federated, and their computers up"))
+                .thenExecute(() -> {
+                    final FederatedNetwork reached = reached(near, far).orElseThrow();
+                    helper.assertTrue(!reached.calls(), "the far one lets nobody call");
+                    final String said = Computers.of(near).flatMap(Networks::of).orElseThrow().query(
+                            "SEND 1 dirt TO NETWORK '" + reached.name() + "'", 1).said().english();
+                    helper.assertFalse(said.contains("no network called"), "a statement knows it by its name: " + said);
+                    askLab(here, there, came);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(came.size() == 1, "word comes of the first question"))
+                .thenExecute(() -> {
+                    helper.assertTrue(came.getFirst().startsWith("refused: "), "it is refused: " + came);
+                    gateway.setPortSettings(WanFixtures.FAR_PORT, gateway.portSettings(WanFixtures.FAR_PORT)
+                            .with(WanRight.CALL, true));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(reached(near, far).filter(FederatedNetwork::calls).isPresent(),
+                        "now it lets it call"))
+                .thenExecute(() -> askLab(here, there, came))
+                .thenWaitUntil(() -> helper.assertTrue(came.size() == 2, "and of the second"))
+                .thenExecute(() -> helper.assertTrue(came.getLast().startsWith("200 <h1>")
+                        && came.getLast().endsWith("POST"), "the far computer's site answers: " + came))
+                .thenSucceed();
+    }
+
+    /* How the first network sees the second, when it reaches it. */
+    private static Optional<FederatedNetwork> reached(final MainframeBlockEntity from, final MainframeBlockEntity to) {
+        return Computers.of(from).flatMap(Networks::of).stream().flatMap(network -> network.federated().stream())
+                .filter(each -> each.network().id().equals(to.networkUuid())).findFirst();
+    }
+
+    private static void askLab(final CraftingComputerBlockEntity from, final CraftingComputerBlockEntity of,
+                               final List<String> came) {
+        final String host = Computers.of(of).orElseThrow().hostname().orElseThrow();
+        Computers.of(from).orElseThrow().ask("POST", "http://" + host + ":7070/lab", List.of(), "", new IWebReply() {
+            @Override
+            public void answered(final WebAnswer answer) {
+                came.add(answer.status() + " " + answer.body());
+            }
+
+            @Override
+            public void refused(final Text why) {
+                came.add("refused: " + why.english());
+            }
+        });
+    }
+
     /** A network is read, given and asked for what it stores, written about in its log, and answers a query. */
     @GameTest(template = ARENA, timeoutTicks = LONG)
     public static void network_storesGivesAndAnswers(final GameTestHelper helper) {
@@ -356,6 +453,76 @@ public final class AddonApiGameTests {
                             "a computer of this mod's own does nothing of it");
                 })
                 .thenSucceed();
+    }
+
+    /** A system says where it keeps a person's folders, and a picture kept there is hung as the desktop's wallpaper. */
+    @GameTest(template = ARENA, timeoutTicks = LONG)
+    public static void folders_areSaidAndAPictureOfOneIsHung(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = computer(helper);
+        final IComputer opened = open(helper, pc);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(opened.ready(), "its system comes up"))
+                .thenExecute(() -> {
+                    helper.assertTrue(opened.files().folder(ComputerFolder.HOME).equals("C:/Users/Public")
+                            && opened.files().folder(ComputerFolder.DOCUMENTS).equals("C:/Users/Public/Documents"),
+                            "the folders of a Frames: " + opened.files().folder(ComputerFolder.HOME));
+                    final String pictures = opened.files().folder(ComputerFolder.PICTURES);
+                    final int[] sky = new int[256 * 128];
+                    Arrays.fill(sky, 0xFF3399CC);
+                    final PaintPicture picture = PaintPicture.of(256, 128, sky);
+                    helper.assertTrue(opened.files().write(pictures + "/sky.pix", picture.file()).ok(),
+                            "the picture is kept");
+                    helper.assertTrue(opened.hangWallpaper(pictures + "/sky.pix")
+                                    && pc.console().desktop().wallpaper().equals("pix:Users/Public/Pictures/sky.pix"),
+                            "and hung: " + pc.console().desktop().wallpaper());
+                    opened.files().write(pictures + "/words.txt", "no picture");
+                    helper.assertTrue(!opened.hangWallpaper(pictures + "/none.pix")
+                            && !opened.hangWallpaper(pictures + "/words.txt"), "what is no picture is not hung");
+                    helper.assertTrue(PaintPicture.read(opened.files().read(pictures + "/sky.pix").content())
+                            .filter(read -> read.width() == 128 && read.height() == 64
+                                    && read.argb()[0] == 0xFF3399CC).isPresent(), "and read back as it was drawn");
+                })
+                .thenSucceed();
+    }
+
+    /** On a Linux the folders are the home's, written as its prompt writes them, and a command knows its own. */
+    @GameTest(template = ARENA, timeoutTicks = LONG)
+    public static void folders_ofALinuxAreItsHomes(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(
+                COMPUTER, ResourceLocation.fromNamespaceAndPath("jsc", "ubuntu"));
+        final IComputer opened = open(helper, pc);
+        final AtomicReference<IPrompt> prompt = new AtomicReference<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(opened.ready(), "its system comes up"))
+                .thenExecute(() -> {
+                    final String documents = opened.files().folder(ComputerFolder.DOCUMENTS);
+                    helper.assertTrue(documents.equals("/home/player/Documents"), "a Linux's documents: " + documents);
+                    helper.assertTrue(opened.files().write(documents + "/plan.txt", "one").ok()
+                            && opened.files().read("~/Documents/plan.txt").content().equals("one"),
+                            "a file is where the folder says");
+                    pc.console().install(TestAddon.PROBE.toString());
+                    prompt.set(opened.prompt(TestAddon.PROBE, null));
+                    prompt.get().type("cd ~/Documents");
+                    final List<String> said = words(prompt.get().type("labprobe where"));
+                    helper.assertTrue(said.contains("at /home/player/Documents"), "a command knows its folder: "
+                            + said);
+                })
+                .thenSucceed();
+    }
+
+    /** A chest leaves a mod's own language model on a medium, named in its table; one nobody brings leaves none. */
+    @GameTest(template = ARENA)
+    public static void languageModel_isLeftInAChestByItsName(final GameTestHelper helper) {
+        final ModelFile found = carried(drawn(helper, TestAddon.MODEL.toString()));
+        helper.assertTrue(found != null && found.name().equals("Babble") && found.speaks()
+                && found.language().equals(TestAddon.MODEL.toString()) && found.window() == 32_768L,
+                "the medium carries the model as it was brought: " + found);
+        helper.assertTrue(carried(drawn(helper, "jstests:nobody")) == null, "and none of a mod that is not there");
+        final ModelFile given = carried(LanguageModels.on(new ItemStack(ComputingModule.disk(StorageTier.SSD,
+                DiskSize.GB_500)), LanguageModels.get(TestAddon.MODEL).orElseThrow(), 8_192L));
+        helper.assertTrue(given != null && given.name().equals("Babble") && given.window() == 8_192L,
+                "a mod puts one on a disk the same way: " + given);
+        helper.succeed();
     }
 
     /** A mod's own computer broken by a player comes back once, with its parts in it, as this mod's own do. */
@@ -562,6 +729,25 @@ public final class AddonApiGameTests {
         final CraftPlanner.Plan plan = mainframe.networkOperations().planner().plan(StorageKey.of(Items.STICK), 4,
                 patterns, List.of(), stock);
         return plan.steps().size();
+    }
+
+    /* The one stick a chest gives whose table names that language model. */
+    private static ItemStack drawn(final GameTestHelper helper, final String model) {
+        final JsonElement table = JsonParser.parseString("""
+                {"type": "minecraft:chest", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item",
+                 "name": "jsc:usb_flash_drive_64g", "functions": [{"function": "jsc:pretrained_model",
+                 "language": "%s"}]}]}]}""".formatted(model));
+        return LootTable.DIRECT_CODEC.parse(helper.getLevel().registryAccess().createSerializationContext(
+                        JsonOps.INSTANCE), table).getOrThrow()
+                .getRandomItems(new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN,
+                        Vec3.atCenterOf(helper.absolutePos(BlockPos.ZERO))).create(LootContextParamSets.CHEST))
+                .getFirst();
+    }
+
+    @Nullable
+    private static ModelFile carried(final ItemStack medium) {
+        final String file = medium.get(ComputingComponents.CARRIED_MODEL.get());
+        return file == null ? null : ModelFile.read(file);
     }
 
     private static PersonalComputerBlockEntity computer(final GameTestHelper helper) {

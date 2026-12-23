@@ -293,7 +293,8 @@ final class TaskPrompt implements ShellViews.IListener {
         for (int i = first; i < rows.size(); i++) {
             int column = 0;
             for (final CliRun run : rows.get(i).runs()) {
-                screen.put(column, row, run.text(), TermPalette.colorOf(run.style()), ground);
+                final int under = TermPalette.under(run.style(), ground);
+                screen.put(column, row, run.text(), TermPalette.colorOf(run.style()), under == 0 ? ground : under);
                 column += run.text().length();
             }
             row++;
@@ -361,8 +362,9 @@ final class TaskPrompt implements ShellViews.IListener {
         PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
     }
 
-    private void editorDone() {
+    private void editorDone(final List<CliLine> leaving) {
         this.editor = null;
+        leaving.forEach(this.scrollback::push);
         if (this.editorWasTheProgram) {
             end();
             return;

@@ -556,6 +556,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         g.pose().pushPose();
         g.pose().translate(CommandPromptLayout.GLASS_LEFT, top, 0);
         g.pose().scale(textScale, textScale, 1.0f);
+        TermPainter.grounds(g, all.subList(start, end), 0, 0, rowPitch(), glass(), cellWidth());
         TermPainter.highlight(g, all.subList(start, end), 0, 0, rowPitch(), start, selector.selection(),
                 TermPalette.selectionOn(glass()), cellWidth());
         painter.draw(g, font, all.subList(start, end), 0, 0, rowPitch(), this::colorOf, glass());
@@ -1070,7 +1071,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     /** What an editor running here can ask this terminal to do for it. */
     private final TtyEditor.IHost terminalHost =
-            new TtyEditorWire(() -> this.menu.hostAddress(), () -> giveTheGlassTo(null));
+            new TtyEditorWire(() -> this.menu.hostAddress(), this::editorDone);
+
+    private void editorDone(final List<CliLine> leaving) {
+        leaving.forEach(this.scrollback::push);
+        giveTheGlassTo(null);
+    }
 
     /**
      * Gives the glass to an editor, or back to the prompt when there is none.

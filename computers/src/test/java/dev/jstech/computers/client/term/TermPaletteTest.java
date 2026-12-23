@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.gui.ColorContrast;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TermPaletteTest {
@@ -28,8 +29,20 @@ class TermPaletteTest {
     @Test
     void paper_everyStyleReadsOnThePaper() {
         for (final CliStyle style : CliStyle.values()) {
-            final double ratio = ColorContrast.ratio(PAPER.of(style), PAPER.ground());
+            final int under = PAPER.under(style);
+            final double ratio = ColorContrast.ratio(PAPER.of(style), under == 0 ? PAPER.ground() : under);
             assertTrue(ratio >= READABLE, style + " reads at " + ratio + " on the paper");
+        }
+    }
+
+    @Test
+    void under_isAGroundTheWordsOfTheStyleReadOn() {
+        for (final TermInks inks : List.of(GLASS, PAPER)) {
+            for (final CliStyle style : List.of(CliStyle.ADDED, CliStyle.REMOVED, CliStyle.TAG, CliStyle.TAG_OK)) {
+                assertNotEquals(0, inks.under(style), style + " has a ground of its own");
+                assertTrue(ColorContrast.ratio(inks.of(style), inks.under(style)) >= READABLE, style + " reads on it");
+            }
+            assertEquals(0, inks.under(CliStyle.PLAIN), "ordinary words stand on the terminal's");
         }
     }
 

@@ -35,6 +35,9 @@ public interface IShellCall {
     /** The computer it runs on. */
     IComputer computer();
 
+    /** The folder its prompt stands in, with forward slashes on every system; the root of the disk is one too. */
+    String folder();
+
     /** Who typed it, or empty when a script, a service or a program of the computer runs it. */
     Optional<ServerPlayer> player();
 
@@ -44,7 +47,7 @@ public interface IShellCall {
      * no terminal to give (a script, another program's prompt) hands over nothing.
      *
      * @param program  the id it was registered under
-     * @param argument what it is told as it opens, 256 characters at most
+     * @param argument what it is told as it opens, 1,024 characters at most
      */
     void openTerminal(ResourceLocation program, String argument);
 }

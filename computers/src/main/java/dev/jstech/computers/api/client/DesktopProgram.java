@@ -11,6 +11,7 @@ import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.api.client.SurfaceRenderer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -40,6 +41,16 @@ public abstract class DesktopProgram {
     /** How tall its window's room is when it opens. */
     public int height() {
         return 200;
+    }
+
+    /**
+     * Whether its room goes right up to the frame of its window, as a program with a look all its own has it, instead
+     * of standing a few pixels in on the window's own ground. A system whose frame is wider than a line, as one of
+     * glass, keeps its frame all the same.
+     */
+    @ApiStatus.Experimental
+    public boolean fillsWindow() {
+        return false;
     }
 
     /** What draws its window, when it draws through a surface; null when it draws by itself. */

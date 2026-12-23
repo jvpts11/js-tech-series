@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -54,6 +55,13 @@ public interface INetwork {
 
     /** The computer the network knows by that host name, or empty when none is. */
     Optional<IComputer> computer(String hostname);
+
+    /**
+     * The networks it reaches now, over a long-distance line, a telephone or a link between dimensions, in the order
+     * of its ports; those whose Mainframe is in no loaded chunk are left out.
+     */
+    @ApiStatus.Experimental
+    List<FederatedNetwork> federated();
 
     /** Where something taken out of a network goes. */
     @FunctionalInterface

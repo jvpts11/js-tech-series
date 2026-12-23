@@ -32,6 +32,7 @@ public final class ModelTooltip {
     public static final TextKey MODEL = TextKey.of("jsc.tooltip.model", "Model: %s (%s)");
     public static final TextKey SHAPE = TextKey.of("jsc.tooltip.model_shape", "%s, %s parameters");
     public static final TextKey KNOWS = TextKey.of("jsc.tooltip.model_knows", "Knows %s");
+    public static final TextKey TALKS = TextKey.of("jsc.tooltip.model_talks", "Talks, with a context of %s tokens");
     public static final TextKey NON_SYNTHETIC = TextKey.of("jsc.tooltip.model_non_synthetic", "Non-synthetic");
     public static final TextKey SYNTHETIC = TextKey.of("jsc.tooltip.model_synthetic", "%s%% synthetic");
     public static final TextKey LOAD = TextKey.of("jsc.tooltip.model_load",
@@ -47,21 +48,29 @@ public final class ModelTooltip {
         if (model == null) {
             return;
         }
-        final String file = PretrainedModelFunction.fileStem(model.known().isEmpty() ? model.name()
-                : model.known().getFirst().item(), model.architecture());
+        final int colon = model.language().indexOf(':');
+        final String file = model.speaks() ? model.language().substring(colon + 1)
+                : PretrainedModelFunction.fileStem(model.known().isEmpty() ? model.name()
+                        : model.known().getFirst().item(), model.architecture());
         tooltip.add(GameText.component(MODEL.with(model.name(), file)).withStyle(ChatFormatting.GRAY));
         tooltip.add(GameText.component(SHAPE.with(model.architecture().serializedName().toUpperCase(Locale.ROOT),
                 UnitFormatter.forCurrentLocale().compact(model.parameters()))).withStyle(ChatFormatting.GRAY));
+        tooltip.addAll(model.speaks() ? List.of(GameText.component(TALKS.with(UnitFormatter.forCurrentLocale()
+                .compact(model.window()))).withStyle(ChatFormatting.GREEN)) : makes(model));
+        tooltip.add(GameText.component(LOAD.text()).withStyle(ChatFormatting.BLUE));
+    }
+
+    /* What a model that makes items says of itself: the items, and how much of what it learned from was made up. */
+    private static List<Component> makes(final ModelFile model) {
         final List<String> knows = new ArrayList<>();
         for (final ModelFile.Known known : model.known()) {
             final int colon = known.item().indexOf(':');
             knows.add((colon < 0 ? known.item() : known.item().substring(colon + 1)) + " "
                     + known.accuracyBp() / 100 + "%");
         }
-        tooltip.add(GameText.component(KNOWS.with(String.join(", ", knows))).withStyle(ChatFormatting.GREEN));
-        tooltip.add(GameText.component(model.syntheticBp() == 0 ? NON_SYNTHETIC.text()
-                : SYNTHETIC.with(model.syntheticBp() / 100)).withStyle(model.syntheticBp() >= 5_000
-                ? ChatFormatting.RED : ChatFormatting.GREEN));
-        tooltip.add(GameText.component(LOAD.text()).withStyle(ChatFormatting.BLUE));
+        return List.of(GameText.component(KNOWS.with(String.join(", ", knows))).withStyle(ChatFormatting.GREEN),
+                GameText.component(model.syntheticBp() == 0 ? NON_SYNTHETIC.text()
+                        : SYNTHETIC.with(model.syntheticBp() / 100)).withStyle(model.syntheticBp() >= 5_000
+                        ? ChatFormatting.RED : ChatFormatting.GREEN));
     }
 }

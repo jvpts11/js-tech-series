@@ -292,8 +292,8 @@ public final class TestAddon {
     }
 
     /**
-     * The probe's command: it says its arguments back and how much was piped into it, fails when told to, and takes the
-     * whole terminal when asked for its glass.
+     * The probe's command: it says its arguments back and how much was piped into it, fails when told to, says where it
+     * was typed when asked, and takes the whole terminal when asked for its glass.
      */
     private static final class ProbeCommand implements IShellCommand {
 
@@ -319,7 +319,11 @@ public final class TestAddon {
                 return;
             }
             if ("glass".equals(call.arg(0))) {
-                call.openTerminal(PROBE, call.arg(1));
+                call.openTerminal(PROBE, call.typed().substring("glass".length()).strip());
+                return;
+            }
+            if ("where".equals(call.arg(0))) {
+                call.out().line("at " + call.folder());
                 return;
             }
             call.out().line("probe: " + String.join(" ", call.args()) + " (" + call.input().size() + " piped)");

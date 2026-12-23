@@ -125,8 +125,11 @@ public final class FederatedSends {
         return null;
     }
 
-    /* A network as a player knows it: by the name its players gave it, else by its short id. */
-    static String nameOf(final ServerLevel level, final NetworkUuid network) {
+    /**
+     * A network as a player knows it, and as a statement names it: by the name its players gave it, else by its short
+     * id.
+     */
+    public static String nameOf(final ServerLevel level, final NetworkUuid network) {
         return NetworkNames.of(level.getServer(), network).orElse(ShortId.of(network.asString()));
     }
 }

@@ -46,7 +46,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.operation.payload.files.FileAccess.filesystemKindOf;
@@ -55,7 +57,7 @@ import static dev.jstech.computers.operation.payload.files.FileAccess.filesystem
  * What a desktop is handed when it opens: the files on it, where its icons were put, the programs that get a
  * launcher of their own, and the preferences its chrome applies.
  */
-final class DesktopListings {
+public final class DesktopListings {
 
     /** A pin for a file on the desktop, as opposed to a program's launcher, which is kept whatever happens. */
     private static final String FILE_PIN = "file:";
@@ -65,6 +67,12 @@ final class DesktopListings {
     private static final Map<Platform, CdeScheme> HOUSE_SCHEMES = Map.of(Platform.PK_UX, CdeScheme.PAKARD);
 
     private DesktopListings() {
+    }
+
+    /** Tells a player at the machine's desktop how it stands now, after something of it changed on the server. */
+    public static void tell(final ServerPlayer player, final IOsHost computer) {
+        PacketDistributor.sendToPlayer(player, of(computer, computer.block() instanceof IComputerTerminalHost terminal
+                ? terminal : null));
     }
 
     /**

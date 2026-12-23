@@ -10,6 +10,7 @@ package dev.jstech.computers.client.term;
 import dev.jstech.computers.gui.term.TermGrid;
 import dev.jstech.computers.gui.term.TermRow;
 import dev.jstech.computers.gui.term.TermSelection;
+import dev.jstech.computers.program.cli.CliRun;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.client.font.GridPainter;
 import dev.jstech.core.font.GridSpan;
@@ -92,6 +93,28 @@ public final class TermPainter {
     /** Which row down the glass a pointer that far from the top of it is in. */
     public static int rowAt(final double pixels, final int pitch, final float scale) {
         return (int) Math.floor(pixels / (pitch * scale));
+    }
+
+    /**
+     * Fills the cells whose style has a ground of its own ({@link TermPalette#under}), before a selection's wash and
+     * the letters go over them, in the pose and the units the rows are drawn in.
+     *
+     * @param ground the ground of the terminal itself, which decides whether those are the light ones or the dark
+     */
+    public static void grounds(final GuiGraphics g, final List<TermRow> rows, final int x, final int y,
+                               final int pitch, final int ground, final int cellWidth) {
+        for (int i = 0; i < rows.size(); i++) {
+            int column = 0;
+            for (final CliRun run : rows.get(i).runs()) {
+                final int cells = TermGrid.cells(run.text());
+                final int under = TermPalette.under(run.style(), ground);
+                if (under != 0) {
+                    g.fill(x + column * cellWidth, y + i * pitch, x + (column + cells) * cellWidth,
+                            y + (i + 1) * pitch, under);
+                }
+                column += cells;
+            }
+        }
     }
 
     /**

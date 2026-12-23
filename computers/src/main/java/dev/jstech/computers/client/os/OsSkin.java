@@ -634,6 +634,11 @@ public final class OsSkin implements ISkin {
         return chrome.frameThickness();
     }
 
+    /** How near a window's edges its program may be drawn without covering the frame ({@link IFormChrome}). */
+    public int leastInset() {
+        return chrome.leastInset(this);
+    }
+
     /** One title-bar control, shaped per skin, with a real pressed state so a click reads. */
     public void windowControl(final GuiGraphics g, final Font font, final int x, final int y, final int bw,
                               final int bh, final Control control, final boolean hovered, final boolean pressed) {

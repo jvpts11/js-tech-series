@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The language models other mods bring (computers/docs/design/ai.md), kept, loaded and counted by the same machinery
@@ -70,6 +71,11 @@ public final class SpokenModels {
     public static String file(final LanguageModelDef model, final long window) {
         return ModelFile.speaking(UUID.randomUUID(), model.name(), model.icon(), model.tile(), model.parameters(),
                 held(model, window), model.id().toString()).write();
+    }
+
+    /** That medium with such a copy of {@code model} on it. */
+    public static ItemStack on(final ItemStack medium, final LanguageModelDef model, final long window) {
+        return PretrainedModelFunction.carrying(medium, model.id().getPath(), file(model, window));
     }
 
     /** The memory it takes loaded with that window. */

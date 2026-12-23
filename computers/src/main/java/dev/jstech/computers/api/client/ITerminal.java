@@ -8,6 +8,8 @@
 package dev.jstech.computers.api.client;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.program.cli.CliLine;
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /** The terminal a {@link TerminalProgram} has taken, on its player's game. */
@@ -28,4 +30,10 @@ public interface ITerminal {
 
     /** Gives the terminal back to the prompt, which ends the program. */
     void close();
+
+    /**
+     * Gives the terminal back with {@code leaving} printed on it over the prompt, as a program that says its piece and
+     * ends leaves it, where whoever reads that terminal scrolls back to it.
+     */
+    void close(List<CliLine> leaving);
 }

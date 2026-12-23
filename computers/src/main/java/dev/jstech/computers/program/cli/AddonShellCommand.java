@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.api.shell.IShellCall;
 import dev.jstech.computers.api.shell.IShellCommand;
+import dev.jstech.computers.operation.payload.program.TerminalArgumentPayload;
+import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -17,16 +19,12 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Another mod's command (computers/docs/design/api.md), run by the shell as one of its own. */
 public final class AddonShellCommand implements ICliCommand {
 
-    /** What stands between a terminal program's id and what it is told, in the name the terminal is handed over on. */
-    public static final char ARGUMENT = '|';
-
     private final IShellCommand command;
-
-    private static final int MOST_ARGUMENT = 256;
 
     public AddonShellCommand(final IShellCommand command) {
         this.command = command;
@@ -128,8 +126,15 @@ public final class AddonShellCommand implements ICliCommand {
 
         @Override
         public void openTerminal(final ResourceLocation program, final String argument) {
-            context.shell().giveTerminal(new CliShell.HandOver(program.toString(),
-                    program.toString() + ARGUMENT + TextBounds.clip(argument, MOST_ARGUMENT)));
+            // What the program is told goes ahead of it: the terminal is handed over under a path, which holds little.
+            player().ifPresent(player -> PacketDistributor.sendToPlayer(player, new TerminalArgumentPayload(
+                    computer.address(), program, TextBounds.clip(argument, TerminalArgumentPayload.MOST))));
+            context.shell().giveTerminal(new CliShell.HandOver(program.toString(), program.toString()));
+        }
+
+        @Override
+        public String folder() {
+            return WrittenPaths.written(computer.system().orElse(null), context.computer().currentLocation());
         }
     }
 }

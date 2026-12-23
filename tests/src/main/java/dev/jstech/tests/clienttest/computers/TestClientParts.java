@@ -44,12 +44,17 @@ public final class TestClientParts {
         DesktopApps.register(TestDesktopPrograms.PIXELS, true, (host, monitor, desktop) -> new PixelProgram());
     }
 
-    /** A program that draws nothing, for a window made outside any player's hand. */
+    /** A program that draws nothing, for a window made outside any player's hand, its room going to the frame. */
     public static final class Probe extends DesktopProgram {
 
         @Override
         public String title() {
             return "Probe";
+        }
+
+        @Override
+        public boolean fillsWindow() {
+            return true;
         }
     }
 

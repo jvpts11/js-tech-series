@@ -89,12 +89,18 @@ public final class AddonDesktopApp implements IDesktopApp {
     @Override
     public int defaultWidth() {
         // The program says how much room it wants; the window is that and its frame.
-        return DesktopWindow.windowWidthFor(this.app.width());
+        return this.app.fillsWindow() ? this.app.width() + 2 : DesktopWindow.windowWidthFor(this.app.width());
     }
 
     @Override
     public int defaultHeight() {
-        return DesktopWindow.windowHeightFor(this.app.height());
+        return this.app.fillsWindow() ? this.app.height() + DesktopWindow.TITLE_H + 1
+                : DesktopWindow.windowHeightFor(this.app.height());
+    }
+
+    @Override
+    public boolean fillsWindow() {
+        return this.app.fillsWindow();
     }
 
     @Override

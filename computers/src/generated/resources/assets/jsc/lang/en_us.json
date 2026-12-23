@@ -20401,6 +20401,7 @@
   "jsc.tooltip.model_non_synthetic": "Non-synthetic",
   "jsc.tooltip.model_shape": "%s, %s parameters",
   "jsc.tooltip.model_synthetic": "%s%% synthetic",
+  "jsc.tooltip.model_talks": "Talks, with a context of %s tokens",
   "jsc.touch.line.line": "> %s",
   "jsc.touch.line.note": "Typing into the touch monitor: Enter sends, Esc closes",
   "jsc.touch.line.note_wall": "Typing into the touch wall: Enter sends, Esc closes",

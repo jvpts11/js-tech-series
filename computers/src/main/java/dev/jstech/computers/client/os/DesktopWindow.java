@@ -112,6 +112,9 @@ public final class DesktopWindow {
     private int curY;
     private int curW;
     private int curH;
+    /** How far the program's area stood in from the edges when last drawn, and under the title bar. */
+    private int inset = CONTENT_INSET;
+    private int topInset = CONTENT_INSET;
 
     // In-progress edge/corner resize: the armed direction plus the geometry and cursor at grab time.
     private int resizeDir;
@@ -582,7 +585,10 @@ public final class DesktopWindow {
         if (!maximized) {
             skin.windowShadow(g, wx, wy, ww, wh);
         }
-        skin.windowFrame(g, wx, wy, ww, wh, TITLE_H, CONTENT_INSET);
+        this.inset = app.fillsWindow() ? Math.min(CONTENT_INSET, skin.leastInset()) : CONTENT_INSET;
+        // A frame that keeps its whole width at the sides keeps it under the title too.
+        this.topInset = this.inset == CONTENT_INSET ? CONTENT_INSET : 0;
+        skin.windowFrame(g, wx, wy, ww, wh, TITLE_H, this.inset);
         skin.titleBar(g, wx, wy, ww, TITLE_H, focused, closeX() - wx + BTN + 2,
                 dialog() ? 3 : wx + ww - minX() + 2);
         /*
@@ -643,10 +649,10 @@ public final class DesktopWindow {
          * to the inner rect so nothing an app draws leaks past the frame when the window is resized smaller.
          * enableScissor ignores the pose in 1.21.1, so compensate for the desktop's translate.
          */
-        final int cx = wx + CONTENT_INSET;
-        final int cy = wy + TITLE_H + CONTENT_INSET;
-        final int cw = ww - 2 * CONTENT_INSET;
-        final int ch = wh - TITLE_H - 2 * CONTENT_INSET;
+        final int cx = wx + this.inset;
+        final int cy = wy + TITLE_H + this.topInset;
+        final int cw = ww - 2 * this.inset;
+        final int ch = wh - TITLE_H - this.topInset - this.inset;
         final Matrix4f mat = g.pose().last().pose();
         final WindowGeometry.Rect clip =
                 WindowGeometry.scissor(
@@ -719,10 +725,10 @@ public final class DesktopWindow {
             return null;
         }
         final boolean own = ownFrame();
-        final int contentX = own ? curX : curX + 4;
-        final int contentY = own ? curY : curY + TITLE_H + 4;
-        final int contentW = own ? curW : curW - 8;
-        final int contentH = own ? curH : curH - TITLE_H - 8;
+        final int contentX = own ? curX : curX + this.inset;
+        final int contentY = own ? curY : curY + TITLE_H + this.topInset;
+        final int contentW = own ? curW : curW - 2 * this.inset;
+        final int contentH = own ? curH : curH - TITLE_H - this.topInset - this.inset;
         final boolean over = mouseX >= contentX && mouseX < contentX + contentW
                 && mouseY >= contentY && mouseY < contentY + contentH;
         return over ? new int[] {contentX, contentY, contentW, contentH} : null;

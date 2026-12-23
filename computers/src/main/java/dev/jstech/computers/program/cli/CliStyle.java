@@ -46,7 +46,15 @@ public enum CliStyle implements IStableId {
      * yellow panes of a flag are not the green of success nor the amber of a warning.
      */
     GREEN(16),
-    YELLOW(17);
+    YELLOW(17),
+    /*
+     * Words on a ground of their own, as a tool shows a change: a line put in a file, one taken out of it, a name set
+     * as a label in the terminal's own light, and the same label in the green of success.
+     */
+    ADDED(18),
+    REMOVED(19),
+    TAG(20),
+    TAG_OK(21);
 
     private static final StableIds<CliStyle> IDS = StableIds.of(CliStyle.class);
 

@@ -10,13 +10,15 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.api.client.ITerminal;
 import dev.jstech.computers.api.client.TerminalProgram;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.program.cli.AddonShellCommand;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.core.gui.TextScreen;
+import java.util.List;
 
 /** Another mod's terminal program (computers/docs/design/api.md), run as this mod's own that draw their screens. */
 public final class AddonTerminalKeys implements TtyEditor.IKeys {
 
     private final TerminalProgram program;
+    private String argument = "";
     private boolean over;
 
     public AddonTerminalKeys(final TerminalProgram program) {
@@ -31,6 +33,7 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
     /** It opens on no file, so there is nothing to say about one. */
     @Override
     public void opened(final TtyEditor editor, final boolean existed) {
+        argument = TerminalArguments.take(editor.machine(), editor.path());
         program.opened(new Glass(this, editor));
     }
 
@@ -82,9 +85,7 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
 
         @Override
         public String argument() {
-            final String path = editor.path();
-            final int at = path.indexOf(AddonShellCommand.ARGUMENT);
-            return at < 0 ? "" : path.substring(at + 1);
+            return keys.argument;
         }
 
         @Override
@@ -99,8 +100,13 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
 
         @Override
         public void close() {
+            close(List.of());
+        }
+
+        @Override
+        public void close(final List<CliLine> leaving) {
             keys.end();
-            editor.quit();
+            editor.quit(leaving);
         }
     }
 }

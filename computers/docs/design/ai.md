@@ -315,12 +315,16 @@ CDU carries away, its Power Shelf's supply units and the cards its GPU Interconn
 ### J's Agents
 
 Assistants and coding agents come as an add-on, **J's Agents** (`jsagents`, its own repository), which depends only on
-J's Computers' public API ([The API](api.md)). J's Computers itself keeps no assistant, but Frames 12's Autopilot, which
+J's Computers' public API ([The API](api.md)). Its agents chat, work on a computer's files and at its prompt, stay behind
+at work on their own, and write to one another over the networks the game has. J's Computers itself keeps no assistant, but Frames 12's Autopilot, which
 an add-on may answer for when it is asked something it has no command for.
 
 **A language model of an add-on's** is a model as the network's own are: a file on a disk, with its parameters, its
 window and its weight; loaded by the Neural Manager into the memory of a machine that runs an inference service, onto
-its cards and past them into its system memory; and sharing that machine's tokens per tick with the INFERs it serves. A
+its cards and past them into its system memory; and sharing that machine's tokens per tick with the INFERs it serves. It
+loads with as much of its context window as fits: what its weights leave of the video memory, or, where they spill out
+of it, half of the system memory left, and 4,096 tokens at least. So a model found in a chest with a window few machines
+hold still loads on a desk, and remembers less of a conversation there. A
 conversation with it holds its part of them while it answers, an amount the model declares, and when a machine has none
 left the next conversation waits or goes to another machine. It can't be trained here (it comes trained), and what it
 says is the add-on's: J's Computers counts what running it takes, never the words.

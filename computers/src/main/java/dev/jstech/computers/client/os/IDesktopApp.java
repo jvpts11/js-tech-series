@@ -45,6 +45,14 @@ public interface IDesktopApp {
     }
 
     /**
+     * Whether the program's area goes up to the window's frame ({@link OsSkin#leastInset}) rather than standing
+     * {@link DesktopWindow#CONTENT_INSET} in from it, for one that paints a ground of its own.
+     */
+    default boolean fillsWindow() {
+        return false;
+    }
+
+    /**
      * Whether the program draws its whole window itself, frame and title bar included, in a skin of its own that looks
      * the same on every desktop, the way the music players of the time did.
      *

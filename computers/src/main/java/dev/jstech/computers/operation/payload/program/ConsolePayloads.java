@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.program;
 
 import dev.jstech.computers.client.CommandPromptScreen;
+import dev.jstech.computers.client.os.TerminalArguments;
 import dev.jstech.computers.engine.EngineRequirements;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -76,6 +77,12 @@ public final class ConsolePayloads {
                 ConsolePayloads::handleRequestConsoleInit);
         registrar.playToClient(ConsoleInitPayload.TYPE, ConsoleInitPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ConsolePayloads::handleConsoleInit));
+        registrar.playToClient(TerminalArgumentPayload.TYPE, TerminalArgumentPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread(ConsolePayloads::handleTerminalArgument));
+    }
+
+    private static void handleTerminalArgument(final TerminalArgumentPayload payload, final Player player) {
+        TerminalArguments.give(payload.hostPos(), payload.program().toString(), payload.argument());
     }
 
     /**

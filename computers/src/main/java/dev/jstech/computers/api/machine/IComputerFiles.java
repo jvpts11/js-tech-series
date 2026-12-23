@@ -48,4 +48,11 @@ public interface IComputerFiles {
 
     /** What is in the folder at that path; nothing when there is no such folder. */
     List<FileEntry> list(String path);
+
+    /**
+     * Where this computer's system keeps {@code folder}, with forward slashes on every system, so that a slash and a
+     * name after it is a path in it: {@code C:/Users/Public/Documents}, {@code /home/player/Documents}. The folder may
+     * not be there yet; {@link #makeFolder} makes it.
+     */
+    String folder(ComputerFolder folder);
 }

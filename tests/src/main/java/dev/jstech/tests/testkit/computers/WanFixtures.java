@@ -102,11 +102,12 @@ public final class WanFixtures {
      * Router, and an Ethernet cable from it to the computer's rear. What a test has crafted there, it makes.
      */
     public static CraftingComputerBlockEntity farCraftingComputer(final GameTestHelper helper) {
-        TestCables.lay(helper, new BlockPos(9, 2, 7), ComputingModule.HBW_CABLE);
-        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
-        world.setBlock(new BlockPos(10, 2, 7), ComputingModule.PERSONAL_ROUTER.get());
-        TestCables.lay(helper, new BlockPos(11, 2, 7), ComputingModule.ETHERNET_CABLE);
-        return world.placeRunningCraftingComputer(new BlockPos(12, 2, 7));
+        return craftingComputerPast(helper, FAR_MAINFRAME);
+    }
+
+    /** One on the near place's network, east of its Mainframe the same way. */
+    public static CraftingComputerBlockEntity nearCraftingComputer(final GameTestHelper helper) {
+        return craftingComputerPast(helper, NEAR_MAINFRAME);
     }
 
     /** The long-distance line between the two ports, of the Standard's VLDC. */
@@ -136,6 +137,15 @@ public final class WanFixtures {
                 .setValue(PortableComputationalInterfaceBlock.FACING, Direction.SOUTH));
         helper.setBlock(DOCK_FAR, IntegrationBlocks.PCI.get().defaultBlockState()
                 .setValue(PortableComputationalInterfaceBlock.FACING, Direction.NORTH));
+    }
+
+    private static CraftingComputerBlockEntity craftingComputerPast(final GameTestHelper helper,
+                                                                    final BlockPos mainframe) {
+        TestCables.lay(helper, mainframe.east(), ComputingModule.HBW_CABLE);
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        world.setBlock(mainframe.east(2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, mainframe.east(3), ComputingModule.ETHERNET_CABLE);
+        return world.placeRunningCraftingComputer(mainframe.east(4));
     }
 
     /*

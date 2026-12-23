@@ -20,6 +20,8 @@ import dev.jstech.computers.api.client.TerminalProgram;
 import dev.jstech.computers.api.client.TerminalPrograms;
 import dev.jstech.computers.api.client.TrayPrograms;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.gui.TextScreen;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestAddon;
@@ -109,7 +111,7 @@ public final class TestAddonClient {
         public boolean keyPressed(final ITerminal terminal, final int key, final int modifiers) {
             KEYS.incrementAndGet();
             if (key == GLFW.GLFW_KEY_Q) {
-                terminal.close();
+                terminal.close(List.of(new CliLine("the probe took " + KEYS.get() + " keys", CliStyle.PLAIN)));
             }
             return key != GLFW.GLFW_KEY_ESCAPE;
         }

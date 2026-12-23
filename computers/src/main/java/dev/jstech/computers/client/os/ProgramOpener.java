@@ -13,10 +13,12 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.CdeAppGroup;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.os.fs.FileOpeners;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.program.Programs;
@@ -86,6 +88,11 @@ final class ProgramOpener {
                 if (desktop.memory().allowOpen(FILES_KEY)) {
                     openFolder(at.dir());
                 }
+            }
+            case OpenRequest.Written written -> {
+                final OsDef system = OsRegistry.getOs(desktop.osId());
+                final String path = WrittenPaths.onDesktop(WrittenPaths.located(system, written.path()));
+                open(written.folder() ? new OpenRequest.FilesAt(path) : new OpenRequest.OpenFile("", path));
             }
             case OpenRequest.RunAtTerminal run -> runAtTerminal(run.path());
             case OpenRequest.TypeAtTerminal typed -> typeAtTerminal(typed.lines());
@@ -237,10 +244,7 @@ final class ProgramOpener {
         desktop.wm().open(key, app);
     }
 
-    /**
-     * Brings the window of that key forward, or opens it the way a session coming back would, when the memory can
-     * hold it.
-     */
+    /** Brings the window of that key forward, or opens it by its key when the memory can hold it. */
     void openOrFocus(final String key) {
         for (final DesktopWindow w : desktop.wm().all()) {
             if (!w.dialog() && w.appKey().equals(key)) {

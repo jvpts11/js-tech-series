@@ -28,6 +28,7 @@ import dev.jstech.tests.testkit.computers.AiFixtures;
 import dev.jstech.tests.testkit.computers.TestMirrors;
 import dev.jstech.tests.testkit.computers.TestPhones;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -56,6 +57,8 @@ public final class AddonApiClientTests {
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos AT_MONITOR = new BlockPos(8, 2, 2);
     private static final String TERMINAL = "Megashell";
+    /* What the probe is asked, longer than any path the machine names things by. */
+    private static final String ASKED = "hello" + " and hello again".repeat(16);
 
     private AddonApiClientTests() {
     }
@@ -86,9 +89,9 @@ public final class AddonApiClientTests {
                 .then(0, () -> DesktopSteps.launch(ctx, TERMINAL))
                 .thenWaitUntil(() -> DesktopSteps.app(ctx, TERMINAL, ShellApp.class) != null, WAIT,
                         "the terminal to open", () -> ctx.screen(DesktopScreen.class).launcherLabels().toString())
-                .then(SETTLE, () -> ctx.type("labprobe glass hello"))
+                .then(SETTLE, () -> ctx.type("labprobe glass " + ASKED))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
-                .thenWaitUntil(() -> "hello".equals(TestAddonClient.TERMINAL.get()), WAIT,
+                .thenWaitUntil(() -> ASKED.equals(TestAddonClient.TERMINAL.get()), WAIT,
                         "the add-on's program to take the terminal", () -> String.valueOf(
                                 TestAddonClient.TERMINAL.get()))
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_X))
@@ -96,6 +99,11 @@ public final class AddonApiClientTests {
                 .thenScreenshot(SETTLE, "addon-terminal")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_Q))
                 .thenWaitUntil(() -> TestAddonClient.TERMINAL.get() == null, WAIT, "Q to give the terminal back")
+                // What the program said as it ended stands over the prompt, which is this window's own again.
+                .thenWaitUntil(() -> shell(ctx).promptShown().startsWith("PS "), WAIT, "the window's own prompt",
+                        () -> shell(ctx).promptShown())
+                .thenAssert(0, () -> shell(ctx).scrollbackText().contains("the probe took 2 keys"),
+                        "what the program left on the terminal")
                 .then(SETTLE, () -> DesktopNotifications.show(host(ctx), Component.literal("Lab Probe"),
                         Component.literal("Samples ready"), Component.literal("Forty-two of them."), TestAddon.PROBE))
                 .thenScreenshot(SETTLE, "addon-notice")
@@ -175,7 +183,7 @@ public final class AddonApiClientTests {
 
     /* The picture is a PNG of the glass alone, as wide as it was asked and of its own proportions. */
     private static void check(final ClientTestContext ctx, final byte[] png) {
-        try (NativeImage image = NativeImage.read(png)) {
+        try (NativeImage image = NativeImage.read(new ByteArrayInputStream(png))) {
             ctx.assertTrue(image.getWidth() == PICTURE_WIDTH && image.getHeight() > PICTURE_WIDTH / 3
                             && image.getHeight() < PICTURE_WIDTH,
                     "the picture is of the glass: " + image.getWidth() + "x" + image.getHeight());
@@ -188,6 +196,10 @@ public final class AddonApiClientTests {
     /* The computer that serves the network's Mirror, beside the telephone's access point. */
     private static PersonalComputerBlockEntity mirror(final ClientTestContext ctx, final ServerLevel level) {
         return (PersonalComputerBlockEntity) level.getBlockEntity(ctx.abs(TestPhones.COMPUTER));
+    }
+
+    private static ShellApp shell(final ClientTestContext ctx) {
+        return DesktopSteps.app(ctx, TERMINAL, ShellApp.class);
     }
 
     private static IHostAddress host(final ClientTestContext ctx) {

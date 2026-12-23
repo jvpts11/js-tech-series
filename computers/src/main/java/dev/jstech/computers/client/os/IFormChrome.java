@@ -114,6 +114,14 @@ sealed interface IFormChrome permits BevelChrome, LunaChrome, AeroChrome, MetroC
         return 1;
     }
 
+    /**
+     * How near its edges a window's program may be drawn without covering what this form draws of the frame inside
+     * them: the line round the window in front, and the corners of one that rounds them.
+     */
+    default int leastInset(final OsSkin skin) {
+        return skin.bottomRadius() > 0 ? 2 : 1;
+    }
+
     /** Whether a window title is centred on its bar. */
     default boolean titleCentered() {
         return false;

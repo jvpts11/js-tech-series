@@ -231,8 +231,14 @@ public final class MonitorPainter {
             int x = CommandPromptLayout.GLASS_LEFT;
             for (final WireLine.Span span : lines.get(i).spans()) {
                 final String text = GameText.resolve(span.text());
-                TermText.draw(face, g, font, text, x, y, scale, TermPalette.colorOf(CliStyle.byId(span.style())));
-                x += TermText.width(face, text, scale);
+                final CliStyle style = CliStyle.byId(span.style());
+                final int wide = TermText.width(face, text, scale);
+                final int under = TermPalette.under(style, TermPalette.GLASS.get().ground());
+                if (under != 0) {
+                    g.fill(x, y, x + wide, y + pitch, under);
+                }
+                TermText.draw(face, g, font, text, x, y, scale, TermPalette.colorOf(style));
+                x += wide;
             }
             y += pitch;
         }

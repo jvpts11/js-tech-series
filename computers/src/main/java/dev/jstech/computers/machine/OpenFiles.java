@@ -7,11 +7,13 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.api.machine.ComputerFolder;
 import dev.jstech.computers.api.machine.FileAnswer;
 import dev.jstech.computers.api.machine.FileEntry;
 import dev.jstech.computers.api.machine.IComputerFiles;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.WrittenPaths;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.DosPath;
@@ -94,6 +96,11 @@ final class OpenFiles implements IComputerFiles {
                     .map(entry -> new FileEntry(entry.name(), entry.isDir(), entry.readOnly(), entry.modified()))
                     .toList() : List.of();
         });
+    }
+
+    @Override
+    public String folder(final ComputerFolder folder) {
+        return WrittenPaths.folder(host.installedOs(), folder);
     }
 
     /* Work done on the files at a path already spelled the way the service reads one. */

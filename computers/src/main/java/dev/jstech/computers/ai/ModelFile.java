@@ -156,6 +156,12 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 learnedSynthetic, parent, permille, seen, language);
     }
 
+    /** The same model with a context window of {@code tokens}, as a machine with no memory for all of it loads one. */
+    public ModelFile windowed(final long tokens) {
+        return new ModelFile(id, name, icon, tile, architecture, parameters, tokens, known, learnedSamples,
+                learnedSynthetic, parent, writtenPermille, seen, language);
+    }
+
     /** Whether it is a language model, which comes trained and makes no item. */
     public boolean speaks() {
         return !language.isEmpty();

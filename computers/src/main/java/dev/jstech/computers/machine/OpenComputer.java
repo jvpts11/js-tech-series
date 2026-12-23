@@ -13,6 +13,9 @@ import dev.jstech.computers.api.machine.Computers;
 import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.api.machine.IComputerFiles;
 import dev.jstech.computers.api.machine.IPrompt;
+import dev.jstech.computers.api.machine.PaintPicture;
+import dev.jstech.computers.api.web.IWebReply;
+import dev.jstech.computers.api.web.WebAnswer;
 import dev.jstech.computers.blockentity.BehavingComputerBlockEntity;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -20,6 +23,7 @@ import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
+import dev.jstech.computers.operation.payload.desktop.DesktopListings;
 import dev.jstech.computers.operation.payload.program.ProgramPrompt;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.IOsHost;
@@ -29,9 +33,12 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
+import dev.jstech.computers.os.WrittenPaths;
+import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.install.SetupGate;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -172,6 +179,27 @@ public final class OpenComputer implements IComputer {
     }
 
     @Override
+    public Optional<String> hostname() {
+        return Optional.ofNullable(host.asItself(() -> NetworkStanding.of(host, block, level())))
+                .map(here -> here.self().fqdn(level(), here.network()));
+    }
+
+    @Override
+    public void ask(final String method, final String url, final List<String> headers, final String body,
+                    final IWebReply reply) {
+        host.asItself(() -> {
+            new HttpService(host, block, level()).requestFor(answer -> {
+                if (answer.answered()) {
+                    reply.answered(new WebAnswer(answer.status(), answer.headers(), answer.body()));
+                } else {
+                    reply.refused(Text.literal(answer.error()));
+                }
+            }, method, url, body, headers, true);
+            return null;
+        });
+    }
+
+    @Override
     public IComputerFiles files() {
         return new OpenFiles(host, terminal, level());
     }
@@ -193,6 +221,20 @@ public final class OpenComputer implements IComputer {
         final DesktopBalloonPayload notice = new DesktopBalloonPayload(address(), title, body,
                 opens == null ? "" : opens.toString(), DesktopBalloonPayload.NO_BATTERY, 0L, from, Text.EMPTY);
         players().forEach(player -> PacketDistributor.sendToPlayer(player, notice));
+    }
+
+    @Override
+    public boolean hangWallpaper(final String path) {
+        final DosPath.Location at = WrittenPaths.located(host.installedOs(), path);
+        // A desktop reads its wallpaper from the system disk alone.
+        if (host.console() == null || !WrittenPaths.onSystemDisk(at)
+                || PaintPicture.read(files().read(path).content()).isEmpty()) {
+            return false;
+        }
+        host.console().desktop().setWallpaper(PixImage.AS_WALLPAPER + at.storagePath());
+        block.setChanged();
+        players().forEach(player -> DesktopListings.tell(player, host));
+        return true;
     }
 
     /** The host behind {@code computer}, for this mod's own code that is handed one. */

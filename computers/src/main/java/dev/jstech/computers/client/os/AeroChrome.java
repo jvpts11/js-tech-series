@@ -108,6 +108,12 @@ final class AeroChrome implements IFormChrome {
                 c.clientRim());
     }
 
+    /** The glass round a window is as wide for every program: without it the frame would not be one of glass. */
+    @Override
+    public int leastInset(final OsSkin skin) {
+        return DesktopWindow.CONTENT_INSET;
+    }
+
     @Override
     public void titleBar(final GuiGraphics g, final OsSkin skin, final int x, final int y, final int w, final int h,
                          final boolean active, final int left, final int right) {

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.api.machine;
 
+import dev.jstech.computers.api.web.IWebReply;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.HostScope;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -87,6 +89,26 @@ public interface IComputer {
     /** The data network it is on, or empty when it is on none. */
     Optional<NetworkUuid> network();
 
+    /**
+     * Its full name on its network, {@code pc-3fa2c1.ores-network.com}, by which every computer that reaches it finds
+     * it; empty while it is on no network.
+     */
+    @ApiStatus.Experimental
+    Optional<String> hostname();
+
+    /**
+     * Asks a site as a browser on this computer would: the name is looked up, and the firewalls, the gateways and
+     * what a far network lets in stand in its way as they do for a player. {@code reply} is told what came of it, as
+     * soon as the packets have made their way there and back.
+     *
+     * @param method  {@code GET}, {@code POST} and the rest, in capitals
+     * @param url     what is asked: {@code http://pc-3fa2c1.ores-network.com:8080/status}
+     * @param headers the headers sent beside the usual ones, a line to each
+     * @param body    what is sent with it, empty for nothing
+     */
+    @ApiStatus.Experimental
+    void ask(String method, String url, List<String> headers, String body, IWebReply reply);
+
     /** Its files. */
     IComputerFiles files();
 
@@ -111,4 +133,10 @@ public interface IComputer {
      * @param opens the program a click on it opens, or null when a click only puts it away
      */
     void announce(Text from, Text title, Text body, @Nullable ResourceLocation opens);
+
+    /**
+     * Hangs the picture at {@code path}, a {@link PaintPicture} on its system disk, as its desktop's wallpaper, for
+     * everybody who sits at it; whether there is such a picture there to hang.
+     */
+    boolean hangWallpaper(String path);
 }
