@@ -128,6 +128,7 @@ import dev.jstech.tests.clienttest.computers.MessengerKeptClientTests;
 import dev.jstech.tests.clienttest.computers.MonitorClientTests;
 import dev.jstech.tests.clienttest.computers.MotionClientTests;
 import dev.jstech.tests.clienttest.computers.MsdClientTests;
+import dev.jstech.tests.clienttest.computers.ModelArtClientTests;
 import dev.jstech.tests.clienttest.computers.MultipartModelClientTests;
 import dev.jstech.tests.clienttest.computers.MusicImportClientTests;
 import dev.jstech.tests.clienttest.computers.NameConflictClientTests;
@@ -407,6 +408,7 @@ public final class ClientTestSuite {
             MachineSoundClientTests.class,
             MainframeClientTests.class,
             RackClientTests.class,
+            ModelArtClientTests.class,
             MediaClientTests.class,
             MusicImportClientTests.class,
             SoundfoundryClientTests.class,

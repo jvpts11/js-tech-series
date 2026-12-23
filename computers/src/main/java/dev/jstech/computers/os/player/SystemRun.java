@@ -314,10 +314,13 @@ public final class SystemRun {
         final CompoundTag up = new CompoundTag();
         this.started.forEach(up::putInt);
         tag.put("Started", up);
-        tag.put("Rows", strings(this.screen.rows()));
-        tag.putIntArray("Fore", this.screen.foregrounds());
-        tag.putIntArray("Back", this.screen.backgrounds());
-        tag.putIntArray("Cursor", this.screen.cursorAt());
+        // A screen nothing was drawn on is thirty kilobytes of nothing, and every server of every rack has one.
+        if (!this.screen.untouched()) {
+            tag.put("Rows", strings(this.screen.rows()));
+            tag.putIntArray("Fore", this.screen.foregrounds());
+            tag.putIntArray("Back", this.screen.backgrounds());
+            tag.putIntArray("Cursor", this.screen.cursorAt());
+        }
     }
 
     public void load(final CompoundTag tag) {

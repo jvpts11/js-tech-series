@@ -21,6 +21,8 @@ public final class LevelGrids {
     private final Map<GridKind, Grid> grids = new HashMap<>();
     private final Map<GridKind, Optional<IGridMover>> movers = new HashMap<>();
     private final GridPlaces places = new GridPlaces();
+    /* How many times the faces the wires of each kind cross or plug into have changed. */
+    private final Map<GridKind, Long> taps = new HashMap<>();
 
     /** The grid of {@code kind}, which is never data. */
     public Grid of(final GridKind kind) {
@@ -38,5 +40,15 @@ public final class LevelGrids {
     /** The numbers the dimension's grids know their places by, the data grid's included. */
     public GridPlaces places() {
         return this.places;
+    }
+
+    /** How many times the faces the wires of {@code kind} cross or plug into have changed. */
+    long taps(final GridKind kind) {
+        return this.taps.getOrDefault(kind, 0L);
+    }
+
+    /** The faces a wire of {@code kind} crosses or plugs into changed. */
+    void tapsChanged(final GridKind kind) {
+        this.taps.merge(kind, 1L, Long::sum);
     }
 }

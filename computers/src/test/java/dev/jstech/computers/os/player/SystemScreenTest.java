@@ -89,6 +89,24 @@ class SystemScreenTest {
     }
 
     @Test
+    void untouched_isUntilSomethingIsWrittenOrTheCursorMoves() {
+        final SystemScreen screen = new SystemScreen();
+        assertTrue(screen.untouched(), "a fresh screen");
+
+        screen.cursor(3, 0);
+        assertFalse(screen.untouched(), "the cursor stands elsewhere");
+        screen.cursor(0, 0);
+        assertTrue(screen.untouched());
+
+        screen.write(" ");
+        screen.cursor(0, 0);
+        assertTrue(screen.untouched(), "a blank in the colours it starts in changes nothing");
+        screen.colours("yellow", "blue");
+        screen.clear();
+        assertFalse(screen.untouched(), "an empty screen in other colours is one to keep");
+    }
+
+    @Test
     void clear_emptiesEveryRow() {
         final SystemScreen screen = new SystemScreen();
         screen.writeLine("gone");

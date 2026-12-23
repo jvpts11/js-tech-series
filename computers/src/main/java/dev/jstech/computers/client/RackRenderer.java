@@ -17,6 +17,7 @@ import dev.jstech.core.model.ModelData;
 import dev.jstech.core.model.ModelPose;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
@@ -26,6 +27,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
  * cabinet bone is always there; every row has one bone per unit type and only the one matching what is seated shows,
  * so an installed server is literally in the rack in its own era's shape. The supercomputer's light bar follows the
  * bays, its chassis bands follow the seated nodes, and its livery panel hides when taken off for service.
+ *
+ * <p>Only the fans on the roof move, of hundreds of bones, so a rack is drawn mostly still: a cabinet of each look is
+ * laid out once, and a hall of a hundred racks costs a frame little more than their fans.
  */
 public final class RackRenderer implements IKitDriver<ServerRackBlockEntity> {
 
@@ -33,6 +37,11 @@ public final class RackRenderer implements IKitDriver<ServerRackBlockEntity> {
     /** The roof fans, which turn while any bay is powered. */
     private static final String FANS = "fans";
     private static final String FANS_CLIP = "animation.rack.fans";
+    /* The bones that clip turns, the only ones of a rack that move. */
+    private static final Set<String> FAN_BONES = Set.of("fan_1", "fan_2", "fan_3");
+    /* How many bits tell one unit from another in the number of a rack's look. */
+    private static final int UNIT_BITS = Integer.SIZE
+            - Integer.numberOfLeadingZeros(ServerRackBlockEntity.UNIT_BONES.length - 1);
     private static final String ROW = "row_";
     private static final String BAND = "band";
     /* The bones of each cabinet's rows, worked out once from their names: row_<row>_<unit>. */
@@ -45,6 +54,7 @@ public final class RackRenderer implements IKitDriver<ServerRackBlockEntity> {
     public static BlockEntityRenderer<ServerRackBlockEntity> create(final BlockEntityRendererProvider.Context context) {
         return KitBlockEntityRenderer.<ServerRackBlockEntity>look(ComputingLooks.RACK)
                 .driver(new RackRenderer())
+                .mostlyStill(FAN_BONES, RackRenderer::lookOf)
                 .box(ServerRackBlockEntity::renderBox)
                 .build();
     }
@@ -73,6 +83,19 @@ public final class RackRenderer implements IKitDriver<ServerRackBlockEntity> {
     @Override
     public boolean movesBones() {
         return true;
+    }
+
+    /*
+     * All that {@link #move} shows or hides by, as one number: the unit in each row, whether any bay is on and whether
+     * the livery panel is off. Whether a computer is seated follows from the units.
+     */
+    private static long lookOf(final ServerRackBlockEntity rack) {
+        long look = rack.anyBayOn() ? 1 : 0;
+        look = look << 1 | (rack.servicePanelOff() ? 1 : 0);
+        for (int row = 0; row < ROWS; row++) {
+            look = look << UNIT_BITS | rack.unitCodeAt(row);
+        }
+        return look;
     }
 
     /** Rows count from the top of the cabinet, like the rack's slots; a 2U unit at row r also covers r + 1. */

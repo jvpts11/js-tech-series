@@ -332,7 +332,7 @@ A model's shape is worked out once, when it is read, and every copy of it shares
 go to the game in one batch. Only what is in sight is drawn, and only what is near enough to see move is animated. A
 thing at rest (nothing playing, no code moving it) is not worked out again until it moves; a thing drawn more than once
 in a frame is worked out once. A mesh that bends with a skin or moves toward a morph target is the only part worked out
-each frame.
+each frame. Of a thing that moves, only the bones moved from rest and those hanging from them are worked out.
 
 *Added 2026-10-22:* **copies drawn together.** Every copy of a model drawn in the world in a frame (block entities,
 entities, turning parts) is drawn in one call for each of its pictures: its faces wait on the graphics card from the
@@ -343,6 +343,23 @@ that bends or morphs, and one with layers laid over it. A shader pack draws ever
 player's setting `drawing.instancing` in `jstech-drawing.toml`, *Draw alike things together*, turned off for a graphics
 card that draws them wrong. `KitInstancing.drawnLastFrame()` and `callsLastFrame()` say how many copies were drawn
 together in the last frame, and in how many calls.
+
+*Added 2026-12-23:* **big models of which little moves.** A cabinet may keep a bone for every unit each of its rows
+could hold, hundreds of them, show a few and move only the fans on its roof. Its renderer says which bones move and
+gives each look a number:
+
+```java
+KitBlockEntityRenderer.<RackEntity>look(MyLooks.RACK)
+        .driver(new RackDriver())
+        .mostlyStill(Set.of("fan_1", "fan_2"), rack -> rack.unitsAsOneNumber())
+        .build();
+```
+
+What stands still is then laid out once for each look, only the faces it shows, and shared by every block entity of
+that look; the bones that move are drawn as a small model of their own. The driver's `move` still decides what shows,
+but only as a look is laid out, so **the number must tell apart everything it decides by**: something left out would
+never be seen to change. Under a shader pack the still shapes are kept on the graphics card by the section of the world
+they stand in, and drawn from there. It is for a renderer that holds nothing and draws nothing besides its model.
 
 ## While you build
 

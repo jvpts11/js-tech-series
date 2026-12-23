@@ -10,57 +10,57 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 123. The entries below say what versions 115 to 123 brought.
-- (Core) Materials (version 123): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
+- (Core) Versions: J's Core's API is at version 124. The entries below say what versions 116 to 124 brought.
+- (Core) Materials (version 124): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
   `SeriesChemicals.TITANIUM_TETRACHLORIDE`, the liquid titanium is won from. Experimental.
-- (Core) Network members (version 122): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
+- (Core) Network members (version 123): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
   machine by, its own alone unless said, so a machine of several blocks joins a network by the one its data port is
   on. Experimental.
-- (Core) Models (version 122): a bone whose name ends in `_glass` (`ModelBone.GLASS`, `ModelBone.seeThrough()`) is drawn
+- (Core) Models (version 123): a bone whose name ends in `_glass` (`ModelBone.GLASS`, `ModelBone.seeThrough()`) is drawn
   see-through whatever its model says of the rest, so a solid machine keeps its panes. Experimental.
-- (Core) Video (version 121): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
+- (Core) Video (version 122): the packages `dev.jstech.core.video` and `dev.jstech.core.client.video` are promised, a
   kit to film what the game draws and play it back. `VideoRecorder` takes a video of any texture at a `VideoPace` that
   follows the game's own speed, `HeardSounds` keeps the sounds heard round it, and `VideoPlayer`, `VideoTexture` and
   `VideoStrip` show one on a screen; `VideoEncoder`, `VideoDecoder`, `VideoWriter` and `VideoFile` are the coder and the
   `.jsv` file, in plain Java, and `VideoFile.cut` cuts one without drawing it again. See `core/docs/VIDEO.md`.
   Experimental.
-- (Core) Settings (version 121): `CoreConfigKeys.MEDIA_MAX_VIDEO_MEGABYTES`, the key of the largest video a player may
+- (Core) Settings (version 122): `CoreConfigKeys.MEDIA_MAX_VIDEO_MEGABYTES`, the key of the largest video a player may
   bring to the server.
-- (Core) 3D views (version 120): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
+- (Core) 3D views (version 121): `Viewport3D`, a component any program puts in its window on a `ViewportScene` it
   fills (cells shown as they are or as ghosts, missing, wrong, to clear or unknown; boxes moved by their group's
   offset; lines, labels, pulses and the floor), drawn in a `ViewportLook` (textured, flat, wireframe or hologram), its
   presses given to an `IViewportTool`; `ScenePaint` paints the same scene into the world. The camera (`Orbit3D`), the
   picking (`CellPicker`, `CellHit`), the layers (`LayerView`) and the kept view (`ViewState`) are plain Java in
   `dev.jstech.core.gui.viewport`. Experimental.
-- (Core) Peripheral cables (version 120): `PeripheralWorlds.register(type, world)` says which mod walks a kind of
+- (Core) Peripheral cables (version 121): `PeripheralWorlds.register(type, world)` says which mod walks a kind of
   peripheral cable, so a block of the Core links through it without importing that mod. Experimental.
-- (Core) Network rosters (version 119): `NetworkSystem.rosterOf(network)` is a stamp of who is on a network. It stays
+- (Core) Network rosters (version 120): `NetworkSystem.rosterOf(network)` is a stamp of who is on a network. It stays
   the same while no node joins or leaves it (a Mainframe, a Subframe, a server, a computer, a machine of any mod) and
   changes as one does; a node re-registering itself, as every machine does every tick, changes nothing. What a mod
   keeps of a network is good while the stamp is, so it is built again when a machine comes or goes, never on a
   schedule. Experimental.
-- (Core) Chunk quota (version 118): the quota is off by default. `ChunkLoadingBalance.quota()`/`setQuota(boolean)`
+- (Core) Chunk quota (version 119): the quota is off by default. `ChunkLoadingBalance.quota()`/`setQuota(boolean)`
   say whether chunks count at all; `ownerCap()` and `serverCap()` are the numbers that hold now (no end without the
   quota), and `ChunkLoaders.load` counts by them. `ChunkLoaders.enforce(server)` lets go of the chunks past the
   numbers, the latest taken first, and runs once a second. `ChunkQuotas.NO_QUOTA` is the limit a server with no quota
   sends, `ChunkQuotas.counted()` says whether one is kept, and `PersistorReadings.counted()` the same on a Persistor.
-- (Core) Network names (version 117): names are unique on the server. `NetworkNames.name(server, network, name)`
+- (Core) Network names (version 118): names are unique on the server. `NetworkNames.name(server, network, name)`
   takes the place of `set` (gone) and refuses a name another network holds, answering a `NetworkNames.Naming` that
   says the name kept and, when refused, `takenBy`; `holder(server, name)` finds who holds a name, and
   `forget(server, network)` lets a network's name go. `NetworkNameKey.of(name)` is how names are told apart: lower
   case, accents dropped, every run of anything but letters and digits one hyphen ("Mesa Works" is `mesa-works`).
-- (Core) Sound (version 115): `LoopRequest` carries `startedAt`, the game tick its loop began, and `begunAt(long)`
+- (Core) Sound (version 116): `LoopRequest` carries `startedAt`, the game tick its loop began, and `begunAt(long)`
   gives the same request begun at that tick: a loop heard again after a player came back plays on from where it has
   got to, never from the top. `FROM_THE_TOP` is a loop that always starts at its beginning.
-- (Core) Content (version 116): `BlockBuilder.withMod(String)` declares a block that exists only beside another mod,
+- (Core) Content (version 117): `BlockBuilder.withMod(String)` declares a block that exists only beside another mod,
   and `BlockEntry.withMod()` names that mod. The data generator, which declares such a block for every game, writes
   it into its tags as an entry they may go without, and its loot table with a condition on that mod
   (`ContentModLootProvider`), so a game without the mod loads every tag and table the block is in.
-- (Core) Screens (version 116): `EraStyle` gains `hudPanels` (set by `withHudPanels()`), panels framed as a head-up
+- (Core) Screens (version 117): `EraStyle` gains `hudPanels` (set by `withHudPanels()`), panels framed as a head-up
   display's, the glass over their upper half and a tick of the accent at each corner, and a window with a hairline of
   the accent inside its frame; a style file sets it as `"hud_panels"` in its `finish`, `StyleFinish.hudPanels()`. The
   six-argument `EraStyle` constructor stays. `EraThemes.EXA` and `EXA_COLOURS` are the Exa's skin.
-- (Core) Grids (version 116): `CellGrid.setCellSize(int, int)` changes the size of its cells after it is made, as a
+- (Core) Grids (version 117): `CellGrid.setCellSize(int, int)` changes the size of its cells after it is made, as a
   file manager's compact view does.
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
@@ -1007,6 +1007,38 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) AutodeckCAD Assist: "no" and "without" in an ask are read first, and battlements sit on the top course.
 - (Computers) Browsers: an item's picture on a web page was drawn over every window in front of the browser; it stays
   in the browser's window.
+
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### API
+- (Core) Cables: J's Core's API is at version 115. `GridMemo` keeps what a machine works out from where its cables lead
+  until one of them changes, by `CoreGrids.version`; `CoreGrids.tapsChanged` says a device that passes a way on
+  stopped; and `PeripheralLink.ILinkWorld` has `version` and `wayChanged`, which a mod's own peripheral cables may
+  answer so its devices walk their way only when it may have changed. Nothing that was there changed.
+- (Core) Models: `KitBlockEntityRenderer.Builder.mostlyStill`, outside the promised API still, draws a big model of
+  which little moves at the cost of what moves.
+
+### Fixed
+- (Computers) Racks: a hall of racks took the game's frame rate down for everybody near it, most of all under a shader
+  pack. Every frame worked out hundreds of parts of every rack, though only the fans on its roof move, and sent the
+  graphics card every unit each row could hold rather than the ones it does. A rack is now drawn as what it shows, once
+  for every rack that looks the same, and looks as it did: a hundred and twenty full racks cost about a quarter of the
+  frame they did, and under a shader pack about a tenth.
+- (Computers) Racks, Mainframes and monitors: each asked the server the same things over and over every tick. A rack
+  asked of each server, many times, whether it runs, whether its board has its firmware and which disk it starts from;
+  a Mainframe walked every cable of its network looking for another; a monitor or any other peripheral walked its
+  cable. They now keep the answer until a part or a cable changes. A cut cable is still noticed at once.
+- (Computers) Saves: every server kept a blank text screen, that of a system a player writes, whether or not it had one:
+  some thirty kilobytes a server, all of them written again at each save of the world.
+- (Computers, Industrial) Textures: the pictures the models of the computers, cabinets, racks, printers, drives and
+  parts are painted with were stitched into the game's block atlas too, where nothing draws from them, and took the
+  graphics card's memory twice. They are kept out of it.
+- (Core) Settings: reading one put its name together from its parts twice over, and machines read theirs every tick.
+- (Core) Animated models: only the bones that move are worked out each frame, not every bone of the model.
+- (Core) Gravity: every creature and item in a world was asked twice a tick how it falls, through every mod that has a
+  say in it, though nothing there changed how things fall.
 
 ## [0.6.8a] - 2026-12-13
 

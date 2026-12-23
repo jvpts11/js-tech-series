@@ -278,6 +278,19 @@ it held ([Pressure that bursts](ENERGY_AND_RESOURCES.md#pressure-that-bursts)).
 type)` asks whether a block holds one, and `Cables.reaching(level, pos, face)` lists the wires crossing into a face.
 In a GameTest, `ScenarioBuilder.layCable` does the same ([Testing](TESTING.md)).
 
+*Added 2026-12-23:* a machine that asks every tick which cables reach it, or what stands along them, walks the same
+cables twenty times a second for an answer that changes when somebody lays one. `GridMemo` keeps the answer until a
+cable of that kind changes anywhere in the dimension, and looks again once a second for what no cable tells of:
+
+```java
+private final GridMemo<Set<Long>> wiring = new GridMemo<>(GridKind.DATA, worldPosition.asLong());
+
+final Set<Long> cables = this.wiring.get(level, () -> lookAround(level));
+```
+
+It goes by `CoreGrids.version(level, kind)`, a number that changes with every cable laid, taken out or turned. A device
+that passes a way on without being a cable says when it stops with `CoreGrids.tapsChanged(level, kind)`.
+
 ## Parts on the cable
 
 A part is a thin piece on one face of the cable block: a bus, a cover, a sensor. A mod registers its part kinds in

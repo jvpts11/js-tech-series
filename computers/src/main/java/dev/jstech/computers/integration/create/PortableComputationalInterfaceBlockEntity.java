@@ -21,6 +21,7 @@ import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
+import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
@@ -155,6 +156,7 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
         if (wasDocked && level instanceof ServerLevel server) {
             wasDocked = false;
             WanLinks.docksChanged(server);
+            CoreGrids.tapsChanged(server, GridKind.PERIPHERAL);
         }
     }
 
@@ -192,6 +194,7 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
         if (docked != wasDocked) {
             wasDocked = docked;
             WanLinks.docksChanged(level);
+            CoreGrids.tapsChanged(level, GridKind.PERIPHERAL);
         }
         reach.set(docked ? gap * 16 / 2 : 0);
         kind.set(docked ? kindOf(wire) : NONE);

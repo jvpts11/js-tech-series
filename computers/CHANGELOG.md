@@ -917,6 +917,26 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Browsers: an item's picture on a web page was drawn over every window in front of the browser; it stays
   in the browser's window.
 
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### Fixed
+- Racks: a hall of racks took the game's frame rate down for everybody near it, most of all under a shader
+  pack. Every frame worked out hundreds of parts of every rack, though only the fans on its roof move, and sent the
+  graphics card every unit each row could hold rather than the ones it does. A rack is now drawn as what it shows, once
+  for every rack that looks the same, and looks as it did: a hundred and twenty full racks cost about a quarter of the
+  frame they did, and under a shader pack about a tenth.
+- Racks, Mainframes and monitors: each asked the server the same things over and over every tick. A rack
+  asked of each server, many times, whether it runs, whether its board has its firmware and which disk it starts from;
+  a Mainframe walked every cable of its network looking for another; a monitor or any other peripheral walked its
+  cable. They now keep the answer until a part or a cable changes. A cut cable is still noticed at once.
+- Saves: every server kept a blank text screen, that of a system a player writes, whether or not it had one:
+  some thirty kilobytes a server, all of them written again at each save of the world.
+- Textures: the pictures the models of the computers, cabinets, racks, printers, drives and
+  parts are painted with were stitched into the game's block atlas too, where nothing draws from them, and took the
+  graphics card's memory twice. They are kept out of it.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

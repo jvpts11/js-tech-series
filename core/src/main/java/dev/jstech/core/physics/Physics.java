@@ -167,22 +167,23 @@ public final class Physics {
      * scaled, turned along a direction or towards a point; nothing for what does not fall.
      */
     public static void pull(final Entity entity, final Laws laws) {
-        if (entity.isNoGravity() || entity instanceof Player player && player.getAbilities().flying) {
-            return;
-        }
         final double dimension = DimensionRulesData.of(entity.level()).gravity();
         final boolean living = entity instanceof LivingEntity;
-        final double falling = entity.getGravity();
-        final double fall = living ? (dimension > 0 ? falling / dimension
-                : ((LivingEntity) entity).getAttributeBaseValue(Attributes.GRAVITY)) : falling;
         Pull pull = laws.gravity().orElse(null);
         if (pull == null) {
-            // The game pulls the living by the dimension already; the rest only as hard as the overworld does.
+            // The game pulls the living by the dimension already; the rest only as hard as the overworld does. Told
+            // before the entity is asked how it falls, which every mod with a hand in gravity answers over again.
             if (living || dimension == 1.0) {
                 return;
             }
             pull = new Pull.Scaled(dimension);
         }
+        if (entity.isNoGravity() || entity instanceof Player player && player.getAbilities().flying) {
+            return;
+        }
+        final double falling = entity.getGravity();
+        final double fall = living ? (dimension > 0 ? falling / dimension
+                : ((LivingEntity) entity).getAttributeBaseValue(Attributes.GRAVITY)) : falling;
         if (fall <= 0) {
             return;
         }

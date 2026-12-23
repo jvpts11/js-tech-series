@@ -47,7 +47,7 @@ import org.joml.Vector3f;
  */
 public final class KitRenderer {
 
-    private static final float PIXEL = 1.0F / 16.0F;
+    static final float PIXEL = 1.0F / 16.0F;
     private static final int WHITE = 0xFFFFFFFF;
     /* How little a bone's world may hold, by its volume, and still draw what it holds: one shrunk to nothing. */
     private static final float SHRUNK = 1.0E-9F;
@@ -365,10 +365,10 @@ public final class KitRenderer {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(seen.x(), seen.y(), seen.z());
     }
 
-    /* Emits the faces, their V moved onto the tick's frame of an animated texture. */
-    private static void emit(final VertexConsumer consumer, final PoseStack.Pose pose, final float[] vertices,
-                             final int count, final int light, final int overlay, final TextureFrames frames,
-                             final long tick) {
+    /** Emits the faces, their V moved onto the tick's frame of an animated texture. */
+    static void emit(final VertexConsumer consumer, final PoseStack.Pose pose, final float[] vertices,
+                     final int count, final int light, final int overlay, final TextureFrames frames,
+                     final long tick) {
         emit(consumer, pose, vertices, count, light, overlay, frames, tick, WHITE);
     }
 

@@ -140,6 +140,24 @@ public final class SystemScreen {
         return flat(this.back);
     }
 
+    /**
+     * Whether it is as a fresh start leaves it: empty, in the colours it starts in, the cursor in the corner. Most
+     * machines run no system a player wrote and never draw on it, so there is nothing of it to keep.
+     */
+    public boolean untouched() {
+        if (this.column != 0 || this.row != 0) {
+            return false;
+        }
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLUMNS; c++) {
+                if (this.cells[r][c] != ' ' || this.fore[r][c] != WHITE || this.back[r][c] != BLACK) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Where the cursor is: its column and its row. */
     public int[] cursorAt() {
         return new int[]{this.column, this.row};

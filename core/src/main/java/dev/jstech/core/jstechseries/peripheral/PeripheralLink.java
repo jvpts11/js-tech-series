@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -43,9 +44,16 @@ public final class PeripheralLink {
     private final ILinkWorld world;
     /* Ticks left before the next search; not saved, so a loaded peripheral checks its link at once. */
     private int cooldown;
+    /* What the cables were when the way to the owner was last walked, and the ticks left before it is walked again. */
+    private long walkedAt = NEVER_WALKED;
+    private int walkAgainIn;
 
     /** How near a player stands to a peripheral to be told, over the hotbar, what it linked to. */
     private static final int TELL_RANGE = 16;
+    private static final long NEVER_WALKED = Long.MIN_VALUE;
+    /* How long a link is taken to hold while its cables stay as they are: a hub or a dock on the way tells nobody. */
+    private static final int WALK_AGAIN_TICKS = 20;
+    private static final long WALK_SPREAD = 8;
 
     public PeripheralLink(final BlockEntityFields fields, final PeripheralCableType type, final ILinkWorld world) {
         this.owner = fields.nullable("LinkedOwner", Codec.LONG).save().toClient();
@@ -60,6 +68,7 @@ public final class PeripheralLink {
             if (at != null && move.movedHere(BlockPos.of(at))) {
                 owner.set(move.where(BlockPos.of(at)).asLong());
             }
+            walkedAt = NEVER_WALKED;
         });
     }
 
@@ -108,7 +117,7 @@ public final class PeripheralLink {
              * Looking for an owner walks the whole reachable network, so an unlinked peripheral does not pay for it on
              * every tick: after a search the next waits a few ticks, spread by position so peripherals do not all
              * search on the same tick. A peripheral just placed searches at once, and a linked one checks its link
-             * every tick, so a cut cable is seen the moment it is cut.
+             * the tick after a cable changes, so a cut cable is seen the moment it is cut.
              */
             if (cooldown > 0) {
                 cooldown--;
@@ -130,7 +139,7 @@ public final class PeripheralLink {
         }
         final boolean holds = level.getBlockEntity(ownerAt) instanceof IPeripheralOwner linkedTo
                 && linkedTo.holdsPort(here);
-        if (!holds || !world.validator(level).isLinkStillValid(at, here, type)) {
+        if (!holds || toWalkAgain(level, here) && !world.validator(level).isLinkStillValid(at, here, type)) {
             unlink(level, self);
         }
     }
@@ -142,6 +151,23 @@ public final class PeripheralLink {
             linkedTo.onEndpointUnlinked(self.asLong());
         }
         unlinked();
+        walkedAt = NEVER_WALKED;
+        // What hung from the owner through this one, a hub, hangs from it no more.
+        world.wayChanged(level);
+    }
+
+    /*
+     * Whether the way to the owner is to be walked again. It runs through every cable the owner reaches, so it is
+     * walked when one of them changed since, and once a second besides, not on every tick of every peripheral.
+     */
+    private boolean toWalkAgain(final ServerLevel level, final long here) {
+        final long cables = world.version(level);
+        if (cables == walkedAt && --walkAgainIn > 0) {
+            return false;
+        }
+        walkedAt = cables;
+        walkAgainIn = WALK_AGAIN_TICKS + (int) Math.floorMod(here * 31 + (here >> 32), WALK_SPREAD);
+        return true;
     }
 
     /*
@@ -174,5 +200,20 @@ public final class PeripheralLink {
 
         /** The validator that establishes and checks links in {@code level}. */
         PeripheralLinkValidator validator(ServerLevel level);
+
+        /**
+         * A number that changes whenever a way along these cables in {@code level} may have: a linked peripheral walks
+         * its way to its owner again only when it does, and once a second besides. The time itself unless the mod
+         * says otherwise, so the way is walked every tick.
+         */
+        @ApiStatus.Experimental
+        default long version(final ServerLevel level) {
+            return level.getGameTime();
+        }
+
+        /** Something a way leads through, no cable, changed: a hub let go of its owner. */
+        @ApiStatus.Experimental
+        default void wayChanged(final ServerLevel level) {
+        }
     }
 }

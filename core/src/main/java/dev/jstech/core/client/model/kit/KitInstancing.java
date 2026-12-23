@@ -144,9 +144,24 @@ public final class KitInstancing {
         BATCHES.clear();
     }
 
+    /** Lets what {@code model} keeps go, once nothing is drawn with it any more. On the render thread. */
+    static void forget(final KitModel model) {
+        final KitMesh mesh = MESHES.remove(model);
+        if (mesh != null) {
+            mesh.close();
+        }
+        GLOWS.remove(model);
+        GLAZED.remove(model);
+        for (Batch batch = BATCHES.remove(model); batch != null; batch = batch.next) {
+            batch.data.close();
+        }
+    }
+
     private static void onStage(final RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             collecting = Instancing.on();
+            KitStills.sweep();
+            KitStillRegions.tidy();
             KitGlassPass.hold();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             collecting = false;

@@ -10,6 +10,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Shipyards: a dock whose shape broke for an instant while a ship sat in it could leave its doors open; they
   close as soon as the dock stands whole again.
 
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

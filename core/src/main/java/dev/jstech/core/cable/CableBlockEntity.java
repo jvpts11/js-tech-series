@@ -16,7 +16,6 @@ import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.grid.EndMode;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.grid.GridPlace;
-import dev.jstech.core.grid.IGridMover;
 import dev.jstech.core.look.IDescribedAt;
 import dev.jstech.core.moving.BlockMove;
 import dev.jstech.core.multiblock.IMultiblockPortHost;
@@ -288,7 +287,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             return false;
         }
         refreshLinks(true);
-        CoreGrids.mover(server, type.grid()).ifPresent(IGridMover::tapsChanged);
+        CoreGrids.tapsChanged(server, type.grid());
         setChanged();
         Neighbours.portsChanged(server, this.worldPosition);
         return true;
@@ -699,7 +698,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         }
         // The blocks a wire plugs into are not in its grid: the work that shares what the grid carries hears of them.
         for (final GridKind kind : plugsChanged) {
-            CoreGrids.mover(server, kind).ifPresent(IGridMover::tapsChanged);
+            CoreGrids.tapsChanged(server, kind);
         }
         changed |= refreshSpots(server);
         if (changed) {

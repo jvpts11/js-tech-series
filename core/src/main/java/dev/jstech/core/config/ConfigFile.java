@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,11 @@ public final class ConfigFile implements IConfigValues {
     private final Map<String, List<String>> sections;
     private final Map<String, String> sectionTitles;
     private final Map<String, ConfigKey<?>> keys;
+    /*
+     * Each setting's dotted path, by the setting itself: a machine reads its settings every tick, and putting the path
+     * together each time cost more than the reading. Never changed once made, so any thread may look in it.
+     */
+    private final Map<ConfigKey<?>, String> paths = new IdentityHashMap<>();
     private final Map<String, Consumer<Object>> uses;
     private final UpgradeChain<Map<String, Object>> upgrades;
     private final ConfigValidator validator;
@@ -95,6 +101,7 @@ public final class ConfigFile implements IConfigValues {
         this.sections = Collections.unmodifiableMap(new LinkedHashMap<>(builder.sections));
         this.sectionTitles = Collections.unmodifiableMap(new LinkedHashMap<>(builder.sectionTitles));
         this.keys = Collections.unmodifiableMap(new LinkedHashMap<>(builder.keys));
+        this.keys.forEach((path, key) -> this.paths.put(key, path));
         this.uses = Map.copyOf(builder.uses);
         this.logger = builder.logger;
         this.validator = new ConfigValidator(builder.logger);
@@ -230,8 +237,8 @@ public final class ConfigFile implements IConfigValues {
     @Override
     @SuppressWarnings("unchecked")
     public <T> T get(final ConfigKey<T> key) {
-        own(key);
-        return (T) this.values.getOrDefault(key.dottedPath(), key.defaultValue());
+        final Object value = this.values.get(own(key));
+        return value == null ? key.defaultValue() : (T) value;
     }
 
     /**
@@ -358,12 +365,14 @@ public final class ConfigFile implements IConfigValues {
         this.saver = Objects.requireNonNull(save, "save");
     }
 
-    private void own(final ConfigKey<?> key) {
-        if (this.keys.get(key.dottedPath()) != key) {
+    private String own(final ConfigKey<?> key) {
+        final String path = this.paths.get(key);
+        if (path == null) {
             throw DeclarationError.of(null, "the setting " + key.dottedPath(), "is asked of " + fileName()
                     + ", which does not hold it", "add it to that file with key(...) before build(), or ask the file"
                     + " that holds it");
         }
+        return path;
     }
 
     /** Takes a setting's value from what the file holds; true when the file needs writing back for it. */

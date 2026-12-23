@@ -11,6 +11,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
   block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
 
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### Fixed
+- Textures: the pictures the models of the computers, cabinets, racks, printers, drives and
+  parts are painted with were stitched into the game's block atlas too, where nothing draws from them, and took the
+  graphics card's memory twice. They are kept out of it.
+
 ## [0.6.8a] - 2026-12-13
 
 Codename: Carbon.

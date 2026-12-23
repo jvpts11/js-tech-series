@@ -55,7 +55,6 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.monitor.VideoMemory;
-import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.plant.RackCoolant;
 import dev.jstech.computers.portable.AlertKind;
@@ -128,6 +127,8 @@ import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.energy.IEnergyPort;
+import dev.jstech.core.grid.GridKind;
+import dev.jstech.core.grid.GridMemo;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -145,6 +146,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.Arrays;
 import java.util.function.BiFunction;
 import java.util.function.IntConsumer;
@@ -631,6 +633,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             // A Power Shelf seated or taken out changes how every AI Server of the rack is fed.
             Arrays.fill(buildCached, false);
             mountedCache = null;
+            memory.unitsChanged();
             /*
              * A machine mounted with a failed supply sits dark, its switch off, until the supply is replaced; one
              * mounted in a cabinet still too hot from a trip, until it has cooled and the switch is thrown.
@@ -1313,6 +1316,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      */
     @Nullable
     private List<RackLayout.Unit> mountedCache;
+    /* What else it keeps of its units between one change and the next. */
+    private final RackMemory memory = new RackMemory();
+    /* The data wires that reach its back, looked for again only when a cable of the data grid changes. */
+    private final GridMemo<Set<Long>> wiring = new GridMemo<>(GridKind.DATA, worldPosition.asLong());
 
     /*
      * The bay capacity each unit registers, kept until its storage mod count moves (a drive or the machine
@@ -2144,18 +2151,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private long fabricSeenAt = Long.MIN_VALUE;
     private boolean fabricNetworked;
 
+    @Nullable
     private NetworkUuid adjacentNetwork(final ServerLevel level, final NetworkSystem system) {
-        final Direction facing = getBlockState().getValue(
-                HorizontalDirectionalBlock.FACING);
-        final Set<Long> inside = new HashSet<>();
-        for (final BlockPos p : footprint(worldPosition, facing)) {
-            if (p.equals(worldPosition)) {
-                inside.add(p.asLong());
-            } else if (level.getBlockEntity(p) instanceof BigBlockPartBlockEntity part
-                    && worldPosition.equals(part.originPos())) {
-                inside.add(p.asLong());
-            }
-        }
         if (rackType() == RackChassis.RackType.SUPERCOMPUTER) {
             /*
              * A compute cabinet sits on the high-compute fabric and answers to nothing else: a data cable
@@ -2167,6 +2164,31 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             return null;
         }
         fabricLinked = false;
+        for (final long cable : wiring.get(level, () -> bridgeWiring(level, system))) {
+            final Optional<NetworkUuid> net = system.connectivity().networkOf(cable);
+            if (net.isPresent()) {
+                return net.get();
+            }
+        }
+        return null;
+    }
+
+    /*
+     * The data wires reaching the cabinet, joined into one segment, so a Mainframe on one side and a standby on the
+     * other are on a single network connected through the rack.
+     */
+    private Set<Long> bridgeWiring(final ServerLevel level, final NetworkSystem system) {
+        final Direction facing = getBlockState().getValue(
+                HorizontalDirectionalBlock.FACING);
+        final Set<Long> inside = new HashSet<>();
+        for (final BlockPos p : footprint(worldPosition, facing)) {
+            if (p.equals(worldPosition)) {
+                inside.add(p.asLong());
+            } else if (level.getBlockEntity(p) instanceof BigBlockPartBlockEntity part
+                    && worldPosition.equals(part.originPos())) {
+                inside.add(p.asLong());
+            }
+        }
         /*
          * Cables attach ONLY through the cabinet's rear: the open front is the bay. The high-compute fabric
          * is the supercomputer cabinet's alone, so a server cabinet does not answer to it.
@@ -2184,18 +2206,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 return link != null && link.line() != DataLine.HPC;
             }));
         }
-        /*
-         * Bridge the cable runs this rack touches into one segment, so a Mainframe on one side and a
-         * standby on the other are on a single network connected through the rack.
-         */
         system.connectivity().bridge(worldPosition.asLong(), cables);
-        for (final long cable : cables) {
-            final var net = system.connectivity().networkOf(cable);
-            if (net.isPresent()) {
-                return net.get();
-            }
-        }
-        return null;
+        return cables;
     }
 
     /**
@@ -2383,11 +2395,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /* What the cabinet sheds by air: its own, its Cooling Units', its Vent Panels'. */
     private int airBudgetWatts() {
-        int cooling = 0;
-        for (int i = 0; i < CAPACITY_U; i++) {
-            cooling += RackUnitItem.coolingWattsOf(servers.getStackInSlot(i));
-        }
-        return RackThermals.budgetWatts(rackType() == RackChassis.RackType.AI, cooling);
+        return RackThermals.budgetWatts(rackType() == RackChassis.RackType.AI,
+                memory.supplies(servers::getStackInSlot).coolingW());
     }
 
     /** How much of its capacity a machine in this rack delivers, in percent: what the cabinet's heat leaves it. */
@@ -2639,23 +2648,25 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** The front-slot index of the {@code i}-th DRIVE-role slot of the unit at {@code topRow}, or -1. */
     private int driveSlotIndex(final int topRow, final int i) {
-        if (ServerItem.chassisOf(servers.getStackInSlot(topRow)) == null || i < 0) {
-            return -1;
+        final int[] slots = memory.driveSlots(topRow, () -> driveSlotsOf(topRow));
+        return i >= 0 && i < slots.length ? slots[i] : -1;
+    }
+
+    /* The front-slot index of every DRIVE-role slot of the unit at {@code topRow}, in their order; none for no unit. */
+    private int[] driveSlotsOf(final int topRow) {
+        if (ServerItem.chassisOf(servers.getStackInSlot(topRow)) == null) {
+            return new int[0];
         }
         final List<RackLayout.Unit> mounted = mountedUnits();
-        int seen = 0;
+        final IntArrayList slots = new IntArrayList();
         for (final int row : RackLayout.rowsServing(RackLayout.unitAt(topRow, mounted), mounted)) {
             for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
-                if (layout.roleAt(row, column, mounted) != RackLayout.SlotRole.DRIVE) {
-                    continue;
+                if (layout.roleAt(row, column, mounted) == RackLayout.SlotRole.DRIVE) {
+                    slots.add(row * RackLayout.SLOTS_PER_U + column);
                 }
-                if (seen == i) {
-                    return row * RackLayout.SLOTS_PER_U + column;
-                }
-                seen++;
             }
         }
-        return -1;
+        return slots.toIntArray();
     }
 
     // IOsHost: the machine identity and its bay-backed disks.
@@ -2669,7 +2680,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /* A server whose board came out of the chain blank turns its fans and nothing more. */
     @Override
     public boolean firmwareMissing() {
-        return BoardFirmware.blank(ServerItem.board(soleServerStack()));
+        final int slot = soleComputerSlot();
+        return slot >= 0 && memory.firmwareBlank(slot, servers.getStackInSlot(slot));
     }
 
     /** The machine of the server it hosts, as its chassis' entry names it: a server, for this mod's own. */
@@ -3357,8 +3369,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     @Override
     public ItemStack systemDisk() {
-        return OsDisks.systemDisk(
-                diskSlots(), this::diskInSlot, bootDiskSlot());
+        final int row = soleComputerSlot();
+        return row < 0 ? ItemStack.EMPTY : memory.systemDisk(row, diskSlots(), this::diskInSlot, bootDiskSlot());
     }
 
     @Override
@@ -3861,6 +3873,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         resizeAfterLoad(servers, CAPACITY_U);
         // Loading replaces the units without telling the handler's change hook, so what was kept of them goes.
         mountedCache = null;
+        memory.unitsChanged();
         Arrays.fill(buildCached, false);
         frontSlots.deserializeNBT(registries, tag.getCompound("FrontSlots"));
         resizeAfterLoad(frontSlots, CAPACITY_U * RackLayout.SLOTS_PER_U);
@@ -3998,7 +4011,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /** The UPS the rack's units make up, or null without a Rack UPS. */
     @Nullable
     private UpsRating upsRating() {
-        return RackUnitItem.rackUps(CAPACITY_U, servers::getStackInSlot);
+        return memory.supplies(servers::getStackInSlot).ups();
     }
 
     /** How the rack's UPS stands, on either side: none without a Rack UPS. */
