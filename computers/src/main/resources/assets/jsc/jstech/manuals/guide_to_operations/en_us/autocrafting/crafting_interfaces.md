@@ -31,6 +31,7 @@ Table: Pattern files one interface holds
 | Transition | 8 |
 | Standard | 9 |
 | Advanced | 12 |
+| Exa | 16 |
 
 For a machine that takes inputs on more than one face, a Crafting Input Router goes against each input face, on the interface's own cable ([](jsc:input_routers_and_receiving_buses)). The Crafting Receiving Bus goes against the machine's output: it takes back what comes out, and it credits it to the craft that fed the machine.
 
@@ -122,6 +123,11 @@ making: jsc:crafting_interface
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_crafting_interface
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_crafting_interface
 ```
 
 ## If something goes wrong

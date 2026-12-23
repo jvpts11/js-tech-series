@@ -27,7 +27,8 @@ final class WorkbenchTexts {
     static final TextKey MAKES_STANDARD = TextKey.of("jsc.workbench.makes.standard",
             "Standard parts and older; the Advanced bench");
     static final TextKey MAKES_ADVANCED = TextKey.of("jsc.workbench.makes.advanced",
-            "Advanced parts and older");
+            "Advanced parts and older; the Exa bench");
+    static final TextKey MAKES_EXA = TextKey.of("jsc.workbench.makes.exa", "Exa parts and older");
     /** What the strip's display reads: the bench's draw while it works. */
     static final TextKey WATTS = TextKey.of("jsc.workbench.watts", "%sW");
 

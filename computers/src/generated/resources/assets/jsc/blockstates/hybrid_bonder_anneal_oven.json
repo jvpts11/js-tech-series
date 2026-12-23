@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "jsc:block/hybrid_bonder_anneal_oven"
+    }
+  }
+}

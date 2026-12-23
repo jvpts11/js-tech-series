@@ -25,11 +25,12 @@ class PrinterModelTest {
         assertEquals(PrinterModel.PAKARD_FOTOSMART_C4280, PrinterModel.of(HardwareEra.TRANSITION));
         assertEquals(PrinterModel.PAKARD_LASERJOT_1102, PrinterModel.of(HardwareEra.STANDARD));
         assertEquals(PrinterModel.EPSILON_ECOTONK_ET_2720, PrinterModel.of(HardwareEra.ADVANCED));
+        assertEquals(PrinterModel.EPSILON_ECOTONK_ET_5880, PrinterModel.of(HardwareEra.EXA));
     }
 
     @Test
-    void of_aLaterEraHasTheAdvancedPrinter() {
-        assertEquals(PrinterModel.EPSILON_ECOTONK_ET_2720, PrinterModel.of(HardwareEra.SINGULARITY));
+    void of_aLaterEraHasTheExasPrinter() {
+        assertEquals(PrinterModel.EPSILON_ECOTONK_ET_5880, PrinterModel.of(HardwareEra.SINGULARITY));
     }
 
     @Test

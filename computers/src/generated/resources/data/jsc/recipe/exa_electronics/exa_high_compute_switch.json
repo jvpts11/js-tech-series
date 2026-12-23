@@ -1,0 +1,31 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 4,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 8,
+      "item": "jscore:copper_foil"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_high_compute_switch"
+    }
+  ]
+}

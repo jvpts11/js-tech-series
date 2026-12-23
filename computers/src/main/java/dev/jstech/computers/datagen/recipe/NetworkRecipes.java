@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.datagen.recipe;
 
-import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumPlate;
+import static dev.jstech.computers.datagen.recipe.BenchItems.bay;
 import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.controller;
 import static dev.jstech.computers.datagen.recipe.BenchItems.copperFoil;
@@ -15,10 +15,10 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.copperWire;
 import static dev.jstech.computers.datagen.recipe.BenchItems.index;
 import static dev.jstech.computers.datagen.recipe.BenchItems.item;
 import static dev.jstech.computers.datagen.recipe.BenchItems.join;
+import static dev.jstech.computers.datagen.recipe.BenchItems.lightPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.made;
 import static dev.jstech.computers.datagen.recipe.BenchItems.memory;
 import static dev.jstech.computers.datagen.recipe.BenchItems.ofEra;
-import static dev.jstech.computers.datagen.recipe.BenchItems.part;
 import static dev.jstech.computers.datagen.recipe.BenchItems.plastic;
 import static dev.jstech.computers.datagen.recipe.BenchItems.pvc;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelPlate;
@@ -27,6 +27,7 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ExaParts;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -45,9 +46,9 @@ final class NetworkRecipes {
     private static final int CABLES = 8;
     /* Each era's router; the Legacy's is the Personal Router. */
     private static final List<String> ROUTERS = List.of("vintage_router", "personal_router", "transition_router",
-            "standard_router", "advanced_router");
+            "standard_router", "advanced_router", "exa_router");
     /* The memory chips a Crafting Interface holds, one for every 3 patterns it keeps, by era from the Vintage. */
-    private static final int[] INTERFACE_MEMORY = {1, 2, 3, 3, 4};
+    private static final int[] INTERFACE_MEMORY = {1, 2, 3, 3, 4, 4};
 
     private NetworkRecipes() {
     }
@@ -99,6 +100,14 @@ final class NetworkRecipes {
         cable(output, a, "dark_fibre_cable", 1, fibre, 8, steelRod(), 1);
         cable(output, a, "osfp_cable", 2, wire, 16, foil, 8, gold, 1);
         cable(output, a, "advanced_peripheral_cable", 1, wire, 6, gold, 2);
+        // The Exa's: twisted pairs each in its own foil, light whose lasers are in the plug, light carried in air.
+        final Era e = HardwareEra.EXA;
+        final Item optic = ExaParts.CO_PACKAGED_OPTIC.get();
+        cable(output, e, "cat8_cable", 1, wire, 8, foil, 2);
+        cable(output, e, "cpo_fibre_cable", 1, fibre, 8, optic, 2);
+        cable(output, e, "hollow_core_fibre_cable", 1, ExaParts.HOLLOW_CORE_FIBRE.get(), 8, steelRod(), 1);
+        cable(output, e, "photonic_link_cable", 2, fibre, 16, optic, 4);
+        cable(output, e, "exa_peripheral_cable", 1, wire, 6, gold, 2);
     }
 
     /* The cable {@code id}, eight to a recipe, in its jacket, extruded of {@code sheets} of PVC. */
@@ -123,8 +132,8 @@ final class NetworkRecipes {
             made(output, era, item(era.path() + "_repeater"), plastic(era), 1, board(era), 1, controller(era), 1,
                     copperWire(), 2);
         }
-        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
-            made(output, era, ofEra(era, "optical_router"), aluminiumPlate(), 1, board(era), 1, controller(era), 2,
+        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, era, ofEra(era, "optical_router"), lightPlate(era), 1, board(era), 1, controller(era), 2,
                     memory(era), 1, ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(), 2, ChainParts.OPTICAL_FIBRE.get(),
                     2);
         }
@@ -132,6 +141,7 @@ final class NetworkRecipes {
         serverRouter(output, HardwareEra.TRANSITION, item("transition_server_router"), 2);
         serverRouter(output, HardwareEra.STANDARD, item("server_router"), 4);
         serverRouter(output, HardwareEra.ADVANCED, item("advanced_server_router"), 8);
+        serverRouter(output, HardwareEra.EXA, item("exa_server_router"), 8);
     }
 
     private static void serverRouter(final RecipeOutput output, final Era era, final Item router,
@@ -151,8 +161,7 @@ final class NetworkRecipes {
         for (final Era era : ChainParts.ERAS) {
             bus(output, era, ofEra(era, "import_bus"), motor, 1);
             bus(output, era, ofEra(era, "export_bus"), motor, 1, steelRod(), 1);
-            bus(output, era, ofEra(era, "external_storage_bus"),
-                    part(era.isAtMost(HardwareEra.LEGACY) ? "storage_ide" : "storage_sata"), 1);
+            bus(output, era, ofEra(era, "external_storage_bus"), bay(era), 1);
             bus(output, era, ofEra(era, "crafting_interface"), memory(era), INTERFACE_MEMORY[index(era)]);
         }
         final Era v = HardwareEra.VINTAGE;

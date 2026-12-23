@@ -350,6 +350,76 @@
      }
     }
    }
+  },
+  "animation.scanner.open_exa": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.6,
+   "bones": {
+    "lid": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.6": [
+       -92,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.scanner.close_exa": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.6,
+   "bones": {
+    "lid": {
+     "rotation": {
+      "0.0": [
+       -92,
+       0,
+       0
+      ],
+      "0.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.scanner.bar_exa": {
+   "loop": true,
+   "animation_length": 4.0,
+   "bones": {
+    "lamp_bar": {
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.8": [
+       0,
+       0,
+       0
+      ],
+      "2.4": [
+       0,
+       0,
+       8.5
+      ],
+      "4.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
   }
  }
 }

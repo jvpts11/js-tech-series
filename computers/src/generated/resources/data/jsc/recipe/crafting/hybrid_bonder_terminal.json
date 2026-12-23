@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "jsc:hybrid_bonder_bond_head"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
+    }
+  },
+  "pattern": [
+    "T",
+    "B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:hybrid_bonder_terminal"
+  }
+}

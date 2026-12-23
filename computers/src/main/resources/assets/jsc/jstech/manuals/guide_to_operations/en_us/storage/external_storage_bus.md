@@ -19,7 +19,7 @@ Its tooltip reads "Right-click a data cable beside an inventory; the network use
 
 Its storage is much slower than the network's own disks. The speed below shows by how much.
 
-The Vintage, Legacy, Transition and Advanced versions carry their era in their names, such as "Vintage External Storage Bus". The Standard version has the plain name.
+The Vintage, Legacy, Transition, Advanced and Exa versions carry their era in their names, such as "Vintage External Storage Bus". The Standard version has the plain name.
 
 ## What each era can do
 
@@ -30,7 +30,7 @@ Table: The External Storage Bus by era
 | Vintage | none | no | no |
 | Legacy and Transition | yes | no | no |
 | Standard | yes | yes | no |
-| Advanced | yes | yes | yes |
+| Advanced and Exa | yes | yes | yes |
 
 The External Storage Bus has no conditions in any era. Conditions belong to the Import Bus and the Export Bus ([](jsc:bus_conditions)).
 
@@ -93,6 +93,11 @@ making: jsc:external_storage_bus
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_external_storage_bus
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_external_storage_bus
 ```
 
 ## If something goes wrong

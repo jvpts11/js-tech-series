@@ -24,18 +24,21 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.pvc;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelRod;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelSheet;
+import static dev.jstech.computers.datagen.recipe.BenchItems.titaniumPlate;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.dust;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
 
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ExaParts;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.SeriesAlloys;
 import dev.jstech.core.jstechseries.SeriesCompounds;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.material.Forms;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.item.Item;
@@ -52,7 +55,7 @@ final class PeripheralRecipes {
     /* The drive each era's Pattern Encoder writes its era's medium with; the Standard's writes a USB stick. */
     private static final Map<Era, String> ENCODER_DRIVES = Map.of(HardwareEra.VINTAGE, "floppy_drive",
             HardwareEra.LEGACY, "internal_cd_drive", HardwareEra.TRANSITION, "internal_dvd_drive",
-            HardwareEra.ADVANCED, "internal_blu_ray_drive");
+            HardwareEra.ADVANCED, "internal_blu_ray_drive", HardwareEra.EXA, "internal_blu_ray_drive");
 
     private PeripheralRecipes() {
     }
@@ -125,6 +128,20 @@ final class PeripheralRecipes {
                 Items.GLASS_PANE, 1, controller(HardwareEra.STANDARD), 1);
         made(output, HardwareEra.ADVANCED, item("advanced_touch_monitor"), item("color_monitor"), 1, touchLayer, 1,
                 Items.GLASS_PANE, 1, controller(HardwareEra.ADVANCED), 1);
+        // The Exa's: a microLED screen in titanium; the touch one of it as the others are; and the hologram's plinth,
+        // its emitter's blue and green lasers and its red one, their lenses and its frame memory.
+        final Era e = HardwareEra.EXA;
+        made(output, e, item("exa_monitor"), ExaParts.MICROLED_SCREEN.get(), 1, board(e), 1, titaniumPlate(), 2,
+                controller(e), 1);
+        made(output, e, item("exa_touch_monitor"), item("exa_monitor"), 1, touchLayer, 1, Items.GLASS_PANE, 1,
+                controller(e), 1);
+        made(output, e, item("holographic_monitor"), ChainParts.GALLIUM_NITRIDE_LASER_DIODE.get(), 2,
+                ChainParts.ALGAINP_LASER_DIODE.get(), 1, glassLens(), 4, controller(e), 2, memory(e), 4, board(e), 1,
+                titaniumPlate(), 2);
+        // The glasses: two waveguides and their projectors, the cameras' lenses, a cell and their titanium arms.
+        made(output, e, item("ar_glasses"), ExaParts.AR_WAVEGUIDE.get(), 2, ExaParts.MICROLED_PROJECTOR.get(), 2,
+                controller(e), 1, memory(e), 2, ChainParts.LITHIUM_ION_CELL.get(), 1,
+                of(Element.TITANIUM, Forms.ROD), 2, glassLens(), 2);
     }
 
     /*
@@ -145,8 +162,10 @@ final class PeripheralRecipes {
         made(output, HardwareEra.STANDARD, item("printer"), polycarbonate(), 2, motor, 2,
                 ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(), 1, aluminiumPlate(), 1, coil, 1,
                 board(HardwareEra.STANDARD), 1);
-        made(output, HardwareEra.ADVANCED, item("advanced_printer"), polycarbonate(), 3, motor, 2,
-                controller(HardwareEra.ADVANCED), 1, ChainParts.LED.get(), 1, board(HardwareEra.ADVANCED), 1);
+        for (final Era era : List.of(HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, era, ofEra(era, "printer"), polycarbonate(), 3, motor, 2, controller(era), 1,
+                    ChainParts.LED.get(), 1, board(era), 1);
+        }
     }
 
     /*
@@ -185,9 +204,10 @@ final class PeripheralRecipes {
         made(output, HardwareEra.TRANSITION, item("transition_extended_cd_drive"), item("internal_dvd_drive"), 8,
                 steelPlate(), 4, board(HardwareEra.TRANSITION), 1, controller(HardwareEra.TRANSITION), 2,
                 ChainParts.LCD_SCREEN.get(), 1);
-        made(output, HardwareEra.ADVANCED, item("advanced_extended_cd_drive"), item("internal_blu_ray_drive"), 8,
-                steelPlate(), 4, board(HardwareEra.ADVANCED), 1, controller(HardwareEra.ADVANCED), 2,
-                ChainParts.LED_SCREEN.get(), 1);
+        for (final Era era : List.of(HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, era, ofEra(era, "extended_cd_drive"), item("internal_blu_ray_drive"), 8, steelPlate(), 4,
+                    board(era), 1, controller(era), 2, ChainParts.LED_SCREEN.get(), 1);
+        }
     }
 
     /*
@@ -207,8 +227,10 @@ final class PeripheralRecipes {
                 polycarbonate(), 2, board(HardwareEra.TRANSITION), 1);
         made(output, HardwareEra.STANDARD, item("speaker"), coil, 1, ferrite, 1, Items.PAPER, 1, aluminiumPlate(), 1,
                 board(HardwareEra.STANDARD), 1);
-        made(output, HardwareEra.ADVANCED, item("advanced_speaker"), coil, 1, ferrite, 1, Items.PAPER, 1,
-                polycarbonate(), 1, board(HardwareEra.ADVANCED), 1);
+        for (final Era era : List.of(HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, era, ofEra(era, "speaker"), coil, 1, ferrite, 1, Items.PAPER, 1, polycarbonate(), 1,
+                    board(era), 1);
+        }
         // The Sun Ray: a board with its network and display controllers and a card reader, in a case on a foot; its
         // smart card, a controller in a plastic card.
         made(output, HardwareEra.LEGACY, item("sun_ray"), board(HardwareEra.LEGACY), 1, controller(HardwareEra.LEGACY),
@@ -233,6 +255,7 @@ final class PeripheralRecipes {
         hub(output, HardwareEra.TRANSITION, polycarbonate(), 4);
         hub(output, HardwareEra.STANDARD, polycarbonate(), 7);
         hub(output, HardwareEra.ADVANCED, aluminiumPlate(), 7);
+        hub(output, HardwareEra.EXA, titaniumPlate(), 7);
         for (final Era era : ChainParts.ERAS) {
             if (era == HardwareEra.STANDARD) {
                 made(output, era, ofEra(era, "pattern_encoder"), board(era), 1, controller(era), 2, plastic(era), 2,

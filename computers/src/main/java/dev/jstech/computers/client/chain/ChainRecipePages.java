@@ -103,7 +103,7 @@ public final class ChainRecipePages {
     public static List<MaskPage> maskPages() {
         final List<MaskPage> out = new ArrayList<>();
         for (final ChainMachine station : ChainMachines.all()) {
-            for (final MaskWriting.Offer offer : MaskWriting.offers(station, HardwareEra.SERIES.getLast())) {
+            for (final MaskWriting.Offer offer : MaskWriting.every(station, HardwareEra.SERIES.getLast())) {
                 out.add(new MaskPage(station, offer));
             }
         }

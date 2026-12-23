@@ -391,8 +391,8 @@ registries, every entry known by an id (`namespace:path`) and open to any mod:
 A material has a **kind** (`MaterialKind`: metal, crystal, gem, non-metal solid, mineral, liquid, gas, exotic,
 polymer), set by its state at room temperature, and the kind says which forms it can take: a metal an ingot, a wire, a
 gear; a crystal a boule, a wafer and a rod; a gem a gem; a polymer a plate, a sheet and a dust. Anything with an ore
-can be crushed (`Forms.CRUSHED`, "Crushed Tin"), and a solid can come in lumps (`Forms.LUMP`, called by its material's
-name alone: "Coke"). It can take other states besides (a molten metal is a liquid). It has a colour, which its things
+can be crushed (`Forms.CRUSHED`, "Crushed Tin"), a solid can come in lumps (`Forms.LUMP`, called by its material's
+name alone: "Coke"), and a metal won without melting it is a sponge (`Forms.SPONGE`, "Titanium Sponge"). It can take other states besides (a molten metal is a liquid). It has a colour, which its things
 are drawn in, and the values of its properties. What comes out of the ground and is only broken up, its raw and
 crushed ore (`Form.oreColoured()`), is drawn in the colour of the material's ore rather than its own: raw tin is
 cassiterite's brown, its ingot tin's colour. It has **no tier**: when it becomes available is for each

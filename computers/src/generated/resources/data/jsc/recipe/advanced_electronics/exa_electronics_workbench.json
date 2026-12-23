@@ -1,0 +1,39 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:advanced_electronics_workbench"
+    },
+    {
+      "count": 4,
+      "item": "jscore:titanium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 8,
+      "item": "jscore:led"
+    },
+    {
+      "count": 1,
+      "item": "jsc:self_lit_panel"
+    },
+    {
+      "count": 2,
+      "item": "jscore:glass_lens"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_electronics_workbench"
+    }
+  ]
+}

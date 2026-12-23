@@ -51,8 +51,7 @@ public final class AbandonedBuildings {
             MACHINES = PROCESSORS.register("abandoned_machines", () -> () -> AbandonedMachines.CODEC);
     /** The chooser of the buildings' templates, as their pools name it. */
     public static final ResourceLocation CHOOSER = id("abandoned");
-    /* The ground a building stands on may rise this much across it; it stands from the shore to the hills. */
-    private static final int SLOPE = 4;
+    /* A building stands from the shore to the hills. */
     private static final int LOWEST = 55;
     private static final int HIGHEST = 180;
     /* A building keeps this many chunks from every other structure, and two of a kind a quarter of their spacing. */
@@ -65,8 +64,8 @@ public final class AbandonedBuildings {
         for (final AbandonedBuilding building : AbandonedBuilding.values()) {
             Structures.structure(structure(building)).chosen(CHOOSER, templates(building))
                     .biomes(BiomeTags.IS_OVERWORLD).spacing(building.spacing(), building.spacing() / SEPARATION)
-                    .clearOf(CLEAR_OF).fit(new StructureFit(building.reach(), SLOPE, LOWEST, HIGHEST, true,
-                            building.sunk()))
+                    .clearOf(CLEAR_OF).fit(new StructureFit(building.reach(), building.slope(), LOWEST, HIGHEST,
+                            true, building.sunk()))
                     .foundation(() -> Blocks.DIRT).declare();
         }
     }

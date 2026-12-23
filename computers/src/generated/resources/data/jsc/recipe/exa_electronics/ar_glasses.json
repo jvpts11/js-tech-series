@@ -1,0 +1,39 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:ar_waveguide"
+    },
+    {
+      "count": 2,
+      "item": "jsc:microled_projector"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 2,
+      "item": "jsc:memory_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jscore:lithium_ion_cell"
+    },
+    {
+      "count": 2,
+      "item": "jscore:titanium_rod"
+    },
+    {
+      "count": 2,
+      "item": "jscore:glass_lens"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:ar_glasses"
+    }
+  ]
+}

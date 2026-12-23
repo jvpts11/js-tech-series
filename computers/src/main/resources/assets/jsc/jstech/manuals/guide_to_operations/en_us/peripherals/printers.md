@@ -26,10 +26,11 @@ Table: The printers
 | Pakard FotoSmart C4280 | Transition | Inkjet, in fine dots | Colour |
 | Pakard LaserJot 1102 | Standard | Laser, with toner | Black and white |
 | Epsilon EcoTonk ET-2720 | Advanced | Ink tank, the picture as it is | Colour |
+| Epsilon EcoTonk ET-5880 | Exa | Ink tank, the picture as it is | Colour |
 
 The printer's tooltip, and the print dialog, say which printers print in black and white: "Prints in black and white", or "Prints in color". The dialog also shows the word Mono or Color beside the printer's name.
 
-The FX-80 draws in black dots, one pass for every eight rows. The DeskJot leaves bands of colour, and the FotoSmart prints the same inks in finer dots. The LaserJot uses toner, and the EcoTonk prints the picture as it is.
+The FX-80 draws in black dots, one pass for every eight rows. The DeskJot leaves bands of colour, and the FotoSmart prints the same inks in finer dots. The LaserJot uses toner, and the two EcoTonks print the picture as it is.
 
 A printer turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own. Click the printer with an empty hand, or with anything but paper or an empty map, to open its window.
 
@@ -53,6 +54,7 @@ Table: Ticks for one page
 | Pakard FotoSmart C4280 | 100 ticks |
 | Pakard LaserJot 1102 | 70 ticks |
 | Epsilon EcoTonk ET-2720 | 110 ticks |
+| Epsilon EcoTonk ET-5880 | 110 ticks |
 
 A tick is a twentieth of a second, so 20 ticks make a second. The fewer ticks a page takes, the faster the printer.
 
@@ -108,6 +110,7 @@ Table: Printer and its name for lp
 | Pakard FotoSmart C4280 | `fotosmart` |
 | Pakard LaserJot 1102 | `laserjot` |
 | Epsilon EcoTonk ET-2720 | `ecotonk` |
+| Epsilon EcoTonk ET-5880 | `ecotonk5880` |
 
 ## Copying a map, and books
 
@@ -142,6 +145,11 @@ making: jsc:printer
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_printer
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_printer
 ```
 
 ## If something goes wrong

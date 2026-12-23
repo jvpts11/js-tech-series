@@ -46,7 +46,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 final class WaferRecipes {
 
     /* How much work a silicon chip of each era is, from the Vintage, as a multiple of a wafer of light's. */
-    private static final List<Integer> WORK = List.of(2, 3, 4, 6, 8);
+    private static final List<Integer> WORK = List.of(2, 3, 4, 6, 8, 8);
     /* What a wafer of light takes, in millibuckets: the resist, the immersion's water, a laser's gas, the etching's. */
     private static final int PHOTORESIST = 100;
     private static final int IMMERSION = 100;
@@ -65,6 +65,9 @@ final class WaferRecipes {
     private static final int WHOLE_COPPER = 2;
     private static final int WHOLE_SOLDER = 16;
     private static final int WHOLE_EPOXY = 2;
+    /* What a qubit wafer's junctions take: their aluminium, and the oxygen that makes their barrier. */
+    private static final int JUNCTION_NUGGETS = 2;
+    private static final long JUNCTION_OXYGEN = 100;
     private static final int TICKS_A_SECOND = 20;
 
     private WaferRecipes() {
@@ -74,6 +77,10 @@ final class WaferRecipes {
     static void write(final RecipeOutput output) {
         for (final ChipWafers.Wafers wafers : ChipWafers.all()) {
             lithography(output, wafers);
+            if (wafers.evaporated()) {
+                evaporate(output, wafers);
+                continue;
+            }
             etch(output, wafers);
             implant(output, wafers);
             deposit(output, wafers);
@@ -106,7 +113,11 @@ final class WaferRecipes {
             }
             final int dies = small(wafers) ? SMALL_DIES : BIG_DIES;
             final Era era = wafers.era();
-            if (era == HardwareEra.VINTAGE) {
+            if (wafers.evaporated()) {
+                // A qubit's die is wired in gold and sits on copper, which stays cold: solder would not.
+                cut.builder().input(ChainParts.GOLD_BONDING_WIRE.get(), 2 * dies)
+                        .input(of(Element.COPPER, Forms.PLATE), dies / CHIPS_A_SHARE);
+            } else if (era == HardwareEra.VINTAGE) {
                 cut.builder().input(ChainParts.CERAMIC_PACKAGE.get(), dies)
                         .input(ChainParts.ALUMINIUM_BONDING_WIRE.get(), 2 * dies);
             } else if (era == HardwareEra.LEGACY) {
@@ -136,7 +147,7 @@ final class WaferRecipes {
         final ChainRecipeItems.Saved exposed = recipe(kind(station, era), "exposed_wafer_" + wafers.path());
         final Item wafer = wafers.light() ? of(wafers.material(), Forms.WAFER) : of(Element.SILICON, Forms.WAFER);
         exposed.builder().input(wafer, 1);
-        if (era == HardwareEra.ADVANCED) {
+        if (era.isAtLeast(HardwareEra.ADVANCED)) {
             exposed.builder().input(nugget(Element.TIN), Math.max(1, work / DROPLETS_A_NUGGET));
         }
         exposed.builder().catalyst(Ingredient.of(wafers.mask().get()), 1)
@@ -180,9 +191,9 @@ final class WaferRecipes {
 
     /*
      * The doped wafer's wiring laid on, which finishes it: aluminium in the Vintage and the Legacy, refined copper in
-     * the Transition, copper and tungsten in the Standard with the hafnium of its high-k gate, cobalt and ruthenium in
-     * the Advanced, as many nuggets as the era's work, the two metals of an era taking turns; a wafer of light, its
-     * era's first metal alone.
+     * the Transition, copper and tungsten in the Standard with the hafnium of its high-k gate, cobalt and ruthenium
+     * from the Advanced on, as many nuggets as the era's work, the two metals of an era taking turns; a wafer of light,
+     * its era's first metal alone.
      */
     private static void deposit(final RecipeOutput output, final ChipWafers.Wafers wafers) {
         final Era era = wafers.era();
@@ -209,6 +220,20 @@ final class WaferRecipes {
         }
         finished.builder().output(wafers.at(ChipWafers.Step.FINISHED).get(), 1)
                 .energyPerTick(joules("deposition_chamber") * work);
+        finished.save(output);
+    }
+
+    /*
+     * A qubit's exposed wafer finished in one step: its Josephson junctions, aluminium evaporated over the pattern with
+     * a breath of oxygen between the two layers for their barrier.
+     */
+    private static void evaporate(final RecipeOutput output, final ChipWafers.Wafers wafers) {
+        final ChainRecipeItems.Saved finished = recipe(kind("deposition_chamber"), "finished_wafer_" + wafers.path());
+        finished.builder().input(wafers.at(ChipWafers.Step.EXPOSED).get(), 1)
+                .input(nugget(Element.ALUMINIUM), JUNCTION_NUGGETS)
+                .matterInput(Elements.of(Element.OXYGEN), JUNCTION_OXYGEN)
+                .output(wafers.at(ChipWafers.Step.FINISHED).get(), 1)
+                .energyPerTick(joules("deposition_chamber") * workOf(wafers));
         finished.save(output);
     }
 

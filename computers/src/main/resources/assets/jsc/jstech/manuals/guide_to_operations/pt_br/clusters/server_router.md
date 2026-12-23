@@ -17,7 +17,7 @@ Ao ser colocado, a face de entrada fica virada para você: é por ela que a rede
 
 Um cabo na face IN nunca forma uma seção, e uma seção nunca se liga à rede pela sua face DC.
 
-Um Roteador de Servidores gerencia um número de Racks de Servidores no total, entre as seções, que a sua era define: 4 no Legacy, 8 no Transition, 16 no Standard e 32 no Advanced. A sua janela mostra a era no canto e a contagem de racks contra esse orçamento. Os racks além dele são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho.
+Um Roteador de Servidores gerencia um número de Racks de Servidores no total, entre as seções, que a sua era define: 4 no Legacy, 8 no Transition, 16 no Standard, 32 no Advanced e 64 no Exa. A sua janela mostra a era no canto e a contagem de racks contra esse orçamento. Os racks além dele são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho.
 
 ```scene
 {"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Server Router. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
@@ -60,6 +60,11 @@ making: jsc:server_router
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_server_router
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server_router
 ```
 
 ## Se algo der errado

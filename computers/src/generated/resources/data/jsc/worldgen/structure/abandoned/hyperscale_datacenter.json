@@ -1,0 +1,18 @@
+{
+  "type": "jscore:placed",
+  "biomes": "#minecraft:is_overworld",
+  "fit": {
+    "dry": true,
+    "footprint": 48,
+    "max_y": 180,
+    "min_y": 55,
+    "slope": 7
+  },
+  "foundation": {
+    "Name": "minecraft:dirt"
+  },
+  "spawn_overrides": {},
+  "start_pool": "jsc:abandoned/hyperscale_datacenter",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin"
+}

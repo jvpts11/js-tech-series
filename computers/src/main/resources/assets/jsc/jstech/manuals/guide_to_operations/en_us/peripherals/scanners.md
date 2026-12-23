@@ -16,7 +16,7 @@ A scanner reads what lies on its glass into a file, on the computer at the other
 {{table}} shows the scanners:
 
 ```table
-{"caption": "The scanners", "heads": ["Scanner", "Era", "A page takes"], "rows": [[{"words": "Pakard ScanJot"}, {"words": "Vintage"}, {"amount": 8, "unit": "s"}], [{"words": "Epsilon Perfecta 1240U"}, {"words": "Legacy"}, {"amount": 4, "unit": "s"}], [{"words": "Pakard ScanJot G4050"}, {"words": "Transition"}, {"amount": 2, "unit": "s"}], [{"words": "Epsilon Perfecta V600"}, {"words": "Standard"}, {"amount": 1, "unit": "s"}], [{"words": "Epsilon Perfecta V39"}, {"words": "Advanced"}, {"words": "0.5 s"}]]}
+{"caption": "The scanners", "heads": ["Scanner", "Era", "A page takes"], "rows": [[{"words": "Pakard ScanJot"}, {"words": "Vintage"}, {"amount": 8, "unit": "s"}], [{"words": "Epsilon Perfecta 1240U"}, {"words": "Legacy"}, {"amount": 4, "unit": "s"}], [{"words": "Pakard ScanJot G4050"}, {"words": "Transition"}, {"amount": 2, "unit": "s"}], [{"words": "Epsilon Perfecta V600"}, {"words": "Standard"}, {"amount": 1, "unit": "s"}], [{"words": "Epsilon Perfecta V39"}, {"words": "Advanced"}, {"words": "0.5 s"}], [{"words": "Epsilon Perfecta V39 II"}, {"words": "Exa"}, {"words": "0.25 s"}]]}
 ```
 
 What you lay on the glass decides the file you get and the program that opens it:
@@ -69,6 +69,11 @@ making: jsc:scanner
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_scanner
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_scanner
 ```
 
 ## If something goes wrong

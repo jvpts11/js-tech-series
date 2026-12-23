@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -65,12 +66,32 @@ public final class AbandonedLoadouts {
             HardwareEra.ADVANCED, new Loadout(List.of("motherboard_atx_advanced_1700", "cpu_integra_centro_c9_12900k",
                     "ram_ddr5_16384", "ram_ddr5_16384", "psu_850g", "disk_nvme_1t", "stock_cooler_advanced",
                     "gpu_vertex_rtx_3060"), "frames_11", "motherboard_eeb_a_sp3", "motherboard_mtx_a_sp3",
-                    "advanced_", "motherboard_eatx_advanced_2066"));
+                    "advanced_", "motherboard_eatx_advanced_2066"),
+            HardwareEra.EXA, new Loadout(List.of("motherboard_atx_exa_1954", "cpu_integra_centro_ultra_c7_4870k",
+                    "ram_ddr5_49152", "ram_ddr5_49152", "psu_1600t", "disk_nvme_16t", "stock_cooler_exa",
+                    "gpu_vertex_rtx_6060"), "frames_12", "motherboard_eeb_exa_dual_sp7",
+                    "motherboard_mtx_exa_quad_sp7", "exa_", "motherboard_eatx_exa_str5"));
+    /* The accelerator left on an AI Server's baseboard, by era, and how many of them. */
+    private static final Map<Era, String> ACCELERATORS = Map.of(HardwareEra.STANDARD, "gpu_tessera_k40",
+            HardwareEra.ADVANCED, "gpu_tessera_a100", HardwareEra.EXA, "gpu_tessera_r200");
+    private static final int ACCELERATORS_LEFT = 2;
+    /* The tape of each era that has Tape Libraries. */
+    private static final Map<Era, String> TAPES = Map.of(HardwareEra.LEGACY, "dlt_tape", HardwareEra.TRANSITION,
+            "lto3_tape", HardwareEra.STANDARD, "lto6_tape", HardwareEra.ADVANCED, "lto9_tape", HardwareEra.EXA,
+            "lto10_tape");
+    /* No machine but an AI Rack's shelf takes a supply past this. */
+    private static final int MOST_SUPPLY_WATTS = 3_000;
     /** The system every Mainframe runs its network with. */
     private static final ResourceLocation NETWORK_SYSTEM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "mc_net");
     /* Where the disk comes in a computer's parts. */
     private static final int DISK = 5;
+    /*
+     * What a player seats on each board, picked once: a big building fills hundreds of machines as it is laid, and the
+     * catalogue they are picked from does not change while the game runs.
+     */
+    private static final Map<Item, List<Item>> SEATED = new ConcurrentHashMap<>();
+    private static final Map<Item, Item> PLAINEST_CARD = new ConcurrentHashMap<>();
 
     private AbandonedLoadouts() {
     }
@@ -149,9 +170,42 @@ public final class AbandonedLoadouts {
         return withCard(item(loadout(era).mainframeBoard()), era);
     }
 
+    /**
+     * The parts of {@code era}'s AI Server: its board first, then the processor, the memory, the supply and the
+     * accelerators whoever left did not take.
+     */
+    public static List<ItemStack> aiServerParts(final Era era) {
+        final List<ItemStack> out = new ArrayList<>(onBoard(item(loadout(era).serverBoard()), era));
+        for (int i = 0; i < ACCELERATORS_LEFT; i++) {
+            out.add(accelerator(era));
+        }
+        return out;
+    }
+
+    /** The accelerator {@code era}'s abandoned AI Servers hold: the Standard's before it. */
+    public static ItemStack accelerator(final Era era) {
+        return new ItemStack(item(ACCELERATORS.getOrDefault(era, ACCELERATORS.get(HardwareEra.STANDARD))));
+    }
+
     /** {@code era}'s 1U server, still empty. */
     public static ItemStack server(final Era era) {
-        return new ItemStack(item(loadout(era).prefix() + "server"));
+        return unit(era, "server");
+    }
+
+    /** {@code era}'s storage server, still empty. */
+    public static ItemStack storageServer(final Era era) {
+        return unit(era, "storage_server");
+    }
+
+    /** {@code era}'s rack unit whose id, after its era's prefix, is {@code path}. */
+    public static ItemStack unit(final Era era, final String path) {
+        return new ItemStack(item(loadout(era).prefix() + path));
+    }
+
+    /** {@code era}'s tape, the one its Tape Libraries take; none in an era with no Tape Library. */
+    public static ItemStack tape(final Era era) {
+        final String tape = TAPES.get(era);
+        return tape == null ? ItemStack.EMPTY : new ItemStack(item(tape));
     }
 
     /** {@code era}'s supercomputer node, still empty; the Advanced's from the Advanced on, the Standard's before. */
@@ -186,16 +240,24 @@ public final class AbandonedLoadouts {
 
     /** {@code era}'s rack supply unit, which stands at a rack's foot. */
     public static ItemStack rackUps(final Era era) {
-        return new ItemStack(item(loadout(era).prefix() + "rack_ups"));
+        return unit(era, "rack_ups");
     }
 
     /** {@code era}'s KVM switch, which stands at a rack's top. */
     public static ItemStack kvmSwitch(final Era era) {
-        return new ItemStack(item(loadout(era).prefix() + "kvm_switch"));
+        return unit(era, "kvm_switch");
     }
 
     /* A board and what a player seats on it, picked from the parts of its era. */
     private static List<ItemStack> onBoard(final Item board, final Era era) {
+        final List<ItemStack> out = new ArrayList<>();
+        out.add(flashed(new ItemStack(board)));
+        SEATED.computeIfAbsent(board, key -> seated(key, era)).forEach(part -> out.add(new ItemStack(part)));
+        return List.copyOf(out);
+    }
+
+    /* The processor, the memory and the supply a player picks for {@code board} from the parts of its era. */
+    private static List<Item> seated(final Item board, final Era era) {
         final MotherboardSpec spec = HardwareRegistry.board(new ItemStack(board));
         if (spec == null) {
             throw new IllegalStateException(BuiltInRegistries.ITEM.getKey(board) + " is no board");
@@ -206,19 +268,25 @@ public final class AbandonedLoadouts {
         final Item ram = best(item -> HardwareRegistry.ram(new ItemStack(item)) instanceof RamSpec r
                 && spec.acceptedRam().contains(r.generation()) && r.era() == spec.era(),
                 item -> ram(item).bufferItems());
-        final Item psu = best(item -> HardwareRegistry.psu(new ItemStack(item)) instanceof PsuSpec
+        final Item psu = best(item -> HardwareRegistry.psu(new ItemStack(item)) instanceof PsuSpec supply
+                && supply.wattage() <= MOST_SUPPLY_WATTS
                 && HardwareRegistry.part(item) instanceof HardwareRegistry.Part part && part.era() == era,
                 item -> psu(item).wattage());
-        return List.of(flashed(new ItemStack(board)), new ItemStack(cpu), new ItemStack(ram), new ItemStack(psu));
+        return List.of(cpu, ram, psu);
     }
 
     /* A server-class board and what a player seats on it, with the plainest graphics card of its era it takes. */
     private static List<ItemStack> withCard(final Item board, final Era era) {
-        final MotherboardSpec spec = HardwareRegistry.board(new ItemStack(board));
         final List<ItemStack> out = new ArrayList<>(onBoard(board, era));
-        out.add(new ItemStack(best(item -> HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec gpu
-                && gpu.era() == spec.era() && spec.takes(gpu), item -> -gpu(item).tdpWatts())));
+        out.add(new ItemStack(PLAINEST_CARD.computeIfAbsent(board, AbandonedLoadouts::plainestCard)));
         return out;
+    }
+
+    /* The plainest graphics card of {@code board}'s era it takes: the one that draws the least. */
+    private static Item plainestCard(final Item board) {
+        final MotherboardSpec spec = Objects.requireNonNull(HardwareRegistry.board(new ItemStack(board)));
+        return best(item -> HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec gpu
+                && gpu.era() == spec.era() && spec.takes(gpu), item -> -gpu(item).tdpWatts());
     }
 
     /* A board with its firmware written, as the machine that held it ran on it: anything else as it is. */
@@ -300,7 +368,8 @@ public final class AbandonedLoadouts {
     }
 
     private static Loadout loadout(final Era era) {
-        final Loadout found = LOADOUTS.get(HardwareEra.withParts(era));
+        final Loadout own = LOADOUTS.get(era);
+        final Loadout found = own != null ? own : LOADOUTS.get(HardwareEra.withParts(era));
         if (found == null) {
             throw new IllegalArgumentException("no abandoned computer of the " + era.path());
         }

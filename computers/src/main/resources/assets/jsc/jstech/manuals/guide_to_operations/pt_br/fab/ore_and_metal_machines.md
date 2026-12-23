@@ -83,7 +83,7 @@ type: jsc:wire_drawer
 
 ## Onde ficam os minérios
 
-Os minérios da cadeia ficam em veios no Overworld ([](jscore:veins)), e quanto mais nova a era de um metal, mais fundos e mais raros os seus veios. Cada minério fica na pedra e na ardósia profunda, exceto os metais da última linha, que ficam só na ardósia profunda. O estanho não está nesta tabela: os veios dele são os da própria série, e o minério dele fica em todo mundo.
+Os minérios da cadeia ficam em veios no Overworld ([](jscore:veins)), e quanto mais nova a era de um metal, mais fundos e mais raros os seus veios. Cada minério fica na pedra e na ardósia profunda, exceto os das duas últimas linhas, que ficam só na ardósia profunda. O estanho não está nesta tabela: os veios dele são os da própria série, e o minério dele fica em todo mundo.
 
 Table: Os minérios da cadeia
 
@@ -93,6 +93,7 @@ Table: Os minérios da cadeia
 | Fluorita, nas suas cinco rochas | de y -32 a 80, até o tufo, uma das suas rochas | 12 chunks | 18 blocos, 6 |
 | Cobalto, prata, lítio | de y -16 a 40 | 16 chunks | 18 blocos, 6 |
 | Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardósia profunda | 24 chunks | 18 blocos, 6 |
+| Ilmenita, magnésio | de y -64 a 0, só na ardósia profunda | 32 chunks | 18 blocos, 6 |
 
 ## Fundir, britar e refinar
 
@@ -101,5 +102,21 @@ O estanho, o chumbo, o zinco, a prata, o níquel, o cobalto e o manganês brutos
 O minério de rutênio fica em veios próprios na ardósia profunda, como os outros metais da Advanced. Brite-o no Britador e funda-o no Forno de Indução: ele dá o rutênio que a fiação de todo wafer Advanced leva, e que o pequeno subproduto do minério de níquel não dava conta de suprir.
 
 O minério de zircônio britado se refina em háfnio no Forno de Indução: 4 minérios de zircônio britados dão 1 pó de háfnio.
+
+## Titânio
+
+A Exa é feita de titânio, e o titânio não derrete do seu minério. Ele é feito como o de verdade, pelo processo Kroll:
+
+1. Brite ilmenita, o minério de titânio, no Britador.
+2. No Reator Químico, 2 ilmenitas britadas e 1 coque sob cloro dão tetracloreto de titânio, um líquido. O ferro do minério vem junto como cloreto férrico, que o Gravador de Placas usa. Os dois saem pela única Saída de Líquido do reator, e um cano só tira dela o líquido que algo ligado a ele aceita.
+3. No Reator Químico de novo, o tetracloreto e 2 lingotes de magnésio sob argônio deixam uma esponja de titânio.
+4. Derreta a esponja num lingote no Forno de Indução e lamine-o como qualquer metal.
+
+O magnésio derrete do seu próprio minério britado no Forno de Indução.
+
+```recipes
+type: jsc:chemical_reactor
+making: jscore:titanium_sponge
+```
 
 > [!SEE] jsc:building_chain_machines, jsc:chemistry_machines

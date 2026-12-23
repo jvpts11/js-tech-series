@@ -1,0 +1,23 @@
+{
+  "type": "jsc:hybrid_bonder",
+  "inputs": [
+    {
+      "count": 4,
+      "item": "jsc:memory_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:hashing_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jscore:copper_foil"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:pim_stack"
+    }
+  ]
+}

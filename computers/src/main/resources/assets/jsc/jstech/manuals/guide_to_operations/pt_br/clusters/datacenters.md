@@ -22,7 +22,7 @@ A parte de trás nunca tem seção, e nem uma face cujo cabo leva de volta ao Ma
 
 O rótulo de uma seção mostra os seus racks (R) e os seus servidores (S). O nome padrão de uma seção é o nome do roteador e a sua face.
 
-Um Roteador de Servidores tem um único orçamento para todas as suas seções juntas, e a sua era o define: 4 Racks de Servidores para o do Legacy, 8 para o do Transition, 16 para o do Standard e 32 para o do Advanced, contados seção por seção. Os racks além do orçamento são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho quando ultrapassa o limite. O Vintage não tem Roteador de Servidores: os seus racks se ligam direto ao backbone.
+Um Roteador de Servidores tem um único orçamento para todas as suas seções juntas, e a sua era o define: 4 Racks de Servidores para o do Legacy, 8 para o do Transition, 16 para o do Standard, 32 para o do Advanced e 64 para o do Exa, contados seção por seção. Os racks além do orçamento são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho quando ultrapassa o limite. O Vintage não tem Roteador de Servidores: os seus racks se ligam direto ao backbone.
 
 Mais faces não aumentam o orçamento. Para gerenciar mais racks, use um segundo Roteador de Servidores, que tem um orçamento próprio, ou um de uma era mais nova.
 

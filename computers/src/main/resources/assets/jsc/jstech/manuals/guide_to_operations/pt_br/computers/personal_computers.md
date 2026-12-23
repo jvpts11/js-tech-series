@@ -75,6 +75,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_personal_computer
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_personal_computer
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A tela de montagem diz "Ainda não é um computador".

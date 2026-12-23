@@ -82,7 +82,7 @@ crafts: more supercomputers, each with its own queue of slots, none blocking the
   (Vintage), 6 (Legacy), 8 (Transition), 9 (Standard), 12 (Advanced) per interface. The same pattern can be in several
   interfaces; the engine shares the jobs between them.
 - What a Crafting Computer can make is what its cards and the interfaces it drives hold. Without a Crafting Card, a
-  Crafting Computer doesn't craft. Each card drives as many interfaces as the recipes it holds (2, 4, 5, 6 or 8).
+  Crafting Computer doesn't craft. Each card drives as many interfaces as the recipes it holds (2, 4, 5, 6, 8 or 10).
 
 **Media:** a pattern is a `.craft` **file** on a writable medium (a floppy disk, CD-RW, DVD-RW, BD-RE or USB stick), the
 same media as the rest of the system; there is no separate "Pattern Disc" item. A medium can hold many patterns
@@ -146,7 +146,9 @@ prompt, text console, terminal); the monitor stays centred and JEI fits into the
 button puts a crafting recipe on the Studio's bench, already with the tags the recipe takes, and any other recipe in the
 machine editor (with fluids and chemicals); an ingredient dragged from the list drops into a cell. Only the Studio
 window in front receives; with no Studio open, JEI says "Open the Pattern Studio". Without JEI, recipes are built cell
-by cell from the inventory. EMI's list also leaves the monitor screens free.
+by cell from the inventory. EMI does all of it too, by its own fill button and its own list, with JEI beside it or not:
+chips by their class and installers by what is on them are listed apart, and an installer's page says who sells it and
+where it is found.
 
 **Research:** with J's Industrial installed, some of its recipes need a discovery its team hasn't made yet. The Pattern
 Studio and the Crafting Manager still **show every recipe**, marking the locked ones with the discovery they need, so a
@@ -165,6 +167,7 @@ authors nothing; it receives finished files and writes them. There is one per er
 | Transition Pattern Encoder | Transition | DVDs and CDs (a DVD writer) |
 | Pattern Encoder | Standard | DVDs, CDs and USB sticks |
 | Advanced Pattern Encoder | Advanced | Blu-rays and USB sticks |
+| Exa Pattern Encoder | Exa | Blu-rays and USB sticks |
 
 The medium has to be writable (a pressed CD-ROM is refused), and the block says why it refused. Every file is a **job**
 with seek, write and verify phases, and a pause with the result on the display. The fixed part is the drive, not the
@@ -206,7 +209,7 @@ Machine recipes live on the **crafting line** (the Crafting Cable, the same in e
 of 16), in three parts.
 
 **The Crafting Interface** (one per era: Vintage, Legacy, Transition, Standard, Advanced) keeps the patterns of **one**
-machine (3, 6, 8, 9 or 12 by era) and feeds it: directly when it sits against it, or through a crafting cable of its
+machine (3, 6, 8, 9, 12 or 16 by era) and feeds it: directly when it sits against it, or through a crafting cable of its
 own, dyed apart from the main one.
 
 - **Exclusive mode** (one recipe at a time; when the recipe changes, it waits for the machine to empty; the default when

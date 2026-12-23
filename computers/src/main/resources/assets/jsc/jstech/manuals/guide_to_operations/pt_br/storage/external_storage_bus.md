@@ -19,7 +19,7 @@ O texto de dica diz "Clique com o botão direito em um cabo de dados ao lado de 
 
 O armazenamento dele é muito mais lento que os discos próprios da rede. A velocidade abaixo mostra o quanto.
 
-As versões Vintage, Legacy, Transition e Advanced levam a era no nome, como "Barramento de Armazenamento Externo Vintage". A versão Standard tem o nome simples.
+As versões Vintage, Legacy, Transition, Advanced e Exa levam a era no nome, como "Barramento de Armazenamento Externo Vintage". A versão Standard tem o nome simples.
 
 ## O que cada era pode fazer
 
@@ -30,7 +30,7 @@ Table: O Barramento de Armazenamento Externo por era
 | Vintage | nenhum | não | não |
 | Legacy e Transition | sim | não | não |
 | Standard | sim | sim | não |
-| Advanced | sim | sim | sim |
+| Advanced e Exa | sim | sim | sim |
 
 O Barramento de Armazenamento Externo não tem condições em nenhuma era. As condições pertencem ao Barramento de Importação e ao Barramento de Exportação ([](jsc:bus_conditions)).
 
@@ -93,6 +93,11 @@ making: jsc:external_storage_bus
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_external_storage_bus
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_external_storage_bus
 ```
 
 ## Se algo der errado

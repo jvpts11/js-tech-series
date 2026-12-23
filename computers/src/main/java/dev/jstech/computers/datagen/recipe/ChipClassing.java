@@ -46,8 +46,9 @@ import org.jetbrains.annotations.Nullable;
  * finds each pair of the same kind where one's inputs all fit in the other's (more of each, or the same) and both are
  * made by the same chip: the die for a processor or a graphics card, the memory for a disk or a module, the controller
  * for the rest. The models of each chip are given classes so no two that fit take the same one, the model taking the
- * most of the chip first, class A; a model that fits no other keeps the plain chip. A chip needing more classes than
- * the Packaging Line sorts into stops the run.
+ * most of the chip first, class A; a model that fits no other keeps the plain chip. A family of more models than the
+ * Packaging Line has classes, as the Exa's eight NVMe drives, takes a class of its controller chip too; one that has
+ * no controller to class either stops the run.
  */
 final class ChipClassing implements RecipeOutput {
 
@@ -55,6 +56,10 @@ final class ChipClassing implements RecipeOutput {
     private final List<Held> held = new ArrayList<>();
     /* How many classes each chip's dies are sorted into, once every recipe is written. */
     private final Map<Item, Integer> counted = new HashMap<>();
+
+    private static final int DIE = 3;
+    private static final int MEMORY = 2;
+    private static final int CONTROLLER = 1;
 
     ChipClassing(final RecipeOutput out) {
         this.out = out;
@@ -69,8 +74,10 @@ final class ChipClassing implements RecipeOutput {
     public void accept(final ResourceLocation id, final Recipe<?> recipe, @Nullable final AdvancementHolder advancement,
                        final ICondition... conditions) {
         if (recipe instanceof ProcessingRecipe processing) {
-            held.add(new Held(id, processing, advancement, conditions, lot(processing), made(processing),
-                    mainChip(processing)));
+            final Item main = chipOf(processing, DIE, MEMORY, CONTROLLER);
+            final Item second = chipOf(processing, CONTROLLER);
+            held.add(new Held(id, processing, advancement, conditions, lot(processing), made(processing), main,
+                    second == main ? null : second));
         } else {
             out.accept(id, recipe, advancement, conditions);
         }
@@ -83,19 +90,22 @@ final class ChipClassing implements RecipeOutput {
 
     /** Writes every recipe held, each model's chip of its class. */
     void finish() {
-        final Map<Held, Integer> classes = classes();
+        final Map<Held, Classes> classes = classes();
         for (final Held recipe : held) {
-            final Integer grade = classes.get(recipe);
-            if (grade != null) {
-                counted.merge(recipe.chip(), grade, Math::max);
+            final Classes given = classes.get(recipe);
+            if (given != null) {
+                counted.merge(recipe.chip(), given.main(), Math::max);
+                if (given.second() > 0) {
+                    counted.merge(recipe.second(), given.second(), Math::max);
+                }
             }
-            out.accept(recipe.id(), grade == null ? recipe.recipe() : classed(recipe, grade), recipe.advancement(),
+            out.accept(recipe.id(), given == null ? recipe.recipe() : classed(recipe, given), recipe.advancement(),
                     recipe.conditions());
         }
     }
 
-    /* The class each recipe in a pair that fits takes of its chip, 1 for A; none for the rest. */
-    private Map<Held, Integer> classes() {
+    /* The classes each recipe in a pair that fits takes of its chips; none for the rest. */
+    private Map<Held, Classes> classes() {
         final Map<Item, Map<Held, Set<Held>>> fits = new LinkedHashMap<>();
         final Map<ResourceLocation, List<Held>> byKind = held.stream().collect(Collectors.groupingBy(
                 recipe -> recipe.recipe().kind().id(), LinkedHashMap::new, Collectors.toList()));
@@ -111,7 +121,7 @@ final class ChipClassing implements RecipeOutput {
                 }
             }
         }
-        final Map<Held, Integer> classes = new HashMap<>();
+        final Map<Held, Classes> classes = new HashMap<>();
         for (final Map.Entry<Item, Map<Held, Set<Held>>> chip : fits.entrySet()) {
             final Map<Held, Set<Held>> graph = chip.getValue();
             final String key = key(chip.getKey());
@@ -120,31 +130,55 @@ final class ChipClassing implements RecipeOutput {
                     .thenComparingInt(recipe -> -graph.get(recipe).size())
                     .thenComparing(recipe -> recipe.id().toString()));
             for (final Held recipe : order) {
-                final Set<Integer> taken = new HashSet<>();
-                for (final Held other : graph.get(recipe)) {
-                    taken.add(classes.get(other));
-                }
-                int grade = 1;
-                while (taken.contains(grade)) {
-                    grade++;
-                }
-                if (grade > ChipClasses.MOST) {
-                    throw new IllegalStateException(chip.getKey() + " would need more than " + ChipClasses.MOST
-                            + " classes for " + recipe.id() + "; give some of its models another ingredient");
-                }
-                classes.put(recipe, grade);
+                classes.put(recipe, firstFree(recipe, graph.get(recipe), classes));
             }
         }
         return classes;
     }
 
-    /* The recipe with its chip of class {@code grade}, as many as before. */
-    private static ProcessingRecipe classed(final Held held, final int grade) {
+    /*
+     * The first classes {@code recipe} may take beside its {@code neighbours} that have theirs: of its own chip alone
+     * while that is enough, then of its controller chip too.
+     */
+    private static Classes firstFree(final Held recipe, final Set<Held> neighbours, final Map<Held, Classes> given) {
+        final int most = recipe.second() == null ? 0 : ChipClasses.MOST;
+        for (int second = 0; second <= most; second++) {
+            for (int main = 1; main <= ChipClasses.MOST; main++) {
+                final Classes tried = new Classes(main, second);
+                final boolean free = neighbours.stream().noneMatch(other -> given.containsKey(other)
+                        && clash(recipe, tried, other, given.get(other)));
+                if (free) {
+                    return tried;
+                }
+            }
+        }
+        throw new IllegalStateException(recipe.id() + " would need more classes than its chips have; give some of the "
+                + "models of its family another ingredient");
+    }
+
+    /* Whether, of two recipes of these classes, one's lot would still make the other. */
+    private static boolean clash(final Held a, final Classes ofA, final Held b, final Classes ofB) {
+        return makes(a, ofA, b, ofB) || makes(b, ofB, a, ofA);
+    }
+
+    /*
+     * Whether the lot of {@code big} would make {@code small}: it holds it whole, and its chips are of the classes
+     * {@code small} asks, which asks none of a chip it takes plain.
+     */
+    private static boolean makes(final Held big, final Classes ofBig, final Held small, final Classes ofSmall) {
+        return fitsIn(small.lot(), big.lot()) && ofSmall.main() == ofBig.main()
+                && (ofSmall.second() == 0 || ofSmall.second() == ofBig.second());
+    }
+
+    /* The recipe with its chips of the classes given, as many as before. */
+    private static ProcessingRecipe classed(final Held held, final Classes given) {
         final ProcessingRecipe recipe = held.recipe();
         final List<SizedIngredient> inputs = new ArrayList<>();
         for (final SizedIngredient input : recipe.inputs()) {
             final Item only = only(input.ingredient());
-            inputs.add(only != null && only == held.chip() ? new SizedIngredient(DataComponentIngredient.of(false,
+            final int grade = only == null ? 0 : only == held.chip() ? given.main()
+                    : only == held.second() ? given.second() : 0;
+            inputs.add(grade > 0 ? new SizedIngredient(DataComponentIngredient.of(false,
                     ComputingComponents.CHIP_CLASS.get(), grade, only), input.count()) : input);
         }
         return new ProcessingRecipe(recipe.kind(), inputs, recipe.fluidInputs(), recipe.outputs(),
@@ -191,36 +225,38 @@ final class ChipClassing implements RecipeOutput {
     }
 
     /*
-     * The chip that makes the recipe's model: its die, else its memory chip, else its controller chip, the one it
-     * takes most of; none when it takes no chip.
+     * The chip that makes the recipe's model, of the ranks given: its die, else its memory chip, else its controller
+     * chip, the one it takes most of; none when it takes no such chip.
      */
-    private static @Nullable Item mainChip(final ProcessingRecipe recipe) {
-        Item best = null;
-        int bestRank = 0;
-        int bestCount = 0;
-        for (final SizedIngredient input : recipe.inputs()) {
-            final Item only = only(input.ingredient());
-            final int rank = only instanceof ChipItem ? rank(only) : 0;
-            if (rank > bestRank || rank == bestRank && rank > 0 && input.count() > bestCount) {
-                best = only;
-                bestRank = rank;
-                bestCount = input.count();
+    private static @Nullable Item chipOf(final ProcessingRecipe recipe, final int... ranks) {
+        for (final int asked : ranks) {
+            Item best = null;
+            int bestCount = 0;
+            for (final SizedIngredient input : recipe.inputs()) {
+                final Item only = only(input.ingredient());
+                if (only instanceof ChipItem && rank(only) == asked && input.count() > bestCount) {
+                    best = only;
+                    bestCount = input.count();
+                }
+            }
+            if (best != null) {
+                return best;
             }
         }
-        return best;
+        return null;
     }
 
     /* A die first, then a memory chip, then a controller chip. */
     private static int rank(final Item chip) {
         if (ChainChips.dieOf(chip).isPresent()) {
-            return 3;
+            return DIE;
         }
         for (int i = 0; i < ChainParts.ERAS.size(); i++) {
             if (ChainParts.MEMORY_CHIPS.get(i).get() == chip) {
-                return 2;
+                return MEMORY;
             }
             if (ChainParts.CONTROLLER_CHIPS.get(i).get() == chip) {
-                return 1;
+                return CONTROLLER;
             }
         }
         return 0;
@@ -239,8 +275,16 @@ final class ChipClassing implements RecipeOutput {
         return BuiltInRegistries.ITEM.getKey(item).toString();
     }
 
-    /* A processing recipe held until all are written, with its lot, what it makes and its main chip. */
+    /* The class a recipe takes of its main chip, 1 for A, and of its controller chip, 0 for a plain one. */
+    private record Classes(int main, int second) {
+    }
+
+    /*
+     * A processing recipe held until all are written, with its lot, what it makes, its main chip, and its controller
+     * chip when that is not its main one.
+     */
     private record Held(ResourceLocation id, ProcessingRecipe recipe, @Nullable AdvancementHolder advancement,
-                        ICondition[] conditions, Map<String, Long> lot, String made, @Nullable Item chip) {
+                        ICondition[] conditions, Map<String, Long> lot, String made, @Nullable Item chip,
+                        @Nullable Item second) {
     }
 }

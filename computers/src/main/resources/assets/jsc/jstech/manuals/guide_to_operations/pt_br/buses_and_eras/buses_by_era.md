@@ -4,7 +4,7 @@ order: 125
 ---
 # Barramentos por era
 
-Cada era de hardware tem os seus próprios barramentos, e os mais novos carregam mais. Você obtém cada barramento nas abas criativas, como acontece com tudo neste mod. Exa e Singularity usam o barramento Advanced. No modo sobrevivência, você os fabrica: a bancada de cada era faz os barramentos daquela era ([](jsc:electronics_workbench)).
+Cada era de hardware tem os seus próprios barramentos, e os mais novos carregam mais. Você obtém cada barramento nas abas criativas, como acontece com tudo neste mod. Uma rede Singularity usa o barramento Exa. No modo sobrevivência, você os fabrica: a bancada de cada era faz os barramentos daquela era ([](jsc:electronics_workbench)).
 
 A {{table}} mostra os itens do barramento de cada era.
 
@@ -17,11 +17,12 @@ Table: Itens do barramento por era
 | Transition | Barramento de Importação Transition | Barramento de Exportação Transition | Barramento de Armazenamento Externo Transition |
 | Standard | Barramento de Importação | Barramento de Exportação | Barramento de Armazenamento Externo |
 | Advanced | Barramento de Importação Advanced | Barramento de Exportação Advanced | Barramento de Armazenamento Externo Advanced |
+| Exa | Barramento de Importação Exa | Barramento de Exportação Exa | Barramento de Armazenamento Externo Exa |
 
 Quanto mais nova a era, mais você pode definir no barramento, e mais rápido ele se move. A tabela mostra a velocidade do barramento de cada era e o que a sua janela pode definir.
 
 ```table
-{"caption": "Velocidade e recursos por era", "heads": ["Era", "Velocidade", "O que a janela pode definir"], "rows": [[{"words": "Vintage"}, {"amount": 1, "unit": "it/t"}, {"words": "Sem filtro: um Barramento de Exportação envia o único item do seu espaço, e um Barramento de Importação pega o que encontrar primeiro."}], [{"words": "Legacy"}, {"amount": 8, "unit": "it/t"}, {"words": "Um filtro de até 5 itens, SÓ ESTES ou EXCETO ESTES, e um manter e um máximo para o barramento inteiro."}], [{"words": "Transition"}, {"amount": 16, "unit": "it/t"}, {"words": "Um filtro de até 5 itens, cada um com o seu próprio manter e máximo."}], [{"words": "Standard"}, {"amount": 32, "unit": "it/t"}, {"words": "Um filtro, um manter e um máximo para o barramento inteiro, uma prioridade e condições."}], [{"words": "Advanced"}, {"amount": 64, "unit": "it/t"}, {"words": "Tudo o que Standard tem, mais até 4 tags e correspondência aproximada."}]]}
+{"caption": "Velocidade e recursos por era", "heads": ["Era", "Velocidade", "O que a janela pode definir"], "rows": [[{"words": "Vintage"}, {"amount": 1, "unit": "it/t"}, {"words": "Sem filtro: um Barramento de Exportação envia o único item do seu espaço, e um Barramento de Importação pega o que encontrar primeiro."}], [{"words": "Legacy"}, {"amount": 8, "unit": "it/t"}, {"words": "Um filtro de até 5 itens, SÓ ESTES ou EXCETO ESTES, e um manter e um máximo para o barramento inteiro."}], [{"words": "Transition"}, {"amount": 16, "unit": "it/t"}, {"words": "Um filtro de até 5 itens, cada um com o seu próprio manter e máximo."}], [{"words": "Standard"}, {"amount": 32, "unit": "it/t"}, {"words": "Um filtro, um manter e um máximo para o barramento inteiro, uma prioridade e condições."}], [{"words": "Advanced"}, {"amount": 64, "unit": "it/t"}, {"words": "Tudo o que Standard tem, mais até 4 tags e correspondência aproximada."}], [{"words": "Exa"}, {"amount": 128, "unit": "it/t"}, {"words": "Tudo o que Advanced tem."}]]}
 ```
 
 > [!DEFINE] Filtro
@@ -39,7 +40,7 @@ Quanto mais nova a era, mais você pode definir no barramento, e mais rápido el
 A velocidade de um barramento é o menor de dois números: o que a sua era permite e o que o seu cabo transporta. Um Barramento de Importação Standard em um cabo de acesso Standard move 32 itens por tick. Em um cabo de acesso Legacy, move 16 itens por tick, porque esse cabo transporta 16 itens por tick. Um barramento Vintage move 1 item por tick em qualquer cabo.
 
 ```table
-{"caption": "O que um cabo transporta", "heads": ["Era", "Linha de acesso", "Linha de backbone"], "rows": [[{"words": "Vintage"}, {"amount": 4, "unit": "it/t"}, {"amount": 16, "unit": "it/t"}], [{"words": "Legacy"}, {"amount": 16, "unit": "it/t"}, {"amount": 64, "unit": "it/t"}], [{"words": "Transition"}, {"amount": 64, "unit": "it/t"}, {"amount": 256, "unit": "it/t"}], [{"words": "Standard"}, {"amount": 128, "unit": "it/t"}, {"amount": 512, "unit": "it/t"}], [{"words": "Advanced"}, {"amount": 256, "unit": "it/t"}, {"amount": 2048, "unit": "it/t"}]]}
+{"caption": "O que um cabo transporta", "heads": ["Era", "Linha de acesso", "Linha de backbone"], "rows": [[{"words": "Vintage"}, {"amount": 4, "unit": "it/t"}, {"amount": 16, "unit": "it/t"}], [{"words": "Legacy"}, {"amount": 16, "unit": "it/t"}, {"amount": 64, "unit": "it/t"}], [{"words": "Transition"}, {"amount": 64, "unit": "it/t"}, {"amount": 256, "unit": "it/t"}], [{"words": "Standard"}, {"amount": 128, "unit": "it/t"}, {"amount": 512, "unit": "it/t"}], [{"words": "Advanced"}, {"amount": 256, "unit": "it/t"}, {"amount": 2048, "unit": "it/t"}], [{"words": "Exa"}, {"amount": 1024, "unit": "it/t"}, {"amount": 8192, "unit": "it/t"}]]}
 ```
 
 Barramentos de armazenamento não se instalam em linhas de longa distância ou HPC. Um cabo de era mais nova transporta mais, então um cabo mais novo eleva a velocidade de um barramento nele.

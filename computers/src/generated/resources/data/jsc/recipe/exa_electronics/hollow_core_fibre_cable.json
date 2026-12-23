@@ -1,0 +1,23 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 8,
+      "item": "jsc:hollow_core_fibre"
+    },
+    {
+      "count": 1,
+      "item": "jscore:steel_rod"
+    },
+    {
+      "count": 1,
+      "item": "jsc:jacket_hollow_core_fibre_cable"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 8,
+      "id": "jsc:hollow_core_fibre_cable"
+    }
+  ]
+}

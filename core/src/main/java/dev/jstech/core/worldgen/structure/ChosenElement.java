@@ -30,7 +30,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
@@ -48,7 +47,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * The pool element {@code jscore:chosen}: one of a set of templates, all of one size, picked as it is placed by the
  * {@link ITemplateChooser} a mod registered under {@code chooser}, so a structure can be of the era its distance
  * gives it, worn or whole by a setting, without a pool per case. Any big block standing in the template raises its
- * parts as it is placed ({@link AbstractBigBlock#raise}), so racks and cabinets stand whole in a structure.
+ * parts as it is placed ({@link AbstractBigBlock#raise}), so racks and cabinets stand whole in a structure; a processor
+ * that stands another big block in its place gives that one for every chunk, whether or not its place is in the box.
  *
  * <pre>{@code
  * { "element_type": "jscore:chosen", "chooser": "mymod:ruin", "projection": "rigid",
@@ -151,15 +151,17 @@ public final class ChosenElement extends StructurePoolElement {
                 : template.getBoundingBox(settings, offset);
         // Every origin the template holds, as it was saved, wherever it stands: the world places a structure a chunk
         // at a time, and a big block across a chunk's edge raises the parts on this side of it while its origin is
-        // placed with the chunk beside. Each is put where the piece puts it and turned as the piece is.
+        // placed with the chunk beside. Each is the block the processors make of it, which may be another than the
+        // template's (a machine of the structure's own era), put where the piece puts it and turned as the piece is.
         final StructurePlaceSettings saved = settings.copy().setRotation(Rotation.NONE).setMirror(Mirror.NONE)
                 .setBoundingBox(null);
         for (final Block block : bigBlocks(template)) {
-            for (final StructureTemplate.StructureBlockInfo origin : template.filterBlocks(offset, saved, block,
-                    false)) {
-                final BlockPos at = StructureTemplate.calculateRelativePosition(settings, origin.pos()).offset(offset);
-                final BlockState turned = origin.state().mirror(settings.getMirror()).rotate(settings.getRotation());
-                ((AbstractBigBlock) block).raise(level, at, turned, box);
+            for (final StructureTemplate.StructureBlockInfo origin : StructureTemplate.processBlockInfos(level, offset,
+                    pos, settings, template.filterBlocks(offset, saved, block, false), template)) {
+                if (origin.state().getBlock() instanceof AbstractBigBlock big) {
+                    big.raise(level, origin.pos(), origin.state().mirror(settings.getMirror())
+                            .rotate(settings.getRotation()), box);
+                }
             }
         }
         return true;

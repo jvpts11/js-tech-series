@@ -1,0 +1,38 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 32,
+      "items": "jsc:qubit_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jscore:copper_plate"
+    },
+    {
+      "count": 8,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 4,
+      "item": "jsc:ceramic_capacitor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:qpu_peregrine"
+    }
+  ]
+}

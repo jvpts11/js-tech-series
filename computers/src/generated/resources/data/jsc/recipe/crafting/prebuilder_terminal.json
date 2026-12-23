@@ -1,13 +1,17 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "jsc:machine_terminal"
-    },
-    {
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
       "item": "jsc:prebuilder_case_lift"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
     }
+  },
+  "pattern": [
+    "T",
+    "B"
   ],
   "result": {
     "count": 1,

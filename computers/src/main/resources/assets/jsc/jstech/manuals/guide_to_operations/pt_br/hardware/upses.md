@@ -10,7 +10,7 @@ covers_family: jsc:upses
 Um nobreak mantém seus computadores funcionando quando a energia cai. O MF PowerGuard é um bloco inteiro: você liga o cabo de energia na tomada no meio das costas ou de qualquer um dos lados, e cada computador encostado nele, em qualquer face, tira energia dele.
 
 ```scene
-{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "Os MF PowerGuard da Vintage, da Legacy, da Transition, da Standard e da Advanced, da esquerda para a direita. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}, {"state": "jsc:exa_ups[facing=south]", "x": 5, "y": 0, "z": 0}], "caption": "Os MF PowerGuard da Vintage, da Legacy, da Transition, da Standard, da Advanced e da Exa, da esquerda para a direita. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
 ```
 
 > [!DEFINE] Nobreak
@@ -26,6 +26,7 @@ Table: Os nobreaks
 | MF PowerGuard 500 | Transition | 240 kJ | 500 W |
 | MF PowerGuard 800 | Standard | 480 kJ | 800 W |
 | MF PowerGuard 1500 | Advanced | 1,35 MJ | 1.500 W |
+| MF PowerGuard 1500 Li | Exa | 2,7 MJ | 1.500 W |
 
 Enquanto a linha traz o que os computadores consomem, o nobreak os alimenta e carrega a bateria por cima: uma bateria vazia enche em dez minutos de jogo. Quando a linha cai, ou traz pouco, a bateria os mantém, a lâmpada âmbar acende, e cada sistema avisa do seu jeito: a bateria na área de notificação e um aviso na área de trabalho, duas linhas no MC-DOS, o broadcast do daemon do nobreak num console Unix.
 
@@ -68,6 +69,11 @@ making: jsc:standard_ups
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_ups
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_ups
 ```
 
 ## Se algo der errado

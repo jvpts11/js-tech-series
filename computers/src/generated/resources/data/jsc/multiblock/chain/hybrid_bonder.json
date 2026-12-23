@@ -1,0 +1,56 @@
+{
+  "key": {
+    "a": {
+      "blocks": [
+        "jsc:item_outlet"
+      ]
+    },
+    "b": {
+      "blocks": [
+        "jsc:hybrid_bonder_bond_head"
+      ]
+    },
+    "c": {
+      "blocks": [
+        "jsc:item_inlet"
+      ]
+    },
+    "d": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    },
+    "e": {
+      "blocks": [
+        "jsc:clean_room_casing"
+      ]
+    },
+    "f": {
+      "blocks": [
+        "jsc:hybrid_bonder_plasma_chamber"
+      ]
+    },
+    "h": {
+      "blocks": [
+        "jsc:hybrid_bonder_anneal_oven"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "abc",
+      "dee"
+    ],
+    [
+      "fe#",
+      "ehe"
+    ]
+  ],
+  "name": "hybrid_bonder",
+  "ports": {
+    "a": "item_output",
+    "c": "item_input",
+    "d": "energy_input"
+  },
+  "terminal": "jsc:hybrid_bonder_terminal"
+}

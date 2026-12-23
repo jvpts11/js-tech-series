@@ -181,8 +181,8 @@ public final class ChainGameTests {
                 .builtInRegistryHolder().is(chain), "the parts and the benches are on the chain's shelf");
         helper.assertValueEqual(new ItemStack(chip).getHoverName().getString(), "Memory Chip (Vintage)",
                 "named as the mock names them");
-        helper.assertValueEqual(ChainParts.MEMORY_MASKS.size() + ChainParts.CONTROLLER_MASKS.size(), 10,
-                "a memory and a controller mask for each era");
+        helper.assertValueEqual(ChainParts.MEMORY_MASKS.size() + ChainParts.CONTROLLER_MASKS.size(), 12,
+                "a memory and a controller mask for each era, the Exa's too");
         helper.succeed();
     }
 

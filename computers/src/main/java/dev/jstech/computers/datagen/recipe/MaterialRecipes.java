@@ -18,6 +18,7 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.plant.ImmersionFluids;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesAlloys;
@@ -70,12 +71,16 @@ final class MaterialRecipes {
             Element.GOLD, List.of(new Byproduct(Element.ARSENIC, 0.15F)),
             Element.NICKEL, List.of(new Byproduct(Element.RUTHENIUM, 0.05F)),
             Element.LEAD, List.of(new Byproduct(Element.SULFUR, 0.50F)));
-    /* The metals the vanilla furnace melts from their crushed ore or their dust; the refractory ones need the IF. */
+    /*
+     * The metals the vanilla furnace melts from their crushed ore or their dust; the refractory ones need the
+     * Induction Furnace, and so does magnesium, which burns in an open one.
+     */
     private static final List<Element> FURNACE_METALS = List.of(Element.IRON, Element.COPPER, Element.GOLD,
             Element.TIN, Element.LEAD, Element.ZINC, Element.SILVER, Element.NICKEL, Element.COBALT,
             Element.MANGANESE, Element.GALLIUM, Element.INDIUM);
-    private static final List<Element> REFRACTORY_METALS = List.of(Element.TANTALUM, Element.CHROMIUM,
-            Element.TUNGSTEN, Element.MOLYBDENUM, Element.ZIRCONIUM, Element.HAFNIUM, Element.RUTHENIUM);
+    private static final List<Element> INDUCTION_METALS = List.of(Element.TANTALUM, Element.CHROMIUM,
+            Element.TUNGSTEN, Element.MOLYBDENUM, Element.ZIRCONIUM, Element.HAFNIUM, Element.RUTHENIUM,
+            Element.MAGNESIUM);
     /* The foils the chain only ever uses as foil, rolled from the ingot straight. */
     private static final List<Material> FOIL_ONLY = List.of(Elements.of(Element.NICKEL), Elements.of(Element.SILVER),
             SeriesAlloys.PERMALLOY, SeriesAlloys.INDIUM_TIN_OXIDE);
@@ -167,7 +172,7 @@ final class MaterialRecipes {
             }
         }
         final ProcessingKind furnace = kind("induction_furnace");
-        for (final Element element : REFRACTORY_METALS) {
+        for (final Element element : INDUCTION_METALS) {
             for (final Form from : List.of(Forms.CRUSHED, Forms.DUST)) {
                 if (used(Elements.of(element), from) && used(Elements.of(element), Forms.INGOT)) {
                     final ChainRecipeItems.Saved melted = recipe(furnace, element.name().toLowerCase() + "_from_"
@@ -186,6 +191,10 @@ final class MaterialRecipes {
         hafnium.builder().input(of(Element.ZIRCONIUM, Forms.CRUSHED), ZIRCONIUM_FOR_HAFNIUM)
                 .output(dust(Element.HAFNIUM), 1);
         hafnium.save(output);
+        // Titanium comes out of the Kroll process as a sponge, melted into its ingot.
+        final ChainRecipeItems.Saved titanium = recipe(furnace, "titanium_from_sponge");
+        titanium.builder().input(of(Element.TITANIUM, Forms.SPONGE), 1).output(ingot(Element.TITANIUM), 1);
+        titanium.save(output);
     }
 
     /*
@@ -394,6 +403,42 @@ final class MaterialRecipes {
                 .input(dust(Element.PHOSPHORUS), 1).fluidInput(liquid(SeriesChemicals.HYDROFLUORIC_ACID), 500)
                 .fluidOutput(liquid(SeriesChemicals.BATTERY_ELECTROLYTE), BUCKET);
         electrolyte.save(output);
+        kroll(output, reactor);
+        immersionFluids(output, reactor);
+    }
+
+    /*
+     * Titanium by the Kroll process, as it is really made: ilmenite chlorinated over coke, its titanium to its
+     * tetrachloride and its iron to ferric chloride, and the tetrachloride reduced by magnesium under argon, which
+     * leaves the metal as a sponge.
+     */
+    private static void kroll(final RecipeOutput output, final ProcessingKind reactor) {
+        final ChainRecipeItems.Saved chlorinated = recipe(reactor, "titanium_tetrachloride");
+        chlorinated.builder().input(of(SeriesMinerals.ILMENITE, Forms.CRUSHED), 2)
+                .input(of(SeriesCompounds.COKE, Forms.LUMP), 1)
+                .matterInput(Elements.of(Element.CHLORINE), 2 * BUCKET)
+                .fluidOutput(liquid(SeriesChemicals.TITANIUM_TETRACHLORIDE), BUCKET)
+                .fluidOutput(liquid(SeriesChemicals.FERRIC_CHLORIDE), 500);
+        chlorinated.save(output);
+        final ChainRecipeItems.Saved sponge = recipe(reactor, "titanium_sponge");
+        sponge.builder().fluidInput(liquid(SeriesChemicals.TITANIUM_TETRACHLORIDE), BUCKET)
+                .input(ingot(Element.MAGNESIUM), 2).matterInput(Elements.of(Element.ARGON), 100)
+                .output(of(Element.TITANIUM, Forms.SPONGE), 1);
+        sponge.save(output);
+    }
+
+    /* The two fluids an immersion tank's servers stand in: a synthetic hydrocarbon oil, and a fluorinated fluid. */
+    private static void immersionFluids(final RecipeOutput output, final ProcessingKind reactor) {
+        final ChainRecipeItems.Saved oil = recipe(reactor, "immersion_oil");
+        oil.builder().matterInput(SeriesChemicals.ACETYLENE, BUCKET)
+                .matterInput(Elements.of(Element.HYDROGEN), 2 * BUCKET)
+                .fluidOutput(ImmersionFluids.OIL_FLUID.get(), BUCKET);
+        oil.save(output);
+        final ChainRecipeItems.Saved coolant = recipe(reactor, "two_phase_coolant");
+        coolant.builder().fluidInput(liquid(SeriesChemicals.HYDROFLUORIC_ACID), 2 * BUCKET)
+                .fluidInput(liquid(SeriesChemicals.METHANOL), 500)
+                .fluidOutput(ImmersionFluids.TWO_PHASE_FLUID.get(), BUCKET);
+        coolant.save(output);
     }
 
     /* The components the chain's machines make, by the design's table of components. */
@@ -455,7 +500,7 @@ final class MaterialRecipes {
                 Forms.PLATE), of(Element.COPPER, Forms.FOIL)), List.of(2, 1, 1), ChainParts.FR4_LAMINATE.get(), 1);
         // A board gained layers with the eras: one laminate in the Vintage and the Legacy, then two, three, four. Each
         // era's layers are etched through its phototool, which the job lends the etcher and never uses up.
-        final int[] laminates = {1, 1, 2, 3, 4};
+        final int[] laminates = {1, 1, 2, 3, 4, 4};
         for (int i = 0; i < ChainParts.ERAS.size(); i++) {
             final ChainRecipeItems.Saved etched = recipe(kind("board_etcher"), "etched_board_"
                     + ChainParts.ERAS.get(i).path());

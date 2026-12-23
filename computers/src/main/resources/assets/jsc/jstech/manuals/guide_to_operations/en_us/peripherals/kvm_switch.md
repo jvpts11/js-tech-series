@@ -61,6 +61,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_kvm_switch
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_kvm_switch
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] This rack holds several computers - mount a KVM Switch to pick one

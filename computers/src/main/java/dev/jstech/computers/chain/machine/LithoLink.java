@@ -36,7 +36,7 @@ public final class LithoLink {
     static final String PROCESS = "litho";
     /* What the process holds on the computer, in megabytes, by the station's era. */
     private static final Map<Era, Integer> MEMORY_MB = Map.of(HardwareEra.LEGACY, 2, HardwareEra.TRANSITION, 32,
-            HardwareEra.STANDARD, 256, HardwareEra.ADVANCED, 2_048);
+            HardwareEra.STANDARD, 256, HardwareEra.ADVANCED, 2_048, HardwareEra.EXA, 16_384);
     /* How long the process stays held after the station last asked, in ticks: a second. */
     private static final long HELD_TICKS = 20;
     private static final int TWO_ERAS = 2;

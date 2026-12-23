@@ -97,6 +97,15 @@
           ],
           "name": "jsc:usb_flash_drive",
           "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "jsc:pretrained_model"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_64g"
         }
       ],
       "rolls": {

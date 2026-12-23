@@ -20,6 +20,7 @@ import dev.jstech.computers.abandoned.HardwareBoxBlock;
 import dev.jstech.computers.abandoned.HardwareBoxBlockEntity;
 import dev.jstech.computers.abandoned.HardwareBoxKind;
 import dev.jstech.computers.block.AbstractSmallComputerBlock;
+import dev.jstech.computers.block.AiRackBlock;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackStructure;
@@ -43,6 +44,7 @@ import dev.jstech.computers.plant.CduBlockEntity;
 import dev.jstech.computers.plant.ChillerBlockEntity;
 import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.villager.NetworkedVillages;
 import dev.jstech.computers.villager.VillageShops;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.cable.CableBlock;
@@ -595,7 +597,11 @@ public final class AbandonedBuildingGameTests {
     public static void datacenter_racksFilledMainframeWhole(final GameTestHelper helper) {
         place(helper, AbandonedBuilding.DATACENTER, HardwareEra.STANDARD, true);
         final List<ServerRackBlockEntity> racks = found(helper, ServerRackBlockEntity.class);
-        helper.assertTrue(!racks.isEmpty(), "the datacenter has its racks");
+        // Its second pair of rows are the Standard's AI Racks, which hold AI Servers and their switches.
+        final int all = racks.size();
+        racks.removeIf(rack -> rack.getBlockState().getBlock() instanceof AiRackBlock);
+        helper.assertTrue(!racks.isEmpty() && racks.size() < all, "the datacenter has its racks, some of them AI "
+                + "Racks: " + racks.size() + " of " + all);
         helper.assertTrue(!found(helper, BigBlockPartBlockEntity.class).isEmpty(), "their parts raised");
         for (final ServerRackBlockEntity rack : racks) {
             final int last = ServerRackBlockEntity.CAPACITY_U - 1;
@@ -700,7 +706,10 @@ public final class AbandonedBuildingGameTests {
                 templates.add(AbandonedBuildings.template(building, era, false));
             }
         }
-        VillageShops.KINDS.forEach(kind -> templates.add(VillageShops.template(kind)));
+        VillageShops.KINDS.forEach(kind -> {
+            templates.add(VillageShops.template(kind));
+            templates.add(NetworkedVillages.template(kind));
+        });
         final Map<BlockState, ResourceLocation> states = new LinkedHashMap<>();
         for (final ResourceLocation id : templates) {
             for (final BlockState state : blocksOf(helper, helper.getLevel().getStructureManager().get(id)
@@ -793,7 +802,7 @@ public final class AbandonedBuildingGameTests {
      * Every block the power wire reaches from the arena's battery banks: the cables holding it, joined block to block,
      * and every block beside them.
      */
-    private static Set<BlockPos> poweredFromBanks(final GameTestHelper helper) {
+    static Set<BlockPos> poweredFromBanks(final GameTestHelper helper) {
         final CableType wire = SharedEnergy.INSULATED_COPPER_CABLE.get();
         final Set<BlockPos> reached = new HashSet<>();
         final Deque<BlockPos> open = new ArrayDeque<>();
@@ -873,7 +882,7 @@ public final class AbandonedBuildingGameTests {
      * Every screen of the arena finds its computer, and no computer drives more screens than it has video outputs:
      * each screen a player turns to shows a picture.
      */
-    private static void screensOnOutputsOfTheirOwn(final GameTestHelper helper) {
+    static void screensOnOutputsOfTheirOwn(final GameTestHelper helper) {
         final Map<Long, Integer> driven = new HashMap<>();
         for (final MonitorBlockEntity monitor : found(helper, MonitorBlockEntity.class)) {
             final OptionalLong owner = PeripheralLinks.discoverOwner(helper.getLevel(),
@@ -983,7 +992,7 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* Every power entry of the arena's machines reached by the battery banks' power wire. */
-    private static void powerEntriesReached(final GameTestHelper helper, final Set<BlockPos> powered) {
+    static void powerEntriesReached(final GameTestHelper helper, final Set<BlockPos> powered) {
         helper.forEveryBlockInStructure(pos -> {
             if (helper.getBlockState(pos).is(ChainMachineBlocks.POWER_ENTRY.get())) {
                 helper.assertTrue(powered.contains(helper.absolutePos(pos)), "the banks reach the power entry at "
@@ -993,9 +1002,8 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* The arena's formed Chillers and Cooling Towers told into {@code chillers} and {@code towers}, so many of each. */
-    private static void plant(final GameTestHelper helper, final List<ChainMachineBlockEntity> chillers,
-                              final List<ChainMachineBlockEntity> towers, final int chillersWanted,
-                              final int towersWanted) {
+    static void plant(final GameTestHelper helper, final List<ChainMachineBlockEntity> chillers,
+                      final List<ChainMachineBlockEntity> towers, final int chillersWanted, final int towersWanted) {
         chillers.clear();
         towers.clear();
         for (final ChainMachineBlockEntity machine : found(helper, ChainMachineBlockEntity.class)) {
@@ -1014,15 +1022,14 @@ public final class AbandonedBuildingGameTests {
      * A CDU's water ports, the four top blocks it takes water at from above, by what each does, and the place behind
      * its back where its energy comes in.
      */
-    private record CduPorts(BlockPos racksOut, BlockPos racksIn, BlockPos plantIn, BlockPos plantOut,
-                            BlockPos energy) {
+    record CduPorts(BlockPos racksOut, BlockPos racksIn, BlockPos plantIn, BlockPos plantOut, BlockPos energy) {
     }
 
     /*
      * {@code cdu}'s ports, told apart by what each takes: the racks' warm water, plain water at the plant's inlet,
      * nothing at the two outlets, of which the racks' stands in the same column across the CDU as the racks' inlet.
      */
-    private static CduPorts cduPorts(final GameTestHelper helper, final CduBlockEntity cdu) {
+    static CduPorts cduPorts(final GameTestHelper helper, final CduBlockEntity cdu) {
         final Direction facing = cdu.getBlockState().getValue(CduBlock.FACING);
         final Direction.Axis across = facing.getClockWise().getAxis();
         final List<BlockPos> outlets = new ArrayList<>();
@@ -1058,7 +1065,7 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* {@code rack}'s two water ports, the inlet first: the top blocks its coolant answers for. */
-    private static List<BlockPos> rackPorts(final ServerRackBlockEntity rack) {
+    static List<BlockPos> rackPorts(final ServerRackBlockEntity rack) {
         BlockPos inlet = null;
         BlockPos outlet = null;
         for (final BlockPos part : ServerRackStructure.allPositions(rack.getBlockPos(), rack.getBlockState().getValue(
@@ -1098,7 +1105,7 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* The pipe run through {@code at}: the cable blocks joined to it that hold the copper pipe dyed as it is. */
-    private static Set<BlockPos> pipeRun(final GameTestHelper helper, final BlockPos at) {
+    static Set<BlockPos> pipeRun(final GameTestHelper helper, final BlockPos at) {
         final CableType pipe = SharedPipes.COPPER_PIPE.get();
         final Set<BlockPos> run = new HashSet<>();
         if (!(helper.getLevel().getBlockEntity(at) instanceof CableBlockEntity first) || first.wire(pipe) == null) {
@@ -1122,14 +1129,14 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* Whether the power reaches the machine whose origin is {@code origin}, at its origin or at any of its parts. */
-    private static boolean reaches(final GameTestHelper helper, final Set<BlockPos> powered, final BlockPos origin) {
+    static boolean reaches(final GameTestHelper helper, final Set<BlockPos> powered, final BlockPos origin) {
         return powered.stream().anyMatch(pos -> pos.equals(origin)
                 || helper.getLevel().getBlockEntity(pos) instanceof BigBlockPartBlockEntity part
                 && origin.equals(part.originPos()));
     }
 
     /* Whether a player can get {@code state}: its item, or what breaking it with a pickaxe gives. */
-    private static boolean obtainable(final GameTestHelper helper, final BlockState state) {
+    static boolean obtainable(final GameTestHelper helper, final BlockState state) {
         final Block block = state.getBlock();
         if (state.isAir() || block.asItem() != Items.AIR || block instanceof CableBlock
                 || block instanceof HardwareBoxBlock) {
@@ -1140,7 +1147,7 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* Every block {@code template} holds, by its place in it, as it was saved. */
-    private static Map<BlockPos, BlockState> blocksOf(final GameTestHelper helper, final StructureTemplate template) {
+    static Map<BlockPos, BlockState> blocksOf(final GameTestHelper helper, final StructureTemplate template) {
         final CompoundTag saved = template.save(new CompoundTag());
         final HolderGetter<Block> blocks = helper.getLevel().holderLookup(Registries.BLOCK);
         final List<BlockState> palette = new ArrayList<>();
@@ -1156,8 +1163,20 @@ public final class AbandonedBuildingGameTests {
         return out;
     }
 
+    /*
+     * Takes everything in the arena away once it is checked. A test's world keeps every arena loaded to the end of the
+     * run, so a place of hundreds of machines left at work would be on every tick the benchmarks measure after it.
+     */
+    static void takeDown(final GameTestHelper helper) {
+        helper.forEveryBlockInStructure(pos -> helper.getLevel().setBlock(helper.absolutePos(pos),
+                Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
+                        | Block.UPDATE_SUPPRESS_DROPS));
+        // What the machines held fell out of them, and the people lived there.
+        helper.killAllEntities();
+    }
+
     /* Every block entity of {@code type} in the arena. */
-    private static <T> List<T> found(final GameTestHelper helper, final Class<T> type) {
+    static <T> List<T> found(final GameTestHelper helper, final Class<T> type) {
         final List<T> out = new ArrayList<>();
         helper.forEveryBlockInStructure(pos -> {
             final BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
@@ -1174,7 +1193,7 @@ public final class AbandonedBuildingGameTests {
     }
 
     /* A loot table's file as the server read it, empty where there is none. */
-    private static String lootFile(final GameTestHelper helper, final ResourceLocation id) throws IOException {
+    static String lootFile(final GameTestHelper helper, final ResourceLocation id) throws IOException {
         final ResourceLocation file = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
                 "loot_table/" + id.getPath() + ".json");
         final Optional<Resource> resource = helper.getLevel().getServer().getResourceManager().getResource(file);

@@ -1759,6 +1759,11 @@ public final class HardwareItems {
                     CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 2, 1,
                     ChipsetSlots.mining(PcieGeneration.PCIE_4_0, 7)))
                     .named("MF Mining Board (Advanced)").register();
+    public static final DeferredItem<Item> MOTHERBOARD_MNG_EXA =
+            board("motherboard_mng_exa", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.EXA,
+                    CpuSocketId.LGA_1954, 1, Set.of(RamGeneration.DDR5), 2, 1,
+                    ChipsetSlots.mining(PcieGeneration.PCIE_5_0, 7)))
+                    .named("MF Mining Board (Exa)").register();
     /* The risers that carry a graphics card to a mining board's x1 slot, one for each era's board. */
     public static final DeferredItem<MiningRiserItem> MINING_RISER_TRANSITION =
             riser("mining_riser_transition", HardwareEra.TRANSITION).named("Mining Riser (Transition)").register();
@@ -1766,6 +1771,8 @@ public final class HardwareItems {
             riser("mining_riser_standard", HardwareEra.STANDARD).named("Mining Riser (Standard)").register();
     public static final DeferredItem<MiningRiserItem> MINING_RISER_ADVANCED =
             riser("mining_riser_advanced", HardwareEra.ADVANCED).named("Mining Riser (Advanced)").register();
+    public static final DeferredItem<MiningRiserItem> MINING_RISER_EXA =
+            riser("mining_riser_exa", HardwareEra.EXA).named("Mining Riser (Exa)").register();
 
     /*
      * The bridges that link graphics cards into one (computers/docs/design/hardware.md), by their real dates: Tridex's

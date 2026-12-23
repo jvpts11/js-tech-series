@@ -1,0 +1,35 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 2,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 2,
+      "item": "jsc:hollow_core_fibre"
+    },
+    {
+      "count": 1,
+      "item": "jscore:titanium_plate"
+    },
+    {
+      "count": 4,
+      "item": "jsc:ceramic_capacitor"
+    },
+    {
+      "count": 1,
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:ici_card"
+    }
+  ]
+}

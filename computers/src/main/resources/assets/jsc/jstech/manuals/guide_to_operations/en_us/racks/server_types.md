@@ -52,6 +52,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_server
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] A slot is blocked: "Blocked - no unit in this row cables these slots".

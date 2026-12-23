@@ -9,6 +9,7 @@ package dev.jstech.computers.blockentity;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.SeismicDevices;
 import dev.jstech.computers.seismic.SeismicMapData;
@@ -35,7 +36,6 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -323,13 +323,13 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
             case PAKARD_DESKJOT_940 -> ComputingSounds.PRINTER_PAKARD_DESKJOT_940;
             case PAKARD_FOTOSMART_C4280 -> ComputingSounds.PRINTER_PAKARD_FOTOSMART_C4280;
             case PAKARD_LASERJOT_1102 -> ComputingSounds.PRINTER_PAKARD_LASERJOT_1102;
-            case EPSILON_ECOTONK_ET_2720 -> ComputingSounds.PRINTER_EPSILON_ECOTONK_ET_2720;
+            case EPSILON_ECOTONK_ET_2720, EPSILON_ECOTONK_ET_5880 -> ComputingSounds.PRINTER_EPSILON_ECOTONK_ET_2720;
         };
     }
 
     /** The animation of a printer's page coming out. */
     public static String clip(final PrinterModel model) {
-        return "animation.printer.print_" + HardwareEra.withParts(model.era()).path();
+        return "animation.printer.print_" + ComputingLooks.drawnAs(model.era()).path();
     }
 
     /* A job in the queue; the map it copies, or {@link PrintJob#NO_MAP} for a document on paper. */

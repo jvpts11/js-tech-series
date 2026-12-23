@@ -38,6 +38,8 @@ public final class ComputersRecipes extends RecipeProvider {
         WaferRecipes.write(classing.withConditions(ownChain));
         BenchRecipes.write(classing);
         HardwareRecipes.write(classing);
+        AcceleratorRecipes.write(classing);
+        ExaRecipes.write(classing);
         MachineBlockRecipes.write(classing);
         CardRecipes.write(classing);
         ComputerRecipes.write(classing);

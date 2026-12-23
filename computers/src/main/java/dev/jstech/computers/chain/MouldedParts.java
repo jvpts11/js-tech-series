@@ -34,7 +34,7 @@ public final class MouldedParts {
     /** Each era's fan frame, in the order of the eras. */
     public static final List<Part> FAN_FRAMES = List.of(
             frame(HardwareEra.VINTAGE), frame(HardwareEra.LEGACY), frame(HardwareEra.TRANSITION),
-            frame(HardwareEra.STANDARD), frame(HardwareEra.ADVANCED));
+            frame(HardwareEra.STANDARD), frame(HardwareEra.ADVANCED), frame(HardwareEra.EXA));
     /**
      * The bezels and covers, family by family: the server cases, the Personal Computers, the monitors, the mainframes,
      * the server racks, the liquid coolers and the two left, the floppy drive and the robot arm. A product named with
@@ -129,8 +129,32 @@ public final class MouldedParts {
             pumpCover(HardwareEra.STANDARD, "aqualoop_360_standard").named("Pump Cover (MF AquaLoop 360, Standard)"),
             pumpCover(HardwareEra.ADVANCED, "aqualoop_240_advanced").named("Pump Cover (MF AquaLoop 240, Advanced)"),
             pumpCover(HardwareEra.ADVANCED, "aqualoop_360_advanced").named("Pump Cover (MF AquaLoop 360, Advanced)"),
+            pumpCover(HardwareEra.EXA, "aqualoop_240_exa").named("Pump Cover (MF AquaLoop 240, Exa)"),
+            pumpCover(HardwareEra.EXA, "aqualoop_360_exa").named("Pump Cover (MF AquaLoop 360, Exa)"),
             bezel(HardwareEra.VINTAGE, "floppy_drive").named("Bezel (Floppy Drive)"),
-            armCover(HardwareEra.VINTAGE, "prebuilder_robot_arm").named("Arm Cover (Robot Arm)"));
+            armCover(HardwareEra.VINTAGE, "prebuilder_robot_arm").named("Arm Cover (Robot Arm)"),
+            // The Exa's, last: its server cases, its computers, its Mainframe and its rack.
+            bezel(HardwareEra.EXA, "exa_server_case").named("Bezel (Exa Server Case)"),
+            bezel(HardwareEra.EXA, "exa_compute_server_case").named("Bezel (Exa Compute Server Case)"),
+            bezel(HardwareEra.EXA, "exa_storage_server_case").named("Bezel (Exa Storage Server Case)"),
+            bezel(HardwareEra.EXA, "exa_personal_computer").named("Bezel (Exa Personal Computer)"),
+            bezel(HardwareEra.EXA, "exa_high_performance_personal_computer")
+                    .named("Bezel (Exa High Performance Personal Computer)"),
+            bezel(HardwareEra.EXA, "exa_aesthetic_personal_computer").named("Bezel (Exa Aesthetic Personal Computer)"),
+            bezel(HardwareEra.EXA, "exa_workstation_computer").named("Bezel (Exa Workstation Computer)"),
+            bezel(HardwareEra.EXA, "floor_server_exa").named("Bezel (Exa Floor Server)"),
+            bezel(HardwareEra.EXA, "exa_mainframe").named("Bezel (IMB Exa Mainframe)"),
+            bezel(HardwareEra.EXA, "exa_server_rack").named("Bezel (Exa Server Rack)"),
+            // The makers' own WAN gateways.
+            bezel(HardwareEra.VINTAGE, "sun_netra_t1").named("Bezel (Sun Netra T1)"),
+            bezel(HardwareEra.LEGACY, "sun_netra_240").named("Bezel (Sun Netra 240)"),
+            bezel(HardwareEra.TRANSITION, "sun_netra_t2000").named("Bezel (Sun Netra T2000)"),
+            bezel(HardwareEra.STANDARD, "prophet_netra_sparc_t4_1").named("Bezel (Prophet Netra SPARC T4-1)"),
+            bezel(HardwareEra.ADVANCED, "prophet_netra_sparc_s7_2").named("Bezel (Prophet Netra SPARC S7-2)"),
+            bezel(HardwareEra.LEGACY, "pakard_integrum_cx2600").named("Bezel (Pakard Integrum cx2600)"),
+            bezel(HardwareEra.TRANSITION, "pakard_integrum_cx2620").named("Bezel (Pakard Integrum cx2620)"),
+            bezel(HardwareEra.STANDARD, "pakard_integrum_cx2800_i2").named("Bezel (Pakard Integrum cx2800 i2)"),
+            bezel(HardwareEra.ADVANCED, "pakard_integrum_cx2800_i6").named("Bezel (Pakard Integrum cx2800 i6)"));
     /** Each cable's jacket, extruded through the cable's own die, in the order of the eras. */
     public static final List<Part> JACKETS = List.of(
             jacket(HardwareEra.VINTAGE, "thin_coax_cable").named("Jacket (Thin Coaxial Cable)"),
@@ -156,7 +180,12 @@ public final class MouldedParts {
             jacket(HardwareEra.ADVANCED, "om5_cable").named("Jacket (OM5 Fibre Cable)"),
             jacket(HardwareEra.ADVANCED, "dark_fibre_cable").named("Jacket (Dark Fibre Cable)"),
             jacket(HardwareEra.ADVANCED, "osfp_cable").named("Jacket (OSFP Cable)"),
-            jacket(HardwareEra.ADVANCED, "advanced_peripheral_cable").named("Jacket (Advanced Peripheral Cable)"));
+            jacket(HardwareEra.ADVANCED, "advanced_peripheral_cable").named("Jacket (Advanced Peripheral Cable)"),
+            jacket(HardwareEra.EXA, "cat8_cable").named("Jacket (Cat 8 Cable)"),
+            jacket(HardwareEra.EXA, "cpo_fibre_cable").named("Jacket (CPO Fibre Cable)"),
+            jacket(HardwareEra.EXA, "hollow_core_fibre_cable").named("Jacket (Hollow-Core Fibre Cable)"),
+            jacket(HardwareEra.EXA, "photonic_link_cable").named("Jacket (Photonic Link Cable)"),
+            jacket(HardwareEra.EXA, "exa_peripheral_cable").named("Jacket (Exa Peripheral Cable)"));
 
     private MouldedParts() {
     }

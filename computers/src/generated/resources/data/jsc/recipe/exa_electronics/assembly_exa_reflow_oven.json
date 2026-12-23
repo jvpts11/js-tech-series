@@ -1,0 +1,31 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:machine_casing"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 1,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jscore:titanium_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:assembly_exa_reflow_oven"
+    }
+  ]
+}

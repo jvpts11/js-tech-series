@@ -20,20 +20,20 @@ Table: What each case takes away
 | Vintage AT minitower | 60 W | 1 front |
 | Legacy ATX tower | 100 W | 1 rear, 1 front |
 | Transition mid tower | 150 W | 1 rear, 2 front |
-| Neutral, Standard and Advanced | 200 W | 1 rear, 2 front |
-| High Performance, Standard and Advanced | 300 W | 1 rear, 2 top, 3 front |
-| Aesthetic, Standard and Advanced | 150 W | 1 rear, 1 top, 2 front |
+| Neutral, Standard to Exa | 200 W | 1 rear, 2 front |
+| High Performance, Standard to Exa | 300 W | 1 rear, 2 top, 3 front |
+| Aesthetic, Standard to Exa | 150 W | 1 rear, 1 top, 2 front |
 
 The parts you add take away more heat in each era:
 
 Table: What each cooling part takes away
 
-| Part | Vintage | Legacy | Transition | Standard | Advanced |
-| --- | --- | --- | --- | --- | --- |
-| Stock cooler | 20 W | 60 W | 100 W | 150 W | 200 W |
-| Tower cooler | none | none | none | 250 W | 300 W |
-| MF AquaLoop 240 or 360 | none | none | none | 300 W | 400 W |
-| Case fan | 20 W | 30 W | 40 W | 50 W | 60 W |
+| Part | Vintage | Legacy | Transition | Standard | Advanced | Exa |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stock cooler | 20 W | 60 W | 100 W | 150 W | 200 W | 250 W |
+| Tower cooler | none | none | none | 250 W | 300 W | 350 W |
+| MF AquaLoop 240 or 360 | none | none | none | 300 W | 400 W | 500 W |
+| Case fan | 20 W | 30 W | 40 W | 50 W | 60 W | 80 W |
 
 You fit them on the COOLING face of the assembly window: open it with its tab under the lamps. Each processor has a cooler seat over its socket, and the case's fan seats are where the case has them, at the rear, on the top and at the front. The tab's lamp lights while the computer lacks cooling for what it holds. A cooler or a fan of the case's era or an older one goes in; a later one does not.
 

@@ -18,7 +18,21 @@ Todo tipo de aldeia pode ter uma loja de computadores com as duas estações de 
 
 Um aldeão sem profissão toma uma Mesa do Programador ou uma Bancada de Reparos como estação de trabalho.
 
-Um servidor pode impedir isso em `jscomputers-server.toml`: `villagers.programmer` e `villagers.it_technician` decidem se os aldeões tomam cada estação, e `villagers.computer_shop` se as aldeias têm a loja de computadores. As três vêm ligadas.
+## A Aldeia em Rede
+
+Cerca de uma aldeia em dez foi construída em volta de uma rede. Uma Aldeia em Rede fica onde ficam as aldeias do jogo, nas planícies, no deserto, na savana, na neve e na taiga, nos materiais de cada uma, e é de uma era, da Vintage à Advanced.
+
+```structure
+id: jsc:networked_village/plains
+caption: Uma Aldeia em Rede das planícies. Esconda as camadas de cima para ver por dentro.
+height: 180
+```
+
+A Prefeitura guarda a rede. Na sala de servidores dela ficam o Mainframe, um rack ao lado, as baterias que alimentam tudo e uma impressora num hub; no salão, um computador que qualquer um pode usar. A linha sai dali para a central, a cabana ao pé da torre, onde um repetidor a renova, e segue pela rua em postes de abeto, dois deles com um repetidor próprio. Ela desce em cada construção até um roteador próprio: as cinco casas, cada uma com um computador, a biblioteca, a lan house com quatro máquinas e a loja de computadores.
+
+A aldeia funciona quando você a encontra, com as baterias carregadas. Os servidores do rack ainda guardam um pouco do que ela estocou: trigo, pão, batatas, cenouras, carvão, ferro ou esmeraldas. Abra a rede no computador da Prefeitura para ver quanto ([](jsc:network_interactor)). A Mesa do Programador e a Bancada de Reparos estão ali para os aldeões ainda sem profissão.
+
+Um servidor pode impedir isso em `jscomputers-server.toml`: `villagers.programmer` e `villagers.it_technician` decidem se os aldeões tomam cada estação, e `villagers.computer_shop` se as aldeias têm a loja de computadores. As três vêm ligadas. `villagers.networked_village_chance` é a parte das aldeias que são Aldeias em Rede, 0.1 por padrão, e 0 para nenhuma. Uma só é posta onde o terreno é plano o bastante para uma aldeia inteira; nos outros lugares, a do próprio jogo fica no lugar dela.
 
 Os dois postos de trabalho são feitos numa mesa de trabalho:
 

@@ -1,0 +1,39 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:processor_chip_exa_razor_lake"
+    },
+    {
+      "count": 1,
+      "item": "jsc:graphics_chip_exa_noether"
+    },
+    {
+      "count": 6,
+      "item": "jsc:memory_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 2,
+      "item": "jscore:titanium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:notebook_keyboard"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:alienwarp_m18_exa"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "jsc:fibre_draw_tower",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:hollow_core_preform"
+    },
+    {
+      "count": 1,
+      "item": "jscore:epoxy_resin_plate"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 100,
+      "material": "jscore:helium"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 32,
+      "id": "jsc:hollow_core_fibre"
+    }
+  ]
+}

@@ -34,8 +34,8 @@ public record ServerRouterElement(
 
     /**
      * How many racks a router of {@code era} manages: none in the Vintage, which has no datacenter sections, then 4,
-     * 8, 16 and 32 from the Legacy to the Advanced. An era past the Advanced manages what the Advanced does until its
-     * own router is designed, and an era an add-on brings what the series' era before it does.
+     * 8, 16, 32 and 64 from the Legacy to the Exa. An era past the Exa manages what the Exa does until its own router
+     * is designed, and an era an add-on brings what the series' era before it does.
      */
     public static int maxRacksFor(final Era era) {
         return switch (HardwareEra.seriesLevel(era)) {
@@ -43,7 +43,8 @@ public record ServerRouterElement(
             case 1 -> 4;
             case 2 -> 8;
             case 3 -> 16;
-            default -> 32;
+            case 4 -> 32;
+            default -> 64;
         };
     }
 }

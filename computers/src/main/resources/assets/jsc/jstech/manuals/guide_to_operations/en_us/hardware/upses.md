@@ -10,7 +10,7 @@ covers_family: jsc:upses
 A UPS keeps your computers running when the power goes. The MF PowerGuard is a whole block: you plug the energy cable into the inlet in the middle of its back or of either side, and every computer standing against it on any face draws from it.
 
 ```scene
-{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The MF PowerGuards of the Vintage, the Legacy, the Transition, the Standard and the Advanced, from left to right. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}, {"state": "jsc:exa_ups[facing=south]", "x": 5, "y": 0, "z": 0}], "caption": "The MF PowerGuards of the Vintage, the Legacy, the Transition, the Standard, the Advanced and the Exa, from left to right. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
 ```
 
 > [!DEFINE] UPS
@@ -26,6 +26,7 @@ Table: The UPSes
 | MF PowerGuard 500 | Transition | 240 kJ | 500 W |
 | MF PowerGuard 800 | Standard | 480 kJ | 800 W |
 | MF PowerGuard 1500 | Advanced | 1.35 MJ | 1,500 W |
+| MF PowerGuard 1500 Li | Exa | 2.7 MJ | 1,500 W |
 
 While the line brings what the computers draw, the UPS feeds them and charges its battery on top: an empty battery is full in ten game minutes. When the line goes, or brings too little, the battery carries them, the amber lamp lights, and each system says so in its own way: the battery in the notification area and a notice on a desktop, two lines on MC-DOS, the UPS daemon's broadcast on a Unix console.
 
@@ -68,6 +69,11 @@ making: jsc:standard_ups
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_ups
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_ups
 ```
 
 ## If something goes wrong

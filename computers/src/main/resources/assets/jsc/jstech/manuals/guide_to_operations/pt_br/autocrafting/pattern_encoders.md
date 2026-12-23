@@ -27,7 +27,7 @@ Table: Mídias que cada codificador grava
 | Legacy | CD-RW |
 | Transition | DVD-RW e CD-RW |
 | Standard | DVD-RW, CD-RW e Pen Drive |
-| Advanced | BD-RE e Pen Drive |
+| Advanced e Exa | BD-RE e Pen Drive |
 
 Nem toda mídia guarda um padrão; isto é o que um codificador grava:
 
@@ -123,6 +123,11 @@ making: jsc:pattern_encoder
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_pattern_encoder
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_pattern_encoder
 ```
 
 ## Se algo der errado

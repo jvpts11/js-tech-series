@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "jsc:lithography_high_na_optics"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
+    }
+  },
+  "pattern": [
+    "T",
+    "B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:lithography_exa_terminal"
+  }
+}

@@ -38,7 +38,8 @@ final class MultiblockEmiRecipe extends BasicEmiRecipe {
     private final List<EmiIngredient> choices = new ArrayList<>();
 
     MultiblockEmiRecipe(final EmiRecipeCategory category, final MultiblockEntry entry) {
-        super(category, entry.id(), MultiblockViewLayout.WIDTH, MultiblockViewLayout.HEIGHT);
+        // No recipe of the game holds a multiblock: its id opens with a slash, as EMI asks of a page made up by a mod.
+        super(category, entry.id().withPrefix("/"), MultiblockViewLayout.WIDTH, MultiblockViewLayout.HEIGHT);
         this.entry = entry;
         for (final MultiblockEntry.Material material : entry.materials()) {
             this.materials.add(EmiIngredient.of(material.stacks().stream().map(EmiStack::of).toList(),

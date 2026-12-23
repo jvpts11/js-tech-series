@@ -1,0 +1,19 @@
+{
+  "type": "jsc:optical_polisher",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "minecraft:glass"
+    },
+    {
+      "count": 1,
+      "item": "jscore:titanium_sheet"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:ar_waveguide"
+    }
+  ]
+}

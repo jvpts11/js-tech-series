@@ -1,0 +1,15 @@
+{
+  "placement": {
+    "type": "jscore:spread",
+    "clear_of": 2,
+    "salt": 1851956747,
+    "separation": 56,
+    "spacing": 224
+  },
+  "structures": [
+    {
+      "structure": "jsc:abandoned/hyperscale_datacenter",
+      "weight": 1
+    }
+  ]
+}

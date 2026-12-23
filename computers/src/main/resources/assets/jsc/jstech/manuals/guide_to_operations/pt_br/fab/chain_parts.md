@@ -22,6 +22,7 @@ Table: As peças da cadeia
 | Diodo laser de AlGaInP | Transition |
 | Diodo laser de nitreto de gálio, tela LED, fibra óptica | Standard |
 | Painel autoiluminado | Advanced |
+| Pilha HBM4, pilha PIM, óptica co-encapsulada, capilar de sílica, pré-forma e fibra de núcleo oco, tela e projetor MicroLED, guia de onda de RA, chip de qubits, trocador de calor de imersão | Exa |
 | Placa gravada | uma para cada era |
 
 Os lasers dos drives de CD, DVD e Blu-ray chegam nas eras dos seus drives, e cada tela na era em que o seu tipo de monitor aparece pela primeira vez numa mesa.

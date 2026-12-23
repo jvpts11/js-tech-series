@@ -1,0 +1,27 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exa_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jscore:indium_tin_oxide_foil"
+    },
+    {
+      "count": 1,
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_touch_monitor"
+    }
+  ]
+}

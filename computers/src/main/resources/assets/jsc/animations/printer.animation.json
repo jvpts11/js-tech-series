@@ -125,6 +125,31 @@
      }
     }
    }
+  },
+  "animation.printer.print_exa": {
+   "loop": true,
+   "animation_length": 2.2,
+   "bones": {
+    "paper": {
+     "position": {
+      "0.0": [
+       0,
+       0,
+       2
+      ],
+      "1.5": [
+       0,
+       0,
+       0
+      ],
+      "2.2": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
   }
  }
 }

@@ -1,0 +1,41 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 10,
+      "items": "jsc:memory_chip_exa"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 1,
+      "items": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:disk_nvme_256t"
+    }
+  ]
+}

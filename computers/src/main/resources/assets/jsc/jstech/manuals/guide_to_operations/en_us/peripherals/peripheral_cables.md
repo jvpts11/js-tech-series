@@ -90,6 +90,7 @@ Table: Hubs and the ports they offer
 | Transition Hub | 4 ports |
 | Standard Hub | 7 ports |
 | Advanced Hub | 7 ports |
+| Exa Hub | 10 ports |
 
 A cable after a hub reaches as far again as the cable before it, and a hub can hang from another hub. Only device links pass through a hub. Screens and speakers do not, so join them to the computer. If you break a hub, the devices behind it lose their link.
 
@@ -122,6 +123,11 @@ making: jsc:peripheral_cable
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_peripheral_cable
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_peripheral_cable
 ```
 
 ## If something goes wrong

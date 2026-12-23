@@ -8,9 +8,9 @@ covers: [jsc:plasma_etcher_etch_chamber, jsc:ion_implanter_end_station, jsc:ion_
 
 A chip is made in one pass on its wafer, each step a recipe that turns one wafer into the next: a Lithography Station exposes it through the chip's mask ([](jsc:lithography_stations)), and you take it through these machines for the rest.
 
-The Plasma Etcher etches the exposed wafer, with hydrofluoric acid up to the Legacy and a chlorine plasma with argon after. The Ion Implanter dopes it with a phosphorus or a boron dust. The Deposition Chamber lays its wiring on, which finishes it, and lays the magnetic layer of platters and floppy film, the chromium of a mask blank and the gold electrodes of oscillator crystals. The Packaging Line cuts a finished wafer into its dies and packages each: in ceramic in the Vintage, in epoxy with pins later, on solder balls from the Transition.
+The Plasma Etcher etches the exposed wafer, with hydrofluoric acid up to the Legacy and a chlorine plasma with argon after. The Ion Implanter dopes it with a phosphorus or a boron dust. The Deposition Chamber lays its wiring on, which finishes it, and lays the magnetic layer of platters and floppy film, the chromium of a mask blank the gold electrodes of oscillator crystals, and the junctions of a [quantum computer](jsc:quantum_computer)'s qubits, aluminium evaporated in a breath of oxygen from its Gas Inlet. The Packaging Line cuts a finished wafer into its dies and packages each: in ceramic in the Vintage, in epoxy with pins later, on solder balls from the Transition.
 
-A newer era's chip is more work in the same time, so the Plasma Etcher, the Ion Implanter and the Deposition Chamber draw more for its wafer: twice their base draw for a Vintage chip's, three times for a Legacy's, four for a Transition's, six for a Standard's and eight for an Advanced's. A wafer of light takes their base draw.
+A newer era's chip is more work in the same time, so the Plasma Etcher, the Ion Implanter and the Deposition Chamber draw more for its wafer: twice their base draw for a Vintage chip's, three times for a Legacy's, four for a Transition's, six for a Standard's and eight for an Advanced's or an Exa's. A wafer of light takes their base draw.
 
 ```table
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Base draw"], "rows": [[{"words": "Plasma Etcher"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Ion Implanter"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Deposition Chamber"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Packaging Line"}, {"words": "3 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
@@ -77,4 +77,6 @@ Each model of a family takes its own class of the chip that makes it: the die fo
 
 A classed chip says its class in its name, "Memory Chip (Advanced, Class A)", and in its tooltip, and carries a dot of paint on its package's corner in its class's colour. The recipe viewer lists the classes apart, and its Packaging Line pages show the bins.
 
-> [!SEE] jsc:building_chain_machines, jsc:lithography_stations
+The Exa's processors, stacks and optics are not packaged here: their dies are bonded copper to copper in the Hybrid Bonder ([](jsc:exa_machines)).
+
+> [!SEE] jsc:building_chain_machines, jsc:lithography_stations, jsc:exa_machines

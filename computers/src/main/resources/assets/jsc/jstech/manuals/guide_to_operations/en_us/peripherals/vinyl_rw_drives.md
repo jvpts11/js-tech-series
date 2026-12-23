@@ -7,7 +7,7 @@ covers_family: jsc:vinyl_rw_drives
 ---
 # The Vinyl RW Drive
 
-The Vinyl RW Drive reads vinyl and cuts it. There is one in each era, and you join it to its computer by a peripheral cable like any device. Soundfoundry drives it: the VNL button on its Legacy and Transition looks, and its Vinyl page on the Standard and the Advanced.
+The Vinyl RW Drive reads vinyl and cuts it. There is one in each era, and you join it to its computer by a peripheral cable like any device. Soundfoundry drives it: the VNL button on its Legacy and Transition looks, and its Vinyl page from the Standard on.
 
 To record, lay a music disc on its platter, the game's or another mod's, and press Record. The drive plays the song aloud in the room, and Soundfoundry records it, in the song's own time, into an audio file in Music/Vinyl. The recording is kept when the song ends; stopped before, it is lost.
 
@@ -49,6 +49,11 @@ making: jsc:vinyl_rw_drive
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_vinyl_rw_drive
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_vinyl_rw_drive
 ```
 
 ## If something goes wrong

@@ -110,6 +110,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_server_rack
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server_rack
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The fibre does not join the rack.

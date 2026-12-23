@@ -27,7 +27,7 @@ Table: Media each encoder writes
 | Legacy | CD-RW |
 | Transition | DVD-RW and CD-RW |
 | Standard | DVD-RW, CD-RW and USB Flash Drive |
-| Advanced | BD-RE and USB Flash Drive |
+| Advanced and Exa | BD-RE and USB Flash Drive |
 
 Not every medium can hold a pattern; this is what an encoder writes:
 
@@ -123,6 +123,11 @@ making: jsc:pattern_encoder
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_pattern_encoder
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_pattern_encoder
 ```
 
 ## If something goes wrong

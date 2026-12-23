@@ -21,6 +21,7 @@ Table: The speakers
 | Artisan Inspira 2.1 Subwoofer | Transition, the subwoofer |
 | Artisan WattWorks T20 | Standard |
 | Artisan Cobble | Advanced |
+| Artisan Cobble X | Exa |
 
 A speaker turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own, and its power light is lit while its computer runs. Click a speaker to open its window.
 
@@ -42,7 +43,7 @@ Table: The channel of a speaker
 | Off: monitor only | No sound from this speaker: the computer's sound plays only out of the monitor. |
 | None | No sound at all, for a speaker that is not linked to the computer. |
 
-The speaker's window also shows what it PLAYS. A Legacy speaker plays "22 kHz, bass and treble cut", so the bass and the treble are cut. A Transition satellite plays "Bass cut: no subwoofer". A Standard or Advanced speaker plays "The whole range".
+The speaker's window also shows what it PLAYS. A Legacy speaker plays "22 kHz, bass and treble cut", so the bass and the treble are cut. A Transition satellite plays "Bass cut: no subwoofer". A speaker of the Standard or later plays "The whole range".
 
 > [!DEFINE] Satellite
 > The small speaker of the Transition set, which plays everything but the bass.
@@ -76,6 +77,11 @@ making: jsc:speaker
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_speaker
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_speaker
 ```
 
 ## If something goes wrong

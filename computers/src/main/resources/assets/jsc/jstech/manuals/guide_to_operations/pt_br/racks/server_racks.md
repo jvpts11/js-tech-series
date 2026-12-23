@@ -110,6 +110,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_server_rack
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server_rack
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A fibra não se liga ao rack.

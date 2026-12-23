@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "L": {
+      "item": "jscore:led"
+    },
+    "M": {
+      "item": "jsc:machine_casing"
+    }
+  },
+  "pattern": [
+    "LGL",
+    " M "
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:fibre_draw_tower_coater"
+  }
+}

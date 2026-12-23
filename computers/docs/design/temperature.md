@@ -27,18 +27,18 @@ makes is the watts of its parts. Every number here is an estimate.
   | Vintage AT minitower | 60 W | 1 | 0, 0, 1 |
   | Legacy ATX tower | 100 W | 2 | 1, 0, 1 |
   | Transition mid tower | 150 W | 3 | 1, 0, 2 |
-  | Neutral (Standard, Advanced) | 200 W | 3 | 1, 0, 2 |
-  | High Performance, a mesh front (Standard, Advanced) | 300 W | 6 | 1, 2, 3 |
-  | Aesthetic, glass panels: handsome and hotter (Standard, Advanced) | 150 W | 4 | 1, 1, 2 |
+  | Neutral (Standard to Exa) | 200 W | 3 | 1, 0, 2 |
+  | High Performance, a mesh front (Standard to Exa) | 300 W | 6 | 1, 2, 3 |
+  | Aesthetic, glass panels: handsome and hotter (Standard to Exa) | 150 W | 4 | 1, 1, 2 |
 
 - **The cooling parts**, in the watts each takes away:
 
-  | Part | Vintage | Legacy | Transition | Standard | Advanced |
-  | --- | ---: | ---: | ---: | ---: | ---: |
-  | Stock processor cooler (a bare heatsink in the Vintage) | 20 | 60 | 100 | 150 | 200 |
-  | Tower cooler | | | | 250 | 300 |
-  | All-in-one water cooler, the MF AquaLoop 240 or 360 | | | | 300 | 400 |
-  | Case fan (80, 80, 92, 120 and 120 mm) | 20 | 30 | 40 | 50 | 60 |
+  | Part | Vintage | Legacy | Transition | Standard | Advanced | Exa |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | Stock processor cooler (a bare heatsink in the Vintage) | 20 | 60 | 100 | 150 | 200 | 250 |
+  | Tower cooler | | | | 250 | 300 | 350 |
+  | All-in-one water cooler, the MF AquaLoop 240 or 360 | | | | 300 | 400 | 500 |
+  | Case fan (80, 80, 92, 120, 120 and 140 mm) | 20 | 30 | 40 | 50 | 60 | 80 |
 
   Every processor has a cooler slot over its socket. A water cooler takes the cooler slot and two of the case's fan
   slots for its radiator: the two on top when the case has them, otherwise the two at the front; the 360 mm one

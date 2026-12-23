@@ -66,6 +66,7 @@ final class WirelessRecipes {
         accessPoint(output, HardwareEra.TRANSITION, 1, antenna, 3, polycarbonate(), 1);
         accessPoint(output, HardwareEra.STANDARD, 2, antenna, 4, polycarbonate(), 1, led, 1, steelPlate(), 1);
         accessPoint(output, HardwareEra.ADVANCED, 2, antenna, 8, polycarbonate(), 1, led, 2, steelPlate(), 1);
+        accessPoint(output, HardwareEra.EXA, 2, antenna, 8, polycarbonate(), 1, led, 2, steelPlate(), 1);
     }
 
     private static void accessPoint(final RecipeOutput output, final Era era, final int radios,
@@ -76,13 +77,14 @@ final class WirelessRecipes {
 
     /*
      * A Wi-Fi card is the card base, PCI in the Legacy and PCI Express x1 after, with its radio and antennas; the
-     * Advanced's carries Bluetooth, a second controller.
+     * Advanced's and the Exa's carry Bluetooth, a second controller.
      */
     private static void wifiCards(final RecipeOutput output) {
         wifiCard(output, HardwareEra.LEGACY, PCI_FOILS, 1, 1);
         wifiCard(output, HardwareEra.TRANSITION, PCIE_FOILS, 1, 3);
         wifiCard(output, HardwareEra.STANDARD, PCIE_FOILS, 1, 3);
         wifiCard(output, HardwareEra.ADVANCED, PCIE_FOILS, 2, 2);
+        wifiCard(output, HardwareEra.EXA, PCIE_FOILS, 2, 2);
     }
 
     private static void wifiCard(final RecipeOutput output, final Era era, final int foils, final int radios,
@@ -101,6 +103,7 @@ final class WirelessRecipes {
         dock(output, HardwareEra.TRANSITION, polycarbonate(), 1);
         dock(output, HardwareEra.STANDARD, aluminiumPlate(), 1, led, 1);
         dock(output, HardwareEra.ADVANCED, polycarbonate(), 1, led, 1, ChainParts.COPPER_COIL.get(), 1);
+        dock(output, HardwareEra.EXA, polycarbonate(), 1, led, 1, ChainParts.COPPER_COIL.get(), 1);
     }
 
     private static void dock(final RecipeOutput output, final Era era, final Object... body) {

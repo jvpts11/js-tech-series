@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:chemical_reactor",
+  "fluid_outputs": [
+    {
+      "amount": 1000,
+      "id": "jsc:immersion_oil"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 1000,
+      "material": "jscore:acetylene"
+    },
+    {
+      "amount": 2000,
+      "material": "jscore:hydrogen"
+    }
+  ]
+}

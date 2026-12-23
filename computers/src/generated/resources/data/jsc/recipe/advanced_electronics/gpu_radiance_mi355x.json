@@ -2,11 +2,11 @@
   "type": "jsc:advanced_electronics",
   "inputs": [
     {
-      "count": 1,
+      "count": 8,
       "item": "jsc:graphics_chip_advanced_cdna_4"
     },
     {
-      "count": 72,
+      "count": 64,
       "item": "jsc:memory_chip_advanced"
     },
     {

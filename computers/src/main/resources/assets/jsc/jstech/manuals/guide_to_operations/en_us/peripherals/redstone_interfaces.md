@@ -82,6 +82,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_redstone_interface
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_redstone_interface
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] It reads and emits nothing.

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "R": {
+      "item": "jsc:refractory_casing"
+    },
+    "W": {
+      "item": "jscore:copper_wire"
+    }
+  },
+  "pattern": [
+    "WGW",
+    "WRW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:hybrid_bonder_anneal_oven"
+  }
+}

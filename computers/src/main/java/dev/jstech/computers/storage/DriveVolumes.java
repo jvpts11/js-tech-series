@@ -66,16 +66,37 @@ public final class DriveVolumes {
         if (store == null) {
             return StorageVolume.EMPTY;
         }
-        UUID id = drive.get(ComputingComponents.DISK_VOLUME.get());
-        if (id == null) {
-            id = UUID.randomUUID();
-            drive.set(ComputingComponents.DISK_VOLUME.get(), id);
+        final UUID held = drive.get(ComputingComponents.DISK_VOLUME.get());
+        if (held != null) {
+            return store.volume(held);
         }
-        return store.volume(id);
+        final UUID id = UUID.randomUUID();
+        drive.set(ComputingComponents.DISK_VOLUME.get(), id);
+        final StorageVolume volume = store.volume(id);
+        final ServerStorageContents brought = drive.remove(ComputingComponents.SERVER_STORAGE.get());
+        if (brought != null) {
+            volume.replaceAll(brought.items());
+            refreshUsage(drive, volume);
+        }
+        return volume;
+    }
+
+    /**
+     * A drive that comes with {@code contents} on it, as one laid in the world does while it is still being made,
+     * where no volume can be written: it carries them itself until it is first read, and its volume holds them then.
+     */
+    public static ItemStack bringing(final ItemStack drive, final Map<StorageKey, Long> contents) {
+        if (isDisk(drive) && !contents.isEmpty()) {
+            drive.set(ComputingComponents.SERVER_STORAGE.get(), new ServerStorageContents(contents));
+        }
+        return drive;
     }
 
     /** The live volume behind a drive when it already has one, else the blank read-only volume. */
     public static StorageVolume peek(final ItemStack drive) {
+        if (drive.has(ComputingComponents.SERVER_STORAGE.get())) {
+            return of(drive);
+        }
         final UUID id = drive.get(ComputingComponents.DISK_VOLUME.get());
         if (id == null) {
             return StorageVolume.EMPTY;

@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 1200,
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exposed_wafer_qubit_exa"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_nugget"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 100,
+      "material": "jscore:oxygen"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_qubit_exa"
+    }
+  ]
+}

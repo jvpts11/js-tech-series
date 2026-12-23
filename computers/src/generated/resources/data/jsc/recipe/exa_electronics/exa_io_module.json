@@ -1,0 +1,23 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exa_module_cabinet"
+    },
+    {
+      "count": 2,
+      "item": "jsc:peripheral_port"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_io_module"
+    }
+  ]
+}

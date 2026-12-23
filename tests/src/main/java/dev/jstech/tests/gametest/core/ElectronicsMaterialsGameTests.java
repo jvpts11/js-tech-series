@@ -74,14 +74,14 @@ public final class ElectronicsMaterialsGameTests {
         helper.assertTrue(Elements.of(Element.TIN).fits(Forms.CRUSHED) && Elements.of(Element.MERCURY)
                 .fits(Forms.CRUSHED), "anything with an ore can be crushed, mercury's cinnabar too");
         final long ours = Forms.all().stream().filter(form -> form.id().getNamespace().equals(JsCore.MODID)).count();
-        helper.assertValueEqual(ours, 23L, "the Core's forms");
+        helper.assertValueEqual(ours, 24L, "the Core's forms");
         helper.succeed();
     }
 
     @GameTest(template = ARENA)
     public static void compounds_carryTheirKindFormulaAndHazards(final GameTestHelper helper) {
         helper.assertTrue(SeriesCompounds.all().size() == 20 && SeriesAlloys.all().size() == 7
-                && SeriesChemicals.all().size() == 12, "twenty compounds, seven alloys, twelve liquids and gases");
+                && SeriesChemicals.all().size() == 13, "twenty compounds, seven alloys, thirteen liquids and gases");
         final Set<ResourceLocation> ids = new HashSet<>();
         final List<Material> all = new ArrayList<>(SeriesCompounds.all());
         all.addAll(SeriesAlloys.all());

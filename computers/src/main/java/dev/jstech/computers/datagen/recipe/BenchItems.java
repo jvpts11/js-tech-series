@@ -16,6 +16,7 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 
 import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.WorkbenchBlockEntity;
 import dev.jstech.computers.chain.BoardParts;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
@@ -26,6 +27,7 @@ import dev.jstech.core.jstechseries.SeriesCompounds;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.material.Forms;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,7 +48,7 @@ import net.minecraft.world.level.ItemLike;
 final class BenchItems {
 
     /* The prefix each era's items carry, the Standard's none. */
-    static final List<String> PREFIX = List.of("vintage_", "legacy_", "transition_", "", "advanced_");
+    static final List<String> PREFIX = List.of("vintage_", "legacy_", "transition_", "", "advanced_", "exa_");
 
     private BenchItems() {
     }
@@ -59,7 +61,7 @@ final class BenchItems {
     /* A bench recipe of {@code era} making {@code count} of {@code result}, saved as {@code name}. */
     static void made(final RecipeOutput output, final Era era, final String name, final ItemLike result,
                      final int count, final Object... ingredients) {
-        final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), name), ingredients);
+        final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), name), 0, ingredients);
         made.builder().output(product(result, count));
         made.save(output);
     }
@@ -70,7 +72,7 @@ final class BenchItems {
      */
     static void madeOn(final RecipeOutput output, final Era era, final ItemLike result, final Item tool,
                        final Object... ingredients) {
-        final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), idOf(result).getPath()), ingredients);
+        final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), idOf(result).getPath()), 1, ingredients);
         made.builder().catalyst(Ingredient.of(tool), 1).output(product(result, 1));
         made.save(output);
     }
@@ -158,7 +160,8 @@ final class BenchItems {
             case "legacy" -> CoolingItems.LEGACY_CASE_FAN.get();
             case "transition" -> CoolingItems.TRANSITION_CASE_FAN.get();
             case "standard" -> CoolingItems.STANDARD_CASE_FAN.get();
-            default -> CoolingItems.ADVANCED_CASE_FAN.get();
+            case "advanced" -> CoolingItems.ADVANCED_CASE_FAN.get();
+            default -> CoolingItems.EXA_CASE_FAN.get();
         };
     }
 
@@ -190,6 +193,21 @@ final class BenchItems {
 
     static Item aluminiumSheet() {
         return of(Element.ALUMINIUM, Forms.SHEET);
+    }
+
+    static Item titaniumPlate() {
+        return of(Element.TITANIUM, Forms.PLATE);
+    }
+
+    /* The light metal a case of {@code era} is made of beside its steel: aluminium, and titanium from the Exa. */
+    static Item lightPlate(final Era era) {
+        return era.isAtLeast(HardwareEra.EXA) ? titaniumPlate() : aluminiumPlate();
+    }
+
+    /* The connector a drive's bay of {@code era} has: an IDE header, a SATA port, and an M.2 seat from the Exa. */
+    static Item bay(final Era era) {
+        return part(era.isAtMost(HardwareEra.LEGACY) ? "storage_ide" : era.isAtLeast(HardwareEra.EXA) ? "storage_m2"
+                : "storage_sata");
     }
 
     static Item pvc() {
@@ -224,15 +242,25 @@ final class BenchItems {
         return found;
     }
 
-    /* {@code made} taking {@code ingredients}: each ingredient, an item or an ingredient, then its count. */
-    private static ChainRecipeItems.Saved withInputs(final ChainRecipeItems.Saved made, final Object... ingredients) {
+    /*
+     * {@code made} taking {@code ingredients}: each ingredient, an item or an ingredient, then its count. More of an
+     * item than a stack is laid in as many trays as it fills, and a recipe that would take more trays than a bench
+     * has, {@code tools} of them held by what it is assembled on, fails the data generation.
+     */
+    private static ChainRecipeItems.Saved withInputs(final ChainRecipeItems.Saved made, final int tools,
+                                                     final Object... ingredients) {
+        int trays = tools;
         for (int i = 0; i < ingredients.length; i += 2) {
-            final int n = (Integer) ingredients[i + 1];
+            final int count = (Integer) ingredients[i + 1];
             if (ingredients[i] instanceof Ingredient ingredient) {
-                made.builder().input(ingredient, n);
+                made.builder().input(ingredient, count);
+                trays++;
             } else {
-                made.builder().input((ItemLike) ingredients[i], n);
+                trays += made.lay((ItemLike) ingredients[i], count);
             }
+        }
+        if (trays > WorkbenchBlockEntity.TRAYS) {
+            throw new IllegalStateException("a recipe of " + trays + " trays: " + Arrays.toString(ingredients));
         }
         return made;
     }

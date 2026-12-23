@@ -1,13 +1,17 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "jsc:machine_terminal"
-    },
-    {
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
       "item": "jsc:assembly_vintage_placement_head"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
     }
+  },
+  "pattern": [
+    "T",
+    "B"
   ],
   "result": {
     "count": 1,

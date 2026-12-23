@@ -13,12 +13,15 @@ import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.SoftwareHouse;
 import dev.jstech.computers.os.media.InstallerStacks;
+import dev.jstech.computers.sigma.blazar.ReadySite;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +30,9 @@ import net.minecraft.world.item.ItemStack;
  * The boxed software an abandoned building holds (computers/docs/design/survival.md, "Abandoned buildings"): the
  * programs of the building's era, and in a house's office only its house's (a Midsoft office only Midsoft's; a software
  * house office the house its sign names, the one its mock shows in each era; a startup other houses', never Midsoft's).
- * Every building also holds a way to a graphical system: in the Vintage, where no system has its own desktop, UNIX
- * System V and CDE for it; later, the era's system with its desktop.
+ * The ready-made websites of the era lie where websites were made: software houses, startups, game studios, libraries
+ * and hacker dens. Every building also holds a way to a graphical system: in the Vintage, where no system has its own
+ * desktop, UNIX System V and CDE for it; later, the era's system with its desktop.
  */
 public final class AbandonedSoftware {
 
@@ -38,6 +42,10 @@ public final class AbandonedSoftware {
             HardwareEra.STANDARD, SoftwareHouse.DAYLIGHT_FOUNDATION, HardwareEra.ADVANCED, SoftwareHouse.AUTODECK);
     private static final ResourceLocation UNIX = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "unix");
     private static final ResourceLocation CDE = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "cde");
+    /* Where the ready-made websites were made, shown or copied (computers/docs/design/internet.md). */
+    private static final Set<AbandonedBuilding> WITH_SITES = Set.of(AbandonedBuilding.SOFTWARE_HOUSE,
+            AbandonedBuilding.STARTUP, AbandonedBuilding.GAME_STUDIO, AbandonedBuilding.LIBRARY,
+            AbandonedBuilding.HACKER_DEN);
 
     private AbandonedSoftware() {
     }
@@ -49,8 +57,19 @@ public final class AbandonedSoftware {
     public static List<ProgramSpec> programs(final AbandonedBuilding building, final Era era) {
         final Predicate<ProgramSpec> ofEra = program -> program.installable() && program.era() == era
                 && program.kind() != ProgramKind.DESKTOP_ENVIRONMENT && !InstallerStacks.forProgram(program).isEmpty();
-        final List<ProgramSpec> own = sorted(ofEra.and(house(building, era)));
-        return own.isEmpty() ? sorted(ofEra) : own;
+        final Predicate<ProgramSpec> boxed = ofEra.and(program -> !isSite(program));
+        final List<ProgramSpec> own = sorted(boxed.and(house(building, era)));
+        final List<ProgramSpec> out = new ArrayList<>(own.isEmpty() ? sorted(boxed) : own);
+        if (WITH_SITES.contains(building)) {
+            out.addAll(sorted(ofEra.and(AbandonedSoftware::isSite)));
+        }
+        return List.copyOf(out);
+    }
+
+    /* Whether {@code program} is the setup of a ready-made website, left only where websites were made. */
+    private static boolean isSite(final ProgramSpec program) {
+        return program.id().getNamespace().equals(JsComputers.MODID)
+                && ReadySite.ofProgram(program.id().getPath()).isPresent();
     }
 
     /** The house whose software a software house office of {@code era} holds, the one its sign names. */

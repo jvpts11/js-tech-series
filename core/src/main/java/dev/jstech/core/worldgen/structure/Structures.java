@@ -130,13 +130,15 @@ public final class Structures {
      * @param streets     whether its low pieces hold the taller ones within them, as a village's streets do
      * @param chooser     the chooser that picks its start among its templates as it is placed; none for a pick by
      *                    weight
+     * @param ownSet      whether it is laid by a set of its own; not for one that joins another's
      */
     public record StructureSpec(ResourceLocation id, List<Element> elements, TagKey<Biome> biomes,
                                 GenerationStep.Decoration step, TerrainAdjustment terrain, int spacing,
                                 int separation, int salt, float frequency, int minDistance, int clearOf,
                                 List<ChunkPos> fixedAt, int size, int reach, StructureFit fit,
                                 @Nullable Supplier<? extends Block> foundation, Optional<Growth> growth,
-                                List<Worn> worn, double age, boolean streets, Optional<ResourceLocation> chooser) {
+                                List<Worn> worn, double age, boolean streets, Optional<ResourceLocation> chooser,
+                                boolean ownSet) {
 
         public StructureSpec {
             elements = List.copyOf(elements);
@@ -213,6 +215,7 @@ public final class Structures {
         private GenerationStep.Decoration step = GenerationStep.Decoration.SURFACE_STRUCTURES;
         private TerrainAdjustment terrain = TerrainAdjustment.BEARD_THIN;
         private @Nullable ResourceLocation chooser;
+        private boolean ownSet = true;
 
         private StructureBuilder(final ResourceLocation id) {
             this.id = Objects.requireNonNull(id, "id");
@@ -344,6 +347,15 @@ public final class Structures {
         }
 
         /**
+         * It has no set of its own, so its spacing says nothing: it is laid by another set it is added to, as a kind
+         * of village among the game's, by a {@code jscore:structure_set} modifier or by the mod's own code.
+         */
+        public StructureBuilder withoutSet() {
+            this.ownSet = false;
+            return this;
+        }
+
+        /**
          * Declares the structure.
          *
          * @throws IllegalStateException when it names no template or no biomes, or its separation is not less than
@@ -358,7 +370,7 @@ public final class Structures {
             }
             final StructureSpec spec = new StructureSpec(id, elements, biomes, step, terrain, spacing, separation, salt,
                     frequency, minDistance, clearOf, fixedAt, size, reach, fit, foundation, growth, worn, age, streets,
-                    Optional.ofNullable(chooser));
+                    Optional.ofNullable(chooser), ownSet);
             STRUCTURES.add(spec);
             return spec;
         }

@@ -21,6 +21,7 @@ Table: The towers
 | Extended CD Drive (Legacy) | Legacy | CDs |
 | Extended CD Drive (Transition) | Transition | DVDs and CDs |
 | Extended CD Drive (Advanced) | Advanced | Blu-ray discs, DVDs and CDs |
+| Extended CD Drive (Exa) | Exa | Blu-ray discs, DVDs and CDs |
 
 Place the tower where the block above it is free, since it stands in both blocks. Click either of its blocks to open its screen. It takes no cable and no energy.
 

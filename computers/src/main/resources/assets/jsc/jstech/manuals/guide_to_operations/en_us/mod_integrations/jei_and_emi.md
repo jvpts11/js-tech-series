@@ -4,9 +4,9 @@ order: 159
 ---
 # Recipe viewers: JEI, EMI and REI
 
-A recipe viewer is a screen that lists how things are made. JEI, EMI and REI are three of them, and each one is optional. REI shows everything JEI and EMI show of the series. With JEI installed, you can send a recipe from the viewer to the Pattern Studio, which writes the patterns for autocrafting ([](jsc:pattern_studio)).
+A recipe viewer is a screen that lists how things are made. JEI, EMI and REI are three of them, and each one is optional. REI shows everything JEI and EMI show of the series. With JEI or EMI installed, you can send a recipe from the viewer to the Pattern Studio, which writes the patterns for autocrafting ([](jsc:pattern_studio)).
 
-In JEI, each recipe you can send has a transfer button. Pressing it moves the recipe's ingredients into the Pattern Studio. The Studio has two tabs for this, and the recipe goes to the one it fits.
+In JEI, each recipe you can send has a transfer button, and in EMI a fill button. Pressing it moves the recipe's ingredients into the Pattern Studio. The Studio has two tabs for this, and the recipe goes to the one it fits.
 
 ## Where the recipe lands
 
@@ -37,11 +37,11 @@ The Machine tab takes the other recipes, such as the ones of J's Industrial mach
 
 The Pattern Studio must be the front window of its desktop, or the transfer button refuses and the viewer shows an error.
 
-You can also drag an item from the ingredient list onto a cell of the Studio. The cell takes that item, as if you had clicked it with the item on your cursor.
+You can also drag an item from the ingredient list of JEI or EMI onto a cell of the Studio. The cell takes that item, as if you had clicked it with the item on your cursor.
 
 ## EMI, REI and Industrial
 
-EMI and REI list the same recipes and can show one of their categories. A recipe does not move from EMI or REI into the Pattern Studio, so use JEI when you want a transfer.
+EMI and REI list the same recipes and can show one of their categories. EMI does all JEI does: it fills the Pattern Studio, takes a drag onto its cells, lists each class of a chip and each installer apart, and says on an installer's page who sells it and where it is found. A recipe does not move from REI into the Pattern Studio, so use JEI or EMI when you want a transfer.
 
 When J's Industrial is installed, its macerating and compressing recipes also appear in JEI, EMI and REI, each in its own category.
 

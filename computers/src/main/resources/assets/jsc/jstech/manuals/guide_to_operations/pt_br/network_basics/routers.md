@@ -20,8 +20,10 @@ Table: Os roteadores
 | Roteador Transition | Transition | Os cabos Transition, e os mais antigos |
 | Roteador Standard | Standard | Os cabos Standard, e os mais antigos |
 | Roteador Advanced | Advanced | Os cabos Advanced, e os mais antigos |
+| Roteador Exa | Exa | Os cabos Exa, e os mais antigos |
 | Roteador Óptico | Standard | Apenas a fibra da espinha dorsal |
 | Roteador Óptico Advanced | Advanced | Apenas a fibra da espinha dorsal |
+| Roteador Óptico Exa | Exa | Apenas a fibra da espinha dorsal |
 
 As eras importam aqui. Uma porta aceita o cabo da sua própria era e de todas as mais antigas, nunca o de uma mais nova. Duas eras de uma mesma linha que se tocam não se unem: elas se encontram num roteador da era mais nova. Por isso, uma máquina antiga numa rede nova precisa de um roteador entre elas.
 
@@ -46,6 +48,7 @@ Table: Os hubs
 | Hub Transition | 4 portas |
 | Hub Standard | 7 portas |
 | Hub Advanced | 7 portas |
+| Hub Exa | 10 portas |
 
 O Roteador de Servidores é um bloco diferente, com página própria ([](jsc:server_router)).
 
@@ -76,6 +79,11 @@ making: jsc:standard_router
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_router
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_router
 ```
 
 ## Se algo der errado

@@ -14,7 +14,8 @@ import dev.jstech.core.config.ConfigKey;
 
 /**
  * The server's settings of the villagers (computers/docs/design/survival.md, "Settings"): whether the Programmer and
- * the IT Technician take their job sites, and whether the villages have a computer shop.
+ * the IT Technician take their job sites, whether the villages have a computer shop, and how many of them are Networked
+ * Villages.
  */
 public final class VillagerSettings {
 
@@ -27,6 +28,12 @@ public final class VillagerSettings {
     public static final ConfigKey<Boolean> COMPUTER_SHOP = ConfigKey.flag("villagers.computer_shop", true)
             .comment("Whether the villages of every kind may have a computer shop, with both job sites.")
             .named("Computer shop");
+    public static final ConfigKey<Double> NETWORKED_VILLAGE = ConfigKey.number("villagers.networked_village_chance",
+                    0.1)
+            .range(0.0, 1.0)
+            .comment("The share of the villages that are Networked Villages, with a computer network of one era built "
+                    + "into them: 0 for none.")
+            .named("Networked Villages");
     private static final String SECTION = "villagers";
 
     private VillagerSettings() {
@@ -34,9 +41,10 @@ public final class VillagerSettings {
 
     /** The settings added to {@code builder}, their section named. */
     public static ConfigFile.Builder addTo(final ConfigFile.Builder builder) {
-        return builder.key(PROGRAMMER).key(IT_TECHNICIAN).key(COMPUTER_SHOP)
+        return builder.key(PROGRAMMER).key(IT_TECHNICIAN).key(COMPUTER_SHOP).key(NETWORKED_VILLAGE)
                 .sectionNamed(SECTION, "Villagers")
-                .sectionComment(SECTION, "The two professions of the computers, and the villages' computer shop.");
+                .sectionComment(SECTION, "The two professions of the computers, the villages' computer shop and the "
+                        + "Networked Villages.");
     }
 
     /** Whether villagers become Programmers, as the world's settings say. */
@@ -52,5 +60,10 @@ public final class VillagerSettings {
     /** Whether the villages may have a computer shop, as the world's settings say. */
     public static boolean computerShop() {
         return ConfigFiles.forData(ComputersServerConfig.FILE).get(COMPUTER_SHOP);
+    }
+
+    /** The share of the villages that are Networked Villages, 0 to 1. */
+    public static double networkedVillageChance() {
+        return ConfigFiles.forData(ComputersServerConfig.FILE).get(NETWORKED_VILLAGE);
     }
 }

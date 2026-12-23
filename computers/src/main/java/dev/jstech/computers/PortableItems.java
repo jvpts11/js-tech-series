@@ -73,9 +73,13 @@ public final class PortableItems {
     public static final BlockEntry<ChargingDockBlock> ADVANCED_CHARGING_DOCK =
             dock("advanced_mobile_device_charging_dock", HardwareEra.ADVANCED, MapColor.COLOR_GRAY)
                     .named("Advanced Mobile Device Charging Dock").register();
+    public static final BlockEntry<ChargingDockBlock> EXA_CHARGING_DOCK =
+            dock("exa_mobile_device_charging_dock", HardwareEra.EXA, MapColor.COLOR_GRAY)
+                    .named("Exa Mobile Device Charging Dock").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChargingDockBlockEntity>>
             CHARGING_DOCK_BE = CONTENT.blockEntity("mobile_device_charging_dock", ChargingDockBlockEntity::new,
-                    LEGACY_CHARGING_DOCK, TRANSITION_CHARGING_DOCK, STANDARD_CHARGING_DOCK, ADVANCED_CHARGING_DOCK);
+                    LEGACY_CHARGING_DOCK, TRANSITION_CHARGING_DOCK, STANDARD_CHARGING_DOCK, ADVANCED_CHARGING_DOCK,
+                    EXA_CHARGING_DOCK);
 
     private PortableItems() {
     }

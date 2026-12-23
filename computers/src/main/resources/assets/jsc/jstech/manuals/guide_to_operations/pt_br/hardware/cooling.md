@@ -20,20 +20,20 @@ Table: O que cada gabinete tira
 | Minitorre AT Vintage | 60 W | 1 na frente |
 | Torre ATX Legacy | 100 W | 1 atrás, 1 na frente |
 | Torre média Transition | 150 W | 1 atrás, 2 na frente |
-| Neutral, Standard e Advanced | 200 W | 1 atrás, 2 na frente |
-| High Performance, Standard e Advanced | 300 W | 1 atrás, 2 no topo, 3 na frente |
-| Aesthetic, Standard e Advanced | 150 W | 1 atrás, 1 no topo, 2 na frente |
+| Neutral, de Standard a Exa | 200 W | 1 atrás, 2 na frente |
+| High Performance, de Standard a Exa | 300 W | 1 atrás, 2 no topo, 3 na frente |
+| Aesthetic, de Standard a Exa | 150 W | 1 atrás, 1 no topo, 2 na frente |
 
 As peças que você acrescenta tiram mais calor a cada era:
 
 Table: O que cada peça de refrigeração tira
 
-| Peça | Vintage | Legacy | Transition | Standard | Advanced |
-| --- | --- | --- | --- | --- | --- |
-| Cooler de fábrica | 20 W | 60 W | 100 W | 150 W | 200 W |
-| Cooler torre | nenhum | nenhum | nenhum | 250 W | 300 W |
-| MF AquaLoop 240 ou 360 | nenhum | nenhum | nenhum | 300 W | 400 W |
-| Ventoinha de gabinete | 20 W | 30 W | 40 W | 50 W | 60 W |
+| Peça | Vintage | Legacy | Transition | Standard | Advanced | Exa |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cooler de fábrica | 20 W | 60 W | 100 W | 150 W | 200 W | 250 W |
+| Cooler torre | nenhum | nenhum | nenhum | 250 W | 300 W | 350 W |
+| MF AquaLoop 240 ou 360 | nenhum | nenhum | nenhum | 300 W | 400 W | 500 W |
+| Ventoinha de gabinete | 20 W | 30 W | 40 W | 50 W | 60 W | 80 W |
 
 Você os encaixa na face REFRIGERAÇÃO da janela de montagem: abra-a pela aba embaixo das lâmpadas. Cada processador tem um encaixe de cooler sobre o soquete, e os encaixes de ventoinha do gabinete ficam onde o gabinete os tem, atrás, no topo e na frente. A lâmpada da aba acende enquanto falta refrigeração ao computador para o que ele leva. Um cooler ou uma ventoinha da era do gabinete ou de uma mais antiga entra; um de uma era posterior, não.
 

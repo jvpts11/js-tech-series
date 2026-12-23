@@ -26,7 +26,8 @@ public enum ScannerModel implements IStableName {
     EPSILON_PERFECTA_1240U("epsilon_perfecta_1240u", HardwareEra.LEGACY, 80),
     PAKARD_SCANJOT_G4050("pakard_scanjot_g4050", HardwareEra.TRANSITION, 40),
     EPSILON_PERFECTA_V600("epsilon_perfecta_v600", HardwareEra.STANDARD, 20),
-    EPSILON_PERFECTA_V39("epsilon_perfecta_v39", HardwareEra.ADVANCED, 10);
+    EPSILON_PERFECTA_V39("epsilon_perfecta_v39", HardwareEra.ADVANCED, 10),
+    EPSILON_PERFECTA_V39_II("epsilon_perfecta_v39_ii", HardwareEra.EXA, 5);
 
     private static final StableNames<ScannerModel> NAMES = StableNames.of(ScannerModel.class);
     /** Ticks in a second, for a page's pace in words. */
@@ -61,15 +62,15 @@ public enum ScannerModel implements IStableName {
         return (double) pageTicks / TICKS_A_SECOND;
     }
 
-    /** The scanner of {@code era}; an era after the Advanced has the Advanced's. */
+    /** The scanner of {@code era}; an era after the Exa has the Exa's. */
     public static ScannerModel of(final Era era) {
-        final Era parts = HardwareEra.withParts(era);
+        ScannerModel found = PAKARD_SCANJOT;
         for (final ScannerModel model : values()) {
-            if (model.era == parts) {
-                return model;
+            if (model.era.isAtMost(era)) {
+                found = model;
             }
         }
-        return EPSILON_PERFECTA_V600;
+        return found;
     }
 
     /** The scanner a name stands for, or null for a name no scanner declares. */

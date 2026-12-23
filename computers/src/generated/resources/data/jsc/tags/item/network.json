@@ -84,6 +84,17 @@
     "jsc:cpo_fibre_cable",
     "jsc:hollow_core_fibre_cable",
     "jsc:photonic_link_cable",
+    "jsc:exa_router",
+    "jsc:exa_optical_router",
+    "jsc:exa_repeater",
+    "jsc:exa_server_router",
+    "jsc:exa_hbw_interface",
+    "jsc:exa_access_point",
+    "jsc:exa_import_bus",
+    "jsc:exa_export_bus",
+    "jsc:exa_external_storage_bus",
+    "jsc:exa_crafting_interface",
+    "jsc:exa_mobile_device_charging_dock",
     "jsc:ar_glasses"
   ]
 }

@@ -21,6 +21,7 @@ Table: Os alto-falantes
 | Subwoofer Artisan Inspira 2.1 | Transition, o subwoofer |
 | Artisan WattWorks T20 | Standard |
 | Artisan Cobble | Advanced |
+| Artisan Cobble X | Exa |
 
 Um alto-falante vira a frente para você quando você o coloca, e o cabo dele se conecta no meio da parte de trás; ou você o encosta no computador. Ele não recebe cabo de energia próprio, e a luz dele fica acesa enquanto o seu computador funciona. Clique num alto-falante para abrir a janela dele.
 
@@ -42,7 +43,7 @@ Table: O canal de um alto-falante
 | Desligado: só o monitor | Nenhum som deste alto-falante: o som do computador toca apenas pelo monitor. |
 | Nenhum | Nenhum som, para um alto-falante que não está conectado ao computador. |
 
-A janela do alto-falante também mostra o que ele TOCA. Um alto-falante Legacy toca "22 kHz, graves e agudos cortados", então os graves e os agudos são cortados. Um satélite Transition toca "Graves cortados: sem subwoofer". Um alto-falante Standard ou Advanced toca "A faixa inteira".
+A janela do alto-falante também mostra o que ele TOCA. Um alto-falante Legacy toca "22 kHz, graves e agudos cortados", então os graves e os agudos são cortados. Um satélite Transition toca "Graves cortados: sem subwoofer". Um alto-falante do Standard em diante toca "A faixa inteira".
 
 > [!DEFINE] Satélite
 > O alto-falante pequeno do conjunto Transition, que toca tudo menos os graves.
@@ -76,6 +77,11 @@ making: jsc:speaker
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_speaker
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_speaker
 ```
 
 ## Se algo der errado

@@ -88,6 +88,66 @@
         {
           "type": "minecraft:item",
           "name": "jsc:legacy_server"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "debian"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dlt_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "midsoft"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dlt_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "freebsd"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dlt_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "arch"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dlt_tape"
         }
       ],
       "rolls": {
@@ -452,54 +512,6 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:nextgreiql"
-                }
-              },
-              "function": "minecraft:set_components"
-            }
-          ],
-          "name": "jsc:cd_rom"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "components": {
-                "jsc:media_kind": {
-                  "SaveVersion": 1,
-                  "Value": "program_install"
-                }
-              },
-              "function": "minecraft:set_components"
-            },
-            {
-              "components": {
-                "jsc:media_payload": {
-                  "SaveVersion": 1,
-                  "Value": "jsc:ores_board"
-                }
-              },
-              "function": "minecraft:set_components"
-            }
-          ],
-          "name": "jsc:cd_rom"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "components": {
-                "jsc:media_kind": {
-                  "SaveVersion": 1,
-                  "Value": "program_install"
-                }
-              },
-              "function": "minecraft:set_components"
-            },
-            {
-              "components": {
-                "jsc:media_payload": {
-                  "SaveVersion": 1,
-                  "Value": "jsc:ores_portal"
                 }
               },
               "function": "minecraft:set_components"

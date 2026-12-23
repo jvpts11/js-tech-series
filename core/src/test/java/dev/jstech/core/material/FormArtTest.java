@@ -113,7 +113,7 @@ class FormArtTest {
                 assertFalse(empty(FormArt.drawn(form, IRON)), form + " has texels");
             }
         }
-        assertEquals(21, FormArt.forms().size());
+        assertEquals(22, FormArt.forms().size());
     }
 
     @Test

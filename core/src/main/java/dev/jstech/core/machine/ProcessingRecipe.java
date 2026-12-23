@@ -104,9 +104,10 @@ public record ProcessingRecipe(ProcessingKind kind, List<SizedIngredient> inputs
     }
 
     /**
-     * Whether the machine holds everything the recipe takes, each item input and each catalyst in a slot of its own,
-     * each fluid and each matter in a tank of its own, with at least its amount; and whether the temperature and the
-     * pressure inside the machine are within the recipe's.
+     * Whether the machine holds everything the recipe takes, each item input and each catalyst in a slot of its own
+     * (or in one that holds more than a stack, enough for them all), each fluid and each matter in a tank of its own,
+     * with at least its amount; and whether the temperature and the pressure inside the machine are within the
+     * recipe's.
      */
     @Override
     public boolean matches(final ProcessingInput input, final Level level) {
@@ -287,12 +288,42 @@ public record ProcessingRecipe(ProcessingKind kind, List<SizedIngredient> inputs
                 || catalysts.stream().anyMatch(wanted -> wanted.ingredient().test(stack));
     }
 
-    /* The slot of each item input, then of each catalyst, or null when the slots do not hold them all. */
+    /*
+     * The slot of each item input, then of each catalyst, or null when the slots do not hold them all. A recipe that
+     * takes more of a thing than a stack asks for it in two inputs, each in a slot of its own; a machine whose upgrades
+     * let a slot hold more than a stack may have the whole lot in one, which then serves both.
+     */
     @Nullable
     private int[] assignedSlots(final ProcessingInput input) {
         final List<SizedIngredient> wanted = new ArrayList<>(inputs);
         wanted.addAll(catalysts);
-        return assignAll(wanted, input.items(), SizedIngredient::test);
+        final int[] own = assignAll(wanted, input.items(), SizedIngredient::test);
+        if (own != null || input.items().stream().allMatch(held -> held.getCount() <= held.getMaxStackSize())) {
+            return own;
+        }
+        final int[] left = input.items().stream().mapToInt(ItemStack::getCount).toArray();
+        final int[] chosen = new int[wanted.size()];
+        return share(wanted, input.items(), chosen, left, 0) ? chosen : null;
+    }
+
+    /* As {@link #place}, but each slot serves as many of the wanted things as {@code left} of it is enough for. */
+    private static boolean share(final List<SizedIngredient> wanted, final List<ItemStack> contents,
+                                 final int[] chosen, final int[] left, final int next) {
+        if (next == wanted.size()) {
+            return true;
+        }
+        final SizedIngredient each = wanted.get(next);
+        for (int slot = 0; slot < contents.size(); slot++) {
+            if (left[slot] >= each.count() && each.ingredient().test(contents.get(slot))) {
+                left[slot] -= each.count();
+                chosen[next] = slot;
+                if (share(wanted, contents, chosen, left, next + 1)) {
+                    return true;
+                }
+                left[slot] += each.count();
+            }
+        }
+        return false;
     }
 
     /*

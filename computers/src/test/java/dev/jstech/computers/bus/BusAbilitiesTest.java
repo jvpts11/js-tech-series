@@ -24,6 +24,8 @@ class BusAbilitiesTest {
         assertEquals(16, BusAbilities.of(HardwareEra.TRANSITION).itemsPerTick());
         assertEquals(32, BusAbilities.of(HardwareEra.STANDARD).itemsPerTick());
         assertEquals(64, BusAbilities.of(HardwareEra.ADVANCED).itemsPerTick());
+        assertEquals(128, BusAbilities.of(HardwareEra.EXA).itemsPerTick());
+        assertEquals(128, BusAbilities.of(HardwareEra.SINGULARITY).itemsPerTick());
     }
 
     @Test

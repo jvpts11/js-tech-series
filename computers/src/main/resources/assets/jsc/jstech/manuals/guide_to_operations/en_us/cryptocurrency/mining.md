@@ -3,7 +3,7 @@ section: cryptocurrency
 order: 115
 icon: jsc:mining_computer_standard
 shows: [jsc:mining_computer_standard]
-covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:mining_computer_advanced, jsc:motherboard_mng_transition, jsc:motherboard_mng_standard, jsc:motherboard_mng_advanced, jsc:mining_riser_transition, jsc:mining_riser_standard, jsc:mining_riser_advanced, jsc:asic_forge_s1, jsc:asic_forge_a2]
+covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:mining_computer_advanced, jsc:mining_computer_exa, jsc:motherboard_mng_exa, jsc:mining_riser_exa, jsc:motherboard_mng_transition, jsc:motherboard_mng_standard, jsc:motherboard_mng_advanced, jsc:mining_riser_transition, jsc:mining_riser_standard, jsc:mining_riser_advanced, jsc:asic_forge_s1, jsc:asic_forge_a2]
 ---
 # Mining: the miner, the Mining Computer and the ASICs
 
@@ -29,13 +29,13 @@ id: jsc:command/mc_net/miner
 
 ## The Mining Computer
 
-The Mining Computer is a mining rig: an open frame that holds a mining board, a processor, memory, one power supply, one disk and graphics cards on risers, all in view. The Transition's stands in one block and takes 4 cards; the Standard's and the Advanced's are two blocks wide and take 6 and 8. It is a real computer, with no monitor needed: you reach it by ssh ([](jsc:remote_access)) or watch it in the Mining Panel.
+The Mining Computer is a mining rig: an open frame that holds a mining board, a processor, memory, one power supply, one disk and graphics cards on risers, all in view. The Transition's stands in one block and takes 4 cards; the Standard's, the Advanced's and the Exa's are two blocks wide and take 6, 8 and 8. It is a real computer, with no monitor needed: you reach it by ssh ([](jsc:remote_access)) or watch it in the Mining Panel.
 
 ```scene
-{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}], "caption": "The Mining Computers of the Transition, the Standard and the Advanced. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}, {"state": "jsc:mining_computer_exa[facing=south]", "x": 9, "y": 0, "z": 0}], "caption": "The Mining Computers of the Transition, the Standard, the Advanced and the Exa. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
-The rig turns its front to you as you place it. The second block of a Standard or an Advanced rig stands on your left as you face its front, so leave that block clear: with anything in the way, nothing is placed, and particles show what blocks it. Every block of the rig takes energy, the access cable of its era or an older one, and a peripheral cable, on any face ([](jsc:power_supplies)).
+The rig turns its front to you as you place it. The second block of a rig from the Standard on stands on your left as you face its front, so leave that block clear: with anything in the way, nothing is placed, and particles show what blocks it. Every block of the rig takes energy, the access cable of its era or an older one, and a peripheral cable, on any face ([](jsc:power_supplies)).
 
 1. Place the Mining Computer and open it.
 2. Put in the mining board of its era, a processor, memory, a power supply, a disk, and a riser for each card it will carry.
@@ -88,6 +88,11 @@ making: jsc:mining_computer_standard
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:mining_computer_advanced
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:mining_computer_exa
 ```
 
 ## If something goes wrong

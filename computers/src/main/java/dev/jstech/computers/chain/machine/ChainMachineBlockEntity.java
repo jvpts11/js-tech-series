@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ChainSounds;
 import dev.jstech.computers.chain.machine.ChainMachines.Worked;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.neural.CastModels;
 import dev.jstech.core.blockentity.FieldFluidTank;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
@@ -228,7 +229,7 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
             if (found.isPresent()) {
                 final Processing drawn = found.get().energyPerTick() == 0 && worked.joulesATick() > 0
                         ? found.get().withEnergyPerTick(worked.joulesATick()) : found.get();
-                return run(level, input, drawn, worked.era());
+                return run(level, input, casting(drawn, input), worked.era());
             }
         }
         return Optional.empty();
@@ -311,6 +312,14 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
             }
         }
         return true;
+    }
+
+    /* The same work, its Tallas things carrying the model cast in what it takes, when it takes any that holds one. */
+    private static Processing casting(final Processing work, final ProcessingInput input) {
+        final List<ItemStack> made = CastModels.carried(input.items(), work.outputs());
+        return made == work.outputs() ? work : new Processing(work.takes(), work.fluidTakes(), made,
+                work.fluidOutputs(), work.ticks(), work.energyPerTick(), work.matterTakes(), work.matterOutputs(),
+                work.byproducts(), work.catalysts());
     }
 
     /* Keeps what the work takes and makes, for the players' games, only when the work changed. */

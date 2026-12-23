@@ -83,7 +83,7 @@ type: jsc:wire_drawer
 
 ## Where the ores lie
 
-The chain's ores lie in veins in the Overworld ([](jscore:veins)), and the later the era of a metal, the deeper and the rarer its veins. Each ore lies in the stone and the deepslate, except the metals of the last row, which lie in the deepslate only. Tin is not in this table: its veins are the series' own, and its ore lies in every world.
+The chain's ores lie in veins in the Overworld ([](jscore:veins)), and the later the era of a metal, the deeper and the rarer its veins. Each ore lies in the stone and the deepslate, except the ones of the last two rows, which lie in the deepslate only. Tin is not in this table: its veins are the series' own, and its ore lies in every world.
 
 Table: The chain's ores
 
@@ -93,6 +93,7 @@ Table: The chain's ores
 | Fluorspar, in its five rocks | from y -32 to 80, down to the tuff, one of its rocks | 12 chunks | 18 blocks, 6 |
 | Cobalt, silver, lithium | from y -16 to 40 | 16 chunks | 18 blocks, 6 |
 | Zirconium, tungsten, molybdenum, ruthenium | from y -64 to 0, in the deepslate only | 24 chunks | 18 blocks, 6 |
+| Ilmenite, magnesium | from y -64 to 0, in the deepslate only | 32 chunks | 18 blocks, 6 |
 
 ## Smelting, crushing and refining
 
@@ -101,5 +102,21 @@ Raw tin, lead, zinc, silver, nickel, cobalt and manganese, and their ores, melt 
 Ruthenium ore lies in veins of its own in the deepslate, as the Advanced's other metals do. Crush it in the Crusher and melt it in the Induction Furnace: it gives the ruthenium that every Advanced wafer's wiring takes, which the small by-product of nickel ore could not keep up with.
 
 Crushed zirconium ore refines to hafnium in the Induction Furnace: 4 crushed zirconium ores make 1 hafnium dust.
+
+## Titanium
+
+The Exa is built of titanium, and titanium does not melt out of its ore. It is made as the real one is, by the Kroll process:
+
+1. Crush ilmenite, the titanium ore, in the Crusher.
+2. In the Chemical Reactor, 2 crushed ilmenite and 1 coke under chlorine give titanium tetrachloride, a liquid. The ore's iron comes with it as ferric chloride, which the Board Etcher uses. Both leave by the reactor's one Liquid Outlet, and a pipe takes from it only a liquid that something on the pipe accepts.
+3. In the Chemical Reactor again, the tetrachloride and 2 magnesium ingots under argon leave a titanium sponge.
+4. Melt the sponge into an ingot in the Induction Furnace, and roll it as any metal.
+
+Magnesium melts out of its own crushed ore in the Induction Furnace.
+
+```recipes
+type: jsc:chemical_reactor
+making: jscore:titanium_sponge
+```
 
 > [!SEE] jsc:building_chain_machines, jsc:chemistry_machines

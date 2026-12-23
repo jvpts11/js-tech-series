@@ -9,7 +9,7 @@ covers_family: jsc:hbw_interface
 
 A supercomputer is not one block. It is every Supercomputer Rack tied together by a fabric cable, and you meet it at the HBW Interface, the one point where it meets the rest of the network through the backbone.
 
-The Standard has one, and the Advanced has another that takes the OSFP cable.
+The Standard has one, the Advanced another that takes the OSFP cable, and the Exa another that takes the Photonic Link Cable.
 
 The interface looks along the high compute cable from it, through up to 256 cable steps, and counts each Supercomputer Rack on that run. Racks on any other run do not count.
 
@@ -38,6 +38,11 @@ making: jsc:hbw_interface
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_hbw_interface
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_hbw_interface
 ```
 
 ## If something goes wrong

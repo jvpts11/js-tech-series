@@ -57,6 +57,8 @@ public final class ComputingParts {
             importBus("import_bus", HardwareEra.STANDARD);
     public static final DeferredHolder<PartType<?>, PartType<ImportBusPart>> ADVANCED_IMPORT =
             importBus("advanced_import_bus", HardwareEra.ADVANCED);
+    public static final DeferredHolder<PartType<?>, PartType<ImportBusPart>> EXA_IMPORT =
+            importBus("exa_import_bus", HardwareEra.EXA);
     public static final DeferredHolder<PartType<?>, PartType<ExportBusPart>> VINTAGE_EXPORT =
             exportBus("vintage_export_bus", HardwareEra.VINTAGE);
     public static final DeferredHolder<PartType<?>, PartType<ExportBusPart>> LEGACY_EXPORT =
@@ -67,6 +69,8 @@ public final class ComputingParts {
             exportBus("export_bus", HardwareEra.STANDARD);
     public static final DeferredHolder<PartType<?>, PartType<ExportBusPart>> ADVANCED_EXPORT =
             exportBus("advanced_export_bus", HardwareEra.ADVANCED);
+    public static final DeferredHolder<PartType<?>, PartType<ExportBusPart>> EXA_EXPORT =
+            exportBus("exa_export_bus", HardwareEra.EXA);
     public static final DeferredHolder<PartType<?>, PartType<ExternalStorageBusPart>> VINTAGE_EXTERNAL =
             externalBus("vintage_external_storage_bus", HardwareEra.VINTAGE);
     public static final DeferredHolder<PartType<?>, PartType<ExternalStorageBusPart>> LEGACY_EXTERNAL =
@@ -77,6 +81,8 @@ public final class ComputingParts {
             externalBus("external_storage_bus", HardwareEra.STANDARD);
     public static final DeferredHolder<PartType<?>, PartType<ExternalStorageBusPart>> ADVANCED_EXTERNAL =
             externalBus("advanced_external_storage_bus", HardwareEra.ADVANCED);
+    public static final DeferredHolder<PartType<?>, PartType<ExternalStorageBusPart>> EXA_EXTERNAL =
+            externalBus("exa_external_storage_bus", HardwareEra.EXA);
     /*
      * The router feeds like an Export Bus and the Receiving Bus pulls like an Import, so they share those shapes on the
      * crafting amber, with the ring and chevrons in the colour of each: blue for the router, yellow for the bus.
@@ -96,43 +102,53 @@ public final class ComputingParts {
             craftingInterface("crafting_interface", HardwareEra.STANDARD);
     public static final DeferredHolder<PartType<?>, PartType<CraftingInterfacePart>> ADVANCED_INTERFACE =
             craftingInterface("advanced_crafting_interface", HardwareEra.ADVANCED);
+    public static final DeferredHolder<PartType<?>, PartType<CraftingInterfacePart>> EXA_INTERFACE =
+            craftingInterface("exa_crafting_interface", HardwareEra.EXA);
 
     /*
      * Each era's parts and the items a broken one gives back; an era after the Advanced has the Advanced's. The items
      * are asked for when a part breaks, never while this class loads, so the module's items load in their own time.
      */
-    private static final EraTable<Supplier<PartType<CraftingInterfacePart>>> INTERFACES = EraTable.ofFive(
-            VINTAGE_INTERFACE, LEGACY_INTERFACE, TRANSITION_INTERFACE, INTERFACE, ADVANCED_INTERFACE);
-    private static final EraTable<Supplier<PartType<ExternalStorageBusPart>>> EXTERNALS = EraTable.ofFive(
-            VINTAGE_EXTERNAL, LEGACY_EXTERNAL, TRANSITION_EXTERNAL, EXTERNAL, ADVANCED_EXTERNAL);
-    private static final EraTable<Supplier<PartType<ImportBusPart>>> IMPORTS = EraTable.ofFive(
-            VINTAGE_IMPORT, LEGACY_IMPORT, TRANSITION_IMPORT, IMPORT, ADVANCED_IMPORT);
-    private static final EraTable<Supplier<PartType<ExportBusPart>>> EXPORTS = EraTable.ofFive(
-            VINTAGE_EXPORT, LEGACY_EXPORT, TRANSITION_EXPORT, EXPORT, ADVANCED_EXPORT);
-    private static final EraTable<Supplier<Item>> INTERFACE_ITEMS = EraTable.ofFive(
+    private static final EraTable<Supplier<PartType<CraftingInterfacePart>>> INTERFACES =
+            EraTable.<Supplier<PartType<CraftingInterfacePart>>>ofFive(VINTAGE_INTERFACE, LEGACY_INTERFACE,
+                    TRANSITION_INTERFACE, INTERFACE, ADVANCED_INTERFACE).from(HardwareEra.EXA, EXA_INTERFACE);
+    private static final EraTable<Supplier<PartType<ExternalStorageBusPart>>> EXTERNALS =
+            EraTable.<Supplier<PartType<ExternalStorageBusPart>>>ofFive(VINTAGE_EXTERNAL, LEGACY_EXTERNAL,
+                    TRANSITION_EXTERNAL, EXTERNAL, ADVANCED_EXTERNAL).from(HardwareEra.EXA, EXA_EXTERNAL);
+    private static final EraTable<Supplier<PartType<ImportBusPart>>> IMPORTS =
+            EraTable.<Supplier<PartType<ImportBusPart>>>ofFive(VINTAGE_IMPORT, LEGACY_IMPORT, TRANSITION_IMPORT,
+                    IMPORT, ADVANCED_IMPORT).from(HardwareEra.EXA, EXA_IMPORT);
+    private static final EraTable<Supplier<PartType<ExportBusPart>>> EXPORTS =
+            EraTable.<Supplier<PartType<ExportBusPart>>>ofFive(VINTAGE_EXPORT, LEGACY_EXPORT, TRANSITION_EXPORT,
+                    EXPORT, ADVANCED_EXPORT).from(HardwareEra.EXA, EXA_EXPORT);
+    private static final EraTable<Supplier<Item>> INTERFACE_ITEMS = EraTable.<Supplier<Item>>ofFive(
             () -> ComputingModule.VINTAGE_CRAFTING_INTERFACE_ITEM.get(),
             () -> ComputingModule.LEGACY_CRAFTING_INTERFACE_ITEM.get(),
             () -> ComputingModule.TRANSITION_CRAFTING_INTERFACE_ITEM.get(),
             () -> ComputingModule.CRAFTING_INTERFACE_ITEM.get(),
-            () -> ComputingModule.ADVANCED_CRAFTING_INTERFACE_ITEM.get());
-    private static final EraTable<Supplier<Item>> EXTERNAL_ITEMS = EraTable.ofFive(
+            () -> ComputingModule.ADVANCED_CRAFTING_INTERFACE_ITEM.get())
+            .from(HardwareEra.EXA, () -> ComputingModule.EXA_CRAFTING_INTERFACE_ITEM.get());
+    private static final EraTable<Supplier<Item>> EXTERNAL_ITEMS = EraTable.<Supplier<Item>>ofFive(
             () -> ComputingModule.VINTAGE_EXTERNAL_STORAGE_BUS_ITEM.get(),
             () -> ComputingModule.LEGACY_EXTERNAL_STORAGE_BUS_ITEM.get(),
             () -> ComputingModule.TRANSITION_EXTERNAL_STORAGE_BUS_ITEM.get(),
             () -> ComputingModule.EXTERNAL_STORAGE_BUS_ITEM.get(),
-            () -> ComputingModule.ADVANCED_EXTERNAL_STORAGE_BUS_ITEM.get());
-    private static final EraTable<Supplier<Item>> IMPORT_ITEMS = EraTable.ofFive(
+            () -> ComputingModule.ADVANCED_EXTERNAL_STORAGE_BUS_ITEM.get())
+            .from(HardwareEra.EXA, () -> ComputingModule.EXA_EXTERNAL_STORAGE_BUS_ITEM.get());
+    private static final EraTable<Supplier<Item>> IMPORT_ITEMS = EraTable.<Supplier<Item>>ofFive(
             () -> ComputingModule.VINTAGE_IMPORT_BUS_ITEM.get(),
             () -> ComputingModule.LEGACY_IMPORT_BUS_ITEM.get(),
             () -> ComputingModule.TRANSITION_IMPORT_BUS_ITEM.get(),
             () -> ComputingModule.IMPORT_BUS_ITEM.get(),
-            () -> ComputingModule.ADVANCED_IMPORT_BUS_ITEM.get());
-    private static final EraTable<Supplier<Item>> EXPORT_ITEMS = EraTable.ofFive(
+            () -> ComputingModule.ADVANCED_IMPORT_BUS_ITEM.get())
+            .from(HardwareEra.EXA, () -> ComputingModule.EXA_IMPORT_BUS_ITEM.get());
+    private static final EraTable<Supplier<Item>> EXPORT_ITEMS = EraTable.<Supplier<Item>>ofFive(
             () -> ComputingModule.VINTAGE_EXPORT_BUS_ITEM.get(),
             () -> ComputingModule.LEGACY_EXPORT_BUS_ITEM.get(),
             () -> ComputingModule.TRANSITION_EXPORT_BUS_ITEM.get(),
             () -> ComputingModule.EXPORT_BUS_ITEM.get(),
-            () -> ComputingModule.ADVANCED_EXPORT_BUS_ITEM.get());
+            () -> ComputingModule.ADVANCED_EXPORT_BUS_ITEM.get())
+            .from(HardwareEra.EXA, () -> ComputingModule.EXA_EXPORT_BUS_ITEM.get());
 
     private ComputingParts() {
     }
@@ -149,7 +165,7 @@ public final class ComputingParts {
     /** Whether {@code type} is a Crafting Interface of any era. */
     public static boolean isInterface(final PartType<?> type) {
         return type == VINTAGE_INTERFACE.get() || type == LEGACY_INTERFACE.get() || type == TRANSITION_INTERFACE.get()
-                || type == INTERFACE.get() || type == ADVANCED_INTERFACE.get();
+                || type == INTERFACE.get() || type == ADVANCED_INTERFACE.get() || type == EXA_INTERFACE.get();
     }
 
     /** The Crafting Interface of {@code era}; an era after the Advanced has the Advanced's. */
@@ -165,19 +181,19 @@ public final class ComputingParts {
     /** Whether {@code type} is an Import Bus of any era. */
     public static boolean isImport(final PartType<?> type) {
         return type == VINTAGE_IMPORT.get() || type == LEGACY_IMPORT.get() || type == TRANSITION_IMPORT.get()
-                || type == IMPORT.get() || type == ADVANCED_IMPORT.get();
+                || type == IMPORT.get() || type == ADVANCED_IMPORT.get() || type == EXA_IMPORT.get();
     }
 
     /** Whether {@code type} is an Export Bus of any era. */
     public static boolean isExport(final PartType<?> type) {
         return type == VINTAGE_EXPORT.get() || type == LEGACY_EXPORT.get() || type == TRANSITION_EXPORT.get()
-                || type == EXPORT.get() || type == ADVANCED_EXPORT.get();
+                || type == EXPORT.get() || type == ADVANCED_EXPORT.get() || type == EXA_EXPORT.get();
     }
 
     /** Whether {@code type} is an External Storage Bus of any era. */
     public static boolean isExternal(final PartType<?> type) {
         return type == VINTAGE_EXTERNAL.get() || type == LEGACY_EXTERNAL.get() || type == TRANSITION_EXTERNAL.get()
-                || type == EXTERNAL.get() || type == ADVANCED_EXTERNAL.get();
+                || type == EXTERNAL.get() || type == ADVANCED_EXTERNAL.get() || type == EXA_EXTERNAL.get();
     }
 
     /** The External Storage Bus of {@code era}; an era after the Advanced has the Advanced's. */

@@ -100,6 +100,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_cluster_management_computer
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_cluster_management_computer
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Cluster Manager reaches no machine.

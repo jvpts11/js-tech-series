@@ -73,9 +73,9 @@ public final class MouldingGameTests {
     private static final int BOARDS = 57 + 16;
     /*
      * The EATX boards with two sockets: the Vintage Workstation Computer's Socket 8, Legacy 604 and 940, Transition
-     * 771, Standard 2011, Advanced 4677 and SP5.
+     * 771, Standard 2011, Advanced 4677 and SP5, Exa 9324 and SP7.
      */
-    private static final int DUAL_SOCKET_BOARDS = 7;
+    private static final int DUAL_SOCKET_BOARDS = 9;
 
     private MouldingGameTests() {
     }
@@ -244,7 +244,7 @@ public final class MouldingGameTests {
                         : single), holder.id() + " is assembled on the " + (two ? "dual" : "one-socket") + " jig");
             }
         }
-        helper.assertTrue(duals == DUAL_SOCKET_BOARDS, "the seven two-socket EATX boards were seen: " + duals);
+        helper.assertTrue(duals == DUAL_SOCKET_BOARDS, "the nine two-socket EATX boards were seen: " + duals);
         helper.succeed();
     }
 

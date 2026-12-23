@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "item": "jsc:fibre_draw_tower_draw_furnace"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
+    }
+  },
+  "pattern": [
+    "T",
+    "B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:fibre_draw_tower_terminal"
+  }
+}

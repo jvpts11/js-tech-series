@@ -7,7 +7,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 122. The entries below say what versions 115 to 122 brought.
+- Versions: J's Core's API is at version 123. The entries below say what versions 115 to 123 brought.
+- Materials (version 123): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
+  `SeriesChemicals.TITANIUM_TETRACHLORIDE`, the liquid titanium is won from. Experimental.
 - Network members (version 122): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
   machine by, its own alone unless said, so a machine of several blocks joins a network by the one its data port is
   on. Experimental.
@@ -70,7 +72,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
   Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
   64). An Exa board carries its optical port itself: an Exa Mainframe, Cluster Management Computer or WAN Gateway takes
-  the fibre with no Optical Network Card. They come with the Exa's recipes.
+  the fibre with no Optical Network Card.
 - Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
   each corner ticked; the machine screens of the Exa wear it, and it is among the styles a player picks.
 - Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no
@@ -84,8 +86,18 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   what lies more than a day ahead is drawn again each day; `Forecasts.ahead(level, ticks)` says what the sky will do,
   each spell with how sure it is, the further the less sure, and the world events coming.
 - Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
+- The Exa's materials: ilmenite and magnesium lie in the deepslate, a vein every 32 chunks, and
+  titanium is won from the ore as the real one is, by the Kroll process: chlorinated with coke in the Chemical Reactor
+  into titanium tetrachloride, its iron leaving beside it as the Board Etcher's ferric chloride, then left as a sponge
+  by magnesium under argon, and melted in the Induction Furnace. The Chemical Reactor gives two liquids from two
+  outlets.
 
 ### Changed
+- Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
+  file's others; the page still reads.
+- Energy: a large grid costs the server far less each tick, as every machine on it is fed over a way of many
+  cables: a datacenter of 182 racks on one grid went from 22 milliseconds a tick to 10. What each machine is
+  given is unchanged.
 - Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
   cut a long name of code in two.
 

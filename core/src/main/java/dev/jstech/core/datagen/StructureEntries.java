@@ -40,8 +40,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 /**
  * The registry entries of a mod's declared structures ({@link Structures}): for each structure its start pool, the
  * processor list that wears its templates, the structure of the Core's {@code jscore:placed} kind, and its set, spread
- * ({@code jscore:spread}) or at fixed places ({@code jscore:fixed}); for each pool declared beside them, the pool and
- * its processor list.
+ * ({@code jscore:spread}) or at fixed places ({@code jscore:fixed}), but for one that joins another's set; for each
+ * pool declared beside them, the pool and its processor list.
  */
 final class StructureEntries {
 
@@ -86,7 +86,7 @@ final class StructureEntries {
 
     static void sets(final BootstrapContext<StructureSet> context, final String modid) {
         final HolderGetter<Structure> built = context.lookup(Registries.STRUCTURE);
-        Structures.structuresOf(modid).forEach(structure -> {
+        Structures.structuresOf(modid).stream().filter(Structures.StructureSpec::ownSet).forEach(structure -> {
             final StructurePlacement placement = structure.fixedAt().isEmpty()
                     ? new SpreadPlacement(Vec3i.ZERO, StructurePlacement.FrequencyReductionMethod.DEFAULT,
                     structure.frequency(), structure.salt(), Optional.empty(), structure.spacing(),

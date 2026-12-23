@@ -63,6 +63,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_storage_server
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_storage_server
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Um slot mostra "Bloqueado - o chassi não fornece cabeamento para este slot".

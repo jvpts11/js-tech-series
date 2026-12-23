@@ -19,6 +19,7 @@ import dev.jstech.computers.block.ClusterManagementComputerBlock;
 import dev.jstech.computers.block.CraftingComputerBlock;
 import dev.jstech.computers.block.ExtendedCdDriveBlock;
 import dev.jstech.computers.block.HbwInterfaceBlock;
+import dev.jstech.computers.block.HouseWorkstationBlock;
 import dev.jstech.computers.block.HubBlock;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.MonitorBlock;
@@ -43,6 +44,7 @@ import dev.jstech.computers.block.VinylDriveBlock;
 import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
 import dev.jstech.computers.block.WorkbenchBlock;
+import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.block.part.CablePartItem;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.chain.ChainParts;
@@ -109,6 +111,9 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  */
 final class ComputersFamilies {
 
+    /* The Workstation Computers' blocks: the mod's own and the makers'. */
+    private static final Class<?>[] WORKSTATIONS = {WorkstationComputerBlock.class, HouseWorkstationBlock.class};
+
     private ComputersFamilies() {
     }
 
@@ -137,7 +142,9 @@ final class ComputersFamilies {
         family("chain_parts", () -> ChainParts.ERAS.stream()
                 .flatMap(era -> ComputingContent.shelf(Shelf.CHAIN, era).items().stream())
                 .filter(item -> !(item instanceof BlockItem)).map(item -> (ItemLike) item).toList());
-        family("personal_computers", blocksOf(PersonalComputerBlock.class));
+        // A workstation's block is a Personal Computer's too, yet its page is its own.
+        family("personal_computers", without(blocksOf(PersonalComputerBlock.class), WORKSTATIONS));
+        family("workstation_computers", blocksOf(WORKSTATIONS));
         family("quince_computers", blocksOf(QuinceComputerBlock.class));
         family("crafting_computers", blocksOf(CraftingComputerBlock.class));
         family("mainframes", blocksOf(MainframeBlock.class));
@@ -216,6 +223,11 @@ final class ComputersFamilies {
     private static Supplier<List<ItemLike>> blocksOf(final Class<?>... kinds) {
         return () -> ComputingContent.CONTENT.declaredBlocks().stream().filter(BlockEntry::hasItem)
                 .filter(entry -> isOf(entry.get(), kinds)).map(entry -> (ItemLike) entry.get()).toList();
+    }
+
+    /* What {@code all} answers but what is of one of those kinds. */
+    private static Supplier<List<ItemLike>> without(final Supplier<List<ItemLike>> all, final Class<?>... kinds) {
+        return () -> all.get().stream().filter(item -> !isOf(item, kinds)).toList();
     }
 
     /* The cable items of every cable the mod registers on {@code grid}, but those named. */

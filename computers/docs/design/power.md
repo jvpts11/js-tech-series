@@ -136,6 +136,7 @@ are on top, and its front shows the battery, with its screen, its button and its
   | MF PowerGuard 500 (Transition) | 240 kJ | 500 W | 8 minutes at 500 W |
   | MF PowerGuard 800 (Standard) | 480 kJ | 800 W | 10 minutes at 800 W |
   | MF PowerGuard 1500 (Advanced) | 1.35 MJ | 1,500 W | 15 minutes at 1,500 W |
+  | MF PowerGuard 1500 Li (Exa), on lithium-ion | 2.7 MJ | 1,500 W | 30 minutes at 1,500 W |
   | Rack UPS | 2.7 MJ | 3 kW | 15 minutes at 3 kW |
 
 - Every UPS Battery Expansion in the rack adds another 2.7 MJ, as real battery packs do; only the rack's room limits

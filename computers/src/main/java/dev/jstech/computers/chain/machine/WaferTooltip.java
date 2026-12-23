@@ -40,14 +40,14 @@ public final class WaferTooltip {
             return;
         }
         final List<Component> tooltip = event.getToolTip();
-        tooltip.add(Math.min(1, tooltip.size()), GameText.component(NEXT.with(next(stage.get().step()).text()))
+        tooltip.add(Math.min(1, tooltip.size()), GameText.component(NEXT.with(next(stage.get()).text()))
                 .withStyle(ChatFormatting.GRAY));
     }
 
-    /* The machine a wafer that came out of {@code step} goes to. */
-    private static TextKey next(final ChipWafers.Step step) {
-        return switch (step) {
-            case EXPOSED -> ETCH;
+    /* The machine the wafer at {@code stage} goes to: a qubit's, exposed, straight to where it is evaporated. */
+    private static TextKey next(final ChipWafers.Stage stage) {
+        return switch (stage.step()) {
+            case EXPOSED -> stage.wafers().evaporated() ? DEPOSITION : ETCH;
             case ETCHED -> IMPLANT;
             case DOPED -> DEPOSITION;
             case FINISHED -> PACKAGING;

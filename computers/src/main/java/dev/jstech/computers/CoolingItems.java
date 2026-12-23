@@ -30,6 +30,8 @@ public final class CoolingItems {
             new CaseFanSpec(HardwareEra.STANDARD, 120, 50)).named("Standard Case Fan, 120 mm").register();
     public static final DeferredItem<Item> ADVANCED_CASE_FAN = PartItems.caseFan("case_fan_advanced",
             new CaseFanSpec(HardwareEra.ADVANCED, 120, 60)).named("Advanced Case Fan, 120 mm").register();
+    public static final DeferredItem<Item> EXA_CASE_FAN = PartItems.caseFan("case_fan_exa",
+            new CaseFanSpec(HardwareEra.EXA, 140, 80)).named("Exa Case Fan, 140 mm").register();
 
     public static final DeferredItem<Item> VINTAGE_STOCK_COOLER = PartItems.cooler("stock_cooler_vintage",
             new CoolerSpec(HardwareEra.VINTAGE, CoolerSpec.Kind.STOCK, 20)).named("Stock Cooler (Vintage)").register();
@@ -44,6 +46,8 @@ public final class CoolingItems {
     public static final DeferredItem<Item> ADVANCED_STOCK_COOLER = PartItems.cooler("stock_cooler_advanced",
             new CoolerSpec(HardwareEra.ADVANCED, CoolerSpec.Kind.STOCK, 200)).named("Stock Cooler (Advanced)")
             .register();
+    public static final DeferredItem<Item> EXA_STOCK_COOLER = PartItems.cooler("stock_cooler_exa",
+            new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.STOCK, 250)).named("Stock Cooler (Exa)").register();
 
     public static final DeferredItem<Item> STANDARD_TOWER_COOLER = PartItems.cooler("tower_cooler_standard",
             new CoolerSpec(HardwareEra.STANDARD, CoolerSpec.Kind.TOWER, 250)).named("Tower Cooler (Standard)")
@@ -51,6 +55,8 @@ public final class CoolingItems {
     public static final DeferredItem<Item> ADVANCED_TOWER_COOLER = PartItems.cooler("tower_cooler_advanced",
             new CoolerSpec(HardwareEra.ADVANCED, CoolerSpec.Kind.TOWER, 300)).named("Tower Cooler (Advanced)")
             .register();
+    public static final DeferredItem<Item> EXA_TOWER_COOLER = PartItems.cooler("tower_cooler_exa",
+            new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.TOWER, 350)).named("Tower Cooler (Exa)").register();
 
     // The 360 mm radiator takes the same two fan seats as the 240, and takes away as much: the spec's numbers.
     public static final DeferredItem<Item> STANDARD_AQUALOOP_240 = PartItems.cooler("aqualoop_240_standard",
@@ -65,6 +71,10 @@ public final class CoolingItems {
     public static final DeferredItem<Item> ADVANCED_AQUALOOP_360 = PartItems.cooler("aqualoop_360_advanced",
             new CoolerSpec(HardwareEra.ADVANCED, CoolerSpec.Kind.WATER, 400)).named("MF AquaLoop 360 (Advanced)")
             .register();
+    public static final DeferredItem<Item> EXA_AQUALOOP_240 = PartItems.cooler("aqualoop_240_exa",
+            new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.WATER, 500)).named("MF AquaLoop 240 (Exa)").register();
+    public static final DeferredItem<Item> EXA_AQUALOOP_360 = PartItems.cooler("aqualoop_360_exa",
+            new CoolerSpec(HardwareEra.EXA, CoolerSpec.Kind.WATER, 500)).named("MF AquaLoop 360 (Exa)").register();
 
     private CoolingItems() {
     }

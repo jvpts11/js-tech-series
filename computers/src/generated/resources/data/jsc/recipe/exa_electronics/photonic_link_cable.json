@@ -1,0 +1,23 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 16,
+      "item": "jsc:optical_fibre"
+    },
+    {
+      "count": 4,
+      "item": "jsc:co_packaged_optic"
+    },
+    {
+      "count": 1,
+      "item": "jsc:jacket_photonic_link_cable"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 8,
+      "id": "jsc:photonic_link_cable"
+    }
+  ]
+}

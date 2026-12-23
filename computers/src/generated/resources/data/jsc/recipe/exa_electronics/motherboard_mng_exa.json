@@ -1,0 +1,47 @@
+{
+  "type": "jsc:exa_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_mng"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_lga_1954"
+    },
+    {
+      "count": 2,
+      "item": "jsc:memory_slot_ddr5"
+    },
+    {
+      "count": 8,
+      "item": "jsc:expansion_slot_pcie_x1"
+    },
+    {
+      "count": 1,
+      "item": "jsc:storage_m2"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx24"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:motherboard_mng_exa"
+    }
+  ]
+}

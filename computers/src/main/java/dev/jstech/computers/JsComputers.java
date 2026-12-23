@@ -22,6 +22,7 @@ import dev.jstech.computers.chain.ChainMaterials;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipWafers;
+import dev.jstech.computers.chain.ExaParts;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ArcTubeTooltip;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
@@ -203,6 +204,7 @@ public class JsComputers {
         CoolingPlant.declare();
         ChainDeposits.declare();
         ChainParts.declare();
+        ExaParts.declare();
         // What an INFER's misses come out as.
         AiSlop.declare();
         ChainChips.declare();

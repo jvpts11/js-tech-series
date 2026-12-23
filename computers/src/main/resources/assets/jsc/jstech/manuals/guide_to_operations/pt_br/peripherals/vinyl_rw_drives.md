@@ -7,7 +7,7 @@ covers_family: jsc:vinyl_rw_drives
 ---
 # A Unidade de Vinil RW
 
-A Unidade de Vinil RW lê vinil e o corta. Há uma em cada era, e você a liga ao seu computador por um cabo de periférico como qualquer dispositivo. O Soundfoundry a comanda: o botão VNL nos seus visuais Legacy e Transition, e a sua página Vinil no Standard e no Advanced.
+A Unidade de Vinil RW lê vinil e o corta. Há uma em cada era, e você a liga ao seu computador por um cabo de periférico como qualquer dispositivo. O Soundfoundry a comanda: o botão VNL nos seus visuais Legacy e Transition, e a sua página Vinil do Standard em diante.
 
 Para gravar, ponha um disco de música no prato, do jogo ou de outro mod, e aperte Gravar. A unidade toca a música em voz alta na sala, e o Soundfoundry a grava, no tempo da própria música, num arquivo de áudio em Music/Vinyl. A gravação é guardada quando a música termina; parada antes, ela se perde.
 
@@ -49,6 +49,11 @@ making: jsc:vinyl_rw_drive
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_vinyl_rw_drive
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_vinyl_rw_drive
 ```
 
 ## Se algo der errado

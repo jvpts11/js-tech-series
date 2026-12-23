@@ -9,6 +9,7 @@ package dev.jstech.computers.datagen.recipe;
 
 import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumSheet;
+import static dev.jstech.computers.datagen.recipe.BenchItems.bay;
 import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.caseFan;
 import static dev.jstech.computers.datagen.recipe.BenchItems.chip;
@@ -19,6 +20,7 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.coreItem;
 import static dev.jstech.computers.datagen.recipe.BenchItems.index;
 import static dev.jstech.computers.datagen.recipe.BenchItems.item;
 import static dev.jstech.computers.datagen.recipe.BenchItems.join;
+import static dev.jstech.computers.datagen.recipe.BenchItems.lightPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.made;
 import static dev.jstech.computers.datagen.recipe.BenchItems.madeOn;
 import static dev.jstech.computers.datagen.recipe.BenchItems.ofEra;
@@ -29,6 +31,7 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.pvc;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelRod;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelSheet;
+import static dev.jstech.computers.datagen.recipe.BenchItems.titaniumPlate;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
 
 import dev.jstech.computers.ComputingModule;
@@ -68,16 +71,22 @@ final class ComputerRecipes {
 
     /* Each era's Crafting Card and the card that makes a Cluster Management Computer of a Personal Computer. */
     private static final List<String> CRAFTING_CARDS = List.of("crafting_card_isa", "crafting_card_pci",
-            "crafting_card_t2", "crafting_card_pcie3", "crafting_card_t4");
+            "crafting_card_t2", "crafting_card_pcie3", "crafting_card_t4", "crafting_card_t4");
     private static final List<String> CLUSTER_CARDS = List.of("serial_console_card", "management_nic",
-            "management_nic", "fabric_host_adapter", "fabric_dpu");
+            "management_nic", "fabric_host_adapter", "fabric_dpu", "fabric_dpu");
     /* The drives each chassis takes from the rack's bays, by era from the Vintage, and how many U it stands. */
-    private static final List<Chassis> CHASSIS = List.of(new Chassis("server", 1, new int[] {1, 2, 4, 3, 4}),
-            new Chassis("storage_server", 2, new int[] {4, 4, 6, 8, 10}),
-            new Chassis("compute_server", 2, new int[] {1, 1, 1, 1, 1}));
-    /* The makers' own Mainframes made at their era's bench; the Exa Mainframe comes with the Exa's recipes. */
+    private static final List<Chassis> CHASSIS = List.of(new Chassis("server", 1, new int[] {1, 2, 4, 3, 4, 4}),
+            new Chassis("storage_server", 2, new int[] {4, 4, 6, 8, 10, 10}),
+            new Chassis("compute_server", 2, new int[] {1, 1, 1, 1, 1, 1}));
+    /* The makers' own Mainframes made at their era's bench beside the era's own; the Exa's own is IMB's. */
     private static final Map<Era, String> HOUSE_MAINFRAMES = Map.of(HardwareEra.VINTAGE, "starflare_mainframe",
             HardwareEra.LEGACY, "hyperdome_mainframe", HardwareEra.TRANSITION, "hyperdome_2_mainframe");
+    /* The makers' own WAN gateways, by the era whose bench makes them. */
+    private static final Map<Era, List<String>> HOUSE_GATEWAYS = Map.of(HardwareEra.VINTAGE, List.of("sun_netra_t1"),
+            HardwareEra.LEGACY, List.of("sun_netra_240", "pakard_integrum_cx2600"),
+            HardwareEra.TRANSITION, List.of("sun_netra_t2000", "pakard_integrum_cx2620"),
+            HardwareEra.STANDARD, List.of("prophet_netra_sparc_t4_1", "pakard_integrum_cx2800_i2"),
+            HardwareEra.ADVANCED, List.of("prophet_netra_sparc_s7_2", "pakard_integrum_cx2800_i6"));
 
     private ComputerRecipes() {
     }
@@ -109,46 +118,48 @@ final class ComputerRecipes {
                 steelSheet(), 2);
         computer(output, HardwareEra.ADVANCED, "advanced_aesthetic_", steelPlate(), 4, aluminiumPlate(), 4,
                 Items.GLASS_PANE, 2);
+        computer(output, HardwareEra.EXA, "exa_", steelPlate(), 4, titaniumPlate(), 4);
+        computer(output, HardwareEra.EXA, "exa_high_performance_", steelPlate(), 4, titaniumPlate(), 4, steelSheet(),
+                2);
+        computer(output, HardwareEra.EXA, "exa_aesthetic_", steelPlate(), 4, titaniumPlate(), 4, Items.GLASS_PANE, 2);
         // The Workstation Computers: a PC's case grown for two processors, eight modules and four disks.
         workstation(output, HardwareEra.VINTAGE, "vintage_");
         workstation(output, HardwareEra.LEGACY, "legacy_");
         workstation(output, HardwareEra.TRANSITION, "transition_");
         workstation(output, HardwareEra.STANDARD, "");
         workstation(output, HardwareEra.ADVANCED, "advanced_");
+        workstation(output, HardwareEra.EXA, "exa_");
         for (final HouseWorkstation machine : HouseWorkstations.ALL) {
             houseWorkstation(output, machine);
         }
-        // The Floor Servers; the Exa's comes with the Exa's own recipes.
         for (final FloorServer model : FloorServers.ALL) {
-            if (model != FloorServers.EXA) {
-                floorServer(output, model);
-            }
+            floorServer(output, model);
         }
     }
 
     /*
      * A Floor Server, its case alone (its server's board and parts go in at its assembly): ten steel plates and four
-     * of aluminium for the case lying on the floor, five of the era's case fans for its wall of fans, two of its etched
-     * boards, six copper wires, two aluminium sheets for the drive cage, and its own bezel, moulded of a sheet of PVC
-     * to the Legacy and of two of polycarbonate after.
+     * of its era's light metal for the case lying on the floor, five of the era's case fans for its wall of fans, two
+     * of its etched boards, six copper wires, two aluminium sheets for the drive cage, and its own bezel, moulded of a
+     * sheet of PVC to the Legacy and of two of polycarbonate after.
      */
     private static void floorServer(final RecipeOutput output, final FloorServer model) {
         final Era era = model.era();
         final Item block = item(model.model());
         final int sheets = era.isAtMost(HardwareEra.LEGACY) ? 1 : 2;
-        made(output, era, block, steelPlate(), 10, aluminiumPlate(), 4, caseFan(era), 5, board(era), 2,
+        made(output, era, block, steelPlate(), 10, lightPlate(era), 4, caseFan(era), 5, board(era), 2,
                 copperWire(), 6, aluminiumSheet(), 2, mouldedFor(output, block, bezelPlastic(era), sheets), 1);
     }
 
     /*
-     * A Workstation Computer: more steel than the era's PC and aluminium, the era's etched board, four copper wires,
-     * two of the era's case fans, and its own bezel, moulded of a sheet of PVC to the Legacy and of two of
+     * A Workstation Computer: more steel than the era's PC and its light metal, the era's etched board, four copper
+     * wires, two of the era's case fans, and its own bezel, moulded of a sheet of PVC to the Legacy and of two of
      * polycarbonate after.
      */
     private static void workstation(final RecipeOutput output, final Era era, final String look) {
         final Item workstation = item(look + "workstation_computer");
         final int sheets = era.isAtMost(HardwareEra.LEGACY) ? 1 : 2;
-        made(output, era, workstation, steelPlate(), 6, aluminiumPlate(), 4, board(era), 1, copperWire(), 4,
+        made(output, era, workstation, steelPlate(), 6, lightPlate(era), 4, board(era), 1, copperWire(), 4,
                 caseFan(era), 2, mouldedFor(output, workstation, bezelPlastic(era), sheets), 1);
     }
 
@@ -317,13 +328,15 @@ final class ComputerRecipes {
      * its bed (PVC), its heater and its light.
      */
     private static void teracoin(final RecipeOutput output) {
-        final List<Era> mining = List.of(HardwareEra.TRANSITION, HardwareEra.STANDARD, HardwareEra.ADVANCED);
-        final int[] rods = {8, 12, 16};
-        final int[] plates = {2, 4, 4};
+        final List<Era> mining = List.of(HardwareEra.TRANSITION, HardwareEra.STANDARD, HardwareEra.ADVANCED,
+                HardwareEra.EXA);
+        final int[] wires = {2, 3, 4, 4};
+        final int[] rods = {8, 12, 16, 16};
+        final int[] plates = {2, 4, 4, 4};
         for (int i = 0; i < mining.size(); i++) {
             final Era era = mining.get(i);
             made(output, era, item("mining_riser_" + era.path()), board(era), 1, part("expansion_slot_pcie"), 1,
-                    copperWire(), 2 + i, pvc(), 1, Items.GOLD_NUGGET, 1);
+                    copperWire(), wires[i], pvc(), 1, Items.GOLD_NUGGET, 1);
             made(output, era, item("mining_computer_" + era.path()), steelRod(), rods[i], steelPlate(), plates[i],
                     board(era), 1, copperWire(), 2);
         }
@@ -360,7 +373,7 @@ final class ComputerRecipes {
         for (final Era era : ChainParts.ERAS) {
             for (final Chassis chassis : CHASSIS) {
                 final Item made = ofEra(era, chassis.id() + "_case");
-                made(output, era, made, join(new Object[] {steelPlate(), 2 * chassis.units(), aluminiumPlate(), 1},
+                made(output, era, made, join(new Object[] {steelPlate(), 2 * chassis.units(), lightPlate(era), 1},
                         front(output, era, made), bays(era, chassis.drives()[index(era)])));
                 made(output, era, ofEra(era, chassis.id()), made, 1, caseFan(era), 2 * chassis.units(), rod, 2);
             }
@@ -369,9 +382,9 @@ final class ComputerRecipes {
                     mouldedFor(output, rack, bezelPlastic(era), 1), 1);
             made(output, era, ofEra(era, "kvm_switch"), steelPlate(), 2, board(era), 1, controller(era), 1, wire, 4);
             final Item mainframe = ofEra(era, "mainframe");
-            made(output, era, mainframe, steelPlate(), 12, aluminiumPlate(), 4, caseFan(era), 4, board(era), 2, wire,
+            made(output, era, mainframe, steelPlate(), 12, lightPlate(era), 4, caseFan(era), 4, board(era), 2, wire,
                     8, mouldedFor(output, mainframe, bezelPlastic(era), 2), 1);
-            made(output, era, ofEra(era, "wan_gateway"), steelPlate(), 16, aluminiumPlate(), 4, caseFan(era), 4,
+            made(output, era, ofEra(era, "wan_gateway"), steelPlate(), 16, lightPlate(era), 4, caseFan(era), 4,
                     board(era), 2, wire, 8, controller(era), 4);
         }
         final Era s = HardwareEra.STANDARD;
@@ -380,7 +393,10 @@ final class ComputerRecipes {
                 front(s), new Object[] {part("storage_sata"), 1, caseFan(s), 4, rod, 2}));
         made(output, a, item("advanced_supercomputer_node"), join(new Object[] {steelPlate(), 8, aluminiumPlate(), 1},
                 front(a), new Object[] {part("storage_sata"), 2, caseFan(a), 4, rod, 2}));
-        for (final Era era : List.of(s, a)) {
+        final Era e = HardwareEra.EXA;
+        made(output, e, item("exa_supercomputer_node"), join(new Object[] {steelPlate(), 8, titaniumPlate(), 1},
+                front(e), new Object[] {bay(e), 2, caseFan(e), 4, rod, 2}));
+        for (final Era era : List.of(s, a, e)) {
             made(output, era, ofEra(era, "supercomputer_rack"), steelPlate(), 12, rod, 4, caseFan(era), 4,
                     board(era), 1, bay(era), 8, ChainParts.LED.get(), 4, coreItem("copper_pipe"), 2);
             made(output, era, ofEra(era, "fibre_optic_interface"), steelPlate(), 2, board(era), 1, controller(era),
@@ -407,6 +423,17 @@ final class ComputerRecipes {
             final Item mainframe = item(house.getValue());
             made(output, era, mainframe, steelPlate(), 12, aluminiumPlate(), 4, caseFan(era), 4, board(era), 2, wire,
                     8, mouldedFor(output, mainframe, polycarbonate(), 2), 1);
+        }
+        // Their gateways are the era's gateway, two steel plates fewer for the maker's own bezel.
+        for (final Map.Entry<Era, List<String>> house : HOUSE_GATEWAYS.entrySet()) {
+            final Era era = house.getKey();
+            for (final String id : house.getValue()) {
+                final Item gateway = item(id);
+                made(output, era, gateway, steelPlate(), 14, aluminiumPlate(), 4, caseFan(era), 4, board(era), 2,
+                        wire, 8, controller(era), 4,
+                        mouldedFor(output, gateway, bezelPlastic(era), era.isAtLeast(HardwareEra.TRANSITION) ? 2 : 1),
+                        1);
+            }
         }
         // A qServe is a 1U of aluminium: its chassis, then the chassis with its fans and its rails, as a server is.
         final int[] qserveDrives = {0, 4, 3, 3, 4};
@@ -441,13 +468,9 @@ final class ComputerRecipes {
         return era.isAtMost(HardwareEra.LEGACY) ? pvc() : polycarbonate();
     }
 
-    /* The connectors of {@code drives} bays: an IDE header for every two to the Legacy, a SATA port for each after. */
+    /* The connectors of {@code drives} bays: an IDE header for every two to the Legacy, one for each after. */
     private static Object[] bays(final Era era, final int drives) {
         return new Object[] {bay(era), era.isAtMost(HardwareEra.LEGACY) ? (drives + 1) / 2 : drives};
-    }
-
-    private static Item bay(final Era era) {
-        return part(era.isAtMost(HardwareEra.LEGACY) ? "storage_ide" : "storage_sata");
     }
 
     /*
@@ -459,7 +482,7 @@ final class ComputerRecipes {
         final Item inlet = ChainMachineBlocks.LIQUID_INLET.get().asItem();
         final Item outlet = ChainMachineBlocks.LIQUID_OUTLET.get().asItem();
         final Item pipe = coreItem("copper_pipe");
-        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
+        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA)) {
             final boolean standard = era.equals(HardwareEra.STANDARD);
             final Item serverCase = ofEra(era, "ai_server_case");
             made(output, era, serverCase, steelPlate(), 4, board(era), 2, controller(era), 2,

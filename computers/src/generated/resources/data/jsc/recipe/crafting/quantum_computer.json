@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "E": {
+      "item": "jsc:qpu_control_electronics"
+    },
+    "T": {
+      "item": "jsc:machine_terminal"
+    }
+  },
+  "pattern": [
+    "T",
+    "E"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:quantum_computer"
+  }
+}

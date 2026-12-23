@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/network/server_router_exa",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/network/server_router_exa"
+    },
+    "facing=south": {
+      "model": "jsc:block/network/server_router_exa",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/network/server_router_exa",
+      "y": 270
+    }
+  }
+}

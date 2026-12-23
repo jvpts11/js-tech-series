@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:clean_room_casing"
+    },
+    "M": {
+      "item": "jscore:molybdenum_plate"
+    },
+    "R": {
+      "item": "jscore:ruthenium_nugget"
+    },
+    "W": {
+      "item": "jscore:silicon_wafer"
+    }
+  },
+  "pattern": [
+    "MWM",
+    "RCR",
+    "MWM"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:lithography_high_na_optics"
+  }
+}

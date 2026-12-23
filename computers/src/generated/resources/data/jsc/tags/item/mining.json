@@ -4,6 +4,7 @@
     "jsc:mining_computer_standard",
     "jsc:asic_forge_s1",
     "jsc:mining_computer_advanced",
-    "jsc:asic_forge_a2"
+    "jsc:asic_forge_a2",
+    "jsc:mining_computer_exa"
   ]
 }

@@ -546,6 +546,7 @@ stable 23
 24 dev.jstech.computers.hardware.QpuSpec  type record(Era era, int logicalQubits, long gateBudget, int watts)
 24 dev.jstech.computers.hardware.RamForm  type enum
 24 dev.jstech.computers.hardware.RamForm  DIMM
+33 dev.jstech.computers.hardware.RamForm  E3_S
 24 dev.jstech.computers.hardware.RamForm  SO_DIMM
 8 dev.jstech.computers.hardware.RamGeneration  type record(String id, Text label, int latencyTicks)
 8 dev.jstech.computers.hardware.RamGeneration  static List<RamGeneration> all()

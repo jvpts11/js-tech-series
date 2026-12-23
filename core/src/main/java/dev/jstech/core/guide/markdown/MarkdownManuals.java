@@ -183,7 +183,13 @@ public final class MarkdownManuals {
             }
             final Set<String> items = new LinkedHashSet<>(head.list("covers"));
             for (final String family : head.list("covers_family")) {
-                items.addAll(GuideFamilies.itemsOf(family));
+                // A family nobody registered covers nothing: said as a fault of the page, which still reads.
+                if (GuideFamilies.ids().contains(family)) {
+                    items.addAll(GuideFamilies.itemsOf(family));
+                } else {
+                    this.problems.add(new ManualFileException(0, "no mod registered the family " + family
+                            + " it covers").at(file.where()));
+                }
             }
             this.entries.put(id, new GuideEntry(id, qualified(ns, head.get("section", "")), head.number("order", 0),
                     title, head.get("icon", ""), List.copyOf(items), head.list("shows"), blocks,

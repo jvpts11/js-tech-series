@@ -17,11 +17,14 @@ import dev.jstech.core.material.Material;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +34,8 @@ import org.jetbrains.annotations.Nullable;
  * exposed by its era's Lithography Station through the chip's mask, etched by the Plasma Etcher, doped by the Ion
  * Implanter and finished by the Deposition Chamber, from which the Packaging Line cuts it into its chips. Each step is
  * a recipe of its own, from one of these items to the next, so a recipe viewer shows every step and any autocrafting
- * makes them in turn. A wafer of light (laser diodes, LEDs) takes the same pass from its own material's wafer.
+ * makes them in turn. A wafer of light (laser diodes, LEDs) takes the same pass from its own material's wafer. A
+ * qubit's wafer goes from its exposure straight to the Deposition Chamber, where its junctions are evaporated.
  */
 public final class ChipWafers {
 
@@ -50,6 +54,8 @@ public final class ChipWafers {
                     ChainParts.GALLIUM_NITRIDE_LASER_DIODE, 16),
             new Light("gallium_nitride_led", SeriesCompounds.GALLIUM_NITRIDE_NAME.text().english() + " LED",
                     HardwareEra.STANDARD, SeriesCompounds.GALLIUM_NITRIDE, ChainChips.LED_MASK, ChainParts.LED, 32));
+    /* The steps of a qubit's wafer: its junctions are evaporated over the exposed pattern, with nothing etched. */
+    private static final Set<Step> EVAPORATED = EnumSet.of(Step.EXPOSED, Step.FINISHED);
     private static final List<Wafers> ALL = declared();
     private static final Map<Item, Stage> BY_ITEM = new HashMap<>();
 
@@ -77,9 +83,7 @@ public final class ChipWafers {
             synchronized (BY_ITEM) {
                 if (BY_ITEM.isEmpty()) {
                     for (final Wafers wafers : ALL) {
-                        for (final Step step : Step.values()) {
-                            BY_ITEM.put(wafers.at(step).get(), new Stage(wafers, step));
-                        }
+                        wafers.steps().forEach((step, wafer) -> BY_ITEM.put(wafer.get(), new Stage(wafers, step)));
                     }
                 }
             }
@@ -110,11 +114,13 @@ public final class ChipWafers {
                 case GRAPHICS -> "Graphics";
                 case HASHING -> "Hashing";
                 case MOBILE -> "Mobile";
+                case QUBIT -> "Qubit";
             };
-            // A hashing die is its era's one; any other goes by its microarchitecture too.
-            final String detail = die.kind() == ChainChips.Kind.HASHING ? eraName : die.english() + ", " + eraName;
+            // A hashing die and a qubit's are their era's one; any other goes by its microarchitecture too.
+            final String detail = die.path().isEmpty() ? eraName : die.english() + ", " + eraName;
+            final Set<Step> steps = die.kind() == ChainChips.Kind.QUBIT ? EVAPORATED : EnumSet.allOf(Step.class);
             out.add(silicon(word.toLowerCase(Locale.ROOT) + "_" + suffix, word, detail, die.era(), die.mask(),
-                    die.chip()));
+                    die.chip(), steps));
         }
         for (final Light light : LIGHTS) {
             final Map<Step, ItemEntry<Item>> steps = new EnumMap<>(Step.class);
@@ -131,14 +137,21 @@ public final class ChipWafers {
         return List.copyOf(out);
     }
 
-    /*
-     * A silicon chip's four wafers, named by the step each comes out of, the chip's {@code kind} and the {@code detail}
-     * in brackets after it (its microarchitecture and era), each drawn as its era's wafer at that step.
-     */
+    /* A silicon chip's wafers that takes the whole pass. */
     private static Wafers silicon(final String path, final String kind, final String detail, final Era era,
                                   final ItemEntry<Item> mask, final ItemEntry<Item> chip) {
+        return silicon(path, kind, detail, era, mask, chip, EnumSet.allOf(Step.class));
+    }
+
+    /*
+     * A silicon chip's wafers at each step of its {@code pass}, named by the step each comes out of, the chip's
+     * {@code kind} and the {@code detail} in brackets after it (its microarchitecture and era), each drawn as its era's
+     * wafer at that step.
+     */
+    private static Wafers silicon(final String path, final String kind, final String detail, final Era era,
+                                  final ItemEntry<Item> mask, final ItemEntry<Item> chip, final Set<Step> pass) {
         final Map<Step, ItemEntry<Item>> steps = new EnumMap<>(Step.class);
-        for (final Step step : Step.values()) {
+        for (final Step step : pass) {
             steps.put(step, ChainParts.part(step.path() + "_wafer_" + path, era)
                     .look(IItemLook.parent(JsComputers.MODID + ":item/wafer/" + step.path() + "_" + era.path()))
                     .named(step.english() + " " + kind + " Wafer (" + detail + ")").register());
@@ -188,9 +201,17 @@ public final class ChipWafers {
             steps = Collections.unmodifiableMap(new EnumMap<>(steps));
         }
 
-        /** The wafer at {@code step}. */
+        /** The wafer at {@code step}, one it takes. */
         public ItemEntry<Item> at(final Step step) {
-            return steps.get(step);
+            return Objects.requireNonNull(steps.get(step), () -> path + " takes no step " + step.path());
+        }
+
+        /**
+         * Whether its pass is a qubit's: from its exposure straight to the Deposition Chamber, where its junctions are
+         * evaporated, never etched nor doped.
+         */
+        public boolean evaporated() {
+            return !steps.containsKey(Step.ETCHED);
         }
 
         /** Whether these are a wafer of light's. */

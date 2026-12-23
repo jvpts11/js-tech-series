@@ -420,8 +420,8 @@ dependencies {
             transitive = false
         }
     }
-    // EMI's API, for the client test that reads what the Core's bridge gave EMI when EMI is there.
-    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
+    // EMI whole, for the client tests that read what the bridges gave EMI, press its fill button and drop from its list.
+    compileOnly "dev.emi:emi-neoforge:${emi_version}"
     if (withEmi) {
         localRuntime "dev.emi:emi-neoforge:${emi_version}"
     }

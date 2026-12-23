@@ -17,7 +17,7 @@ Placed, its input face turns toward you: that is where the network comes in, and
 
 A cable on the IN face never makes a section, and a section is never joined to the network through its DC face.
 
-A Server Router manages a number of Server Racks in all, across sections, which its era sets: 4 in the Legacy, 8 in the Transition, 16 in the Standard and 32 in the Advanced. Its window shows its era in the corner and its rack count against that budget. Racks past it are counted as unmanaged, and the router shows its rack count in red.
+A Server Router manages a number of Server Racks in all, across sections, which its era sets: 4 in the Legacy, 8 in the Transition, 16 in the Standard, 32 in the Advanced and 64 in the Exa. Its window shows its era in the corner and its rack count against that budget. Racks past it are counted as unmanaged, and the router shows its rack count in red.
 
 ```scene
 {"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Server Router. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
@@ -60,6 +60,11 @@ making: jsc:server_router
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_server_router
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server_router
 ```
 
 ## If something goes wrong

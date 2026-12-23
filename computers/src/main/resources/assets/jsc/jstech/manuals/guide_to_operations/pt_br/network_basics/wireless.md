@@ -29,10 +29,11 @@ Table: Os access points
 | Transition | 802.11n | 32 blocos | 16 itens por tick |
 | Standard | 802.11ac | 48 blocos | 64 itens por tick |
 | Advanced | Wi-Fi 6 | 64 blocos | 128 itens por tick |
+| Exa | Wi-Fi 8 | 80 blocos | 256 itens por tick |
 
 ## Instalando um access point
 
-Um access point recebe uma linha, o cabo de acesso da sua era ou de uma mais antiga, e não consome energia. O cabo chega por uma face só. O do Legacy e o do Transition ficam sobre uma mesa, virados para você, e recebem os cabos por trás. O do Standard e o do Advanced são presos no teto ou numa parede pela placa de montagem, e recebem os cabos pela face onde estão presos; tire esse bloco e o access point cai junto.
+Um access point recebe uma linha, o cabo de acesso da sua era ou de uma mais antiga, e não consome energia. O cabo chega por uma face só. O do Legacy e o do Transition ficam sobre uma mesa, virados para você, e recebem os cabos por trás. O do Standard, o do Advanced e o da Exa são presos no teto ou numa parede pela placa de montagem, e recebem os cabos pela face onde estão presos; tire esse bloco e o access point cai junto.
 
 Por isso os cabos de um access point de fixar passam por dentro do teto ou da parede onde ele está preso. Passe-os num bloco de cabo ali: um bloco de cabo que traz ao access point uma linha que ele aceita o segura, nu ou atrás de uma facade do próprio bloco da parede, que parece a parede em volta e deixa os cabos ligados através dela.
 
@@ -76,6 +77,11 @@ making: jsc:standard_access_point
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_access_point
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_access_point
 ```
 
 ## Se algo der errado

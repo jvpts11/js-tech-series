@@ -90,6 +90,7 @@ Table: Hubs e as portas que oferecem
 | Hub Transition | 4 portas |
 | Hub Standard | 7 portas |
 | Hub Advanced | 7 portas |
+| Hub Exa | 10 portas |
 
 Um cabo depois de um hub alcança tanto quanto o cabo antes dele, e um hub pode ficar pendurado em outro hub. Só os links de dispositivos passam por um hub. Telas e alto-falantes não passam, então conecte-os ao computador. Se você quebrar um hub, os dispositivos atrás dele perdem a conexão.
 
@@ -122,6 +123,11 @@ making: jsc:peripheral_cable
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_peripheral_cable
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_peripheral_cable
 ```
 
 ## Se algo der errado

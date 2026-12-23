@@ -1,0 +1,23 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 8,
+      "item": "jsc:optical_fibre"
+    },
+    {
+      "count": 2,
+      "item": "jsc:co_packaged_optic"
+    },
+    {
+      "count": 1,
+      "item": "jsc:jacket_cpo_fibre_cable"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 8,
+      "id": "jsc:cpo_fibre_cable"
+    }
+  ]
+}

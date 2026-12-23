@@ -3,20 +3,20 @@ section: fab
 order: 35
 icon: jsc:vintage_electronics_workbench
 covers_family: jsc:electronics_workbench
-shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench]
+shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench, jsc:exa_electronics_workbench]
 ---
 # The Electronics Workbench
 
-Everything electronic in a computer starts at an Electronics Workbench, one for each era from the Vintage to the Advanced. A bench assembles the parts of its era and of every era before it, and the bench of the next era. It is your own bench, used by hand: nothing reaches its trays through its sides, and no Crafting Interface works it.
+Everything electronic in a computer starts at an Electronics Workbench, one for each era from the Vintage to the Exa. A bench assembles the parts of its era and of every era before it, and the bench of the next era. It is your own bench, used by hand: nothing reaches its trays through its sides, and no Crafting Interface works it.
 
 ```scene
-{"blocks": [{"state": "jsc:vintage_electronics_workbench[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_electronics_workbench[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_electronics_workbench[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_electronics_workbench[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_electronics_workbench[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The Electronics Workbenches, from the Vintage's on the left to the Advanced's. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+{"blocks": [{"state": "jsc:vintage_electronics_workbench[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_electronics_workbench[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_electronics_workbench[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_electronics_workbench[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_electronics_workbench[facing=south]", "x": 4, "y": 0, "z": 0}, {"state": "jsc:exa_electronics_workbench[facing=south]", "x": 5, "y": 0, "z": 0}], "caption": "The Electronics Workbenches, from the Vintage's on the left to the Exa's. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
 ```
 
 > [!DEFINE] Electronics Workbench
 > The bench of an era where the chain's parts are assembled by hand, from the ingredients laid in its nine trays.
 
-Lay each ingredient the part asks for in a tray of its own, in any tray and any order, with at least the count the part takes, and leave nothing else in the trays. The part shows faded beside the trays once the bench knows it, and the groove fills in the colour of the era's tool as it comes.
+Lay each ingredient the part asks for in a tray of its own, in any tray and any order, with at least the count the part takes, and leave nothing else in the trays. A part that takes more of a thing than a stack asks for it in two trays: the biggest sockets take 64 copper foils in one and the rest in another. The part shows faded beside the trays once the bench knows it, and the groove fills in the colour of the era's tool as it comes.
 
 The bench works as a furnace does: each part takes its time, and you may close its window meanwhile. The finished part waits in the part's tray until you take it, and the bench starts the next while the trays still hold enough.
 
@@ -33,6 +33,7 @@ Table: Each bench, its draw while it works and where it is made
 | Transition Electronics Workbench | 300 W | the Legacy bench |
 | Standard Electronics Workbench | 80 W | the Transition bench |
 | Advanced Electronics Workbench | 120 W | the Standard bench |
+| Exa Electronics Workbench | 180 W | the Advanced bench |
 
 ![The Vintage Electronics Workbench](item:jsc:vintage_electronics_workbench)
 

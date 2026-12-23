@@ -61,6 +61,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_kvm_switch
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_kvm_switch
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Este rack contém vários computadores - instale um KVM Switch para escolher um

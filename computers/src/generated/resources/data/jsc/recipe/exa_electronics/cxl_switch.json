@@ -1,0 +1,42 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 4,
+      "items": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 8,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_exa"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:cxl_switch"
+    }
+  ]
+}

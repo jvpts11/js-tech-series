@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:chemical_reactor",
+  "fluid_outputs": [
+    {
+      "amount": 1000,
+      "id": "jscore:titanium_tetrachloride"
+    },
+    {
+      "amount": 500,
+      "id": "jscore:ferric_chloride"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:ilmenite_crushed"
+    },
+    {
+      "count": 1,
+      "item": "jscore:coke_lump"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 2000,
+      "material": "jscore:chlorine"
+    }
+  ]
+}

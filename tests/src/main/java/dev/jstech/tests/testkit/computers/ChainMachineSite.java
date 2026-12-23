@@ -11,9 +11,12 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.multiblock.MultiblockPatterns;
 import dev.jstech.core.multiblock.ShapeMatch;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,8 +36,11 @@ public final class ChainMachineSite {
 
     /** Where a machine's front west corner stands, its front to the north. */
     public static final BlockPos CORNER = new BlockPos(2, 1, 2);
-    /* The most any machine stands, every way, which clearing the arena covers. */
+    /* The machines that serve every era and came only with the Exa. */
+    private static final Set<String> EXAS_OWN = Set.of("hybrid_bonder", "fibre_draw_tower");
+    /* The most any machine is long and deep, and tall, as the Fibre Draw Tower, which clearing the arena covers. */
     private static final int LONGEST = 4;
+    private static final int TALLEST = 6;
 
     private ChainMachineSite() {
     }
@@ -42,6 +48,17 @@ public final class ChainMachineSite {
     /** The machine of {@code id}. */
     public static ChainMachine machine(final String id) {
         return ChainMachines.byId(id).orElseThrow();
+    }
+
+    /**
+     * The era {@code machine} is first built in, whose shelf it is on and whose upgrades it takes: its own, when each
+     * era has one of it; the Exa for the two machines that came with it; the Vintage for the rest.
+     */
+    public static Era firstEra(final ChainMachine machine) {
+        if (machine.era() != null) {
+            return machine.era();
+        }
+        return EXAS_OWN.contains(machine.id()) ? HardwareEra.EXA : HardwareEra.VINTAGE;
     }
 
     /**
@@ -132,7 +149,7 @@ public final class ChainMachineSite {
 
     /** Clears the arena where a machine stood. */
     public static void clear(final GameTestHelper helper) {
-        for (int y = 0; y < LONGEST; y++) {
+        for (int y = 0; y < TALLEST; y++) {
             for (int z = 0; z < LONGEST; z++) {
                 for (int x = 0; x < LONGEST; x++) {
                     helper.setBlock(CORNER.offset(x, y, z), Blocks.AIR.defaultBlockState());

@@ -1,0 +1,23 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:etched_board_transition"
+    },
+    {
+      "count": 3,
+      "item": "jscore:copper_foil"
+    },
+    {
+      "count": 1,
+      "item": "jscore:aluminium_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:slx_bridge_3way"
+    }
+  ]
+}

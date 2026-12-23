@@ -9,7 +9,7 @@ covers_family: jsc:hbw_interface
 
 Um supercomputador não é um bloco só. Ele é formado por todos os Racks de Supercomputador ligados entre si por um cabo de malha, e você o encontra na Interface HBW, o único ponto onde ele se encontra com o resto da rede pelo backbone.
 
-A Standard tem uma, e a Advanced tem outra, que aceita o cabo OSFP.
+A Standard tem uma, a Advanced outra, que aceita o cabo OSFP, e a Exa outra, que aceita o Cabo de Enlace Fotônico.
 
 A interface procura ao longo do cabo de alta computação que sai dela, por até 256 passos de cabo, e conta cada Rack de Supercomputador nesse trecho. Racks em qualquer outro trecho não são contados.
 
@@ -38,6 +38,11 @@ making: jsc:hbw_interface
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_hbw_interface
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_hbw_interface
 ```
 
 ## Se algo der errado

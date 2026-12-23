@@ -2,7 +2,7 @@
 section: fab
 order: 34
 icon: jsc:vintage_electronics_workbench
-shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench]
+shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench, jsc:exa_electronics_workbench]
 ---
 # A Fab, do minério a um computador
 
@@ -19,7 +19,8 @@ A Fab é tudo o que transforma o que você cava nas peças de um computador: a s
 4. Faça os chips, uma passada por wafer: uma Estação de Litografia o expõe ([](jsc:lithography_stations)), e as máquinas da fábrica de chips fazem o resto ([](jsc:chip_factory_machines)).
 5. Faça as placas, as peças ao lado dos chips, o vidro e as telas ([](jsc:board_machines)).
 6. Monte as peças na sua Bancada de Eletrônica ([](jsc:electronics_workbench)), ou deixe uma Linha de Montagem Eletrônica montá-las sozinha ([](jsc:electronics_assembly_lines)).
-7. Monte computadores inteiros e grave o que eles rodam com a Pré-Montadora e a Pré-Instaladora ([](jsc:computer_making_machines)).
+7. Para a Exa, una os dies e estire a fibra de núcleo oco nas suas duas máquinas próprias ([](jsc:exa_machines)).
+8. Monte computadores inteiros e grave o que eles rodam com a Pré-Montadora e a Pré-Instaladora ([](jsc:computer_making_machines)).
 
 As peças da própria cadeia, feitas pelo caminho, estão listadas com a era em que cada uma aparece primeiro ([](jsc:chain_parts)). Os livros são impressos fora da cadeia, na Impressora de Grande Escala ([](jsc:large_scale_printer)).
 

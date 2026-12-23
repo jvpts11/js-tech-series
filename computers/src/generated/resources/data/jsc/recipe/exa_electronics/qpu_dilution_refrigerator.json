@@ -1,0 +1,35 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 4,
+      "item": "jscore:stainless_steel_plate"
+    },
+    {
+      "count": 6,
+      "item": "jscore:copper_pipe"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 2,
+      "item": "jsc:transformer"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_inlet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_outlet"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:qpu_dilution_refrigerator"
+    }
+  ]
+}

@@ -11,7 +11,6 @@ import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -40,7 +39,7 @@ public final class VinylDriveRenderer implements IKitDriver<VinylDriveBlockEntit
     public void drive(final VinylDriveBlockEntity drive, final ModelAnimator animator, final double seconds) {
         final boolean turning = drive.work() != VinylDriveBlockEntity.Work.NONE;
         DeviceClips.play(animator, SPIN, turning ? "animation.vinyl_rw_drive.spin_"
-                + HardwareEra.withParts(drive.era()).path() : null, seconds);
+                + ComputingLooks.drawnAs(drive.era()).path() : null, seconds);
     }
 
     @Override

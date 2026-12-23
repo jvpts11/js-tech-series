@@ -57,7 +57,20 @@
    "y": 75
   }
  },
- "glasses": [],
+ "glasses": [
+  {
+   "x": 167,
+   "y": 63,
+   "h": 24,
+   "w": 6,
+   "label": {
+    "x": 170,
+    "y": 88,
+    "colour": "dce0e6"
+   },
+   "tank": 0
+  }
+ ],
  "words": [
   {
    "text": "LOCK",

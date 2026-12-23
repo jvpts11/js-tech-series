@@ -27,6 +27,8 @@ public record UpsRating(long batteryJoules, int carryWatts) {
     public static final UpsRating POWERGUARD_800 = new UpsRating(480_000L, 800);
     /** The MF PowerGuard 1500, of the Advanced: fifteen minutes at 1,500 W. */
     public static final UpsRating POWERGUARD_1500 = new UpsRating(1_350_000L, 1_500);
+    /** The MF PowerGuard 1500 Li, of the Exa: half an hour at 1,500 W, its lithium-ion cells holding twice as much. */
+    public static final UpsRating POWERGUARD_1500_LI = new UpsRating(2_700_000L, 1_500);
     /** The Rack UPS: fifteen minutes at 3 kW, for the whole rack. */
     public static final UpsRating RACK = new UpsRating(2_700_000L, 3_000);
     /** A Mainframe's Power Module on lead-acid batteries, Vintage to Hyperdome 2: fifteen minutes at 3 kW. */

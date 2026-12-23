@@ -79,8 +79,17 @@
     "jsc:advanced_vinyl_rw_drive",
     "jsc:advanced_extended_cd_drive",
     "jsc:exa_peripheral_cable",
+    "jsc:exa_hub",
     "jsc:exa_monitor",
     "jsc:exa_touch_monitor",
-    "jsc:holographic_monitor"
+    "jsc:holographic_monitor",
+    "jsc:exa_pattern_encoder",
+    "jsc:exa_printer",
+    "jsc:exa_redstone_interface",
+    "jsc:exa_ups",
+    "jsc:exa_speaker",
+    "jsc:exa_scanner",
+    "jsc:exa_vinyl_rw_drive",
+    "jsc:exa_extended_cd_drive"
   ]
 }

@@ -4,9 +4,9 @@ order: 159
 ---
 # Visualizadores de receitas: JEI, EMI e REI
 
-Um visualizador de receitas é uma tela que lista como as coisas são feitas. JEI, EMI e REI são três deles, e cada um é opcional. O REI mostra tudo o que o JEI e o EMI mostram da série. Com o JEI instalado, você pode enviar uma receita do visualizador ao Pattern Studio, que escreve os padrões para a autofabricação ([](jsc:pattern_studio)).
+Um visualizador de receitas é uma tela que lista como as coisas são feitas. JEI, EMI e REI são três deles, e cada um é opcional. O REI mostra tudo o que o JEI e o EMI mostram da série. Com o JEI ou o EMI instalado, você pode enviar uma receita do visualizador ao Pattern Studio, que escreve os padrões para a autofabricação ([](jsc:pattern_studio)).
 
-No JEI, cada receita que você pode enviar tem um botão de transferência. Pressioná-lo move os ingredientes da receita para o Pattern Studio. O Studio tem duas abas para isso, e a receita vai para a que couber.
+No JEI, cada receita que você pode enviar tem um botão de transferência, e no EMI um botão de preencher. Pressioná-lo move os ingredientes da receita para o Pattern Studio. O Studio tem duas abas para isso, e a receita vai para a que couber.
 
 ## Onde a receita cai
 
@@ -37,11 +37,11 @@ A aba Máquina recebe as outras receitas, como as das máquinas do J's Industria
 
 O Pattern Studio precisa ser a janela da frente da sua área de trabalho, ou o botão de transferência recusa e o visualizador mostra um erro.
 
-Você também pode arrastar um item da lista de ingredientes para uma célula do Studio. A célula recebe esse item, como se você o tivesse clicado com o item no cursor.
+Você também pode arrastar um item da lista de ingredientes do JEI ou do EMI para uma célula do Studio. A célula recebe esse item, como se você o tivesse clicado com o item no cursor.
 
 ## EMI, REI e Industrial
 
-O EMI e o REI listam as mesmas receitas e podem mostrar uma das suas categorias. Uma receita não passa do EMI nem do REI para o Pattern Studio, então use o JEI quando quiser uma transferência.
+O EMI e o REI listam as mesmas receitas e podem mostrar uma das suas categorias. O EMI faz tudo o que o JEI faz: preenche o Pattern Studio, aceita que você arraste para as células dele, lista à parte cada classe de um chip e cada instalador, e diz na página de um instalador quem o vende e onde ele é encontrado. Uma receita não passa do REI para o Pattern Studio, então use o JEI ou o EMI quando quiser uma transferência.
 
 Quando o J's Industrial está instalado, as suas receitas de maceração e de compressão também aparecem no JEI, no EMI e no REI, cada uma na sua própria categoria.
 

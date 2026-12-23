@@ -31,6 +31,7 @@ Table: Arquivos de padrão que uma interface guarda
 | Transition | 8 |
 | Standard | 9 |
 | Advanced | 12 |
+| Exa | 16 |
 
 Para uma máquina que recebe entradas em mais de uma face, um Roteador de Entrada de Fabricação fica encostado em cada face de entrada, no cabo próprio da interface ([](jsc:input_routers_and_receiving_buses)). O Barramento de Recepção de Fabricação fica encostado na saída da máquina: ele recolhe o que sai e o credita à fabricação que alimentou a máquina.
 
@@ -122,6 +123,11 @@ making: jsc:crafting_interface
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_crafting_interface
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_crafting_interface
 ```
 
 ## Se algo der errado

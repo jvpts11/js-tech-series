@@ -580,6 +580,8 @@
     "jsc:tower_cooler_advanced",
     "jsc:aqualoop_240_advanced",
     "jsc:aqualoop_360_advanced",
+    "jsc:network_anchor_card_exa",
+    "jsc:wifi_card_exa",
     "jsc:ici_card",
     "jsc:disk_hdd_36t",
     "jsc:disk_hdd_44t",
@@ -599,6 +601,8 @@
     "jsc:disk_nvme_cs_16t",
     "jsc:disk_nvme_cs_64t",
     "jsc:disk_nvme_cs_256t",
+    "jsc:motherboard_mng_exa",
+    "jsc:mining_riser_exa",
     "jsc:cpu_integra_centro_ultra_c5_4650k",
     "jsc:cpu_integra_centro_ultra_c7_4870k",
     "jsc:cpu_integra_centro_ultra_c9_4970k",
@@ -722,6 +726,8 @@
     "jsc:ram_ddr6_2097152_rdimm",
     "jsc:ram_ddr6_pim_131072",
     "jsc:ram_ddr6_pim_524288",
+    "jsc:ram_cxl_ddr5_262144_e3s",
+    "jsc:ram_cxl_ddr6_1048576_e3s",
     "jsc:psu_1600t",
     "jsc:psu_2200t",
     "jsc:psu_5500t",
@@ -759,6 +765,11 @@
     "jsc:motherboard_eeb_exa_dual_11000",
     "jsc:motherboard_mtx_exa_quad_sp7",
     "jsc:motherboard_mtx_exa_quad_9324",
-    "jsc:motherboard_mtx_exa_quad_sp8"
+    "jsc:motherboard_mtx_exa_quad_sp8",
+    "jsc:case_fan_exa",
+    "jsc:stock_cooler_exa",
+    "jsc:tower_cooler_exa",
+    "jsc:aqualoop_240_exa",
+    "jsc:aqualoop_360_exa"
   ]
 }

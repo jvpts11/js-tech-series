@@ -23,6 +23,8 @@ final class MemoryTooltip {
     private static final TextKey BUFFER = TextKey.of("jsc.item.ram.buffer", "%s items buffer  -  %s");
     private static final TextKey SO_DIMM = TextKey.of("jsc.item.ram.so_dimm",
             "A notebook's SO-DIMM: a desk's board has no slot for it");
+    private static final TextKey E3_S = TextKey.of("jsc.item.ram.e3_s",
+            "A drive of memory: it goes in a CXL Memory Pool's tray");
 
     private MemoryTooltip() {
     }
@@ -32,6 +34,8 @@ final class MemoryTooltip {
                 .withStyle(ChatFormatting.GRAY));
         if (spec.form() == RamForm.SO_DIMM) {
             tooltip.add(GameText.component(SO_DIMM).withStyle(ChatFormatting.GRAY));
+        } else if (spec.form() == RamForm.E3_S) {
+            tooltip.add(GameText.component(E3_S).withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(GameText.component(HardwareTooltip.WATTS.with(spec.tdpWatts()))
                 .withStyle(ChatFormatting.DARK_GRAY));

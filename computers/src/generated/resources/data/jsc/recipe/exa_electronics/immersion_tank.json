@@ -1,0 +1,43 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 12,
+      "item": "jscore:stainless_steel_plate"
+    },
+    {
+      "count": 6,
+      "item": "minecraft:glass"
+    },
+    {
+      "count": 1,
+      "item": "jsc:immersion_heat_exchanger"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_pipe"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 4,
+      "item": "jscore:titanium_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:immersion_tank"
+    }
+  ]
+}

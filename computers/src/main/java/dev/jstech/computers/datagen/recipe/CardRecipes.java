@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.datagen.recipe;
 
+import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.chip;
 import static dev.jstech.computers.datagen.recipe.BenchItems.controller;
@@ -17,10 +18,14 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.join;
 import static dev.jstech.computers.datagen.recipe.BenchItems.made;
 import static dev.jstech.computers.datagen.recipe.BenchItems.memory;
 import static dev.jstech.computers.datagen.recipe.BenchItems.plating;
+import static dev.jstech.computers.datagen.recipe.BenchItems.polycarbonate;
+import static dev.jstech.computers.datagen.recipe.BenchItems.pvc;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelPlate;
+import static dev.jstech.computers.datagen.recipe.BenchItems.titaniumPlate;
 
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ExaParts;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -88,6 +93,11 @@ final class CardRecipes {
         card(output, a, "optical_transport_card", 2, controller(a), 2, ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(),
                 4, ChainParts.OPTICAL_FIBRE.get(), 4);
         card(output, a, "network_anchor_card_advanced", 2, controller(a), 1, memory(a), 3);
+        final Era e = HardwareEra.EXA;
+        card(output, e, "network_anchor_card_exa", 2, controller(e), 1, memory(e), 3);
+        // The gateways' link between dimensions: light down hollow fibre, its core behind a window in its titanium.
+        made(output, e, item("ici_card"), board(e), 1, controller(e), 2, ExaParts.HOLLOW_CORE_FIBRE.get(), 2,
+                titaniumPlate(), 1, ChainParts.CERAMIC_CAPACITOR.get(), 4, plating(e), 1);
         // The PC's modems: each its line transformer, the 2400B a ferrite on its line, the later two their
         // tantalum capacitors.
         made(output, v, item("modem_hayzes_smartmodem_2400b"), board(v), 1, ChainParts.CERAMIC_CAPACITOR.get(), 6,
@@ -96,6 +106,26 @@ final class CardRecipes {
                 1, ChainParts.CERAMIC_CAPACITOR.get(), 6, ChainParts.TANTALUM_CAPACITOR.get(), 2);
         made(output, l, item("modem_hayzes_accura_v92"), board(l), 1, controller(l), 1, ChainParts.TRANSFORMER.get(),
                 1, ChainParts.CERAMIC_CAPACITOR.get(), 4, ChainParts.TANTALUM_CAPACITOR.get(), 1, copperFoil(), 2);
+        bridges(output);
+    }
+
+    /*
+     * The bridges that link graphics cards: a ribbon of wire between two connectors, or a small board with a contact to
+     * each card, the ones for more cards on two boards, the fast ones under a metal plate.
+     */
+    private static void bridges(final RecipeOutput output) {
+        final Era t = HardwareEra.TRANSITION;
+        final Era s = HardwareEra.STANDARD;
+        final Era a = HardwareEra.ADVANCED;
+        made(output, HardwareEra.VINTAGE, item("sli_cable"), copperWire(), 4, copperFoil(), 2, pvc(), 1);
+        made(output, t, item("slx_bridge_2way"), board(t), 1, copperFoil(), 2, polycarbonate(), 1);
+        made(output, t, item("slx_bridge_3way"), board(t), 2, copperFoil(), 3, aluminiumPlate(), 1);
+        made(output, t, item("crosswire_bridge"), board(t), 1, copperWire(), 2, polycarbonate(), 1,
+                Items.GOLD_NUGGET, 1);
+        made(output, s, item("slx_bridge_4way"), board(s), 2, copperFoil(), 4, polycarbonate(), 1, copperWire(), 2);
+        made(output, s, item("slx_hb_bridge"), board(s), 1, copperFoil(), 4, aluminiumPlate(), 1);
+        made(output, a, item("evlink_bridge"), board(a), 1, copperFoil(), 6, aluminiumPlate(), 1,
+                Items.GOLD_NUGGET, 1);
     }
 
     /* A card of {@code era}: its etched board, four ceramic capacitors, {@code foils} copper foils and its plating. */

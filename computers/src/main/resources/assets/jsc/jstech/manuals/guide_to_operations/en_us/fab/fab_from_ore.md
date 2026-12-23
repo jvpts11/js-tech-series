@@ -2,7 +2,7 @@
 section: fab
 order: 34
 icon: jsc:vintage_electronics_workbench
-shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench]
+shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench, jsc:exa_electronics_workbench]
 ---
 # The Fab, from the ore to a computer
 
@@ -19,7 +19,8 @@ The Fab is everything that turns what you dig into the parts of a computer: your
 4. Make the chips, one pass to each wafer: a Lithography Station exposes it ([](jsc:lithography_stations)), and the chip factory's machines do the rest ([](jsc:chip_factory_machines)).
 5. Make the boards, the parts beside the chips, the glass and the screens ([](jsc:board_machines)).
 6. Assemble the parts at your Electronics Workbench ([](jsc:electronics_workbench)), or let an Electronics Assembly Line assemble them on its own ([](jsc:electronics_assembly_lines)).
-7. Put whole computers together and write what they run with the Prebuilder and the Preinstaller ([](jsc:computer_making_machines)).
+7. For the Exa, bond the dies and draw the hollow-core fibre in its own two machines ([](jsc:exa_machines)).
+8. Put whole computers together and write what they run with the Prebuilder and the Preinstaller ([](jsc:computer_making_machines)).
 
 The chain's own parts, made on the way, are listed with the era each first appears in ([](jsc:chain_parts)). Books are printed off the chain, at the Large Scale Printer ([](jsc:large_scale_printer)).
 

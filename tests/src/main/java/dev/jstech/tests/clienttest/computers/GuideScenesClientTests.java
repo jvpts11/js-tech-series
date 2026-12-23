@@ -32,7 +32,7 @@ public final class GuideScenesClientTests {
     /** How many notches of the wheel bring it nearer. */
     private static final double NEARER = 2;
     /** How many kinds of abandoned building the Guide draws, one structure each. */
-    private static final int BUILDINGS = 20;
+    private static final int BUILDINGS = 21;
 
     private GuideScenesClientTests() {
     }
@@ -221,6 +221,11 @@ public final class GuideScenesClientTests {
     @ClientTest(timeoutTicks = 300)
     public static void jobSites_areDrawn(final ClientTestContext ctx) {
         closed(shown(ctx, "computer_villagers", "scene_job_sites"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void networkedVillage_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "computer_villagers", 2, "scene_networked_village"));
     }
 
     @ClientTest(timeoutTicks = 300)

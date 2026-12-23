@@ -18,6 +18,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,8 @@ public final class SoftwareSources {
     public static final TextKey DATACENTER = TextKey.of("jsc.software_sources.building.datacenter", "a datacenter");
     public static final TextKey SUPERCOMPUTING_CENTRE = TextKey.of(
             "jsc.software_sources.building.supercomputing_centre", "a supercomputing centre");
+    public static final TextKey HYPERSCALE_DATACENTER = TextKey.of(
+            "jsc.software_sources.building.hyperscale_datacenter", "a hyperscale datacenter");
     private static final Map<AbandonedBuilding, TextKey> BUILDINGS = names();
 
     private SoftwareSources() {
@@ -92,13 +95,18 @@ public final class SoftwareSources {
 
     /** Where {@code system} is sold and found, one line each. */
     public static List<Text> of(final OsDef system) {
-        final Era era = HardwareEra.withParts(system.minEra());
-        final List<Text> lines = new ArrayList<>(soldBy(era));
-        if (HardwareEra.WITH_PARTS.contains(era) && AbandonedSoftware.graphicalSystem(era).stream()
-                .anyMatch(installer -> system.id().equals(installer.get(ComputingComponents.MEDIA_PAYLOAD.get())))) {
+        final List<Text> lines = new ArrayList<>(soldBy(HardwareEra.withParts(system.minEra())));
+        if (inMainChests(system, system.minEra()) || inMainChests(system, HardwareEra.withParts(system.minEra()))) {
             lines.add(MAIN_CHESTS.text());
         }
         return lines;
+    }
+
+    /* Whether the main chests of the buildings of {@code era}, if there are any, hold {@code system}. */
+    private static boolean inMainChests(final OsDef system, final Era era) {
+        return Arrays.stream(AbandonedBuilding.values()).anyMatch(building -> building.eras().contains(era))
+                && AbandonedSoftware.graphicalSystem(era).stream().anyMatch(installer -> system.id()
+                .equals(installer.get(ComputingComponents.MEDIA_PAYLOAD.get())));
     }
 
     /** The name of {@code building}, as a player reads it. */
@@ -134,6 +142,7 @@ public final class SoftwareSources {
         out.put(AbandonedBuilding.MINING_FARM, MINING_FARM);
         out.put(AbandonedBuilding.DATACENTER, DATACENTER);
         out.put(AbandonedBuilding.SUPERCOMPUTING_CENTRE, SUPERCOMPUTING_CENTRE);
+        out.put(AbandonedBuilding.HYPERSCALE_DATACENTER, HYPERSCALE_DATACENTER);
         return out;
     }
 }

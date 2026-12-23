@@ -47,9 +47,12 @@ import dev.jstech.tests.clienttest.computers.DialUpClientTests;
 import dev.jstech.tests.clienttest.computers.DiskToolsClientTests;
 import dev.jstech.tests.clienttest.computers.DockStationClientTests;
 import dev.jstech.tests.clienttest.computers.EasyDiscCreatorClientTests;
+import dev.jstech.tests.clienttest.computers.EmiBridgeClientTests;
 import dev.jstech.tests.clienttest.computers.EraBuildClientTests;
+import dev.jstech.tests.clienttest.computers.ExaDevicesClientTests;
 import dev.jstech.tests.clienttest.computers.ExaRackClientTests;
 import dev.jstech.tests.clienttest.computers.FloorServerClientTests;
+import dev.jstech.tests.clienttest.computers.NetworkedPlacesClientTests;
 import dev.jstech.tests.clienttest.computers.NotebookClientTests;
 import dev.jstech.tests.clienttest.computers.HolographicMonitorClientTests;
 import dev.jstech.tests.clienttest.computers.EraEndClientTests;
@@ -418,6 +421,7 @@ public final class ClientTestSuite {
             LinkedGraphicsClientTests.class,
             RackCoolingClientTests.class,
             ExaRackClientTests.class,
+            ExaDevicesClientTests.class,
             CduClientTests.class,
             FloorServerClientTests.class,
             NotebookClientTests.class,
@@ -528,6 +532,8 @@ public final class ClientTestSuite {
             InjectionMoulderClientTests.class,
             PackagingLineClientTests.class,
             RecipeFacesClientTests.class,
+            EmiBridgeClientTests.class,
+            NetworkedPlacesClientTests.class,
             MultipartModelClientTests.class,
             CableBlockClientTests.class,
             ClampMeterClientTests.class,

@@ -210,6 +210,19 @@ public final class ChainMachineBlocks {
                 .register());
         put(plain("assembly_standard_reflow_oven", HardwareEra.STANDARD).named("Standard Reflow Oven").register());
         put(plain("assembly_advanced_reflow_oven", HardwareEra.ADVANCED).named("Advanced Reflow Oven").register());
+        // The Exa's: its line's, its station's optics, and its two machines' of their own.
+        put(plain("assembly_exa_placement_head", HardwareEra.EXA).named("Exa Placement Head").register());
+        put(plain("assembly_exa_reflow_oven", HardwareEra.EXA).named("Exa Reflow Oven").register());
+        put(plain("assembly_robot_cell", HardwareEra.EXA).named("Robot Cell").register());
+        put(plain("lithography_high_na_optics", HardwareEra.EXA).named("High-NA Optics").register());
+        put(plain("hybrid_bonder_bond_head", HardwareEra.EXA).named("Bond Head").register());
+        put(plain("hybrid_bonder_plasma_chamber", HardwareEra.EXA).named("Plasma Chamber").register());
+        put(plain("hybrid_bonder_anneal_oven", HardwareEra.EXA).named("Anneal Oven").register());
+        put(plain("fibre_draw_tower_draw_furnace", HardwareEra.EXA).named("Draw Furnace").register());
+        put(plain("fibre_draw_tower_diameter_gauge", HardwareEra.EXA).named("Diameter Gauge").register());
+        put(plain("fibre_draw_tower_coater", HardwareEra.EXA).named("Coater").register());
+        put(plain("fibre_draw_tower_capstan", HardwareEra.EXA).named("Capstan").register());
+        put(plain("fibre_draw_tower_winder", HardwareEra.EXA).named("Take-Up Winder").register());
         put(plain("prebuilder_case_lift", HardwareEra.VINTAGE).named("Case Lift").register());
         put(plain("prebuilder_robot_arm", HardwareEra.VINTAGE).named("Robot Arm").register());
         put(plain("prebuilder_parts_tray", HardwareEra.VINTAGE).named("Parts Tray").register());

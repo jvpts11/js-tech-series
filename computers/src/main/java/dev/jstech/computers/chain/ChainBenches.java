@@ -44,9 +44,10 @@ public final class ChainBenches {
     public static final BlockEntry<WorkbenchBlock> TRANSITION = bench(HardwareEra.TRANSITION, MapColor.COLOR_GRAY);
     public static final BlockEntry<WorkbenchBlock> STANDARD = bench(HardwareEra.STANDARD, MapColor.COLOR_BLACK);
     public static final BlockEntry<WorkbenchBlock> ADVANCED = bench(HardwareEra.ADVANCED, MapColor.SNOW);
+    public static final BlockEntry<WorkbenchBlock> EXA = bench(HardwareEra.EXA, MapColor.COLOR_GRAY);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WorkbenchBlockEntity>> BENCH_BE =
             CONTENT.blockEntity("electronics_workbench", WorkbenchBlockEntity::new, VINTAGE, LEGACY, TRANSITION,
-                    STANDARD, ADVANCED);
+                    STANDARD, ADVANCED, EXA);
 
     /** The parts of each era, assembled at its bench and every later one's. */
     public static final ProcessingKind VINTAGE_PARTS = parts(HardwareEra.VINTAGE, VINTAGE);
@@ -54,9 +55,10 @@ public final class ChainBenches {
     public static final ProcessingKind TRANSITION_PARTS = parts(HardwareEra.TRANSITION, TRANSITION);
     public static final ProcessingKind STANDARD_PARTS = parts(HardwareEra.STANDARD, STANDARD);
     public static final ProcessingKind ADVANCED_PARTS = parts(HardwareEra.ADVANCED, ADVANCED);
+    public static final ProcessingKind EXA_PARTS = parts(HardwareEra.EXA, EXA);
     /* Each era's parts, from the oldest era's, in the order of the chain's eras. */
     private static final List<ProcessingKind> KINDS = List.of(VINTAGE_PARTS, LEGACY_PARTS, TRANSITION_PARTS,
-            STANDARD_PARTS, ADVANCED_PARTS);
+            STANDARD_PARTS, ADVANCED_PARTS, EXA_PARTS);
 
     static {
         final List<BlockEntry<WorkbenchBlock>> benches = benches();
@@ -77,7 +79,7 @@ public final class ChainBenches {
 
     /** The benches, from the oldest era's. */
     public static List<BlockEntry<WorkbenchBlock>> benches() {
-        return List.of(VINTAGE, LEGACY, TRANSITION, STANDARD, ADVANCED);
+        return List.of(VINTAGE, LEGACY, TRANSITION, STANDARD, ADVANCED, EXA);
     }
 
     /** The kinds of recipe a bench of {@code era} assembles: its era's and every earlier one's, the oldest first. */

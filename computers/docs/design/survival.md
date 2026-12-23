@@ -36,13 +36,13 @@ The setting that turns the computers' draw off turns the machines' off too.
 
 | Source | What it gives |
 | --- | --- |
-| J's Core's generic ore of the element | tin, lead, zinc, nickel, aluminium, tantalum, chromium, cobalt, silver, lithium, manganese, mercury, zirconium, tungsten, molybdenum, ruthenium; and vanilla's iron, copper and gold |
-| A J's Core mineral | fluorine, from fluorspar (its element has no generic ore: its ores are salts) |
+| J's Core's generic ore of the element | tin, lead, zinc, nickel, aluminium, tantalum, chromium, cobalt, silver, lithium, manganese, mercury, zirconium, tungsten, molybdenum, ruthenium, magnesium; and vanilla's iron, copper and gold |
+| A J's Core mineral | fluorine, from fluorspar (its element has no generic ore: its ores are salts); titanium, from ilmenite |
 | A byproduct, in the Crusher | gallium (from aluminium ore), indium and germanium (from zinc ore), hafnium (from zirconium ore), arsenic (from copper and gold ore), ruthenium (from nickel ore), sulfur (from zinc and lead ore) |
 | The Air Separation Unit | nitrogen, oxygen, argon, krypton, helium |
 | The Electrolytic Cell | hydrogen and oxygen from water; chlorine and caustic soda from salt; refined copper; aluminium from alumina |
 | The Coke Oven | coke and coal tar from coal |
-| The Chemical Reactor | salt, with traces of boron dust, by evaporating water; alumina from crushed aluminium ore and caustic soda; lithium hydroxide from crushed lithium ore; the batteries' electrolyte; phosphorus dust from bone meal; methanol from coke and steam |
+| The Chemical Reactor | salt, with traces of boron dust, by evaporating water; alumina from crushed aluminium ore and caustic soda; lithium hydroxide from crushed lithium ore; the batteries' electrolyte; phosphorus dust from bone meal; methanol from coke and steam; the titanium sponge, by the Kroll process |
 | The Induction Furnace | steel from iron and coke; stainless steel; metallurgical silicon; calcium carbide |
 | Mined and grown vanilla | sand (silica), calcite (calcium), bone meal from a composter, water, logs; glass, made as in vanilla; paper, made as in vanilla or from wood pulp (below) |
 
@@ -61,7 +61,7 @@ down. Every ore is in the Overworld; the spacing below is the veins':
 | Transition | deep in the Overworld (indium, from the zinc already mined) | | |
 | Standard | the deepslate: zirconium (and its hafnium), tungsten | 24 chunks | y −64 to 0 |
 | Advanced | the deepslate: molybdenum, ruthenium (which the nickel already mined also gives a little of) | 24 chunks | y −64 to 0 |
-| Exa | set when the era is designed | | |
+| Exa | the deepslate: ilmenite (titanium), magnesium | 32 chunks | y −64 to 0 |
 
 The spacing is the average distance between two veins of the same kind; a vein has the size of J's Core's kit
 (about 3 by 3 chunks).
@@ -160,7 +160,7 @@ Each era asks for what its real hardware was made of. The amounts are first esti
 | Transition | copper inside the chip, lead-free solder (tin, silver, copper), aluminium gallium indium phosphide, argon, calcium fluoride, ultrapure water | the copper wiring of around 2000; lead-free solder; flat desk monitors; the laser of DVD drives; the argon fluoride laser of the lithography, its lenses and immersion |
 | Standard | hafnium, gallium nitride, germanium, tungsten | the high-k gate of 2007; LEDs and the blue laser of Blu-ray drives; the core of optical fibre; the vias |
 | Advanced | molybdenum, tin droplets, cobalt, ruthenium | the mirrors and the tin plasma light of extreme ultraviolet lithography; the wiring of the modern nodes |
-| Exa | set when the era is designed | |
+| Exa | titanium, magnesium, helium, hollow-core silica fibre, the bare copper of hybrid bonding | the cases, lids and frames, the Exa's look; what wins the titanium from its ore; the Fibre Draw Tower's purge and the quantum computer's refrigerator; the long-distance fibre; dies joined face to face |
 | Singularity | computronium | everything ([The cosmological simulator](simulator.md)) |
 
 Without J's Industrial, the computronium of the Singularity comes from the cosmological simulator.
@@ -170,15 +170,16 @@ Without J's Industrial, the computronium of the Singularity comes from the cosmo
 - The vanilla crafting table makes the **Vintage Electronics Workbench** and every block of the machines that has
   no electronics in it. What is electronic is made with the mod's benches and assembly lines, and the materials
   and components with its machines ([Recipes](recipes.md)).
-- There is an **Electronics Workbench** per era (Vintage, Legacy, Transition, Standard, Advanced; the Exa and the
-  Singularity get theirs with their eras). A bench assembles the parts of its era and of the eras before it, and the
+- There is an **Electronics Workbench** per era, from the Vintage to the Exa (the Singularity gets its own with its
+  era). A bench assembles the parts of its era and of the eras before it, and the
   bench of the next era.
 - **A bench is the player's, by hand, and never automated:** it takes no items through its sides and no Crafting
-  Interface. It draws energy through the socket on its back (40, 60, 300, 80 and 120 W from the Vintage to the
-  Advanced, estimates) and works as a furnace does: each part takes its time, the window may be closed meanwhile, and
-  the finished part waits in the output tray. Its window has nine trays that take the recipe's ingredients in any order,
-  each with the count the part asks for; the progress groove in the colour of the era's tool; the part, faded until it
-  is done; and the power strip with its lamp, its draw and the energy it holds.
+  Interface. It draws energy through the socket on its back (40, 60, 300, 80, 120 and 180 W from the Vintage to the
+  Exa, estimates) and works as a furnace does: each part takes its time, the window may be closed meanwhile, and the
+  finished part waits in the output tray. Its window has nine trays that take the recipe's ingredients in any order,
+  each with the count the part asks for (more of a thing than a stack is laid in two trays); the progress groove in
+  the colour of the era's tool; the part, faded until it is done; and the power strip with its lamp, its draw and the
+  energy it holds.
 - To make parts on their own, each era has its **Electronics Assembly Line** (below), which runs its era's bench
   recipes.
 - **A machine's blocks** are the casing of its duty (Machine, Refractory, Lined, Vacuum or Clean Room), the same
@@ -206,6 +207,7 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | | Wire Drawer | 3x2x1 | ingot into rod and wire, bonding wire included |
 | Chemistry and gases | Coke Oven | 3x3x3 | coal into coke and coal tar |
 | | Chemical Reactor | 3x3x2 | salt and its boron from water; alumina from aluminium ore and caustic soda; hydrogen chloride, hydrofluoric and sulfuric acid, ferric chloride; phenol, methanol, phenolic and epoxy resins, polycarbonate; PVC through calcium carbide (from coke and calcite in the Induction Furnace) and acetylene; photoresist; cultured quartz; phosphorus from bone meal; ultrapure water, zinc sulfide, liquid crystal, thermal paste |
+| | | | titanium tetrachloride and ferric chloride from crushed ilmenite, and the titanium sponge from the tetrachloride and magnesium; the two liquids of the first leave by the one liquid outlet, and a line takes from it only what something on it takes |
 | | Air Separation Unit | 3x3x4 | air into nitrogen, oxygen, argon, krypton and helium |
 | Silicon | Siemens Reactor | 2x3x2 | metallurgical silicon, hydrogen chloride and hydrogen into polysilicon |
 | | Crystal Puller | 2x3x2 | polysilicon and a dopant into a boule; also gallium arsenide, aluminium gallium indium phosphide, gallium nitride and calcium fluoride |
@@ -213,7 +215,7 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | The chip factory | Lithography Station | 3x3x2 | a wafer's layer exposed through its mask; one per era, the Transition and the Standard sharing one ArF station, which draws 4 kW on the Transition's recipes and 6 kW on the Standard's |
 | | Plasma Etcher | 2x2x2 | the exposed layer etched |
 | | Ion Implanter | 3x2x2 | the layer doped |
-| | Deposition Chamber | 2x2x2 | metal laid on the layer (aluminium, copper, tungsten, cobalt), the magnetic layer of disk platters and floppy film, the chromium of a mask blank, the gold electrodes of oscillator crystals |
+| | Deposition Chamber | 2x2x2 | metal laid on the layer (aluminium, copper, tungsten, cobalt), the magnetic layer of disk platters and floppy film, the chromium of a mask blank, the gold electrodes of oscillator crystals; the junctions of the quantum computer's qubits, aluminium evaporated in a breath of oxygen from its gas inlet |
 | Packaging | Packaging Line | 3x2x2 | a finished wafer cut into dies, each packaged: ceramic in the Vintage, epoxy and pins later, solder balls from the Transition |
 | Boards and components | Laminator | 3x2x2 | paper or glass fibre and resin, clad in copper foil |
 | | Board Etcher | 3x2x2 | a clad laminate etched into a board's traces |
@@ -221,6 +223,8 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | | Coil Winder | 3x2x1 | wire into coils, motors and magnetic heads |
 | Assembly | Electronics Assembly Line | 3x2x2 | its era's bench recipes, on their own; one per era, fed by its era's Crafting Interface |
 | | Optical Polisher | 2x2x2 | quartz into mask plates, glass and calcium fluoride into lenses, polycarbonate into blank discs; draws glass fibre, and optical fibre from germanium-doped glass |
+| The Exa's own | Hybrid Bonder | 3x2x2 | dies bonded copper to copper, with no solder: the Exa's processors, HBM4 stacks, the PIM modules' stacks, co-packaged optics |
+| | Fibre Draw Tower | 2x6x2 | silica capillaries, the hollow-core preform stacked of them, and hollow-core fibre drawn from it under helium |
 | Displays | Display Line | 3x3x2 | tube screens with their phosphor, flat screens with indium tin oxide, LED panels |
 
 - **Entries** wear the series' ports (the Core's port kit): a steel recess in the machine's own wall, its opening the
@@ -260,7 +264,9 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
   while a real machine works stays shut: the Ceramic Kiln's door closes while it fires.
 - **The Electronics Assembly Line** of each era has the machines of its time: axial insertion and wave soldering in the
   Vintage, DIP insertion and wave soldering in the Legacy, a chip shooter and reflow in the Transition, a gantry and
-  optical inspection in the Standard, two gantries and X-ray inspection in the Advanced. It takes its era's Crafting
+  optical inspection in the Standard, two gantries and X-ray inspection in the Advanced, and in the
+  Exa a reflow oven with its nitrogen bottle and a robot's cell at its end, whose arm lifts the parts into a tray. It
+  takes its era's Crafting
   Interface on the Crafting Computer's crafting cable ([Autocrafting](autocrafting.md)).
 
 ### The chain's numbers
@@ -272,7 +278,7 @@ a tick through J's Core's converters):
 | --- | ---: | ---: | --- | ---: | ---: |
 | Crusher | 8 | 2 | Crystal Puller | 120 | 6 |
 | Grinder | 4 | 1 | Wafer Saw | 20 | 2 |
-| Induction Furnace | 8 | 4 | Lithography Station | 20 a layer | 2, 3, 4, 6, 10 by era |
+| Induction Furnace | 8 | 4 | Lithography Station | 20 a layer | 2, 3, 4, 6, 10, 15 by era |
 | Electrolytic Cell | 10 | 3 | Plasma Etcher | 10 | 3 |
 | Rolling Mill | 4 | 1.5 | Ion Implanter | 10 | 4 |
 | Wire Drawer | 4 | 1 | Deposition Chamber | 10 | 3 |
@@ -282,9 +288,10 @@ a tick through J's Core's converters):
 | Siemens Reactor | 60 | 5 | Coil Winder | 4 | 0.5 |
 | Optical Polisher | 10 | 1 | Display Line | 30 | 3 |
 | Prebuilder | 10 | 1 | Preinstaller | 10, + 1 for every 100 MB written | 1 |
+| Hybrid Bonder | 20 | 4 | Fibre Draw Tower | 20 | 5 |
 
 The Coke Oven needs no energy: it burns part of its own coal, as a real one does. The Advanced's extreme ultraviolet
-lithography draws 10 kW, as the real one is the hungriest machine of a fab.
+lithography draws 10 kW, as the real one is the hungriest machine of a fab, and the Exa's 15.
 
 - **Ore:** the Crusher turns 1 ore (the block or its raw form) into 2 crushed ores, J's Core's crushed form, with a
   chance of a byproduct's dust: gallium 25% (from aluminium), indium 15% and germanium 10% (from zinc), hafnium 25%
@@ -338,6 +345,8 @@ lithography draws 10 kW, as the real one is the hungriest machine of a fab.
   | 250 mB of liquid crystal | 500 of phenol and 1 fluorspar dust (real liquid crystals are fluorinated) |
   | 4 thermal paste | 1 silver dust and 1 zinc dust |
   | 1 lithium hydroxide | 1 crushed lithium ore, 1 caustic soda and 1,000 of sulfuric acid (the acid leaches the ore, the soda turns its sulfate into the hydroxide, as the real plants do) |
+  | 1,000 mB of titanium tetrachloride and 500 of ferric chloride | 2 crushed ilmenite, 1 coke and 2,000 of chlorine |
+  | 1 titanium sponge | 1,000 of titanium tetrachloride, 2 magnesium ingots and 100 of argon (the magnesium chloride the real process gives back is left out, so the chain has no loop) |
   | 1,000 mB of battery electrolyte | 1 lithium hydroxide, 1 phosphorus dust and 500 of hydrofluoric acid (lithium hexafluorophosphate in its solvent) |
 
   Hydrogen chloride and acetylene are gases, as at room temperature: the reactor takes and gives them through its
@@ -352,8 +361,8 @@ lithography draws 10 kW, as the real one is the hungriest machine of a fab.
   | Optical Polisher | 1 cultured quartz into 1 mask plate; 1 glass into 4 lenses; 1 calcium fluoride boule into 4 lenses; 1 polycarbonate into 4 blank discs; 1 glass and 1 alumina into 8 glass fibres (E-glass has alumina in it); 1 glass and 1 germanium dust into 8 optical fibres |
   | Deposition Chamber | 1 mask plate and 1 chromium nugget into 1 mask blank; 1 cultured quartz and 1 gold nugget into 4 oscillator crystals (their electrodes); 1 aluminium sheet and 1 iron dust into 1 platter in the Vintage, 1 aluminium sheet and 1 cobalt nugget from the Legacy; 1 PVC and 1 iron dust into 4 floppy films |
   | Laminator | FR-2 (Vintage): 2 paper, 1 phenolic resin and 1 copper foil; FR-4 (from the Legacy): 2 glass fibres, 1 epoxy resin and 1 copper foil |
-  | Board Etcher | a clad laminate and 250 mB of ferric chloride into an etched board, which takes 1 laminate in the Vintage and the Legacy, 2 in the Transition, 3 in the Standard and 4 in the Advanced, as real boards gained layers |
-  | Display Line | a tube (Vintage, Legacy): 4 glass, 1 lead, 1 zinc sulfide, 2 coils; a liquid crystal screen (from the Legacy, for the first portables, and on desks from the Transition): 2 glass, 1 indium tin oxide foil, 250 mB of liquid crystal and a cold cathode lamp (1 glass and 100 mB of mercury, made on the same line); the Standard's, the same with 8 gallium nitride LEDs instead of the lamp; the Advanced's, 2 glass, 1 indium tin oxide foil and 16 LEDs, a panel that lights itself |
+  | Board Etcher | a clad laminate and 250 mB of ferric chloride into an etched board, which takes 1 laminate in the Vintage and the Legacy, 2 in the Transition, 3 in the Standard and 4 in the Advanced and the Exa, as real boards gained layers |
+  | Display Line | a tube (Vintage, Legacy): 4 glass, 1 lead, 1 zinc sulfide, 2 coils; a liquid crystal screen (from the Legacy, for the first portables, and on desks from the Transition): 2 glass, 1 indium tin oxide foil, 250 mB of liquid crystal and a cold cathode lamp (1 glass and 100 mB of mercury, made on the same line); the Standard's, the same with 8 gallium nitride LEDs instead of the lamp; the Advanced's, 2 glass, 1 indium tin oxide foil and 16 LEDs, a panel that lights itself; the Exa's MicroLED screen, from a whole wafer of gallium nitride LEDs, and the projector of its glasses |
   | Electrolytic Cell | 2 lead ingots, 1 PVC and 250 mB of sulfuric acid into 1 lead-acid battery (a 12 V, 7 Ah block, about 300 kJ); 1 lithium cobalt oxide, 1 coke (the graphite of the anode), 2 aluminium foils (the cathode's foil and the pouch), 1 copper foil (the anode's) and 250 mB of battery electrolyte into 1 lithium-ion cell. A real battery is filled and then formed by its first charge, which is electrolysis |
 
 ### How a chip is made
@@ -503,16 +512,16 @@ because the first computer already needs it.
 
 ### Abandoned buildings
 
-Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one of the eras that building may be
-of, drawn as it is laid, each as likely as the others; its distance from the world's spawn has no say, so a player
-finds the Vintage's parts a game starts from and the Advanced's near the spawn and far from it alike. About one in five
-is **working**: its machines are whole, with their systems installed and on their network, and they switch on and run; a
-bank of charged J's Core basic batteries keeps them going for about a game day, then they go dark until the batteries
-are charged again. The bank stands with no cable to it in sight: the building's wiring is lost. The rest are ruins, with
-their loot in chests and inside the broken machines (parts in the cases, boxed software on the shelves, media, cables,
-whole computers, manuals).
+Twenty-one kinds of building lie abandoned across the Overworld, on land. Each is of one of the eras that building may
+be of, drawn as it is laid, each as likely as the others; its distance from the world's spawn has no say, so a player
+finds the Vintage's parts a game starts from and the Advanced's near the spawn and far from it alike. About one in
+five is **working**: its machines are whole, with their systems installed and on their network, and they switch on and
+run; a bank of charged J's Core basic batteries keeps them going for about a game day, then they go dark until the
+batteries are charged again. The bank stands with no cable to it in sight: the building's wiring is lost. The rest are
+ruins, with their loot in chests and inside the broken machines (parts in the cases, boxed software on the shelves,
+media, cables, whole computers, manuals).
 
-The spacing is the average distance, in chunks, between two buildings of the same kind (estimates); all twenty
+The spacing is the average distance, in chunks, between two buildings of the same kind (estimates); all of them
 together give about one building every 190 blocks, most of them the small common ones.
 
 | Building | Eras | Spacing | What is there |
@@ -536,7 +545,8 @@ together give about one building every 190 blocks, most of them the small common
 | Electronics factory | all | 72 | the chain's machines half broken, wafers and chips: where the chain is learned |
 | Crypto mining farm | Standard, Advanced | 72 | Mining Computers mining, whole in a farm that works and with a third of their cards gone in a ruin; no ASICs ([Teracoin](teracoin.md)) |
 | Datacenter | Legacy to Advanced | 112 | racks of servers, a Server Router, cables; large |
-| Supercomputing centre | Standard, Advanced | 160 | supercomputer racks and Phi coprocessors; the rarest |
+| Supercomputing centre | Standard, Advanced | 160 | supercomputer racks and Phi coprocessors |
+| Hyperscale datacenter | Standard, Advanced, Exa | 224 | a campus of two halls of racks with its own plant, and the vault of the era's largest models; the rarest |
 
 - **The loot:** every chest draws 4 to 8 items from its building's table and era; a broken computer keeps each of its
   parts with a 50% chance; boxed software comes from the programs of the building's era, and a house's office only
@@ -570,6 +580,23 @@ together give about one building every 190 blocks, most of them the small common
   control room are on that network, the Cluster Management Computer driving the visualisation wall; each CDU's water
   runs over its row's racks and back, and the chilled water and the condenser water run apart to the Chiller and the
   towers, all at the ports that take them; the battery banks feed every machine.
+- **The Hyperscale Datacenter** is a campus of 96 by 64 behind its fence, gate and car park: two data halls of cold and
+  hot aisles, a cooling plant of five Chillers and three Cooling Towers, the battery room, the NOC with its wall of 42
+  screens, seven to each of its six desks, the core room with the era's Mainframe and a caged vault, and a loading dock.
+  Each era fills it with its own: the Standard's halls of Server Racks and storage servers, the Advanced's and the Exa's
+  AI Racks on chilled water, the Exa's immersion tanks and, in one server rack of four, CXL units; the last pair of the
+  servers' hall is a backup row of Tape Library racks, some with a tape left in. Each campus belongs to one hyperscale
+  house, chosen as it generates (Doodle, Amazone, Midsoft or Metta; ClosedAI's only in the Exa), its name across the
+  front in letters of concrete and on the sign in its lobby. Every rack is in a section of a Server Router that manages
+  it, and the banks, the plant and the network reach every machine by the game's own rules.
+- **The datacenters and their AI:** from the Standard on, a datacenter's second pair of rows is its era's AI Racks. The
+  trained models lie in the world on the era's media: the small and middle ones in datacenters, startups, university
+  labs and hacker's dens; the largest only in the Hyperscale's vault, one or two to a chest, with accelerators beside
+  them.
+- **Other finds:** the ready-made websites, each of its era, in software houses, startups, game studios, libraries and
+  hacker's dens ([The Internet of the world](internet.md)); a complete mirror's installation media as a backup tape of
+  its era, which a Tape Library restores onto a server, and a TeamPeeker commercial licence on a USB stick
+  ([Programs](programs.md)), in datacenters, the licence in offices too.
 - The **hardware box** is a loot block of its own, printed with its era's machine.
 - **Each building's own case:** the electronic waste dump works through its office's computer; the delivery van never
   works; a software house office has the house its era's sign names, never Midsoft: Nouvell in the Vintage, Daylight
@@ -614,6 +641,15 @@ Two professions, each with its own job site, made at the Crafting Table ([Recipe
   shop**, with both job sites and a Vintage demo computer running MC-DOS, so the two professions appear without the
   player placing anything. It turns up in about half of the villages of each kind, as often as a
   library.
+- **The Networked Village** is a rarer kind of village, about 1 in 10 (a setting), in the five village biomes and their
+  own materials, of one era from the Vintage to the Advanced, each as likely: the Town Hall with the hall's public
+  terminal and the village network's board, its server room with a Mainframe, a rack whose servers still hold some of
+  what the village put away, a hub with the era's printer on it, and a bank of charged J's Core batteries; five
+  two-storey houses, each with a computer on a desk and a roof antenna; a library with shelves and reading computers; a
+  LAN house; the computer shop; market stalls; the communications mast over the exchange hut. The village's backbone
+  runs along the main street on slim spruce poles from the repeater in the hut, renewed by two more on the poles, with
+  a drop to a router in each building. It runs on its batteries as the working buildings do, and it is laid whole, so only where the ground is even
+  enough: elsewhere the game's own village stands in its place.
 - JEI shows where each program is sold and found: "sold by the Programmer (level 3)", "found in a Midsoft office".
 
 ### The era a player reaches
@@ -634,6 +670,7 @@ working_ruin_chance = 0.2                # the share of abandoned buildings that
 programmer = true
 it_technician = true
 computer_shop = true                     # the computer shop in villages
+networked_village_chance = 0.1           # the share of the villages built round a network; 0: none
 
 [structures.datacenter]                  # one table per building
 enabled = true
@@ -644,63 +681,7 @@ eras = ["legacy", "transition", "standard", "advanced"]
 ## To build
 
 - The coil whine of a machine under load, with the sound pass.
-- **The Exa's ores and materials.** Two new veins, in the deepslate and rarer than the Advanced's, as each era takes the
-  player further down: **ilmenite**, J's Core's titanium mineral, and **magnesium** (32 chunks apart, y −64 to 0;
-  estimates). The Exa's new materials, as its real hardware is made of them: titanium (its cases, lids and frames, the
-  Exa's look), magnesium (to make the titanium), helium (the Fibre Draw Tower's purge and the QPU's refrigerator),
-  hollow-core silica fibre, and the copper of hybrid bonding. Titanium is made by the **Kroll process**, as the real
-  one: the ilmenite crushed and chlorinated with coke in the Chemical Reactor (its titanium leaves as titanium
-  tetrachloride, its iron as ferric chloride, which the Board Etcher uses), then the tetrachloride and magnesium under
-  argon, which leave the titanium as a sponge, melted into ingots in the Induction Furnace and rolled and drawn as
-  every metal. The magnesium chloride the real process gives back is left out, so the chain has no loop.
-- **The Exa's benches and machines.** The **Exa Electronics Workbench**, the Advanced's grown as every bench is the one
-  before it, with a digital microscope on its arm; the **Exa Electronics Assembly Line**, the Advanced's line with its
-  own placement head, a reflow oven with its nitrogen bottle and, at the line's end, a robot cell where a SCARA arm
-  lifts the parts into a tray; the **Exa Lithography Station**, high-NA extreme ultraviolet (numerical aperture 0.55,
-  anamorphic optics, as ASML's from 2023; the Advanced's is plain extreme ultraviolet), which keeps the extreme
-  ultraviolet source and the wafer stage and takes the high-NA optics. Two machines are new:
-  - the **Hybrid Bonder** (3 by 2 by 2), which bonds dies copper to copper, as TSMC's SoIC and HBM4: the Exa's chiplet
-    processors, HBM4 stacks, the stacks of the DDR6-PIM modules and the co-packaged optics of the optical cables; its
-    bay with the wafer on its chuck and the dies' tape frame, the gantry and its bond head with two alignment cameras,
-    a plasma chamber and an anneal oven;
-  - the **Fibre Draw Tower** (2 by 6 by 2, tall), which pulls fibre from a preform heated at its top: the draw furnace
-    at 2,100 °C, the diameter gauge, two coaters with their ultraviolet lamps, the capstan and the take-up winder, with
-    helium purged in at its crown. It draws silica capillaries, stacks them into a hollow-core preform and draws the
-    hollow-core fibre; the optical fibre of today stays at the Optical Polisher.
-- **What the Exa makes with no new machine:** titanium (above); the QPU's qubit chip, aluminium Josephson junctions
-  evaporated in the Deposition Chamber over the Exa lithography's pattern, with a breath of oxygen for the barrier, and
-  its chandelier at the Exa bench; the microLED screens and the augmented reality glasses' projectors at the Display
-  Line, their waveguides at the Optical Polisher; the two immersion fluids at the Chemical Reactor; the CS-3's
-  wafer-scale engine packaged whole, uncut, at the Packaging Line; the Tallas HX1's die through the lithography, its
-  mask written from a trained model's file by the lithography program; everything else at its era's benches and
-  lines ([Recipes](recipes.md)).
-- **The recipes of these new things are J's Computers' own**, made with J's Computers and J's Core alone; the paths
-  J's Industrial adds when installed come later. Every distinct thing is its own item, with its own name, icon and
-  place in JEI and EMI; the classes of a chip stay what they are today, a mark on one chip, and EMI lists them apart
-  as JEI does.
-- **The Hyperscale Datacenter**, a new abandoned building of the Standard, the Advanced and the Exa, rarer than the
-  Supercomputing Centre (160 chunks): a campus of about 96 by 64 behind its fence, gate and car park, with two data
-  halls of cold and hot aisles, a cooling plant of chillers and towers, the battery room, the NOC with its wall of
-  monitors, the core room with the era's Mainframe and a caged vault, and a loading dock. Each era fills it with its
-  own: the Standard's halls of Server Racks and a storage hall, the Advanced's AI Racks with liquid cooling, the Exa's
-  racks, immersion tanks and CXL units; the last pair of the servers' hall is a backup row of tape library racks. Each
-  campus belongs to one hyperscale house, chosen when it generates (Doodle, Amazone, Midsoft or Metta; ClosedAI's only
-  in the Exa), its name across the front in concrete letters and its sign in the lobby; its wiring follows the game's
-  rules as it is built. Ruin or working, as the other buildings.
-- **The datacenters and their AI.** The Standard's and the Advanced's datacenters swap one row of Server Racks for the
-  era's AI Racks. The trained models lie in the world on the era's media: the small and middle ones in datacenters,
-  startups, university labs and hacker dens, the very rare ones (the agents' largest models) only in the Hyperscale's
-  vault, across several sticks.
-- **Other new finds:** the ready-made websites, each of its era, on its era's media, in software houses, startups,
-  game studios, libraries and hacker dens ([The Internet of the world](internet.md)); a complete mirror's installation
-  media as a backup tape (a datacenter kept the mirror's copy on tape; a tape library restores it onto a server); and
-  USB sticks with a TeamPeeker commercial licence file in abandoned datacenters and offices ([Programs](programs.md)).
-- **The Networked Village**, a rarer kind of village (about 1 in 10, a setting) in the five village biomes, in their
-  own materials, of one era (weighted as the abandoned buildings): the Town Hall with the hall's public terminal and
-  the village network's board, its server room with a Mainframe (network storage with some loot), a rack, a hub and a
-  bank of charged J's Core batteries; five two-storey houses, each with a PC on a desk and a roof antenna; a library
-  with shelves and reading PCs; a LAN house; the computer shop; market stalls; the communications mast over the
-  exchange hut. The village's data cable runs along the main street on slim spruce poles with a drop to each building.
-  Programmers and IT Technicians live there. It runs on its batteries as the working buildings do.
+- **The Exa's recipes** are J's Computers' own, made with J's Computers and J's Core alone; the paths J's Industrial
+  adds when installed come later ([Recipes](recipes.md)).
 - **Structures with no structure void left in them**: every mod's templates are written without void positions, and a
   GameTest places each one and finds none (the village's computer shop once spawned full of it).

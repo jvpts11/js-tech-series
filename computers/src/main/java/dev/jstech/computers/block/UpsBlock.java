@@ -24,6 +24,7 @@ import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -56,9 +57,10 @@ public final class UpsBlock extends DeviceBlock {
     /** Where the energy cable plugs in: the inlet in the middle of its back or of either side. */
     public static final FaceRule INLET = FaceRule.of(RelativeFace.BACK, RelativeFace.LEFT, RelativeFace.RIGHT);
 
-    /* The MF PowerGuard of each era: the 300 of the Vintage and the Legacy, the 500, the 800, the 1500. */
+    /* The MF PowerGuard of each era: the 300 of the Vintage and the Legacy, the 500, the 800, the 1500, the 1500 Li. */
     private static final EraTable<UpsRating> RATINGS = EraTable.ofFive(UpsRating.POWERGUARD_300,
-            UpsRating.POWERGUARD_300, UpsRating.POWERGUARD_500, UpsRating.POWERGUARD_800, UpsRating.POWERGUARD_1500);
+            UpsRating.POWERGUARD_300, UpsRating.POWERGUARD_500, UpsRating.POWERGUARD_800, UpsRating.POWERGUARD_1500)
+            .from(HardwareEra.EXA, UpsRating.POWERGUARD_1500_LI);
     private static final Device<UpsBlockEntity> DEVICE = Device.of(() -> ComputingModule.UPS_BE.get())
             .ticks(UpsBlockEntity::serverTick)
             .ports(FacePorts.builder().port(INLET, SharedEnergy.LOW_VOLTAGE_LINE).build());

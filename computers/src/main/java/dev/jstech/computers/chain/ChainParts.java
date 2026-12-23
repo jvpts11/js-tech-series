@@ -38,7 +38,7 @@ public final class ChainParts {
 
     /** The eras that have a bench and their own chips, from the oldest. */
     public static final List<Era> ERAS = List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY, HardwareEra.TRANSITION,
-            HardwareEra.STANDARD, HardwareEra.ADVANCED);
+            HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA);
 
     public static final List<ItemEntry<Item>> MEMORY_CHIPS = perEra(era ->
             chip("memory_chip_" + era.path(), era).named("Memory Chip (" + englishName(era) + ")").register());

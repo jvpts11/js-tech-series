@@ -34,10 +34,10 @@ There is one cable per era, with the plugs of its era:
 
 ### Hubs
 
-A hub per era: the Vintage switch box (+2 ports), the Legacy and Transition hubs (+4), and the Standard and Advanced
-hubs (+7). A simple block with six identical faces. It takes one device port of the computer; the cable after the hub
-reaches as far again, and hubs hang from hubs. Monitors and speakers don't go through hubs. When a hub loses its link,
-the devices behind it drop.
+A hub per era: the Vintage switch box (+2 ports), the Legacy and Transition hubs (+4), the Standard and Advanced hubs
+(+7) and the Exa's (+10). A simple block with six identical faces. It takes one device port of the computer; the cable
+after the hub reaches as far again, and hubs hang from hubs. Monitors and speakers don't go through hubs. When a hub
+loses its link, the devices behind it drop.
 
 ## Monitors
 
@@ -90,8 +90,8 @@ ingredients is always beside the screen.
 ## The printer
 
 A printer per era, of its time: the Epsilon FX-80 (dot matrix, Vintage), the Pakard DeskJot 940 (Legacy), the Pakard
-FotoSmart C4280 (Transition), the Pakard LaserJot 1102 (Standard) and the Epsilon EcoTonk ET-2720 (Advanced). It takes a
-device port.
+FotoSmart C4280 (Transition), the Pakard LaserJot 1102 (Standard) and the Epsilon EcoTonk ET-2720 (Advanced) and
+ET-5880 (Exa). It takes a device port.
 
 The printer is **generic**: it prints whatever programs send it through their Print action (the Editor, Exceed, IQL
 results, the Network Manager's log, the Network Interactor's list, Exposure, an image from Paint). Every system has its
@@ -134,10 +134,10 @@ pattern (`.craft`) is an ordinary file on a writable medium, written by the Patt
 
 **Speakers:** a line per era (none in the Vintage, which only has the speaker in the case): the Artisan ToneWorks
 (Legacy), the Artisan Inspira 2.1 with Subwoofer (Transition), the Artisan WattWorks T20 (Standard) and the Artisan
-Cobble (Advanced). Each speaker takes half an audio output, and the player chooses whether sound comes out of the
-monitor, the speakers or both ([Sound](sound.md)).
+Cobble (Advanced) and Cobble X (Exa). Each speaker takes half an audio output, and the player chooses whether sound
+comes out of the monitor, the speakers or both ([Sound](sound.md)).
 
-**Redstone Interface:** a sensor per era (Vintage to Advanced), linked by the peripheral cable, that reads or gives out
+**Redstone Interface:** a sensor per era (Vintage to Exa), linked by the peripheral cable, that reads or gives out
 redstone through **one** face, its lens, placed like an observer. It shows the strength from 0 to 15 and takes a device
 port or a hub port. A computer can have several, each with a unique name; programs set it by name
 (`redstone("Gate").Out(15)` in Σ#, `SET REDSTONE` in IQL).
@@ -243,17 +243,17 @@ Controller bay gadget ([Servers and racks](servers-and-racks.md)).
   Install discs copy like any other. Items never do: it refuses the disks that hold the network's storage and the .dat
   files.
 - **The Extended CD Drive** is a duplicator tower two blocks tall, one reading tray and seven writing trays, from the
-  Legacy, with a DVD version from the Transition and a Blu-ray one from the Advanced. It works on its own, through its
-  screen in the look of its era's devices, its speeds in KB/s; the DVD version reads and writes CDs too, and the Blu-ray
-  one all three.
-- **The scanner**, a flatbed per era on the peripheral cable like the printer (the Pakard ScanJot, the Epsilon Perfecta
-  1240U, the Pakard ScanJot G4050, the Epsilon Perfecta V600 and the V39), reads a written book or a book and quill into
-  a .book file, an enchanted book into a .ench file and a map into a .map file, and the Printed Paper back into a .txt
-  or a .pix. Its lid is closed at rest and opens while it reads, at 8, 4, 2, 1 and 0.5 seconds a page by era; the item
-  stays and nothing is used up, and the file goes into the scans folder of the system at the cable's other end. A book
-  and quill becomes an unsigned .book, which prints back as a book and quill. The .book and the .ench open in the
-  Editor and the .map in Paint, each with its file icon. A .ench and a .map belong to the world they were scanned in:
-  changed, or carried to another world, they do not print.
+  Legacy, with a DVD version from the Transition and a Blu-ray one from the Advanced and the Exa. It works on its own,
+  through its screen in the look of its era's devices, its speeds in KB/s; the DVD version reads and writes CDs too,
+  and the Blu-ray one all three.
+- **The scanner**, a flatbed per era on the peripheral cable like the printer (the Pakard ScanJot, the Epsilon
+  Perfecta 1240U, the Pakard ScanJot G4050, the Epsilon Perfecta V600, the V39 and the V39 II), reads a written book
+  or a book and quill into a .book file, an enchanted book into a .ench file and a map into a .map file, and the
+  Printed Paper back into a .txt or a .pix. Its lid is closed at rest and opens while it reads, at 8, 4, 2, 1, 0.5 and
+  0.25 seconds a page by era; the item stays and nothing is used up, and the file goes into the scans folder of the
+  system at the cable's other end. A book and quill becomes an unsigned .book, which prints back as a book and quill.
+  The .book and the .ench open in the Editor and the .map in Paint, each with its file icon. A .ench and a .map belong
+  to the world they were scanned in: changed, or carried to another world, they do not print.
 - **Printing the copies**: the printer copies a map onto an empty map in its tray. Books are printed by the **Large
   Scale Printer** alone, a multiblock 4 wide, 3 tall and 3 deep, from the Legacy, of the Paper Feeder, the Print Unit,
   the Inking Unit and the Perfect Binder, which draws 2 kW through its back. Paper goes in by hand, an import bus or a

@@ -1,0 +1,17 @@
+{
+  "elements": [
+    {
+      "element": {
+        "chooser": "jsc:networked_village",
+        "element_type": "jscore:chosen",
+        "processors": "jsc:networked_village/snowy",
+        "projection": "rigid",
+        "templates": [
+          "jsc:networked_village/snowy"
+        ]
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty"
+}

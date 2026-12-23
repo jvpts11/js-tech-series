@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jscore:coke_lump"
+    },
+    "O": {
+      "item": "jsc:copper_coil"
+    },
+    "R": {
+      "item": "jsc:refractory_casing"
+    }
+  },
+  "pattern": [
+    "OCO",
+    "ORO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:fibre_draw_tower_draw_furnace"
+  }
+}

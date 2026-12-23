@@ -40,6 +40,9 @@ public enum PrinterModel implements IStableName {
             "printer_laser"),
     /** The ink tank printer of today, its four inks in windows at its side. */
     EPSILON_ECOTONK_ET_2720("epsilon_ecotonk_et_2720", HardwareEra.ADVANCED, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk",
+            "printer_inktank"),
+    /** The office's ink tank printer that the Exa still buys, the same inks behind a darker front. */
+    EPSILON_ECOTONK_ET_5880("epsilon_ecotonk_et_5880", HardwareEra.EXA, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk5880",
             "printer_inktank");
 
     private final String serializedName;
@@ -60,6 +63,8 @@ public enum PrinterModel implements IStableName {
             "Pakard LaserJot 1102");
     private static final TextKey ECOTONK = TextKey.of("jsc.printer.model.epsilon_ecotonk_et_2720",
             "Epsilon EcoTonk ET-2720");
+    private static final TextKey ECOTONK_5880 = TextKey.of("jsc.printer.model.epsilon_ecotonk_et_5880",
+            "Epsilon EcoTonk ET-5880");
     private static final TextKey A_LINE = TextKey.of("jsc.printer.pace.line", "a line at a time");
     private static final TextKey A_BAND = TextKey.of("jsc.printer.pace.band", "a band at a time");
     private static final TextKey A_PAGE = TextKey.of("jsc.printer.pace.page", "a page at a time");
@@ -79,14 +84,15 @@ public enum PrinterModel implements IStableName {
         this.icon = icon;
     }
 
-    /** The printer of {@code era}; an era after the Advanced has the Advanced's until it has its own. */
+    /** The printer of {@code era}; an era after the Exa has the Exa's until it has its own. */
     public static PrinterModel of(final Era era) {
+        PrinterModel found = EPSILON_FX_80;
         for (final PrinterModel model : values()) {
-            if (model.era == era) {
-                return model;
+            if (model.era.isAtMost(era)) {
+                found = model;
             }
         }
-        return EPSILON_ECOTONK_ET_2720;
+        return found;
     }
 
     /** The printer a name stands for, or null for a name no printer declares. */
@@ -137,6 +143,7 @@ public enum PrinterModel implements IStableName {
             case PAKARD_FOTOSMART_C4280 -> FOTOSMART;
             case PAKARD_LASERJOT_1102 -> LASERJOT;
             case EPSILON_ECOTONK_ET_2720 -> ECOTONK;
+            case EPSILON_ECOTONK_ET_5880 -> ECOTONK_5880;
         };
     }
 

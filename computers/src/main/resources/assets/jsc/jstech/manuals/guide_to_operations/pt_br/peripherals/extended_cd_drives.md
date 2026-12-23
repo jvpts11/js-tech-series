@@ -21,6 +21,7 @@ Table: As torres
 | Unidade de CD Estendida (Legacy) | Legacy | CDs |
 | Unidade de CD Estendida (Transition) | Transition | DVDs e CDs |
 | Unidade de CD Estendida (Advanced) | Advanced | Discos Blu-ray, DVDs e CDs |
+| Unidade de CD Estendida (Exa) | Exa | Discos Blu-ray, DVDs e CDs |
 
 Coloque a torre onde o bloco acima dela esteja livre, já que ela ocupa os dois blocos. Clique em qualquer um dos blocos dela para abrir a sua tela. Ela não recebe cabo nem energia.
 

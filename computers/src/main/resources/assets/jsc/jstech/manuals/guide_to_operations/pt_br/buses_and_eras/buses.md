@@ -98,6 +98,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_import_bus
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_import_bus
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A mensagem "Barramentos de armazenamento se instalam em cabos de acesso e de backbone da sua era ou de uma anterior" aparece na barra de ação.

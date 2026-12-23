@@ -61,8 +61,8 @@ public final class FilmPrintingGameTests {
     private static final BlockPos COMPUTER = new BlockPos(4, 2, 2);
     private static final BlockPos PRINTER = COMPUTER.south();
     private static final int SETTLE = 10;
-    /* The memory's and the controller's Layouts, six processors', six graphics dies' and five phototools. */
-    private static final int FILMS = 2 + 6 + 6 + 5;
+    /* The memory's and the controller's Layouts, six processors', six graphics dies' and six phototools. */
+    private static final int FILMS = 2 + 6 + 6 + 6;
 
     private FilmPrintingGameTests() {
     }

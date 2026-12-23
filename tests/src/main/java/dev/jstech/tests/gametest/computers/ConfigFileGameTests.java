@@ -281,7 +281,8 @@ public final class ConfigFileGameTests {
                 computers.add("structures." + building.serializedName() + "." + key);
             }
         }
-        computers.addAll(List.of("villagers.programmer", "villagers.it_technician", "villagers.computer_shop"));
+        computers.addAll(List.of("villagers.programmer", "villagers.it_technician", "villagers.computer_shop",
+                "villagers.networked_village_chance"));
         computers.addAll(List.of("teracoin.target_minutes", "teracoin.reward", "teracoin.halving",
                 "teracoin.halving_blocks", "teracoin.floor_days", "teracoin.adjust_difficulty",
                 "teracoin.fixed_difficulty", "teracoin.most_adjustment", "teracoin.adjust_blocks",

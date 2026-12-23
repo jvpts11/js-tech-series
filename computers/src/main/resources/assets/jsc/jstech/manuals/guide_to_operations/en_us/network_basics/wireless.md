@@ -29,10 +29,11 @@ Table: The access points
 | Transition | 802.11n | 32 blocks | 16 items a tick |
 | Standard | 802.11ac | 48 blocks | 64 items a tick |
 | Advanced | Wi-Fi 6 | 64 blocks | 128 items a tick |
+| Exa | Wi-Fi 8 | 80 blocks | 256 items a tick |
 
 ## Setting up an access point
 
-An access point takes one line, the access cable of its era or an older one, and draws no energy. The cable comes in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's and the Advanced's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
+An access point takes one line, the access cable of its era or an older one, and draws no energy. The cable comes in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's, the Advanced's and the Exa's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
 
 So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there: a cable block that brings the access point a line it takes holds it, bare or behind a facade of the wall's own block, which looks like the wall around it and leaves the cables linked through it.
 
@@ -76,6 +77,11 @@ making: jsc:standard_access_point
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_access_point
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_access_point
 ```
 
 ## If something goes wrong

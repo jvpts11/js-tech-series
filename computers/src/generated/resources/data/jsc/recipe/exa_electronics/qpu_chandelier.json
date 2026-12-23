@@ -1,0 +1,31 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 8,
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_plate"
+    },
+    {
+      "count": 8,
+      "item": "jscore:copper_foil"
+    },
+    {
+      "count": 4,
+      "item": "jsc:ceramic_capacitor"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_rod"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:qpu_chandelier"
+    }
+  ]
+}

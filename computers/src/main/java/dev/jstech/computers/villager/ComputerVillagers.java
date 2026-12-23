@@ -89,13 +89,17 @@ public final class ComputerVillagers {
     private ComputerVillagers() {
     }
 
-    /** Hands the buses the professions, their job sites, their trades and the villages' shop, from the constructor. */
+    /**
+     * Hands the buses the professions, their job sites, their trades, the villages' shop and the Networked Villages,
+     * from the constructor.
+     */
     public static void register(final IEventBus modBus) {
         POIS.register(modBus);
         PROFESSIONS.register(modBus);
         NeoForge.EVENT_BUS.addListener(ComputerTrades::onTrades);
         NeoForge.EVENT_BUS.addListener(ComputerTrades::onTraded);
         VillageShops.listen();
+        NetworkedVillages.register(modBus);
     }
 
     /*

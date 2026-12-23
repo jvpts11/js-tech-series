@@ -17,9 +17,10 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Every form a material can take, open to any mod: the Core's twenty-three, and those a mod adds when it has a real use
+ * Every form a material can take, open to any mod: the Core's twenty-four, and those a mod adds when it has a real use
  * for one. A form only has things in the game for the materials an installed mod says it uses
  * ({@link MaterialUses}).
  *
@@ -59,6 +60,8 @@ public final class Forms {
     public static final TextKey CRUSHED_NAME = TextKey.of("jscore.form.crushed", "Crushed %s");
     /* A solid in pieces is called by its material's name alone: coke, calcium carbide. */
     public static final TextKey LUMP_NAME = TextKey.of("jscore.form.lump", "%s");
+    @ApiStatus.Experimental
+    public static final TextKey SPONGE_NAME = TextKey.of("jscore.form.sponge", "%s Sponge");
 
     public static final Form INGOT = form("ingot", Form.Shape.ITEM, "ingots", INGOT_NAME)
             .fits(MaterialKind.METAL).declare();
@@ -122,6 +125,10 @@ public final class Forms {
     public static final Form LUMP = form("lump", Form.Shape.ITEM, "lumps", LUMP_NAME)
             .fits(MaterialKind.METAL, MaterialKind.CRYSTAL, MaterialKind.GEM, MaterialKind.NONMETAL_SOLID,
                     MaterialKind.MINERAL).declare();
+    /* A metal won without melting it, porous as it was left: titanium from its chloride, platinum from its salt. */
+    @ApiStatus.Experimental
+    public static final Form SPONGE = form("sponge", Form.Shape.ITEM, "sponges", SPONGE_NAME)
+            .fits(MaterialKind.METAL).declare();
 
     private Forms() {
     }

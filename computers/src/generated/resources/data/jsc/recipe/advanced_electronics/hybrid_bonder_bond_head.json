@@ -1,0 +1,31 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:clean_room_casing"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 2,
+      "item": "jscore:glass_lens"
+    },
+    {
+      "count": 2,
+      "item": "minecraft:polished_granite"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hybrid_bonder_bond_head"
+    }
+  ]
+}

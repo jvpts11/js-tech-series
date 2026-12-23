@@ -22,7 +22,7 @@ The back never holds a section, and neither does a face whose cable leads back t
 
 The label of a section shows its racks (R) and its servers (S). A section's default name is the router's name and its face.
 
-A Server Router has one budget for all its sections together, and its era sets it: 4 Server Racks for the Legacy's, 8 for the Transition's, 16 for the Standard's and 32 for the Advanced's, counted section by section. Racks past the budget are counted as unmanaged, and the router shows its rack count in red when it goes over. The Vintage has no Server Router: its racks join the backbone directly.
+A Server Router has one budget for all its sections together, and its era sets it: 4 Server Racks for the Legacy's, 8 for the Transition's, 16 for the Standard's, 32 for the Advanced's and 64 for the Exa's, counted section by section. Racks past the budget are counted as unmanaged, and the router shows its rack count in red when it goes over. The Vintage has no Server Router: its racks join the backbone directly.
 
 More faces do not add budget. To manage more racks, use a second Server Router, which has a budget of its own, or one of a newer era.
 

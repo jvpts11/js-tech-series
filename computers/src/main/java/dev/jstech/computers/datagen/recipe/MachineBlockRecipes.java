@@ -11,20 +11,21 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.aluminiumSheet;
 import static dev.jstech.computers.datagen.recipe.BenchItems.board;
 import static dev.jstech.computers.datagen.recipe.BenchItems.controller;
+import static dev.jstech.computers.datagen.recipe.BenchItems.glassLens;
 import static dev.jstech.computers.datagen.recipe.BenchItems.grid;
-import static dev.jstech.computers.datagen.recipe.BenchItems.item;
 import static dev.jstech.computers.datagen.recipe.BenchItems.made;
 import static dev.jstech.computers.datagen.recipe.BenchItems.pvc;
 import static dev.jstech.computers.datagen.recipe.BenchItems.rows;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelPlate;
 import static dev.jstech.computers.datagen.recipe.BenchItems.steelRod;
+import static dev.jstech.computers.datagen.recipe.BenchItems.titaniumPlate;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.ingot;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
+import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
 
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.chain.ChainParts;
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
@@ -35,11 +36,7 @@ import dev.jstech.core.jstechseries.SeriesCompounds;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.material.Forms;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.data.recipes.ShapelessRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -64,24 +61,20 @@ final class MachineBlockRecipes {
         steps(output);
         chipFactory(output);
         assemblyLines(output);
+        exaMachines(output);
         largeScalePrinter(output);
         coolingPlant(output);
         terminals(output);
     }
 
     /*
-     * Every machine's own terminal, at a crafting table: the Machine Terminal and the first block of that machine no
+     * Every machine's own terminal, at a crafting table: the Machine Terminal over the first block of that machine no
      * other machine is built of, so the terminal says which machine it forms.
      */
     private static void terminals(final RecipeOutput output) {
         for (final ChainMachine machine : ChainMachines.all()) {
-            final Item terminal = ChainMachines.terminalOf(machine).get().asItem();
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, terminal)
-                    .requires(ChainParts.MACHINE_TERMINAL.get()).requires(block(ChainMachines.keyBlock(machine)))
-                    .unlockedBy("has_it", InventoryChangeTrigger.TriggerInstance.hasItems(
-                            ChainParts.MACHINE_TERMINAL.get()))
-                    .save(output, ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "crafting/"
-                            + machine.terminalPath()));
+            grid(output, ChainMachines.terminalOf(machine).get(), 1, rows("T", "B"), 'T',
+                    ChainParts.MACHINE_TERMINAL.get(), 'B', block(ChainMachines.keyBlock(machine)));
         }
     }
 
@@ -101,6 +94,10 @@ final class MachineBlockRecipes {
         made(output, HardwareEra.STANDARD, ChainBenches.ADVANCED.get(), ChainBenches.STANDARD.get(), 1,
                 aluminiumPlate(), 4, board(HardwareEra.ADVANCED), 1, controller(HardwareEra.ADVANCED), 1,
                 ChainParts.LED.get(), 8, ChainParts.SELF_LIT_PANEL.get(), 1);
+        // The Exa's in titanium, with the two lenses of its microscope.
+        made(output, HardwareEra.ADVANCED, ChainBenches.EXA.get(), ChainBenches.ADVANCED.get(), 1, titaniumPlate(), 4,
+                board(HardwareEra.EXA), 1, controller(HardwareEra.EXA), 1, ChainParts.LED.get(), 8,
+                ChainParts.SELF_LIT_PANEL.get(), 1, glassLens(), 2);
     }
 
     /* The five casings, each for the work it stands, four a recipe. */
@@ -133,6 +130,10 @@ final class MachineBlockRecipes {
         // block of, so a port that took one could never be made first.
         made(output, HardwareEra.VINTAGE, block("peripheral_port"), Items.IRON_INGOT, 2,
                 of(Element.COPPER, Forms.WIRE), 4, board(HardwareEra.VINTAGE), 1, controller(HardwareEra.VINTAGE), 1);
+        // The data port of the one machine on the network, the quantum computer: light in and out of its casing.
+        made(output, HardwareEra.EXA, block("data_port"), Items.IRON_INGOT, 2, ChainParts.OPTICAL_FIBRE.get(), 2,
+                ChainParts.GALLIUM_ARSENIDE_LASER_DIODE.get(), 1, board(HardwareEra.EXA), 1,
+                controller(HardwareEra.EXA), 1);
     }
 
     /* The working blocks of the Vintage machines' first two steps, from vanilla things and from the first metals. */
@@ -294,11 +295,50 @@ final class MachineBlockRecipes {
             final Era before = ChainParts.ERAS.get(i - 1);
             made(output, era, block("assembly_" + era.path() + "_placement_head"), mc, 1, motor, 2, board(before), 1,
                     controller(before), 1);
-            if (!era.isAtMost(HardwareEra.LEGACY)) {
+            if (era == HardwareEra.EXA) {
+                // The Exa's oven in titanium, its nitrogen bottle on its side.
+                made(output, era, block("assembly_exa_reflow_oven"), mc, 1, of(Element.COPPER, Forms.WIRE), 4, motor,
+                        1, board(before), 1, titaniumPlate(), 1);
+            } else if (!era.isAtMost(HardwareEra.LEGACY)) {
                 made(output, era, block("assembly_" + era.path() + "_reflow_oven"), mc, 1,
                         of(Element.COPPER, Forms.WIRE), 4, motor, 1, board(before), 1);
             }
         }
+        // The arm at the Exa line's end: three motors in its joints and its camera's lens.
+        made(output, HardwareEra.EXA, block("assembly_robot_cell"), mc, 1, motor, 3, steelRod(), 2,
+                controller(HardwareEra.ADVANCED), 1, glassLens(), 1);
+    }
+
+    /*
+     * The blocks of the machines that make the Exa's parts: the station's mirrors of molybdenum on silicon, capped with
+     * ruthenium; the bonder's head, plasma chamber and oven; and the draw tower's furnace, laser gauge, coaters,
+     * capstan and winder. Those with a board of their own are made at the Advanced bench, before any Exa part is.
+     */
+    private static void exaMachines(final RecipeOutput output) {
+        final Item mc = block("machine_casing").asItem();
+        final Item cc = block("clean_room_casing").asItem();
+        final Item rc = block("refractory_casing").asItem();
+        final Item motor = ChainParts.ELECTRIC_MOTOR.get();
+        final Item coil = ChainParts.COPPER_COIL.get();
+        final Item wire = of(Element.COPPER, Forms.WIRE);
+        final Era advanced = HardwareEra.ADVANCED;
+        grid(output, block("lithography_high_na_optics"), 1, rows("MWM", "RCR", "MWM"),
+                'M', of(Element.MOLYBDENUM, Forms.PLATE), 'W', of(Element.SILICON, Forms.WAFER),
+                'R', nugget(Element.RUTHENIUM), 'C', cc);
+        made(output, advanced, block("hybrid_bonder_bond_head"), cc, 1, motor, 2, glassLens(), 2,
+                Items.POLISHED_GRANITE, 2, board(advanced), 1);
+        grid(output, block("hybrid_bonder_plasma_chamber"), 1, rows("GOG", " V ", " T "), 'G', Items.GLASS, 'O', coil,
+                'V', block("vacuum_casing"), 'T', ChainParts.TRANSFORMER.get());
+        grid(output, block("hybrid_bonder_anneal_oven"), 1, rows("WGW", "WRW"), 'W', wire, 'G', Items.GLASS, 'R', rc);
+        grid(output, block("fibre_draw_tower_draw_furnace"), 1, rows("OCO", "ORO"), 'O', coil,
+                'C', of(SeriesCompounds.COKE, Forms.LUMP), 'R', rc);
+        grid(output, block("fibre_draw_tower_coater"), 1, rows("LGL", " M "), 'L', ChainParts.LED.get(),
+                'G', Items.GLASS, 'M', mc);
+        grid(output, block("fibre_draw_tower_capstan"), 1, rows("SES", " M "), 'S', steelPlate(), 'E', motor, 'M', mc);
+        grid(output, block("fibre_draw_tower_winder"), 1, rows("RER", " M ", "R R"), 'R', steelRod(), 'E', motor,
+                'M', mc);
+        made(output, advanced, block("fibre_draw_tower_diameter_gauge"), mc, 1, glassLens(), 2, board(advanced), 1,
+                controller(advanced), 1, ChainParts.LED.get(), 1);
     }
 
     /*

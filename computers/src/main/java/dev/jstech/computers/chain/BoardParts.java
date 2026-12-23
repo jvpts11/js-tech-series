@@ -84,7 +84,28 @@ public final class BoardParts {
             socket(HardwareEra.ADVANCED, "str5", 4844, Mechanism.LGA).named("sTR5"),
             socket(HardwareEra.ADVANCED, "sp5", 6096, Mechanism.LGA).named("SP5"),
             socket(HardwareEra.ADVANCED, "lga_7529", 7529, Mechanism.LGA).named("LGA 7529"),
-            storage(HardwareEra.ADVANCED, "m2", 75).named("M.2 Slot"));
+            storage(HardwareEra.ADVANCED, "m2", 75).named("M.2 Slot"),
+            memorySlot(HardwareEra.EXA, "ddr6", 288).named("DDR6 DIMM Slot"),
+            // The desks' DDR6 lies flat on the board, its connector screwed down over its contacts.
+            new Declaration(Kind.MEMORY_SLOT, HardwareEra.EXA, "camm2", 644, Mechanism.SCREWED)
+                    .named("CAMM2 Connector"),
+            socket(HardwareEra.EXA, "lga_1954", 1954, Mechanism.LGA).named("LGA 1954"),
+            socket(HardwareEra.EXA, "am6", 2100, Mechanism.LGA).named("AM6"),
+            socket(HardwareEra.EXA, "lga_2178", 2178, Mechanism.LGA).named("LGA 2178"),
+            socket(HardwareEra.EXA, "am7", 2400, Mechanism.LGA).named("AM7"),
+            socket(HardwareEra.EXA, "lga_2400", 2400, Mechanism.LGA).named("LGA 2400"),
+            socket(HardwareEra.EXA, "lga_2650", 2650, Mechanism.LGA).named("LGA 2650"),
+            socket(HardwareEra.EXA, "am8", 2700, Mechanism.LGA).named("AM8"),
+            socket(HardwareEra.EXA, "lga_2900", 2900, Mechanism.LGA).named("LGA 2900"),
+            socket(HardwareEra.EXA, "str6", 5400, Mechanism.LGA).named("sTR6"),
+            socket(HardwareEra.EXA, "str7", 6000, Mechanism.LGA).named("sTR7"),
+            socket(HardwareEra.EXA, "sp7", 7500, Mechanism.LGA).named("SP7"),
+            socket(HardwareEra.EXA, "sp8", 9000, Mechanism.LGA).named("SP8"),
+            socket(HardwareEra.EXA, "lga_9324", 9324, Mechanism.LGA).named("LGA 9324"),
+            socket(HardwareEra.EXA, "lga_10200", 10200, Mechanism.LGA).named("LGA 10200"),
+            socket(HardwareEra.EXA, "lga_10500", 10500, Mechanism.LGA).named("LGA 10500"),
+            socket(HardwareEra.EXA, "sp9", 10500, Mechanism.LGA).named("SP9"),
+            socket(HardwareEra.EXA, "lga_11000", 11000, Mechanism.LGA).named("LGA 11000"));
 
     /** Quince's sockets: the 68000's DIP socket, the G3's and G4's processor card connector, the Q chips' socket. */
     public static final List<Component> QUINCE = List.of(
@@ -176,7 +197,7 @@ public final class BoardParts {
     /**
      * How a socket holds its processor, and the metal that takes: a ZIF socket's lever (a rod), a slot's two latches
      * (two rods), an LGA socket's load plate (a plate, two on the biggest, and a rod), a processor card's two rods,
-     * a DIP socket nothing; the other components hold nothing.
+     * a DIP socket nothing; a CAMM2 module is screwed down (a rod); the other components hold nothing.
      */
     public enum Mechanism {
         NONE,
@@ -184,7 +205,8 @@ public final class BoardParts {
         SLOT,
         LGA,
         DIP,
-        CARD
+        CARD,
+        SCREWED
     }
 
     /**

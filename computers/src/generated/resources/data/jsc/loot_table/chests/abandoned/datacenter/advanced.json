@@ -102,7 +102,7 @@
               "function": "minecraft:set_components"
             }
           ],
-          "name": "jsc:lto6_tape"
+          "name": "jsc:lto9_tape"
         },
         {
           "type": "minecraft:item",
@@ -117,7 +117,7 @@
               "function": "minecraft:set_components"
             }
           ],
-          "name": "jsc:lto6_tape"
+          "name": "jsc:lto9_tape"
         },
         {
           "type": "minecraft:item",
@@ -132,7 +132,22 @@
               "function": "minecraft:set_components"
             }
           ],
-          "name": "jsc:lto6_tape"
+          "name": "jsc:lto9_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "arch"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto9_tape"
         },
         {
           "type": "minecraft:item",

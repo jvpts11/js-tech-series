@@ -116,6 +116,8 @@ GuideFamilies.register("mymod:kiln_parts", () -> MyContent.KILN_PARTS.stream()
         .map(part -> BuiltInRegistries.ITEM.getKey(part.asItem()).toString()).toList());
 ```
 
+A `covers_family` no mod registered covers nothing: the page still reads, and the fault is told with the file's others.
+
 ### The blocks in Markdown
 
 Each form of Markdown is a block of the manual:

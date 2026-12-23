@@ -61,8 +61,10 @@ import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
  * 4 to 8 things from its building's table of its era: the era's parts, its blank media and peripheral cables, what the
  * building is known for (a library's books and manuals, an exchange's routers and cables, a studio's top graphics card,
  * a factory's wafers and chips, a supercomputing centre's co-processors), the books of the systems and the languages in
- * a library, a university's lab and an office, and its boxed software, a house's office only its house's. A building's main chest also always holds its way to a graphical system. A hardware box holds what it
- * is printed with: a few of its era's computer parts, or one of its era's graphics cards.
+ * a library, a university's lab and an office, and its boxed software, a house's office only its house's. A building's
+ * main chest also always holds its way to a graphical system. A Hyperscale Datacenter's vault holds what nobody else
+ * kept: its era's largest models, its accelerators and its mirrors' tapes. A hardware box holds what it is printed
+ * with: a few of its era's computer parts, or one of its era's graphics cards.
  */
 public record AbandonedLootTables(HolderLookup.Provider registries) implements LootTableSubProvider {
 
@@ -76,17 +78,27 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
     private static final int BOX_PARTS_MAX = 4;
     private static final Map<Era, String> PERIPHERAL_CABLE = Map.of(HardwareEra.VINTAGE, "vintage_peripheral_cable",
             HardwareEra.LEGACY, "legacy_peripheral_cable", HardwareEra.TRANSITION, "transition_peripheral_cable",
-            HardwareEra.STANDARD, "peripheral_cable", HardwareEra.ADVANCED, "advanced_peripheral_cable");
+            HardwareEra.STANDARD, "peripheral_cable", HardwareEra.ADVANCED, "advanced_peripheral_cable",
+            HardwareEra.EXA, "exa_peripheral_cable");
     private static final Map<Era, String> NETWORK_CABLE = Map.of(HardwareEra.VINTAGE, "thin_coax_cable",
             HardwareEra.LEGACY, "ethernet_cable", HardwareEra.TRANSITION, "cat5e_cable", HardwareEra.STANDARD,
-            "gigabit_cable", HardwareEra.ADVANCED, "cat6a_cable");
+            "gigabit_cable", HardwareEra.ADVANCED, "cat6a_cable", HardwareEra.EXA, "cat8_cable");
     private static final Map<Era, String> ROUTER = Map.of(HardwareEra.VINTAGE, "vintage_router",
             HardwareEra.LEGACY, "personal_router", HardwareEra.TRANSITION, "transition_router",
-            HardwareEra.STANDARD, "standard_router", HardwareEra.ADVANCED, "advanced_router");
+            HardwareEra.STANDARD, "standard_router", HardwareEra.ADVANCED, "advanced_router", HardwareEra.EXA,
+            "exa_router");
     private static final List<String> PHI = List.of("phi_5100", "phi_7120", "phi_7290", "phi_9000");
     /* The repositories a datacenter's tapes hold complete, the ones most networks run. */
     private static final List<MirrorRepository> MIRROR_TAPES = List.of(MirrorRepositories.DEBIAN,
-            MirrorRepositories.MIDSOFT, MirrorRepositories.FREEBSD);
+            MirrorRepositories.MIDSOFT, MirrorRepositories.FREEBSD, MirrorRepositories.ARCH);
+    /* What a vault holds: a model or two, and a few of the other things nobody else kept. */
+    private static final int VAULT_MODELS_MAX = 2;
+    private static final int VAULT_THINGS_MIN = 3;
+    private static final int VAULT_THINGS_MAX = 5;
+    private static final float VAULT_ACCURACY = 0.98F;
+    /* How many parameters a vault's models have, by era: each weighs twice that in bytes and lies on its era's disk. */
+    private static final Map<Era, Long> VAULT_PARAMETERS = Map.of(HardwareEra.STANDARD, 20_000_000_000L,
+            HardwareEra.ADVANCED, 200_000_000_000L, HardwareEra.EXA, 2_000_000_000_000L);
     /* The name the licence a company left on a stick goes by. */
     private static final String LICENCE_FILE = "teampeeker.lic";
 
@@ -97,6 +109,9 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 out.accept(key(AbandonedLoot.table(building, era)), chest(building, era, false));
                 out.accept(key(AbandonedLoot.main(building, era)), chest(building, era, true));
             }
+        }
+        for (final Era era : AbandonedBuilding.HYPERSCALE_DATACENTER.eras()) {
+            out.accept(key(AbandonedLoot.vault(era)), vault(era));
         }
         for (final Era era : HardwareEra.WITH_PARTS) {
             out.accept(key(AbandonedLoot.box(era, HardwareBoxKind.COMPUTER)), computerBox(era));
@@ -115,7 +130,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
         }
         things.add(LootItem.lootTableItem(InstallerStacks.blank(InstallMedia.forProgram(era, ProgramKind.APP)))
                 .setWeight(PART_WEIGHT));
-        things.add(counted(item(PERIPHERAL_CABLE.get(HardwareEra.withParts(era))), CABLES_MIN, CABLES_MAX));
+        things.add(counted(item(PERIPHERAL_CABLE.get(era)), CABLES_MIN, CABLES_MAX));
         knownFor(things, building, era);
         for (final ResourceLocation book : AbandonedLoot.books(building)) {
             things.add(LootItem.lootTableItem(BuiltInRegistries.ITEM.get(book)));
@@ -151,22 +166,31 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 things.add(counted(Items.BOOK, 1, 2).setWeight(PART_WEIGHT));
                 pretrainedModel(things, parts);
             }
-            case TELEPHONE_EXCHANGE, DATACENTER -> {
-                things.add(LootItem.lootTableItem(item(ROUTER.get(parts))).setWeight(PART_WEIGHT));
-                things.add(counted(item(NETWORK_CABLE.get(parts)), CABLES_MIN, CABLES_MAX).setWeight(PART_WEIGHT));
-                things.add(LootItem.lootTableItem(AbandonedLoadouts.server(parts).getItem()));
-                if (building == AbandonedBuilding.DATACENTER) {
-                    mirrorTapes(things, parts);
-                    licenceSticks(things, parts);
-                    pretrainedModel(things, parts);
+            case TELEPHONE_EXCHANGE, DATACENTER, HYPERSCALE_DATACENTER -> {
+                things.add(LootItem.lootTableItem(item(ROUTER.get(era))).setWeight(PART_WEIGHT));
+                things.add(counted(item(NETWORK_CABLE.get(era)), CABLES_MIN, CABLES_MAX).setWeight(PART_WEIGHT));
+                things.add(LootItem.lootTableItem(AbandonedLoadouts.server(era).getItem()));
+                if (building != AbandonedBuilding.TELEPHONE_EXCHANGE) {
+                    mirrorTapes(things, era);
+                    licenceSticks(things, era);
+                    pretrainedModel(things, era);
                 }
             }
             case BANK, SOFTWARE_HOUSE -> licenceSticks(things, parts);
-            case MIDSOFT_OFFICE, STARTUP -> {
+            case MIDSOFT_OFFICE -> {
                 licenceSticks(things, parts);
                 rescueStick(things, parts);
             }
-            case COMPUTER_SHOP, HACKER_DEN -> rescueStick(things, parts);
+            case STARTUP -> {
+                licenceSticks(things, parts);
+                rescueStick(things, parts);
+                pretrainedModel(things, parts);
+            }
+            case COMPUTER_SHOP -> rescueStick(things, parts);
+            case HACKER_DEN -> {
+                rescueStick(things, parts);
+                pretrainedModel(things, parts);
+            }
             case GAME_STUDIO, MINING_FARM -> things.add(LootItem.lootTableItem(topCard(parts))
                     .setWeight(PART_WEIGHT));
             case ELECTRONICS_FACTORY -> {
@@ -189,17 +213,30 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
      * A datacenter kept its mirrors on tape (computers/docs/design/internet.md): now and then one is left, the tape
      * of its era holding a whole repository, so the hunt for the programs is never forced to be endless.
      */
-    private static void mirrorTapes(final LootPool.Builder things, final Era parts) {
-        final Item tape = parts.equals(HardwareEra.TRANSITION) ? ComputingModule.LTO3_TAPE.get()
-                : parts.year() >= HardwareEra.STANDARD.year() ? ComputingModule.LTO6_TAPE.get() : null;
-        if (tape == null) {
-            return;
-        }
+    private static void mirrorTapes(final LootPool.Builder things, final Era era) {
         for (final MirrorRepository repository : MIRROR_TAPES) {
-            final ItemStack stack = new ItemStack(tape);
-            stack.set(ComputingComponents.MIRROR_TAPE.get(), repository.id());
-            things.add(stack(stack).setWeight(1));
+            final ItemStack tape = AbandonedLoadouts.tape(era);
+            if (!tape.isEmpty()) {
+                tape.set(ComputingComponents.MIRROR_TAPE.get(), repository.id());
+                things.add(stack(tape).setWeight(1));
+            }
         }
+    }
+
+    /*
+     * The vault of a Hyperscale Datacenter (computers/docs/design/survival.md): one or two of the largest models of
+     * its era, each on a disk an AI Server's media slot takes, and the accelerators, tapes and licences kept with them.
+     */
+    private static LootTable.Builder vault(final Era era) {
+        final LootPool.Builder models = LootPool.lootPool().setRolls(UniformGenerator.between(1, VAULT_MODELS_MAX))
+                .add(stack(AbandonedLoadouts.disk(era)).apply(PretrainedModelFunction.large(VAULT_ACCURACY,
+                        VAULT_PARAMETERS.get(era))));
+        final LootPool.Builder things = LootPool.lootPool().setRolls(UniformGenerator.between(VAULT_THINGS_MIN,
+                VAULT_THINGS_MAX));
+        things.add(LootItem.lootTableItem(AbandonedLoadouts.accelerator(era).getItem()).setWeight(PART_WEIGHT * 2));
+        mirrorTapes(things, era);
+        licenceSticks(things, era);
+        return LootTable.lootTable().withPool(models).withPool(things);
     }
 
     /*

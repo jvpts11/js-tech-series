@@ -26,10 +26,11 @@ Table: As impressoras
 | Pakard FotoSmart C4280 | Transition | Jato de tinta, em pontos finos | Colorida |
 | Pakard LaserJot 1102 | Standard | Laser, com toner | Preto e branco |
 | Epsilon EcoTonk ET-2720 | Advanced | Tanque de tinta, a imagem como ela é | Colorida |
+| Epsilon EcoTonk ET-5880 | Exa | Tanque de tinta, a imagem como ela é | Colorida |
 
 A dica da impressora e a caixa de diálogo de impressão informam quais impressoras imprimem em preto e branco: "Imprime em preto e branco" ou "Imprime em cores". A caixa de diálogo também mostra a palavra Mono ou Color ao lado do nome da impressora.
 
-A FX-80 desenha em pontos pretos, uma passagem a cada oito linhas. A DeskJot deixa faixas de cor, e a FotoSmart imprime as mesmas tintas em pontos mais finos. A LaserJot usa toner, e a EcoTonk imprime a imagem exatamente como ela é.
+A FX-80 desenha em pontos pretos, uma passagem a cada oito linhas. A DeskJot deixa faixas de cor, e a FotoSmart imprime as mesmas tintas em pontos mais finos. A LaserJot usa toner, e as duas EcoTonk imprimem a imagem exatamente como ela é.
 
 Uma impressora vira a frente para você quando você a coloca, e o cabo dela se conecta no meio da parte de trás; ou você a encosta no computador. Ela não recebe cabo de energia próprio. Clique na impressora com a mão vazia, ou com qualquer coisa que não seja papel ou um mapa vazio, para abrir a janela dela.
 
@@ -53,6 +54,7 @@ Table: Ticks para uma página
 | Pakard FotoSmart C4280 | 100 ticks |
 | Pakard LaserJot 1102 | 70 ticks |
 | Epsilon EcoTonk ET-2720 | 110 ticks |
+| Epsilon EcoTonk ET-5880 | 110 ticks |
 
 Um tick é um vigésimo de segundo, então 20 ticks formam um segundo. Quanto menos ticks uma página leva, mais rápida é a impressora.
 
@@ -108,6 +110,7 @@ Table: Impressora e seu nome para lp
 | Pakard FotoSmart C4280 | `fotosmart` |
 | Pakard LaserJot 1102 | `laserjot` |
 | Epsilon EcoTonk ET-2720 | `ecotonk` |
+| Epsilon EcoTonk ET-5880 | `ecotonk5880` |
 
 ## Copiar um mapa, e os livros
 
@@ -142,6 +145,11 @@ making: jsc:printer
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_printer
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_printer
 ```
 
 ## Se algo der errado

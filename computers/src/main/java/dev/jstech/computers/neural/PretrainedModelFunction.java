@@ -93,6 +93,12 @@ public final class PretrainedModelFunction extends LootItemConditionalFunction {
                 Optional.empty(), Optional.empty()));
     }
 
+    /** The function for one of the largest models there are: how good and how big it is said, the rest at random. */
+    public static LootItemConditionalFunction.Builder<?> large(final float accuracy, final long parameters) {
+        return simpleBuilder(conditions -> new PretrainedModelFunction(conditions, Optional.empty(), List.of(),
+                Optional.of(accuracy), Optional.of(parameters)));
+    }
+
     /** The name a found model's file goes by: its first item and its architecture, {@code iron-ingot-moe}. */
     public static String fileStem(final String item, final Architecture architecture) {
         return shortName(item) + "-" + architecture.serializedName();

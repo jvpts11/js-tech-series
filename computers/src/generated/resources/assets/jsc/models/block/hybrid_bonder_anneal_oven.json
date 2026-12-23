@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "jsc:block/chain/machine/hybrid_bonder_anneal_oven"
+  }
+}

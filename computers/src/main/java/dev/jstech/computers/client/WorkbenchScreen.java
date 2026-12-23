@@ -56,6 +56,9 @@ public final class WorkbenchScreen extends CoreContainerScreen<WorkbenchMenu> {
     public static final Palette<EraLook> ADVANCED_LOOK = Palettes.declare(JsComputers.MODID,
             "screen/workbench_advanced", new EraLook(0xFFEEF0F2, 0xFF828485, 0xFF3A3D42, 0xFF404243, 0xFFEAF6FF,
                     0xFFF4FAFF));
+    public static final Palette<EraLook> EXA_LOOK = Palettes.declare(JsComputers.MODID,
+            "screen/workbench_exa", new EraLook(0xFF6E7078, 0xFF33353B, 0xFFF0F2F4, 0xFFD6D8DC, 0xFF50E6F0,
+                    0xFFB4F6FA));
 
     /* The part's veil sits over the items the screen draws. */
     private static final int OVER_ITEMS = 200;
@@ -102,13 +105,16 @@ public final class WorkbenchScreen extends CoreContainerScreen<WorkbenchMenu> {
         if (era.isAtMost(HardwareEra.TRANSITION)) {
             return TRANSITION_LOOK.get();
         }
-        return era.isAtMost(HardwareEra.STANDARD) ? STANDARD_LOOK.get() : ADVANCED_LOOK.get();
+        if (era.isAtMost(HardwareEra.STANDARD)) {
+            return STANDARD_LOOK.get();
+        }
+        return era.isAtMost(HardwareEra.ADVANCED) ? ADVANCED_LOOK.get() : EXA_LOOK.get();
     }
 
     /* The picture of the bench of {@code era}. */
     private static ResourceLocation picture(final Era era) {
-        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/workbench/"
-                + HardwareEra.withParts(era).path() + ".png");
+        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/workbench/" + era.path()
+                + ".png");
     }
 
     /* What a bench of {@code era} makes, along its front edge. */
@@ -122,7 +128,10 @@ public final class WorkbenchScreen extends CoreContainerScreen<WorkbenchMenu> {
         if (era.isAtMost(HardwareEra.TRANSITION)) {
             return WorkbenchTexts.MAKES_TRANSITION;
         }
-        return era.isAtMost(HardwareEra.STANDARD) ? WorkbenchTexts.MAKES_STANDARD : WorkbenchTexts.MAKES_ADVANCED;
+        if (era.isAtMost(HardwareEra.STANDARD)) {
+            return WorkbenchTexts.MAKES_STANDARD;
+        }
+        return era.isAtMost(HardwareEra.ADVANCED) ? WorkbenchTexts.MAKES_ADVANCED : WorkbenchTexts.MAKES_EXA;
     }
 
     /* The name plate riveted to the top's edge, as wide as the bench's name, and the name on it. */

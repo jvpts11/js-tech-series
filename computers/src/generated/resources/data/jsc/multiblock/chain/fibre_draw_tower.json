@@ -1,0 +1,88 @@
+{
+  "key": {
+    "a": {
+      "blocks": [
+        "jsc:item_inlet"
+      ]
+    },
+    "b": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    },
+    "c": {
+      "blocks": [
+        "jsc:item_outlet"
+      ]
+    },
+    "d": {
+      "blocks": [
+        "jsc:fibre_draw_tower_winder"
+      ]
+    },
+    "e": {
+      "blocks": [
+        "jsc:fibre_draw_tower_capstan"
+      ]
+    },
+    "f": {
+      "blocks": [
+        "jsc:machine_casing"
+      ]
+    },
+    "g": {
+      "blocks": [
+        "jsc:fibre_draw_tower_coater"
+      ]
+    },
+    "h": {
+      "blocks": [
+        "jsc:fibre_draw_tower_diameter_gauge"
+      ]
+    },
+    "i": {
+      "blocks": [
+        "jsc:fibre_draw_tower_draw_furnace"
+      ]
+    },
+    "j": {
+      "blocks": [
+        "jsc:gas_inlet"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "a#",
+      "bc"
+    ],
+    [
+      "de",
+      "ff"
+    ],
+    [
+      "fg",
+      "ff"
+    ],
+    [
+      "fg",
+      "ff"
+    ],
+    [
+      "fh",
+      "ff"
+    ],
+    [
+      "fi",
+      "jf"
+    ]
+  ],
+  "name": "fibre_draw_tower",
+  "ports": {
+    "a": "item_input",
+    "b": "energy_input",
+    "c": "item_output",
+    "j": "gas_input"
+  },
+  "terminal": "jsc:fibre_draw_tower_terminal"
+}

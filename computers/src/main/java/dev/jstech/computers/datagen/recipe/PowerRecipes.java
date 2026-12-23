@@ -64,8 +64,8 @@ final class PowerRecipes {
     }
 
     /*
-     * The case fan of each era (80, 80, 92, 120 and 120 mm) is a motor and its blades, PVC in the Vintage and
-     * polycarbonate after; the bigger fan takes more plastic, and the Advanced's carries its light ring (an LED). The
+     * The case fan of each era (80, 80, 92, 120, 120 and 140 mm) is a motor and its blades, PVC in the Vintage and
+     * polycarbonate after; the bigger fan takes more plastic, and from the Advanced on carries its ring of LEDs. The
      * stock cooler is an aluminium plate and its clip in the Vintage, a fan and thermal paste from the Legacy, a copper
      * rod from the Transition; the tower cooler 4 aluminium sheets, 2 copper rods (the heat pipes), a fan and thermal
      * paste; the all-in-one MF AquaLoop a copper plate, the pump (a motor) under its own cover, moulded of a PVC sheet,
@@ -81,13 +81,15 @@ final class PowerRecipes {
         fanFrame(output, HardwareEra.TRANSITION, polycarbonate(), 2);
         fanFrame(output, HardwareEra.STANDARD, polycarbonate(), 3);
         fanFrame(output, HardwareEra.ADVANCED, polycarbonate(), 3);
+        fanFrame(output, HardwareEra.EXA, polycarbonate(), 3);
         made(output, HardwareEra.VINTAGE, caseFan(HardwareEra.VINTAGE), motor, 1, frame(HardwareEra.VINTAGE), 1);
         made(output, HardwareEra.LEGACY, caseFan(HardwareEra.LEGACY), motor, 1, frame(HardwareEra.LEGACY), 1);
         made(output, HardwareEra.TRANSITION, caseFan(HardwareEra.TRANSITION), motor, 1,
                 frame(HardwareEra.TRANSITION), 1);
         made(output, HardwareEra.STANDARD, caseFan(HardwareEra.STANDARD), motor, 1, frame(HardwareEra.STANDARD), 1);
-        made(output, HardwareEra.ADVANCED, caseFan(HardwareEra.ADVANCED), motor, 1, frame(HardwareEra.ADVANCED), 1,
-                ChainParts.LED.get(), 1);
+        for (final Era lit : List.of(HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, lit, caseFan(lit), motor, 1, frame(lit), 1, ChainParts.LED.get(), 1);
+        }
         // The Vintage's stock cooler is its heat sink, its fins and the steel clip that holds it on the processor.
         made(output, HardwareEra.VINTAGE, CoolingItems.VINTAGE_STOCK_COOLER.get(), aluminiumPlate(), 1, steelRod(), 1,
                 aluminiumSheet(), 1);
@@ -99,19 +101,18 @@ final class PowerRecipes {
                 caseFan(HardwareEra.STANDARD), 1, paste, 1, copperRod, 1);
         made(output, HardwareEra.ADVANCED, CoolingItems.ADVANCED_STOCK_COOLER.get(), aluminiumPlate(), 1,
                 caseFan(HardwareEra.ADVANCED), 1, paste, 1, copperRod, 1);
+        made(output, HardwareEra.EXA, CoolingItems.EXA_STOCK_COOLER.get(), aluminiumPlate(), 1,
+                caseFan(HardwareEra.EXA), 1, paste, 1, copperRod, 1);
         final Ingredient water = DataComponentIngredient.of(false, DataComponents.POTION_CONTENTS,
                 new PotionContents(Potions.WATER), Items.POTION);
         final Item copperPlate = of(Element.COPPER, Forms.PLATE);
-        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
-            final boolean standard = era == HardwareEra.STANDARD;
-            made(output, era, (standard ? CoolingItems.STANDARD_TOWER_COOLER : CoolingItems.ADVANCED_TOWER_COOLER)
-                    .get(), aluminiumSheet(), 4, copperRod, 2, caseFan(era), 1, paste, 1);
-            final Item small = (standard ? CoolingItems.STANDARD_AQUALOOP_240 : CoolingItems.ADVANCED_AQUALOOP_240)
-                    .get();
+        for (final Era era : List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA)) {
+            made(output, era, item("tower_cooler_" + era.path()), aluminiumSheet(), 4, copperRod, 2, caseFan(era), 1,
+                    paste, 1);
+            final Item small = item("aqualoop_240_" + era.path());
             made(output, era, small, copperPlate, 1, motor, 1, aluminiumSheet(), 4, caseFan(era), 2,
                     mouldedFor(output, small, pvc(), 1), 1, water, 1, paste, 1);
-            final Item big = (standard ? CoolingItems.STANDARD_AQUALOOP_360 : CoolingItems.ADVANCED_AQUALOOP_360)
-                    .get();
+            final Item big = item("aqualoop_360_" + era.path());
             made(output, era, big, copperPlate, 1, motor, 1, aluminiumSheet(), 6, caseFan(era), 3,
                     mouldedFor(output, big, pvc(), 1), 1, water, 1, paste, 1);
         }
@@ -126,7 +127,8 @@ final class PowerRecipes {
     /*
      * A UPS is what a real one is: its steel box (3 plates for the 1500), its board and controller (the charger, the
      * screen and the button), its inverter, built as a power supply's (a transformer for every 300 W it carries), its
-     * lead-acid batteries (one 12 V, 7 Ah block, about 300 kJ, for every 300 kJ it holds) and its outlets and inlet.
+     * lead-acid batteries (one 12 V, 7 Ah block, about 300 kJ, for every 300 kJ it holds; the Exa's lithium-ion cells)
+     * and its outlets and inlet.
      */
     private static void upses(final RecipeOutput output) {
         ups(output, HardwareEra.VINTAGE, 2, 1, 1);
@@ -134,13 +136,19 @@ final class PowerRecipes {
         ups(output, HardwareEra.TRANSITION, 2, 2, 1);
         ups(output, HardwareEra.STANDARD, 2, 3, 2);
         ups(output, HardwareEra.ADVANCED, 3, 5, 5);
+        ups(output, HardwareEra.EXA, 3, 5, 5);
+    }
+
+    /* What a UPS of {@code era} keeps its energy in: lead-acid, and lithium-ion from the Exa. */
+    private static Item battery(final Era era) {
+        return era.isAtLeast(HardwareEra.EXA) ? ChainParts.LITHIUM_ION_CELL.get()
+                : ChainParts.LEAD_ACID_BATTERY.get();
     }
 
     private static void ups(final RecipeOutput output, final Era era, final int plates, final int transformers,
                             final int batteries) {
         made(output, era, item(era.path() + "_ups"), steelPlate(), plates, board(era), 1, controller(era), 1,
-                ChainParts.TRANSFORMER.get(), transformers, ChainParts.LEAD_ACID_BATTERY.get(), batteries,
-                copperWire(), 4);
+                ChainParts.TRANSFORMER.get(), transformers, battery(era), batteries, copperWire(), 4);
     }
 
     /*
@@ -152,8 +160,8 @@ final class PowerRecipes {
      */
     private static void rackUnits(final RecipeOutput output) {
         final Item transformer = ChainParts.TRANSFORMER.get();
-        final Item battery = ChainParts.LEAD_ACID_BATTERY.get();
         for (final Era era : ChainParts.ERAS) {
+            final Item battery = battery(era);
             made(output, era, ofEra(era, "rack_ups"), steelPlate(), 2, board(era), 1, controller(era), 1, transformer,
                     10, battery, 9, copperWire(), 4);
             made(output, era, ofEra(era, "ups_battery_expansion"), steelPlate(), 2, battery, 9, controller(era), 1,

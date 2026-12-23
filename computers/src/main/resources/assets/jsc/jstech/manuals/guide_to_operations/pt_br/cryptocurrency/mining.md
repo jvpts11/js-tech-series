@@ -3,7 +3,7 @@ section: cryptocurrency
 order: 115
 icon: jsc:mining_computer_standard
 shows: [jsc:mining_computer_standard]
-covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:mining_computer_advanced, jsc:motherboard_mng_transition, jsc:motherboard_mng_standard, jsc:motherboard_mng_advanced, jsc:mining_riser_transition, jsc:mining_riser_standard, jsc:mining_riser_advanced, jsc:asic_forge_s1, jsc:asic_forge_a2]
+covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:mining_computer_advanced, jsc:mining_computer_exa, jsc:motherboard_mng_exa, jsc:mining_riser_exa, jsc:motherboard_mng_transition, jsc:motherboard_mng_standard, jsc:motherboard_mng_advanced, jsc:mining_riser_transition, jsc:mining_riser_standard, jsc:mining_riser_advanced, jsc:asic_forge_s1, jsc:asic_forge_a2]
 ---
 # Mineração: o minerador, o Computador de Mineração e os ASICs
 
@@ -29,13 +29,13 @@ id: jsc:command/mc_net/miner
 
 ## O Computador de Mineração
 
-O Computador de Mineração é um rig de mineração: uma estrutura aberta que segura uma placa de mineração, um processador, memória, uma fonte, um disco e placas de vídeo em risers, tudo à vista. O da Transition ocupa um bloco e leva 4 placas; o da Standard e o da Advanced têm dois blocos de largura e levam 6 e 8. É um computador de verdade, sem precisar de monitor: você o alcança por ssh ([](jsc:remote_access)) ou o acompanha no Painel de Mineração.
+O Computador de Mineração é um rig de mineração: uma estrutura aberta que segura uma placa de mineração, um processador, memória, uma fonte, um disco e placas de vídeo em risers, tudo à vista. O da Transition ocupa um bloco e leva 4 placas; o da Standard, o da Advanced e o da Exa têm dois blocos de largura e levam 6, 8 e 8. É um computador de verdade, sem precisar de monitor: você o alcança por ssh ([](jsc:remote_access)) ou o acompanha no Painel de Mineração.
 
 ```scene
-{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}], "caption": "Os Computadores de Mineração da Transition, da Standard e da Advanced. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}, {"state": "jsc:mining_computer_exa[facing=south]", "x": 9, "y": 0, "z": 0}], "caption": "Os Computadores de Mineração da Transition, da Standard, da Advanced e da Exa. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
-O rig vira a frente para você quando você o coloca. O segundo bloco de um rig Standard ou Advanced fica à sua esquerda quando você olha para a frente dele, então deixe esse bloco livre: com qualquer coisa no caminho, nada é colocado, e partículas mostram o que atrapalha. Todo bloco do rig aceita energia, o cabo de acesso da era dele ou de uma mais antiga, e um Cabo Periférico, em qualquer face ([](jsc:power_supplies)).
+O rig vira a frente para você quando você o coloca. O segundo bloco de um rig do Standard em diante fica à sua esquerda quando você olha para a frente dele, então deixe esse bloco livre: com qualquer coisa no caminho, nada é colocado, e partículas mostram o que atrapalha. Todo bloco do rig aceita energia, o cabo de acesso da era dele ou de uma mais antiga, e um Cabo Periférico, em qualquer face ([](jsc:power_supplies)).
 
 1. Coloque o Computador de Mineração e abra-o.
 2. Ponha a placa de mineração da sua era, um processador, memória, uma fonte, um disco e um riser para cada placa que ele vai levar.
@@ -88,6 +88,11 @@ making: jsc:mining_computer_standard
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:mining_computer_advanced
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:mining_computer_exa
 ```
 
 ## Se algo der errado

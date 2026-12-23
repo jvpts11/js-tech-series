@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.firstEra;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.formed;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
@@ -45,7 +46,7 @@ public final class ChainUpgradeSlotsGameTests {
         final List<String> wrong = new ArrayList<>();
         for (final ChainMachine machine : ChainMachines.all()) {
             final int expected = ChainMachines.workedBy(machine).isEmpty() ? 0
-                    : ChainMachines.upgradeSlots(machine.era());
+                    : ChainMachines.upgradeSlots(firstEra(machine));
             if (machine.layout().upgrades() != expected) {
                 wrong.add(machine.id() + " has " + machine.layout().upgrades() + ", not " + expected);
             }

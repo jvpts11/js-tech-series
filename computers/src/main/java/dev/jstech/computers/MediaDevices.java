@@ -53,9 +53,11 @@ public final class MediaDevices {
     public static final BlockEntry<ScannerBlock> ADVANCED_SCANNER =
             scanner("advanced_scanner", MapColor.COLOR_GRAY, HardwareEra.ADVANCED).named("Epsilon Perfecta V39")
                     .register();
+    public static final BlockEntry<ScannerBlock> EXA_SCANNER =
+            scanner("exa_scanner", MapColor.COLOR_GRAY, HardwareEra.EXA).named("Epsilon Perfecta V39 II").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScannerBlockEntity>> SCANNER_BE =
             CONTENT.blockEntity("scanner", ScannerBlockEntity::new, VINTAGE_SCANNER, LEGACY_SCANNER,
-                    TRANSITION_SCANNER, SCANNER, ADVANCED_SCANNER);
+                    TRANSITION_SCANNER, SCANNER, ADVANCED_SCANNER, EXA_SCANNER);
 
     public static final BlockEntry<VinylDriveBlock> VINTAGE_VINYL_DRIVE =
             vinylDrive("vintage_vinyl_rw_drive", MapColor.WOOD, HardwareEra.VINTAGE)
@@ -72,9 +74,12 @@ public final class MediaDevices {
     public static final BlockEntry<VinylDriveBlock> ADVANCED_VINYL_DRIVE =
             vinylDrive("advanced_vinyl_rw_drive", MapColor.SNOW, HardwareEra.ADVANCED)
                     .named("Vinyl RW Drive (Advanced)").register();
+    public static final BlockEntry<VinylDriveBlock> EXA_VINYL_DRIVE =
+            vinylDrive("exa_vinyl_rw_drive", MapColor.COLOR_GRAY, HardwareEra.EXA).named("Vinyl RW Drive (Exa)")
+                    .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VinylDriveBlockEntity>> VINYL_DRIVE_BE =
             CONTENT.blockEntity("vinyl_rw_drive", VinylDriveBlockEntity::new, VINTAGE_VINYL_DRIVE, LEGACY_VINYL_DRIVE,
-                    TRANSITION_VINYL_DRIVE, VINYL_DRIVE, ADVANCED_VINYL_DRIVE);
+                    TRANSITION_VINYL_DRIVE, VINYL_DRIVE, ADVANCED_VINYL_DRIVE, EXA_VINYL_DRIVE);
     public static final BlockEntry<ExtendedCdDriveBlock> LEGACY_EXTENDED_CD_DRIVE =
             extendedCdDrive("legacy_extended_cd_drive", MapColor.COLOR_LIGHT_GRAY, HardwareEra.LEGACY)
                     .named("Extended CD Drive (Legacy)").register();
@@ -84,9 +89,13 @@ public final class MediaDevices {
     public static final BlockEntry<ExtendedCdDriveBlock> ADVANCED_EXTENDED_CD_DRIVE =
             extendedCdDrive("advanced_extended_cd_drive", MapColor.SNOW, HardwareEra.ADVANCED)
                     .named("Extended CD Drive (Advanced)").register();
+    public static final BlockEntry<ExtendedCdDriveBlock> EXA_EXTENDED_CD_DRIVE =
+            extendedCdDrive("exa_extended_cd_drive", MapColor.COLOR_GRAY, HardwareEra.EXA)
+                    .named("Extended CD Drive (Exa)").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ExtendedCdDriveBlockEntity>>
             EXTENDED_CD_DRIVE_BE = CONTENT.blockEntity("extended_cd_drive", ExtendedCdDriveBlockEntity::new,
-                    LEGACY_EXTENDED_CD_DRIVE, TRANSITION_EXTENDED_CD_DRIVE, ADVANCED_EXTENDED_CD_DRIVE);
+                    LEGACY_EXTENDED_CD_DRIVE, TRANSITION_EXTENDED_CD_DRIVE, ADVANCED_EXTENDED_CD_DRIVE,
+                    EXA_EXTENDED_CD_DRIVE);
     /** The record a Vinyl RW Drive cuts a recording from a disc onto: it becomes that disc. */
     public static final ItemEntry<Item> BLANK_VINYL_RECORD = CONTENT.item("blank_vinyl_record",
                     properties -> new Item(properties.stacksTo(16))).named("Blank Vinyl Record")

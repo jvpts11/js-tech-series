@@ -24,6 +24,11 @@
       "blocks": [
         "jsc:deposition_chamber_sputter_chamber"
       ]
+    },
+    "g": {
+      "blocks": [
+        "jsc:gas_inlet"
+      ]
     }
   },
   "layers": [
@@ -33,14 +38,15 @@
     ],
     [
       "e#",
-      "ee"
+      "ge"
     ]
   ],
   "name": "deposition_chamber",
   "ports": {
     "a": "item_input",
     "c": "item_output",
-    "d": "energy_input"
+    "d": "energy_input",
+    "g": "gas_input"
   },
   "terminal": "jsc:deposition_chamber_terminal"
 }

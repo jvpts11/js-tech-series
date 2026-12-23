@@ -25,7 +25,8 @@ public enum WirelessStandard implements IStableName {
     LEGACY("legacy", HardwareEra.LEGACY, "802.11b/g", "802.11g", 24, 4),
     TRANSITION("transition", HardwareEra.TRANSITION, "802.11n", "802.11n", 32, 16),
     STANDARD("standard", HardwareEra.STANDARD, "802.11ac", "802.11ac", 48, 64),
-    ADVANCED("advanced", HardwareEra.ADVANCED, "Wi-Fi 6", "Wi-Fi 6", 64, 128);
+    ADVANCED("advanced", HardwareEra.ADVANCED, "Wi-Fi 6", "Wi-Fi 6", 64, 128),
+    EXA("exa", HardwareEra.EXA, "Wi-Fi 8", "Wi-Fi 8", 80, 256);
 
     private final String serializedName;
     private final Era era;
@@ -47,8 +48,8 @@ public enum WirelessStandard implements IStableName {
     }
 
     /**
-     * The Wi-Fi of {@code era}, or null for an era before it came: the Vintage has none, and an era after the Advanced
-     * speaks the Advanced's until it has its own.
+     * The Wi-Fi of {@code era}, or null for an era before it came: the Vintage has none, and an era after the Exa
+     * speaks the Exa's until it has its own.
      */
     @Nullable
     public static WirelessStandard of(final Era era) {

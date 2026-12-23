@@ -5,7 +5,7 @@ shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 ---
 # Supercomputadores
 
-Um supercomputador é todo Rack de Supercomputador ligado por um cabo de malha, encontrando a rede em uma única Interface HBW ([](jsc:hbw_interface)). O Standard e o Advanced têm uma interface própria.
+Um supercomputador é todo Rack de Supercomputador ligado por um cabo de malha, encontrando a rede em uma única Interface HBW ([](jsc:hbw_interface)). O Standard, o Advanced e a Exa têm cada um uma interface própria.
 
 Os cabos de malha são o Cabo InfiniBand (Transition), o Cabo de Alta Computação (Standard) e o Cabo OSFP (Advanced).
 
@@ -69,6 +69,11 @@ making: jsc:supercomputer_rack
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_supercomputer_rack
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_supercomputer_rack
 ```
 
 ## Se algo der errado

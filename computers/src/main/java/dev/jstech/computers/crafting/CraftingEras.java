@@ -14,8 +14,8 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 /**
  * How much the autocrafting hardware of each era holds, in one place: how many Crafting Interfaces a Crafting Card
  * drives, how many bench recipes its ROM keeps, and how many {@code .craft} files an interface of that era holds. A
- * later era always holds more; the numbers are estimates a play test may move. An era after the Advanced holds what
- * the Advanced does.
+ * later era always holds more; the numbers are estimates a play test may move. An era after the Exa holds what the Exa
+ * does.
  */
 public final class CraftingEras {
 

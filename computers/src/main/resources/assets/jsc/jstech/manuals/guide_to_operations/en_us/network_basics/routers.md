@@ -20,8 +20,10 @@ Table: The routers
 | Transition Router | Transition | The Transition cables, and the older ones |
 | Standard Router | Standard | The Standard cables, and the older ones |
 | Advanced Router | Advanced | The Advanced cables, and the older ones |
+| Exa Router | Exa | The Exa cables, and the older ones |
 | Optical Router | Standard | The backbone's fibre only |
 | Advanced Optical Router | Advanced | The backbone's fibre only |
+| Exa Optical Router | Exa | The backbone's fibre only |
 
 Eras matter here. A port takes its own era's cable and every older one, never a newer one. Two eras of one line that touch do not join: they meet at a router of the newer era. So an old machine on a new network needs a router between them.
 
@@ -46,6 +48,7 @@ Table: The hubs
 | Transition Hub | 4 ports |
 | Standard Hub | 7 ports |
 | Advanced Hub | 7 ports |
+| Exa Hub | 10 ports |
 
 The Server Router is a different block, with its own page ([](jsc:server_router)).
 
@@ -76,6 +79,11 @@ making: jsc:standard_router
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_router
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_router
 ```
 
 ## If something goes wrong

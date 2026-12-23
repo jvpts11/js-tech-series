@@ -1,0 +1,23 @@
+{
+  "type": "jsc:display_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_gallium_nitride_led"
+    },
+    {
+      "count": 1,
+      "item": "jscore:glass_lens"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:microled_projector"
+    }
+  ]
+}

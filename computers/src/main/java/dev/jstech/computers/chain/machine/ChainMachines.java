@@ -131,7 +131,8 @@ public final class ChainMachines {
                 .legend("a=refractory_casing,b=item_outlet,c=coke_oven_oven_chamber,d=liquid_outlet,"
                         + "e=coke_oven_oven_door,f=item_inlet,g=coke_oven_standpipe")
                 .declareRecipes();
-        machine("chemical_reactor").named("Chemical Reactor").step(10, 2_000).slots(3, 2, 2, 1, 2, 1)
+        // Two liquids out at once: titanium's chloride and the iron's, which its ore gives together.
+        machine("chemical_reactor").named("Chemical Reactor").step(10, 2_000).slots(3, 2, 2, 2, 2, 1)
                 .shape("abc,dce", "cb#,cff", "ghi,cjj")
                 .legend("a=item_outlet,b=chemical_reactor_vessel,c=lined_casing,d=liquid_outlet,e=power_entry,"
                         + "f=liquid_inlet,g=gas_outlet,h=chemical_reactor_agitator,i=item_inlet,j=gas_inlet")
@@ -172,10 +173,12 @@ public final class ChainMachines {
                 .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,e=ion_implanter_end_station,"
                         + "f=ion_implanter_analyzer_magnet")
                 .works(WaferMachineBlockEntity::new).declareRecipes();
-        // Four inlets: the Standard's wafer takes its copper, its tungsten and its gate's hafnium at once.
-        machine("deposition_chamber").named("Deposition Chamber").step(10, 3_000).slots(4, 1, 0, 0, 0, 0)
-                .shape("ab,cd", "e#,ee")
-                .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,e=deposition_chamber_sputter_chamber")
+        // Four inlets: the Standard's wafer takes its copper, its tungsten and its gate's hafnium at once; and its
+        // process gas, the breath of oxygen a qubit's junctions are evaporated in.
+        machine("deposition_chamber").named("Deposition Chamber").step(10, 3_000).slots(4, 1, 0, 0, 1, 0)
+                .shape("ab,cd", "e#,ge")
+                .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,"
+                        + "e=deposition_chamber_sputter_chamber,g=gas_inlet")
                 .works(WaferMachineBlockEntity::new).declareRecipes();
         // Seven outputs, the bins its dies are sorted into: the plain chips, then classes A to F.
         machine("packaging_line").named("Packaging Line").step(20, 2_000).slots(4, 7, 0, 0, 0, 0)
@@ -251,6 +254,13 @@ public final class ChainMachines {
                 .legend("a=clean_room_casing,b=lithography_wafer_stage,c=item_inlet,d=power_entry,e=item_outlet,"
                         + "f=lithography_euv_source,g=lithography_mirror_optics,h=liquid_inlet,i=peripheral_port")
                 .works(WaferMachineBlockEntity::new).declareRecipes();
+        // The Exa's extreme ultraviolet, its optics of a high numerical aperture: finer lines from the same source.
+        machine("lithography_exa").named("Exa Lithography Station").era(HardwareEra.EXA)
+                .step(20, 15_000).slots(3, 1, 1, 0, 0, 0).linked()
+                .shape("abc,dae", "fg#,ahi", "aaa,aaa")
+                .legend("a=clean_room_casing,b=lithography_wafer_stage,c=item_inlet,d=power_entry,e=item_outlet,"
+                        + "f=lithography_euv_source,g=lithography_high_na_optics,h=liquid_inlet,i=peripheral_port")
+                .works(WaferMachineBlockEntity::new).declareRecipes();
         for (final Era era : List.of(HardwareEra.VINTAGE, HardwareEra.LEGACY, HardwareEra.TRANSITION,
                 HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
             final String solder = era.isAtMost(HardwareEra.LEGACY) ? "assembly_wave_solder"
@@ -262,6 +272,29 @@ public final class ChainMachines {
                             + solder + ",g=assembly_" + era.path() + "_placement_head")
                     .declareRecipes();
         }
+        // The Exa's line ends in a robot's cell, whose arm lifts what is made into its tray.
+        machine("assembly_exa").named("Exa Electronics Assembly Line").era(HardwareEra.EXA)
+                .step(0, WorkbenchBlockEntity.watts(HardwareEra.EXA))
+                .slots(WorkbenchBlockEntity.TRAYS, 1, 0, 0, 0, 0)
+                .shape("abc,ded", "fg#,hdd")
+                .legend("a=item_outlet,b=assembly_feeder_bank,c=item_inlet,d=machine_casing,e=power_entry,"
+                        + "f=assembly_exa_reflow_oven,g=assembly_exa_placement_head,h=assembly_robot_cell")
+                .declareRecipes();
+        // The Exa's two machines of their own (computers/docs/design/survival.md): dies bonded copper to copper, and
+        // fibre drawn down a tower from a preform melted at its top, helium purging the furnace.
+        machine("hybrid_bonder").named("Hybrid Bonder").first(HardwareEra.EXA).step(20, 4_000).slots(6, 1, 0, 0, 0, 0)
+                .shape("abc,dee", "fe#,ehe")
+                .legend("a=item_outlet,b=hybrid_bonder_bond_head,c=item_inlet,d=power_entry,e=clean_room_casing,"
+                        + "f=hybrid_bonder_plasma_chamber,h=hybrid_bonder_anneal_oven")
+                .declareRecipes();
+        machine("fibre_draw_tower").named("Fibre Draw Tower").first(HardwareEra.EXA).step(20, 5_000)
+                .slots(2, 1, 0, 0, 1, 0)
+                .shape("a#,bc", "de,ff", "fg,ff", "fg,ff", "fh,ff", "fi,jf")
+                // Its draw furnace first of its own blocks, the one its terminal is made of.
+                .legend("a=item_inlet,b=power_entry,c=item_outlet,i=fibre_draw_tower_draw_furnace,"
+                        + "d=fibre_draw_tower_winder,e=fibre_draw_tower_capstan,f=machine_casing,"
+                        + "g=fibre_draw_tower_coater,h=fibre_draw_tower_diameter_gauge,j=gas_inlet")
+                .declareRecipes();
         // The two that turn parts into working computers, one of each for every era, doing work of their own.
         machine("prebuilder").named("Prebuilder").step(10, 1_000).slots(PrebuilderBlockEntity.INPUTS, 1, 0, 0, 0, 0)
                 .shape("abc,dee", "#ff,eeg", "eee,eee")
@@ -466,6 +499,8 @@ public final class ChainMachines {
         private final String id;
         private String english = "";
         private Era era;
+        /* The era a machine that serves every one is first built in, whose parts it is of: its shelf, its upgrades. */
+        private Era first = HardwareEra.VINTAGE;
         private int seconds;
         private int watts;
         private Layout layout = Layout.items(0, 0);
@@ -517,6 +552,13 @@ public final class ChainMachines {
 
         Builder era(final Era of) {
             this.era = of;
+            this.first = of;
+            return this;
+        }
+
+        /* A machine of no one era's recipes, but built only from {@code of} on. */
+        Builder first(final Era of) {
+            this.first = of;
             return this;
         }
 
@@ -567,7 +609,7 @@ public final class ChainMachines {
          * upgrade slots of its era.
          */
         void declareRecipes() {
-            this.layout = this.layout.withUpgrades(upgradeSlots(era));
+            this.layout = this.layout.withUpgrades(upgradeSlots(first));
             declareWith(this::kinds);
         }
 
@@ -603,7 +645,7 @@ public final class ChainMachines {
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                     // Its item is drawn as the formed machine, which the recipe viewers show its recipes by too.
                     .item().itemLook(IItemLook.DRAWN_BY_ENTITY)
-                    .tab(shelf(Shelf.CHAIN, era == null ? HardwareEra.VINTAGE : era))
+                    .tab(shelf(Shelf.CHAIN, first))
                     .register();
             final IEntityMaker maker = entity;
             final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChainMachineBlockEntity>> type =

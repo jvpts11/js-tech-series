@@ -40,6 +40,7 @@ import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.hardware.RamForm;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.ThermalModel;
@@ -2511,7 +2512,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /* A Memory Pool's tray: a DDR5 or a DDR6 module, the memory CXL lends. */
     private boolean fitsPoolModule(final ItemStack stack) {
         final RamSpec ram = HardwareRegistry.ram(stack);
-        return ram != null && (ram.generation() == RamGeneration.DDR5 || ram.generation() == RamGeneration.DDR6);
+        return ram != null && ram.form() != RamForm.SO_DIMM
+                && (ram.generation() == RamGeneration.DDR5 || ram.generation() == RamGeneration.DDR6);
     }
 
     /* An Accelerator Pool's sled: a graphics card or a compute card. */

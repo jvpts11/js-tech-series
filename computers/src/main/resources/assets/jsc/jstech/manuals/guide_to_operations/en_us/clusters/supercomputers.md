@@ -5,7 +5,7 @@ shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 ---
 # Supercomputers
 
-A supercomputer is every Supercomputer Rack tied together by a fabric cable, meeting the network at one HBW Interface ([](jsc:hbw_interface)). The Standard and the Advanced have an interface of their own.
+A supercomputer is every Supercomputer Rack tied together by a fabric cable, meeting the network at one HBW Interface ([](jsc:hbw_interface)). The Standard, the Advanced and the Exa each have an interface of their own.
 
 The fabric cables are the InfiniBand Cable (Transition), the High Compute Cable (Standard) and the OSFP Cable (Advanced).
 
@@ -69,6 +69,11 @@ making: jsc:supercomputer_rack
 ```recipes
 type: jsc:advanced_electronics
 making: jsc:advanced_supercomputer_rack
+```
+
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_supercomputer_rack
 ```
 
 ## If something goes wrong

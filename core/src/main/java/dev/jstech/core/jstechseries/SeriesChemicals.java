@@ -19,14 +19,16 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The liquids and gases the series' electronics are made with, each with its real formula, or none for a mixture, and
  * the hazard classes of the GHS its safety data sheet gives: the coke oven's tar, the chemistry's solvents and acids,
- * the etchant of the boards, the photoresist of the masks, the water a chip is rinsed in, a screen's liquid crystal and
- * a battery's electrolyte; and the two gases the silicon and the lamps need, hydrogen chloride and acetylene, each in
- * its cylinder's colour by the European code (EN 1089-3). Each exists only when an installed mod uses it.
+ * the etchant of the boards, the photoresist of the masks, the water a chip is rinsed in, a screen's liquid crystal, a
+ * battery's electrolyte and the chloride titanium is won from; and the two gases the silicon and the lamps need,
+ * hydrogen chloride and acetylene, each in its cylinder's colour by the European code (EN 1089-3). Each exists only
+ * when an installed mod uses it.
  */
 @TextHolder
 public final class SeriesChemicals {
@@ -45,6 +47,9 @@ public final class SeriesChemicals {
     public static final TextKey LIQUID_CRYSTAL_NAME = TextKey.of("jscore.material.liquid_crystal", "Liquid Crystal");
     public static final TextKey BATTERY_ELECTROLYTE_NAME = TextKey.of("jscore.material.battery_electrolyte",
             "Battery Electrolyte");
+    @ApiStatus.Experimental
+    public static final TextKey TITANIUM_TETRACHLORIDE_NAME = TextKey.of("jscore.material.titanium_tetrachloride",
+            "Titanium Tetrachloride");
     public static final TextKey HYDROGEN_CHLORIDE_NAME = TextKey.of("jscore.material.hydrogen_chloride",
             "Hydrogen Chloride");
     public static final TextKey ACETYLENE_NAME = TextKey.of("jscore.material.acetylene", "Acetylene");
@@ -81,6 +86,13 @@ public final class SeriesChemicals {
             0xC8B4E4, null, HazardClass.FLAMMABLE, HazardClass.CORROSIVE, HazardClass.HARMFUL,
             HazardClass.HEALTH_HAZARD);
     /**
+     * What titanium's ore becomes under chlorine, a pale liquid that smokes in moist air as it gives off hydrogen
+     * chloride: corrosive, and toxic breathed in. Magnesium takes its chlorine and leaves the titanium as a sponge.
+     */
+    @ApiStatus.Experimental
+    public static final Material TITANIUM_TETRACHLORIDE = liquid("titanium_tetrachloride",
+            TITANIUM_TETRACHLORIDE_NAME, 0xE6E2C4, "TiCl4", HazardClass.CORROSIVE, HazardClass.ACUTELY_TOXIC);
+    /**
      * The gas that turns silicon to trichlorosilane in the Siemens process: corrosive and toxic, dangerous to life at
      * 50 parts in a million.
      */
@@ -108,7 +120,8 @@ public final class SeriesChemicals {
     /** The liquids and gases, in the order they are declared. */
     public static List<Material> all() {
         return List.of(COAL_TAR, PHENOL, METHANOL, HYDROFLUORIC_ACID, SULFURIC_ACID, FERRIC_CHLORIDE, PHOTORESIST,
-                ULTRAPURE_WATER, LIQUID_CRYSTAL, BATTERY_ELECTROLYTE, HYDROGEN_CHLORIDE, ACETYLENE);
+                ULTRAPURE_WATER, LIQUID_CRYSTAL, BATTERY_ELECTROLYTE, TITANIUM_TETRACHLORIDE, HYDROGEN_CHLORIDE,
+                ACETYLENE);
     }
 
     /* A liquid called {@code path}, with its formula, none for a mixture, and its hazard classes, if it has any. */

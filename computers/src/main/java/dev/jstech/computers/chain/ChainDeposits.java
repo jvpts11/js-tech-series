@@ -23,8 +23,8 @@ import net.minecraft.tags.BiomeTags;
 /**
  * The veins of the chain's ores (computers/docs/design/survival.md), on J's Core's veins, all in the Overworld: the
  * metals of the Vintage near the surface, those of the Legacy deeper, those of the Standard and the Advanced only in
- * the deepslate and rarer, so each era takes the player further across the world and further down. Tin's vein is the
- * Core's own. A vein lays the ore of its element in each rock the chain uses it in.
+ * the deepslate and rarer, the Exa's rarer still, so each era takes the player further across the world and further
+ * down. Tin's vein is the Core's own. A vein lays the ore of its element in each rock the chain uses it in.
  */
 public final class ChainDeposits {
 
@@ -32,6 +32,7 @@ public final class ChainDeposits {
     private static final double VINTAGE = frequency(12);
     private static final double LEGACY = frequency(16);
     private static final double DEEPSLATE = frequency(24);
+    private static final double EXA = frequency(32);
 
     /** The Vintage's veins, near the surface. */
     public static final List<ResourceLocation> NEAR_THE_SURFACE = List.of(
@@ -46,6 +47,10 @@ public final class ChainDeposits {
     /** The Standard's and the Advanced's veins, only in the deepslate. */
     public static final List<ResourceLocation> IN_THE_DEEPSLATE = List.of(deepslate(Element.ZIRCONIUM),
             deepslate(Element.TUNGSTEN), deepslate(Element.MOLYBDENUM), deepslate(Element.RUTHENIUM));
+    /** The Exa's veins, the rarest: titanium's ore, and the magnesium that wins the titanium from it. */
+    public static final List<ResourceLocation> OF_THE_EXA = List.of(
+            vein("ilmenite", SeriesMinerals.ILMENITE, -64, 0, EXA, HostRocks.DEEPSLATE),
+            vein("magnesium", Elements.of(Element.MAGNESIUM), -64, 0, EXA, HostRocks.DEEPSLATE));
 
     private ChainDeposits() {
     }

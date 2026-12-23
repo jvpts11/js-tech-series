@@ -12,6 +12,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.WorkbenchBlock;
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.client.audio.MachineSoundSources;
+import dev.jstech.computers.neural.CastModels;
 import dev.jstech.core.audio.IAudible;
 import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.BoolField;
@@ -65,6 +66,8 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
 
     /** How many trays it lays a part's ingredients in. */
     public static final int TRAYS = 9;
+    /* What the Exa's bench draws while it works, in watts. */
+    private static final int EXA_WATTS = 180;
     /* The most its store takes from the line in a tick: far more than any bench draws. */
     private static final long TAKES_A_TICK = 1_000L;
 
@@ -85,9 +88,9 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
         return getBlockState().getBlock() instanceof WorkbenchBlock block ? block.era() : HardwareEra.VINTAGE;
     }
 
-    /** What it draws while it works, in watts: 40, 60, 300, 80 and 120 from the Vintage to the Advanced. */
+    /** What it draws while it works, in watts: 40, 60, 300, 80, 120 and 180 from the Vintage to the Exa. */
     public static int watts(final Era era) {
-        return HardwareEra.pick(era, 40, 60, 300, 80, 120);
+        return era.isAtLeast(HardwareEra.EXA) ? EXA_WATTS : HardwareEra.pick(era, 40, 60, 300, 80, 120);
     }
 
     /** The nine trays the player lays a part's ingredients in. */
@@ -224,8 +227,8 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
 
     /* Whether every part the recipe makes has room in the output tray. */
     private boolean fits(final ProcessingRecipe recipe) {
-        for (final ItemStack made : recipe.outputs()) {
-            if (!output.insertItem(0, made.copy(), true).isEmpty()) {
+        for (final ItemStack part : made(recipe)) {
+            if (!output.insertItem(0, part, true).isEmpty()) {
                 return false;
             }
         }
@@ -235,12 +238,22 @@ public class WorkbenchBlockEntity extends SyncedBlockEntity implements IAudible 
     /* Takes each ingredient from its tray and puts the parts in the output tray. */
     private void finish(final Match match) {
         final ProcessingRecipe recipe = match.recipe();
+        final List<ItemStack> parts = made(recipe);
         for (int i = 0; i < match.slots().length; i++) {
             trays.extractItem(match.slots()[i], recipe.inputs().get(i).count(), false);
         }
-        for (final ItemStack made : recipe.outputs()) {
-            output.insertItem(0, made.copy(), false);
+        for (final ItemStack part : parts) {
+            output.insertItem(0, part, false);
         }
+    }
+
+    /* What {@code recipe} makes of what the trays hold: a Tallas HX1 with the model its chip was cast with. */
+    private List<ItemStack> made(final ProcessingRecipe recipe) {
+        final List<ItemStack> held = new ArrayList<>(TRAYS);
+        for (int slot = 0; slot < TRAYS; slot++) {
+            held.add(trays.getStackInSlot(slot));
+        }
+        return CastModels.carried(held, recipe.outputs()).stream().map(ItemStack::copy).toList();
     }
 
     /**

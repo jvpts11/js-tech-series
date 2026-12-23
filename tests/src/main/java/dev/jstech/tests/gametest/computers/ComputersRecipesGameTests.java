@@ -21,6 +21,7 @@ import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesAlloys;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.machine.ProcessingInput;
 import dev.jstech.core.machine.ProcessingKind;
 import dev.jstech.core.machine.ProcessingRecipe;
 import dev.jstech.core.material.Forms;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -65,10 +67,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * J's Computers' recipes (computers/docs/design/recipes.md): every recipe file loads, no two recipes a machine or a
- * bench could run take the same things, every bench recipe makes one thing, the Crafting Computer is made of an
- * empty Personal Computer and its card, never of one with parts inside, the raw ore of the furnace's metals melts,
- * each Lithography Station's light is made at the bench of the era before and lead-free solder's balls are cut from
- * its wire.
+ * bench could run take the same things, each fits the slots it is laid in, every bench recipe makes one thing, the
+ * Crafting Computer is made of an empty Personal Computer and its card, never of one with parts inside, the raw ore of
+ * the furnace's metals melts, each Lithography Station's light is made at the bench of the era before and lead-free
+ * solder's balls are cut from its wire.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -115,7 +117,7 @@ public final class ComputersRecipesGameTests {
 
     @GameTest(template = ARENA)
     public static void recipes_noTwoAMachineRunsTakeTheSame(final GameTestHelper helper) {
-        final List<ProcessingKind> benches = ChainBenches.assembledAt(HardwareEra.ADVANCED);
+        final List<ProcessingKind> benches = ChainBenches.assembledAt(HardwareEra.EXA);
         final Map<String, ResourceLocation> taken = new HashMap<>();
         final List<String> twice = new ArrayList<>();
         for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
@@ -133,9 +135,64 @@ public final class ComputersRecipesGameTests {
         helper.succeed();
     }
 
+    /*
+     * Every recipe can be laid in its machine by hand: none asks for more of a thing in one slot than a stack of it,
+     * and a bench's takes no more trays than a bench has; laid so, the recipe is found.
+     */
+    @GameTest(template = ARENA)
+    public static void recipes_eachFitsTheSlotsItIsLaidIn(final GameTestHelper helper) {
+        final List<ProcessingKind> benches = ChainBenches.assembledAt(HardwareEra.EXA);
+        final List<String> wrong = new ArrayList<>();
+        for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
+            if (!holder.id().getNamespace().equals(JsComputers.MODID)
+                    || !(holder.value() instanceof ProcessingRecipe recipe)) {
+                continue;
+            }
+            final List<ItemStack> laid = new ArrayList<>();
+            Stream.concat(recipe.inputs().stream(), recipe.catalysts().stream()).forEach(wanted -> {
+                final ItemStack held = wanted.getItems()[0].copyWithCount(wanted.count());
+                laid.add(held);
+                if (held.getCount() > held.getMaxStackSize()) {
+                    wrong.add(holder.id() + " takes " + held.getCount() + " in one slot");
+                }
+            });
+            if (benches.contains(recipe.kind()) && (laid.size() > WorkbenchBlockEntity.TRAYS
+                    || !recipe.matches(new ProcessingInput(laid, List.of()), helper.getLevel()))) {
+                wrong.add(holder.id() + " is not found in its " + laid.size() + " trays");
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), wrong.size() + " recipes nobody can make: " + first(wrong));
+        helper.succeed();
+    }
+
+    /* The Exa's motherboard of four sockets takes more solder than a stack, laid in two trays, and is assembled. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void bench_makesWhatTakesMoreThanAStackOfAThing(final GameTestHelper helper) {
+        final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+                "exa_electronics/motherboard_mtx_exa_quad_sp8");
+        final ProcessingRecipe recipe = helper.getLevel().getRecipeManager().byKey(id).map(RecipeHolder::value)
+                .map(ProcessingRecipe.class::cast).orElseThrow();
+        final List<SizedIngredient> wanted = new ArrayList<>(recipe.inputs());
+        wanted.addAll(recipe.catalysts());
+        final Map<Item, Integer> trays = new HashMap<>();
+        helper.setBlock(BENCH, ChainBenches.EXA.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING,
+                Direction.EAST));
+        final WorkbenchBlockEntity bench = TestWorldBuilder.forGameTest(helper).blockEntity(BENCH,
+                WorkbenchBlockEntity.class);
+        for (int tray = 0; tray < wanted.size(); tray++) {
+            final ItemStack laid = wanted.get(tray).getItems()[0].copyWithCount(wanted.get(tray).count());
+            trays.merge(laid.getItem(), 1, Integer::sum);
+            helper.assertTrue(bench.trays().insertItem(tray, laid, false).isEmpty(), "tray " + tray + " takes " + laid);
+        }
+        helper.assertTrue(trays.containsValue(2), "one of its things fills two trays: " + trays);
+        helper.succeedWhen(() -> helper.assertTrue(ItemStack.isSameItem(bench.output().getStackInSlot(0),
+                recipe.outputs().getFirst()), "the board is made: " + bench.output().getStackInSlot(0) + ", under way "
+                + bench.partUnderWay()));
+    }
+
     @GameTest(template = ARENA)
     public static void benches_eachRecipeMakesOneThing(final GameTestHelper helper) {
-        final List<ProcessingKind> benches = ChainBenches.assembledAt(HardwareEra.ADVANCED);
+        final List<ProcessingKind> benches = ChainBenches.assembledAt(HardwareEra.EXA);
         final List<ResourceLocation> more = new ArrayList<>();
         int recipes = 0;
         for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {

@@ -45,9 +45,10 @@ import net.minecraft.world.item.crafting.Ingredient;
 final class BenchRecipes {
 
     /* The controller chips a populated board of each era carries, from the Vintage. */
-    private static final int[] CONTROLLERS = {4, 2, 2, 1, 1};
+    private static final int[] CONTROLLERS = {4, 2, 2, 1, 1, 1};
     private static final int PASSIVES = 4;
     private static final int PINS_A_FOIL = 100;
+    private static final int FINE_PINS_A_FOIL = 200;
     /* The contacts each board component's recipe takes, as its rule reckons them: a module's edge takes its slot's. */
     private static final Map<BoardParts.Component, Integer> CONTACTS = new HashMap<>();
 
@@ -114,7 +115,8 @@ final class BenchRecipes {
     /*
      * Each component of a board: its plastic body (PVC up to the Legacy, polycarbonate from the Transition; a big
      * socket two or three), moulded at the Injection Moulder in the component's own mould, one body for each component;
-     * stamped contacts (copper foil, one for every hundred pins, a power connector's thick pins copper wire), their
+     * stamped contacts (copper foil, one for every hundred pins, or every two hundred of the Exa's, whose are twice as
+     * fine, or its biggest sockets would take 110; a power connector's thick pins copper wire), their
      * plating (tin in the Vintage, gold after; a power connector always tin), and the metal its mechanism needs. Of the
      * components made of the same things, each with more pins takes at least one contact more than the one before it,
      * era after era, so no two are alike; Quince's sockets, then Sun's and Pakard's, reckoned last, after those already
@@ -154,9 +156,13 @@ final class BenchRecipes {
         final List<Object> metal = mechanism(component);
         final List<Object> signature = new ArrayList<>(List.of(body, bodies, contact, plating));
         signature.addAll(metal);
-        final int contacts = Math.max(Math.ceilDiv(component.pins(), PINS_A_FOIL),
-                contactsSoFar.getOrDefault(signature, 0) + 1);
-        contactsSoFar.put(signature, contacts);
+        // The Exa's contacts are twice as fine, and its components are told apart by their own bodies.
+        final boolean fine = component.era().isAtLeast(HardwareEra.EXA);
+        final int contacts = fine ? Math.ceilDiv(component.pins(), FINE_PINS_A_FOIL)
+                : Math.max(Math.ceilDiv(component.pins(), PINS_A_FOIL), contactsSoFar.getOrDefault(signature, 0) + 1);
+        if (!fine) {
+            contactsSoFar.put(signature, contacts);
+        }
         CONTACTS.put(component, contacts);
         // The plastic goes into the component's own body, moulded in its own mould, one body for each component made.
         final int made = component.kind().made();
@@ -165,7 +171,9 @@ final class BenchRecipes {
                 .output(component.body().get(), made);
         saved.accept(moulded, 0);
         final ChainRecipeItems.Saved part = recipe(bench(component.era()), component.item().getId().getPath());
-        part.builder().input(component.body().get(), made).input(contact, contacts).input(plating, 1);
+        part.lay(component.body().get(), made);
+        part.lay(contact, contacts);
+        part.builder().input(plating, 1);
         for (int i = 0; i < metal.size(); i += 2) {
             part.builder().input((Item) metal.get(i), (Integer) metal.get(i + 1));
         }
@@ -182,7 +190,7 @@ final class BenchRecipes {
         final Item rod = of(SeriesAlloys.STEEL, Forms.ROD);
         final Item plate = of(SeriesAlloys.STEEL, Forms.PLATE);
         return switch (component.holds()) {
-            case ZIF -> List.of(rod, 1);
+            case ZIF, SCREWED -> List.of(rod, 1);
             case SLOT, CARD -> List.of(rod, 2);
             case LGA -> List.of(plate, component.pins() > 3000 || BoardParts.QUINCE.contains(component) ? 2 : 1,
                     rod, 1);

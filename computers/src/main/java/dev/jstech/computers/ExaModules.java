@@ -13,6 +13,7 @@ import static dev.jstech.computers.PartItems.ram;
 
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.QpuSpec;
+import dev.jstech.computers.hardware.RamForm;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -67,6 +68,13 @@ public final class ExaModules {
     public static final DeferredItem<Item> RAM_DDR6_PIM_524288 = ram("ram_ddr6_pim_524288",
             new RamSpec(HardwareEra.EXA, RamGeneration.DDR6, 131072L, 44))
             .named("Stratix Layer DDR6-PIM 524288").register();
+    // The CXL memory expanders, drives of memory for a CXL Memory Pool's trays.
+    public static final DeferredItem<Item> RAM_CXL_DDR5_262144_E3S = ram("ram_cxl_ddr5_262144_e3s",
+            new RamSpec(HardwareEra.EXA, RamGeneration.DDR5, 65536L, 25, RamForm.E3_S))
+            .named("Stratix Layer CXL DDR5-262144 (E3.S)").register();
+    public static final DeferredItem<Item> RAM_CXL_DDR6_1048576_E3S = ram("ram_cxl_ddr6_1048576_e3s",
+            new RamSpec(HardwareEra.EXA, RamGeneration.DDR6, 262144L, 38, RamForm.E3_S))
+            .named("Stratix Layer CXL DDR6-1048576 (E3.S)").register();
     /** The modules that compute: a query's in-memory steps run in them (computers/docs/design/databases.md). */
     public static final List<DeferredItem<Item>> PIM_MODULES = List.of(RAM_DDR6_PIM_131072, RAM_DDR6_PIM_524288);
 

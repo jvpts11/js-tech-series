@@ -63,6 +63,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_storage_server
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_storage_server
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] A slot says "Blocked - the chassis does not cable this slot".

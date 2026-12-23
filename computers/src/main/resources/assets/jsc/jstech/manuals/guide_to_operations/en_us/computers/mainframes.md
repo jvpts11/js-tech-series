@@ -115,6 +115,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_mainframe
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_mainframe
+```
+
 The makers' Mainframes are made at their era's bench too, each with its own bezel of polycarbonate. The IMB Exa Mainframe comes with the Exa's recipes.
 
 ```recipes

@@ -81,6 +81,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_crafting_computer
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_crafting_computer
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] It crafts nothing.

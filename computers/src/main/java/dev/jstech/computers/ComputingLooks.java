@@ -262,15 +262,21 @@ public final class ComputingLooks {
             .from(HardwareEra.EXA, "exa_wan_gateway");
     private static final EraTable<String> MINING_COMPUTERS = EraTable.of("mining_computer_transition")
             .from(HardwareEra.STANDARD, "mining_computer_standard")
-            .from(HardwareEra.ADVANCED, "mining_computer_advanced");
+            .from(HardwareEra.ADVANCED, "mining_computer_advanced").from(HardwareEra.EXA, "mining_computer_exa");
     private static final EraTable<String> PATTERN_ENCODERS = EraTable.ofFive("vintage_pattern_encoder",
-            "legacy_pattern_encoder", "transition_pattern_encoder", "pattern_encoder", "advanced_pattern_encoder");
+            "legacy_pattern_encoder", "transition_pattern_encoder", "pattern_encoder", "advanced_pattern_encoder")
+            .from(HardwareEra.EXA, "exa_pattern_encoder");
     private static final EraTable<String> PRINTERS = EraTable.ofFive("vintage_printer", "legacy_printer",
-            "transition_printer", "printer", "advanced_printer");
+            "transition_printer", "printer", "advanced_printer").from(HardwareEra.EXA, "exa_printer");
     private static final EraTable<String> SCANNERS = EraTable.ofFive("vintage_scanner", "legacy_scanner",
-            "transition_scanner", "scanner", "advanced_scanner");
+            "transition_scanner", "scanner", "advanced_scanner").from(HardwareEra.EXA, "exa_scanner");
     private static final EraTable<String> VINYL_DRIVES = EraTable.ofFive("vintage_vinyl_rw_drive",
-            "legacy_vinyl_rw_drive", "transition_vinyl_rw_drive", "vinyl_rw_drive", "advanced_vinyl_rw_drive");
+            "legacy_vinyl_rw_drive", "transition_vinyl_rw_drive", "vinyl_rw_drive", "advanced_vinyl_rw_drive")
+            .from(HardwareEra.EXA, "exa_vinyl_rw_drive");
+    private static final EraTable<String> EXTENDED_CD_DRIVES = EraTable.of("legacy_extended_cd_drive")
+            .from(HardwareEra.TRANSITION, "transition_extended_cd_drive")
+            .from(HardwareEra.ADVANCED, "advanced_extended_cd_drive")
+            .from(HardwareEra.EXA, "exa_extended_cd_drive");
     private static final EraTable<String> SERVER_RACKS = EraTable.ofFive("vintage_server_rack",
             "legacy_server_rack", "transition_server_rack", "server_rack", "advanced_server_rack")
             .from(HardwareEra.EXA, "exa_server_rack");
@@ -287,14 +293,22 @@ public final class ComputingLooks {
         return state.getBlock() instanceof IComputerCase computer ? computer.caseModel() : FALLBACK_CASE;
     }
 
-    /** The model of a Redstone Interface of {@code era}; an era after the Advanced has the Advanced's. */
-    public static String redstoneInterface(final Era era) {
-        return HardwareEra.withParts(era).path() + "_redstone_interface";
+    /**
+     * The era a device of {@code era} is drawn in: its own of the six that have their devices, the Vintage to the Exa;
+     * an era after the Exa wears the Exa's until it has its own.
+     */
+    public static Era drawnAs(final Era era) {
+        return era.isAtLeast(HardwareEra.EXA) ? HardwareEra.EXA : HardwareEra.withParts(era);
     }
 
-    /** The model of an MF PowerGuard of {@code era}; an era after the Advanced has the Advanced's. */
+    /** The model of a Redstone Interface of {@code era}. */
+    public static String redstoneInterface(final Era era) {
+        return drawnAs(era).path() + "_redstone_interface";
+    }
+
+    /** The model of an MF PowerGuard of {@code era}. */
     public static String ups(final Era era) {
-        return HardwareEra.withParts(era).path() + "_ups";
+        return drawnAs(era).path() + "_ups";
     }
 
     /** The model of the access point in {@code state}: its era's, and where a fixed one is fixed. */
@@ -322,9 +336,9 @@ public final class ComputingLooks {
         return List.copyOf(out);
     }
 
-    /** The model of the Electronics Workbench of {@code era}; an era after the Advanced has the Advanced's. */
+    /** The model of the Electronics Workbench of {@code era}. */
     public static String workbench(final Era era) {
-        return "workbench_" + HardwareEra.withParts(era).path();
+        return "workbench_" + era.path();
     }
 
     /** What a bench's item does not show: its hookups. */
@@ -334,9 +348,9 @@ public final class ComputingLooks {
         return List.copyOf(out);
     }
 
-    /** The model of the Mobile Device Charging Dock of {@code era}; an era after the Advanced has the Advanced's. */
+    /** The model of the Mobile Device Charging Dock of {@code era}. */
     public static String chargingDock(final Era era) {
-        return "charging_dock_" + HardwareEra.withParts(era).path();
+        return "charging_dock_" + drawnAs(era).path();
     }
 
     /** What a dock's item does not show: its lamps and its hookups. */
@@ -404,14 +418,9 @@ public final class ComputingLooks {
         return VINYL_DRIVES.get(era);
     }
 
-    /** The model of the Extended CD Drive of {@code era}: the Legacy's CD tower, the Transition's, the Advanced's. */
+    /** The model of the Extended CD Drive of {@code era}: the Legacy's CD tower, the Transition's and on. */
     public static String extendedCdDrive(final Era era) {
-        final Era parts = HardwareEra.withParts(era);
-        if (parts == HardwareEra.ADVANCED) {
-            return "advanced_extended_cd_drive";
-        }
-        return parts == HardwareEra.TRANSITION || parts == HardwareEra.STANDARD ? "transition_extended_cd_drive"
-                : "legacy_extended_cd_drive";
+        return EXTENDED_CD_DRIVES.get(era);
     }
 
     /** The model of a rack's cabinet: by kind first, then by era. */

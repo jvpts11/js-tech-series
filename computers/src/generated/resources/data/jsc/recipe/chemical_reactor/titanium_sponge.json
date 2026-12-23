@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:chemical_reactor",
+  "fluid_inputs": [
+    {
+      "amount": 1000,
+      "fluid": "jscore:titanium_tetrachloride"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:magnesium_ingot"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 100,
+      "material": "jscore:argon"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jscore:titanium_sponge"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "type": "jsc:fibre_draw_tower",
+  "inputs": [
+    {
+      "count": 4,
+      "item": "minecraft:glass"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 16,
+      "id": "jsc:silica_capillary"
+    }
+  ]
+}

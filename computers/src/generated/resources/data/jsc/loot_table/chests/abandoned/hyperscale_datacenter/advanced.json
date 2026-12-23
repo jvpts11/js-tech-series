@@ -1,0 +1,433 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jsc:motherboard_atx_advanced_1700",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:cpu_integra_centro_c9_12900k",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:ram_ddr5_16384",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:ram_ddr5_16384",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:psu_850g",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:disk_nvme_1t",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:stock_cooler_advanced",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:gpu_vertex_rtx_3060",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:bd_rom",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 8.0,
+                "min": 2.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "jsc:advanced_peripheral_cable"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:advanced_router",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 8.0,
+                "min": 2.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "jsc:cat6a_cable",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:advanced_server"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "debian"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto9_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "midsoft"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto9_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "freebsd"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto9_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "arch"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto9_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Northbank Data Systems\nKind: Corporate, commercial use\nValid: no end date\nSeal: c04a188\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Mesa Works\nKind: Corporate, commercial use\nValid: no end date\nSeal: 9f2259c3\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Harbour Freight Lines\nKind: Corporate, commercial use\nValid: no end date\nSeal: 97423c52\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Cobalt Ridge Hosting\nKind: Corporate, commercial use\nValid: no end date\nSeal: 7a54dff3\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:filesystem": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "files": [
+                      {
+                        "content": "TeamPeeker licence\nLicensed to: Ashford & Lyle Accounting\nKind: Corporate, commercial use\nValid: no end date\nSeal: ee2cb413\n",
+                        "ext": "lic",
+                        "path": "teampeeker.lic"
+                      }
+                    ]
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:files_summary": {
+                  "SaveVersion": 1,
+                  "Value": {
+                    "kinds": {
+                      "lic": 1
+                    },
+                    "names": [
+                      "teampeeker.lic"
+                    ],
+                    "total": 1,
+                    "weight": 1
+                  }
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_8g"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "jsc:pretrained_model"
+            }
+          ],
+          "name": "jsc:usb_flash_drive_64g"
+        }
+      ],
+      "rolls": {
+        "type": "minecraft:uniform",
+        "max": 5.0,
+        "min": 3.0
+      }
+    },
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:pylantern"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:bd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:vserve"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:usb_flash_drive"
+        }
+      ],
+      "rolls": {
+        "type": "minecraft:uniform",
+        "max": 3.0,
+        "min": 1.0
+      }
+    }
+  ],
+  "random_sequence": "jsc:chests/abandoned/hyperscale_datacenter/advanced"
+}

@@ -22,9 +22,11 @@ import dev.jstech.core.recipeview.RecipeViewKind;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One recipe of a kind from the Core's kit, in EMI: laid out as the kind lays it ({@link RecipeView}), each slot one of
@@ -42,8 +44,8 @@ final class DeclaredEmiRecipe<T> extends BasicEmiRecipe {
     private static final int MILLIS_PER_TICK = 50;
 
     DeclaredEmiRecipe(final EmiRecipeCategory category, final RecipeViewKind<T> kind, final T recipe,
-                      final RecipeViewKind.Size size) {
-        super(category, kind.idOf(recipe), size.width(), size.height());
+                      final RecipeViewKind.Size size, final @Nullable ResourceLocation id) {
+        super(category, id, size.width(), size.height());
         this.kind = kind;
         this.recipe = recipe;
         // What goes in and comes out is the recipe's own, the same however much the player knows.

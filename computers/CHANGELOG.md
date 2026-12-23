@@ -10,7 +10,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 32. The entries below say what versions 24 to 32 brought.
+- Versions: J's Computers' API is at version 33. The entries below say what versions 24 to 33 brought.
+- Memory (version 33): `RamForm.E3_S`, a drive of memory, the form of the modules a CXL Memory Pool's trays
+  take. Experimental.
 - AI (version 32): `IDatasetType` and `IModelType` let another mod add a kind of dataset (what SAMPLE reads
   for it) and a kind of model (what TRAIN teaches from it and what INFER makes of it), registered through
   `ComputersRegisterEvent.datasetType`/`modelType` or `JsComputersApi.registerDatasetType`/`registerModelType`; a
@@ -185,7 +187,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   bezel. The Starflare and the Hyperdomes are closed hardware: each takes the boards of its own line alone (the
   Starflare System Board; the Hyperdome the sx1000 and sx2000 cells; the Hyperdome 2 its own cell and the i4 and i6),
   from its era on, as the real cabinets took their later cells, and no other Mainframe takes those boards. The Exa
-  Mainframe takes the Exa's MTX boards; it comes with the Exa's recipes.
+  Mainframe takes the Exa's MTX boards.
 - Mainframe modules: cabinets that dock on a Mainframe's side, behind the blanking cover of its module
   port, up to four a side, each one chained on the outer side of the one before, in every Mainframe's style. The I/O
   Module (optical drives, hot-swap bays, USB ports and the peripheral port), the Console Module (a screen and keyboard
@@ -199,7 +201,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Exa's racks: the Exa Server Rack and the Exa Supercomputer Rack, in titanium, and the Exa's units:
   the 1U server (five drives), the 2U storage server (ten) and compute server, the 2U supercomputer node, the KVM
   switch, the UPS and its battery expansion, the CDU cooling unit (4,000 W), the power shelf, the 800G fibre
-  interface, the vent panel and the tape library with its LTO-10 cartridges. They come with the Exa's recipes.
+  interface, the vent panel and the tape library with its LTO-10 cartridges.
 - CXL in the Exa's racks: the CXL Switch (1U), the CXL Memory Pool (2U, ten trays of DDR5 or DDR6) and the
   Accelerator Pool (2U, eight graphics or compute cards). With a switch mounted, a server short of memory borrows from
   the rack's pools by itself and gives it back when done, and a player can pin a reserve for a server on its card in
@@ -221,7 +223,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
   Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
   64). An Exa board carries its optical port itself: an Exa Mainframe, Cluster Management Computer or WAN Gateway takes
-  the fibre with no Optical Network Card. They come with the Exa's recipes.
+  the fibre with no Optical Network Card.
 - New WAN Gateway Computers: the Exa's, on the Exa Mainframe's cabinet; Sun's Netra line, one an era of
   SPARC (the Netra T1, 240 and T2000, Prophet's Netra SPARC T4-1 and S7-2), and Pakard's Integrum cx line, one an era
   of the Itanic (the cx2600, cx2620, cx2800 i2 and cx2800 i6), each in its house's dress and on its house's server
@@ -688,8 +690,54 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   Guide to Operations.
 - Three advancements for quantum computers: Absolute Zero, Roughly; All of the Above; and Not Your Keys,
   Your Coins.
+- The Exa's materials: ilmenite and magnesium lie in the deepslate, a vein every 32 chunks, and
+  titanium is won from the ore as the real one is, by the Kroll process: chlorinated with coke in the Chemical Reactor
+  into titanium tetrachloride, its iron leaving beside it as the Board Etcher's ferric chloride, then left as a sponge
+  by magnesium under argon, and melted in the Induction Furnace. The Chemical Reactor gives two liquids from two
+  outlets.
+- The Exa's benches and machines: the Exa Electronics Workbench, with its digital microscope; the Exa
+  Electronics Assembly Line, which ends in a robot's cell; the Exa Lithography Station, its extreme ultraviolet
+  through High-NA optics; the Hybrid Bonder, which joins dies copper to copper with no solder; and the Fibre Draw
+  Tower, six blocks tall, which draws silica capillaries, stacks them into a preform and draws hollow-core fibre under
+  helium.
+- Recipes for everything of this update and for the whole Exa: every processor, graphics card and AI
+  accelerator from dies of its own microarchitecture, its memory by its real amount and its lid of titanium; the
+  boards, the computers, the racks and their units, the cables, the AI Servers, the quantum computer, the AR glasses,
+  the telephones and Quince's, Sun's and Pakard's machines; and the parts they are built of (HBM4 and PIM stacks,
+  co-packaged optics, MicroLED screens and projectors, waveguides, qubit chips). Each house's gateway has a bezel of
+  its own, moulded in its own mould, and the bridges that link graphics cards are made at the bench too.
+- The rest of the Exa's devices: its router, optical router, repeater, hub (ten ports), Server Router (64
+  racks) and HBW Interface; its Import, Export and External Storage Buses (128 items a tick) and Crafting Interface
+  (16 patterns); the Exa Wireless Access Point and Wi-Fi card, Wi-Fi 8, 80 blocks and 256 items a tick; the Epsilon
+  EcoTonk ET-5880, the Epsilon Perfecta V39 II, the Artisan Cobble X, the MF PowerGuard 1500 Li, which carries 1,500 W
+  for half an hour; the Exa's Pattern Encoder, Extended CD Drive, Vinyl RW Drive, Redstone Interface and charging
+  dock; the Mining Computer (Exa) with its board and risers; and its coolers and 140 mm fan.
+- EMI: with EMI installed, alone or beside JEI, J's Computers does all it does with JEI. The fill button
+  writes a recipe into the Pattern Studio, a thing drags from EMI's list onto one of its cells, each class of a chip
+  and each installer is listed apart, and an installer's page says who sells it and where it is found.
+- The Hyperscale Datacenter, the largest of the abandoned buildings, of the Standard, the Advanced and the
+  Exa: a campus of 96 by 64 blocks behind its fence, with some 200 racks in two halls, each in a section of a Server Router
+  (the Standard's Server Racks and storage servers, the Advanced's and the Exa's AI Racks on chilled water, the Exa's
+  immersion tanks, a backup row of Tape Libraries), the plant that cools them, a battery hall, an operations centre
+  with a wall of 42 screens and the Mainframe's room. It belongs to Doodle, Amazone, Midsoft or Metta, or in the Exa
+  ClosedAI, whose name stands across its front in letters of concrete. Its caged vault alone holds the largest models
+  of its era.
+- The Networked Village: about one village in ten, in each of the game's five kinds and their materials,
+  is built round a working network of one era, from the Vintage to the Advanced: the Mainframe, a rack and the
+  batteries in the Town Hall, the line along the street on poles from the exchange under its mast, and a router in
+  every house, the library, the LAN house and the computer shop. Its servers still hold some of what the village put
+  away. `villagers.networked_village_chance` sets how many are (0 for none), and `/locate structure
+  #minecraft:village` finds them.
+- What lies in the abandoned buildings: from the Standard on, a datacenter has two rows of its era's AI
+  Racks; startups and hacker's dens keep pretrained models too, as datacenters and university labs do; a datacenter's
+  chests may hold a mirror's copy on a backup tape, which a Tape Library restores, and a TeamPeeker commercial licence
+  on a USB stick; and the websites ready to publish turn up in software houses, startups, game studios, libraries and
+  hacker's dens.
 
 ### Changed
+- A bench part that takes more of a thing than a stack asks for it in two trays.
+- The Deposition Chamber has a Gas Inlet, which the junctions of qubits ask for: one built before needs the
+  block put in its place to stand formed again.
 - A portable's camera has the game draw the view once more at its own resolution, so a photo is sharper than
   the window it was taken from; Paint opens the photos sent to a computer.
 - The portables are ARM machines, as the real ones are: 32-bit ARM until the Transition and on the Droidix
@@ -810,6 +858,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The escrow of a new OpenSouk site signs with ML-DSA.
 
 ### Fixed
+- The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more
+  copper foil in one tray than a stack holds.
+- The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one
+  another.
 - Quince's systems, Droidix on the PC, OpenWindows, CTWM and the players' own desktops finished their start
   behind GNOME's loading screen, which was drawn for every Unix desktop with none of its own; each has its own
   now.

@@ -115,6 +115,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_mainframe
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_mainframe
+```
+
 Os Mainframes dos fabricantes também são feitos na bancada da sua era, cada um com a sua própria moldura de policarbonato. O IMB Exa Mainframe chega com as receitas do Exa.
 
 ```recipes

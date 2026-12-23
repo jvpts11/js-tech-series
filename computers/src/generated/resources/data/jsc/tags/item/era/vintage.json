@@ -437,6 +437,8 @@
     "jsc:mould_bezel_floppy_drive",
     "jsc:arm_cover_prebuilder_robot_arm",
     "jsc:mould_arm_cover_prebuilder_robot_arm",
+    "jsc:bezel_sun_netra_t1",
+    "jsc:mould_bezel_sun_netra_t1",
     "jsc:jacket_thin_coax_cable",
     "jsc:extrusion_die_thin_coax_cable",
     "jsc:jacket_thick_coax_cable",

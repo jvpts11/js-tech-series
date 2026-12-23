@@ -9,6 +9,7 @@ package dev.jstech.computers.bus;
 
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 import java.util.Set;
 
@@ -28,7 +29,7 @@ public record BusAbilities(Era era, int itemsPerTick, Set<BusFeature> features) 
     /** How many items a filter lists. */
     public static final int FILTER_SLOTS = 5;
     /* A moving bus's speed and features, era by era; the speeds are first estimates. */
-    private static final EraTable<Integer> SPEEDS = EraTable.ofFive(1, 8, 16, 32, 64);
+    private static final EraTable<Integer> SPEEDS = EraTable.ofFive(1, 8, 16, 32, 64).from(HardwareEra.EXA, 128);
     private static final EraTable<Set<BusFeature>> FEATURES = EraTable.ofFive(
             Set.of(),
             Set.of(BusFeature.FILTER, BusFeature.QUANTITIES),
@@ -49,8 +50,8 @@ public record BusAbilities(Era era, int itemsPerTick, Set<BusFeature> features) 
     }
 
     /**
-     * The abilities of a bus of {@code era}; the speeds are first estimates. The buses end at the Advanced, so a later
-     * era is given what the Advanced bus can do.
+     * The abilities of a bus of {@code era}; the speeds are first estimates. The Exa bus does all the Advanced one can,
+     * twice as fast, and a later era is given what the Exa bus can do.
      */
     public static BusAbilities of(final Era era) {
         return new BusAbilities(era, SPEEDS.get(era), FEATURES.get(era));

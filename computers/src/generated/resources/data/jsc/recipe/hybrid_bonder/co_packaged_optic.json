@@ -1,0 +1,23 @@
+{
+  "type": "jsc:hybrid_bonder",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:laser_diode_gallium_arsenide"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 2,
+      "item": "jsc:optical_fibre"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:co_packaged_optic"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import dev.jstech.core.guide.GuideManual;
 import dev.jstech.core.guide.GuideSection;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MarkdownManualsTest {
@@ -44,6 +45,11 @@ class MarkdownManualsTest {
 
             Ele queima argila.
             """;
+
+    @BeforeEach
+    void registerTheFamily() {
+        GuideFamiliesFixture.registerOnce();
+    }
 
     @Test
     void gather_readsEachKindOfFileFromItsHeader() {
@@ -105,8 +111,16 @@ class MarkdownManualsTest {
     }
 
     @Test
+    void gather_saysWhichFamilyNoModRegisteredAndKeepsThePage() {
+        final MarkdownManuals.Gathered read = MarkdownManuals.gather(List.of(file("en_us", "kiln",
+                KILN.replace("mymod:test_kiln_parts", "mymod:nobodys"))), "en_us", IJsonBlocks.NONE);
+        assertEquals(List.of("mymod:kiln"), read.entries().get("mymod:kiln").items());
+        assertEquals(1, read.problems().size(), read.problems().toString());
+        assertTrue(read.problems().getFirst().contains("mymod:nobodys"), read.problems().getFirst());
+    }
+
+    @Test
     void gather_coversTheItemsOfAFamilyAsAskedForNow() {
-        GuideFamiliesFixture.registerOnce();
         final GuideEntry kiln = MarkdownManuals.gather(List.of(file("en_us", "kiln", KILN)), "en_us",
                 IJsonBlocks.NONE).entries().get("mymod:kiln");
         assertEquals(List.of("mymod:kiln", "mymod:kiln_door", "mymod:kiln_grate"), kiln.items());

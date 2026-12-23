@@ -16,7 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The loot tables of the abandoned buildings (computers/docs/design/survival.md, "Abandoned buildings"): each
  * building's chests of each era under {@code jsc:chests/abandoned/<building>/<era>}, its main chest, which also holds
- * the way to a graphical system, under {@code .../<era>_main}, and the hardware boxes of each era and kind under
+ * the way to a graphical system, under {@code .../<era>_main}, the vault of a Hyperscale Datacenter under
+ * {@code .../<era>_vault}, and the hardware boxes of each era and kind under
  * {@code jsc:chests/abandoned/hardware_box/<era>_<kind>}. A library's, a university lab's and an office's chests
  * may also hold the books of the systems and the languages (computers/docs/design/manuals.md).
  */
@@ -51,6 +52,14 @@ public final class AbandonedLoot {
     /** The table {@code building}'s main chest of {@code era} draws from: its chests' and a graphical system. */
     public static ResourceLocation main(final AbandonedBuilding building, final Era era) {
         return id(ROOT + building.serializedName() + "/" + era.path() + "_main");
+    }
+
+    /**
+     * The table the caged vault of a Hyperscale Datacenter of {@code era} draws from, the only place the largest
+     * models are kept.
+     */
+    public static ResourceLocation vault(final Era era) {
+        return id(ROOT + AbandonedBuilding.HYPERSCALE_DATACENTER.serializedName() + "/" + era.path() + "_vault");
     }
 
     /** The table a hardware box of {@code era} printed with {@code kind} draws from. */

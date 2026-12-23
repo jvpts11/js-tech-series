@@ -83,7 +83,12 @@ public final class FormArt {
             "boule", List.of("................", "..........2222..", ".........266630.", "........2655320.",
                     ".......26753320.", "......267533220.", ".....267533220..", "....267533220...",
                     "...267533220....", "..267533220.....", ".265533220......", ".26533220.......",
-                    ".2633220........", ".232220.........", "..0000..........", "................"));
+                    ".2633220........", ".232220.........", "..0000..........", "................"),
+            // A porous lump, its holes dark right through it.
+            "sponge", List.of("................", "......2662......", "....22660622....", "...2660666602...",
+                    "..266666106662..", "..2601666666042.", ".26666660166442.", ".26106666664402.",
+                    ".26664016644422.", "..2666664401420.", "..2460644444220.", "...244444104220.",
+                    "...022440442200.", "....0022222000..", "......000000....", "................"));
 
     /* The bolt, drawn texel by texel in tones, as the stick is shaded. */
     private static final List<String> BOLT = List.of("................", "....00000000....", "...0555544440...",
@@ -135,7 +140,7 @@ public final class FormArt {
     /** The forms the Core draws or recolours, every one it knows. */
     public static List<String> forms() {
         return List.of("ingot", "nugget", "block", "dust", "plate", "sheet", "wire", "rod", "bolt", "gear", "coil",
-                "spring", "foil", "frame", "lens", "boule", "wafer", "crystal", "gem", "raw", "lump");
+                "spring", "foil", "frame", "lens", "boule", "wafer", "crystal", "gem", "raw", "lump", "sponge");
     }
 
     /**

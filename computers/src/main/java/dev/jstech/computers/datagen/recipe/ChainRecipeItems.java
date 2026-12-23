@@ -137,6 +137,15 @@ final class ChainRecipeItems {
      */
     record Saved(ProcessingRecipeBuilder builder, ResourceLocation id) {
 
+        /** Takes {@code count} of {@code item}, more of it than a stack in as many slots as it fills; how many. */
+        int lay(final ItemLike item, final int count) {
+            final int stack = item.asItem().getDefaultMaxStackSize();
+            for (int left = count; left > 0; left -= stack) {
+                builder.input(item, Math.min(left, stack));
+            }
+            return Math.ceilDiv(count, stack);
+        }
+
         void save(final RecipeOutput output) {
             builder.save(output, id);
         }

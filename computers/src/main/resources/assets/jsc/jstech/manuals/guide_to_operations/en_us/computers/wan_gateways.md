@@ -158,6 +158,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_wan_gateway
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_wan_gateway
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The gateway does not form.

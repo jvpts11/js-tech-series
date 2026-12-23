@@ -1,0 +1,9 @@
+{
+  "values": [
+    "jsc:networked_village/plains",
+    "jsc:networked_village/desert",
+    "jsc:networked_village/savanna",
+    "jsc:networked_village/snowy",
+    "jsc:networked_village/taiga"
+  ]
+}

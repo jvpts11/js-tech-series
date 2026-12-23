@@ -1221,15 +1221,15 @@ Each Mainframe style has its own modules, on a cabinet whose front is that Mainf
 | Hyperdome 2 Tape Library Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 2 electric motors, 2 magnetic heads, 1 Transition etched board and 1 Transition controller chip |
 | Hyperdome 2 Memory Expansion Module | Transition bench | 1 Hyperdome 2 Module Cabinet, 4 Transition etched boards, 2 Transition controller chips and 4 steel plates |
 
-## To build
+## The Exa, the telephones, the AI Servers and the other newest things
 
-The recipes of the things designed for Nitrogen, made with J's Computers and J's Core alone; the paths J's Industrial
-adds when installed come later. They follow every rule above, and three more the new things needed: a bench or a
-machine holds at most its nine trays, its tool among them; no tray takes more than a stack (the one board with 96
-memory slots takes them in two trays, 64 and the rest, one class of chip in both); and a family of chips takes its
-classes so that no recipe's lot holds another's, as the shipped ones do. A die's chain (its mask, the era's
-Lithography Station, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line) is its era's,
-as [Survival](survival.md) describes; only the families are listed.
+Made with J's Computers and J's Core alone; the paths J's Industrial adds when installed come later. They follow every
+rule above, and three more the new things needed: a bench or a machine holds at most its nine trays, its tool among
+them; no tray takes more than a stack, so more of a thing than that is laid in two trays, 64 and the rest (the board
+with 96 memory slots, one class of chip in both, and the three sockets of more than 64 copper foils); and a family of
+chips takes its classes so that no recipe's lot holds another's, as the shipped ones do. A die's chain (its mask, the
+era's Lithography Station, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line) is its
+era's, as [Survival](survival.md) describes; only the families are listed.
 
 ### Modems, GPU bridges, the Crypto Shop Terminal, the cold wallet and the survey
 
@@ -1238,6 +1238,7 @@ as [Survival](survival.md) describes; only the families are listed.
 | Hayzes Smartmodem 2400B | Vintage bench | 1 Vintage etched board, 6 ceramic capacitors, 1 transformer, 2 Vintage controller chips (class B), 2 copper foils and 1 ferrite |
 | Hayzes Accura 56K | Legacy bench | 1 Legacy etched board, 2 Legacy controller chips (class B), 1 transformer, 6 ceramic capacitors and 2 tantalum capacitors |
 | Hayzes Accura V.92 | Legacy bench | 1 Legacy etched board, 1 Legacy controller chip (class A), 1 transformer, 4 ceramic capacitors, 1 tantalum capacitor and 2 copper foils |
+| Tridex SLI Cable | Vintage bench | 4 copper wires, 2 copper foils and 1 PVC sheet |
 | SLX Bridge, 2-way | Transition bench | 1 Transition etched board, 2 copper foils and 1 polycarbonate sheet |
 | SLX Bridge, 3-way | Transition bench | 2 Transition etched boards, 3 copper foils and 1 aluminium plate |
 | CrossWire Bridge | Transition bench | 1 Transition etched board, 2 copper wires, 1 polycarbonate sheet and 1 gold nugget |
@@ -1540,8 +1541,8 @@ A notebook takes its processor's dies (soldered), its discrete graphics chip, me
 | Titanium Sponge | Chemical Reactor | 1,000 mB of Titanium Tetrachloride (liquid), 2 Magnesium Ingots and 100 mB of argon |
 | Titanium Ingot | Induction Furnace | 1 Titanium Sponge |
 | Titanium Plate | Rolling Mill | 1 Titanium Ingot |
-| Titanium Sheet | Rolling Mill | 1 Titanium Plate |
-| Titanium Rod | Wire Drawer | 1 Titanium Ingot |
+| 2 Titanium Sheets | Rolling Mill | 1 Titanium Plate |
+| 2 Titanium Rods | Wire Drawer | 1 Titanium Ingot |
 | 1 mB of Helium (gas) | Air Separation Unit | nothing |
 | Exposed Wafer Controller (Exa) | Exa Lithography Station | 1 silicon wafer, 2 tin nuggets and 800 mB of photoresist, on its Mask: Exa Controller |
 | Etched Wafer Controller (Exa) | Plasma Etcher | 1 Exposed Wafer Controller (Exa), 800 mB of chlorine and 80 mB of argon |
@@ -1993,6 +1994,7 @@ The new dies:
 | IMB Albatross QPU | Exa bench | 63 Qubit Chips, 1 copper plate, 8 copper wires, 4 ceramic capacitors and 1 Exa Controller Chip |
 | QPU Chandelier | Exa bench | 8 gold nuggets, 4 copper plates, 8 copper foils, 4 ceramic capacitors and 4 steel rods |
 | Dilution Refrigerator | Exa bench | 4 stainless steel plates, 6 copper pipes, 2 electric motors, 2 transformers, 1 liquid inlet and 1 liquid outlet |
+| Data Port | Exa bench | 2 iron ingots, 2 optical fibres, 1 gallium arsenide laser diode, 1 Exa Etched Board and 1 Exa Controller Chip |
 | QPU Control Electronics | Exa bench | 4 steel plates, 2 Exa Etched Boards, 4 Exa Controller Chips (class C), 8 copper wires and 2 Exa Case Fans |
 | Quantum Computer | Crafting Table | `machine terminal / QPU Control Electronics` |
 

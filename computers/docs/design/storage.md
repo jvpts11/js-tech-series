@@ -72,6 +72,7 @@ What each era can do (never faster than its cable carries):
 | Transition | 16 | a filter, and keep and max **per item** on the list |
 | Standard | 32 | a filter, keep and max, **priority** and **conditions** (stock under N of an item or a #tag, time of day, after another bus finishes) |
 | Advanced | 64 | the Standard's, plus filtering by **tag** and loose (fuzzy) matching |
+| Exa | 128 | the Advanced's |
 
 **External Storage Bus:** it moves nothing on its own: the network uses the inventory it faces (a vanilla chest, other
 mods' machine inventories) as storage of its own, which shows in the index as if it were a server. It is **ten times**

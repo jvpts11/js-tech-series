@@ -11,15 +11,17 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
 /**
- * What the recipe viewer's transfer buttons tell a player. Kept apart from the handlers and free of the viewer's types,
- * so the language generator can read it whether or not the viewer is installed.
+ * What the recipe viewers' transfer buttons tell a player, JEI's and EMI's alike. Kept apart from the handlers and free
+ * of the viewers' types, so the language generator can read it whether or not one is installed.
  */
 @TextHolder
-final class JeiTexts {
+public final class JeiTexts {
 
-    static final TextKey OPEN_STUDIO =
+    /** With no Pattern Studio in front, what the button says to do. */
+    public static final TextKey OPEN_STUDIO =
             TextKey.of("jsc.jei.open_studio", "Open the Pattern Studio to transfer recipes");
-    static final TextKey CRAFTABLE_CELLS =
+    /** What the green marks on a recipe's cells mean. */
+    public static final TextKey CRAFTABLE_CELLS =
             TextKey.of("jsc.jei.craftable_cells", "The network crafts the ingredients marked green");
 
     private JeiTexts() {

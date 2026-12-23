@@ -52,6 +52,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_server
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_server
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Um slot está bloqueado: "Bloqueado - nenhuma unidade nesta fileira fornece cabeamento para estes slots".

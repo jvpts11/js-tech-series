@@ -1,0 +1,27 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exa_module_cabinet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:exa_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:console_keyboard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_console_module"
+    }
+  ]
+}

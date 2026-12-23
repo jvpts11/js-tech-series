@@ -75,6 +75,8 @@ dependencies {
     compileOnly "mekanism:Mekanism:${mekanism_version}:api"
     // JEI API: the plugin (IModPlugin, IRecipeTransferHandler, ...) compiles against it; never a hard dependency.
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    // EMI API: the same as JEI's, for the players who use EMI.
+    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     // CC: Tweaked API: the Network Gateway is a ComputerCraft peripheral, so the bridge compiles against the
     // API jar; nothing loads a ComputerCraft class unless the mod is present (soft dependency, guarded at
     // runtime). The 1.21.1 line publishes its NeoForge build under the "forge" artifact name.

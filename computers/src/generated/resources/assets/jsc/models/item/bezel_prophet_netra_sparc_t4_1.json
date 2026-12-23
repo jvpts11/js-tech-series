@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jsc:item/bezel_prophet_netra_sparc_t4_1"
+  }
+}

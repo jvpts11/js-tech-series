@@ -82,7 +82,8 @@ public final class AbandonedSettings {
                 .sectionNamed(at(AbandonedBuilding.ELECTRONICS_FACTORY), "Electronics factory")
                 .sectionNamed(at(AbandonedBuilding.MINING_FARM), "Crypto mining farm")
                 .sectionNamed(at(AbandonedBuilding.DATACENTER), "Datacenter")
-                .sectionNamed(at(AbandonedBuilding.SUPERCOMPUTING_CENTRE), "Supercomputing centre");
+                .sectionNamed(at(AbandonedBuilding.SUPERCOMPUTING_CENTRE), "Supercomputing centre")
+                .sectionNamed(at(AbandonedBuilding.HYPERSCALE_DATACENTER), "Hyperscale datacenter");
         for (final Map.Entry<AbandonedBuilding, Keys> entry : KEYS.entrySet()) {
             final Keys keys = entry.getValue();
             file.key(keys.enabled()).key(keys.spacing()).key(keys.eras());

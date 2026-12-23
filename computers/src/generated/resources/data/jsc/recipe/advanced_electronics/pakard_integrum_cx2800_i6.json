@@ -1,0 +1,46 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 14,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 4,
+      "item": "jsc:case_fan_advanced"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_advanced"
+    },
+    {
+      "count": 8,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 4,
+      "items": "jsc:controller_chip_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_pakard_integrum_cx2800_i6"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:pakard_integrum_cx2800_i6"
+    }
+  ]
+}

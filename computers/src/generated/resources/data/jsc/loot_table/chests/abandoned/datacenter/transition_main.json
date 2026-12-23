@@ -133,6 +133,21 @@
             }
           ],
           "name": "jsc:lto3_tape"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:mirror_tape": {
+                  "SaveVersion": 1,
+                  "Value": "arch"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:lto3_tape"
         }
       ],
       "rolls": {
@@ -449,54 +464,6 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:opencompute"
-                }
-              },
-              "function": "minecraft:set_components"
-            }
-          ],
-          "name": "jsc:dvd_rom"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "components": {
-                "jsc:media_kind": {
-                  "SaveVersion": 1,
-                  "Value": "program_install"
-                }
-              },
-              "function": "minecraft:set_components"
-            },
-            {
-              "components": {
-                "jsc:media_payload": {
-                  "SaveVersion": 1,
-                  "Value": "jsc:ores_blog"
-                }
-              },
-              "function": "minecraft:set_components"
-            }
-          ],
-          "name": "jsc:dvd_rom"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "components": {
-                "jsc:media_kind": {
-                  "SaveVersion": 1,
-                  "Value": "program_install"
-                }
-              },
-              "function": "minecraft:set_components"
-            },
-            {
-              "components": {
-                "jsc:media_payload": {
-                  "SaveVersion": 1,
-                  "Value": "jsc:ores_wiki"
                 }
               },
               "function": "minecraft:set_components"

@@ -1,0 +1,35 @@
+{
+  "type": "jsc:hybrid_bonder",
+  "inputs": [
+    {
+      "count": 16,
+      "item": "jsc:processor_chip_exa_topaz_rapids"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jscore:titanium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jscore:nickel_foil"
+    },
+    {
+      "count": 1,
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_lga_10500"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:cpu_integra_servo_w9_8995x"
+    }
+  ]
+}

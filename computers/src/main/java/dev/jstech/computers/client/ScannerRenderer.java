@@ -57,7 +57,7 @@ public final class ScannerRenderer implements IKitDriver<ScannerBlockEntity> {
 
     @Override
     public void drive(final ScannerBlockEntity scanner, final ModelAnimator animator, final double seconds) {
-        final String era = HardwareEra.withParts(scanner.model().era()).path();
+        final String era = ComputingLooks.drawnAs(scanner.model().era()).path();
         final AnimationController lid = animator.controller(LID);
         final ModelAnimation playing = lid.playing();
         if (scanner.scanning()) {

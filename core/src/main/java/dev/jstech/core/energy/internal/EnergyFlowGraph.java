@@ -40,6 +40,13 @@ public final class EnergyFlowGraph {
     private final Map<Long, IEnergyCable> cables;
     private final Map<Long, List<Long>> adjacency;
     private final Map<Long, Map<Long, Route>> routes = new HashMap<>();
+    /*
+     * The cables by a number each, given once with the shape: a tick walks every cable of every way more than once, and
+     * a number finds what a cable still carries in an array where its position would look it up in a map.
+     */
+    private final long[] cableAt;
+    private final IEnergyCable[] cableOf;
+    private final Map<Long, Integer> numbers;
 
     private static final Comparator<long[]> NEAREST =
             Comparator.<long[]>comparingLong(step -> step[0]).thenComparingLong(step -> step[1])
@@ -49,11 +56,21 @@ public final class EnergyFlowGraph {
             final Map<Long, IEnergyNode> nodes,
             final Map<Long, IEnergyCable> cables,
             final Map<Long, List<Long>> adjacency) {
-        this.nodes = new TreeMap<>(nodes);
+        // Walked in the order of their positions, looked up by a hash: a tick looks nodes up far more than it walks.
+        this.nodes = new LinkedHashMap<>(new TreeMap<>(nodes));
         this.cables = Map.copyOf(cables);
         final Map<Long, List<Long>> copied = new HashMap<>();
         adjacency.forEach((pos, next) -> copied.put(pos, List.copyOf(next)));
         this.adjacency = copied;
+        this.cableAt = new long[this.cables.size()];
+        this.cableOf = new IEnergyCable[this.cables.size()];
+        this.numbers = new HashMap<>();
+        for (final Map.Entry<Long, IEnergyCable> cable : this.cables.entrySet()) {
+            final int number = this.numbers.size();
+            this.cableAt[number] = cable.getKey();
+            this.cableOf[number] = cable.getValue();
+            this.numbers.put(cable.getKey(), number);
+        }
     }
 
     /**
@@ -72,8 +89,14 @@ public final class EnergyFlowGraph {
             long consumersUnmet) {
     }
 
-    /** The way from a supplier to a receiver: its cables in order, what it loses, and whether any cable limits it. */
-    private record Route(long[] cables, int loss, boolean limited) {
+    /**
+     * The way from a supplier to a receiver.
+     *
+     * @param cables  the numbers of its cables, in order
+     * @param loss    what it loses
+     * @param limited whether any of its cables limits it
+     */
+    private record Route(int[] cables, int loss, boolean limited) {
     }
 
     public FlowResult distribute() {
@@ -129,7 +152,7 @@ public final class EnergyFlowGraph {
             this.nodes.get(got.getKey()).onConsumed(got.getValue());
         }
         return new FlowResult(totalSupply, totalDemand, tally.totalDelivered,
-                Map.copyOf(tally.delivered), Map.copyOf(tally.cableUsage), tally.totalLost, Map.copyOf(tally.sent),
+                Map.copyOf(tally.delivered), tally.cableUsage(), tally.totalLost, Map.copyOf(tally.sent),
                 Map.copyOf(tally.watchedFlows), unmet(consumersAsked, tally.delivered));
     }
 
@@ -199,9 +222,9 @@ public final class EnergyFlowGraph {
             current = parent.get(current);
         }
         Collections.reverse(path);
-        final long[] steps = new long[path.size()];
+        final int[] steps = new int[path.size()];
         for (int i = 0; i < steps.length; i++) {
-            steps[i] = path.get(i);
+            steps[i] = this.numbers.get(path.get(i));
         }
         return new Route(steps, loss, limited);
     }
@@ -216,10 +239,12 @@ public final class EnergyFlowGraph {
 
         private final Map<Long, Long> supplyLeft;
         private final Map<Long, Long> demandLeft;
-        private final Map<Long, Long> throughputLeft = new HashMap<>();
+        /* By each cable's number: what it still carries this tick, what crossed it, and a pass's ways through it. */
+        private final long[] left;
+        private final long[] used;
+        private final int[] ways;
         private final Map<Long, Long> sent = new LinkedHashMap<>();
         private final Map<Long, Long> delivered = new LinkedHashMap<>();
-        private final Map<Long, Long> cableUsage = new HashMap<>();
         private final Set<Long> watched;
         private final Map<Long, Map<Long, Long>> watchedFlows = new HashMap<>();
         private long totalDelivered;
@@ -229,6 +254,24 @@ public final class EnergyFlowGraph {
             this.supplyLeft = supplyLeft;
             this.demandLeft = demandLeft;
             this.watched = watched;
+            final IEnergyCable[] all = EnergyFlowGraph.this.cableOf;
+            this.left = new long[all.length];
+            this.used = new long[all.length];
+            this.ways = new int[all.length];
+            for (int i = 0; i < all.length; i++) {
+                this.left[i] = all[i].maxThroughput();
+            }
+        }
+
+        /* What crossed each cable that anything crossed, by its position. */
+        private Map<Long, Long> cableUsage() {
+            final Map<Long, Long> out = new HashMap<>();
+            for (int i = 0; i < this.used.length; i++) {
+                if (this.used[i] > 0) {
+                    out.put(EnergyFlowGraph.this.cableAt[i], this.used[i]);
+                }
+            }
+            return Map.copyOf(out);
         }
 
         private void round(final EnergyNodeRole from, final EnergyNodeRole to) {
@@ -258,8 +301,11 @@ public final class EnergyFlowGraph {
             final Map<Long, Long> wants = new LinkedHashMap<>();
             final Map<Long, Long> caps = new HashMap<>();
             for (final Map.Entry<Long, Long> receiver : this.demandLeft.entrySet()) {
+                if (receiver.getValue() <= 0) {
+                    continue;
+                }
                 final Route route = reached.get(receiver.getKey());
-                if (route == null || receiver.getValue() <= 0 || route.loss() == EnergyLoss.WHOLE
+                if (route == null || route.loss() == EnergyLoss.WHOLE
                         || EnergyFlowGraph.this.nodes.get(receiver.getKey()).role() != to) {
                     continue;
                 }
@@ -288,17 +334,16 @@ public final class EnergyFlowGraph {
                 if (amount <= 0) {
                     continue;
                 }
-                final long[] steps = route.cables();
+                final int[] steps = route.cables();
                 for (int i = 0; i < steps.length; i++) {
-                    final long cable = steps[i];
-                    final long left = left(cable);
-                    if (left != Long.MAX_VALUE) {
-                        this.throughputLeft.put(cable, left - amount);
+                    final int cable = steps[i];
+                    if (this.left[cable] != Long.MAX_VALUE) {
+                        this.left[cable] -= amount;
                     }
-                    this.cableUsage.merge(cable, amount, EnergyFlowGraph::saturatingAdd);
-                    if (!this.watched.isEmpty() && this.watched.contains(cable)) {
-                        final long next = i + 1 < steps.length ? steps[i + 1] : receiver;
-                        this.watchedFlows.computeIfAbsent(cable, key -> new HashMap<>())
+                    this.used[cable] = saturatingAdd(this.used[cable], amount);
+                    if (!this.watched.isEmpty() && this.watched.contains(EnergyFlowGraph.this.cableAt[cable])) {
+                        final long next = i + 1 < steps.length ? EnergyFlowGraph.this.cableAt[steps[i + 1]] : receiver;
+                        this.watchedFlows.computeIfAbsent(EnergyFlowGraph.this.cableAt[cable], key -> new HashMap<>())
                                 .merge(next, amount, EnergyFlowGraph::saturatingAdd);
                     }
                 }
@@ -323,14 +368,11 @@ public final class EnergyFlowGraph {
          */
         private boolean shareCables(final Map<Long, Route> reached, final Set<Long> receivers,
                                     final Map<Long, Long> caps) {
-            final Map<Long, Integer> ways = new HashMap<>();
             for (final Long receiver : receivers) {
                 final Route route = reached.get(receiver);
                 if (route.limited()) {
-                    for (final long cable : route.cables()) {
-                        if (left(cable) != Long.MAX_VALUE) {
-                            ways.merge(cable, 1, Integer::sum);
-                        }
+                    for (final int cable : route.cables()) {
+                        this.ways[cable]++;
                     }
                 }
             }
@@ -341,15 +383,24 @@ public final class EnergyFlowGraph {
                     continue;
                 }
                 long fair = Long.MAX_VALUE;
-                for (final long cable : route.cables()) {
-                    final long left = left(cable);
-                    if (left != Long.MAX_VALUE) {
-                        fair = Math.min(fair, Math.max(1L, left / ways.getOrDefault(cable, 1)));
+                for (final int cable : route.cables()) {
+                    final long carries = this.left[cable];
+                    if (carries != Long.MAX_VALUE) {
+                        fair = Math.min(fair, Math.max(1L, carries / this.ways[cable]));
                     }
                 }
                 if (fair < caps.get(receiver)) {
                     caps.put(receiver, fair);
                     cut = true;
+                }
+            }
+            // Counted for this pass alone: only what it touched goes back to none, never every cable of the grid.
+            for (final Long receiver : receivers) {
+                final Route route = reached.get(receiver);
+                if (route.limited()) {
+                    for (final int cable : route.cables()) {
+                        this.ways[cable] = 0;
+                    }
                 }
             }
             return cut;
@@ -364,16 +415,10 @@ public final class EnergyFlowGraph {
                 return Long.MAX_VALUE;
             }
             long least = Long.MAX_VALUE;
-            for (final long cable : route.cables()) {
-                least = Math.min(least, left(cable));
+            for (final int cable : route.cables()) {
+                least = Math.min(least, this.left[cable]);
             }
             return least;
-        }
-
-        /* What {@code cable} still carries this tick. */
-        private long left(final long cable) {
-            final Long left = this.throughputLeft.get(cable);
-            return left != null ? left : EnergyFlowGraph.this.cables.get(cable).maxThroughput();
         }
     }
 }

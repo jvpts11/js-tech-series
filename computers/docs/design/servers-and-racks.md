@@ -490,7 +490,7 @@ How racks are made is decided with how hardware is made ([Eras](eras.md)).
 ## The Server Router per era and the diagnostics
 
 - **A Server Router per era**, like the ordinary routers, with the rack budget growing with the era (estimates): Legacy
-  4, Transition 8, Standard 16, Advanced 32, and the eras after the Advanced 32 too. The Vintage has no datacenter
+  4, Transition 8, Standard 16, Advanced 32, Exa 64, and the eras after the Exa 64 too. The Vintage has no datacenter
   sections: its racks join the backbone directly.
 - **Diagnostics per section**, in the Cluster Manager, the program that runs the sections as one machine, with the last
   hour's history as the Network Manager's Stats tab has: the **latency** (ticks from entering the router to the

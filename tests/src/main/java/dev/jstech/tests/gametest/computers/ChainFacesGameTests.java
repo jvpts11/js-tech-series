@@ -47,7 +47,8 @@ public final class ChainFacesGameTests {
     private static final Pattern NUMBER = Pattern.compile("[-0-9.%]*|\\{[a-z]+}");
     /* The units, symbols and formulas the faces write, which no language translates. */
     private static final Set<String> SYMBOLS = Set.of("A", "C", "V", "Ar", "ArF", "Cl2", "EUV", "FeCl3", "H2", "H2O",
-            "HCl", "He", "Hg", "Kr", "KrF", "MPa", "N2", "O2", "Sn", "TCS", "cN", "kA", "kHz", "mTorr", "um");
+            "HCl", "He", "Hg", "Kr", "KrF", "MPa", "N2", "NA", "O2", "Sn", "TCS", "cN", "g", "kA", "kHz", "km", "m/s",
+            "mTorr", "um");
 
     private ChainFacesGameTests() {
     }

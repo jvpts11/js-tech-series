@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "E": {
+      "item": "jscore:electric_motor"
+    },
+    "M": {
+      "item": "jsc:machine_casing"
+    },
+    "R": {
+      "item": "jscore:steel_rod"
+    }
+  },
+  "pattern": [
+    "RER",
+    " M ",
+    "R R"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:fibre_draw_tower_winder"
+  }
+}

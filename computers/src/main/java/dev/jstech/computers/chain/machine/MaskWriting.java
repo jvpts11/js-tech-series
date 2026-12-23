@@ -9,6 +9,7 @@ package dev.jstech.computers.chain.machine;
 
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.neural.CastModels;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -61,6 +62,7 @@ public final class MaskWriting {
     private static final TextKey PROCESSOR_MASK = TextKey.of("jsc.lithography.mask.processor", "%s processor");
     private static final TextKey GRAPHICS_MASK = TextKey.of("jsc.lithography.mask.graphics", "%s graphics");
     private static final TextKey HASHING_MASK = TextKey.of("jsc.lithography.mask.hashing", "Hashing chip");
+    private static final TextKey QUBIT_MASK = TextKey.of("jsc.lithography.mask.qubit", "Qubit chip");
     private static final TextKey MEMORY_MASK = TextKey.of("jsc.lithography.mask.memory", "Memory chip");
     private static final TextKey CONTROLLER_MASK = TextKey.of("jsc.lithography.mask.controller", "Controller chip");
     private static final TextKey LASER_MASK = TextKey.of("jsc.lithography.mask.laser_diode", "Laser diode");
@@ -77,9 +79,15 @@ public final class MaskWriting {
     /**
      * The masks {@code station} writes for a computer of the era {@code computer}, in the order of the program's lists;
      * for a station that works without a computer, the Vintage's, the masks of its own era it writes by itself, by
-     * photo-reduction from the drawings it keeps, whatever computer asks.
+     * photo-reduction from the drawings it keeps, whatever computer asks. The Tallas die's is not among them: its mask
+     * set is written from a model, which the program's Models tab picks ({@link #writeFrom}).
      */
     public static List<Offer> offers(final ChainMachine station, final Era computer) {
+        return every(station, computer).stream().filter(offer -> !CastModels.isMask(offer.mask())).toList();
+    }
+
+    /** Every mask {@code station} writes for a computer of the era {@code computer}, the Tallas die's too. */
+    public static List<Offer> every(final ChainMachine station, final Era computer) {
         // Only a Lithography Station writes masks by itself: the wafer's other machines are not linked either.
         if (!station.linked() && !ChainMachines.LITHOGRAPHY.equals(ChainMachines.familyOf(station))) {
             return List.of();
@@ -143,20 +151,11 @@ public final class MaskWriting {
      * writing already, or no blank.
      */
     public static Optional<TextKey> write(final WaferMachineBlockEntity station, final Era computer, final Item mask) {
-        if (offers(station.machine(), computer).stream().noneMatch(offer -> offer.mask() == mask)) {
-            return Optional.of(NOT_OFFERED);
+        final Optional<TextKey> refused = refusal(station, mask, offers(station.machine(), computer));
+        if (refused.isEmpty()) {
+            station.write(mask);
         }
-        if (station.exposing()) {
-            return Optional.of(EXPOSING);
-        }
-        if (station.writes() != null && station.getProgress() > 0) {
-            return Optional.of(WRITING);
-        }
-        if (blankIn(station.inputs()) < 0) {
-            return Optional.of(NO_BLANK);
-        }
-        station.write(mask);
-        return Optional.empty();
+        return refused;
     }
 
     /**
@@ -165,7 +164,7 @@ public final class MaskWriting {
      */
     public static Optional<TextKey> writeFrom(final WaferMachineBlockEntity station, final Era computer,
                                               final Item mask, final String model) {
-        final Optional<TextKey> refused = write(station, computer, mask);
+        final Optional<TextKey> refused = refusal(station, mask, every(station.machine(), computer));
         if (refused.isEmpty()) {
             station.write(mask, model);
         }
@@ -194,7 +193,7 @@ public final class MaskWriting {
             return Optional.empty();
         }
         final int blank = blankIn(input.items());
-        final Optional<Offer> offer = offers(station, HardwareEra.SERIES.getLast()).stream()
+        final Optional<Offer> offer = every(station, HardwareEra.SERIES.getLast()).stream()
                 .filter(each -> each.mask() == mask).findFirst();
         if (blank < 0 || offer.isEmpty()) {
             return Optional.empty();
@@ -215,6 +214,21 @@ public final class MaskWriting {
             }
         }
         return -1;
+    }
+
+    /* Why {@code station} does not write {@code mask}, of those {@code offered}, now; none when it may. */
+    private static Optional<TextKey> refusal(final WaferMachineBlockEntity station, final Item mask,
+                                             final List<Offer> offered) {
+        if (offered.stream().noneMatch(offer -> offer.mask() == mask)) {
+            return Optional.of(NOT_OFFERED);
+        }
+        if (station.exposing()) {
+            return Optional.of(EXPOSING);
+        }
+        if (station.writes() != null && station.getProgress() > 0) {
+            return Optional.of(WRITING);
+        }
+        return blankIn(station.inputs()) < 0 ? Optional.of(NO_BLANK) : Optional.empty();
     }
 
     /*
@@ -242,7 +256,7 @@ public final class MaskWriting {
 
     private static Kind kindOf(final ChainChips.Die die) {
         return switch (die.kind()) {
-            case PROCESSOR -> Kind.PROCESSORS;
+            case PROCESSOR, QUBIT -> Kind.PROCESSORS;
             case GRAPHICS -> Kind.GRAPHICS;
             case HASHING -> Kind.HASHING;
             case MOBILE -> Kind.PORTABLES;
@@ -254,6 +268,7 @@ public final class MaskWriting {
             case PROCESSOR -> PROCESSOR_MASK.with(die.english());
             case GRAPHICS -> GRAPHICS_MASK.with(die.english());
             case HASHING -> HASHING_MASK.text();
+            case QUBIT -> QUBIT_MASK.text();
             case MOBILE -> Text.literal(die.english());
         };
     }

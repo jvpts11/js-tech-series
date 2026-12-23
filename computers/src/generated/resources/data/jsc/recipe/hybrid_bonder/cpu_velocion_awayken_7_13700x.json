@@ -1,0 +1,42 @@
+{
+  "type": "jsc:hybrid_bonder",
+  "inputs": [
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 2,
+      "items": "jsc:processor_chip_exa_way_9"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jscore:titanium_plate"
+    },
+    {
+      "count": 1,
+      "item": "jscore:nickel_foil"
+    },
+    {
+      "count": 1,
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_am7"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:cpu_velocion_awayken_7_13700x"
+    }
+  ]
+}

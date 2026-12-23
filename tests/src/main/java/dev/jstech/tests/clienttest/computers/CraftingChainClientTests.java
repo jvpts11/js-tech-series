@@ -207,23 +207,7 @@ public final class CraftingChainClientTests {
      */
     @ClientTest(timeoutTicks = 1800)
     public static void patternStudio_outputsComeByTheChanceBroughtOrTypedIn(final ClientTestContext ctx) {
-        ctx.thenBuild(0, world -> {
-                    final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
-                            new ItemStack(ComputingModule.GPU_HD_7970.get()));
-                    TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.PATTERN_STUDIO);
-                    net.cc().togglePower();
-                    net.cc().togglePower();
-                    world.placeMonitor(MONITOR, Direction.EAST);
-                })
-                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
-                .thenRightClick(SETTLE, MONITOR)
-                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
-                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(STUDIO_LAUNCHER),
-                        SCREEN_WAIT, "the Pattern Studio to be listed as installed")
-                .then(0, () -> launch(ctx, STUDIO_LAUNCHER))
-                .thenWaitUntil(() -> studio(ctx) != null && studio(ctx).isLoaded(), SCREEN_WAIT,
-                        "the Studio window with its state")
+        openStudio(ctx)
                 // The payload the viewer's transfer sends for a smelt with a byproduct of 5 in 100 runs.
                 .then(0, () -> PacketDistributor.sendToServer(new SetProcessingPatternPayload(studio(ctx).host(),
                         studio(ctx).monitorPos(),
@@ -779,6 +763,27 @@ public final class CraftingChainClientTests {
 
     // helpers
 
+    /* A Crafting Computer on a network, its desktop open on the monitor with the Pattern Studio in front. */
+    static ClientTestContext openStudio(final ClientTestContext ctx) {
+        return ctx.thenBuild(0, world -> {
+                    final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 2,
+                            new ItemStack(ComputingModule.GPU_HD_7970.get()));
+                    TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.PATTERN_STUDIO);
+                    net.cc().togglePower();
+                    net.cc().togglePower();
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(STUDIO_LAUNCHER),
+                        SCREEN_WAIT, "the Pattern Studio to be listed as installed")
+                .then(0, () -> launch(ctx, STUDIO_LAUNCHER))
+                .thenWaitUntil(() -> studio(ctx) != null && studio(ctx).isLoaded(), SCREEN_WAIT,
+                        "the Studio window with its state");
+    }
+
     private static void launch(final ClientTestContext ctx, final String label) {
         DesktopSteps.launch(ctx, label);
     }
@@ -793,7 +798,7 @@ public final class CraftingChainClientTests {
         return windowPoint(ctx, NETWORK_LAUNCHER, local);
     }
 
-    private static PatternStudioApp studio(final ClientTestContext ctx) {
+    static PatternStudioApp studio(final ClientTestContext ctx) {
         if (!(ctx.mc().screen instanceof DesktopScreen desktop)) {
             return null;
         }
@@ -892,7 +897,7 @@ public final class CraftingChainClientTests {
         return bus;
     }
 
-    private static CraftingComputerBlockEntity cc(final ClientTestContext ctx, final ServerLevel level) {
+    static CraftingComputerBlockEntity cc(final ClientTestContext ctx, final ServerLevel level) {
         if (level.getBlockEntity(ctx.abs(CRAFTING_COMPUTER)) instanceof CraftingComputerBlockEntity be) {
             return be;
         }

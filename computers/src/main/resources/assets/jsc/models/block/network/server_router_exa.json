@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "jsc:block/network/server_router_exa",
+    "in": "jsc:block/network/server_router_exa_in",
+    "dc1": "jsc:block/network/server_router_exa_dc1",
+    "dc2": "jsc:block/network/server_router_exa_dc2",
+    "dc3": "jsc:block/network/server_router_exa_dc3",
+    "dc4": "jsc:block/network/server_router_exa_dc4",
+    "dc5": "jsc:block/network/server_router_exa_dc5"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#in",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dc1",
+          "cullface": "east"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dc2",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dc3",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dc4",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dc5",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

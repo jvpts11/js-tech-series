@@ -170,6 +170,40 @@
      }
     }
    }
+  },
+  "animation.vinyl_rw_drive.spin_exa": {
+   "loop": true,
+   "animation_length": 1.8,
+   "bones": {
+    "record": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "1.8": [
+       0,
+       -360,
+       0
+      ]
+     }
+    },
+    "platter": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "1.8": [
+       0,
+       -360,
+       0
+      ]
+     }
+    }
+   }
   }
  }
 }

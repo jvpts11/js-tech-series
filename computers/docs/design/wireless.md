@@ -15,6 +15,7 @@ slower than the access cable of its era (estimates):
 | Transition | 802.11n | 32 | 16 |
 | Standard | 802.11ac | 48 | 64 |
 | Advanced | Wi-Fi 6 | 64 | 128 |
+| Exa | Wi-Fi 8 | 80 | 256 |
 
 An access point of any era draws no energy for now: it takes only its data line, and its power lamp is always lit.
 Its draw comes back with the energy J's Industrial brings.

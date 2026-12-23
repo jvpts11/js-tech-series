@@ -1,0 +1,39 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_pipe"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_inlet"
+    },
+    {
+      "count": 1,
+      "item": "jsc:liquid_outlet"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_rack_cdu"
+    }
+  ]
+}

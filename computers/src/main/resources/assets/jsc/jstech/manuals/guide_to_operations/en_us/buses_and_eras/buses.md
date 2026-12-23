@@ -98,6 +98,11 @@ type: jsc:advanced_electronics
 making: jsc:advanced_import_bus
 ```
 
+```recipes
+type: jsc:exa_electronics
+making: jsc:exa_import_bus
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The message "Storage buses mount on access and backbone cables of their era or an earlier one" appears on the action bar.

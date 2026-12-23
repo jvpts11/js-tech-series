@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.build;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.firstEra;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
 
@@ -16,8 +17,6 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.registry.ComputingContent;
-import dev.jstech.core.jstechseries.tier.Era;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -58,8 +57,7 @@ public final class MachineTerminalGameTests {
         final List<String> wrong = new ArrayList<>();
         for (final ChainMachine machine : ChainMachines.all()) {
             final Item terminal = ChainMachines.terminalOf(machine).get().asItem();
-            final Era era = machine.era() == null ? HardwareEra.VINTAGE : machine.era();
-            if (!ComputingContent.shelf(ComputingContent.Shelf.CHAIN, era).items().contains(terminal)) {
+            if (!ComputingContent.shelf(ComputingContent.Shelf.CHAIN, firstEra(machine)).items().contains(terminal)) {
                 wrong.add(machine.id());
             }
         }

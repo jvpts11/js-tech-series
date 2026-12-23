@@ -6,14 +6,14 @@
       "components": {
         "jsc:chip_class": {
           "SaveVersion": 1,
-          "Value": 1
+          "Value": 2
         }
       },
-      "count": 3,
+      "count": 2,
       "items": "jsc:graphics_chip_advanced_blackwell"
     },
     {
-      "count": 72,
+      "count": 64,
       "item": "jsc:memory_chip_advanced"
     },
     {

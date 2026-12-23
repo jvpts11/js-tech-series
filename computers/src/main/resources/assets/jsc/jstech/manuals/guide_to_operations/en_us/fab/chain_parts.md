@@ -22,6 +22,7 @@ Table: The chain's parts
 | AlGaInP laser diode | Transition |
 | Gallium nitride laser diode, LED screen, optical fibre | Standard |
 | Self-lit panel | Advanced |
+| HBM4 stack, PIM stack, co-packaged optic, silica capillary, hollow-core preform and fibre, MicroLED screen and projector, AR waveguide, qubit chip, immersion heat exchanger | Exa |
 | Etched board | one for every era |
 
 The lasers of the CD, DVD and Blu-ray drives come in the eras of their drives, and each screen in the era its kind of monitor first stands on a desk.

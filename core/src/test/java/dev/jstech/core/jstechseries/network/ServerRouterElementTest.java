@@ -22,6 +22,7 @@ class ServerRouterElementTest {
         assertEquals(8, ServerRouterElement.maxRacksFor(HardwareEra.TRANSITION));
         assertEquals(16, ServerRouterElement.maxRacksFor(HardwareEra.STANDARD));
         assertEquals(32, ServerRouterElement.maxRacksFor(HardwareEra.ADVANCED));
+        assertEquals(64, ServerRouterElement.maxRacksFor(HardwareEra.EXA));
     }
 
     @Test
@@ -30,9 +31,8 @@ class ServerRouterElementTest {
     }
 
     @Test
-    void maxRacksFor_pastTheAdvanced_keepsTheAdvancedBudget() {
-        assertEquals(32, ServerRouterElement.maxRacksFor(HardwareEra.EXA));
-        assertEquals(32, ServerRouterElement.maxRacksFor(HardwareEra.SINGULARITY));
+    void maxRacksFor_pastTheExa_keepsTheExaBudget() {
+        assertEquals(64, ServerRouterElement.maxRacksFor(HardwareEra.SINGULARITY));
     }
 
     @Test

@@ -262,8 +262,17 @@ public final class CoreEmiPlugin implements EmiPlugin {
         final List<T> recipes = kind.recipes(level);
         final RecipeViewKind.Size size = kind.size(recipes);
         for (final T recipe : recipes) {
-            registry.addRecipe(new DeclaredEmiRecipe<>(category, kind, recipe, size));
+            registry.addRecipe(new DeclaredEmiRecipe<>(category, kind, recipe, size,
+                    pageId(kind.idOf(recipe), level)));
         }
+    }
+
+    /*
+     * The id EMI knows a page by: its recipe's own, or, for a page no recipe of the game holds, one that opens with a
+     * slash, as EMI asks of a page made up by a mod.
+     */
+    private static @Nullable ResourceLocation pageId(final @Nullable ResourceLocation id, final Level level) {
+        return id == null || level.getRecipeManager().byKey(id).isPresent() ? id : id.withPrefix("/");
     }
 
     /* A kind's category, named as the kind is rather than by EMI's own key for it. */

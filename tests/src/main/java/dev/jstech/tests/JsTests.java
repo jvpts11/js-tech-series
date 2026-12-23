@@ -71,6 +71,9 @@ public final class JsTests {
         Arenas.declare(MODID, "abandoned", 40, 28, 32);
         // The datacenter turned any way, as the world turns it.
         Arenas.declare(MODID, "abandoned_turned", 40, 14, 40);
+        // The Hyperscale Datacenter's campus, and a whole Networked Village up to the lamp of its mast.
+        Arenas.declare(MODID, "campus", 98, 13, 66);
+        Arenas.declare(MODID, "village", 86, 31, 58);
         // A ship landing pad with a block round it, and a runway's stretch from its beacon, as high as its headroom.
         Arenas.declare(MODID, "ship_pad", 31, 13, 31);
         Arenas.declare(MODID, "runway", 15, 9, 70);

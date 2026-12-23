@@ -384,9 +384,14 @@ public final class ComputingModule {
             true, "optical_standard").named("Optical Router").register();
     public static final BlockEntry<RouterBlock> ADVANCED_OPTICAL_ROUTER = router("advanced_optical_router",
             HardwareEra.ADVANCED, true, "optical_advanced").named("Advanced Optical Router").register();
+    public static final BlockEntry<RouterBlock> EXA_ROUTER = router("exa_router", HardwareEra.EXA, false,
+            "router_exa").named("Exa Router").register();
+    public static final BlockEntry<RouterBlock> EXA_OPTICAL_ROUTER = router("exa_optical_router", HardwareEra.EXA,
+            true, "optical_exa").named("Exa Optical Router").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RouterBlockEntity>> ROUTER_BE =
             CONTENT.blockEntity("personal_router", RouterBlockEntity::new, VINTAGE_ROUTER, PERSONAL_ROUTER,
-                    TRANSITION_ROUTER, STANDARD_ROUTER, ADVANCED_ROUTER, OPTICAL_ROUTER, ADVANCED_OPTICAL_ROUTER);
+                    TRANSITION_ROUTER, STANDARD_ROUTER, ADVANCED_ROUTER, OPTICAL_ROUTER, ADVANCED_OPTICAL_ROUTER,
+                    EXA_ROUTER, EXA_OPTICAL_ROUTER);
 
     public static final BlockEntry<RepeaterBlock> VINTAGE_REPEATER =
             repeater("vintage_repeater", HardwareEra.VINTAGE).named("Vintage Repeater").register();
@@ -398,14 +403,16 @@ public final class ComputingModule {
             repeater("standard_repeater", HardwareEra.STANDARD).named("Standard Repeater").register();
     public static final BlockEntry<RepeaterBlock> ADVANCED_REPEATER =
             repeater("advanced_repeater", HardwareEra.ADVANCED).named("Advanced Repeater").register();
+    public static final BlockEntry<RepeaterBlock> EXA_REPEATER =
+            repeater("exa_repeater", HardwareEra.EXA).named("Exa Repeater").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RepeaterBlockEntity>> REPEATER_BE =
             CONTENT.blockEntity("repeater", RepeaterBlockEntity::new, VINTAGE_REPEATER, LEGACY_REPEATER,
-                    TRANSITION_REPEATER, STANDARD_REPEATER, ADVANCED_REPEATER);
+                    TRANSITION_REPEATER, STANDARD_REPEATER, ADVANCED_REPEATER, EXA_REPEATER);
 
     /*
      * Hubs of the peripheral line, the same plain blocks as the routers: each takes one of its computer's device ports
      * and offers its own, two on the Vintage's switch box, four on the Legacy and Transition USB hubs, seven on the
-     * Standard and Advanced ones.
+     * Standard and Advanced ones, ten on the Exa's.
      */
 
     public static final BlockEntry<HubBlock> VINTAGE_HUB = hub("vintage_hub", HardwareEra.VINTAGE)
@@ -418,9 +425,10 @@ public final class ComputingModule {
             .named("Standard Hub").register();
     public static final BlockEntry<HubBlock> ADVANCED_HUB = hub("advanced_hub", HardwareEra.ADVANCED)
             .named("Advanced Hub").register();
+    public static final BlockEntry<HubBlock> EXA_HUB = hub("exa_hub", HardwareEra.EXA).named("Exa Hub").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HubBlockEntity>> HUB_BE =
             CONTENT.blockEntity("hub", HubBlockEntity::new, VINTAGE_HUB, LEGACY_HUB, TRANSITION_HUB, STANDARD_HUB,
-                    ADVANCED_HUB);
+                    ADVANCED_HUB, EXA_HUB);
 
     /*
      * The Server Routers, one per era from the Legacy on (the Vintage's racks join the backbone directly): each face a
@@ -437,9 +445,11 @@ public final class ComputingModule {
             serverRouter("server_router", HardwareEra.STANDARD, "server_router").named("Server Router").register();
     public static final BlockEntry<ServerRouterBlock> ADVANCED_SERVER_ROUTER = serverRouter("advanced_server_router",
             HardwareEra.ADVANCED, "server_router_advanced").named("Advanced Server Router").register();
+    public static final BlockEntry<ServerRouterBlock> EXA_SERVER_ROUTER = serverRouter("exa_server_router",
+            HardwareEra.EXA, "server_router_exa").named("Exa Server Router").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerRouterBlockEntity>> SERVER_ROUTER_BE =
             CONTENT.blockEntity("server_router", ServerRouterBlockEntity::new, LEGACY_SERVER_ROUTER,
-                    TRANSITION_SERVER_ROUTER, SERVER_ROUTER, ADVANCED_SERVER_ROUTER);
+                    TRANSITION_SERVER_ROUTER, SERVER_ROUTER, ADVANCED_SERVER_ROUTER, EXA_SERVER_ROUTER);
 
     /*
      * Mainframes: the same orchestrator and block entity in every era, differing by era, accepted board, cabinet and
@@ -579,13 +589,16 @@ public final class ComputingModule {
     public static final BlockEntry<MiningComputerBlock> MINING_COMPUTER_ADVANCED =
             miningComputer("mining_computer_advanced", HardwareEra.ADVANCED)
                     .named("Mining Computer (Advanced)").register();
+    public static final BlockEntry<MiningComputerBlock> MINING_COMPUTER_EXA =
+            miningComputer("mining_computer_exa", HardwareEra.EXA).named("Mining Computer (Exa)").register();
     public static final BlockEntry<MiningComputerPartBlock> MINING_COMPUTER_PART =
             CONTENT.block("mining_computer_part", MiningComputerPartBlock::new)
                     .properties(ComputingModule::rigProperties).named("Mining Computer").look(RIG_BODY)
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE).register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MiningComputerBlockEntity>>
             MINING_COMPUTER_BE = CONTENT.blockEntity("mining_computer", MiningComputerBlockEntity::new,
-                    MINING_COMPUTER_TRANSITION, MINING_COMPUTER_STANDARD, MINING_COMPUTER_ADVANCED);
+                    MINING_COMPUTER_TRANSITION, MINING_COMPUTER_STANDARD, MINING_COMPUTER_ADVANCED,
+                    MINING_COMPUTER_EXA);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MiningComputerPartBlockEntity>>
             MINING_COMPUTER_PART_BE = CONTENT.blockEntity("mining_computer_part",
                     MiningComputerPartBlockEntity::new, MINING_COMPUTER_PART);
@@ -904,13 +917,19 @@ public final class ComputingModule {
             .properties(properties -> properties.mapColor(MapColor.SNOW).strength(2.0F).noOcclusion())
             .named("Advanced HBW Interface").look(IBlockLook::column).item()
             .tab(shelf(Shelf.NETWORK, HardwareEra.ADVANCED)).register();
+    public static final BlockEntry<HbwInterfaceBlock> EXA_HBW_INTERFACE =
+            CONTENT.block("exa_hbw_interface", properties -> new HbwInterfaceBlock(properties, HardwareEra.EXA))
+            .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(2.0F).noOcclusion())
+            .named("Exa HBW Interface").look(IBlockLook::column).item().tab(shelf(Shelf.NETWORK, HardwareEra.EXA))
+            .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HbwInterfaceBlockEntity>> HBW_INTERFACE_BE =
-            CONTENT.blockEntity("hbw_interface", HbwInterfaceBlockEntity::new, HBW_INTERFACE, ADVANCED_HBW_INTERFACE);
+            CONTENT.blockEntity("hbw_interface", HbwInterfaceBlockEntity::new, HBW_INTERFACE, ADVANCED_HBW_INTERFACE,
+                    EXA_HBW_INTERFACE);
 
     /*
-     * Pattern Encoders burn .craft files onto removable media, one per era: the Advanced one writes Blu-ray discs and
-     * USB sticks, the Standard one DVDs, CDs and USB sticks, the Transition one, a LightScribe burner, DVDs and CDs,
-     * the Legacy one CDs, the Vintage one floppies. The body is drawn by the block entity.
+     * Pattern Encoders burn .craft files onto removable media, one per era: the Exa and the Advanced ones write Blu-ray
+     * discs and USB sticks, the Standard one DVDs, CDs and USB sticks, the Transition one, a LightScribe burner, DVDs
+     * and CDs, the Legacy one CDs, the Vintage one floppies. The body is drawn by the block entity.
      */
 
     public static final BlockEntry<PatternEncoderBlock> ADVANCED_PATTERN_ENCODER =
@@ -928,14 +947,17 @@ public final class ComputingModule {
     public static final BlockEntry<PatternEncoderBlock> VINTAGE_PATTERN_ENCODER =
             encoder("vintage_pattern_encoder", MapColor.TERRACOTTA_WHITE, HardwareEra.VINTAGE)
                     .named("Vintage Pattern Encoder").register();
+    public static final BlockEntry<PatternEncoderBlock> EXA_PATTERN_ENCODER =
+            encoder("exa_pattern_encoder", MapColor.COLOR_GRAY, HardwareEra.EXA).named("Exa Pattern Encoder")
+                    .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PatternEncoderBlockEntity>>
             PATTERN_ENCODER_BE = CONTENT.blockEntity("pattern_encoder", PatternEncoderBlockEntity::new,
                     PATTERN_ENCODER, LEGACY_PATTERN_ENCODER, VINTAGE_PATTERN_ENCODER, TRANSITION_PATTERN_ENCODER,
-                    ADVANCED_PATTERN_ENCODER);
+                    ADVANCED_PATTERN_ENCODER, EXA_PATTERN_ENCODER);
 
     /*
      * The printers, one per era, each the printer of its day on a period base, drawn by the block entity: a dot
-     * matrix, two inkjets, a laser and an ink tank printer. They print whatever their computer's programs send.
+     * matrix, two inkjets, a laser and two ink tank printers. They print whatever their computer's programs send.
      */
 
     public static final BlockEntry<PrinterBlock> VINTAGE_PRINTER =
@@ -952,9 +974,11 @@ public final class ComputingModule {
     public static final BlockEntry<PrinterBlock> ADVANCED_PRINTER =
             printer("advanced_printer", MapColor.SNOW, HardwareEra.ADVANCED).named("Epsilon EcoTonk ET-2720")
                     .register();
+    public static final BlockEntry<PrinterBlock> EXA_PRINTER =
+            printer("exa_printer", MapColor.COLOR_GRAY, HardwareEra.EXA).named("Epsilon EcoTonk ET-5880").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrinterBlockEntity>> PRINTER_BE =
             CONTENT.blockEntity("printer", PrinterBlockEntity::new, VINTAGE_PRINTER, LEGACY_PRINTER,
-                    TRANSITION_PRINTER, PRINTER, ADVANCED_PRINTER);
+                    TRANSITION_PRINTER, PRINTER, ADVANCED_PRINTER, EXA_PRINTER);
     /* The 3D printers, named for their models as every printer of the mod is: they print items paid in TRC. */
     public static final BlockEntry<Printer3DBlock> PROSA_I3_MK3 = printer3d(Printer3DModel.PROSA_I3_MK3)
             .named("Prosa i3 MK3").register();
@@ -1066,10 +1090,12 @@ public final class ComputingModule {
     public static final BlockEntry<RedstoneInterfaceBlock> ADVANCED_REDSTONE_INTERFACE =
             redstoneInterface("advanced_redstone_interface", HardwareEra.ADVANCED)
                     .named("Advanced Redstone Interface").register();
+    public static final BlockEntry<RedstoneInterfaceBlock> EXA_REDSTONE_INTERFACE =
+            redstoneInterface("exa_redstone_interface", HardwareEra.EXA).named("Exa Redstone Interface").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneInterfaceBlockEntity>>
             REDSTONE_INTERFACE_BE = CONTENT.blockEntity("redstone_interface", RedstoneInterfaceBlockEntity::new,
                     VINTAGE_REDSTONE_INTERFACE, LEGACY_REDSTONE_INTERFACE, TRANSITION_REDSTONE_INTERFACE,
-                    STANDARD_REDSTONE_INTERFACE, ADVANCED_REDSTONE_INTERFACE);
+                    STANDARD_REDSTONE_INTERFACE, ADVANCED_REDSTONE_INTERFACE, EXA_REDSTONE_INTERFACE);
 
     /*
      * The MF PowerGuards, the UPS of each era: a whole block that takes the energy cable on its back or sides and
@@ -1085,14 +1111,16 @@ public final class ComputingModule {
             ups("standard_ups", HardwareEra.STANDARD).named("MF PowerGuard 800").register();
     public static final BlockEntry<UpsBlock> ADVANCED_UPS =
             ups("advanced_ups", HardwareEra.ADVANCED).named("MF PowerGuard 1500").register();
+    public static final BlockEntry<UpsBlock> EXA_UPS =
+            ups("exa_ups", HardwareEra.EXA).named("MF PowerGuard 1500 Li").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UpsBlockEntity>> UPS_BE =
             CONTENT.blockEntity("ups", UpsBlockEntity::new, VINTAGE_UPS, LEGACY_UPS, TRANSITION_UPS, STANDARD_UPS,
-                    ADVANCED_UPS);
+                    ADVANCED_UPS, EXA_UPS);
 
     /*
      * The Wireless Access Points, one each era from the Legacy on, when Wi-Fi came (computers/docs/design/wireless.md):
-     * the Legacy's and the Transition's stand on a desk, the Standard's and the Advanced's are fixed to a ceiling or a
-     * wall on their mounting plate.
+     * the Legacy's and the Transition's stand on a desk, those from the Standard on are fixed to a ceiling or a wall on
+     * their mounting plate.
      */
     public static final BlockEntry<AccessPointBlock> LEGACY_ACCESS_POINT =
             accessPoint("legacy_access_point", HardwareEra.LEGACY, false)
@@ -1106,9 +1134,11 @@ public final class ComputingModule {
     public static final BlockEntry<AccessPointBlock> ADVANCED_ACCESS_POINT =
             accessPoint("advanced_access_point", HardwareEra.ADVANCED, true)
                     .named("Advanced Wireless Access Point").register();
+    public static final BlockEntry<AccessPointBlock> EXA_ACCESS_POINT =
+            accessPoint("exa_access_point", HardwareEra.EXA, true).named("Exa Wireless Access Point").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AccessPointBlockEntity>> ACCESS_POINT_BE =
             CONTENT.blockEntity("access_point", AccessPointBlockEntity::new, LEGACY_ACCESS_POINT,
-                    TRANSITION_ACCESS_POINT, STANDARD_ACCESS_POINT, ADVANCED_ACCESS_POINT);
+                    TRANSITION_ACCESS_POINT, STANDARD_ACCESS_POINT, ADVANCED_ACCESS_POINT, EXA_ACCESS_POINT);
 
     /*
      * The speakers, which carry a computer's sound out beside its monitor, a model each era from the Legacy on; and the
@@ -1129,9 +1159,11 @@ public final class ComputingModule {
     public static final BlockEntry<SpeakerBlock> ADVANCED_SPEAKER =
             speaker("advanced_speaker", HardwareEra.ADVANCED, MapColor.COLOR_BLACK)
                     .named("Artisan Cobble").register();
+    public static final BlockEntry<SpeakerBlock> EXA_SPEAKER =
+            speaker("exa_speaker", HardwareEra.EXA, MapColor.COLOR_GRAY).named("Artisan Cobble X").register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpeakerBlockEntity>> SPEAKER_BE =
             CONTENT.blockEntity("speaker", SpeakerBlockEntity::new, LEGACY_SPEAKER, TRANSITION_SPEAKER, SPEAKER,
-                    ADVANCED_SPEAKER);
+                    ADVANCED_SPEAKER, EXA_SPEAKER);
 
     /*
      * The Network Gateway: a peripheral of one of our computers that is, on its other face, a ComputerCraft
@@ -1335,6 +1367,12 @@ public final class ComputingModule {
     public static final ItemEntry<CablePartItem> ADVANCED_EXTERNAL_STORAGE_BUS_ITEM = bus(
             "advanced_external_storage_bus", HardwareEra.ADVANCED, ComputingParts.ADVANCED_EXTERNAL)
             .named("Advanced External Storage Bus").register();
+    public static final ItemEntry<CablePartItem> EXA_IMPORT_BUS_ITEM = bus("exa_import_bus", HardwareEra.EXA,
+            ComputingParts.EXA_IMPORT).named("Exa Import Bus").register();
+    public static final ItemEntry<CablePartItem> EXA_EXPORT_BUS_ITEM = bus("exa_export_bus", HardwareEra.EXA,
+            ComputingParts.EXA_EXPORT).named("Exa Export Bus").register();
+    public static final ItemEntry<CablePartItem> EXA_EXTERNAL_STORAGE_BUS_ITEM = bus("exa_external_storage_bus",
+            HardwareEra.EXA, ComputingParts.EXA_EXTERNAL).named("Exa External Storage Bus").register();
     /*
      * The autocrafting parts on the crafting cable: an interface of each era, and the router and the Receiving Bus,
      * which every era shares as it shares the cable.
@@ -1350,6 +1388,8 @@ public final class ComputingModule {
             HardwareEra.STANDARD, ComputingParts.INTERFACE).named("Crafting Interface").register();
     public static final ItemEntry<CablePartItem> ADVANCED_CRAFTING_INTERFACE_ITEM = bus("advanced_crafting_interface",
             HardwareEra.ADVANCED, ComputingParts.ADVANCED_INTERFACE).named("Advanced Crafting Interface").register();
+    public static final ItemEntry<CablePartItem> EXA_CRAFTING_INTERFACE_ITEM = bus("exa_crafting_interface",
+            HardwareEra.EXA, ComputingParts.EXA_INTERFACE).named("Exa Crafting Interface").register();
     public static final ItemEntry<CablePartItem> CRAFTING_ROUTER_ITEM = bus("crafting_input_router", null,
             ComputingParts.ROUTER).named("Crafting Input Router").register();
     public static final ItemEntry<CablePartItem> RECEIVING_BUS_ITEM =
@@ -1770,7 +1810,7 @@ public final class ComputingModule {
     /*
      * The Network Anchor Cards, one for each era's slot: while its computer runs, each keeps the chunks round it
      * loaded within its operator's quota, the computer's own chunk in the Vintage and the Legacy, the 3 by 3 round it
-     * in the Transition and the Standard, the 5 by 5 in the Advanced. Their draws are estimates.
+     * in the Transition and the Standard, the 5 by 5 from the Advanced on. Their draws are estimates.
      */
     public static final ItemEntry<Item> NETWORK_ANCHOR_CARD_VINTAGE = anchorCard("network_anchor_card_vintage",
             new AnchorCardSpec(HardwareEra.VINTAGE, PcieGeneration.ISA, 5, 0)).named("Network Anchor Card").register();
@@ -1785,6 +1825,9 @@ public final class ComputingModule {
     public static final ItemEntry<Item> NETWORK_ANCHOR_CARD_ADVANCED = anchorCard("network_anchor_card_advanced",
             new AnchorCardSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0, 15, 2)).named("Network Anchor Card")
             .register();
+    public static final ItemEntry<Item> NETWORK_ANCHOR_CARD_EXA = anchorCard("network_anchor_card_exa",
+            new AnchorCardSpec(HardwareEra.EXA, PcieGeneration.PCIE_5_0, 18, 2)).named("Network Anchor Card")
+            .register();
     /*
      * The Wi-Fi cards, one each era from the Legacy on (computers/docs/design/wireless.md): PCI on the Legacy, PCI
      * Express later, only in the small computers, each speaking its era's Wi-Fi; they draw nothing.
@@ -1798,6 +1841,8 @@ public final class ComputingModule {
             new WifiCardSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0)).named("Standard Wi-Fi Card").register();
     public static final ItemEntry<Item> WIFI_CARD_ADVANCED = wifiCard("wifi_card_advanced",
             new WifiCardSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_4_0)).named("Advanced Wi-Fi Card").register();
+    public static final ItemEntry<Item> WIFI_CARD_EXA = wifiCard("wifi_card_exa",
+            new WifiCardSpec(HardwareEra.EXA, PcieGeneration.PCIE_5_0)).named("Exa Wi-Fi Card").register();
     /*
      * The PC's modems, by real date (computers/docs/design/peripherals.md): the Smartmodem 2400B on 8-bit ISA, the
      * Accura 56K on 16-bit ISA, the Accura V.92 on PCI for the late Legacy boards with no ISA. Both ISA cards take the

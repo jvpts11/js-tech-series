@@ -1,0 +1,31 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:machine_casing"
+    },
+    {
+      "count": 3,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 2,
+      "item": "jscore:steel_rod"
+    },
+    {
+      "count": 1,
+      "item": "jsc:controller_chip_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jscore:glass_lens"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:assembly_robot_cell"
+    }
+  ]
+}

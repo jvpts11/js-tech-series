@@ -273,7 +273,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "notebook/NotebookCatalogue.java", 232,
                     "the names of the notebooks (IMB ThinkPack T40), of the processors and graphics soldered in them"
                             + " and the maker's word printed under their glass, which are names in every language"),
-            data(COMPUTERS + "datagen/recipe/NotebookRecipeTable.java", 756,
+            data(COMPUTERS + "datagen/recipe/NotebookRecipeTable.java", 862,
                     "the ids of the items a notebook's recipe takes and of the era whose bench makes it, which the"
                             + " data generator looks up"),
             data(COMPUTERS + "block/NotebookDock.java", 4,
@@ -342,7 +342,7 @@ class HardcodedTextTest {
                     + " image is gone"),
             data(COMPUTERS + "os/install/InstallerStyle.java", 1, FILES),
             data(COMPUTERS + "client/os/QuinceArt.java", 10, "small pictures drawn in characters"),
-            data(COMPUTERS + "wireless/WirelessStandard.java", 2,
+            data(COMPUTERS + "wireless/WirelessStandard.java", 4,
                     "the names of the Wi-Fi standards, which are names in every language"),
             data(COMPUTERS + "os/edit/NanoWords.java", 1, "an editor's name and version on its title row"),
             data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 15,

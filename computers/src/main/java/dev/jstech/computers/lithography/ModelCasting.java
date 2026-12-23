@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
+import dev.jstech.computers.neural.CastModels;
 import dev.jstech.computers.neural.Hx1Cards;
 import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.operation.payload.lithography.LithographyModelsPayload;
@@ -45,9 +46,6 @@ public final class ModelCasting {
     public static final TextKey GONE = TextKey.of("jsc.lithography.cast.gone",
             "That model is no longer on the network");
 
-    /* The Tallas die among the dies: the Exa's processor die named so. */
-    private static final String HX1_DIE = "hx1";
-
     private ModelCasting() {
     }
 
@@ -66,7 +64,7 @@ public final class ModelCasting {
     /** Whether {@code station} writes a Tallas die's mask set: a station of the Exa, with the die declared. */
     public static boolean casts(final Optional<WaferMachineBlockEntity> station) {
         final Era era = station.map(one -> one.machine().era()).orElse(null);
-        return era != null && era.isAtLeast(HardwareEra.EXA) && hx1Die().isPresent();
+        return era != null && era.isAtLeast(HardwareEra.EXA) && CastModels.die().isPresent();
     }
 
     /**
@@ -76,7 +74,7 @@ public final class ModelCasting {
     public static Optional<TextKey> cast(final ServerLevel level, final AbstractComputerBlockEntity computer,
                                          final int index, final int model) {
         final Optional<WaferMachineBlockEntity> station = LithographyDesk.stationAt(level, computer, index);
-        final Optional<ChainChips.Die> die = hx1Die();
+        final Optional<ChainChips.Die> die = CastModels.die();
         if (!casts(station) || die.isEmpty()) {
             return Optional.of(NEEDS_EXA);
         }
@@ -112,12 +110,6 @@ public final class ModelCasting {
         }
         return model.parameters() > Hx1Cards.MOST_PARAMETERS ? LithographyModelsPayload.Row.TOO_BIG
                 : LithographyModelsPayload.Row.FITS;
-    }
-
-    /* The Tallas die, once the Exa's dies are declared; none before. */
-    private static Optional<ChainChips.Die> hx1Die() {
-        return ChainChips.PROCESSORS.stream().filter(die -> die.era().isAtLeast(HardwareEra.EXA)
-                && die.path().equals(HX1_DIE)).findFirst();
     }
 
     private static String fileName(final String path) {

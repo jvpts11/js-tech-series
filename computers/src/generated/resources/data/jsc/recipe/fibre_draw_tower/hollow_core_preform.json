@@ -1,0 +1,19 @@
+{
+  "type": "jsc:fibre_draw_tower",
+  "inputs": [
+    {
+      "count": 16,
+      "item": "jsc:silica_capillary"
+    },
+    {
+      "count": 2,
+      "item": "minecraft:glass"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:hollow_core_preform"
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
+import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesChemicals;
@@ -274,8 +275,9 @@ public final class WaferGameTests {
         final List<String> wrong = new ArrayList<>();
         for (final ChipWafers.Wafers wafers : ChipWafers.all()) {
             Item before = null;
-            for (final ChipWafers.Step step : ChipWafers.Step.values()) {
-                final Item wafer = wafers.at(step).get();
+            // The steps it takes, in their order: a qubit's wafer goes from its exposure straight to the deposition.
+            for (final ItemEntry<Item> at : wafers.steps().values()) {
+                final Item wafer = at.get();
                 final List<ProcessingRecipe> making = recipes.stream()
                         .filter(recipe -> recipe.outputs().stream().anyMatch(out -> out.is(wafer))).toList();
                 if (making.size() != 1) {

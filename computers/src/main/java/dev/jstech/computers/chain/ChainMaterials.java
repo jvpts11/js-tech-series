@@ -41,12 +41,13 @@ public final class ChainMaterials {
     public static final List<Element> MINED = List.of(Element.TIN, Element.LEAD, Element.ZINC, Element.NICKEL,
             Element.ALUMINIUM, Element.TANTALUM, Element.CHROMIUM, Element.MANGANESE, Element.MERCURY, Element.COBALT,
             Element.SILVER, Element.LITHIUM, Element.ZIRCONIUM, Element.TUNGSTEN, Element.MOLYBDENUM,
-            Element.RUTHENIUM);
+            Element.RUTHENIUM, Element.MAGNESIUM);
     /** The chain's liquids, at room temperature: its acids, solvents and mixtures, and mercury. */
     public static final List<Material> LIQUIDS = List.of(SeriesChemicals.COAL_TAR, SeriesChemicals.PHENOL,
             SeriesChemicals.METHANOL, SeriesChemicals.HYDROFLUORIC_ACID, SeriesChemicals.SULFURIC_ACID,
             SeriesChemicals.FERRIC_CHLORIDE, SeriesChemicals.PHOTORESIST, SeriesChemicals.ULTRAPURE_WATER,
-            SeriesChemicals.LIQUID_CRYSTAL, SeriesChemicals.BATTERY_ELECTROLYTE, Elements.of(Element.MERCURY));
+            SeriesChemicals.LIQUID_CRYSTAL, SeriesChemicals.BATTERY_ELECTROLYTE,
+            SeriesChemicals.TITANIUM_TETRACHLORIDE, Elements.of(Element.MERCURY));
     /**
      * The rocks fluorspar's ore lies in, its mineral's own, in the order the rocks were declared: the mineral keeps
      * them as a set, whose order would change from one start to the next and the ore blocks' with it.
@@ -57,9 +58,12 @@ public final class ChainMaterials {
     static {
         for (final Element element : MINED) {
             final boolean deep = element == Element.ZIRCONIUM || element == Element.TUNGSTEN
-                    || element == Element.MOLYBDENUM || element == Element.RUTHENIUM;
+                    || element == Element.MOLYBDENUM || element == Element.RUTHENIUM || element == Element.MAGNESIUM;
             MaterialUses.ore(JsComputers.MODID, Elements.of(element), deep ? DEEP : SHALLOW);
         }
+        // The Exa's titanium: ilmenite, mined for its own sake as the metals are and crushed as they are.
+        MaterialUses.ore(JsComputers.MODID, SeriesMinerals.ILMENITE, DEEP);
+        uses(SeriesMinerals.ILMENITE, Forms.CRUSHED);
         MaterialUses.ore(JsComputers.MODID, SeriesMinerals.FLUORSPAR, FLUORSPAR_ROCKS.toArray(HostRock[]::new));
         uses(SeriesMinerals.FLUORSPAR, Forms.DUST, Forms.CRYSTAL);
         uses(Element.IRON, Forms.CRUSHED, Forms.INGOT, Forms.NUGGET, Forms.DUST);
@@ -85,6 +89,8 @@ public final class ChainMaterials {
         uses(Element.INDIUM, Forms.DUST, Forms.INGOT);
         uses(Element.HAFNIUM, Forms.DUST, Forms.INGOT, Forms.NUGGET);
         uses(Element.RUTHENIUM, Forms.CRUSHED, Forms.DUST, Forms.INGOT, Forms.NUGGET);
+        uses(Element.MAGNESIUM, Forms.CRUSHED, Forms.INGOT);
+        uses(Element.TITANIUM, Forms.SPONGE, Forms.INGOT, Forms.PLATE, Forms.SHEET, Forms.ROD);
         uses(Element.GERMANIUM, Forms.DUST);
         uses(Element.ARSENIC, Forms.DUST);
         uses(Element.SULFUR, Forms.DUST);

@@ -124,8 +124,41 @@ public final class ChainChips {
             processor(HardwareEra.ADVANCED, "q5").named("Quince Q5"),
             processor(HardwareEra.ADVANCED, "oryon").named("Snapdrake Oryon"),
             processor(HardwareEra.ADVANCED, "a76").named("Snapdrake SQ (A76)"),
+            // The AI accelerators of the houses that make their own (computers/docs/design/ai.md).
+            processor(HardwareEra.ADVANCED, "trainium").named("Amazone Trainium"),
+            processor(HardwareEra.ADVANCED, "tpx").named("Doodle TPX"),
+            processor(HardwareEra.ADVANCED, "maia").named("Midsoft Maia"),
             // The Cerebrum CS-3's engine: the whole wafer packaged uncut (computers/docs/design/ai.md).
-            processor(HardwareEra.ADVANCED, "wse_3").wholeWafer("Cerebrum WSE-3", "wafer_scale_engine"));
+            processor(HardwareEra.ADVANCED, "wse_3").wholeWafer("Cerebrum WSE-3", "wafer_scale_engine"),
+            // The Exa's: Integra's of the desk and of the server, Velocion's Ways, then the notebooks'.
+            processor(HardwareEra.EXA, "nova_lake").named("Nova Lake"),
+            processor(HardwareEra.EXA, "razor_lake").named("Razor Lake"),
+            processor(HardwareEra.EXA, "hammer_lake").named("Hammer Lake"),
+            processor(HardwareEra.EXA, "juniper_lake").named("Juniper Lake"),
+            processor(HardwareEra.EXA, "larch_lake").named("Larch Lake"),
+            processor(HardwareEra.EXA, "spruce_lake").named("Spruce Lake"),
+            processor(HardwareEra.EXA, "darkmont").named("Darkmont"),
+            processor(HardwareEra.EXA, "cedar_forest").named("Cedar Forest"),
+            processor(HardwareEra.EXA, "diamond_rapids").named("Diamond Rapids"),
+            processor(HardwareEra.EXA, "coral_rapids").named("Coral Rapids"),
+            processor(HardwareEra.EXA, "opal_rapids").named("Opal Rapids"),
+            processor(HardwareEra.EXA, "ruby_rapids").named("Ruby Rapids"),
+            processor(HardwareEra.EXA, "topaz_rapids").named("Topaz Rapids"),
+            processor(HardwareEra.EXA, "way_6").named("Way 6"),
+            processor(HardwareEra.EXA, "way_7").named("Way 7"),
+            processor(HardwareEra.EXA, "way_8").named("Way 8"),
+            processor(HardwareEra.EXA, "way_9").named("Way 9"),
+            processor(HardwareEra.EXA, "way_10").named("Way 10"),
+            processor(HardwareEra.EXA, "way_11").named("Way 11"),
+            processor(HardwareEra.EXA, "delta_lake").named("Delta Lake"),
+            processor(HardwareEra.EXA, "q6").named("Quince Q6"),
+            processor(HardwareEra.EXA, "q10").named("Quince Q10"),
+            processor(HardwareEra.EXA, "oryon_3").named("Snapdrake Oryon 3"),
+            processor(HardwareEra.EXA, "oryon_5").named("Snapdrake Oryon 5"),
+            processor(HardwareEra.EXA, "trainium").named("Amazone Trainium"),
+            processor(HardwareEra.EXA, "tpx").named("Doodle TPX"),
+            // The Tallas HX1's: its mask is a trained model's weights, so the chip is that model and nothing else.
+            processor(HardwareEra.EXA, "hx1").named("Tallas HX1"));
 
     /** The graphics dies, each era's from the oldest, in the order the catalogue first builds on them. */
     public static final List<Die> GRAPHICS = List.of(
@@ -167,12 +200,35 @@ public final class ChainChips {
             graphics(HardwareEra.ADVANCED, "rdna_3").named("RDNA 3"),
             graphics(HardwareEra.ADVANCED, "blackwell").named("Blackwell"),
             graphics(HardwareEra.ADVANCED, "rdna_4").named("RDNA 4"),
-            graphics(HardwareEra.ADVANCED, "cdna_4").named("CDNA 4"));
+            graphics(HardwareEra.ADVANCED, "cdna_4").named("CDNA 4"),
+            graphics(HardwareEra.EXA, "rubin").named("Rubin"),
+            graphics(HardwareEra.EXA, "feynman").named("Feynman"),
+            graphics(HardwareEra.EXA, "planck").named("Planck"),
+            graphics(HardwareEra.EXA, "dirac").named("Dirac"),
+            graphics(HardwareEra.EXA, "born").named("Born"),
+            graphics(HardwareEra.EXA, "noether").named("Noether"),
+            graphics(HardwareEra.EXA, "meitner").named("Meitner"),
+            graphics(HardwareEra.EXA, "rdna_5").named("RDNA 5"),
+            graphics(HardwareEra.EXA, "rdna_6").named("RDNA 6"),
+            graphics(HardwareEra.EXA, "rdna_7").named("RDNA 7"),
+            graphics(HardwareEra.EXA, "rdna_8").named("RDNA 8"),
+            graphics(HardwareEra.EXA, "rdna_9").named("RDNA 9"),
+            graphics(HardwareEra.EXA, "rdna_10").named("RDNA 10"),
+            graphics(HardwareEra.EXA, "cdna_5").named("CDNA 5"),
+            graphics(HardwareEra.EXA, "cdna_6").named("CDNA 6"),
+            graphics(HardwareEra.EXA, "cdna_7").named("CDNA 7"),
+            graphics(HardwareEra.EXA, "cdna_8").named("CDNA 8"),
+            graphics(HardwareEra.EXA, "cdna_9").named("CDNA 9"),
+            graphics(HardwareEra.EXA, "cdna_10").named("CDNA 10"),
+            graphics(HardwareEra.EXA, "cdna_11").named("CDNA 11"),
+            graphics(HardwareEra.EXA, "cdna_12").named("CDNA 12"),
+            graphics(HardwareEra.EXA, "cdna_13").named("CDNA 13"));
 
-    /** Blockwright's hashing die, a mining rig's, in the two eras it has one. */
+    /** Blockwright's hashing die, a mining rig's, in the three eras it has one. */
     public static final List<Die> HASHING = List.of(
             hashing(HardwareEra.STANDARD).named("Blockwright"),
-            hashing(HardwareEra.ADVANCED).named("Blockwright"));
+            hashing(HardwareEra.ADVANCED).named("Blockwright"),
+            hashing(HardwareEra.EXA).named("Blockwright"));
 
     /** The portables' dies: Hightide's, Quince's qA, Motoroller's MX and Sunsung's Exo, each in its eras. */
     public static final List<Die> MOBILE = List.of(
@@ -185,6 +241,10 @@ public final class ChainChips {
             mobile(HardwareEra.STANDARD, "ex").named("Sunsung Exo"),
             mobile(HardwareEra.ADVANCED, "qa").named("Quince qA"),
             mobile(HardwareEra.ADVANCED, "ex").named("Sunsung Exo"));
+
+    /** A quantum module's die, superconducting qubits on silicon, whose wafer takes a pass of its own. */
+    public static final List<Die> QUBITS = List.of(
+            new DieDeclaration(Kind.QUBIT, HardwareEra.EXA, "").named("Qubit"));
 
     /* The Vintage's Layouts: the memory's and the controller's, then each processor and graphics die's. */
     public static final ItemEntry<Item> MEMORY_LAYOUT = part("layout_memory", HardwareEra.VINTAGE)
@@ -226,6 +286,7 @@ public final class ChainChips {
         out.addAll(GRAPHICS);
         out.addAll(HASHING);
         out.addAll(MOBILE);
+        out.addAll(QUBITS);
         return List.copyOf(out);
     }
 
@@ -263,12 +324,13 @@ public final class ChainChips {
         return new LayoutDeclaration(Kind.GRAPHICS, path);
     }
 
-    /** What a die is the chip of: a processor, a graphics card, a hashing rig or a portable. */
+    /** What a die is the chip of: a processor, a graphics card, a hashing rig, a portable or a quantum module. */
     public enum Kind {
         PROCESSOR,
         GRAPHICS,
         HASHING,
-        MOBILE
+        MOBILE,
+        QUBIT
     }
 
     /**
@@ -321,6 +383,10 @@ public final class ChainChips {
                 case HASHING -> {
                     chip = chip("hashing_chip_" + suffix, era()).named("Hashing Chip (" + eraName + ")");
                     mask = part("mask_hashing_" + suffix, era()).named("Hashing Mask (" + eraName + ")");
+                }
+                case QUBIT -> {
+                    chip = chip("qubit_chip_" + suffix, era()).named("Qubit Chip");
+                    mask = part("mask_qubit_" + suffix, era()).named("Qubit Mask");
                 }
                 default -> {
                     chip = chip("mobile_chip_" + suffix, era()).named("Mobile Chip (" + english + ", " + eraName + ")");

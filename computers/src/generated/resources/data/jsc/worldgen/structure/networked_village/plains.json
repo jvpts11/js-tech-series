@@ -1,0 +1,18 @@
+{
+  "type": "jscore:placed",
+  "biomes": "#minecraft:has_structure/village_plains",
+  "fit": {
+    "dry": true,
+    "footprint": 40,
+    "max_y": 180,
+    "min_y": 55,
+    "slope": 7
+  },
+  "foundation": {
+    "Name": "minecraft:dirt"
+  },
+  "spawn_overrides": {},
+  "start_pool": "jsc:networked_village/plains",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin"
+}
