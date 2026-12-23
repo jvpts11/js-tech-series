@@ -7,10 +7,10 @@
  */
 package dev.jstech.industrial.integration.computers;
 
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.api.client.DesktopProgram;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
-import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.client.gui.component.Button;
@@ -272,7 +272,7 @@ final class MachineMonitorProgram extends DesktopProgram {
          */
         final int ink = row.acknowledged() && !selected ? skin.dim() : skin.listRowText(selected);
         lamp(g, x + 1, y + 2, row.kind().severity(), row.acknowledged());
-        small(g, font, IndustrialControllerBlockEntity.clock(row.dayTime()), x + MachineMonitorLayout.timeX(), y + 2,
+        small(g, font, ControllerBehaviour.clock(row.dayTime()), x + MachineMonitorLayout.timeX(), y + 2,
                 ink);
         cell(g, font, row.machine(), x + MachineMonitorLayout.machineX(), y, MachineMonitorLayout.MACHINE_W, ink);
         cell(g, font, row.where().toShortString(), x + MachineMonitorLayout.whereX(), y, MachineMonitorLayout.WHERE_W,
@@ -315,7 +315,7 @@ final class MachineMonitorProgram extends DesktopProgram {
         final List<String> lines = new ArrayList<>();
         lines.add(row.machine());
         lines.add(GameText.resolve((row.active() ? MachineMonitorTexts.SINCE : MachineMonitorTexts.OVER)
-                .with(row.kind().text(), IndustrialControllerBlockEntity.clock(row.dayTime()))));
+                .with(row.kind().text(), ControllerBehaviour.clock(row.dayTime()))));
         lines.add(GameText.resolve(row.reading()));
         lines.add(GameText.resolve(MachineMonitorTexts.AT.with(row.where().toShortString())));
         if (now.temperature() != Detail.NONE) {
@@ -349,7 +349,7 @@ final class MachineMonitorProgram extends DesktopProgram {
         final String line = GameText.resolve(MachineMonitorTexts.STATUS_LINE.with(
                 MachineMonitorTexts.ALERTS_COUNT.with(answer.rows().size(), unseen),
                 MachineMonitorTexts.READ_COUNT.with(answer.controllers(), answer.machines()),
-                MachineMonitorTexts.READ_AT.with(IndustrialControllerBlockEntity.clock(answer.dayTime()))));
+                MachineMonitorTexts.READ_AT.with(ControllerBehaviour.clock(answer.dayTime()))));
         small(g, font, Texts.clip(font, line, (int) (w / MachineMonitorLayout.SMALL) - 8), x + 3, y + 2,
                 skin.text());
     }
@@ -455,7 +455,7 @@ final class MachineMonitorProgram extends DesktopProgram {
 
     /* The classic look on the desktops of a menu bar's age: Frames 95, XP and 7. */
     private static boolean classicOn(@Nullable final ResourceLocation desktop) {
-        final DesktopEnvironmentDef def = desktop == null ? null : OsRegistry.getDesktop(desktop);
+        final DesktopEnvironmentDef def = desktop == null ? null : JsComputersApi.desktop(desktop).orElse(null);
         if (def == null) {
             return true;
         }

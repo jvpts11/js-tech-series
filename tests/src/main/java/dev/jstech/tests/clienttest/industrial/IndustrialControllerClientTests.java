@@ -19,7 +19,6 @@ import dev.jstech.industrial.JsIndustrial;
 import dev.jstech.industrial.integration.computers.FieldbusCardItem;
 import dev.jstech.industrial.integration.computers.FieldbusCards;
 import dev.jstech.industrial.integration.computers.IndustrialControlCable;
-import dev.jstech.industrial.integration.computers.IndustrialControllerBlock;
 import dev.jstech.industrial.integration.computers.IndustrialControllers;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
@@ -33,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -178,7 +178,7 @@ public final class IndustrialControllerClientTests {
     }
 
     /* A controller of the row: where it stands, its block, its era's parts, its card and the plug the card takes. */
-    private record Built(int x, Supplier<IndustrialControllerBlock> controller, EraKit kit,
+    private record Built(int x, Supplier<? extends Block> controller, EraKit kit,
                          Supplier<FieldbusCardItem> card, String plug) {
     }
 }

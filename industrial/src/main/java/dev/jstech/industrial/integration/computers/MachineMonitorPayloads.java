@@ -7,11 +7,10 @@
  */
 package dev.jstech.industrial.integration.computers;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.api.machine.ComputerMessages;
+import dev.jstech.computers.api.machine.Computers;
+import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
-import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
@@ -30,7 +29,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -63,12 +61,12 @@ public final class MachineMonitorPayloads {
     /** Registers the payloads; the mod's listener on the event, through the guard. */
     static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("1");
-        ComputerAccess.accept(registrar, Request.TYPE, Request.STREAM_CODEC, ComputerAccess.machine(Request::host),
+        ComputerMessages.register(registrar, Request.TYPE, Request.STREAM_CODEC, Request::host,
                 MachineMonitorPayloads::answer);
-        ComputerAccess.accept(registrar, Acknowledge.TYPE, Acknowledge.STREAM_CODEC,
-                ComputerAccess.machine(Acknowledge::host), MachineMonitorPayloads::acknowledge);
+        ComputerMessages.register(registrar, Acknowledge.TYPE, Acknowledge.STREAM_CODEC, Acknowledge::host,
+                MachineMonitorPayloads::acknowledge);
         registrar.playToClient(Answer.TYPE, Answer.STREAM_CODEC,
-                ClientPayloadHandlers.onMainThread(MachineMonitorPayloads::received));
+                (answer, context) -> context.enqueueWork(() -> received(answer)));
     }
 
     /** The latest answer for the computer at {@code host}, or null before any. */
@@ -85,8 +83,8 @@ public final class MachineMonitorPayloads {
         final List<Row> rows = new ArrayList<>();
         int controllers = 0;
         int machines = 0;
-        for (final IndustrialControllerBlockEntity controller : controllersOf(level, host)) {
-            if (!controller.isRunning()) {
+        for (final ControllerBehaviour controller : controllersOf(level, host)) {
+            if (!controller.computer().running()) {
                 continue;
             }
             controllers++;
@@ -99,39 +97,35 @@ public final class MachineMonitorPayloads {
     }
 
     /* The controllers on the network of the computer at {@code host}. */
-    private static List<IndustrialControllerBlockEntity> controllersOf(final ServerLevel level,
-                                                                       final IHostAddress host) {
-        final NetworkUuid network = Hosts.at(level, host) instanceof AbstractComputerBlockEntity computer
-                ? computer.networkUuid() : null;
-        final List<IndustrialControllerBlockEntity> found = new ArrayList<>();
+    private static List<ControllerBehaviour> controllersOf(final ServerLevel level, final IHostAddress host) {
+        final NetworkUuid network = Computers.at(level, host).flatMap(IComputer::network).orElse(null);
+        final List<ControllerBehaviour> found = new ArrayList<>();
         if (network == null) {
             return found;
         }
         for (final NetworkSystem.MemberNode member : NetworkSystem.get(level).membersCarryingOut(network,
                 ControllerOperations.MACHINE_SET.id())) {
-            if (level.getBlockEntity(BlockPos.of(member.pos())) instanceof IndustrialControllerBlockEntity controller) {
-                found.add(controller);
-            }
+            ControllerBehaviour.of(level.getBlockEntity(BlockPos.of(member.pos()))).ifPresent(found::add);
         }
         return found;
     }
 
-    private static void answer(final Request request, final ServerPlayer player, final ServerLevel level) {
-        PacketDistributor.sendToPlayer(player, collect(level, request.host()));
+    private static void answer(final Request request, final ServerPlayer player, final IComputer computer) {
+        PacketDistributor.sendToPlayer(player, collect(computer.level(), request.host()));
     }
 
-    private static void acknowledge(final Acknowledge asked, final ServerPlayer player, final ServerLevel level) {
-        for (final IndustrialControllerBlockEntity controller : controllersOf(level, asked.host())) {
+    private static void acknowledge(final Acknowledge asked, final ServerPlayer player, final IComputer computer) {
+        for (final ControllerBehaviour controller : controllersOf(computer.level(), asked.host())) {
             if (asked.id() == EVERY_ALERT) {
                 controller.acknowledgeAll();
-            } else if (controller.getBlockPos().asLong() == asked.controller()) {
+            } else if (controller.computer().pos().asLong() == asked.controller()) {
                 controller.acknowledge(asked.id());
             }
         }
-        PacketDistributor.sendToPlayer(player, collect(level, asked.host()));
+        PacketDistributor.sendToPlayer(player, collect(computer.level(), asked.host()));
     }
 
-    private static void received(final Answer answer, final Player player) {
+    private static void received(final Answer answer) {
         latest = answer;
     }
 

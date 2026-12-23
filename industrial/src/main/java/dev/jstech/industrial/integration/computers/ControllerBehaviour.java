@@ -7,14 +7,14 @@
  */
 package dev.jstech.industrial.integration.computers;
 
-import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.eventlog.NetworkEvents;
-import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.api.machine.ComputerBehaviour;
+import dev.jstech.computers.api.machine.Computers;
+import dev.jstech.computers.api.machine.IComputer;
+import dev.jstech.computers.api.machine.IOwnComputer;
+import dev.jstech.computers.api.network.Networks;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.network.INetworkMember;
-import dev.jstech.core.jstechseries.network.NetworkCategory;
-import dev.jstech.core.jstechseries.network.NetworkMembers;
 import dev.jstech.core.jstechseries.network.StateRow;
 import dev.jstech.core.jstechseries.network.StateRows;
 import dev.jstech.core.jstechseries.network.StateTable;
@@ -48,27 +48,26 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Nameable;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Industrial Controller Computer's machine: a Personal Computer of its era in all it runs, and a member of the
- * data network it is on, through J's Core: it writes a row of the {@code machines} table for each machine its
- * Fieldbus Cards read and one of the {@code controllers} table for itself, and carries out the requests the network
- * gives it for those machines. It reads them through J's Core's values every machine offers, never through the
- * classes of the mod that made them, so it reads a machine of any mod.
+ * What an Industrial Controller Computer does besides being a computer: as a member of the data network it is on, it
+ * writes a row of the {@code machines} table for each machine its Fieldbus Cards read and one of the
+ * {@code controllers} table for itself, and carries out the requests the network gives it for those machines. It reads
+ * them through J's Core's values every machine offers, never through the classes of the mod that made them, so it
+ * reads a machine of any mod.
  */
 @TextHolder
-public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity implements INetworkMember, Nameable {
+public final class ControllerBehaviour extends ComputerBehaviour {
 
     /* The capsules asked for while their station could not send yet, sent as soon as it can. */
     private final List<PendingSend> pending = new ArrayList<>();
     /* The alerts it keeps of its machines. */
-    private final MachineAlerts alerts = new MachineAlerts(fields());
+    private final MachineAlerts alerts;
     /* Ticks left before it looks at its machines for alerts again. */
     private int alertsIn;
 
@@ -84,15 +83,19 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
     private static final double CELSIUS = 273.15;
     private static final double PERCENT = 100.0;
 
-    public IndustrialControllerBlockEntity(final BlockPos pos, final BlockState state) {
-        super(IndustrialControllers.ENTITY.get(), pos, state);
-        NetworkMembers.keep(this);
+    public ControllerBehaviour(final IOwnComputer computer) {
+        super(computer);
+        this.alerts = new MachineAlerts(computer.fields());
     }
 
-    /** Read and given work: the network reads its machines and asks it to set them. */
-    @Override
-    public NetworkCategory category() {
-        return NetworkCategory.C;
+    /** What the member of a network does as an Industrial Controller Computer; empty for any other member. */
+    public static Optional<ControllerBehaviour> of(final @Nullable INetworkMember member) {
+        return member instanceof BlockEntity block ? of(block) : Optional.empty();
+    }
+
+    /** What that block does as an Industrial Controller Computer; empty for any other block. */
+    public static Optional<ControllerBehaviour> of(final @Nullable BlockEntity block) {
+        return Computers.of(block).flatMap(found -> found.behaviour(ControllerBehaviour.class));
     }
 
     @Override
@@ -109,18 +112,18 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
     /** A row of the machines table for each machine it reads, where the machine stands; one of its own for itself. */
     @Override
     public void fillRows(final StateTable table, final StateRows rows) {
-        if (!(this.level instanceof ServerLevel server)) {
+        if (!(level() instanceof ServerLevel server)) {
             return;
         }
         if (table == ControllerTables.CONTROLLERS) {
-            rows.own().set(ControllerTables.NAME_COLUMN, controllerName())
+            rows.own().set(ControllerTables.NAME_COLUMN, computer().name())
                     .set(ControllerTables.CARDS_COLUMN, cards().size())
-                    .set(ControllerTables.PORTS_COLUMN, ports(PortKind.CONTROL))
+                    .set(ControllerTables.PORTS_COLUMN, computer().ports().ports(PortKind.CONTROL))
                     .set(ControllerTables.READS_COLUMN, machines().size())
                     .set(ControllerTables.LEFT_OUT_COLUMN, leftOut(server));
             return;
         }
-        if (!isRunning()) {
+        if (!computer().running()) {
             // Switched off, it reads nothing.
             return;
         }
@@ -134,7 +137,7 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
                         .set(ControllerTables.READING_COLUMN, alert.reading().english())
                         .set(ControllerTables.ACKNOWLEDGED_COLUMN, alert.acknowledged())
                         .set(ControllerTables.ACTIVE_COLUMN, alert.active())
-                        .set(ControllerTables.CONTROLLER_COLUMN, controllerName());
+                        .set(ControllerTables.CONTROLLER_COLUMN, computer().name());
             }
             return;
         }
@@ -145,7 +148,7 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
             final IMachineParameters values = server.getCapability(IMachineParameters.CAPABILITY, at, null);
             final StateRow.Writer row = rows.at(at).set(ControllerTables.NAME_COLUMN, names.getOrDefault(machine, ""))
                     .set(ControllerTables.KIND_COLUMN, kindOf(server, at))
-                    .set(ControllerTables.CONTROLLER_COLUMN, controllerName())
+                    .set(ControllerTables.CONTROLLER_COLUMN, computer().name())
                     .set(ControllerTables.CARD_COLUMN, cards.getOrDefault(machine, ""));
             if (values != null) {
                 readInto(row, values);
@@ -156,8 +159,8 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
     /** Why it will not take a request: it is switched off, or it reads no machine of the name the request gives. */
     @Override
     public @Nullable Text refuses(final OperationType<?> type, final IOperationArgs args) {
-        if (!isRunning()) {
-            return ControllerOperations.SWITCHED_OFF.with(controllerName());
+        if (!computer().running()) {
+            return ControllerOperations.SWITCHED_OFF.with(computer().name());
         }
         final String named = switch (args) {
             case MachineSetArgs set -> set.machine();
@@ -209,7 +212,7 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
     public OperationStatus stationSend(final IOperationRequest<StationSendArgs> request) {
         final StationSendArgs args = request.args();
         final Optional<BlockPos> at = find(args.station());
-        if (at.isEmpty() || !(this.level instanceof ServerLevel server)) {
+        if (at.isEmpty() || !(level() instanceof ServerLevel server)) {
             return failed(request, ControllerOperations.NOT_READ, args.station());
         }
         if (!(server.getBlockEntity(at.get()) instanceof CapsuleStationBlockEntity station)) {
@@ -232,28 +235,12 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
     /** The machines it reads, where each stands, in the order it linked them, the nearest first. */
     public List<Long> machines() {
         final List<Long> read = new ArrayList<>();
-        for (final long linked : linkedEndpoints()) {
-            if (kindOf(linked) == PortKind.CONTROL) {
+        for (final long linked : computer().ports().linkedEndpoints()) {
+            if (computer().ports().kindOf(linked) == PortKind.CONTROL) {
                 read.add(linked);
             }
         }
         return read;
-    }
-
-    /** What the network calls it: the name a player gave the computer, or its block's. */
-    @Override
-    public Component getName() {
-        return hasCustomName() ? Component.literal(customName()) : getBlockState().getBlock().getName();
-    }
-
-    @Override
-    public boolean hasCustomName() {
-        return !customName().isEmpty();
-    }
-
-    @Override
-    public @Nullable Component getCustomName() {
-        return hasCustomName() ? Component.literal(customName()) : null;
     }
 
     /** The alerts it keeps, newest first. */
@@ -277,16 +264,11 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
         final List<MachineMonitorPayloads.Row> rows = new ArrayList<>();
         for (final MachineAlert alert : this.alerts.all()) {
             final BlockPos at = BlockPos.of(alert.pos());
-            rows.add(new MachineMonitorPayloads.Row(this.worldPosition.asLong(), alert.id(), alert.dayTime(),
+            rows.add(new MachineMonitorPayloads.Row(computer().pos().asLong(), alert.id(), alert.dayTime(),
                     alert.machine(), at, alert.kind(), alert.reading(), alert.acknowledged(), alert.active(),
                     detailOf(level, at, cards.getOrDefault(alert.pos(), ""))));
         }
         return rows;
-    }
-
-    /** What the network calls it, in English, as its tables write it. */
-    public String controllerName() {
-        return GameText.of(getName()).english();
     }
 
     /** The world's clock at {@code dayTime}, "14:02". */
@@ -294,18 +276,13 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
         return String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(dayTime), GameCalendar.minuteOf(dayTime));
     }
 
-    /* Its machine's tick, then, while on, its alerts once a second, then the capsules that wait for their station. */
+    /** While on, its alerts once a second; then the capsules that wait for their station. */
     @Override
-    protected void tickNode(final ServerLevel level) {
-        super.tickNode(level);
+    public void tick(final ServerLevel level) {
         if (--this.alertsIn <= 0) {
             this.alertsIn = ALERTS_EVERY;
-            if (isRunning()) {
-                for (final MachineAlert raised : this.alerts.look(level, names(level))) {
-                    NetworkEvents.record(level, networkUuid(), raised.kind().severity().logged(), nodeUuid(),
-                            NetworkEvents.machineName(customName(), IndustrialControllers.MACHINE, nodeUuid()),
-                            ALERT_LOGGED.with(raised.machine(), raised.kind().text(), raised.reading()));
-                }
+            if (computer().running()) {
+                logged(this.alerts.look(level, names(level)));
             }
         }
         if (this.pending.isEmpty()) {
@@ -331,9 +308,24 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
         }
     }
 
+    /* The alerts just raised, in the event log of its network. */
+    private void logged(final List<MachineAlert> raised) {
+        final IComputer opened = raised.isEmpty() ? null : computer().opened().orElse(null);
+        if (opened != null) {
+            Networks.of(opened).ifPresent(network -> raised.forEach(alert -> network.log(
+                    alert.kind().severity().logged(), opened,
+                    ALERT_LOGGED.with(alert.machine(), alert.kind().text(), alert.reading()))));
+        }
+    }
+
+    /* The level it is in, or null while it is still being loaded. */
+    private @Nullable Level level() {
+        return computer().level();
+    }
+
     /* The machine it reads that {@code named} names: by the name the machines table gives it, or by where it stands. */
     private Optional<BlockPos> find(final String named) {
-        if (!(this.level instanceof ServerLevel server)) {
+        if (!(level() instanceof ServerLevel server)) {
             return Optional.empty();
         }
         final String wanted = named.strip();
@@ -363,8 +355,9 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
 
     /* The values of the machine {@code named} names, when it reads one of that name. */
     private Optional<IMachineParameters> valuesOf(final String named) {
-        return find(named).map(at -> this.level == null ? null
-                : this.level.getCapability(IMachineParameters.CAPABILITY, at, null));
+        final Level level = level();
+        return level == null ? Optional.empty()
+                : find(named).map(at -> level.getCapability(IMachineParameters.CAPABILITY, at, null));
     }
 
     /*
@@ -411,22 +404,13 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
 
     /* Its cards that read machines, in the order they sit. */
     private List<IExpansionCardSpec> cards() {
-        final ComputerBuild build = currentBuild();
-        final List<IExpansionCardSpec> cards = new ArrayList<>();
-        if (build != null) {
-            for (final IExpansionCardSpec card : build.pcieCards()) {
-                if (card.controlPorts() > 0) {
-                    cards.add(card);
-                }
-            }
-        }
-        return cards;
+        return computer().cards().stream().filter(card -> card.controlPorts() > 0).toList();
     }
 
     /* How many machines its cables reach that no controller reads: those its cards have no port left for. */
     private int leftOut(final ServerLevel level) {
         int left = 0;
-        for (final long reached : ControlLinks.reached(level, this.worldPosition, this)) {
+        for (final long reached : ControlLinks.reached(level, computer().pos(), computer().ports())) {
             left += ControlLinks.controllerOf(level, BlockPos.of(reached)).isEmpty() ? 1 : 0;
         }
         return left;
@@ -437,7 +421,7 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
         final IMachineParameters values = level.getCapability(IMachineParameters.CAPABILITY, at, null);
         final long none = MachineMonitorPayloads.Detail.NONE;
         if (values == null) {
-            return new MachineMonitorPayloads.Detail(Text.EMPTY, none, none, none, Text.EMPTY, controllerName(),
+            return new MachineMonitorPayloads.Detail(Text.EMPTY, none, none, none, Text.EMPTY, computer().name(),
                     card);
         }
         final Text state = values.statusNow().map(status -> status.text().text()).orElse(Text.EMPTY);
@@ -447,7 +431,7 @@ public class IndustrialControllerBlockEntity extends PersonalComputerBlockEntity
         final long power = values.powerDrawn().map(drawn -> drawn.perSecond()).orElse(none);
         final Text port = values.powerDrawn().flatMap(drawn -> drawn.portClass()).map(of -> of.name().text())
                 .orElse(Text.EMPTY);
-        return new MachineMonitorPayloads.Detail(state, now, most, power, port, controllerName(), card);
+        return new MachineMonitorPayloads.Detail(state, now, most, power, port, computer().name(), card);
     }
 
     private static String kindOf(final ServerLevel level, final BlockPos at) {

@@ -69,6 +69,14 @@ dependencies {
     // For the integration alone, which starts only when J's Computers is installed; the data run has it at hand.
     compileOnly project(':computers')
     localRuntime project(':computers')
+    // The test kit's check of what the integration uses of J's Computers, read from both mods' compiled classes.
+    testImplementation files(project(':testkit').sourceSets.main.output)
+    testRuntimeOnly files(project(':computers').sourceSets.main.output)
+}
+
+// The unit tests read this mod's compiled classes, so they run after them.
+tasks.named('test', Test).configure {
+    dependsOn tasks.named('classes')
 }
 
 // Expands the declared properties into the mod metadata template. A missing property is an error.

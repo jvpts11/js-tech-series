@@ -31,8 +31,8 @@ public final class ComputersIntegration {
     }
 
     /** Draws what comes with J's Computers on a player's game, when it is installed; from the client entry point. */
-    public static void client(final IEventBus modEventBus) {
-        COMPUTERS.ifLoaded(() -> () -> IndustrialControllersClient.listen(modEventBus));
+    public static void client() {
+        COMPUTERS.ifLoaded(() -> () -> IndustrialControllersClient.listen());
     }
 
     /** Hands the language file the names of what comes with J's Computers, when it is installed; from the datagen. */

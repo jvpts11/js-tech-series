@@ -8,6 +8,7 @@
 package dev.jstech.industrial;
 
 import dev.jstech.core.optional.OptionalDependencyCheck;
+import dev.jstech.testkit.check.ApiUse;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -35,6 +36,9 @@ class IndustrialBoundariesTest {
     private static final String COMPUTERS = "dev.jstech.computers";
     /* The integration with J's Computers, the one place that may name it. */
     private static final Path INTEGRATION = Path.of("dev", "jstech", "industrial", "integration", "computers");
+    /* The photo of J's Computers' public API. */
+    private static final Path COMPUTERS_PROMISE = Path.of("..", "core", "src", "test", "resources", "api",
+            "computers.txt");
 
     @Test
     void sources_neverNameTheTestMod() {
@@ -52,6 +56,20 @@ class IndustrialBoundariesTest {
     @Test
     void computers_isReachedOnlyThroughItsGuard() {
         assertEquals(List.of(), OptionalDependencyCheck.of(List.of(COMPUTERS + ".")).violations(List.of(SOURCES)));
+    }
+
+    /**
+     * The integration is made with J's Computers' public API alone, as any add-on's is: what it cannot do with it, no
+     * add-on can, and the API is what has to grow.
+     */
+    @Test
+    void integration_usesOnlyWhatComputersPromises() {
+        final ApiUse use = ApiUse.builder().own("dev.jstech.industrial").series(COMPUTERS).photo(COMPUTERS_PROMISE)
+                .build();
+
+        final List<String> found = use.problems(Path.of("build", "classes", "java", "main"));
+        assertEquals(List.of(), found, () -> "J's Industrial uses what J's Computers does not promise:\n"
+                + String.join("\n", found));
     }
 
     @Test

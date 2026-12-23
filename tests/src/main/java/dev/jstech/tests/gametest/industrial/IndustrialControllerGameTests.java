@@ -9,6 +9,7 @@ package dev.jstech.tests.gametest.industrial;
 
 import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.GpuSpec;
@@ -27,7 +28,6 @@ import dev.jstech.industrial.integration.computers.FieldbusCardItem;
 import dev.jstech.industrial.integration.computers.FieldbusCardSpec;
 import dev.jstech.industrial.integration.computers.FieldbusCards;
 import dev.jstech.industrial.integration.computers.IndustrialControlCable;
-import dev.jstech.industrial.integration.computers.IndustrialControllerBlock;
 import dev.jstech.industrial.integration.computers.IndustrialControllers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
@@ -77,8 +77,8 @@ public final class IndustrialControllerGameTests {
         helper.assertTrue(HostScope.byId("jsindustrial:industrial_controller") == IndustrialControllers.MACHINE,
                 "the Industrial Controller is a machine J's Computers knows");
         helper.assertTrue(IndustrialControllers.ALL.size() == 9, "one controller in each of the nine cases");
-        for (final BlockEntry<IndustrialControllerBlock> entry : IndustrialControllers.ALL) {
-            final IndustrialControllerBlock block = entry.get();
+        for (final BlockEntry<? extends Block> entry : IndustrialControllers.ALL) {
+            final SmallComputerBlock block = (SmallComputerBlock) entry.get();
             final ComputerDef def = ComputerRegistry.computer(block);
             final ComputerDef personal = PersonalComputerBlockEntity.computer(block.era(), block.caseStyle());
             helper.assertTrue(def != null && def.machine() == IndustrialControllers.MACHINE,
@@ -96,8 +96,8 @@ public final class IndustrialControllerGameTests {
 
     @GameTest(template = ARENA)
     public static void everyController_andEveryCard_haveTheirModelsInTheModsFiles(final GameTestHelper helper) {
-        for (final BlockEntry<IndustrialControllerBlock> entry : IndustrialControllers.ALL) {
-            final String model = entry.get().caseModel();
+        for (final BlockEntry<? extends Block> entry : IndustrialControllers.ALL) {
+            final String model = ((SmallComputerBlock) entry.get()).caseModel();
             assertShipped(helper, ComputingLooks.COMPUTER.modelFile(model));
             assertShipped(helper, ComputingLooks.COMPUTER.textureFile(model));
         }
@@ -120,8 +120,8 @@ public final class IndustrialControllerGameTests {
         for (final ItemEntry<FieldbusCardItem> card : FieldbusCards.ALL) {
             final Era era = card.get().spec().era();
             final EraKit kit = Arrays.stream(EraKit.values()).filter(k -> k.era() == era).findFirst().orElseThrow();
-            final IndustrialControllerBlock block = IndustrialControllers.ALL.stream().map(BlockEntry::get)
-                    .filter(controller -> controller.era() == era).findFirst().orElseThrow();
+            final Block block = IndustrialControllers.ALL.stream().map(BlockEntry::get)
+                    .filter(controller -> ((SmallComputerBlock) controller).era() == era).findFirst().orElseThrow();
             final PersonalComputerBlockEntity controller = place(helper, block, new BlockPos(x, 2, 2));
             controller.getHardware().setStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT,
                     new ItemStack(kit.computerBoard()));

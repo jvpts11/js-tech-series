@@ -21,6 +21,6 @@ public final class JsIndustrialClient {
     public JsIndustrialClient(final IEventBus modEventBus, final ModContainer modContainer) {
         IndustrialClientSetup.listen(modEventBus);
         // With J's Computers installed: the Industrial Controller Computers' cases.
-        ComputersIntegration.client(modEventBus);
+        ComputersIntegration.client();
     }
 }

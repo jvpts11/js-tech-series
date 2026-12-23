@@ -11,6 +11,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
   block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
 
+### Fixed
+- An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.
+
 ## [0.6.9a] - 2026-12-23
 
 Codename: Carbon.

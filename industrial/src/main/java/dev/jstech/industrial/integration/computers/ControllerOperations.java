@@ -40,20 +40,20 @@ public final class ControllerOperations {
     public static final OperationType<MachineSetArgs> MACHINE_SET = new OperationType<>("jsindustrial:machine_set",
             MACHINE_SET_NAME, MachineSetArgs.class, OperationCategory.INDUSTRIAL, IndustrialTier.T1,
             EnumSet.of(NetworkCategory.C), MachineSetArgs.TEXT, request ->
-            request.machine().orElse(null) instanceof IndustrialControllerBlockEntity controller
-                    ? controller.machineSet(request) : OperationStatus.FAILED);
+            ControllerBehaviour.of(request.machine().orElse(null)).map(controller -> controller.machineSet(request))
+                    .orElse(OperationStatus.FAILED));
     /** {@code RUN jsindustrial:valve_set WITH valve = '12, 64, -3', open = false}. */
     public static final OperationType<ValveSetArgs> VALVE_SET = new OperationType<>("jsindustrial:valve_set",
             VALVE_SET_NAME, ValveSetArgs.class, OperationCategory.INDUSTRIAL, IndustrialTier.T1,
             EnumSet.of(NetworkCategory.C), ValveSetArgs.TEXT, request ->
-            request.machine().orElse(null) instanceof IndustrialControllerBlockEntity controller
-                    ? controller.valveSet(request) : OperationStatus.FAILED);
+            ControllerBehaviour.of(request.machine().orElse(null)).map(controller -> controller.valveSet(request))
+                    .orElse(OperationStatus.FAILED));
     /** {@code RUN jsindustrial:station_send WITH station = '14, 64, -3', to = 3}. */
     public static final OperationType<StationSendArgs> STATION_SEND = new OperationType<>(
             "jsindustrial:station_send", STATION_SEND_NAME, StationSendArgs.class, OperationCategory.INDUSTRIAL,
             IndustrialTier.T1, EnumSet.of(NetworkCategory.C), StationSendArgs.TEXT, request ->
-            request.machine().orElse(null) instanceof IndustrialControllerBlockEntity controller
-                    ? controller.stationSend(request) : OperationStatus.FAILED);
+            ControllerBehaviour.of(request.machine().orElse(null)).map(controller -> controller.stationSend(request))
+                    .orElse(OperationStatus.FAILED));
 
     /** Why a controller will not take a request: it is switched off. */
     public static final TextKey SWITCHED_OFF = TextKey.of("jsindustrial.operation.switched_off",

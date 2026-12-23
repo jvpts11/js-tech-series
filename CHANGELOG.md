@@ -967,6 +967,7 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ### Fixed
 - (Computers) The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more
   copper foil in one tray than a stack holds.
+- (Industrial) An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.
 - (Computers) A picture kept deep in a computer's folders, its path past 48 letters, was lost as the wallpaper once the
   desktop was opened again.
 - (Computers) The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one

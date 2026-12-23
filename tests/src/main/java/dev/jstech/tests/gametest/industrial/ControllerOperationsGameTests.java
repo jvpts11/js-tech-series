@@ -29,10 +29,10 @@ import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.transit.CapsuleTransit;
 import dev.jstech.industrial.IndustrialModule;
 import dev.jstech.industrial.integration.computers.AlertKind;
+import dev.jstech.industrial.integration.computers.ControllerBehaviour;
 import dev.jstech.industrial.integration.computers.ControllerOperations;
 import dev.jstech.industrial.integration.computers.FieldbusCards;
 import dev.jstech.industrial.integration.computers.IndustrialControlCable;
-import dev.jstech.industrial.integration.computers.IndustrialControllerBlockEntity;
 import dev.jstech.industrial.integration.computers.IndustrialControllers;
 import dev.jstech.industrial.integration.computers.MachineAlert;
 import dev.jstech.industrial.integration.computers.MachineMonitorPayloads;
@@ -108,7 +108,7 @@ public final class ControllerOperationsGameTests {
     public static void controller_rowsItsMachinesAndSetsThem(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final EraNetwork network = EraNetwork.lay(world, EraKit.VINTAGE);
-        final IndustrialControllerBlockEntity controller = controller(world, EraKit.VINTAGE,
+        final ControllerBehaviour controller = controller(world, EraKit.VINTAGE,
                 IndustrialControllers.VINTAGE_INDUSTRIAL_CONTROLLER_COMPUTER.get(), FieldbusCards.RS485.get());
         for (int i = 0; i < RUN_OF_CABLE.size(); i++) {
             TestCables.lay(helper, RUN_OF_CABLE.get(i), IndustrialControlCable.CABLE);
@@ -166,7 +166,7 @@ public final class ControllerOperationsGameTests {
         }
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final EraNetwork network = EraNetwork.lay(world, EraKit.VINTAGE);
-        final IndustrialControllerBlockEntity controller = controller(world, EraKit.VINTAGE,
+        final ControllerBehaviour controller = controller(world, EraKit.VINTAGE,
                 IndustrialControllers.VINTAGE_INDUSTRIAL_CONTROLLER_COMPUTER.get(), FieldbusCards.RS485.get());
         for (final BlockPos at : RUN_OF_CABLE) {
             TestCables.lay(helper, at, IndustrialControlCable.CABLE);
@@ -212,7 +212,7 @@ public final class ControllerOperationsGameTests {
     public static void controller_opensAValveAndSendsACapsuleOnceThereIsAir(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final EraNetwork network = EraNetwork.lay(world, EraKit.STANDARD);
-        final IndustrialControllerBlockEntity controller = controller(world, EraKit.STANDARD,
+        final ControllerBehaviour controller = controller(world, EraKit.STANDARD,
                 IndustrialControllers.INDUSTRIAL_CONTROLLER_COMPUTER.get(), FieldbusCards.ETHERNET_IP.get());
         TestCables.lay(helper, RUN_OF_CABLE.get(0), IndustrialControlCable.CABLE);
         TestCables.lay(helper, RUN_OF_CABLE.get(1), IndustrialControlCable.CABLE);
@@ -266,7 +266,7 @@ public final class ControllerOperationsGameTests {
     public static void controller_raisesAlertsAndLogsThem(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final EraNetwork network = EraNetwork.lay(world, EraKit.VINTAGE);
-        final IndustrialControllerBlockEntity controller = controller(world, EraKit.VINTAGE,
+        final ControllerBehaviour controller = controller(world, EraKit.VINTAGE,
                 IndustrialControllers.VINTAGE_INDUSTRIAL_CONTROLLER_COMPUTER.get(), FieldbusCards.RS485.get());
         TestCables.lay(helper, RUN_OF_CABLE.get(0), IndustrialControlCable.CABLE);
         TestCables.lay(helper, RUN_OF_CABLE.get(1), IndustrialControlCable.CABLE);
@@ -302,7 +302,7 @@ public final class ControllerOperationsGameTests {
                     helper.assertTrue(column(alerts, "alert").containsAll(Set.of("overheating", "gas_leak")),
                             "the alerts table has both: " + column(alerts, "alert"));
                     final MachineMonitorPayloads.Answer answer = MachineMonitorPayloads.collect(helper.getLevel(),
-                            IHostAddress.of(controller.getBlockPos()));
+                            IHostAddress.of(controller.computer().pos()));
                     helper.assertTrue(answer.rows().size() == controller.alerts().size() && answer.controllers() == 1
                             && answer.machines() == 2, "the Machine Monitor is sent every alert: " + answer);
                     final int kept = controller.alerts().size();
@@ -318,12 +318,12 @@ public final class ControllerOperationsGameTests {
     }
 
     /* The era's controller at the computer's place, built of the era's parts and the card, its system on, on. */
-    private static IndustrialControllerBlockEntity controller(final TestWorldBuilder world, final EraKit kit,
-                                                              final Block block, final Item card) {
+    private static ControllerBehaviour controller(final TestWorldBuilder world, final EraKit kit, final Block block,
+                                                  final Item card) {
         world.setBlock(EraNetwork.COMPUTER, block);
         world.faceRearTowardCable(EraNetwork.COMPUTER);
-        final IndustrialControllerBlockEntity controller = world.blockEntity(EraNetwork.COMPUTER,
-                IndustrialControllerBlockEntity.class);
+        final PersonalComputerBlockEntity controller = world.blockEntity(EraNetwork.COMPUTER,
+                PersonalComputerBlockEntity.class);
         final ItemStackHandler hardware = controller.getHardware();
         final Item board = kit.computerBoard();
         hardware.setStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT, new ItemStack(board));
@@ -337,7 +337,7 @@ public final class ControllerOperationsGameTests {
                 new ItemStack(EraParts.diskFor(kit.era())));
         controller.installOs(kit.desktopOs());
         controller.togglePower();
-        return controller;
+        return ControllerBehaviour.of(controller).orElseThrow();
     }
 
     private static PneumaticStation station(final GameTestHelper helper, final BlockPos at, final int address) {
@@ -355,8 +355,7 @@ public final class ControllerOperationsGameTests {
         helper.assertTrue(members == 1, "the controller joins the network: " + members);
     }
 
-    private static Optional<MachineAlert> alertOf(final IndustrialControllerBlockEntity controller,
-                                                  final AlertKind kind) {
+    private static Optional<MachineAlert> alertOf(final ControllerBehaviour controller, final AlertKind kind) {
         return controller.alerts().stream().filter(alert -> alert.kind() == kind).findFirst();
     }
 
