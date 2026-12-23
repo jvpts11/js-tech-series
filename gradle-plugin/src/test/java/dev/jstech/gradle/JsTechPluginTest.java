@@ -171,6 +171,22 @@ class JsTechPluginTest {
         assertTrue(Files.isRegularFile(project.resolve("build/api-photo/demo.txt")), "a photo is proposed");
     }
 
+    @Test
+    void checks_areKeptByTheConfigurationCache() throws IOException {
+        write("build.gradle", "plugins {\n    id 'dev.jstech.core'\n}\n");
+        write("src/main/java/com/demo/Kiln.java", LicenceHeaders.header("MIT", 2026, "Jane Doe", "Demo") + BARE);
+        write("src/generated/resources/kept.json", "{}\n");
+        final String[] checks = {"checkApiSurface", "checkLicenceHeaders", "checkGeneratedData",
+                "--configuration-cache"};
+
+        final BuildResult stored = runner(checks).build();
+        assertTrue(stored.getOutput().contains("Configuration cache entry stored"), stored.getOutput());
+
+        final BuildResult again = runner(checks).build();
+        assertTrue(again.getOutput().contains("Configuration cache entry reused"), again.getOutput());
+        assertTrue(again.getOutput().contains("The API of demo keeps its promise."), again.getOutput());
+    }
+
     private GradleRunner runner(final String... tasks) {
         final String[] arguments = new String[tasks.length + 2];
         System.arraycopy(tasks, 0, arguments, 0, tasks.length);

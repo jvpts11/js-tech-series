@@ -149,13 +149,15 @@ public final class JsTechPlugin implements Plugin<Project> {
     private static void apiTask(final Project project, final JsTechExtension jstech, final SourceSet main,
                                 final Configuration tools) {
         final Provider<Directory> proposals = project.getLayout().getBuildDirectory().dir("api-photo");
+        // A path and not the source set itself, which a build that keeps its configuration cannot write down.
+        final Provider<String> sources = project.provider(() -> main.getJava().getSrcDirs().iterator().next()
+                .getAbsolutePath());
         final TaskProvider<JavaExec> api = project.getTasks().register("checkApiSurface", JavaExec.class, task -> {
             task.setGroup(VERIFICATION);
             task.setDescription("Fails when the mod's API reaches past its promise or is not what its photo says.");
             task.setClasspath(tools);
             task.getMainClass().set("dev.jstech.testkit.check.ApiSurface");
-            task.getArgumentProviders().add(() -> List.of(jstech.getModId().get(),
-                    main.getJava().getSrcDirs().iterator().next().getAbsolutePath(),
+            task.getArgumentProviders().add(() -> List.of(jstech.getModId().get(), sources.get(),
                     jstech.getApiPhotos().get().getAsFile().getAbsolutePath(),
                     proposals.get().getAsFile().getAbsolutePath(), jstech.getApiClass().get()));
         });

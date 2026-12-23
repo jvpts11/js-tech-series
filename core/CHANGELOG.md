@@ -104,6 +104,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   cut a long name of code in two.
 
 ### Fixed
+- The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration
+  (`org.gradle.configuration-cache`).
 - The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded
   their classes too, without the kit they stand on, so a test's own event subscriber stopped the game as it opened.
 - So did a model that carries a picture that large.
