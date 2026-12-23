@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^jsc$",
+        "path": "^block/(asic|computer|disc_tower|dock|mainframe|media_drive|mining_computer|part|pattern_encoder|portable|printer|printer_3d|rack|scanner|vinyl|wireless)/(?!.*_particle$)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:filter",
+      "pattern": {
+        "namespace": "^jsindustrial$",
+        "path": "^block/(computer|part)/(?!.*_particle$)"
+      }
+    }
+  ]
+}
