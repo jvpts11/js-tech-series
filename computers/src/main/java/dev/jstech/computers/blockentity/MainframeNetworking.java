@@ -21,6 +21,8 @@ import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.storage.Corruption;
 import dev.jstech.core.cable.Cables;
+import dev.jstech.core.grid.GridKind;
+import dev.jstech.core.grid.GridMemo;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.network.MainframeNode;
@@ -39,10 +41,8 @@ import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -118,9 +118,16 @@ final class MainframeNetworking {
     @Nullable
     private Set<Long> thisSide;
     private long thisSideVersion;
+    // The wires that reach the cabinet, and the Mainframes along every cable of its network, this one among them:
+    // both looked for again only when a cable of the data grid changes, since the second walks the whole network.
+    private final GridMemo<Set<Long>> touching;
+    private final GridMemo<List<BlockPos>> along;
 
     MainframeNetworking(final MainframeBlockEntity mainframe) {
         this.mainframe = mainframe;
+        final long here = mainframe.getBlockPos().asLong();
+        this.touching = new GridMemo<>(GridKind.DATA, here);
+        this.along = new GridMemo<>(GridKind.DATA, here);
     }
 
     boolean conflicted() {
@@ -562,6 +569,8 @@ final class MainframeNetworking {
      * simply that one's.
      */
     void onBroken(final ServerLevel level) {
+        touching.forget();
+        along.forget();
         final NetworkSystem system = NetworkSystem.get(level);
         final boolean survivorPresent = !otherRunningMainframesOnSegment(
                 level, system.connectivity(), adjacentCables(level)).isEmpty();
@@ -623,7 +632,21 @@ final class MainframeNetworking {
     /** Every other running Mainframe wired into the same segment, which is who this one is competing with. */
     private List<MainframeBlockEntity> otherRunningMainframesOnSegment(
             final ServerLevel level, final ConnectivityIndex index, final Set<Long> cables) {
-        final Map<Long, MainframeBlockEntity> found = new LinkedHashMap<>();
+        final List<MainframeBlockEntity> running = new ArrayList<>();
+        for (final BlockPos at : along.get(level, () -> mainframesAlong(level, index, cables))) {
+            // Whether each still stands there and runs is asked every time: no cable tells of either.
+            if (Loaded.blockEntity(level, at) instanceof MainframeBlockEntity peer && peer != mainframe
+                    && peer.isRunning()) {
+                running.add(peer);
+            }
+        }
+        return running;
+    }
+
+    /* Where every Mainframe wired into the same segment stands, running or not, in the order its cables are met. */
+    private List<BlockPos> mainframesAlong(final ServerLevel level, final ConnectivityIndex index,
+                                           final Set<Long> cables) {
+        final Set<BlockPos> found = new LinkedHashSet<>();
         final Set<Long> scanned = new HashSet<>();
         for (final long anchor : cables) {
             for (final long wire : index.componentPositions(anchor)) {
@@ -633,13 +656,13 @@ final class MainframeNetworking {
                 }
                 for (final Direction direction : SIDES) {
                     final MainframeBlockEntity peer = mainframeBehind(level, base.relative(direction));
-                    if (peer != null && peer != mainframe && peer.isRunning()) {
-                        found.putIfAbsent(peer.getBlockPos().asLong(), peer);
+                    if (peer != null) {
+                        found.add(peer.getBlockPos());
                     }
                 }
             }
         }
-        return new ArrayList<>(found.values());
+        return List.copyOf(found);
     }
 
     /* The devices of this Mainframe's own place, read off the grid again only when the grid has changed. */
@@ -775,6 +798,10 @@ final class MainframeNetworking {
      * every wire it finds rather than the first, because it bridges all of them into its single network.
      */
     Set<Long> adjacentCables(final ServerLevel level) {
+        return touching.get(level, () -> lookForCables(level));
+    }
+
+    private Set<Long> lookForCables(final ServerLevel level) {
         final Direction facing = mainframe.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         final BlockPos origin = mainframe.getBlockPos();
         final Set<Long> inside = new HashSet<>();

@@ -18,6 +18,7 @@ import java.util.OptionalLong;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -127,6 +128,26 @@ public final class CoreGrids {
     /** The work that shares what the grid of {@code kind} carries in {@code level}, or none for a grid that joins. */
     public static Optional<IGridMover> mover(final ServerLevel level, final GridKind kind) {
         return kind.carriesNetwork() ? Optional.empty() : level.getData(CoreAttachments.GRIDS).mover(kind);
+    }
+
+    /**
+     * A number that changes whenever the lines of {@code kind} in {@code level} do: a cable laid or taken out, or one
+     * that crosses or plugs into other faces than it did. What is worked out from where the lines lead is kept while
+     * it stays the same ({@link GridMemo}).
+     */
+    @ApiStatus.Experimental
+    public static long version(final ServerLevel level, final GridKind kind) {
+        return of(level, kind).version() + level.getData(CoreAttachments.GRIDS).taps(kind);
+    }
+
+    /**
+     * Something the wires of {@code kind} in {@code level} lead to changed though no cable came or went: the faces one
+     * crosses or plugs into, or a device that passes a way on. The work that shares what they carry hears of it too.
+     */
+    @ApiStatus.Experimental
+    public static void tapsChanged(final ServerLevel level, final GridKind kind) {
+        level.getData(CoreAttachments.GRIDS).tapsChanged(kind);
+        mover(level, kind).ifPresent(IGridMover::tapsChanged);
     }
 
     /** Hands the game's bus the ticking of every grid, once, from the Core's constructor. */

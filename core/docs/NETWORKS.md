@@ -254,6 +254,10 @@ the owner has no free port of that kind, no cable path, the path is longer than 
 another system lies on the way. A **hub** (`IPeripheralHub`) takes one of its owner's device ports and offers
 several of its own; the range starts over after it.
 
+*Added 2026-12-23:* a linked endpoint walks its way again only when `ILinkWorld.version(level)` changes, and once a
+second besides. Left out, it is the time itself, so the way is walked every tick; a link world whose cables are a line
+of the Core's answers `CoreGrids.version(level, kind)`, and passes `wayChanged(level)` on to `CoreGrids.tapsChanged`.
+
 The peripheral cable's range is 8 blocks in the Vintage, 12 in the Legacy, 14 in the Transition, 16 in the
 Standard and 20 in the Advanced. A device placed right against its owner needs no cable.
 

@@ -10,6 +10,7 @@ package dev.jstech.computers;
 import dev.jstech.computers.blockentity.IPeripheralPassage;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Wire;
+import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
@@ -58,6 +59,16 @@ public final class PeripheralLinks {
         @Override
         public PeripheralLinkValidator validator(final ServerLevel level) {
             return PeripheralLinks.validator(level);
+        }
+
+        @Override
+        public long version(final ServerLevel level) {
+            return CoreGrids.version(level, GridKind.PERIPHERAL);
+        }
+
+        @Override
+        public void wayChanged(final ServerLevel level) {
+            CoreGrids.tapsChanged(level, GridKind.PERIPHERAL);
         }
     };
 

@@ -17,20 +17,23 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * An assembly of components on a motherboard, with a PSU.
- *
- * @param disks      the disks in the slots the board wires, which its disk slots are counted against
- * @param frontDisks the disks slid into the case's hot-swap bays, which hold, draw and run as the others do but take
- *                   none of the board's disk slots
+ * An assembly of components on a motherboard, with a PSU. It never changes once made, so what it draws and whether it
+ * is a working computer are worked out the first time they are asked for and kept: a machine asks both many times a
+ * tick, and a rack asks them of every server in it.
  */
 @TextHolder
-public record ComputerBuild(MotherboardSpec motherboard,
-                            List<CpuSpec> cpus,
-                            List<IExpansionCardSpec> pcieCards,
-                            List<RamSpec> rams,
-                            PsuSpec psu,
-                            List<DiskSpec> disks,
-                            List<DiskSpec> frontDisks) {
+public final class ComputerBuild {
+
+    private final MotherboardSpec motherboard;
+    private final List<CpuSpec> cpus;
+    private final List<IExpansionCardSpec> pcieCards;
+    private final List<RamSpec> rams;
+    private final PsuSpec psu;
+    private final List<DiskSpec> disks;
+    private final List<DiskSpec> frontDisks;
+    private final int powerDraw;
+    @Nullable
+    private BuildValidation validation;
 
     /* What keeps a build from being a working computer. */
     /** What one of a graphics card's threads adds to what a server sends out, in items per tick. */
@@ -61,14 +64,22 @@ public record ComputerBuild(MotherboardSpec motherboard,
     private static final TextKey PSU_INSUFFICIENT =
             TextKey.of("jsc.build.psu_insufficient", "PSU insufficient: draw %sW exceeds %sW");
 
-    public ComputerBuild {
-        Objects.requireNonNull(motherboard, "motherboard must not be null");
-        Objects.requireNonNull(psu, "psu must not be null");
-        cpus = List.copyOf(cpus); // defensive copies, reject null elements
-        pcieCards = List.copyOf(pcieCards);
-        rams = List.copyOf(rams);
-        disks = List.copyOf(disks);
-        frontDisks = List.copyOf(frontDisks);
+    /**
+     * @param disks      the disks in the slots the board wires, which its disk slots are counted against
+     * @param frontDisks the disks slid into the case's hot-swap bays, which hold, draw and run as the others do but
+     *                   take none of the board's disk slots
+     */
+    public ComputerBuild(final MotherboardSpec motherboard, final List<CpuSpec> cpus,
+                         final List<IExpansionCardSpec> pcieCards, final List<RamSpec> rams,
+                         final PsuSpec psu, final List<DiskSpec> disks, final List<DiskSpec> frontDisks) {
+        this.motherboard = Objects.requireNonNull(motherboard, "motherboard must not be null");
+        this.psu = Objects.requireNonNull(psu, "psu must not be null");
+        this.cpus = List.copyOf(cpus); // defensive copies, reject null elements
+        this.pcieCards = List.copyOf(pcieCards);
+        this.rams = List.copyOf(rams);
+        this.disks = List.copyOf(disks);
+        this.frontDisks = List.copyOf(frontDisks);
+        this.powerDraw = drawOfParts();
     }
 
     /** A build whose disks are all in the slots the board wires. */
@@ -82,6 +93,36 @@ public record ComputerBuild(MotherboardSpec motherboard,
                          final List<IExpansionCardSpec> pcieCards, final List<RamSpec> rams,
                          final PsuSpec psu) {
         this(motherboard, cpus, pcieCards, rams, psu, List.of());
+    }
+
+    public MotherboardSpec motherboard() {
+        return motherboard;
+    }
+
+    public List<CpuSpec> cpus() {
+        return cpus;
+    }
+
+    public List<IExpansionCardSpec> pcieCards() {
+        return pcieCards;
+    }
+
+    public List<RamSpec> rams() {
+        return rams;
+    }
+
+    public PsuSpec psu() {
+        return psu;
+    }
+
+    /** The disks in the slots the board wires. */
+    public List<DiskSpec> disks() {
+        return disks;
+    }
+
+    /** The disks slid into the case's hot-swap bays. */
+    public List<DiskSpec> frontDisks() {
+        return frontDisks;
     }
 
     /** Every disk the build runs: those in the board's slots, then those in the case's hot-swap bays. */
@@ -243,7 +284,38 @@ public record ComputerBuild(MotherboardSpec motherboard,
         return sum;
     }
 
+    /** What every part draws together, in watts. */
     public int powerDraw() {
+        return powerDraw;
+    }
+
+    /** Whether it is a working computer, and what keeps it from being one. */
+    public BuildValidation validate() {
+        BuildValidation known = validation;
+        if (known == null) {
+            known = check();
+            validation = known;
+        }
+        return known;
+    }
+
+    public boolean isPowered() {
+        return validate().valid();
+    }
+
+    @Override
+    public boolean equals(@Nullable final Object other) {
+        return this == other || other instanceof ComputerBuild build && motherboard.equals(build.motherboard)
+                && cpus.equals(build.cpus) && pcieCards.equals(build.pcieCards) && rams.equals(build.rams)
+                && psu.equals(build.psu) && disks.equals(build.disks) && frontDisks.equals(build.frontDisks);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks);
+    }
+
+    private int drawOfParts() {
         int draw = 0;
         for (final CpuSpec cpu : cpus) {
             draw += cpu.tdpWatts();
@@ -260,7 +332,7 @@ public record ComputerBuild(MotherboardSpec motherboard,
         return draw;
     }
 
-    public BuildValidation validate() {
+    private BuildValidation check() {
         final List<Text> problems = new ArrayList<>();
 
         if (cpus.isEmpty()) {
@@ -339,9 +411,5 @@ public record ComputerBuild(MotherboardSpec motherboard,
         }
 
         return new BuildValidation(problems.isEmpty(), problems);
-    }
-
-    public boolean isPowered() {
-        return validate().valid();
     }
 }

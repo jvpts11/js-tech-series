@@ -16,7 +16,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,6 +60,26 @@ class ComputerBuildTest {
                 List.of(standardCpu()), List.of(), List.of(ddr3()), psu(650));
         assertTrue(build.isPowered());
         assertTrue(build.validate().problems().isEmpty());
+    }
+
+    @Test
+    void validate_isWorkedOutOnce() {
+        final ComputerBuild build = new ComputerBuild(mtxStandard(),
+                List.of(standardCpu()), List.of(), List.of(ddr3()), psu(650));
+        assertSame(build.validate(), build.validate());
+    }
+
+    @Test
+    void equals_isByEveryPart() {
+        final ComputerBuild build = new ComputerBuild(mtxStandard(),
+                List.of(standardCpu()), List.of(), List.of(ddr3()), psu(650));
+        final ComputerBuild same = new ComputerBuild(mtxStandard(),
+                List.of(standardCpu()), List.of(), List.of(ddr3()), psu(650));
+        final ComputerBuild other = new ComputerBuild(mtxStandard(),
+                List.of(standardCpu()), List.of(), List.of(ddr3(), ddr3()), psu(650));
+        assertEquals(build, same);
+        assertEquals(build.hashCode(), same.hashCode());
+        assertNotEquals(build, other);
     }
 
     @Test

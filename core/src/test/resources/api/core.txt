@@ -4303,11 +4303,13 @@ stable 4
 12 dev.jstech.core.grid.CoreGrids  static Optional<NetworkUuid> joinedNetwork(ServerLevel, long)
 12 dev.jstech.core.grid.CoreGrids  static Optional<NetworkUuid> networkOf(ServerLevel, long)
 10 dev.jstech.core.grid.CoreGrids  static boolean contains(ServerLevel, GridKind, GridPlace)
+115 dev.jstech.core.grid.CoreGrids  static long version(ServerLevel, GridKind)
 12 dev.jstech.core.grid.CoreGrids  static void assignNetwork(ServerLevel, long, NetworkUuid)
 12 dev.jstech.core.grid.CoreGrids  static void keepNetworksIn(INetworkGrids)
 10 dev.jstech.core.grid.CoreGrids  static void listen()
 10 dev.jstech.core.grid.CoreGrids  static void place(ServerLevel, GridKind, GridPlace, GridMember, Collection<GridPlace>)
 10 dev.jstech.core.grid.CoreGrids  static void remove(ServerLevel, GridKind, GridPlace)
+115 dev.jstech.core.grid.CoreGrids  static void tapsChanged(ServerLevel, GridKind)
 10 dev.jstech.core.grid.DisjointSetUnion  type final class
 10 dev.jstech.core.grid.DisjointSetUnion  boolean connected(int, int)
 10 dev.jstech.core.grid.DisjointSetUnion  boolean union(int, int)
@@ -4406,6 +4408,11 @@ stable 4
 10 dev.jstech.core.grid.GridMember  static GridMember cable(String, int, long, int)
 10 dev.jstech.core.grid.GridMember  static final GridMember DEVICE
 10 dev.jstech.core.grid.GridMember  static final int NO_COLOUR
+115 dev.jstech.core.grid.GridMemo  type final class<T>
+115 dev.jstech.core.grid.GridMemo  T get(ServerLevel, Supplier<T>)
+115 dev.jstech.core.grid.GridMemo  new(GridKind, long)
+115 dev.jstech.core.grid.GridMemo  static final int LOOKED_AGAIN_TICKS
+115 dev.jstech.core.grid.GridMemo  void forget()
 10 dev.jstech.core.grid.GridPlace  type record(long pos, int lane)
 10 dev.jstech.core.grid.GridPlace  boolean isAnchor()
 10 dev.jstech.core.grid.GridPlace  boolean isHung()
@@ -7320,6 +7327,8 @@ stable 4
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLink.ILinkWorld  type interface
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLink.ILinkWorld  abstract OptionalLong discoverOwner(ServerLevel, long)
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLink.ILinkWorld  abstract PeripheralLinkValidator validator(ServerLevel)
+115 dev.jstech.core.jstechseries.peripheral.PeripheralLink.ILinkWorld  default long version(ServerLevel)
+115 dev.jstech.core.jstechseries.peripheral.PeripheralLink.ILinkWorld  default void wayChanged(ServerLevel)
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLinkValidator  type final class
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLinkValidator  ILinkResult tryEstablishLink(long, long)
 12 dev.jstech.core.jstechseries.peripheral.PeripheralLinkValidator  boolean isLinkStillValid(long, long, PeripheralCableType)
