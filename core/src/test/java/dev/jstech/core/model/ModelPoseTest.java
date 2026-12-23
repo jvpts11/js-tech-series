@@ -73,6 +73,38 @@ class ModelPoseTest {
     }
 
     @Test
+    void world_writtenAgainPutsBackTheBonesThatCameToRest() {
+        final ModelPose pose = new ModelPose(arm());
+        final Matrix4f[] world = matrices(pose);
+        pose.world(world);
+        final Matrix4f armAtRest = new Matrix4f(world[pose.index("arm")]);
+        final Matrix4f tiltedAtRest = new Matrix4f(world[pose.index("tilted")]);
+
+        pose.addMove(pose.index("body"), 0, 10, 0);
+        pose.world(world);
+        assertEquals(14, world[pose.index("arm")].transformPosition(new Vector3f(0, 4, 0)).y, EPSILON);
+        assertEquals(tiltedAtRest, world[pose.index("tilted")], "a bone nothing moved stays where it was");
+
+        pose.reset();
+        pose.world(world);
+        assertEquals(armAtRest, world[pose.index("arm")], "a bone carried by its parent comes back with it");
+    }
+
+    @Test
+    void world_writesEveryBoneIntoOtherPlaces() {
+        final ModelPose pose = new ModelPose(arm());
+        final Matrix4f[] first = matrices(pose);
+        pose.world(first);
+
+        final Matrix4f[] second = matrices(pose);
+        pose.world(second);
+
+        for (int i = 0; i < first.length; i++) {
+            assertEquals(first[i], second[i], "bone " + i);
+        }
+    }
+
+    @Test
     void locator_isFoundWhereItsBoneTakesIt() {
         final ModelPose pose = new ModelPose(arm());
         pose.addMove(pose.index("body"), 3, 0, 0);

@@ -7,11 +7,13 @@
  */
 package dev.jstech.tests.clienttest.computers;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.ItemEntry;
+import dev.jstech.core.model.DrawingSettings;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.ServerStacks;
@@ -23,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The Server Racks of every age side by side, each holding 1U servers of its own age and the ages before it, every
@@ -30,7 +33,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
  * Advanced one); a rack's roof seen from above twice a few ticks apart, its fans' rotors turned and their
  * housings still; and the Supercomputer Racks of the Standard and the Advanced side by side, their livery panels on
  * and then off, each node in the shape of its own age (a Standard node in the Advanced cabinet too), each with the HBW
- * Interface of its age in front of it.
+ * Interface of its age in front of it; and a rack, whose still cabinet is laid out once for each look it has, showing
+ * a server the moment it is mounted, as it was once it is taken out, and the same drawn alone as with the others.
  */
 public final class RackClientTests {
 
@@ -47,6 +51,12 @@ public final class RackClientTests {
     /** The two supercomputer cabinets, facing south side by side, well clear of the server racks. */
     private static final BlockPos STANDARD_SUPERCOMPUTER = new BlockPos(0, 2, 24);
     private static final BlockPos ADVANCED_SUPERCOMPUTER = new BlockPos(SPACING, 2, 24);
+    /** The rack whose units come and go, and the row they do in. */
+    private static final BlockPos CHANGING_RACK = new BlockPos(2, 2, 34);
+    private static final int CHANGING_ROW = 3;
+    /* How far a channel of a pixel must change to count, and the share of the view a server fills at least. */
+    private static final int CHANGED = 24;
+    private static final double A_SERVER = 0.02;
 
     /** Each age's rack and the servers it holds, from the top row down. */
     private static final List<Cabinet> CABINETS = List.of(
@@ -105,6 +115,34 @@ public final class RackClientTests {
     }
 
     @ClientTest(timeoutTicks = 900)
+    public static void rack_showsItsUnitsAsTheyComeAndGo(final ClientTestContext ctx) {
+        final NativeImage[] first = new NativeImage[1];
+        ctx.afterTest(() -> {
+            if (first[0] != null) {
+                first[0].close();
+            }
+            DrawingSettings.FILE.set(DrawingSettings.INSTANCING, true);
+        });
+        ctx.thenBuild(0, world -> cabinet(world, CHANGING_RACK, ComputingModule.SERVER_RACK.get()).getServers()
+                        .setStackInSlot(0, ServerStacks.defaultServer()))
+                .thenTeleport(SETTLE, CHANGING_RACK.south(AWAY), Direction.NORTH)
+                .then(SETTLE * 2, () -> first[0] = front(ctx))
+                .thenBuild(0, world -> units(world).setStackInSlot(CHANGING_ROW, ServerStacks.defaultServer()))
+                .then(SETTLE, () -> {
+                    try (NativeImage mounted = front(ctx)) {
+                        final double changed = changed(first[0], mounted);
+                        ctx.assertTrue(changed > A_SERVER, "a server just mounted is seen in its row: " + changed
+                                + " of the view changed");
+                    }
+                })
+                .thenScreenshot(0, "a-server-mounted")
+                .thenBuild(0, world -> units(world).setStackInSlot(CHANGING_ROW, ItemStack.EMPTY))
+                .then(SETTLE, () -> looksAsAtFirst(ctx, "server-taken-out", first[0]))
+                .then(0, () -> DrawingSettings.FILE.set(DrawingSettings.INSTANCING, false))
+                .then(SETTLE, () -> looksAsAtFirst(ctx, "drawn-alone", first[0]));
+    }
+
+    @ClientTest(timeoutTicks = 900)
     public static void supercomputerRacks_showTheirNodesUnderTheirPanels(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
             final ServerRackBlockEntity standard = cabinet(world, STANDARD_SUPERCOMPUTER,
@@ -139,6 +177,40 @@ public final class RackClientTests {
 
     private static BlockPos rack(final int index) {
         return new BlockPos(index * SPACING, 2, ROW_Z);
+    }
+
+    private static ItemStackHandler units(final TestWorldBuilder world) {
+        return world.blockEntity(CHANGING_RACK, ServerRackBlockEntity.class).getServers();
+    }
+
+    /* The middle of the view, a third of it each way: the rack's rows, clear of its roof, whose fans turn. */
+    private static NativeImage front(final ClientTestContext ctx) {
+        final int width = ctx.mc().getWindow().getGuiScaledWidth();
+        final int height = ctx.mc().getWindow().getGuiScaledHeight();
+        return ctx.capture(width / 3, height / 3, width / 3, height / 3);
+    }
+
+    private static void looksAsAtFirst(final ClientTestContext ctx, final String label, final NativeImage first) {
+        try (NativeImage now = front(ctx)) {
+            ctx.assertSamePicture(label, now, first);
+        }
+    }
+
+    /* The share of the pixels that changed by more than a little in some channel. */
+    private static double changed(final NativeImage before, final NativeImage after) {
+        int out = 0;
+        for (int y = 0; y < before.getHeight(); y++) {
+            for (int x = 0; x < before.getWidth(); x++) {
+                final int was = before.getPixelRGBA(x, y);
+                final int is = after.getPixelRGBA(x, y);
+                boolean differs = false;
+                for (int shift = 0; shift <= 16; shift += 8) {
+                    differs |= Math.abs((was >> shift & 0xFF) - (is >> shift & 0xFF)) > CHANGED;
+                }
+                out += differs ? 1 : 0;
+            }
+        }
+        return (double) out / (before.getWidth() * before.getHeight());
     }
 
     /** An age's rack and the servers seated in it, from the top row down. */

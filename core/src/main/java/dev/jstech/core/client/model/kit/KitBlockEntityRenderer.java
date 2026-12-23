@@ -22,8 +22,10 @@ import dev.jstech.core.multiblock.shape.FormedPlace;
 import dev.jstech.core.multiblock.shape.FormedShapes;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -36,6 +38,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -47,7 +50,8 @@ import org.joml.Matrix4f;
  * driver and by what the server plays on it; holding what it holds at its locators. The terminal of a structure
  * whose blocks merge into its model draws, once formed, its structure's model instead, standing as the structure
  * stands. Only a block entity in sight is drawn, as the game draws any, and only one near enough to see move is
- * animated: one farther keeps its last pose.
+ * animated: one farther keeps its last pose. One of a big model of which little moves says so
+ * ({@link Builder#mostlyStill}), and costs what moves.
  *
  * <pre>{@code
  * event.registerBlockEntityRenderer(MY_MACHINE.get(), context -> KitBlockEntityRenderer.<MachineEntity>of(
@@ -71,12 +75,16 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
     private final boolean upAndDownAboutMiddle;
     private final int viewDistance;
     private final double animateDistance;
+    private final @Nullable Stillness<T> stillness;
 
     /** How far away, in blocks, a block entity is drawn unless its renderer says. */
     public static final int VIEW_DISTANCE = 64;
     /** How far away, in blocks, a block entity drawn is animated unless its renderer says. */
     public static final double ANIMATE_DISTANCE = 48;
     private static final double HALF_BLOCK = 0.5;
+    /* What a block entity's still and moving halves are kept by, among the models it draws. */
+    private static final String STILL_PART = "jscore:still";
+    private static final String MOVING_PART = "jscore:moving";
 
     private KitBlockEntityRenderer(final Builder<T> builder) {
         this.model = builder.model;
@@ -89,6 +97,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         this.upAndDownAboutMiddle = builder.upAndDownAboutMiddle;
         this.viewDistance = builder.viewDistance;
         this.animateDistance = builder.animateDistance;
+        this.stillness = builder.stillness;
     }
 
     /** A renderer drawing every block entity of its kind with the declared model {@code model}. */
@@ -131,16 +140,16 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         }
         final KitModel base = found.get();
         final ModelDefinition.Variant variant = base.definition().variantFor(KitStates.of(entity.getBlockState()));
+        if (this.stillness != null && entity.getLevel() != null && variant == ModelDefinition.Variant.NONE
+                && base.geometry().deformed().isEmpty()) {
+            renderInTwo(entity, this.stillness, base, partialTick, poses, buffers, light, overlay);
+            return;
+        }
         final KitInstance instance = KitAnimations.of(entity, base.drawnAs(variant));
         final Direction facing = KitStates.facing(entity.getBlockState());
         final double seconds = KitClock.seconds(partialTick);
         final BlockPos pos = entity.getBlockPos();
-        final Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        // One aboard a moving structure is seen where the structure has it in the world now; one drawn as an item
-        // stands in no level.
-        final Vec3 seen = entity.getLevel() == null ? Vec3.atCenterOf(pos)
-                : MovingStructures.inWorld(entity.getLevel(), Vec3.atCenterOf(pos));
-        if (camera.distanceToSqr(seen) <= this.animateDistance * this.animateDistance) {
+        if (nearEnoughToMove(entity)) {
             this.driver.drive(entity, instance.animator(), seconds);
             instance.animate(KitClock.frame(), seconds, driven(entity, standing, partialTick), entity,
                     listener(entity, instance, pos, facing, standing));
@@ -271,6 +280,52 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         }
     }
 
+    /*
+     * Draws a thing of which little moves: what stands still as the one shape its look has, shared by every thing that
+     * looks the same, then the few bones that move, animated as the whole model would be.
+     */
+    private void renderInTwo(final T entity, final Stillness<T> still, final KitModel base, final float partialTick,
+                             final PoseStack poses, final MultiBufferSource buffers, final int light,
+                             final int overlay) {
+        final BlockState state = entity.getBlockState();
+        final Direction facing = KitStates.facing(state);
+        final double seconds = KitClock.seconds(partialTick);
+        final int lit = state.canOcclude() ? lightAround(entity.getLevel(), entity.getBlockPos(), light) : light;
+        final KitModel standing = KitStills.still(base, still.look().applyAsLong(entity), still.moving(),
+                pose -> this.driver.move(entity, pose, seconds));
+        final boolean laid = KitStillRegions.take(entity, standing, facing, lit, overlay, poses,
+                placed -> place(placed, facing, this.upAndDownAboutMiddle));
+        final Optional<KitModel> moving = KitStills.moving(base, still.moving());
+        poses.pushPose();
+        place(poses, facing, this.upAndDownAboutMiddle);
+        if (!laid) {
+            KitRenderer.draw(KitAnimations.part(entity, STILL_PART, standing), ModelDefinition.Variant.NONE, entity,
+                    poses, buffers, lit, overlay, null, entity.getLevel(), true);
+        }
+        if (moving.isPresent()) {
+            final KitInstance parts = KitAnimations.part(entity, MOVING_PART, moving.get());
+            if (nearEnoughToMove(entity)) {
+                this.driver.drive(entity, parts.animator(), seconds);
+                parts.animate(KitClock.frame(), seconds, driver(), entity,
+                        listener(entity, parts, entity.getBlockPos(), facing, Optional.empty()));
+            }
+            KitRenderer.draw(parts, ModelDefinition.Variant.NONE, entity, poses, buffers, lit, overlay, null,
+                    entity.getLevel(), true);
+        }
+        poses.popPose();
+    }
+
+    /*
+     * Whether it is near enough to be seen moving. One aboard a moving structure is seen where the structure has it in
+     * the world now; one drawn as an item stands in no level.
+     */
+    private boolean nearEnoughToMove(final T entity) {
+        final Vec3 middle = Vec3.atCenterOf(entity.getBlockPos());
+        final Vec3 seen = entity.getLevel() == null ? middle : MovingStructures.inWorld(entity.getLevel(), middle);
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(seen)
+                <= this.animateDistance * this.animateDistance;
+    }
+
     /* How the structure the block entity controls stands, when it is formed and draws a model formed; or none. */
     private Optional<Orientation> standing(final T entity) {
         if (this.formed == null || !(entity instanceof IStructureTerminal terminal) || !terminal.merged()) {
@@ -321,6 +376,16 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
     }
 
     /**
+     * What moves of a model of which little does, and what tells how the rest looks.
+     *
+     * @param <T>    the block entity
+     * @param moving the bones its animations move, those hanging from them with them
+     * @param look   the number of a thing's look: the same for two that look the same standing still
+     */
+    private record Stillness<T extends BlockEntity>(Set<String> moving, ToLongFunction<? super T> look) {
+    }
+
+    /**
      * A renderer being declared: its model, and what drives it, what it holds and draws besides, the box it is drawn
      * within and while, how it turns, how far it is seen and animated.
      *
@@ -338,6 +403,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         private boolean upAndDownAboutMiddle;
         private int viewDistance = VIEW_DISTANCE;
         private double animateDistance = ANIMATE_DISTANCE;
+        private @Nullable Stillness<T> stillness;
 
         private Builder(final Function<? super T, Optional<KitModel>> model) {
             this.model = Objects.requireNonNull(model, "model");
@@ -407,8 +473,24 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
             return this;
         }
 
+        /**
+         * Only the bones named in {@code moving}, and those hanging from them, ever move, and {@code look} tells every
+         * other thing its driver shows, hides or places: two block entities of one number look the same standing
+         * still. What stands still is then laid out once for each look and drawn from there, however many bones the
+         * model has, as a cabinet that keeps one for every unit each of its rows might hold; the driver places it only
+         * as it is laid out, so a look it tells apart by something {@code look} leaves out would never be seen to
+         * change. For a renderer that holds nothing, draws nothing besides and has no structure to form.
+         */
+        public Builder<T> mostlyStill(final Set<String> moving, final ToLongFunction<? super T> look) {
+            this.stillness = new Stillness<>(Set.copyOf(moving), Objects.requireNonNull(look, "look"));
+            return this;
+        }
+
         /** The renderer. */
         public KitBlockEntityRenderer<T> build() {
+            if (this.stillness != null && (this.extras != null || this.formed != null)) {
+                throw new IllegalStateException("a model drawn mostly still draws nothing besides, nor a structure");
+            }
             return new KitBlockEntityRenderer<>(this);
         }
     }

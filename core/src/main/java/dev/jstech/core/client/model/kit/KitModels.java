@@ -203,6 +203,8 @@ public final class KitModels extends SimplePreparableReloadListener<KitModels.Lo
         KitAnimations.forgetModels();
         KitTextures.forget();
         KitInstancing.forget();
+        KitStills.forget();
+        KitStillRegions.forget();
         KitDamage.forget();
     }
 

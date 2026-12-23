@@ -7,8 +7,10 @@
  */
 package dev.jstech.core.model;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
@@ -18,8 +20,9 @@ import org.joml.Vector3f;
  * Where every bone of a model is at one moment: its rest pose, as its file has it, moved by the animations playing and
  * by the code that drives the model, and the weight of each of its morph targets. Animations add to a bone's turn in
  * degrees, as Bedrock's do, or take its turn's place, as glTF's and FBX's do; they move it from its rest place and
- * multiply its size. A pose is worked out once a frame for what is in view and drawn from {@link #world}. Pure, and
- * not shared between threads.
+ * multiply its size. A pose is worked out once a frame for what is in view and drawn from {@link #world}: only the
+ * bones moved from rest, and those hanging from them, are worked out, so a model of hundreds of bones costs what the
+ * few that move do. Pure, and not shared between threads.
  */
 public final class ModelPose {
 
@@ -37,6 +40,16 @@ public final class ModelPose {
     private final Map<String, Float> weights = new HashMap<>();
     private final Quaternionf scratchTurn = new Quaternionf();
     private final Quaternionf scratchEuler = new Quaternionf();
+    /* The bones moved from rest since the last reset: whether each is, and which, so a reset touches those alone. */
+    private final boolean[] moved;
+    private final int[] movedBones;
+    private int movedCount;
+    /* Where each bone is in the model's own space while the whole model is at rest. */
+    private final Matrix4f[] atRest;
+    /* The places last written into, and which of them a moved bone was written to, so the rest are left as they are. */
+    @Nullable
+    private Matrix4f[] written;
+    private final boolean[] writtenMoved;
     private boolean tinted;
 
     /** A bone's colour as its texture paints it, untinted. */
@@ -55,6 +68,12 @@ public final class ModelPose {
         this.sizes = new float[count * 3];
         this.hidden = new boolean[count];
         this.tints = new int[count];
+        this.moved = new boolean[count];
+        this.movedBones = new int[count];
+        this.atRest = new Matrix4f[count];
+        this.writtenMoved = new boolean[count];
+        Arrays.fill(this.sizes, 1);
+        Arrays.fill(this.tints, UNTINTED);
         for (int i = 0; i < count; i++) {
             this.index.put(model.bones().get(i).name(), i);
             this.turns[i] = new Quaternionf();
@@ -64,6 +83,10 @@ public final class ModelPose {
             this.parents[i] = bone.parent() == null ? -1 : this.index.getOrDefault(bone.parent(), -1);
             // A bone turned at rest by angles, as Bedrock's are, has angles added to them; any other is turned on.
             this.eulerRest[i] = Rotations.ofEuler(bone.euler()).equals(bone.rotation(), SAME);
+            this.atRest[i] = local(i, new Matrix4f());
+            if (this.parents[i] >= 0) {
+                this.atRest[i].mulLocal(this.atRest[this.parents[i]]);
+            }
         }
         reset();
     }
@@ -87,15 +110,20 @@ public final class ModelPose {
      * Puts every bone back at rest, its hiding as its file has it, untinted, and every morph target at no weight.
      */
     public void reset() {
+        for (int k = 0; k < this.movedCount; k++) {
+            final int bone = this.movedBones[k];
+            this.moved[bone] = false;
+            this.turned[bone] = false;
+            Arrays.fill(this.euler, bone * 3, bone * 3 + 3, 0);
+            Arrays.fill(this.moves, bone * 3, bone * 3 + 3, 0);
+            Arrays.fill(this.sizes, bone * 3, bone * 3 + 3, 1);
+        }
+        this.movedCount = 0;
         for (int i = 0; i < this.parents.length; i++) {
-            this.turned[i] = false;
             this.hidden[i] = this.model.bones().get(i).hidden();
-            this.tints[i] = UNTINTED;
-            for (int k = 0; k < 3; k++) {
-                this.euler[i * 3 + k] = 0;
-                this.moves[i * 3 + k] = 0;
-                this.sizes[i * 3 + k] = 1;
-            }
+        }
+        if (this.tinted) {
+            Arrays.fill(this.tints, UNTINTED);
         }
         this.tinted = false;
         this.weights.clear();
@@ -103,6 +131,7 @@ public final class ModelPose {
 
     /** Adds to the turn of bone {@code bone} in degrees about X, Y and Z, X first. */
     public void addEuler(final int bone, final float x, final float y, final float z) {
+        move(bone);
         this.euler[bone * 3] += x;
         this.euler[bone * 3 + 1] += y;
         this.euler[bone * 3 + 2] += z;
@@ -110,12 +139,14 @@ public final class ModelPose {
 
     /** Turns bone {@code bone} to {@code turn} in place of its rest turn. */
     public void setTurn(final int bone, final Quaternionfc turn) {
+        move(bone);
         this.turns[bone].set(turn);
         this.turned[bone] = true;
     }
 
     /** Moves bone {@code bone} on from its rest place, in pixels. */
     public void addMove(final int bone, final float x, final float y, final float z) {
+        move(bone);
         this.moves[bone * 3] += x;
         this.moves[bone * 3 + 1] += y;
         this.moves[bone * 3 + 2] += z;
@@ -123,6 +154,7 @@ public final class ModelPose {
 
     /** Multiplies the size of bone {@code bone}. */
     public void multiplySize(final int bone, final float x, final float y, final float z) {
+        move(bone);
         this.sizes[bone * 3] *= x;
         this.sizes[bone * 3 + 1] *= y;
         this.sizes[bone * 3 + 2] *= z;
@@ -214,15 +246,25 @@ public final class ModelPose {
 
     /**
      * Writes every bone's place in the model's own space into {@code out}, one matrix each in the model's order; each
-     * is its parent's with its own after it.
+     * is its parent's with its own after it. Only a bone moved from rest, or hanging from one that is, is worked out;
+     * the same {@code out} written again keeps the places of those that stayed at rest, so nothing else writes in it.
      */
     public void world(final Matrix4f[] out) {
+        final boolean fresh = out != this.written;
         for (int i = 0; i < this.parents.length; i++) {
-            local(i, out[i]);
-            if (this.parents[i] >= 0) {
-                out[i].mulLocal(out[this.parents[i]]);
+            final int parent = this.parents[i];
+            if (this.moved[i] || parent >= 0 && this.writtenMoved[parent]) {
+                local(i, out[i]);
+                if (parent >= 0) {
+                    out[i].mulLocal(out[parent]);
+                }
+                this.writtenMoved[i] = true;
+            } else if (fresh || this.writtenMoved[i]) {
+                out[i].set(this.atRest[i]);
+                this.writtenMoved[i] = false;
             }
         }
+        this.written = out;
     }
 
     /** The point a locator is at in the model's space, its bone placed by {@code world}. */
@@ -235,5 +277,13 @@ public final class ModelPose {
             }
         }
         return out.zero();
+    }
+
+    /* Notes that bone {@code bone} is moved from rest, once until the next reset. */
+    private void move(final int bone) {
+        if (!this.moved[bone]) {
+            this.moved[bone] = true;
+            this.movedBones[this.movedCount++] = bone;
+        }
     }
 }
