@@ -7,7 +7,37 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 [J's Core](core/CHANGELOG.md), [J's Computers](computers/CHANGELOG.md) and
 [J's Industrial](industrial/CHANGELOG.md).
 
-## [Unreleased]
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### API
+- (Core) Cables: J's Core's API is at version 115. `GridMemo` keeps what a machine works out from where its cables lead
+  until one of them changes, by `CoreGrids.version`; `CoreGrids.tapsChanged` says a device that passes a way on
+  stopped; and `PeripheralLink.ILinkWorld` has `version` and `wayChanged`, which a mod's own peripheral cables may
+  answer so its devices walk their way only when it may have changed. Nothing that was there changed.
+- (Core) Models: `KitBlockEntityRenderer.Builder.mostlyStill`, outside the promised API still, draws a big model of
+  which little moves at the cost of what moves.
+
+### Fixed
+- (Computers) Racks: a hall of racks took the game's frame rate down for everybody near it, most of all under a shader
+  pack. Every frame worked out hundreds of parts of every rack, though only the fans on its roof move, and sent the
+  graphics card every unit each row could hold rather than the ones it does. A rack is now drawn as what it shows, once
+  for every rack that looks the same, and looks as it did: a hundred and twenty full racks cost about a quarter of the
+  frame they did, and under a shader pack about a tenth.
+- (Computers) Racks, Mainframes and monitors: each asked the server the same things over and over every tick. A rack
+  asked of each server, many times, whether it runs, whether its board has its firmware and which disk it starts from;
+  a Mainframe walked every cable of its network looking for another; a monitor or any other peripheral walked its
+  cable. They now keep the answer until a part or a cable changes. A cut cable is still noticed at once.
+- (Computers) Saves: every server kept a blank text screen, that of a system a player writes, whether or not it had one:
+  some thirty kilobytes a server, all of them written again at each save of the world.
+- (Computers, Industrial) Textures: the pictures the models of the computers, cabinets, racks, printers, drives and
+  parts are painted with were stitched into the game's block atlas too, where nothing draws from them, and took the
+  graphics card's memory twice. They are kept out of it.
+- (Core) Settings: reading one put its name together from its parts twice over, and machines read theirs every tick.
+- (Core) Animated models: only the bones that move are worked out each frame, not every bone of the model.
+- (Core) Gravity: every creature and item in a world was asked twice a tick how it falls, through every mod that has a
+  say in it, though nothing there changed how things fall.
 
 ## [0.6.8a] - 2026-12-13
 

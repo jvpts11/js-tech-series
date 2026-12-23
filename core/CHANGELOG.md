@@ -4,7 +4,23 @@ Every change to J's Core, newest first, taken from the series' changelog
 ([CHANGELOG.md](../CHANGELOG.md)), which records each change once with the mods it concerns and keeps
 the releases before 0.5.0a. This file is written from it by `./gradlew changelogs`.
 
-## [Unreleased]
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### API
+- Cables: J's Core's API is at version 115. `GridMemo` keeps what a machine works out from where its cables lead
+  until one of them changes, by `CoreGrids.version`; `CoreGrids.tapsChanged` says a device that passes a way on
+  stopped; and `PeripheralLink.ILinkWorld` has `version` and `wayChanged`, which a mod's own peripheral cables may
+  answer so its devices walk their way only when it may have changed. Nothing that was there changed.
+- Models: `KitBlockEntityRenderer.Builder.mostlyStill`, outside the promised API still, draws a big model of
+  which little moves at the cost of what moves.
+
+### Fixed
+- Settings: reading one put its name together from its parts twice over, and machines read theirs every tick.
+- Animated models: only the bones that move are worked out each frame, not every bone of the model.
+- Gravity: every creature and item in a world was asked twice a tick how it falls, through every mod that has a
+  say in it, though nothing there changed how things fall.
 
 ## [0.6.8a] - 2026-12-13
 

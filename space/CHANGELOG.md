@@ -4,7 +4,9 @@ Every change to J's Space, newest first, taken from the series' changelog
 ([CHANGELOG.md](../CHANGELOG.md)), which records each change once with the mods it concerns and keeps
 the releases before 0.5.0a. This file is written from it by `./gradlew changelogs`.
 
-## [Unreleased]
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
 
 ## [0.6.8a] - 2026-12-13
 

@@ -4,7 +4,14 @@ Every change to J's Industrial, newest first, taken from the series' changelog
 ([CHANGELOG.md](../CHANGELOG.md)), which records each change once with the mods it concerns and keeps
 the releases before 0.5.0a. This file is written from it by `./gradlew changelogs`.
 
-## [Unreleased]
+## [0.6.9a] - 2026-12-23
+
+Codename: Carbon.
+
+### Fixed
+- Textures: the pictures the models of the computers, cabinets, racks, printers, drives and
+  parts are painted with were stitched into the game's block atlas too, where nothing draws from them, and took the
+  graphics card's memory twice. They are kept out of it.
 
 ## [0.6.8a] - 2026-12-13
 
