@@ -323,6 +323,11 @@ public final class ClientTestRunner {
                 player.closeContainer();
             }
             /*
+             * What the last test left in the player's hands goes too: a telephone it carried is still a telephone of
+             * the player's, and the next test would find it on the network beside its own.
+             */
+            player.getInventory().clearContent();
+            /*
              * Every test starts at noon under a clear sky with the clock stopped: a run of hundreds of tests lasts
              * many game days, and a picture taken at whatever hour the last test left behind was a picture of the
              * night for whichever tests fell there. A test about the sky or the hour sets its own and puts it back.
