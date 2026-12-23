@@ -54,6 +54,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.ComputerRegistry;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -78,7 +79,7 @@ public final class JsComputersApi {
      * <p>How settled it is, and how long something lives once it is marked as going, are the series'
      * answers rather than this mod's: see the Core's.
      */
-    public static final int VERSION = 33;
+    public static final int VERSION = 34;
 
     /* The languages the computers of a world can be programmed in. */
     private static final LanguageRegistry LANGUAGES = new LanguageRegistry();
@@ -92,6 +93,24 @@ public final class JsComputersApi {
      */
     public static LanguageRegistry languages() {
         return LANGUAGES;
+    }
+
+    /** The operating system of that id, any mod's or a player's own; empty when none is. */
+    @ApiStatus.Experimental
+    public static Optional<OsDef> operatingSystem(final ResourceLocation id) {
+        return Optional.ofNullable(OsRegistry.getOs(id));
+    }
+
+    /** The desktop of that id, any mod's or a player's own; empty when none is. */
+    @ApiStatus.Experimental
+    public static Optional<DesktopEnvironmentDef> desktop(final ResourceLocation id) {
+        return Optional.ofNullable(OsRegistry.getDesktop(id));
+    }
+
+    /** The program of that id; empty when none is. */
+    @ApiStatus.Experimental
+    public static Optional<ProgramSpec> program(final ResourceLocation id) {
+        return Optional.ofNullable(OsRegistry.getProgram(id));
     }
 
     /**

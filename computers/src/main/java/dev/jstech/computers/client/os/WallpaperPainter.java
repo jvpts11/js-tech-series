@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Hangs a desktop's wallpaper: the one the player chose, or the one the desktop ships with. Which pictures there
- * are, and which desktop ships which, is {@link WallpaperStyle}'s table and {@link DesktopLook}'s.
+ * are, and which desktop ships which, is {@link WallpaperShelf}'s table and {@link DesktopLook}'s.
  */
 final class WallpaperPainter {
 
@@ -37,7 +37,7 @@ final class WallpaperPainter {
      * @param platform  the platform the desktop runs on, which the wallpaper it ships with follows
      * @param choice    the player's chosen style id, or empty for the desktop's own
      */
-    static WallpaperStyle styleFor(final ResourceLocation desktopId, final Platform platform, final String choice) {
+    static IWallpaper styleFor(final ResourceLocation desktopId, final Platform platform, final String choice) {
         return styleFor(desktopId, platform, choice, null, null);
     }
 
@@ -45,9 +45,9 @@ final class WallpaperPainter {
      * The same on hardware of {@code era}, where a desktop that wore an earlier face hangs that face's picture, for
      * the system {@code osId}, which hangs its own picture on its desktop where it has one (CachyOS on Plasma).
      */
-    static WallpaperStyle styleFor(final ResourceLocation desktopId, final Platform platform, final String choice,
+    static IWallpaper styleFor(final ResourceLocation desktopId, final Platform platform, final String choice,
                                    @Nullable final Era era, @Nullable final ResourceLocation osId) {
-        final WallpaperStyle chosen = WallpaperStyle.byId(choice);
+        final IWallpaper chosen = WallpaperShelf.byId(choice);
         if (chosen != null) {
             return chosen;
         }

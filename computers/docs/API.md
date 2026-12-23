@@ -1,13 +1,19 @@
 # Building on J's Computers
 
 For a programmer making an addon that adds to the computers: an instruction set, an operating system, a program,
-a desktop, a network engine, a kind of window component, a program window written in Java. It explains the mod's
-own ideas from zero, each with the code that adds one; it does not teach Java or NeoForge.
+a desktop, a network engine, a kind of window component, a program window written in Java, a command, a computer or a
+device of its own; and for one that works with computers as they stand in the world: reading their files, typing at
+their prompt, asking their network for things. It explains the mod's own ideas from zero, each with the code that adds
+one; it does not teach Java or NeoForge.
 
 What is promised and for how long (versions, the experimental mark, deprecation) is on the series' page,
-[docs/API.md](../../docs/API.md). Everything here is part of that promise: the packages `dev.jstech.computers.api`,
-`.api.client` and `.api.planner`, and the types this page names from elsewhere. `JsComputersApi.VERSION` is the
-number of its shape (8 today); much of it is still marked `@ApiStatus.Experimental`.
+[docs/API.md](../../docs/API.md). Everything here is part of that promise: the packages `dev.jstech.computers.api` and
+those under it (`.ai`, `.client`, `.event`, `.machine`, `.network`, `.planner`, `.portable`, `.shell`, `.web`), and the
+types this page names from elsewhere. `JsComputersApi.VERSION` is the number of its shape (34 today); what came after
+version 23 is still marked `@ApiStatus.Experimental`.
+
+J's Industrial's Industrial Controller Computer is made with this page alone, and a test keeps it that way: whatever it
+does, your mod can.
 
 ## The way in
 
@@ -48,9 +54,9 @@ A computer of the mod is built like a real one, and the API follows the same lay
 | Desktop | The windows, panel and menu a system shows, and the programs it ships. | `DesktopEnvironmentDef` |
 | Operating space | A full-screen program a system runs instead of a prompt (MC-NET's Interactor). | `OperatingSpaceDef` |
 | Network engine | The program on a Mainframe that reads the network's language and plans its work. | `EngineDef` |
-
 | Part | A processor, a card, memory, a disk, a board or a supply: an item and its sheet. | `CpuSpec` and kin |
-| Computer | A block that is a computer, or an item that is a server, and what its case is. | `ComputerDef` |
+| Computer | A block that is a computer, or an item that is a server, and what its case is. | `ComputerDef`, `OwnComputer` |
+| Device | What hangs from a computer or sits in a rack: a printer, a scanner, a monitor, a rack unit. | `OwnDevices` |
 
 Every kind of thing has an **era**, the generation of computing it belongs to (`HardwareEra`: Vintage, Legacy,
 Transition, Standard, Advanced, Exa, Singularity, and the eras other mods add, J's Core's
@@ -381,6 +387,16 @@ cost in ticks; the cheapest plan not set aside runs.
 
 Register each with `event.plannerRule`, `plannerOperator`, `plannerStatistic`, `explainNode`.
 
+### An engine that plans its own way
+
+*Added 2026-12-23, version 34.*
+
+`event.engine(QUIRK, new QuirkPlanner())` gives your engine a planner of its own, an `IPlannerRule` that is asked about
+every plan the craft could run on: the bench recipes first, the machines first, each other recipe of the result, the
+fastest servers, one step at a time. Each comes with the ticks it is reckoned to take; your planner adds to that, takes
+from it, or sets the plan aside, and the cheapest left is what runs and what the craft dialog, the Craft Planner and
+the Network Interactor show.
+
 ## Reading a machine's heat
 
 *Added 2026-11-08.*
@@ -399,6 +415,269 @@ what its case, its coolers and its fans take away, or a rack's cabinet, Cooling 
 (`performance`). A computer cooled from outside it, as a server is by its rack, keeps no temperature and answers
 nothing. Nothing is registered to read it ([design](design/temperature.md)).
 
+## A computer in the world
+
+*Added 2026-12-23, version 34.*
+
+A computer that stands somewhere is an `IComputer`, on the server. It is found by its address, or from its block entity:
+
+```java
+Optional<IComputer> found = Computers.at(level, IHostAddress.of(pos));   // never loads a chunk
+found.filter(IComputer::ready).ifPresent(computer -> {
+    computer.system();                     // the OsDef it runs
+    computer.memory();                     // what it has of memory, and what is free
+    computer.programs();                   // the ids of what is installed on it
+    computer.install(rl("scanner"));       // starts to install; answers why not when it cannot
+});
+```
+
+`running()` is a computer that is on; `ready()` is one whose system is up, past its start, which is when its files are
+there to read and its prompt answers. Keep an address rather than an `IComputer` when the work goes on past a tick: a
+computer whose block is gone answers as one that is off.
+
+**Its files** are `computer.files()`, by the path a player writes on that system (`C:/notes/plan.txt`, `/home/steve/plan`):
+
+```java
+FileAnswer read = computer.files().read("C:/notes/plan.txt");
+if (read.ok()) {
+    computer.files().write("C:/notes/copy.txt", read.content());
+}
+```
+
+`list`, `exists`, `append`, `makeFolder`, `move` and `delete` are beside them. Each goes through what a player's hands go
+through: the disk has to have room, a system's own files stay as they are, and a file that changed is one for everybody
+who has it open. An answer that is not `ok()` says why in `message()`, in words for the player.
+
+**Its prompt** is `computer.prompt(MY_PROGRAM, player)`, a window of its own that keeps the folder it stands in:
+
+```java
+IPrompt prompt = computer.prompt(rl("scanner"), player);
+CommandAnswer said = prompt.type("ls /etc");      // what the command printed, and whether it failed
+if (said.busy()) {
+    // a tool that takes its time (a download, a build): prompt.busy() says when it is over, prompt.terminal()
+    // what the machine's terminal shows, prompt.interrupt() stops it, and prompt.type(...) answers what it asks
+}
+```
+
+A program that takes the whole terminal (an editor, `top`) and a session on another machine need a player's own window,
+and the answer says so rather than starting them.
+
+**What happens to it** is heard on the game's event bus, `NeoForge.EVENT_BUS`: `ComputerEvent.TurnedOn`, `TurnedOff`,
+`SystemStarted`, `ProgramInstalled`, `ProgramRemoved`, `ProgramOpened`, `ProgramClosed` (a window of it on the desktop)
+and `FileChanged`, each with its `computer()`.
+
+`computer.announce(from, title, body, opens)` raises a notice on the desktop of whoever is at it, as its system raises
+its own; `players()` are who is.
+
+## What your program does on the server
+
+*Added 2026-12-23, version 34.*
+
+```java
+event.work(rl("scanner"), new IProgramWork() {
+
+    @Override
+    public void tick(final IComputer computer) {
+        // once a tick, on every computer that has the program, while its system is up
+    }
+
+    @Override
+    public int memoryMb(final IComputer computer) {
+        return 12;                         // what it holds, which the task manager lists under the program's name
+    }
+});
+```
+
+**A window that talks to the server** sends a payload of yours with the address of its computer, and
+`ComputerMessages.register` takes it only from a player who is at that computer's screen, which a payload registered on
+its own would have to check by itself:
+
+```java
+// in RegisterPayloadHandlersEvent
+ComputerMessages.register(registrar, Scan.TYPE, Scan.CODEC, Scan::host, (message, sender, computer) -> { });
+```
+
+**A site** is what your program answers at its computer's address on the network, for a browser, `curl` or another
+program: `event.site(rl("scanner"), (computer, question) -> question.path().equals("/scan")
+? Optional.of(WebAnswer.json("{}")) : Optional.empty())`.
+
+## A command of the prompt
+
+*Added 2026-12-23, version 34.*
+
+```java
+public final class ScanCommand implements IShellCommand {
+
+    @Override
+    public String name() {
+        return "scan";
+    }
+
+    @Override
+    public Text summary() {
+        return MyTexts.SCAN_SUMMARY.text();
+    }
+
+    @Override
+    public CommandScope scope() {
+        return CommandScope.on(Platform.LINUX).fromPackage("myaddon:scanner");   // where it exists
+    }
+
+    @Override
+    public void run(final IShellCall call) {
+        call.out().line("scanning " + call.arg(0));                              // or error(...), which fails it
+    }
+}
+// event.shellCommand(new ScanCommand());
+```
+
+`help` lists it, `man` prints its `manual()`, and it takes part in pipes: what was piped into it is `call.input()`.
+
+**A program that takes the whole terminal** is drawn on the client as rows and columns of characters, a `TextScreen`:
+register it with `TerminalPrograms.register(rl("scanner"), ScannerTerminal::new)`, a subclass of `TerminalProgram`, and
+have a command open it with `call.openTerminal(rl("scanner"), "argument")`. It is handed the keys, the wheel and the
+clicks, and draws itself again whenever it is asked to.
+
+## The network
+
+*Added 2026-12-23, version 34.*
+
+`Networks.of(computer)` is the network a computer is on, an `INetwork`:
+
+```java
+Networks.of(computer).ifPresent(network -> {
+    network.stored(StorageKey.of(Items.IRON_INGOT));
+    network.take(StorageKey.of(Items.IRON_INGOT), 64, (kind, amount, simulate) -> chest.add(kind, amount, simulate),
+            "Scanner", (status, done) -> { });
+});
+```
+
+`take`, `put` and `craft` are Operations, as everything a network does is: they take their time, wait for what others
+hold, show in the Operations log under the name you give, and can be put before others or cancelled through the
+`IAskedOperation` they answer with, which says `why()` when they could not do it all. `query` runs a statement in the
+language of the network's engine, `log` writes into the network's event log, and `alert` reaches every phone and pocket
+computer on it whose player takes the alerts of other systems.
+
+**A table of your own** in the network's language: declare it with J's Core's `StateTables` and say where its rows come
+from with `event.table(MY_TABLE, network -> rows)`.
+
+**A resource of your own** is what a network stores and moves that is no item and no fluid, such as another mod's mana:
+
+```java
+event.resource(new NetworkResourceDef(rl("mana"), MyTexts.MANA, "mB", rl("textures/gui/mana.png"),
+        (level, pos, side) -> manaStoreAt(level, pos, side)));
+```
+
+The last argument finds what holds it at a block's side, so the buses import and export it. It is stored by the
+thousand, as a fluid is, and is `StorageKey.resource(rl("mana"))` wherever a kind is asked for.
+
+## A computer and devices of your own
+
+*Added 2026-12-23, version 34.*
+
+`OwnComputers.block` declares a computer whole, on J's Core's content kit: its block entity, its screens, its energy,
+its heat, its model in the world and its item come with it.
+
+```java
+static final BlockEntry<? extends Block> LAB_COMPUTER = OwnComputers.block(CONTENT, "lab_computer",
+        new OwnComputer(HardwareEra.STANDARD, CaseStyle.NEUTRAL, LAB, rl("lab_computer"), LabBehaviour::new))
+        .named("Lab Computer").tab(MY_TAB).register();
+// in your listener for ComputersRegisterEvent: event.ownComputer(LAB_COMPUTER.get());
+```
+
+The fourth part names its cases in your files, `geo/computer_<case>_lab_computer.geo.json` and the atlas of the same
+name in `textures/model/computer/`; null draws it as a Personal Computer. The fifth makes what it does besides being a
+computer, a `ComputerBehaviour`, one for each that stands in the world:
+
+```java
+public final class LabBehaviour extends ComputerBehaviour {
+
+    private final IntField samples;
+
+    public LabBehaviour(final IOwnComputer computer) {
+        super(computer);
+        this.samples = computer.fields().integer("Samples", 0).save();   // saved with the computer
+    }
+
+    @Override
+    public void tick(final ServerLevel level) { }
+}
+```
+
+It is a member of its data network too: `carriesOut()` names the Operations of yours it does, `tables()` and
+`fillRows(...)` the rows it writes, `refuses(...)` why it will not take a request. From elsewhere it is reached with
+`computer.behaviour(LabBehaviour.class)`.
+
+`OwnDevices` declares the rest the same way:
+
+| Call | What it makes |
+| --- | --- |
+| `printer(CONTENT, id, new OwnPrinter(...))` | A printer: its era, the paper and the ink it prints with, how long a page takes, its queue's name |
+| `scanner(CONTENT, id, new OwnScanner(...))` | A flatbed scanner: its era and how long a page takes |
+| `monitor(CONTENT, id, new OwnMonitor(...))` | A monitor: its tube, whether it joins others or takes a touch, where its glass and its button are |
+| `rackUnit(CONTENT, id, new OwnRackUnit(...))` | An item for the racks: its face, what it draws, what it cools, and what it does on each tick |
+| `mainframeModule(CONTENT, id, new OwnMainframeModule(...))` | A module that docks on the Mainframes of a style, with a behaviour of its own |
+
+A printer, a scanner and a module are drawn from your files (`geo/<name>.geo.json`), or from this mod's when they name
+none; a monitor from models by hand in `models/block/monitor/`; a rack unit wears one of the faces of the rack's own.
+What each file is called is on the class.
+
+## What a system looks and sounds like
+
+*Added 2026-12-23, version 34.*
+
+On the client:
+
+- `DesktopLooks.register(rl("lumen"), DesktopLooks.Frames.FLAT, () -> new DesktopLooks.Colours(...), wallpaper)` gives
+  your desktop its window frames, its colours and its wallpaper, and `DesktopLooks.wallpaper(picture)` adds one more to
+  the list every desktop offers.
+- `BootSplashes.register(rl("micro_os"), 0xFF101820, splash)` draws what your system comes up behind; the system says it
+  has one with `OsDef.withSplash(rl("micro_os"))`.
+- `TrayPrograms.register(...)` puts an icon by the panel's clock, with its tip; a click opens its program.
+- `DesktopNotifications.show(...)` raises a notice from a window, and `DesktopPictures.take(host, 1024, png -> { })` takes
+  a picture of the desktop in front of the player, for a program the player asked to look at it.
+- `AutopilotAnswerers.register(...)` answers what Frames Autopilot is asked and has no command for.
+
+From the register event, `event.systemSound(rl("micro_os"), SystemMoment.STARTUP, MY_CUE)` gives a system, or a desktop,
+its sounds; `event.mirrorRepository(rl("micro_os"), "micro", "Micro packages")` a repository of its own on the network's
+mirrors; and `event.fileKind(new FileKindDef("scan", MyTexts.SCAN_FILE, icon, List.of(rl("scanner"))))` a kind of file,
+with its name, its icon and the programs that open it.
+
+## A phone's app
+
+*Added 2026-12-23, version 34.*
+
+`event.phoneApp(new PhoneAppDef(...))` puts an app in the stores of the phones, the tablets and the pocket computers,
+where it is fetched, takes room and runs as the players' own do. What it shows is a `PhoneApp`, registered on the client
+with `PhoneApps.register(id, MyApp::new)`: it draws on an `IPhoneScreen`, whose rows, buttons, switches and headings are
+those of the device's own system. A button you place yourself keeps `margin()` from either side, as the system's do.
+
+## Models
+
+*Added 2026-12-23, version 34.*
+
+**A language model** is one that talks, for a mod that has something to answer with:
+
+```java
+event.languageModel(new LanguageModelDef(rl("babble"), "Babble", "symbol:mind", "cyan",
+        8_000_000_000L,                    // its parameters, which are its weight
+        131_072L,                          // the longest window it takes
+        40L));                             // the tokens a tick one conversation holds while it answers
+```
+
+It is a file like any model's (`LanguageModels.file(model, window)`), which the Neural Manager lists and loads into the
+memory of a machine that runs an inference service. `LanguageModels.loaded(network)` finds those that are up, and a
+conversation holds its part of the machine's tokens while it answers with `LanguageModels.hold(loaded, holder)`, an
+`ITokenLease` renewed while it lasts and released when it is over: when there is no room, there is nobody to answer. What
+the model says is your mod's.
+
+**An architecture** for the models players train is `event.architecture(new Architecture("myaddon:perceiver", ...))`:
+its era, what it does (generates or forecasts), its pace, the best accuracy it reaches and its largest window.
+
+## Looking things up
+
+`JsComputersApi.operatingSystem(id)`, `desktop(id)` and `program(id)` answer the definition of any mod's, or empty.
+
 ## What is not open
 
 The calls a Σ# program can make are fixed, on purpose: a program built on one machine must mean the same thing on
@@ -409,6 +688,9 @@ says why at length.
 ## What can go wrong
 
 - **"already registered".** Two registrations of one id, yours or another mod's. Ids are in your namespace.
+- **"has the path of ...".** A desktop knows a program by the path of its id alone, so two mods' programs cannot share
+  one; it is also at most 32 letters long.
+- **A computer answers nothing.** It is off, its system is still coming up (`ready()`), or its chunk is not loaded.
 - **Nothing shows up.** Your listener was not on the mod bus, or ran after loading (it is then refused with a line
   in the log).
 - **A program installs but has no window.** Nothing registered one for its id: `DesktopApps.register` on the client,

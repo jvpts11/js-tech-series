@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.SmallComputerBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -18,7 +19,14 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class SmallComputerBlockEntity extends PersonalComputerBlockEntity {
 
-    public SmallComputerBlockEntity(final BlockPos pos, final BlockState state) {
+    protected SmallComputerBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.SMALL_COMPUTER_BE.get(), pos, state);
+    }
+
+    /** The block entity of the small computer {@code state} is, carrying its mod's behaviour when it has one. */
+    public static SmallComputerBlockEntity of(final BlockPos pos, final BlockState state) {
+        return state.getBlock() instanceof SmallComputerBlock block && block.own().behaviour() != null
+                ? new BehavingComputerBlockEntity(pos, state, block.own().behaviour())
+                : new SmallComputerBlockEntity(pos, state);
     }
 }

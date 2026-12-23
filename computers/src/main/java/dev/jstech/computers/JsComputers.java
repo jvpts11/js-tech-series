@@ -31,6 +31,7 @@ import dev.jstech.computers.chain.machine.MaskTooltip;
 import dev.jstech.computers.chain.machine.WaferTooltip;
 import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.audio.VinylUploads;
+import dev.jstech.computers.block.BroughtDevices;
 import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
@@ -173,6 +174,7 @@ public class JsComputers {
         modEventBus.addListener(ComputersRegisterEvent.class, ScriptedHardware::declare);
         // The small computers of every mod share one block entity, joined to it once every block is in.
         modEventBus.addListener(BlockEntityTypeAddBlocksEvent.class, SmallComputerBlock::joinTheirEntity);
+        modEventBus.addListener(BlockEntityTypeAddBlocksEvent.class, BroughtDevices::joinTheirEntities);
         modEventBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(JsComputers::openRegistries));
         /*
          * A data run builds the mod without setting it up, and what it writes (the manuals' pages of parts, the

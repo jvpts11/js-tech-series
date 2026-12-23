@@ -42,7 +42,7 @@ public final class JsCoreApi {
      * }
      * }</pre>
      */
-    public static final int VERSION = 124;
+    public static final int VERSION = 125;
 
     /**
      * The Core's packages that are part of the promise beside this one, each a kit a mod may build on.

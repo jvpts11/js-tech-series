@@ -789,7 +789,7 @@ public final class ComputingModule {
                     personalComputers());
     /* The small computers other mods bring, which no block of this mod makes: each joins once blocks are in. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SmallComputerBlockEntity>>
-            SMALL_COMPUTER_BE = CONTENT.blockEntity("small_computer", SmallComputerBlockEntity::new);
+            SMALL_COMPUTER_BE = CONTENT.blockEntity("small_computer", SmallComputerBlockEntity::of);
 
     // Crafting Computer: an ATX computer that executes recipes once a Crafting Card is installed.
     public static final BlockEntry<CraftingComputerBlock> CRAFTING_COMPUTER =
@@ -2201,23 +2201,9 @@ public final class ComputingModule {
                 .tab(shelf(Shelf.WAN_GATEWAYS, era));
     }
 
-    /**
-     * A screen, its front toward the player who placed it: its model by hand, with the power button standing out of
-     * the bezel, lit while it shows its computer, and left off on the monitors of a big screen past its corner. Switched
-     * on with no picture, a monitor from the Legacy on sleeps with its lamp amber, and a Vintage one keeps it lit.
-     */
+    /* One of this mod's monitors, shelved with the devices of its era. */
     private static BlockBuilder<MonitorBlock> monitor(final String id, final MonitorKind kind) {
-        final String model = "monitor/" + kind.getSerializedName();
-        return CONTENT.block(id, properties -> new MonitorBlock(properties, kind))
-                .properties(properties -> properties.mapColor(MapColor.COLOR_BLACK).strength(1.0F)
-                        .sound(SoundType.METAL).noOcclusion())
-                .look(IBlockLook.facingByState(state -> new IBlockModel.Handmade(
-                        kind.flat() && !state.getValue(MonitorBlock.BUTTON) ? model + "_bare"
-                                : state.getValue(MonitorBlock.LIT) ? model + "_on"
-                                : !state.getValue(MonitorBlock.ON) ? model
-                                : kind.sleeps() ? model + "_sleep" : model + "_on"))
-                        .frontAgainstFacing())
-                .item().itemLook(IItemLook.parent("block/" + model)).tab(shelf(Shelf.PERIPHERALS, kind.era()));
+        return MonitorBlock.declared(CONTENT, id, kind, kind.id()).tab(shelf(Shelf.PERIPHERALS, kind.era()));
     }
 
     private static BlockBuilder<PersonalComputerBlock> personalComputer(final String id, final Era era,

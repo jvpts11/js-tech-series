@@ -170,7 +170,8 @@ public final class SessionOpenings {
         final OsDef system = computer.installedOs();
         return new BootIdentity(desktop == null ? "" : desktop.getPath(),
                 system == null ? "" : system.displayName(), Installers.hostName(computer),
-                computer.console() == null ? "" : computer.console().desktop().cdeStyle().encoded());
+                computer.console() == null ? "" : computer.console().desktop().cdeStyle().encoded(),
+                system == null ? "" : system.ownSplash());
     }
 
     /** The picture that machine's system comes up behind, or the plain one when it has no system. */

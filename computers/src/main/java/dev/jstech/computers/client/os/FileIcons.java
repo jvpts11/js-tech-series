@@ -8,7 +8,9 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.api.machine.FileKindDef;
 import dev.jstech.computers.machine.MachineListing;
+import dev.jstech.computers.os.fs.BroughtFileKinds;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import java.util.Locale;
@@ -28,9 +30,34 @@ public final class FileIcons {
     /** How big the pictures are drawn, which is the size they are made at. */
     public static final int SIZE = 16;
 
-    /** What an icon stands for. Its name, in lower case, is the folder its pictures are in. */
-    public enum Kind { UP, FOLDER, HOME, IQL, DOC, DAT, EXE, PKG, INF, BIN, CFG, LOG, CRAFT, SOURCE, PROGRAM,
-        BUNDLE, IMAGE, AUDIO, BOOK, ENCH, MAP, BLZ }
+    /**
+     * What an icon stands for, by the folder its pictures are in; one another mod's kind of file has is named with
+     * that mod, {@code mymod:recipe}.
+     */
+    public record Kind(String picture) {
+        public static final Kind UP = new Kind("up");
+        public static final Kind FOLDER = new Kind("folder");
+        public static final Kind HOME = new Kind("home");
+        public static final Kind IQL = new Kind("iql");
+        public static final Kind DOC = new Kind("doc");
+        public static final Kind DAT = new Kind("dat");
+        public static final Kind EXE = new Kind("exe");
+        public static final Kind PKG = new Kind("pkg");
+        public static final Kind INF = new Kind("inf");
+        public static final Kind BIN = new Kind("bin");
+        public static final Kind CFG = new Kind("cfg");
+        public static final Kind LOG = new Kind("log");
+        public static final Kind CRAFT = new Kind("craft");
+        public static final Kind SOURCE = new Kind("source");
+        public static final Kind PROGRAM = new Kind("program");
+        public static final Kind BUNDLE = new Kind("bundle");
+        public static final Kind IMAGE = new Kind("image");
+        public static final Kind AUDIO = new Kind("audio");
+        public static final Kind BOOK = new Kind("book");
+        public static final Kind ENCH = new Kind("ench");
+        public static final Kind MAP = new Kind("map");
+        public static final Kind BLZ = new Kind("blz");
+    }
 
     private FileIcons() {
     }
@@ -51,6 +78,10 @@ public final class FileIcons {
         final var language = JsComputersApi.languages().byExtension(lower);
         if (language != null) {
             return language.sourceExtensions().contains(lower) ? Kind.SOURCE : Kind.PROGRAM;
+        }
+        final FileKindDef brought = BroughtFileKinds.of(lower);
+        if (brought != null) {
+            return brought.icon() == null ? Kind.DOC : new Kind(brought.icon().toString());
         }
         // Every kind of file is named here, so a new one cannot be added without its icon being chosen.
         return switch (FileType.of(lower)) {
@@ -95,7 +126,6 @@ public final class FileIcons {
      * @param skin the desktop's icon set, a Frames edition or a desktop's id
      */
     public static void draw(final GuiGraphics g, final int x, final int y, final Kind type, final String skin) {
-        SkinSprites.draw(g, SkinSprites.find("file", type.name().toLowerCase(Locale.ROOT), "doc", skin),
-                x, y, SIZE, SIZE, SIZE);
+        SkinSprites.draw(g, SkinSprites.find("file", type.picture(), "doc", skin), x, y, SIZE, SIZE, SIZE);
     }
 }

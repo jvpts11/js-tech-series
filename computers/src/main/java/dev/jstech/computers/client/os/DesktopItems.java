@@ -105,7 +105,7 @@ public final class DesktopItems {
         }
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, DesktopZ.BAND_ITEM);
-        if (key.isMatter()) {
+        if (key.isMatter() || key.isResource()) {
             MatterSprite.draw(g, key, x, y);
         } else if (key.isChemical()) {
             ChemicalSprite.draw(g, key, x, y);

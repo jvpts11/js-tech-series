@@ -114,6 +114,7 @@ final class NetworkInteractorTexts {
     static final TextKey SUPERCRITICAL = TextKey.of("jsc.interactor.supercritical", "Supercritical fluid");
     static final TextKey SLURRY = TextKey.of("jsc.interactor.slurry", "Slurry");
     static final TextKey EXOTIC = TextKey.of("jsc.interactor.exotic", "Exotic matter");
+    static final TextKey RESOURCE = TextKey.of("jsc.interactor.resource", "Resource");
     static final TextKey CHEMICAL = TextKey.of("jsc.interactor.chemical", "Chemical");
     /* What a kind of matter goes in, and what moves it, under its details. */
     static final TextKey MATTER_HINT = TextKey.of("jsc.interactor.matter_hint",

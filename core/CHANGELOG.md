@@ -7,7 +7,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 124. The entries below say what versions 116 to 124 brought.
+- Versions: J's Core's API is at version 125. The entries below say what versions 116 to 125 brought.
+- Screens (version 125): `TextScreen`, the grid of characters a text program draws on, and `Tube`, what a
+  monitor's glass shows of the colours, are promised. Experimental.
 - Materials (version 124): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
   `SeriesChemicals.TITANIUM_TETRACHLORIDE`, the liquid titanium is won from. Experimental.
 - Network members (version 123): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a

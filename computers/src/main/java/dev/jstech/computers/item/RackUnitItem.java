@@ -86,7 +86,9 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
          * The Cerebrum Systems CS-3, three bays tall: a whole wafer of cores lent to the rack's AI Servers, cooled by
          * the rack's CDU (computers/docs/design/ai.md).
          */
-        CEREBRUM_CS3("cerebrum_cs3", 3);
+        CEREBRUM_CS3("cerebrum_cs3", 3),
+        /** One another mod brings, whose item says its height, its face and what it does. */
+        BROUGHT("brought", 1);
 
         private final String id;
         private final int heightU;
@@ -150,7 +152,7 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             "Carries the whole rack through a power outage");
     private static final TextKey COOLING_TOOLTIP = TextKey.of("item.jsc.cooling_unit.tooltip",
             "Active cooling: raises the rack's thermal budget");
-    private static final TextKey COOLING_WATTS = TextKey.of("item.jsc.cooling_unit.watts",
+    static final TextKey COOLING_WATTS = TextKey.of("item.jsc.cooling_unit.watts",
             "+%s W to the rack's heat budget");
     private static final TextKey FIBRE_TOOLTIP = TextKey.of("item.jsc.fibre_interface.tooltip",
             "Lets the rack's back take the fibre backbone");
@@ -163,7 +165,7 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
     /* What each reach's interface says it takes. */
     private static final Map<FibreReach, TextKey> FIBRE_TAKES = Map.of(FibreReach.NONE, FIBRE_STANDARD,
             FibreReach.STANDARD, FIBRE_STANDARD, FibreReach.ADVANCED, FIBRE_ADVANCED, FibreReach.EXA, FIBRE_EXA);
-    private static final TextKey EQUIPMENT = TextKey.of("item.jsc.rack_unit.equipment",
+    static final TextKey EQUIPMENT = TextKey.of("item.jsc.rack_unit.equipment",
             "%sU - rack equipment, not a computer");
     private static final TextKey UPS_BATTERY_TOOLTIP = TextKey.of("item.jsc.ups_battery_expansion.tooltip",
             "More battery for the rack's UPS: they stack");
@@ -224,14 +226,31 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
      * unit.
      */
     public static int coolingWattsOf(final ItemStack stack) {
-        if (!(stack.getItem() instanceof RackUnitItem unit)) {
-            return 0;
-        }
-        return switch (unit.kind) {
-            case COOLING_UNIT -> RackThermals.coolingUnitWatts(unit.era);
+        return stack.getItem() instanceof RackUnitItem unit ? unit.coolingWatts() : 0;
+    }
+
+    /** How much heat it takes away from its rack, in watts. */
+    public int coolingWatts() {
+        return switch (kind) {
+            case COOLING_UNIT -> RackThermals.coolingUnitWatts(era);
             case VENT_PANEL -> RackThermals.VENT_PANEL_W;
             default -> 0;
         };
+    }
+
+    /** What it draws by itself while its bay is on, in watts; this mod's own are counted where they work. */
+    public int watts() {
+        return 0;
+    }
+
+    /** The kind whose face it wears in the rack: its own, but for one another mod brings. */
+    public Kind face() {
+        return kind;
+    }
+
+    /** Whether an AI Rack seats it. */
+    public boolean fitsAiRack() {
+        return kind.fitsAiRack();
     }
 
     /** How much of the fibre the unit in {@code stack} lets into its rack: none for anything but a fibre interface. */
@@ -308,7 +327,12 @@ public class RackUnitItem extends Item implements IMountableRackUnit {
             case HC_SWITCH -> HC_SWITCH_TOOLTIP;
             case RACK_CDU -> RACK_CDU_TOOLTIP;
             case CEREBRUM_CS3 -> CS3_TOOLTIP;
+            // Its own item says what it does, and never comes here.
+            case BROUGHT -> null;
         };
+        if (what == null) {
+            return;
+        }
         tooltip.add(GameText.component(what).withStyle(ChatFormatting.GRAY));
         if (kind.aiOnly()) {
             tooltip.add(GameText.component(AI_ONLY).withStyle(ChatFormatting.DARK_GRAY));

@@ -65,7 +65,7 @@ final class AlertsAppView implements IMobileAppView {
         }
     }
 
-    /* The five kinds, each on or off, then the items watched and the way to watch another. */
+    /* The six kinds, each on or off, then the items watched and the way to watch another. */
     private static void settings(final AppPage page, final PortableViewPayload system, final float top) {
         final MobileCanvas c = page.c();
         final IAppKit kit = page.kit();
@@ -168,6 +168,7 @@ final class AlertsAppView implements IMobileAppView {
             case POWER -> AppTexts.KIND_POWER;
             case UPS -> AppTexts.KIND_UPS;
             case CONFLICT -> AppTexts.KIND_CONFLICT;
+            case SYSTEMS -> AppTexts.KIND_SYSTEMS;
         };
     }
 

@@ -9,6 +9,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param fill the dots this run stands for, or null for a run of words
  */
+@ApiStatus.Experimental
 public record CliSpan(Text text, CliStyle style, @Nullable Fill fill) {
 
     public CliSpan {

@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.tty;
 
 import dev.jstech.computers.program.cli.CliLine;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Where a running tool prints: below everything else, or over the line it printed last.
@@ -16,6 +17,7 @@ import dev.jstech.computers.program.cli.CliLine;
  * themselves, they redraw the one line they are on, and a terminal that could not do that could not show a
  * download.
  */
+@ApiStatus.Experimental
 public interface ITtySink {
 
     /** A line below everything printed so far. */

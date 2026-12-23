@@ -35,7 +35,7 @@ class PrinterModelTest {
 
     @Test
     void find_readsTheNameBack() {
-        for (final PrinterModel model : PrinterModel.values()) {
+        for (final PrinterModel model : PrinterModel.own()) {
             assertEquals(model, PrinterModel.find(model.serializedName()));
         }
         assertNull(PrinterModel.find("no_such_printer"));
@@ -44,14 +44,14 @@ class PrinterModelTest {
     @Test
     void queueNames_areEachTheirOwn() {
         final Set<String> names = new HashSet<>();
-        for (final PrinterModel model : PrinterModel.values()) {
+        for (final PrinterModel model : PrinterModel.own()) {
             assertTrue(names.add(model.queueName()), model.queueName() + " is taken twice");
         }
     }
 
     @Test
     void onlyTheDotMatrix_turnsOutFanfold() {
-        for (final PrinterModel model : PrinterModel.values()) {
+        for (final PrinterModel model : PrinterModel.own()) {
             assertEquals(model == PrinterModel.EPSILON_FX_80, model.sheet() == PrinterModel.Sheet.FANFOLD);
         }
     }
@@ -60,7 +60,7 @@ class PrinterModelTest {
     void pageTicks_areTheLengthOfEachPrintersSound() {
         assertEquals(144, PrinterModel.EPSILON_FX_80.pageTicks());
         assertEquals(70, PrinterModel.PAKARD_LASERJOT_1102.pageTicks());
-        for (final PrinterModel model : PrinterModel.values()) {
+        for (final PrinterModel model : PrinterModel.own()) {
             assertTrue(model.pageTicks() > 0);
         }
     }

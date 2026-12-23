@@ -94,6 +94,11 @@ public final class SkinSprites {
         }
     }
 
+    /** Whether {@code name} has a picture of its own in {@code set}, under that look or one it falls back to. */
+    static boolean has(final String set, final String name, final String skin) {
+        return firstOf(set, name, skin == null || skin.isEmpty() ? BASE_SKIN : skin) != null;
+    }
+
     /** Whether a picture is there, asked of the game's resources once per path. */
     static boolean exists(final ResourceLocation tex) {
         return PRESENT.computeIfAbsent(tex,
@@ -126,7 +131,10 @@ public final class SkinSprites {
         return exists(tex) ? tex : null;
     }
 
+    /* A bare name is a picture of this mod's; one with a namespace, "mymod:notes", is in that mod's own files. */
     private static ResourceLocation texture(final String set, final String name, final String look) {
-        return ResourceLocation.fromNamespaceAndPath(NS, "textures/gui/" + set + "/" + name + "/" + look + ".png");
+        final int at = name.indexOf(ResourceLocation.NAMESPACE_SEPARATOR);
+        return ResourceLocation.fromNamespaceAndPath(at < 0 ? NS : name.substring(0, at),
+                "textures/gui/" + set + "/" + name.substring(at + 1) + "/" + look + ".png");
     }
 }

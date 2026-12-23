@@ -359,7 +359,7 @@ public final class SettingsApp implements IDesktopApp {
         @Override
         public void render(final GuiGraphics g, final UiContext ctx) {
             if (style != null) {
-                WallpaperStyle.swatch(g, x(), y(), width(), height(), style);
+                WallpaperShelf.swatch(g, x(), y(), width(), height(), style);
                 if (on.getAsBoolean()) {
                     Draw.outline(g, x() - 1, y() - 1, width() + 2, height() + 2, ctx.skin().accent());
                 } else {
@@ -783,7 +783,7 @@ public final class SettingsApp implements IDesktopApp {
         // The desktop's own wallpaper first, then every style a player may hang instead.
         final List<String> styles = new ArrayList<>();
         styles.add("");
-        for (final WallpaperStyle offered : WallpaperStyle.offered()) {
+        for (final IWallpaper offered : WallpaperShelf.offered()) {
             styles.add(offered.id());
         }
         final boolean richSkin = skin.form() != OsSkin.Form.BEVEL;

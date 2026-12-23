@@ -4648,6 +4648,48 @@ stable 113
 10 dev.jstech.core.grid.PartTally  long moved(long, long, long)
 10 dev.jstech.core.grid.PartTally  new(int, Optional<LineSurvey.Narrowest>, Iterable<Long>)
 10 dev.jstech.core.grid.PartTally  void reset()
+125 dev.jstech.core.gui.TextScreen  type final class
+125 dev.jstech.core.gui.TextScreen  String text()
+125 dev.jstech.core.gui.TextScreen  String text(int)
+125 dev.jstech.core.gui.TextScreen  TextScreen box(int, int, int, int, int, int, boolean)
+125 dev.jstech.core.gui.TextScreen  TextScreen fill(int, int, int, int, int, int)
+125 dev.jstech.core.gui.TextScreen  TextScreen put(int, int, String, int)
+125 dev.jstech.core.gui.TextScreen  TextScreen put(int, int, String, int, int)
+125 dev.jstech.core.gui.TextScreen  TextScreen shadow(int, int, int, int, int, int)
+125 dev.jstech.core.gui.TextScreen  char glyph(int, int)
+125 dev.jstech.core.gui.TextScreen  int columns()
+125 dev.jstech.core.gui.TextScreen  int ground(int, int)
+125 dev.jstech.core.gui.TextScreen  int ink(int, int)
+125 dev.jstech.core.gui.TextScreen  int rows()
+125 dev.jstech.core.gui.TextScreen  new(int, int, int, int)
+125 dev.jstech.core.gui.TextScreen  static final int BLACK
+125 dev.jstech.core.gui.TextScreen  static final int BLUE
+125 dev.jstech.core.gui.TextScreen  static final int BROWN
+125 dev.jstech.core.gui.TextScreen  static final int CYAN
+125 dev.jstech.core.gui.TextScreen  static final int DARK_GREY
+125 dev.jstech.core.gui.TextScreen  static final int GREEN
+125 dev.jstech.core.gui.TextScreen  static final int GREY
+125 dev.jstech.core.gui.TextScreen  static final int LIGHT_BLUE
+125 dev.jstech.core.gui.TextScreen  static final int LIGHT_CYAN
+125 dev.jstech.core.gui.TextScreen  static final int LIGHT_GREEN
+125 dev.jstech.core.gui.TextScreen  static final int LIGHT_MAGENTA
+125 dev.jstech.core.gui.TextScreen  static final int LIGHT_RED
+125 dev.jstech.core.gui.TextScreen  static final int MAGENTA
+125 dev.jstech.core.gui.TextScreen  static final int RED
+125 dev.jstech.core.gui.TextScreen  static final int WHITE
+125 dev.jstech.core.gui.TextScreen  static final int YELLOW
+125 dev.jstech.core.gui.TextScreen  static int cga(int)
+125 dev.jstech.core.gui.Tube  type enum
+125 dev.jstech.core.gui.Tube  AMBER
+125 dev.jstech.core.gui.Tube  COLOUR
+125 dev.jstech.core.gui.Tube  GREEN
+125 dev.jstech.core.gui.Tube  SIXTEEN
+125 dev.jstech.core.gui.Tube  WHITE
+125 dev.jstech.core.gui.Tube  boolean filters()
+125 dev.jstech.core.gui.Tube  boolean monochrome()
+125 dev.jstech.core.gui.Tube  int apply(int)
+125 dev.jstech.core.gui.Tube  int glow()
+125 dev.jstech.core.gui.Tube  static int[] sixteenColours()
 10 dev.jstech.core.gui.flex.Align  type enum
 10 dev.jstech.core.gui.flex.Align  CENTER
 10 dev.jstech.core.gui.flex.Align  END

@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.install;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * The shape a page is drawn in.
  *
@@ -15,6 +17,7 @@ package dev.jstech.computers.os.install;
  * one. One installer can change shape partway through, which is why this belongs to the page and not to the
  * system: the one that starts blue and text-only finishes behind its own graphical phase.
  */
+@ApiStatus.Experimental
 public enum InstallerChrome {
 
     /** The whole screen in text, a heading at the top and a line of keys along the bottom. */

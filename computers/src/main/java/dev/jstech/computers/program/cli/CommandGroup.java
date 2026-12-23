@@ -9,6 +9,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a command is for, which is the heading a machine that lists everything it can do puts it under.
@@ -18,6 +19,7 @@ import dev.jstech.core.text.TextKey;
  * here is the order a person meets them in.
  */
 @TextHolder
+@ApiStatus.Experimental
 public enum CommandGroup {
 
     /** Reading, writing and moving files. */

@@ -9,6 +9,7 @@ package dev.jstech.computers.portable.app;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.machine.MirrorService;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload.FileRow;
 import dev.jstech.computers.operation.payload.portable.PortableAppPicturePayload;
@@ -33,6 +34,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -76,15 +78,28 @@ public final class AppInstalls {
     public static void shelf(final ServerPlayer player, final ServerLevel level, final UUID device,
                              final PortableState state, final Text note) {
         final NetworkUuid network = networkOf(level, device);
-        PacketDistributor.sendToPlayer(player, new PortableShelfPayload(device, network == null ? List.of()
-                : AppShelf.cards(level, network, state.model().system().family()), note));
+        final List<AppCard> cards = new ArrayList<>();
+        if (network != null) {
+            cards.addAll(AppShelf.cards(level, network, state.model().system().family()));
+            // The apps other mods bring come from the Mirror too, so without one there is nothing to get them from.
+            if (MirrorService.servingOn(level, network)) {
+                final Map<String, Integer> installs = PortableDevices.get(level.getServer()).installsOfOwn();
+                for (final AppPackage app : BroughtPhoneApps.packagesFor(state.model())) {
+                    cards.add(AppCard.of(app, app.chars(), installs.getOrDefault(app.id(), 0)));
+                }
+            }
+        }
+        PacketDistributor.sendToPlayer(player, new PortableShelfPayload(device, cards, note));
     }
 
     /** Installs the app {@code id} from the store, or its newer version over the one on the device. */
     public static void fromStore(final ServerPlayer player, final ServerLevel level, final UUID device,
                                  final PortableState state, final String id) {
         final NetworkUuid network = networkOf(level, device);
-        final Optional<AppPackage> found = network == null ? Optional.empty() : AppShelf.find(level, network, id);
+        final Optional<AppPackage> found = network == null ? Optional.empty()
+                : BroughtPhoneApps.of(id).isEmpty() ? AppShelf.find(level, network, id)
+                : MirrorService.servingOn(level, network) ? BroughtPhoneApps.packageFor(id, state.model())
+                : Optional.empty();
         final Text said = found.map(app -> put(level, device, state, app)).orElse(GONE.text());
         if (found.isPresent()) {
             JscEvents.award(player, JscEvents.PLAYER_APP_INSTALLED);
@@ -170,7 +185,7 @@ public final class AppInstalls {
         if (app.family() != family) {
             return WRONG_FAMILY.with(title, app.family().word().text(), family.word().text());
         }
-        if (app.buildFor(state.model().isa()).isEmpty()) {
+        if (app.brought().isEmpty() && app.buildFor(state.model().isa()).isEmpty()) {
             return WRONG_PROCESSOR.with(title);
         }
         final OwnApp older = state.own().find(app.id());

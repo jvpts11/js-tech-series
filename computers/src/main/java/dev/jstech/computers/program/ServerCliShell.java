@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
@@ -28,6 +29,7 @@ import dev.jstech.computers.machine.MachineConfigService;
 import dev.jstech.computers.machine.MainframeStatsService;
 import dev.jstech.computers.machine.NetworkPathResolver;
 import dev.jstech.computers.machine.NetworkReadService;
+import dev.jstech.computers.machine.OpenComputer;
 import dev.jstech.computers.machine.OperationsService;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.machine.PortsService;
@@ -53,6 +55,7 @@ import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceMaps;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.IKeptConversations;
 import dev.jstech.computers.rack.NeverstopFacts;
@@ -76,6 +79,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -136,6 +140,16 @@ abstract class ServerCliShell implements ICliComputer {
      */
     public void useSession(final int session) {
         this.session = session;
+    }
+
+    /** Who is typing, or empty when a script, a service or a program is. */
+    public Optional<ServerPlayer> typist() {
+        return Optional.ofNullable(typist);
+    }
+
+    /** The machine this shell is on, as another mod sees it; empty for a host that is no computer. */
+    public Optional<IComputer> opened() {
+        return OpenComputer.of(hostBlock);
     }
 
     /** The terminal window's shell session this one speaks for, 0 for the machine's own prompt. */
@@ -580,7 +594,12 @@ abstract class ServerCliShell implements ICliComputer {
 
     /** This machine's drives as this shell reaches them, from where this shell's window stands. */
     protected FileService files() {
-        return new FileService(hostBlock, level, networkPaths(), this::currentLocation);
+        return filesAt(this::currentLocation);
+    }
+
+    /** This machine's drives as this shell reaches them, from the folder {@code where} answers. */
+    public FileService filesAt(final Supplier<DosPath.Location> where) {
+        return new FileService(hostBlock, level, networkPaths(), where);
     }
 
     /**

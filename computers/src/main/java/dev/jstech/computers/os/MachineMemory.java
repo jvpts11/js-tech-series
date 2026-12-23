@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.machine.BlazarSites;
+import dev.jstech.computers.machine.BroughtWork;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.os.fs.SystemTree;
@@ -109,6 +110,7 @@ public final class MachineMemory {
                 ledger.add(work.name(), work.mb(), RamLedger.Kind.PROCESS);
             }
         }
+        BroughtWork.weigh(host, ledger);
         // The hot copies its network's locks keep here, 4 MB an item: a rack's servers are no block of their own.
         final int copies = host.lockCopiesMb();
         if (copies > 0) {

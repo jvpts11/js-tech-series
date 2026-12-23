@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The identity of one stored DATA type preserving an item's or fluid's data components: an item, a liquid (a fluid),
@@ -43,15 +44,20 @@ import java.util.stream.Collectors;
  * network makes no distinction between them: they are stored, indexed, moved and displayed as data, and everything
  * but an item weighs as a fluid does. A material is known by its id in J's Core; a chemical only by its registry id,
  * whatever mod owns it being reached through a {@link IChemicalBridge}. A chemical J's Core links to one of its
- * materials is that material, in the state it takes.
+ * materials is that material, in the state it takes. What another mod has the networks store that is none of these is
+ * a resource, known by the id it was declared under (computers/docs/design/api.md).
  */
+@ApiStatus.Experimental
 public final class StorageKey {
 
-    /** Which kind of substance a key names: the liquid kind keeps its old name, a fluid. */
+    /**
+     * Which kind of substance a key names: the liquid kind keeps its old name, a fluid; the last is what other mods
+     * have the networks store that is none of the rest, each resource known by its id.
+     */
     public enum Kind {
         ITEM(null), FLUID(null), GAS(MatterState.GAS), PLASMA(MatterState.PLASMA),
         SUPERCRITICAL(MatterState.SUPERCRITICAL), SLURRY(MatterState.SLURRY), EXOTIC(MatterState.EXOTIC),
-        CHEMICAL(null);
+        CHEMICAL(null), RESOURCE(null);
 
         @Nullable
         private final MatterState matter;
@@ -141,6 +147,11 @@ public final class StorageKey {
         return new StorageKey(Kind.CHEMICAL, ItemStack.EMPTY, FluidStack.EMPTY, chemical);
     }
 
+    /** The key of the resource another mod brought under that id ({@code mymod:mana}). */
+    public static StorageKey resource(final ResourceLocation resource) {
+        return new StorageKey(Kind.RESOURCE, ItemStack.EMPTY, FluidStack.EMPTY, Objects.requireNonNull(resource));
+    }
+
     /** A key for {@code material} in {@code state}: a gas, a plasma, a supercritical fluid, a slurry, exotic matter. */
     public static StorageKey matter(final MatterState state, final Material material) {
         return matter(Kind.of(state).orElseThrow(() -> new IllegalArgumentException("no key keeps " + state)),
@@ -187,7 +198,8 @@ public final class StorageKey {
         if (!fluid.isEmpty()) {
             return StorageKey.of(fluid);
         }
-        return Materials.byId(location).map(StorageKey::inRoom).orElse(null);
+        return Materials.byId(location).map(StorageKey::inRoom).orElseGet(() -> BroughtResources.of(location)
+                .map(found -> resource(location)).orElse(null));
     }
 
     /* A material as it is in a room: its registered liquid, or a key of its kind of matter; null for a solid. */
@@ -220,6 +232,7 @@ public final class StorageKey {
             case "fluid" -> BuiltInRegistries.FLUID.getOptional(location).map(fluid -> new FluidStack(fluid, 1))
                     .filter(stack -> !stack.isEmpty()).map(StorageKey::of).orElse(null);
             case "chemical" -> StorageKey.chemical(location);
+            case "resource" -> BroughtResources.of(location).map(found -> resource(location)).orElse(null);
             default -> Kind.byName(id.substring(0, bar)).filter(kind -> kind.matter().isPresent())
                     .filter(kind -> Materials.byId(location).isPresent())
                     .map(kind -> matter(kind, location)).orElse(null);
@@ -240,6 +253,11 @@ public final class StorageKey {
 
     public boolean isChemical() {
         return kind == Kind.CHEMICAL;
+    }
+
+    /** Whether the key is a resource another mod has the networks store. */
+    public boolean isResource() {
+        return kind == Kind.RESOURCE;
     }
 
     /** Whether the key is a material of J's Core in one of its states of matter other than liquid. */
@@ -301,6 +319,8 @@ public final class StorageKey {
             case FLUID -> fluidPrototype.getHoverName();
             case CHEMICAL -> ChemicalBridges.displayName(Objects.requireNonNull(substance));
             case ITEM -> itemPrototype.getHoverName();
+            case RESOURCE -> BroughtResources.of(substance).map(found -> GameText.component(found.name().text()))
+                    .orElseGet(() -> Component.literal(Objects.requireNonNull(substance).toString()));
             default -> material().map(found -> GameText.component(found.name()))
                     .orElseGet(() -> Component.literal(Objects.requireNonNull(substance).toString()));
         };
@@ -392,25 +412,33 @@ public final class StorageKey {
     ).apply(instance, (material, state) -> matter(Kind.byName(state).filter(kind -> kind.matter().isPresent())
             .orElse(Kind.GAS), material)));
 
+    /** A key of another mod's resource on disk: {@code {"resource": "<id>"}}; kept though its mod is gone for now. */
+    private static final Codec<StorageKey> RESOURCE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("resource").forGetter(key -> Objects.requireNonNull(key.substance))
+    ).apply(instance, StorageKey::resource));
+
     /**
      * Items and fluids keep their original shape (the stack itself), so every existing save reads back
-     * unchanged; a chemical and a key of matter are the alternatives after them.
+     * unchanged; a chemical, a key of matter and another mod's resource are the alternatives after them.
      */
     public static final Codec<StorageKey> CODEC = Codec.either(
-            Codec.either(ItemStack.CODEC, FluidStack.CODEC), Codec.either(CHEMICAL_CODEC, MATTER_CODEC)).xmap(
+            Codec.either(ItemStack.CODEC, FluidStack.CODEC),
+            Codec.either(CHEMICAL_CODEC, Codec.either(MATTER_CODEC, RESOURCE_CODEC))).xmap(
             either -> either.map(inner -> inner.map(StorageKey::of, StorageKey::of),
-                    other -> other.map(key -> key, key -> key)),
+                    other -> other.map(key -> key, last -> last.map(key -> key, key -> key))),
             key -> switch (key.kind) {
                 case ITEM -> Either.left(Either.left(key.stack(1)));
                 case FLUID -> Either.left(Either.right(key.fluidStack(1)));
                 case CHEMICAL -> Either.right(Either.left(key));
-                default -> Either.right(Either.right(key));
+                case RESOURCE -> Either.right(Either.right(Either.right(key)));
+                default -> Either.right(Either.right(Either.left(key)));
             });
 
     private static final byte WIRE_ITEM = 0;
     private static final byte WIRE_FLUID = 1;
     private static final byte WIRE_CHEMICAL = 2;
     private static final byte WIRE_MATTER = 3;
+    private static final byte WIRE_RESOURCE = 4;
     /* The longest name a kind is sent by. */
     private static final int KIND_NAME_LENGTH = 16;
 
@@ -429,6 +457,10 @@ public final class StorageKey {
                         buf.writeByte(WIRE_CHEMICAL);
                         ResourceLocation.STREAM_CODEC.encode(buf, Objects.requireNonNull(key.substance));
                     }
+                    case RESOURCE -> {
+                        buf.writeByte(WIRE_RESOURCE);
+                        ResourceLocation.STREAM_CODEC.encode(buf, Objects.requireNonNull(key.substance));
+                    }
                     default -> {
                         buf.writeByte(WIRE_MATTER);
                         buf.writeUtf(key.kind.serializedName(), KIND_NAME_LENGTH);
@@ -441,6 +473,7 @@ public final class StorageKey {
                 return switch (wire) {
                     case WIRE_FLUID -> StorageKey.of(FluidStack.STREAM_CODEC.decode(buf));
                     case WIRE_CHEMICAL -> StorageKey.chemical(ResourceLocation.STREAM_CODEC.decode(buf));
+                    case WIRE_RESOURCE -> StorageKey.resource(ResourceLocation.STREAM_CODEC.decode(buf));
                     case WIRE_MATTER -> {
                         final Kind kind = Kind.byName(buf.readUtf(KIND_NAME_LENGTH))
                                 .filter(read -> read.matter().isPresent()).orElse(Kind.GAS);

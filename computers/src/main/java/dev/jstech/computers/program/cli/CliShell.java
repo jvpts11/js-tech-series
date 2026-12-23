@@ -35,6 +35,9 @@ public final class CliShell {
     /* Every command a word names, in registration order: one per system that has a command of that name. */
     private final Map<String, List<ICliCommand>> lookup = new LinkedHashMap<>();
     private final int width;
+    /* What the command being run handed the terminal to as it ran, until its reply carries it; null for none. */
+    @Nullable
+    private HandOver given;
 
     private static final TextKey TRY_HELP = TextKey.of("jsc.cli.shell.try_help", "type 'help' to list commands");
     /* FreeBSD's sh has no help to point to, so its not-found line points to the two ways it does have. */
@@ -304,9 +307,19 @@ public final class CliShell {
         final String file = command instanceof IHandOver giving ? giving.fileOf(computer, args) : null;
         // A command that opens a window names nothing when the line it ran refused (no such guest), and opens nothing.
         final String window = command instanceof IOpensWindow opens ? opens.programOf(computer, args) : null;
+        final HandOver whileRunning = given;
+        given = null;
         final CliShell.HandOver handOver = window != null ? new HandOver(HandOver.WINDOW, window)
-                : file == null ? null : new HandOver(editorNameFor(command.name(), computer), file);
+                : file == null ? whileRunning : new HandOver(editorNameFor(command.name(), computer), file);
         return new Response(out.lines(), clear, handOver, out.started());
+    }
+
+    /**
+     * Hands the terminal to what {@code to} names once the command being run is done, for a command that decides it
+     * as it runs rather than by what it is; the shell's reply to the line carries it.
+     */
+    public void giveTerminal(final HandOver to) {
+        this.given = to;
     }
 
     /**

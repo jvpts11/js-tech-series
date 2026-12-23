@@ -132,7 +132,7 @@ public final class NeuralManagerApp implements IDesktopApp {
         Items.NETHERITE_INGOT, Items.REDSTONE, Items.LAPIS_LAZULI, Items.COPPER_INGOT, Items.QUARTZ, Items.COAL,
         Items.AMETHYST_SHARD, Items.ENDER_PEARL};
     private static final String[] SYMBOLS = {"brain", "gear", "eye", "star", "bolt", "wave"};
-    private static final List<Architecture> ARCHITECTURES = List.of(Architecture.values());
+    private static final List<Architecture> ARCHITECTURES = Architecture.all();
     /* The alpha byte that makes a tile's red-green-blue an opaque colour. */
     private static final int OPAQUE = 0xFF << 24;
     /**

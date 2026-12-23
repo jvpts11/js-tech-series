@@ -39,7 +39,7 @@ import java.util.Optional;
 public final class SetupGate {
 
     /** A machine with nowhere to keep programs, which the runner says too when it is asked to start one. */
-    static final TextKey CANNOT_HOLD = TextKey.of("jsc.install.setup_gate.cannot_hold",
+    public static final TextKey CANNOT_HOLD = TextKey.of("jsc.install.setup_gate.cannot_hold",
             "This computer cannot hold installed programs.");
 
     private static final TextKey NOT_INSTALLED = TextKey.of("jsc.install.setup_gate.not_installed",

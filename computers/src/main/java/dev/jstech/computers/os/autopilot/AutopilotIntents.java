@@ -32,6 +32,7 @@ public final class AutopilotIntents {
     /* What parts the words of a request: anything not a letter or a digit. */
     private static final Pattern WORD_BREAK = Pattern.compile("[^a-z0-9]+");
     private static final String SCREENSHOT = "screenshot";
+    private static final String HELP_WORD = "help";
     private static final String TO = " to ";
 
     private AutopilotIntents() {
@@ -88,6 +89,13 @@ public final class AutopilotIntents {
             found.add(new Intent(Kind.HELP, ""));
         }
         return found;
+    }
+
+    /** Whether that request asks for nothing it can do, and does not ask what it can do either. */
+    public static boolean asksNothingKnown(final String request) {
+        final List<Intent> found = parse(request);
+        return found.size() == 1 && found.getFirst().kind() == Kind.HELP
+                && !request.toLowerCase(Locale.ROOT).contains(HELP_WORD);
     }
 
     /**

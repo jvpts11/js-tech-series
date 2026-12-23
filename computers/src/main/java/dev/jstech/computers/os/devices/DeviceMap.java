@@ -329,6 +329,7 @@ public record DeviceMap(String host, Text board, List<Text> processors, List<Tex
                 case "legacy_printer" -> HardwareEra.LEGACY;
                 case "transition_printer" -> HardwareEra.TRANSITION;
                 case "advanced_printer" -> HardwareEra.ADVANCED;
+                case "exa_printer" -> HardwareEra.EXA;
                 default -> HardwareEra.STANDARD;
             }).icon();
         }

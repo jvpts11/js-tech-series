@@ -159,5 +159,6 @@ public final class OwnAppViews {
         SHELVES.clear();
         FILES.clear();
         OwnPictures.clear();
+        BroughtAppView.forget();
     }
 }

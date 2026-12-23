@@ -9,14 +9,21 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
+import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.menu.PrinterMenu;
 import dev.jstech.computers.printer.PrinterModel;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
+import dev.jstech.core.content.BlockBuilder;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.DeviceBlock;
+import dev.jstech.core.content.IBlockLook;
+import dev.jstech.core.content.IBlockModel;
+import dev.jstech.core.content.IItemLook;
+import dev.jstech.core.content.ModContent;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
@@ -37,7 +44,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -52,6 +61,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraChassisBlock {
 
     private final Era era;
+    private final PrinterModel model;
+    private final String drawnAs;
 
     public static final MapCodec<PrinterBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
@@ -64,14 +75,48 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
             .opensMenu(PrinterMenu::new);
     private static final TextKey TRAY_FULL = TextKey.of("block.jsc.printer.tray_full", "The paper tray is full");
 
+    /* A printer's item in its slot, and what it shows there of its lamps and its paper: nothing. */
+    private static final CabinetBlockItem.Fit FIT = new CabinetBlockItem.Fit(16.0F, 0.0F, -0.5F, 0.0F);
+    private static final List<String> AT_REST = List.of(ComputingLooks.PRINTER_POWER_LAMP,
+            ComputingLooks.PRINTER_BUSY_LAMP, ComputingLooks.PRINTER_PAPER);
+
+    /** This mod's printer of {@code era}. */
     public PrinterBlock(final Properties properties, final Era era) {
+        this(properties, PrinterModel.of(era), ComputingLooks.printer(era), era);
+    }
+
+    private PrinterBlock(final Properties properties, final PrinterModel model, final String drawnAs, final Era era) {
         super(properties, DEVICE);
         this.era = era;
+        this.model = model;
+        this.drawnAs = drawnAs;
+    }
+
+    /**
+     * Starts the block {@code id} of the printer {@code model} in {@code content}, drawn from the model
+     * {@code drawnAs}; its mod names it and shelves it.
+     */
+    public static BlockBuilder<PrinterBlock> declared(final ModContent content, final String id,
+                                                      final PrinterModel model, final String drawnAs) {
+        return content.block(id, properties -> new PrinterBlock(properties, model, drawnAs, model.era()))
+                .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(1.5F)
+                        .sound(SoundType.METAL).noOcclusion())
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
+                        ComputingLooks.particleOf(drawnAs, ""))))
+                .geo(ComputingLooks.PRINTER)
+                .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.PRINTER, drawnAs,
+                        FIT, AT_REST))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY);
     }
 
     /** The printer this block is. */
     public PrinterModel model() {
-        return PrinterModel.of(era);
+        return model;
+    }
+
+    /** The model it is drawn from, by its name among the printers'. */
+    public String drawnAs() {
+        return drawnAs;
     }
 
     public Era era() {
@@ -97,9 +142,10 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return PeripheralSockets.back();
     }
 
+    /** Another mod's is written as the block it is, since its model cannot be read back. */
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
+        return model == PrinterModel.of(era) ? CODEC : MapCodec.unit(this);
     }
 
     /** The printer is one model drawn by the block entity; the block itself paints nothing over it. */

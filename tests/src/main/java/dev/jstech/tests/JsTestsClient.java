@@ -14,6 +14,7 @@ import dev.jstech.core.client.gui.data.IScreenLogic;
 import dev.jstech.core.client.model.CoreModels;
 import dev.jstech.core.connect.IJoinRule;
 import dev.jstech.tests.clienttest.ClientTestSuite;
+import dev.jstech.tests.clienttest.TestAddonClient;
 import dev.jstech.tests.clienttest.TestGuideClient;
 import dev.jstech.tests.clienttest.TestHud;
 import dev.jstech.tests.clienttest.TestPassageScreen;
@@ -60,6 +61,8 @@ public final class JsTestsClient {
                 TestScreens.SLOT_CHECK_MENU.get(), TestScreens.SLOT_CHECK_FILE, menu -> IScreenLogic.none()));
         // The dial's renderer and the picture program's window, as another mod registers them.
         TestClientParts.register();
+        // What the add-on made on J's Computers' public API draws, as another mod registers it.
+        TestAddonClient.register();
         // The fan part's turning blade, as another mod hands the Core a moving part.
         TestFanMotion.register(modEventBus);
         // Two HUD elements in one corner, for the HUD kit's test.

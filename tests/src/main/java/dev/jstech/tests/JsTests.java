@@ -205,6 +205,8 @@ public final class JsTests {
         TestShowcaseSettings.register(modEventBus, modContainer);
         // Parts and a small computer of the test era, declared the way another mod declares its hardware.
         TestHardware.register(modEventBus);
+        // An add-on for J's Computers made on its public API alone: a computer and devices of its own, among more.
+        TestAddon.declare(modEventBus);
         if (GameTestHooks.isGametestServer()) {
             /*
              * The language API's tests need a language that is not the series' own, and languages are only taken
@@ -228,6 +230,8 @@ public final class JsTests {
             TestFetchCommand.register();
             // A program with a window of its own that draws a picture, the way another mod adds one.
             TestDesktopPrograms.register(modEventBus);
+            // The programs, the kinds of things and the engine of the add-on made on the public API.
+            TestAddon.register(modEventBus);
             // Any chunk the series' code loads by reading it is reported with the line that read it.
             ChunkLoadWatch.register();
             // The Core's systems a player's game has off, on, so the tests of each watch it at work.

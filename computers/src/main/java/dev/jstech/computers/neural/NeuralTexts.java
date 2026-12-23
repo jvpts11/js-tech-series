@@ -46,6 +46,8 @@ public final class NeuralTexts {
             "%s has no timed plans to sample");
     public static final TextKey NOT_A_FORECASTER = TextKey.of("jsc.neural.not_a_forecaster",
             "%s is a %s, which does not forecast");
+    public static final TextKey COMES_TRAINED = TextKey.of("jsc.neural.comes_trained",
+            "%s is a language model: it comes trained, and learns no dataset of yours");
     public static final TextKey NOT_A_GENERATOR = TextKey.of("jsc.neural.not_a_generator",
             "%s is a %s, which only forecasts");
     public static final TextKey COLLAPSED = TextKey.of("jsc.neural.collapsed",

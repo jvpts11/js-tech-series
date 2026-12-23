@@ -10,8 +10,10 @@ package dev.jstech.computers;
 import static dev.jstech.computers.registry.ComputingContent.CONTENT;
 import static dev.jstech.computers.registry.ComputingContent.shelf;
 
+import dev.jstech.computers.api.machine.OwnMainframeModule;
 import dev.jstech.computers.blockentity.PowerModuleBlockEntity;
 import dev.jstech.computers.item.CabinetBlockItem;
+import dev.jstech.computers.mainframe.BroughtModuleBlockEntity;
 import dev.jstech.computers.mainframe.ConsoleModuleBlockEntity;
 import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
@@ -23,12 +25,14 @@ import dev.jstech.computers.mainframe.PartsModuleBlockEntity;
 import dev.jstech.computers.mainframe.TapeModuleBlockEntity;
 import dev.jstech.computers.plant.CoolingModuleBlockEntity;
 import dev.jstech.computers.registry.ComputingContent.Shelf;
+import dev.jstech.core.content.BlockBuilder;
 import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.Drops;
 import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
 import dev.jstech.core.content.IItemLook;
 import dev.jstech.core.content.ItemEntry;
+import dev.jstech.core.content.ModContent;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.MachineBlockEntity;
 import dev.jstech.core.util.BlockEntityTickers;
@@ -106,6 +110,9 @@ public final class MainframeModules {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CoolingModuleBlockEntity>> COOLING_BE =
             CONTENT.blockEntity("mainframe_cooling_module", CoolingModuleBlockEntity::new,
                     of(kind -> kind == MainframeModuleKind.COOLING));
+    /** The modules other mods bring, whose blocks join it once they are registered. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BroughtModuleBlockEntity>> BROUGHT_BE =
+            CONTENT.blockEntity("mainframe_brought_module", BroughtModuleBlockEntity::new);
     /** The connector behind every module port, which a Module Cabinet is built round. */
     public static final ItemEntry<Item> CONNECTOR = CONTENT.item("mainframe_module_connector", Item::new)
             .tab(shelf(Shelf.MAINFRAMES, HardwareEra.VINTAGE)).named("Mainframe Module Connector").register();
@@ -117,6 +124,7 @@ public final class MainframeModules {
     /* The block entity each kind of module has. */
     private static final Map<MainframeModuleKind, BlockEntityType.BlockEntitySupplier<BlockEntity>> ENTITIES =
             new EnumMap<>(Map.<MainframeModuleKind, BlockEntityType.BlockEntitySupplier<BlockEntity>>of(
+                    MainframeModuleKind.BROUGHT, BroughtModuleBlockEntity::new,
                     MainframeModuleKind.STORAGE, PartsModuleBlockEntity::new,
                     MainframeModuleKind.CARD_EXPANSION, PartsModuleBlockEntity::new,
                     MainframeModuleKind.MEMORY_EXPANSION, PartsModuleBlockEntity::new,
@@ -128,6 +136,8 @@ public final class MainframeModules {
     /* What ticks each kind of module on the server, for the type asked; one that only holds parts has none. */
     private static final Map<MainframeModuleKind, Function<BlockEntityType<?>, BlockEntityTicker<?>>> TICKERS =
             new EnumMap<>(Map.<MainframeModuleKind, Function<BlockEntityType<?>, BlockEntityTicker<?>>>of(
+                    MainframeModuleKind.BROUGHT,
+                    type -> BlockEntityTickers.create(type, BROUGHT_BE.get(), BroughtModuleBlockEntity::serverTick),
                     MainframeModuleKind.TAPE_LIBRARY,
                     type -> BlockEntityTickers.create(type, TAPE_BE.get(), TapeModuleBlockEntity::serverTick),
                     MainframeModuleKind.POWER,
@@ -209,6 +219,22 @@ public final class MainframeModules {
                 .tab(shelf(Shelf.MAINFRAMES, style.era()))
                 .named(kind.name(style))
                 .register();
+    }
+
+    /**
+     * Starts the block {@code id} of another mod's module in {@code content}, built, drawn and docked as this mod's
+     * own; its mod names it and shelves it.
+     */
+    public static BlockBuilder<MainframeModuleBlock> declared(final ModContent content, final String id,
+                                                              final OwnMainframeModule own) {
+        return content.block(id, properties -> new MainframeModuleBlock(properties, own))
+                .properties(MainframeModules::properties)
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
+                        ComputingLooks.particleOf("mainframe", ""))))
+                .geo(ComputingLooks.MAINFRAME_MODULE)
+                .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.MAINFRAME_MODULE,
+                        own.model().toString(), FIT, FITTED))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE);
     }
 
     /* The blocks of every kind {@code which} picks, for the block entity they share. */

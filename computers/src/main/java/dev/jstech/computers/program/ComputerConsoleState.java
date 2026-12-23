@@ -40,6 +40,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -73,6 +74,8 @@ public final class ComputerConsoleState {
      * nobody for a console no machine holds (a disk's tooltip, a manual's picture).
      */
     private Runnable identityWatcher = () -> { };
+    /* Who is told of a program put on this system or taken off it, by its id: the machine holding it, or nobody. */
+    private BiConsumer<String, Boolean> programWatcher = (program, installed) -> { };
     /*
      * MC-DOS mode: asked for by Frames 95's Shut Down, taken by the next boot, which then comes up at the prompt
      * rather than the desktop until the machine starts again. Kept in memory, as a real one kept it for one start.
@@ -362,11 +365,19 @@ public final class ComputerConsoleState {
 
     /** Installs a program by id; returns false if it was already installed. A fresh copy is a package. */
     public boolean install(final String programId) {
-        return programs.install(programId);
+        final boolean installed = programs.install(programId);
+        if (installed) {
+            programWatcher.accept(programId, true);
+        }
+        return installed;
     }
 
     public boolean uninstall(final String programId) {
-        return programs.uninstall(programId);
+        final boolean removed = programs.uninstall(programId);
+        if (removed) {
+            programWatcher.accept(programId, false);
+        }
+        return removed;
     }
 
     /** The version a package was installed at, or {@code ""} when it predates version tracking. */
@@ -589,6 +600,14 @@ public final class ComputerConsoleState {
     public void watchIdentity(final Runnable watcher) {
         identityWatcher = watcher;
         settings.watchIdentity(watcher);
+    }
+
+    /**
+     * Who is told when a program is put on this system, or taken off it: its id, and whether it is there now. What a
+     * disk already carried when it was read is not told.
+     */
+    public void watchPrograms(final BiConsumer<String, Boolean> watcher) {
+        programWatcher = watcher;
     }
 
     /** This system's firewall (computers/docs/design/internet.md). */

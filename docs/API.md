@@ -9,8 +9,9 @@ Each mod's api packages, the packages it lists as promised beside them, and noth
 
 - `dev.jstech.core.api`, for what every mod of the series shares, and `dev.jstech.core.api.client` for what it
   shares on the side of the game that has screens.
-- `dev.jstech.computers.api`, for the computers, `dev.jstech.computers.api.planner` for their planners and
-  `dev.jstech.computers.api.client` for what a mod draws on a player's game.
+- `dev.jstech.computers.api`, for the computers, and the packages under it: `.machine` for the computers that stand in
+  the world and those a mod brings, `.event` for what happens to them, `.network`, `.shell`, `.web`, `.ai`, `.portable`,
+  `.planner` for the engines' planners and `.client` for what a mod draws on a player's game.
 - `dev.jstech.industrial.api`, for the industrial mod, and `dev.jstech.space.api`, for the space mod.
 - The packages listed in `JsCoreApi.PROMISED_PACKAGES`: the Core's kits, each entering the list once it is
   documented for a reader who knows nothing of it, starting with its package's `package-info`. From then on
@@ -57,6 +58,15 @@ because a mod cannot add anything without holding them:
   (`EraMedia`, `MediaFormat`).
 - The computers a mod brings: `ComputerDef` and `CaseParts`, how its case cools (`CaseCooling`), the machine a computer
   is (`HostScope`), and the chassis of a server (`RackChassis`).
+- What those are made of: `Platform`, `ShellKind`, `ShellFamily`, `PackageManagerKind`, `InstallMode`, `SchedulerKind`,
+  `FilesystemKind`, `MemoryShortfall`, `OsCapability`, `ProgramKind`, `ProgramRequirement`, `SoftwareHouse`, `PanelStyle`,
+  `InstallerStyle`, `InstallerPage` and `InstallerChrome`, `CaseStyle` for the cases a computer comes in, `PrinterModel`,
+  `MonitorKind` and `MainframeStyle` for the devices, and `Architecture` for the models.
+- What a command of the prompt says and where it exists: `CommandScope`, `CommandGroup`, `CliOutput`, `CliLine`, `CliSpan`,
+  `CliRun`, `CliStyle`, and `ITtyProcess`, `ITtySink` and `TtyQuestion` for a tool that takes its time.
+- What a network stores, `StorageKey`, and how much an event of its log matters, `EventLevel`.
+- From the Core, `TextScreen`, the grid of characters a terminal's program draws on, and `Tube`, what a monitor's glass
+  shows of the colours.
 - Where a machine is found: `IHostAddress`, the block a computer stands in or the notebook it is, by the notebook's
   `NotebookId`, wherever that notebook is carried.
 
@@ -192,9 +202,7 @@ code with the file on every build, and fails when:
   still has one (the stable version is raised by hand, once what came up to it meets the bar for stable);
 - a public or protected signature of the API names a type of the series that is not part of the API. Every
   name is followed to where it comes from, and every type of the API is read the same way, so the promise is
-  followed to its end and can hand a mod no type it did not promise. The few such types the API still names
-  are J's Computers' own, named by its definitions of systems and programs, and listed one by one in the test;
-  no new one can join them, and each comes off the list when it is promised or leaves the signature;
+  followed to its end and can hand a mod no type it did not promise;
 - a package listed as promised is not the mod's own, holds no type, or has no `package-info` explaining it.
 
 When it fails, it writes what the file would have to say to `core/build/api-photo`, with anything new at
@@ -214,7 +222,8 @@ overrides to the one it overrides; what the game and the language declare is alw
 [J's Example](../example/README.md), the Core's example mod, is held to it: it is built on the Core's API alone,
 reaches nothing of J's Computers or J's Industrial, and its unit test fails the build the day it reaches anything
 internal. That makes it the Core's tutorial, a test of the whole API, and the alarm for anything internal that
-leaks into the promise.
+leaks into the promise. J's Industrial's Industrial Controller Computer is the same for J's Computers: a computer, its
+program and its Operations, held by a test to what J's Computers promises.
 
 ## What changed, release by release
 

@@ -8,54 +8,40 @@
 package dev.jstech.computers.scan;
 
 import dev.jstech.core.id.IStableName;
-import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
 /**
  * The flatbed scanners, one for each era, each the scanner of its day (computers/docs/design/peripherals.md): how long
  * each takes over a page, 8, 4, 2, 1 and half a second from the Vintage on. The seconds are estimates, to settle in
  * play.
  *
- * <p>Pure enum (no Minecraft imports) so the pace is unit-testable.
+ * <p>One another mod brings is made as its block is; this mod's own are the constants here. Pure (no Minecraft
+ * imports) so the pace is unit-testable.
+ *
+ * @param serializedName the name it is known by
+ * @param era            its era
+ * @param pageTicks      how many ticks it takes over a page
  */
-public enum ScannerModel implements IStableName {
+public record ScannerModel(String serializedName, Era era, int pageTicks) implements IStableName {
 
-    PAKARD_SCANJOT("pakard_scanjot", HardwareEra.VINTAGE, 160),
-    EPSILON_PERFECTA_1240U("epsilon_perfecta_1240u", HardwareEra.LEGACY, 80),
-    PAKARD_SCANJOT_G4050("pakard_scanjot_g4050", HardwareEra.TRANSITION, 40),
-    EPSILON_PERFECTA_V600("epsilon_perfecta_v600", HardwareEra.STANDARD, 20),
-    EPSILON_PERFECTA_V39("epsilon_perfecta_v39", HardwareEra.ADVANCED, 10),
-    EPSILON_PERFECTA_V39_II("epsilon_perfecta_v39_ii", HardwareEra.EXA, 5);
-
-    private static final StableNames<ScannerModel> NAMES = StableNames.of(ScannerModel.class);
+    public static final ScannerModel PAKARD_SCANJOT = new ScannerModel("pakard_scanjot", HardwareEra.VINTAGE, 160);
+    public static final ScannerModel EPSILON_PERFECTA_1240U = new ScannerModel("epsilon_perfecta_1240u",
+            HardwareEra.LEGACY, 80);
+    public static final ScannerModel PAKARD_SCANJOT_G4050 = new ScannerModel("pakard_scanjot_g4050",
+            HardwareEra.TRANSITION, 40);
+    public static final ScannerModel EPSILON_PERFECTA_V600 = new ScannerModel("epsilon_perfecta_v600",
+            HardwareEra.STANDARD, 20);
+    public static final ScannerModel EPSILON_PERFECTA_V39 = new ScannerModel("epsilon_perfecta_v39",
+            HardwareEra.ADVANCED, 10);
+    public static final ScannerModel EPSILON_PERFECTA_V39_II = new ScannerModel("epsilon_perfecta_v39_ii",
+            HardwareEra.EXA, 5);
+    /** This mod's own, the oldest first. */
+    public static final List<ScannerModel> OWN = List.of(PAKARD_SCANJOT, EPSILON_PERFECTA_1240U, PAKARD_SCANJOT_G4050,
+            EPSILON_PERFECTA_V600, EPSILON_PERFECTA_V39, EPSILON_PERFECTA_V39_II);
     /** Ticks in a second, for a page's pace in words. */
     private static final int TICKS_A_SECOND = 20;
-
-    private final String serializedName;
-    private final Era era;
-    private final int pageTicks;
-
-    ScannerModel(final String serializedName, final Era era, final int pageTicks) {
-        this.serializedName = serializedName;
-        this.era = era;
-        this.pageTicks = pageTicks;
-    }
-
-    @Override
-    public String serializedName() {
-        return serializedName;
-    }
-
-    public Era era() {
-        return era;
-    }
-
-    /** How many ticks the scanner takes over a page. */
-    public int pageTicks() {
-        return pageTicks;
-    }
 
     /** How many seconds a page takes, as its window says it. */
     public double pageSeconds() {
@@ -65,17 +51,11 @@ public enum ScannerModel implements IStableName {
     /** The scanner of {@code era}; an era after the Exa has the Exa's. */
     public static ScannerModel of(final Era era) {
         ScannerModel found = PAKARD_SCANJOT;
-        for (final ScannerModel model : values()) {
+        for (final ScannerModel model : OWN) {
             if (model.era.isAtMost(era)) {
                 found = model;
             }
         }
         return found;
-    }
-
-    /** The scanner a name stands for, or null for a name no scanner declares. */
-    @Nullable
-    public static ScannerModel find(@Nullable final String name) {
-        return NAMES.find(name);
     }
 }

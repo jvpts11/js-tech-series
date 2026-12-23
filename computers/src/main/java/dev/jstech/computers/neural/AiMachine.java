@@ -130,6 +130,18 @@ public record AiMachine(NodeUuid node, boolean running, boolean framework, boole
                 thermalMilli), wafer(modelBytes)) : 0L;
     }
 
+    /**
+     * The tokens a model of {@code modelBytes} loaded here gets each tick, {@code memoryBp} of it, in basis points, in
+     * system memory: its cards and processors work that part ten times slower, while a neural processor, which works
+     * out of system memory by its nature, loses nothing.
+     */
+    public long tokensFor(final long modelBytes, final int memoryBp) {
+        final long whole = inferTokens(modelBytes);
+        final long npu = framework || serves ? Math.min(whole, TokensPerTick.infer(0L, 0L, npuTops, thermalMilli))
+                : 0L;
+        return saturated(TokensPerTick.forModel(whole - npu, memoryBp), npu);
+    }
+
     /** Whether it drives a CS-3's wafer, which then works and heats its rack. */
     public boolean drivesWafer() {
         return waferTokens > 0L;

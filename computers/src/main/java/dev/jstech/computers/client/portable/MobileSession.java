@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.api.client.PhoneApp;
 import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
@@ -252,7 +253,10 @@ public final class MobileSession {
             // On Droidix the music player is Soundfoundry, and goes back as it does; the others' has no pages.
             case MUSIC, SOUNDFOUNDRY -> tuner;
             case FILES -> files;
-            case PLAYER -> own;
+            case PLAYER -> {
+                final PhoneApp brought = BroughtAppView.on(device, app.own());
+                yield brought == null ? own : BroughtAppView.typing(brought);
+            }
             case null, default -> apps;
         };
     }

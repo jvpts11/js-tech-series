@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The capability tier of an operating system, what it can do for the player.
@@ -16,6 +17,7 @@ import dev.jstech.core.id.IStableName;
  * {@code compareTo} gates: an OS can run a program whose minimum capability compares less than or
  * equal to its own.
  */
+@ApiStatus.Experimental
 public enum OsCapability implements IStableName {
     /** CLI terminal only, no graphical applications. Used by MC-DOS. */
     TERMINAL_ONLY("terminal_only"),

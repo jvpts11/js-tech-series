@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.audio.BroughtSounds;
 import dev.jstech.computers.audio.ComputingAudioDevices;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.IMachineCue;
@@ -28,6 +29,7 @@ import dev.jstech.core.audio.AudioDevices;
 import dev.jstech.core.audio.AudioOutput;
 import dev.jstech.core.audio.IAudioHost;
 import dev.jstech.core.audio.SoundContext;
+import dev.jstech.core.audio.SoundCue;
 import dev.jstech.core.audio.StereoSide;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
@@ -43,6 +45,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -147,8 +150,15 @@ final class ComputerAudioHost implements IAudioHost {
         final MachineVoices voices = machine.voices();
         if (audioDevice().samples() && audioVolume() > 0.0F && voices.take(level, false, voices.name("system"), 1,
                 level.getGameTime() + sound.voiceTicks(), MachineVoices.LET_RING)) {
-            Audio.cue(level, this, sound.cue());
+            final SoundCue brought = broughtCue(sound);
+            Audio.cue(level, this, brought == null ? sound.cue() : brought);
         }
+    }
+
+    /* What another mod's system or desktop plays there; null for a sound of this mod's own. */
+    @Nullable
+    private SoundCue broughtCue(final IMachineCue sound) {
+        return BroughtSounds.of(machine.bootedDesktopId(), machine.installedOsId(), sound);
     }
 
     /**
@@ -157,7 +167,8 @@ final class ComputerAudioHost implements IAudioHost {
      * ring the speaker in the case instead, which no volume setting reaches.
      */
     void bell(final ServerLevel level) {
-        if (audioDevice().samples() && SystemSound.BEEP.cue().defaults().pick(soundContext()) != null) {
+        if (audioDevice().samples() && (broughtCue(SystemSound.BEEP) != null
+                || SystemSound.BEEP.cue().defaults().pick(soundContext()) != null)) {
             play(level, SystemSound.BEEP);
             return;
         }

@@ -526,6 +526,11 @@ final class DesktopInput {
             desktop.opener().openOrFocus(WindowKeys.of(UPDATE_MANAGER));
             return true;
         }
+        // A program's picture another mod keeps in the tray opens its program.
+        if (!cde && button == 0 && desktop.tray().clickedProgram(mouseX, mouseY, view.width(),
+                view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            return true;
+        }
         // The network icon on the panel opens the Wi-Fi picker, on a machine with a card and a system that had one.
         if (!cde && !desktop.gnome2() && button == 0 && desktop.wifi().offered() && desktop.tray().onNetwork(mouseX,
                 mouseY, view.width(), view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {

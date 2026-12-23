@@ -60,6 +60,8 @@ import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.BayDriveItem;
 import dev.jstech.computers.item.GpuBridgeItem;
+import dev.jstech.computers.machine.BroughtWork;
+import dev.jstech.computers.machine.ComputerEvents;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
@@ -1148,7 +1150,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                             installedOs() == null ? BootSplash.PLAIN : installedOs().bootSplash(),
                             /* A machine on its way down shows no desktop coming up, so it names none. */
                             new BootIdentity("", installedOs() == null ? "" : installedOs().displayName(),
-                                    Installers.hostName(this), "")));
+                                    Installers.hostName(this), "",
+                                    installedOs() == null ? "" : installedOs().ownSplash())));
             // The words and the screen that shows them, as everywhere else: one without the other shows nothing.
             MonitorBlock.openSession(player, server, monitor, hostAddress(), this,
                     MonitorSessionMenu.Phase.SYSTEM_BOOT);
@@ -1174,6 +1177,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             NetworkEvents.switched(server, networkUuid(), node,
                     NetworkEvents.machineName(customName(), machine(), node), on);
         }
+        ComputerEvents.switched(this, on);
     }
 
     private void endSession() {
@@ -1666,7 +1670,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     @Override
     public void setOpenWindows(final List<OpenWindow> windows) {
+        final List<OpenWindow> before = session.openWindows();
         session.setOpenWindows(windows);
+        ComputerEvents.windows(this, before, session.openWindows());
     }
 
     @Override
@@ -2786,6 +2792,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         DefragRunner.tick(this, level);
         // A service that fell is started again, as its unit says, once its wait is over.
         ServiceRunner.tick(this, power.phases(), level);
+        BroughtWork.tick(this);
         MinerRunner.tick(this, level, getBlockPos(), cardsOnRisers());
         LightkeepRunner.tick(this, level, getBlockPos());
         WalletPrinting.tickAuto(this, level, getBlockPos());

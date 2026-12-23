@@ -41,11 +41,11 @@ Os apps dele vêm da loja dele, o Frames Marketplace, a Quince Store ou a Droidi
 
 O app da rede é um Network Interactor menor. Estoque lista os itens da rede; escolha um e Pedir o põe no armazenamento do próprio portátil, nunca direto no seu inventário. Aparelho mostra o que esse armazenamento guarda: Pegar o leva ao seu inventário, Devolver o devolve, e Depositar lista o seu inventário linha por linha. Fabricar faz o que a rede sabe fazer, planeja antes se você quiser e mostra os trabalhos em andamento. Um portátil guarda o que o armazenamento dele comporta sobre o tamanho do item no disco da sua era, menos o sistema: 4 itens no Hightide Pocket, 112 itens no qPhone da Standard, cerca de mil itens no qPad Pro.
 
-O app de Alertas escolhe quais dos cinco tipos de alerta da rede chegam ao seu portátil, e os itens que ele vigia, cada um com o nível abaixo do qual ele avisa você. Ligue Alertas no HUD nos ajustes do cliente para vê-los também na sua tela.
+O app de Alertas escolhe quais dos seis tipos de alerta da rede chegam ao seu portátil, e os itens que ele vigia, cada um com o nível abaixo do qual ele avisa você. Ligue Alertas no HUD nos ajustes do cliente para vê-los também na sua tela.
 
-A {{table}} mostra os cinco tipos de alerta.
+A {{table}} mostra os seis tipos de alerta.
 
-Table: Os cinco tipos de alerta
+Table: Os seis tipos de alerta
 
 | Tipo | O que avisa |
 | --- | --- |
@@ -54,6 +54,7 @@ Table: Os cinco tipos de alerta
 | Fornecimento degradado | O fornecimento de energia da rede está degradado. |
 | UPS na bateria | Um UPS da rede está rodando na bateria. |
 | Conflitos de rede | A rede tem um conflito. |
+| Outros sistemas | O que um sistema de outro mod na rede tem a dizer, como um reator com pouco refrigerante. |
 
 Cada tipo pode ser ligado ou desligado. O app vigia até 12 itens, cada um com o seu próprio nível. Um item vigiado é anunciado uma vez quando cai abaixo do nível, e não de novo até ter voltado a subir.
 

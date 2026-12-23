@@ -9,7 +9,6 @@ package dev.jstech.computers.operation.payload.neural;
 
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
-import dev.jstech.computers.ai.TokensPerTick;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.RackUnitHost;
@@ -414,8 +413,8 @@ public final class NeuralStates {
         long used = 0L;
         for (final NeuralState.Loaded loaded : state.loaded(computer.nodeUuid())) {
             used += loaded.offload().memoryBytes() / MB;
-            final long tokens = machine == null ? 0L : TokensPerTick.forModel(machine.inferTokens(
-                    loaded.model().bytes()), loaded.offload().memoryBp()) * TICKS_A_SECOND;
+            final long tokens = machine == null ? 0L : machine.tokensFor(loaded.model().bytes(),
+                    loaded.offload().memoryBp()) * TICKS_A_SECOND;
             final boolean memory = loaded.offload().memoryBytes() > 0L;
             running.add(new NeuralStatePayload.RunRow(loaded.model().name(), loaded.model().icon(),
                     memory ? NeuralStatePayload.RunRow.ON_NPU : NeuralStatePayload.RunRow.ON_VRAM,

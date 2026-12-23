@@ -38,6 +38,8 @@ import java.util.Map;
 @TextHolder
 public final class OsRegistry {
 
+    /** The longest path a program's id has: what the desktop's own packets carry of it. */
+    public static final int MOST_PROGRAM_PATH = 32;
     /** What a message calls a system past the end of the family, which no system answers to. */
     private static final TextKey NEWER_SYSTEM = TextKey.of("jsc.os.newer_system", "a newer system");
 
@@ -59,7 +61,24 @@ public final class OsRegistry {
         add(OSES, def == null ? null : def.id(), def, "operating system");
     }
 
+    /**
+     * Adds a program. A desktop, its panel and its files know a program by the path of its id alone, so that path is
+     * one no other mod's program has, and short enough to travel.
+     */
     public static void registerProgram(final ProgramSpec def) {
+        if (def != null && !frozen) {
+            final ResourceLocation id = def.id();
+            if (id.getPath().length() > MOST_PROGRAM_PATH) {
+                throw DeclarationError.of(id.getNamespace(), "the program " + id, "has an id too long for a desktop",
+                        "give it a path of at most " + MOST_PROGRAM_PATH + " letters");
+            }
+            for (final ResourceLocation other : PROGRAMS.keySet()) {
+                if (!other.equals(id) && other.getPath().equals(id.getPath())) {
+                    throw DeclarationError.of(id.getNamespace(), "the program " + id, "has the path of " + other
+                            + ", and a desktop knows a program by its path", "give it a path of its own");
+                }
+            }
+        }
         add(PROGRAMS, def == null ? null : def.id(), def, "program");
     }
 

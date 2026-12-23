@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The command-line syntax family a kernel gives its operating systems. It decides which command set the
@@ -16,6 +17,7 @@ import dev.jstech.core.id.IStableName;
  * media and verbs like {@code ls}/{@code cat}. An OS inherits the family from its kernel, so every
  * distribution built on the Linux kernel speaks bash syntax without declaring anything itself.
  */
+@ApiStatus.Experimental
 public enum ShellFamily implements IStableName {
 
     /** Drive letters and DOS verbs (MC-DOS, the Frames command prompt). */

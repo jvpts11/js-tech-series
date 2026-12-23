@@ -5,10 +5,45 @@
 # it meets the bar docs/API.md sets for a stable part. Kept by the API surface test,
 # which writes to build/api-photo what this file would have to say when the API changes.
 stable 23
+34 dev.jstech.computers.ai.Architecture  type final class implements IStableName
+34 dev.jstech.computers.ai.Architecture  Era era()
+34 dev.jstech.computers.ai.Architecture  Role role()
+34 dev.jstech.computers.ai.Architecture  String serializedName()
+34 dev.jstech.computers.ai.Architecture  boolean availableIn(Era)
+34 dev.jstech.computers.ai.Architecture  boolean forecasts()
+34 dev.jstech.computers.ai.Architecture  boolean generates()
+34 dev.jstech.computers.ai.Architecture  boolean unstable()
+34 dev.jstech.computers.ai.Architecture  int ceilingBp()
+34 dev.jstech.computers.ai.Architecture  int factorMilli()
+34 dev.jstech.computers.ai.Architecture  int forecastDays()
+34 dev.jstech.computers.ai.Architecture  long largestWindow()
+34 dev.jstech.computers.ai.Architecture  long paramsPerItem()
+34 dev.jstech.computers.ai.Architecture  long windowBytes(long, long)
+34 dev.jstech.computers.ai.Architecture  new(String, Era, Role, int, int, long, long, long, int)
+34 dev.jstech.computers.ai.Architecture  static Architecture declare(Architecture)
+34 dev.jstech.computers.ai.Architecture  static Architecture named(String)
+34 dev.jstech.computers.ai.Architecture  static List<Architecture> all()
+34 dev.jstech.computers.ai.Architecture  static final Architecture CNN
+34 dev.jstech.computers.ai.Architecture  static final Architecture DBN
+34 dev.jstech.computers.ai.Architecture  static final Architecture DIFFUSION
+34 dev.jstech.computers.ai.Architecture  static final Architecture GAN
+34 dev.jstech.computers.ai.Architecture  static final Architecture LSTM
+34 dev.jstech.computers.ai.Architecture  static final Architecture MLP
+34 dev.jstech.computers.ai.Architecture  static final Architecture MOE
+34 dev.jstech.computers.ai.Architecture  static final Architecture RNN
+34 dev.jstech.computers.ai.Architecture  static final Architecture SSM
+34 dev.jstech.computers.ai.Architecture  static final Architecture TRANSFORMER
+34 dev.jstech.computers.ai.Architecture  static final Architecture VAE
+34 dev.jstech.computers.ai.Architecture  static final int GAN_SWING_BP
+34 dev.jstech.computers.ai.Architecture.Role  type enum
+34 dev.jstech.computers.ai.Architecture.Role  BOTH
+34 dev.jstech.computers.ai.Architecture.Role  FORECASTS
+34 dev.jstech.computers.ai.Architecture.Role  GENERATES
 5 dev.jstech.computers.api.ComponentKind  type record(ResourceLocation id, boolean reachesOutside, IComponentValidator validator)
 5 dev.jstech.computers.api.ComponentKind  new(ResourceLocation)
 1 dev.jstech.computers.api.ComputersRegisterEvent  type final class extends Event implements IModBusEvent
 8 dev.jstech.computers.api.ComputersRegisterEvent  LanguageRegistry languages()
+34 dev.jstech.computers.api.ComputersRegisterEvent  void architecture(Architecture)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void cardKind(ExpansionCardKind)
 11 dev.jstech.computers.api.ComputersRegisterEvent  void caseFan(ItemLike, CaseFanSpec)
 5 dev.jstech.computers.api.ComputersRegisterEvent  void componentKind(ComponentKind)
@@ -18,22 +53,28 @@ stable 23
 1 dev.jstech.computers.api.ComputersRegisterEvent  void desktop(DesktopEnvironmentDef)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void disk(ItemLike, DiskSpec)
 3 dev.jstech.computers.api.ComputersRegisterEvent  void engine(EngineDef)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void engine(EngineDef, IPlannerRule)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void eraMedia(Era, EraMedia)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void expansionCard(ItemLike, IExpansionCardSpec, Era)
 4 dev.jstech.computers.api.ComputersRegisterEvent  void explainNode(IExplainNode)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void fileKind(FileKindDef)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void fileOpener(String)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void formFactor(FormFactor)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void graphicsCard(ItemLike, GpuSpec)
 6 dev.jstech.computers.api.ComputersRegisterEvent  void graphicsProgram(ResourceLocation)
 2 dev.jstech.computers.api.ComputersRegisterEvent  void isa(IsaSpec)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void kernel(KernelDef)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void languageModel(LanguageModelDef)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void machine(HostScope)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void memory(ItemLike, RamSpec)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void memoryGeneration(RamGeneration)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void mirrorRepository(ResourceLocation, String, String)
 32 dev.jstech.computers.api.ComputersRegisterEvent  void modelType(IModelType)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void motherboard(ItemLike, MotherboardSpec)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSpace(OperatingSpaceDef)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void operatingSystem(OsDef)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void ownComputer(Block)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void phoneApp(PhoneAppDef)
 4 dev.jstech.computers.api.ComputersRegisterEvent  void plannerOperator(IPlannerOperator)
 4 dev.jstech.computers.api.ComputersRegisterEvent  void plannerRule(IPlannerRule)
 4 dev.jstech.computers.api.ComputersRegisterEvent  void plannerStatistic(IPlannerStatistic)
@@ -41,15 +82,24 @@ stable 23
 8 dev.jstech.computers.api.ComputersRegisterEvent  void processor(ItemLike, CpuSpec)
 1 dev.jstech.computers.api.ComputersRegisterEvent  void program(ProgramSpec)
 24 dev.jstech.computers.api.ComputersRegisterEvent  void quantumModule(ItemLike, QpuSpec)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void resource(NetworkResourceDef)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void server(ItemLike, RackChassis)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void shellCommand(IShellCommand)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void site(ResourceLocation, IProgramSite)
 8 dev.jstech.computers.api.ComputersRegisterEvent  void slotGeneration(PcieGeneration)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void systemSound(ResourceLocation, SystemMoment, SoundCue)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void table(StateTable, INetworkTable)
 15 dev.jstech.computers.api.ComputersRegisterEvent  void translator(IsaTranslator)
+34 dev.jstech.computers.api.ComputersRegisterEvent  void work(ResourceLocation, IProgramWork)
 5 dev.jstech.computers.api.IComponentValidator  type interface
 5 dev.jstech.computers.api.IComponentValidator  default boolean action(String, Object)
 5 dev.jstech.computers.api.IComponentValidator  default boolean data(Object)
 5 dev.jstech.computers.api.IComponentValidator  static final IComponentValidator ANYTHING
 1 dev.jstech.computers.api.JsComputersApi  type final class
 8 dev.jstech.computers.api.JsComputersApi  static LanguageRegistry languages()
+34 dev.jstech.computers.api.JsComputersApi  static Optional<DesktopEnvironmentDef> desktop(ResourceLocation)
+34 dev.jstech.computers.api.JsComputersApi  static Optional<OsDef> operatingSystem(ResourceLocation)
+34 dev.jstech.computers.api.JsComputersApi  static Optional<ProgramSpec> program(ResourceLocation)
 1 dev.jstech.computers.api.JsComputersApi  static final int VERSION
 8 dev.jstech.computers.api.JsComputersApi  static void registerCardKind(ExpansionCardKind)
 11 dev.jstech.computers.api.JsComputersApi  static void registerCaseFan(ItemLike, CaseFanSpec)
@@ -95,11 +145,57 @@ stable 23
 32 dev.jstech.computers.api.ai.IModelType  abstract Set<ResourceLocation> learns()
 32 dev.jstech.computers.api.ai.IModelType  abstract String architecture()
 32 dev.jstech.computers.api.ai.IModelType  abstract String name()
+34 dev.jstech.computers.api.ai.ITokenLease  type interface
+34 dev.jstech.computers.api.ai.ITokenLease  abstract boolean stands()
+34 dev.jstech.computers.api.ai.ITokenLease  abstract long tokens()
+34 dev.jstech.computers.api.ai.ITokenLease  abstract void release()
+34 dev.jstech.computers.api.ai.ITokenLease  abstract void renew()
+34 dev.jstech.computers.api.ai.LanguageModelDef  type record(ResourceLocation id, String name, String icon, String tile, long parameters, long largestWindow, long tokens)
+34 dev.jstech.computers.api.ai.LanguageModels  type final class
+34 dev.jstech.computers.api.ai.LanguageModels  static Answer load(INetwork, String, IComputer, String)
+34 dev.jstech.computers.api.ai.LanguageModels  static Answer unload(INetwork, String, IComputer)
+34 dev.jstech.computers.api.ai.LanguageModels  static List<LanguageModelDef> all()
+34 dev.jstech.computers.api.ai.LanguageModels  static List<LoadedLanguageModel> loaded(INetwork)
+34 dev.jstech.computers.api.ai.LanguageModels  static Optional<ITokenLease> hold(LoadedLanguageModel, String)
+34 dev.jstech.computers.api.ai.LanguageModels  static Optional<LanguageModelDef> get(ResourceLocation)
+34 dev.jstech.computers.api.ai.LanguageModels  static String file(LanguageModelDef, long)
+34 dev.jstech.computers.api.ai.LanguageModels  static long memoryMb(LanguageModelDef, long)
+34 dev.jstech.computers.api.ai.LanguageModels  static long windowOn(IComputer, LanguageModelDef)
+34 dev.jstech.computers.api.ai.LanguageModels.Answer  type record(boolean ok, Text said)
+34 dev.jstech.computers.api.ai.LoadedLanguageModel  type record(LanguageModelDef model, IComputer computer, long window, long tokens, long free)
+34 dev.jstech.computers.api.ai.LoadedLanguageModel  int roomFor()
+34 dev.jstech.computers.api.client.AutopilotAnswerers  type final class
+34 dev.jstech.computers.api.client.AutopilotAnswerers  static Optional<IAutopilotAnswerer> readyOn(IHostAddress)
+34 dev.jstech.computers.api.client.AutopilotAnswerers  static void register(IAutopilotAnswerer)
+34 dev.jstech.computers.api.client.BootSplashes  type final class
+34 dev.jstech.computers.api.client.BootSplashes  static void register(ResourceLocation, int, ISplash)
+34 dev.jstech.computers.api.client.BootSplashes.ISplash  type interface
+34 dev.jstech.computers.api.client.BootSplashes.ISplash  abstract void draw(GuiGraphics, Font, Moment)
+34 dev.jstech.computers.api.client.BootSplashes.Moment  type record(int x, int y, int width, int height, int ticks, int total, double loop, String desktop, String title, String subtitle, String system, String computer, Era era)
 5 dev.jstech.computers.api.client.ComponentRenderers  type final class
 5 dev.jstech.computers.api.client.ComponentRenderers  static IComponentRenderer get(String)
 5 dev.jstech.computers.api.client.ComponentRenderers  static void register(ResourceLocation, IComponentRenderer)
 5 dev.jstech.computers.api.client.DesktopApps  type final class
 5 dev.jstech.computers.api.client.DesktopApps  static void register(ResourceLocation, boolean, IDesktopProgramFactory)
+34 dev.jstech.computers.api.client.DesktopLooks  type final class
+34 dev.jstech.computers.api.client.DesktopLooks  static void register(ResourceLocation, Frames, Supplier<Colours>, ResourceLocation)
+34 dev.jstech.computers.api.client.DesktopLooks  static void wallpaper(ResourceLocation)
+34 dev.jstech.computers.api.client.DesktopLooks.Colours  type record(int desktop, int panel, int text, int accent, int window, int title)
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  type enum
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  AERO
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  BEVEL
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  CLEARLOOKS
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  FLAT
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  GNOME1
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  KDE2
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  LUNA
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  METRO
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  OXYGEN
+34 dev.jstech.computers.api.client.DesktopLooks.Frames  PLATINUM
+34 dev.jstech.computers.api.client.DesktopNotifications  type final class
+34 dev.jstech.computers.api.client.DesktopNotifications  static void show(IHostAddress, Component, Component, Component, ResourceLocation)
+34 dev.jstech.computers.api.client.DesktopPictures  type final class
+34 dev.jstech.computers.api.client.DesktopPictures  static boolean take(IHostAddress, int, Consumer<byte[]>)
 5 dev.jstech.computers.api.client.DesktopProgram  type abstract class
 5 dev.jstech.computers.api.client.DesktopProgram  SurfaceRenderer renderer()
 5 dev.jstech.computers.api.client.DesktopProgram  abstract String title()
@@ -114,6 +210,14 @@ stable 23
 5 dev.jstech.computers.api.client.DesktopProgram  void draw(GuiGraphics, Font, ISkin, int, int, int, int, int, int)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseClicked(double, double, int)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseReleased(double, double, int)
+34 dev.jstech.computers.api.client.IAutopilotAnswerer  type interface
+34 dev.jstech.computers.api.client.IAutopilotAnswerer  abstract Component name()
+34 dev.jstech.computers.api.client.IAutopilotAnswerer  abstract boolean ready(IHostAddress)
+34 dev.jstech.computers.api.client.IAutopilotAnswerer  abstract void answer(IHostAddress, String, IReply)
+34 dev.jstech.computers.api.client.IAutopilotAnswerer.IReply  type interface
+34 dev.jstech.computers.api.client.IAutopilotAnswerer.IReply  abstract void done(String)
+34 dev.jstech.computers.api.client.IAutopilotAnswerer.IReply  abstract void failed(Component)
+34 dev.jstech.computers.api.client.IAutopilotAnswerer.IReply  abstract void soFar(String)
 5 dev.jstech.computers.api.client.IComponentActions  type interface
 5 dev.jstech.computers.api.client.IComponentActions  abstract void send(String, Object)
 5 dev.jstech.computers.api.client.IComponentRenderer  type interface
@@ -136,9 +240,88 @@ stable 23
 26 dev.jstech.computers.api.client.IOperatingSpace  deprecated default BlockPos monitorPos()
 1 dev.jstech.computers.api.client.IOperatingSpaceScreen  type interface
 5 dev.jstech.computers.api.client.IOperatingSpaceScreen  abstract AbstractContainerScreen<?> open(IOperatingSpace, Inventory, Component)
+34 dev.jstech.computers.api.client.IPhoneScreen  type interface
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract List<String> wrap(String, float, float)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract UUID device()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract boolean dark()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float bottom()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float button(float, float, float, String, boolean, Runnable)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float heading(String)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float margin()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float row(float, String, String, Runnable)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float section(float, String)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float text(String, float, float, int, float)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float textWidth(String, float)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float toggle(float, String, boolean, Runnable)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float top()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract float width()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract int accent()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract int dim()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract int ink()
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract void clipped(float, float, float, float, Runnable)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract void item(ItemStack, float, float, float)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract void picture(ResourceLocation, int, int, float, float, float, float)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract void rect(float, float, float, float, int)
+34 dev.jstech.computers.api.client.IPhoneScreen  abstract void touch(float, float, float, float, Runnable)
+34 dev.jstech.computers.api.client.ITerminal  type interface
+34 dev.jstech.computers.api.client.ITerminal  abstract IHostAddress computer()
+34 dev.jstech.computers.api.client.ITerminal  abstract String argument()
+34 dev.jstech.computers.api.client.ITerminal  abstract int columns()
+34 dev.jstech.computers.api.client.ITerminal  abstract int rows()
+34 dev.jstech.computers.api.client.ITerminal  abstract void close()
+34 dev.jstech.computers.api.client.ITrayProgram  type interface
+34 dev.jstech.computers.api.client.ITrayProgram  abstract ResourceLocation program()
+34 dev.jstech.computers.api.client.ITrayProgram  abstract boolean shown(IHostAddress)
+34 dev.jstech.computers.api.client.ITrayProgram  abstract void draw(GuiGraphics, IHostAddress, int, int, int)
+34 dev.jstech.computers.api.client.ITrayProgram  default List<Component> tip(IHostAddress)
+34 dev.jstech.computers.api.client.ITrayProgram  default int width()
 1 dev.jstech.computers.api.client.OperatingSpaceScreens  type final class
 1 dev.jstech.computers.api.client.OperatingSpaceScreens  static IOperatingSpaceScreen get(ResourceLocation)
 1 dev.jstech.computers.api.client.OperatingSpaceScreens  static void register(ResourceLocation, IOperatingSpaceScreen)
+34 dev.jstech.computers.api.client.PhoneApp  type abstract class
+34 dev.jstech.computers.api.client.PhoneApp  abstract void draw(IPhoneScreen)
+34 dev.jstech.computers.api.client.PhoneApp  boolean back()
+34 dev.jstech.computers.api.client.PhoneApp  boolean entered()
+34 dev.jstech.computers.api.client.PhoneApp  boolean erased()
+34 dev.jstech.computers.api.client.PhoneApp  boolean typed(char)
+34 dev.jstech.computers.api.client.PhoneApps  type final class
+34 dev.jstech.computers.api.client.PhoneApps  static void register(ResourceLocation, Supplier<? extends PhoneApp>)
+34 dev.jstech.computers.api.client.TerminalProgram  type abstract class
+34 dev.jstech.computers.api.client.TerminalProgram  abstract TextScreen draw(ITerminal, int, int)
+34 dev.jstech.computers.api.client.TerminalProgram  boolean charTyped(ITerminal, char)
+34 dev.jstech.computers.api.client.TerminalProgram  boolean clicked(ITerminal, int, int)
+34 dev.jstech.computers.api.client.TerminalProgram  boolean keyPressed(ITerminal, int, int)
+34 dev.jstech.computers.api.client.TerminalProgram  boolean scrolled(ITerminal, double)
+34 dev.jstech.computers.api.client.TerminalProgram  void closed()
+34 dev.jstech.computers.api.client.TerminalProgram  void opened(ITerminal)
+34 dev.jstech.computers.api.client.TerminalPrograms  type final class
+34 dev.jstech.computers.api.client.TerminalPrograms  static void register(ResourceLocation, Supplier<? extends TerminalProgram>)
+34 dev.jstech.computers.api.client.TrayPrograms  type final class
+34 dev.jstech.computers.api.client.TrayPrograms  static void register(ITrayProgram)
+34 dev.jstech.computers.api.event.ComputerEvent  type abstract class extends Event
+34 dev.jstech.computers.api.event.ComputerEvent  IComputer computer()
+34 dev.jstech.computers.api.event.ComputerEvent  new(IComputer)
+34 dev.jstech.computers.api.event.ComputerEvent.FileChanged  type static final class extends ComputerEvent
+34 dev.jstech.computers.api.event.ComputerEvent.FileChanged  String path()
+34 dev.jstech.computers.api.event.ComputerEvent.FileChanged  boolean gone()
+34 dev.jstech.computers.api.event.ComputerEvent.FileChanged  new(IComputer, String, boolean)
+34 dev.jstech.computers.api.event.ComputerEvent.Program  type abstract static class extends ComputerEvent
+34 dev.jstech.computers.api.event.ComputerEvent.Program  ResourceLocation program()
+34 dev.jstech.computers.api.event.ComputerEvent.Program  new(IComputer, ResourceLocation)
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramClosed  type static final class extends Program
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramClosed  new(IComputer, ResourceLocation)
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramInstalled  type static final class extends Program
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramInstalled  new(IComputer, ResourceLocation)
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramOpened  type static final class extends Program
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramOpened  new(IComputer, ResourceLocation)
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramRemoved  type static final class extends Program
+34 dev.jstech.computers.api.event.ComputerEvent.ProgramRemoved  new(IComputer, ResourceLocation)
+34 dev.jstech.computers.api.event.ComputerEvent.SystemStarted  type static final class extends ComputerEvent
+34 dev.jstech.computers.api.event.ComputerEvent.SystemStarted  new(IComputer)
+34 dev.jstech.computers.api.event.ComputerEvent.TurnedOff  type static final class extends ComputerEvent
+34 dev.jstech.computers.api.event.ComputerEvent.TurnedOff  new(IComputer)
+34 dev.jstech.computers.api.event.ComputerEvent.TurnedOn  type static final class extends ComputerEvent
+34 dev.jstech.computers.api.event.ComputerEvent.TurnedOn  new(IComputer)
 8 dev.jstech.computers.api.language.ExecutionBalance  type final class
 8 dev.jstech.computers.api.language.ExecutionBalance  static final int DEFAULT_MACHINE_MICROS
 8 dev.jstech.computers.api.language.ExecutionBalance  static final int DEFAULT_SERVER_MICROS
@@ -220,6 +403,177 @@ stable 23
 8 dev.jstech.computers.api.language.LanguageRegistry  boolean reserve(String)
 8 dev.jstech.computers.api.language.LanguageRegistry  boolean unregister(ResourceLocation)
 8 dev.jstech.computers.api.language.LanguageRegistry  void freeze()
+34 dev.jstech.computers.api.machine.CommandAnswer  type record(List<CliLine> lines, boolean failed, boolean busy)
+34 dev.jstech.computers.api.machine.ComputerBehaviour  type abstract class
+34 dev.jstech.computers.api.machine.ComputerBehaviour  List<OperationType<?>> carriesOut()
+34 dev.jstech.computers.api.machine.ComputerBehaviour  List<StateTable> tables()
+34 dev.jstech.computers.api.machine.ComputerBehaviour  NetworkCategory category()
+34 dev.jstech.computers.api.machine.ComputerBehaviour  Text refuses(OperationType<?>, IOperationArgs)
+34 dev.jstech.computers.api.machine.ComputerBehaviour  final IOwnComputer computer()
+34 dev.jstech.computers.api.machine.ComputerBehaviour  new(IOwnComputer)
+34 dev.jstech.computers.api.machine.ComputerBehaviour  void fillRows(StateTable, StateRows)
+34 dev.jstech.computers.api.machine.ComputerBehaviour  void tick(ServerLevel)
+34 dev.jstech.computers.api.machine.ComputerMemory  type record(int totalMb, int freeMb, int videoTotalMb, int videoFreeMb)
+34 dev.jstech.computers.api.machine.ComputerMessages  type final class
+34 dev.jstech.computers.api.machine.ComputerMessages  static <P extends CustomPacketPayload> void register(PayloadRegistrar, CustomPacketPayload.Type<P>, StreamCodec<? super RegistryFriendlyByteBuf, P>, Function<P, IHostAddress>, IHandler<P>)
+34 dev.jstech.computers.api.machine.ComputerMessages.IHandler  type interface<P extends CustomPacketPayload>
+34 dev.jstech.computers.api.machine.ComputerMessages.IHandler  abstract void handle(P, ServerPlayer, IComputer)
+34 dev.jstech.computers.api.machine.Computers  type final class
+34 dev.jstech.computers.api.machine.Computers  static Optional<IComputer> at(ServerLevel, IHostAddress)
+34 dev.jstech.computers.api.machine.Computers  static Optional<IComputer> of(BlockEntity)
+34 dev.jstech.computers.api.machine.Computers  static boolean isAt(ServerPlayer, IHostAddress)
+34 dev.jstech.computers.api.machine.FileAnswer  type record(boolean ok, Text message, String content)
+34 dev.jstech.computers.api.machine.FileEntry  type record(String name, boolean folder, boolean readOnly, long changed)
+34 dev.jstech.computers.api.machine.FileKindDef  type record(String extension, TextKey name, ResourceLocation icon, List<ResourceLocation> opensWith)
+34 dev.jstech.computers.api.machine.IComputer  type interface
+34 dev.jstech.computers.api.machine.IComputer  abstract <B extends ComputerBehaviour> Optional<B> behaviour(Class<B>)
+34 dev.jstech.computers.api.machine.IComputer  abstract ComputerMemory memory()
+34 dev.jstech.computers.api.machine.IComputer  abstract HostScope machine()
+34 dev.jstech.computers.api.machine.IComputer  abstract IComputerFiles files()
+34 dev.jstech.computers.api.machine.IComputer  abstract IHostAddress address()
+34 dev.jstech.computers.api.machine.IComputer  abstract IPrompt prompt(ResourceLocation, ServerPlayer)
+34 dev.jstech.computers.api.machine.IComputer  abstract List<IExpansionCardSpec> cards()
+34 dev.jstech.computers.api.machine.IComputer  abstract List<ResourceLocation> programs()
+34 dev.jstech.computers.api.machine.IComputer  abstract List<ServerPlayer> players()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Era> era()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<NetworkUuid> network()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<OsDef> system()
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Text> install(ResourceLocation)
+34 dev.jstech.computers.api.machine.IComputer  abstract Optional<Text> remove(ResourceLocation)
+34 dev.jstech.computers.api.machine.IComputer  abstract ServerLevel level()
+34 dev.jstech.computers.api.machine.IComputer  abstract String name()
+34 dev.jstech.computers.api.machine.IComputer  abstract boolean hasProgram(ResourceLocation)
+34 dev.jstech.computers.api.machine.IComputer  abstract boolean ready()
+34 dev.jstech.computers.api.machine.IComputer  abstract boolean running()
+34 dev.jstech.computers.api.machine.IComputer  abstract void announce(Text, Text, Text, ResourceLocation)
+34 dev.jstech.computers.api.machine.IComputerFiles  type interface
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer append(String, String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer delete(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer makeFolder(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer move(String, String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer read(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract FileAnswer write(String, String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract List<FileEntry> list(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract boolean exists(String)
+34 dev.jstech.computers.api.machine.IComputerFiles  abstract boolean folderExists(String)
+34 dev.jstech.computers.api.machine.IOwnComputer  type interface
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract BlockEntityFields fields()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract BlockPos pos()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract IPeripheralOwner ports()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract Level level()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract List<IExpansionCardSpec> cards()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract Optional<IComputer> opened()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract String name()
+34 dev.jstech.computers.api.machine.IOwnComputer  abstract boolean running()
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  type interface
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  abstract BlockEntityFields fields()
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  abstract BlockPos pos()
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  abstract Level level()
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  abstract Optional<IComputer> computer()
+34 dev.jstech.computers.api.machine.IOwnMainframeModule  abstract boolean docked()
+34 dev.jstech.computers.api.machine.IProgramWork  type interface
+34 dev.jstech.computers.api.machine.IProgramWork  abstract void tick(IComputer)
+34 dev.jstech.computers.api.machine.IProgramWork  default int memoryMb(IComputer)
+34 dev.jstech.computers.api.machine.IPrompt  type interface
+34 dev.jstech.computers.api.machine.IPrompt  abstract CliLine prompt()
+34 dev.jstech.computers.api.machine.IPrompt  abstract CommandAnswer type(String)
+34 dev.jstech.computers.api.machine.IPrompt  abstract List<CliLine> terminal()
+34 dev.jstech.computers.api.machine.IPrompt  abstract boolean asking()
+34 dev.jstech.computers.api.machine.IPrompt  abstract boolean busy()
+34 dev.jstech.computers.api.machine.IPrompt  abstract void interrupt()
+34 dev.jstech.computers.api.machine.IRackUnitWork  type interface
+34 dev.jstech.computers.api.machine.IRackUnitWork  abstract void tick(ISeat)
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  type interface
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract BlockPos rack()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract ItemStack stack()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract List<IComputer> computers()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract ServerLevel level()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract boolean on()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract int row()
+34 dev.jstech.computers.api.machine.IRackUnitWork.ISeat  abstract void changed()
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  type abstract class
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  boolean used(ItemStack, Player, InteractionHand)
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  final IOwnMainframeModule module()
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  new(IOwnMainframeModule)
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  void spill(ServerLevel)
+34 dev.jstech.computers.api.machine.MainframeModuleBehaviour  void tick(ServerLevel)
+34 dev.jstech.computers.api.machine.OwnComputer  type record(Era era, CaseStyle caseStyle, HostScope machine, ResourceLocation model, Function<IOwnComputer, ? extends ComputerBehaviour> behaviour)
+34 dev.jstech.computers.api.machine.OwnComputers  type final class
+34 dev.jstech.computers.api.machine.OwnComputers  static BlockBuilder<? extends Block> block(ModContent, String, OwnComputer)
+34 dev.jstech.computers.api.machine.OwnComputers  static ComputerDef definition(OwnComputer)
+34 dev.jstech.computers.api.machine.OwnDevices  type final class
+34 dev.jstech.computers.api.machine.OwnDevices  static BlockBuilder<? extends Block> mainframeModule(ModContent, String, OwnMainframeModule)
+34 dev.jstech.computers.api.machine.OwnDevices  static BlockBuilder<? extends Block> monitor(ModContent, String, OwnMonitor)
+34 dev.jstech.computers.api.machine.OwnDevices  static BlockBuilder<? extends Block> printer(ModContent, String, OwnPrinter)
+34 dev.jstech.computers.api.machine.OwnDevices  static BlockBuilder<? extends Block> scanner(ModContent, String, OwnScanner)
+34 dev.jstech.computers.api.machine.OwnDevices  static ItemBuilder<? extends Item> rackUnit(ModContent, String, OwnRackUnit)
+34 dev.jstech.computers.api.machine.OwnMainframeModule  type record(MainframeStyle style, ResourceLocation model, Function<IOwnMainframeModule, ? extends MainframeModuleBehaviour> behaviour)
+34 dev.jstech.computers.api.machine.OwnMonitor  type record(Era era, Tube tube, MonitorKind.Build build, MonitorKind.Rim rim, Area glass, Area button)
+34 dev.jstech.computers.api.machine.OwnMonitor.Area  type record(int left, int top, int right, int bottom)
+34 dev.jstech.computers.api.machine.OwnPrinter  type record(Era era, PrinterModel.Sheet sheet, PrinterModel.Ink ink, int pageTicks, String queueName, TextKey name, ResourceLocation model)
+34 dev.jstech.computers.api.machine.OwnRackUnit  type record(Era era, Face face, int watts, int coolingWatts, boolean aiRack, TextKey says, IRackUnitWork work)
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  type enum
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  BATTERY
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  CABINET
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  FANS
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  OUTLETS
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  POWER
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  SLEDS
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  SWITCH
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  TRAYS
+34 dev.jstech.computers.api.machine.OwnRackUnit.Face  int heightU()
+34 dev.jstech.computers.api.machine.OwnScanner  type record(Era era, int pageTicks, ResourceLocation model)
+34 dev.jstech.computers.api.machine.SystemMoment  type enum
+34 dev.jstech.computers.api.machine.SystemMoment  BEEP
+34 dev.jstech.computers.api.machine.SystemMoment  DEVICE_CONNECT
+34 dev.jstech.computers.api.machine.SystemMoment  DEVICE_DISCONNECT
+34 dev.jstech.computers.api.machine.SystemMoment  ERROR
+34 dev.jstech.computers.api.machine.SystemMoment  NOTIFY
+34 dev.jstech.computers.api.machine.SystemMoment  SHUTDOWN
+34 dev.jstech.computers.api.machine.SystemMoment  STARTUP
+34 dev.jstech.computers.api.network.IAskedOperation  type interface
+34 dev.jstech.computers.api.network.IAskedOperation  abstract OperationStatus status()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract Optional<Text> why()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract UUID id()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract boolean over()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract long done()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract long requested()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract void cancel()
+34 dev.jstech.computers.api.network.IAskedOperation  abstract void prioritize(OperationPriority)
+34 dev.jstech.computers.api.network.INetwork  type interface
+34 dev.jstech.computers.api.network.INetwork  abstract List<IComputer> computers()
+34 dev.jstech.computers.api.network.INetwork  abstract Map<StorageKey, Long> contents()
+34 dev.jstech.computers.api.network.INetwork  abstract NetworkUuid id()
+34 dev.jstech.computers.api.network.INetwork  abstract Optional<IAskedOperation> craft(StorageKey, long, boolean, String, IWhenOver)
+34 dev.jstech.computers.api.network.INetwork  abstract Optional<IAskedOperation> put(StorageKey, long, String, IWhenOver)
+34 dev.jstech.computers.api.network.INetwork  abstract Optional<IAskedOperation> take(StorageKey, long, ITaker, String, IWhenOver)
+34 dev.jstech.computers.api.network.INetwork  abstract Optional<IComputer> computer(String)
+34 dev.jstech.computers.api.network.INetwork  abstract QueryAnswer query(String, int)
+34 dev.jstech.computers.api.network.INetwork  abstract ServerLevel level()
+34 dev.jstech.computers.api.network.INetwork  abstract boolean running()
+34 dev.jstech.computers.api.network.INetwork  abstract long capacityMb()
+34 dev.jstech.computers.api.network.INetwork  abstract long stored(StorageKey)
+34 dev.jstech.computers.api.network.INetwork  abstract long usedMb()
+34 dev.jstech.computers.api.network.INetwork  abstract void alert(Text, Text)
+34 dev.jstech.computers.api.network.INetwork  abstract void log(EventLevel, IComputer, Text)
+34 dev.jstech.computers.api.network.INetwork.ITaker  type interface
+34 dev.jstech.computers.api.network.INetwork.ITaker  abstract long take(StorageKey, long, boolean)
+34 dev.jstech.computers.api.network.INetwork.IWhenOver  type interface
+34 dev.jstech.computers.api.network.INetwork.IWhenOver  abstract void over(OperationStatus, long)
+34 dev.jstech.computers.api.network.INetworkTable  type interface
+34 dev.jstech.computers.api.network.INetworkTable  abstract List<StateRow> rows(INetwork)
+34 dev.jstech.computers.api.network.NetworkResourceDef  type record(ResourceLocation id, TextKey name, String unit, ResourceLocation picture, IDoor door)
+34 dev.jstech.computers.api.network.NetworkResourceDef.IDoor  type interface
+34 dev.jstech.computers.api.network.NetworkResourceDef.IDoor  abstract IStore at(Level, BlockPos, Direction)
+34 dev.jstech.computers.api.network.NetworkResourceDef.IStore  type interface
+34 dev.jstech.computers.api.network.NetworkResourceDef.IStore  abstract long capacity()
+34 dev.jstech.computers.api.network.NetworkResourceDef.IStore  abstract long extract(long, boolean)
+34 dev.jstech.computers.api.network.NetworkResourceDef.IStore  abstract long held()
+34 dev.jstech.computers.api.network.NetworkResourceDef.IStore  abstract long insert(long, boolean)
+34 dev.jstech.computers.api.network.Networks  type final class
+34 dev.jstech.computers.api.network.Networks  static Optional<INetwork> of(IComputer)
+34 dev.jstech.computers.api.network.Networks  static Optional<INetwork> of(ServerLevel, NetworkUuid)
+34 dev.jstech.computers.api.network.QueryAnswer  type record(boolean ok, Text said, List<String> columns, List<List<Text>> rows)
 4 dev.jstech.computers.api.planner.IExplainNode  type interface
 4 dev.jstech.computers.api.planner.IExplainNode  abstract List<Component> notes(PlanStep)
 4 dev.jstech.computers.api.planner.IExplainNode  abstract ResourceLocation id()
@@ -252,6 +606,96 @@ stable 23
 4 dev.jstech.computers.api.planner.PlanCandidate  void addCost(long, Component)
 4 dev.jstech.computers.api.planner.PlanCandidate  void setAside(Component)
 4 dev.jstech.computers.api.planner.PlanStep  type record(ResourceLocation item, long runs, long made, boolean machine, long estimate)
+34 dev.jstech.computers.api.portable.PhoneAppDef  type record(ResourceLocation id, String title, String maker, String version, String about, boolean game, Era firstEra, int colour, List<String> icon, int characters)
+34 dev.jstech.computers.api.shell.IShellCall  type interface
+34 dev.jstech.computers.api.shell.IShellCall  abstract CliOutput out()
+34 dev.jstech.computers.api.shell.IShellCall  abstract IComputer computer()
+34 dev.jstech.computers.api.shell.IShellCall  abstract List<String> args()
+34 dev.jstech.computers.api.shell.IShellCall  abstract List<String> input()
+34 dev.jstech.computers.api.shell.IShellCall  abstract Optional<ServerPlayer> player()
+34 dev.jstech.computers.api.shell.IShellCall  abstract String arg(int)
+34 dev.jstech.computers.api.shell.IShellCall  abstract String typed()
+34 dev.jstech.computers.api.shell.IShellCall  abstract void openTerminal(ResourceLocation, String)
+34 dev.jstech.computers.api.shell.IShellCommand  type interface
+34 dev.jstech.computers.api.shell.IShellCommand  abstract CommandScope scope()
+34 dev.jstech.computers.api.shell.IShellCommand  abstract String name()
+34 dev.jstech.computers.api.shell.IShellCommand  abstract Text summary()
+34 dev.jstech.computers.api.shell.IShellCommand  abstract void run(IShellCall)
+34 dev.jstech.computers.api.shell.IShellCommand  default CommandGroup group()
+34 dev.jstech.computers.api.shell.IShellCommand  default List<String> aliases()
+34 dev.jstech.computers.api.shell.IShellCommand  default ShellManual manual()
+34 dev.jstech.computers.api.shell.ShellManual  type record(Text usage, List<Text> description, List<Entry> options, List<Entry> examples, List<String> seeAlso)
+34 dev.jstech.computers.api.shell.ShellManual  static Builder usage(Text)
+34 dev.jstech.computers.api.shell.ShellManual  static final ShellManual EMPTY
+34 dev.jstech.computers.api.shell.ShellManual.Builder  type static final class
+34 dev.jstech.computers.api.shell.ShellManual.Builder  Builder example(String, TextKey)
+34 dev.jstech.computers.api.shell.ShellManual.Builder  Builder option(String, TextKey)
+34 dev.jstech.computers.api.shell.ShellManual.Builder  Builder says(TextKey)
+34 dev.jstech.computers.api.shell.ShellManual.Builder  Builder seeAlso(String...)
+34 dev.jstech.computers.api.shell.ShellManual.Builder  ShellManual build()
+34 dev.jstech.computers.api.shell.ShellManual.Entry  type record(String typed, Text what)
+34 dev.jstech.computers.api.web.IProgramSite  type interface
+34 dev.jstech.computers.api.web.IProgramSite  abstract Optional<WebAnswer> answer(IComputer, WebQuestion)
+34 dev.jstech.computers.api.web.WebAnswer  type record(int status, List<String> headers, String body)
+34 dev.jstech.computers.api.web.WebAnswer  static WebAnswer json(String)
+34 dev.jstech.computers.api.web.WebAnswer  static WebAnswer missing()
+34 dev.jstech.computers.api.web.WebAnswer  static WebAnswer page(String)
+34 dev.jstech.computers.api.web.WebQuestion  type record(String method, String path, List<String> headers, String body, int port)
+34 dev.jstech.computers.block.CaseStyle  type enum implements IStableName
+34 dev.jstech.computers.block.CaseStyle  AESTHETIC
+34 dev.jstech.computers.block.CaseStyle  CaseCooling cooling(Era)
+34 dev.jstech.computers.block.CaseStyle  HIGH_PERFORMANCE
+34 dev.jstech.computers.block.CaseStyle  NEUTRAL
+34 dev.jstech.computers.block.CaseStyle  SOLE
+34 dev.jstech.computers.block.CaseStyle  String caseName(Era)
+34 dev.jstech.computers.block.CaseStyle  String serializedName()
+34 dev.jstech.computers.block.CaseStyle  static String caseAge(Era)
+34 dev.jstech.computers.block.MonitorKind  type final class
+34 dev.jstech.computers.block.MonitorKind  Era era()
+34 dev.jstech.computers.block.MonitorKind  Rim rim()
+34 dev.jstech.computers.block.MonitorKind  String id()
+34 dev.jstech.computers.block.MonitorKind  String toString()
+34 dev.jstech.computers.block.MonitorKind  Tube tube()
+34 dev.jstech.computers.block.MonitorKind  boolean flat()
+34 dev.jstech.computers.block.MonitorKind  boolean hologram()
+34 dev.jstech.computers.block.MonitorKind  boolean onButton(double, double)
+34 dev.jstech.computers.block.MonitorKind  boolean sleeps()
+34 dev.jstech.computers.block.MonitorKind  boolean touch()
+34 dev.jstech.computers.block.MonitorKind  boolean tubeSounds()
+34 dev.jstech.computers.block.MonitorKind  int button(int)
+34 dev.jstech.computers.block.MonitorKind  int glass(int)
+34 dev.jstech.computers.block.MonitorKind  static MonitorKind brought(String, Era, Tube, Build, Rim, int[], int[])
+34 dev.jstech.computers.block.MonitorKind  static final Codec<MonitorKind> CODEC
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind AMBER
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind CGA
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind COLOR
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind EXA
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind HOLOGRAPHIC
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind LEGACY
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind MONO_I
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind MONO_II
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind QUINCE_ADVANCED
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind QUINCE_LEGACY
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind QUINCE_STANDARD
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind QUINCE_TRANSITION
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind STANDARD
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind TOUCH_ADVANCED
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind TOUCH_EXA
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind TOUCH_STANDARD
+34 dev.jstech.computers.block.MonitorKind  static final MonitorKind TRANSITION
+34 dev.jstech.computers.block.MonitorKind  static final int FRONT
+34 dev.jstech.computers.block.MonitorKind.Build  type enum
+34 dev.jstech.computers.block.MonitorKind.Build  HOLOGRAM
+34 dev.jstech.computers.block.MonitorKind.Build  PANEL
+34 dev.jstech.computers.block.MonitorKind.Build  TOUCH_PANEL
+34 dev.jstech.computers.block.MonitorKind.Build  TUBE
+34 dev.jstech.computers.block.MonitorKind.Rim  type enum
+34 dev.jstech.computers.block.MonitorKind.Rim  ADVANCED
+34 dev.jstech.computers.block.MonitorKind.Rim  ALUMINIUM
+34 dev.jstech.computers.block.MonitorKind.Rim  BLACK_GLASS
+34 dev.jstech.computers.block.MonitorKind.Rim  EXA
+34 dev.jstech.computers.block.MonitorKind.Rim  STANDARD
+34 dev.jstech.computers.block.MonitorKind.Rim  TRANSITION
 3 dev.jstech.computers.engine.EngineCapability  type enum implements IStableName
 3 dev.jstech.computers.engine.EngineCapability  DECLARATIVE_STATE
 3 dev.jstech.computers.engine.EngineCapability  EXPLAIN
@@ -265,6 +709,14 @@ stable 23
 8 dev.jstech.computers.engine.EngineDef  String versionFor(Era)
 8 dev.jstech.computers.engine.EngineDef  boolean madeFor(Era)
 3 dev.jstech.computers.engine.EngineDef  boolean offers(EngineCapability)
+34 dev.jstech.computers.eventlog.EventLevel  type enum implements IStableId
+34 dev.jstech.computers.eventlog.EventLevel  ERROR
+34 dev.jstech.computers.eventlog.EventLevel  INFO
+34 dev.jstech.computers.eventlog.EventLevel  TextKey label()
+34 dev.jstech.computers.eventlog.EventLevel  WARN
+34 dev.jstech.computers.eventlog.EventLevel  int id()
+34 dev.jstech.computers.eventlog.EventLevel  static EventLevel byId(int)
+34 dev.jstech.computers.eventlog.EventLevel  static final List<EventLevel> ALL
 22 dev.jstech.computers.hardware.CaseCooling  type record(int caseWatts, int rearFans, int topFans, int frontFans, boolean builtIn)
 11 dev.jstech.computers.hardware.CaseCooling  List<Integer> radiatorPairs()
 11 dev.jstech.computers.hardware.CaseCooling  Set<Integer> radiatorSeats(List<CoolerSpec>)
@@ -608,6 +1060,22 @@ stable 23
 26 dev.jstech.computers.host.IHostAddress.Notebook  String asText()
 26 dev.jstech.computers.host.NotebookId  type record(UUID value)
 26 dev.jstech.computers.host.NotebookId  static NotebookId random()
+34 dev.jstech.computers.mainframe.MainframeStyle  type enum implements IStableName
+34 dev.jstech.computers.mainframe.MainframeStyle  ADVANCED
+34 dev.jstech.computers.mainframe.MainframeStyle  EXA
+34 dev.jstech.computers.mainframe.MainframeStyle  Era era()
+34 dev.jstech.computers.mainframe.MainframeStyle  HYPERDOME
+34 dev.jstech.computers.mainframe.MainframeStyle  HYPERDOME_2
+34 dev.jstech.computers.mainframe.MainframeStyle  LEGACY
+34 dev.jstech.computers.mainframe.MainframeStyle  STANDARD
+34 dev.jstech.computers.mainframe.MainframeStyle  STARFLARE
+34 dev.jstech.computers.mainframe.MainframeStyle  String cabinet()
+34 dev.jstech.computers.mainframe.MainframeStyle  String label()
+34 dev.jstech.computers.mainframe.MainframeStyle  String path()
+34 dev.jstech.computers.mainframe.MainframeStyle  String serializedName()
+34 dev.jstech.computers.mainframe.MainframeStyle  TRANSITION
+34 dev.jstech.computers.mainframe.MainframeStyle  VINTAGE
+34 dev.jstech.computers.mainframe.MainframeStyle  static MainframeStyle ofCabinet(String)
 11 dev.jstech.computers.os.DesktopEnvironmentDef  type record(ResourceLocation id, String displayName, PanelStyle panelStyle, List<ResourceLocation> bundledPrograms, Map<ResourceLocation, TextKey> nativeNames, SoftwareHouse house, Set<ResourceLocation> menuOnly)
 1 dev.jstech.computers.os.DesktopEnvironmentDef  SoftwareHouse houseOf(ProgramSpec)
 2 dev.jstech.computers.os.DesktopEnvironmentDef  TextKey launcherLabel(ProgramSpec)
@@ -615,6 +1083,11 @@ stable 23
 1 dev.jstech.computers.os.DesktopEnvironmentDef  boolean bundles(ResourceLocation)
 11 dev.jstech.computers.os.DesktopEnvironmentDef  boolean onWallpaper(ResourceLocation)
 11 dev.jstech.computers.os.DesktopEnvironmentDef  new(ResourceLocation, String, PanelStyle, List<ResourceLocation>, Map<ResourceLocation, TextKey>, SoftwareHouse)
+34 dev.jstech.computers.os.FilesystemKind  type enum implements IStableName
+34 dev.jstech.computers.os.FilesystemKind  FLAT
+34 dev.jstech.computers.os.FilesystemKind  HIERARCHICAL
+34 dev.jstech.computers.os.FilesystemKind  NONE
+34 dev.jstech.computers.os.FilesystemKind  String serializedName()
 8 dev.jstech.computers.os.HostScope  type record(String id, TextKey name, TextKey refusal)
 8 dev.jstech.computers.os.HostScope  boolean admits(HostScope)
 8 dev.jstech.computers.os.HostScope  static HostScope byId(String)
@@ -628,9 +1101,25 @@ stable 23
 8 dev.jstech.computers.os.HostScope  static final HostScope PERSONAL_COMPUTER
 8 dev.jstech.computers.os.HostScope  static final HostScope SERVER
 13 dev.jstech.computers.os.HostScope  static final HostScope WAN_GATEWAY_COMPUTER
+34 dev.jstech.computers.os.InstallMode  type enum implements IStableId, IStableName
+34 dev.jstech.computers.os.InstallMode  GUIDED
+34 dev.jstech.computers.os.InstallMode  LIVE_MANUAL
+34 dev.jstech.computers.os.InstallMode  SOURCE
+34 dev.jstech.computers.os.InstallMode  String serializedName()
+34 dev.jstech.computers.os.InstallMode  int id()
 1 dev.jstech.computers.os.KernelDef  type record(ResourceLocation id, SchedulerKind scheduler, FilesystemKind filesystem, ShellFamily shellFamily)
 1 dev.jstech.computers.os.KernelDef  static final Codec<KernelDef> CODEC
+34 dev.jstech.computers.os.MemoryShortfall  type enum
+34 dev.jstech.computers.os.MemoryShortfall  ASK_OR_REFUSE
+34 dev.jstech.computers.os.MemoryShortfall  CRASH_PAGE
+34 dev.jstech.computers.os.MemoryShortfall  END_HEAVIEST
+34 dev.jstech.computers.os.MemoryShortfall  REFUSE
 1 dev.jstech.computers.os.OperatingSpaceDef  type record(ResourceLocation id, String displayName, SoftwareHouse house)
+34 dev.jstech.computers.os.OsCapability  type enum implements IStableName
+34 dev.jstech.computers.os.OsCapability  FULL_DESKTOP
+34 dev.jstech.computers.os.OsCapability  NETWORK_GUI
+34 dev.jstech.computers.os.OsCapability  String serializedName()
+34 dev.jstech.computers.os.OsCapability  TERMINAL_ONLY
 18 dev.jstech.computers.os.OsDef  type record(ResourceLocation id, OsCapability capability, Era minEra, ResourceLocation kernelId, int footprintMb, Optional<ResourceLocation> installMediaId, Platform platform, String displayName, ShellKind shell, PackageManagerKind packageManager, InstallMode installMode, Optional<ResourceLocation> bundledDesktop, SoftwareHouse house, int ramMb, InstallerStyle installerStyle, int familyRank, SystemIsas isas, List<ResourceLocation> packages, String splash)
 15 dev.jstech.computers.os.OsDef  List<IsaTranslator> translators()
 15 dev.jstech.computers.os.OsDef  List<String> builtFor()
@@ -639,6 +1128,7 @@ stable 23
 18 dev.jstech.computers.os.OsDef  OsDef withPackages(ResourceLocation...)
 1 dev.jstech.computers.os.OsDef  OsDef withRam(int)
 1 dev.jstech.computers.os.OsDef  OsDef withRank(int)
+34 dev.jstech.computers.os.OsDef  OsDef withSplash(ResourceLocation)
 15 dev.jstech.computers.os.OsDef  OsDef withTranslators(IsaTranslator...)
 1 dev.jstech.computers.os.OsDef  String titleKey()
 15 dev.jstech.computers.os.OsDef  boolean runsOn(IsaSpec)
@@ -648,6 +1138,80 @@ stable 23
 8 dev.jstech.computers.os.OsDef  static OsDef mediaInstalled(ResourceLocation, OsCapability, Era, ResourceLocation, int, Platform, String, Optional<ResourceLocation>, SoftwareHouse)
 8 dev.jstech.computers.os.OsDef  static OsDef terminalSystem(ResourceLocation, ResourceLocation, Platform, Era, int, String, ShellKind, PackageManagerKind, InstallMode, SoftwareHouse)
 1 dev.jstech.computers.os.OsDef  static final Codec<OsDef> CODEC
+34 dev.jstech.computers.os.PackageManagerKind  type enum implements IStableName
+34 dev.jstech.computers.os.PackageManagerKind  APT
+34 dev.jstech.computers.os.PackageManagerKind  DNF
+34 dev.jstech.computers.os.PackageManagerKind  EMERGE
+34 dev.jstech.computers.os.PackageManagerKind  IPS
+34 dev.jstech.computers.os.PackageManagerKind  KEG
+34 dev.jstech.computers.os.PackageManagerKind  NIX
+34 dev.jstech.computers.os.PackageManagerKind  NONE
+34 dev.jstech.computers.os.PackageManagerKind  PACMAN
+34 dev.jstech.computers.os.PackageManagerKind  PCKMGR
+34 dev.jstech.computers.os.PackageManagerKind  PKG
+34 dev.jstech.computers.os.PackageManagerKind  PKGADD
+34 dev.jstech.computers.os.PackageManagerKind  PKGSRC
+34 dev.jstech.computers.os.PackageManagerKind  PKG_ADD
+34 dev.jstech.computers.os.PackageManagerKind  SWINSTALL
+34 dev.jstech.computers.os.PackageManagerKind  String command()
+34 dev.jstech.computers.os.PackageManagerKind  String installVerb()
+34 dev.jstech.computers.os.PackageManagerKind  String serializedName()
+34 dev.jstech.computers.os.PackageManagerKind  boolean compilesFromSource()
+34 dev.jstech.computers.os.PanelStyle  type enum
+34 dev.jstech.computers.os.PanelStyle  CDE
+34 dev.jstech.computers.os.PanelStyle  CINNAMON
+34 dev.jstech.computers.os.PanelStyle  CTWM
+34 dev.jstech.computers.os.PanelStyle  DROIDIX
+34 dev.jstech.computers.os.PanelStyle  FRAMES_10
+34 dev.jstech.computers.os.PanelStyle  FRAMES_11
+34 dev.jstech.computers.os.PanelStyle  FRAMES_7
+34 dev.jstech.computers.os.PanelStyle  FRAMES_95
+34 dev.jstech.computers.os.PanelStyle  FRAMES_XP
+34 dev.jstech.computers.os.PanelStyle  GNOME
+34 dev.jstech.computers.os.PanelStyle  KDE
+34 dev.jstech.computers.os.PanelStyle  OPEN_LOOK
+34 dev.jstech.computers.os.PanelStyle  PLAYER
+34 dev.jstech.computers.os.PanelStyle  QUINCE_CLASSIC
+34 dev.jstech.computers.os.PanelStyle  QUINCE_X
+34 dev.jstech.computers.os.PanelStyle  boolean unixLike()
+34 dev.jstech.computers.os.Platform  type enum implements IStableName
+34 dev.jstech.computers.os.Platform  DROIDIX
+34 dev.jstech.computers.os.Platform  FRAMES
+34 dev.jstech.computers.os.Platform  FREEBSD
+34 dev.jstech.computers.os.Platform  LINUX
+34 dev.jstech.computers.os.Platform  MC_DOS
+34 dev.jstech.computers.os.Platform  MC_NET
+34 dev.jstech.computers.os.Platform  MemoryShortfall shortfall()
+34 dev.jstech.computers.os.Platform  NETBSD
+34 dev.jstech.computers.os.Platform  NONSTOP
+34 dev.jstech.computers.os.Platform  OPENBSD
+34 dev.jstech.computers.os.Platform  PK_UX
+34 dev.jstech.computers.os.Platform  QUINCE
+34 dev.jstech.computers.os.Platform  SOLARIX
+34 dev.jstech.computers.os.Platform  String label()
+34 dev.jstech.computers.os.Platform  String serializedName()
+34 dev.jstech.computers.os.Platform  UNIX
+34 dev.jstech.computers.os.Platform  boolean bsd()
+34 dev.jstech.computers.os.Platform  boolean everyEra()
+34 dev.jstech.computers.os.Platform  boolean unixLike()
+34 dev.jstech.computers.os.Platform  static Platform byName(String)
+34 dev.jstech.computers.os.Platform  static boolean onlyUnixLike(Set<Platform>)
+34 dev.jstech.computers.os.ProgramKind  type enum implements IStableName
+34 dev.jstech.computers.os.ProgramKind  APP
+34 dev.jstech.computers.os.ProgramKind  DESKTOP_ENVIRONMENT
+34 dev.jstech.computers.os.ProgramKind  HYBRID
+34 dev.jstech.computers.os.ProgramKind  NETWORK_ENGINE
+34 dev.jstech.computers.os.ProgramKind  OPERATING_SPACE
+34 dev.jstech.computers.os.ProgramKind  SERVICE
+34 dev.jstech.computers.os.ProgramKind  String serializedName()
+34 dev.jstech.computers.os.ProgramKind  boolean launchedFromDesktop()
+34 dev.jstech.computers.os.ProgramKind  boolean runsInBackground()
+34 dev.jstech.computers.os.ProgramRequirement  type record(ResourceLocation engine, String minVersion, Set<EngineCapability> capabilities)
+34 dev.jstech.computers.os.ProgramRequirement  boolean none()
+34 dev.jstech.computers.os.ProgramRequirement  static ProgramRequirement capabilities(Set<EngineCapability>)
+34 dev.jstech.computers.os.ProgramRequirement  static ProgramRequirement engine(ResourceLocation, String)
+34 dev.jstech.computers.os.ProgramRequirement  static final Codec<ProgramRequirement> CODEC
+34 dev.jstech.computers.os.ProgramRequirement  static final ProgramRequirement NONE
 8 dev.jstech.computers.os.ProgramSpec  type record(ResourceLocation id, String commandName, String displayName, String description, boolean preinstalled, Set<Platform> platforms, int minCpuMhz, int minVramMb, int minDiskMb, ProgramKind kind, int minOsRank, HostScope hostScope, ResourceLocation iconId, Era minEra, Era era, SoftwareHouse house, int ramMb, ProgramRequirement requires)
 2 dev.jstech.computers.os.ProgramSpec  ProgramSpec described(String)
 2 dev.jstech.computers.os.ProgramSpec  ProgramSpec named(String)
@@ -666,9 +1230,155 @@ stable 23
 8 dev.jstech.computers.os.ProgramSpec  int ramMbOn(Era, boolean)
 2 dev.jstech.computers.os.ProgramSpec  static ProgramSpec of(ResourceLocation, String, boolean, Set<Platform>, int, ProgramKind, int, HostScope)
 1 dev.jstech.computers.os.ProgramSpec  static final Codec<ProgramSpec> CODEC
+34 dev.jstech.computers.os.SchedulerKind  type enum implements IStableName
+34 dev.jstech.computers.os.SchedulerKind  COOPERATIVE
+34 dev.jstech.computers.os.SchedulerKind  NONE
+34 dev.jstech.computers.os.SchedulerKind  PREEMPTIVE
+34 dev.jstech.computers.os.SchedulerKind  String serializedName()
+34 dev.jstech.computers.os.ShellFamily  type enum implements IStableName
+34 dev.jstech.computers.os.ShellFamily  DOS
+34 dev.jstech.computers.os.ShellFamily  NET
+34 dev.jstech.computers.os.ShellFamily  POSIX
+34 dev.jstech.computers.os.ShellFamily  String serializedName()
+34 dev.jstech.computers.os.ShellKind  type enum implements IStableName
+34 dev.jstech.computers.os.ShellKind  BASH
+34 dev.jstech.computers.os.ShellKind  CMD
+34 dev.jstech.computers.os.ShellKind  FISH
+34 dev.jstech.computers.os.ShellKind  KSH
+34 dev.jstech.computers.os.ShellKind  SH
+34 dev.jstech.computers.os.ShellKind  String prompt(String, String)
+34 dev.jstech.computers.os.ShellKind  String serializedName()
+34 dev.jstech.computers.os.ShellKind  TACL
+34 dev.jstech.computers.os.ShellKind  ZSH
+34 dev.jstech.computers.os.SoftwareHouse  type record(String name, String legalName)
+34 dev.jstech.computers.os.SoftwareHouse  SoftwareHouse or(SoftwareHouse)
+34 dev.jstech.computers.os.SoftwareHouse  boolean bundled()
+34 dev.jstech.computers.os.SoftwareHouse  static final Codec<SoftwareHouse> CODEC
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse ARCH_COLLECTIVE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse AUTODECK
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse AXIOMATIC
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse BELLWETHER_LABS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse BLOCKWRIGHT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse BLOWFISH_PROJECT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse BUNDLED
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse CACHY_WORKS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse CHRONOS_GROUP
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse CLOSEDAI
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse DAEMON_FOUNDATION
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse DAYLIGHT_FOUNDATION
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse DEBIAN_CIRCLE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse DOODLE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse FIREFERRET_FOUNDATION
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse FLAGSTAFF_FOUNDATION
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse GENTOO_FOUNDRY
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse GNOME_TRUST
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse IMB
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse JSC
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse KDE_GUILD
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse METTA
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse MIDSOFT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NETSCOPE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NETSMITH
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NEUROTIC
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NEXTGRE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NIX_COMMONS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NOUVELL
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse OLIVINE_LAB
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse OPEN_DESK_CONSORTIUM
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse PAKARD
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse POSTIE_LABS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse PROPHET
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse QUINCE
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse RED_CAP
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse ROXA
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse SEMANTIC
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse SIGMA_FOUNDATION
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse SPEARMINT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse STUTTGARD_LAB
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse SUN_MESOSYSTEMS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse SUPERCRAFTING_CENTER
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse TEAMPEEKER
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse VAULTIS
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse VOIDSOFT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse VSERVE_PROJECT
+34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse YOURIQL_AB
 15 dev.jstech.computers.os.SystemIsas  type record(List<String> builtFor, List<String> translators)
 15 dev.jstech.computers.os.SystemIsas  static final MapCodec<SystemIsas> MAP_CODEC
 15 dev.jstech.computers.os.SystemIsas  static final SystemIsas UNNAMED
+34 dev.jstech.computers.os.install.InstallerChrome  type enum
+34 dev.jstech.computers.os.install.InstallerChrome  BOXED_TEXT
+34 dev.jstech.computers.os.install.InstallerChrome  CARD
+34 dev.jstech.computers.os.install.InstallerChrome  DIALOG_BOX
+34 dev.jstech.computers.os.install.InstallerChrome  FIRST_SETUP
+34 dev.jstech.computers.os.install.InstallerChrome  FULL_TEXT
+34 dev.jstech.computers.os.install.InstallerChrome  GLASS
+34 dev.jstech.computers.os.install.InstallerChrome  LIVE_DESKTOP
+34 dev.jstech.computers.os.install.InstallerChrome  METRO
+34 dev.jstech.computers.os.install.InstallerChrome  QUINCE_DESKTOP
+34 dev.jstech.computers.os.install.InstallerChrome  SIDE_PANEL
+34 dev.jstech.computers.os.install.InstallerChrome  TERMINAL
+34 dev.jstech.computers.os.install.InstallerChrome  WIZARD
+34 dev.jstech.computers.os.install.InstallerPage  type enum
+34 dev.jstech.computers.os.install.InstallerPage  ALONGSIDE
+34 dev.jstech.computers.os.install.InstallerPage  COMPONENTS
+34 dev.jstech.computers.os.install.InstallerPage  COPY
+34 dev.jstech.computers.os.install.InstallerPage  DESKTOP
+34 dev.jstech.computers.os.install.InstallerPage  DISK
+34 dev.jstech.computers.os.install.InstallerPage  DONE
+34 dev.jstech.computers.os.install.InstallerPage  FORMAT
+34 dev.jstech.computers.os.install.InstallerPage  HUB
+34 dev.jstech.computers.os.install.InstallerPage  INSERT
+34 dev.jstech.computers.os.install.InstallerPage  LICENSE
+34 dev.jstech.computers.os.install.InstallerPage  MIRROR
+34 dev.jstech.computers.os.install.InstallerPage  NAME
+34 dev.jstech.computers.os.install.InstallerPage  POOL
+34 dev.jstech.computers.os.install.InstallerPage  READ_ME
+34 dev.jstech.computers.os.install.InstallerPage  SERVICES
+34 dev.jstech.computers.os.install.InstallerPage  SETTINGS
+34 dev.jstech.computers.os.install.InstallerPage  WELCOME
+34 dev.jstech.computers.os.install.InstallerStyle  type enum implements IStableName
+34 dev.jstech.computers.os.install.InstallerStyle  BSD_INSTALL
+34 dev.jstech.computers.os.install.InstallerStyle  CALAMARES_CACHYOS
+34 dev.jstech.computers.os.install.InstallerStyle  CALAMARES_NIXOS
+34 dev.jstech.computers.os.install.InstallerStyle  DEBIAN
+34 dev.jstech.computers.os.install.InstallerStyle  FEDORA
+34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_10
+34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_11
+34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_7
+34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_95
+34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_XP
+34 dev.jstech.computers.os.install.InstallerStyle  List<Stage> stages()
+34 dev.jstech.computers.os.install.InstallerStyle  List<Text> disks()
+34 dev.jstech.computers.os.install.InstallerStyle  MC_DOS
+34 dev.jstech.computers.os.install.InstallerStyle  MC_NET
+34 dev.jstech.computers.os.install.InstallerStyle  MINT
+34 dev.jstech.computers.os.install.InstallerStyle  NETBSD
+34 dev.jstech.computers.os.install.InstallerStyle  OPENBSD
+34 dev.jstech.computers.os.install.InstallerStyle  PK_UX
+34 dev.jstech.computers.os.install.InstallerStyle  PLAIN
+34 dev.jstech.computers.os.install.InstallerStyle  QUINCE_OS_9
+34 dev.jstech.computers.os.install.InstallerStyle  QUINCE_OS_X
+34 dev.jstech.computers.os.install.InstallerStyle  QUINCE_SYSTEM
+34 dev.jstech.computers.os.install.InstallerStyle  SOLARIX
+34 dev.jstech.computers.os.install.InstallerStyle  SYSTEM_V
+34 dev.jstech.computers.os.install.InstallerStyle  String liveInstaller()
+34 dev.jstech.computers.os.install.InstallerStyle  String serializedName()
+34 dev.jstech.computers.os.install.InstallerStyle  Text alongside(String, String)
+34 dev.jstech.computers.os.install.InstallerStyle  Text heading(InstallerPage, String)
+34 dev.jstech.computers.os.install.InstallerStyle  Text hint(InstallerPage)
+34 dev.jstech.computers.os.install.InstallerStyle  Text sideLabel(InstallerPage)
+34 dev.jstech.computers.os.install.InstallerStyle  Text title(String)
+34 dev.jstech.computers.os.install.InstallerStyle  UBUNTU
+34 dev.jstech.computers.os.install.InstallerStyle  boolean asksMirror()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean bootsLive()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean calamares()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean consoleSettings()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean gathersQuestions()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean listsPartitions()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean offersDesktop()
+34 dev.jstech.computers.os.install.InstallerStyle  boolean shrinksBeside()
+34 dev.jstech.computers.os.install.InstallerStyle.Stage  type record(InstallerPage page, InstallerChrome chrome, List<Text> steps)
+34 dev.jstech.computers.os.install.InstallerStyle.Stage  boolean asks()
 8 dev.jstech.computers.os.media.EraMedia  type record(MediaFormat systems, MediaFormat programs, MediaFormat services)
 8 dev.jstech.computers.os.media.EraMedia  static EraMedia all(MediaFormat)
 8 dev.jstech.computers.os.media.MediaFormat  type enum
@@ -681,6 +1391,179 @@ stable 23
 8 dev.jstech.computers.os.media.MediaFormat  USB
 8 dev.jstech.computers.os.media.MediaFormat  boolean onTray()
 20 dev.jstech.computers.os.media.MediaFormat  long capacityBytes()
+34 dev.jstech.computers.printer.PrinterModel  type final class implements IStableName
+34 dev.jstech.computers.printer.PrinterModel  Era era()
+34 dev.jstech.computers.printer.PrinterModel  Ink ink()
+34 dev.jstech.computers.printer.PrinterModel  Sheet sheet()
+34 dev.jstech.computers.printer.PrinterModel  String icon()
+34 dev.jstech.computers.printer.PrinterModel  String queueName()
+34 dev.jstech.computers.printer.PrinterModel  String serializedName()
+34 dev.jstech.computers.printer.PrinterModel  TextKey colorWord()
+34 dev.jstech.computers.printer.PrinterModel  TextKey displayName()
+34 dev.jstech.computers.printer.PrinterModel  TextKey pace()
+34 dev.jstech.computers.printer.PrinterModel  TextKey printsIn()
+34 dev.jstech.computers.printer.PrinterModel  boolean color()
+34 dev.jstech.computers.printer.PrinterModel  int pageTicks()
+34 dev.jstech.computers.printer.PrinterModel  static List<PrinterModel> own()
+34 dev.jstech.computers.printer.PrinterModel  static PrinterModel brought(String, Era, Sheet, Ink, int, String, TextKey)
+34 dev.jstech.computers.printer.PrinterModel  static PrinterModel find(String)
+34 dev.jstech.computers.printer.PrinterModel  static PrinterModel of(Era)
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel EPSILON_ECOTONK_ET_2720
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel EPSILON_ECOTONK_ET_5880
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel EPSILON_FX_80
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel PAKARD_DESKJOT_940
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel PAKARD_FOTOSMART_C4280
+34 dev.jstech.computers.printer.PrinterModel  static final PrinterModel PAKARD_LASERJOT_1102
+34 dev.jstech.computers.printer.PrinterModel.Ink  type enum
+34 dev.jstech.computers.printer.PrinterModel.Ink  CLEAN
+34 dev.jstech.computers.printer.PrinterModel.Ink  DOT_MATRIX
+34 dev.jstech.computers.printer.PrinterModel.Ink  INKJET_COARSE
+34 dev.jstech.computers.printer.PrinterModel.Ink  INKJET_FINE
+34 dev.jstech.computers.printer.PrinterModel.Ink  LASER
+34 dev.jstech.computers.printer.PrinterModel.Sheet  type enum
+34 dev.jstech.computers.printer.PrinterModel.Sheet  FANFOLD
+34 dev.jstech.computers.printer.PrinterModel.Sheet  PLAIN
+34 dev.jstech.computers.program.cli.CliLine  type record(List<CliSpan> spans)
+34 dev.jstech.computers.program.cli.CliLine  CliStyle style()
+34 dev.jstech.computers.program.cli.CliLine  List<CliRun> resolve(ITextLanguage)
+34 dev.jstech.computers.program.cli.CliLine  String text()
+34 dev.jstech.computers.program.cli.CliLine  String text(ITextLanguage)
+34 dev.jstech.computers.program.cli.CliLine  new(String, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine  new(Text, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine  static Builder build()
+34 dev.jstech.computers.program.cli.CliLine  static CliLine of(CliSpan...)
+34 dev.jstech.computers.program.cli.CliLine  static CliLine of(TextKey, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine  static CliLine plain(String)
+34 dev.jstech.computers.program.cli.CliLine  static CliLine plain(Text)
+34 dev.jstech.computers.program.cli.CliLine.Builder  type static final class
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder add(CliLine)
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder add(String, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder add(Text, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder add(TextKey, CliStyle)
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder plain(String)
+34 dev.jstech.computers.program.cli.CliLine.Builder  Builder plain(Text)
+34 dev.jstech.computers.program.cli.CliLine.Builder  CliLine done()
+34 dev.jstech.computers.program.cli.CliOutput  type final class
+34 dev.jstech.computers.program.cli.CliOutput  ITtyProcess started()
+34 dev.jstech.computers.program.cli.CliOutput  List<CliLine> lines()
+34 dev.jstech.computers.program.cli.CliOutput  boolean isEmpty()
+34 dev.jstech.computers.program.cli.CliOutput  int width()
+34 dev.jstech.computers.program.cli.CliOutput  new()
+34 dev.jstech.computers.program.cli.CliOutput  new(int)
+34 dev.jstech.computers.program.cli.CliOutput  void accent(String)
+34 dev.jstech.computers.program.cli.CliOutput  void accent(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void accent(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void blank()
+34 dev.jstech.computers.program.cli.CliOutput  void dim(String)
+34 dev.jstech.computers.program.cli.CliOutput  void dim(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void dim(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void entry(String, String, int)
+34 dev.jstech.computers.program.cli.CliOutput  void entry(String, Text, int)
+34 dev.jstech.computers.program.cli.CliOutput  void entry(String, TextKey, int)
+34 dev.jstech.computers.program.cli.CliOutput  void entry(Text, Text, int)
+34 dev.jstech.computers.program.cli.CliOutput  void error(String)
+34 dev.jstech.computers.program.cli.CliOutput  void error(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void error(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void header(String)
+34 dev.jstech.computers.program.cli.CliOutput  void header(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void header(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void info(String)
+34 dev.jstech.computers.program.cli.CliOutput  void info(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void info(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void line(CliLine)
+34 dev.jstech.computers.program.cli.CliOutput  void line(String)
+34 dev.jstech.computers.program.cli.CliOutput  void line(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void line(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void ok(String)
+34 dev.jstech.computers.program.cli.CliOutput  void ok(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void ok(TextKey)
+34 dev.jstech.computers.program.cli.CliOutput  void row(String, String)
+34 dev.jstech.computers.program.cli.CliOutput  void row(Text, Text)
+34 dev.jstech.computers.program.cli.CliOutput  void row(TextKey, String)
+34 dev.jstech.computers.program.cli.CliOutput  void start(ITtyProcess)
+34 dev.jstech.computers.program.cli.CliOutput  void styled(String, CliStyle)
+34 dev.jstech.computers.program.cli.CliOutput  void styled(Text, CliStyle)
+34 dev.jstech.computers.program.cli.CliOutput  void warn(String)
+34 dev.jstech.computers.program.cli.CliOutput  void warn(Text)
+34 dev.jstech.computers.program.cli.CliOutput  void warn(TextKey)
+34 dev.jstech.computers.program.cli.CliRun  type record(String text, CliStyle style)
+34 dev.jstech.computers.program.cli.CliRun  static CliRun plain(String)
+34 dev.jstech.computers.program.cli.CliSpan  type record(Text text, CliStyle style, Fill fill)
+34 dev.jstech.computers.program.cli.CliSpan  String english()
+34 dev.jstech.computers.program.cli.CliSpan  new(String, CliStyle)
+34 dev.jstech.computers.program.cli.CliSpan  new(Text, CliStyle)
+34 dev.jstech.computers.program.cli.CliSpan  static CliSpan fill(int, boolean)
+34 dev.jstech.computers.program.cli.CliSpan  static CliSpan of(TextKey, CliStyle)
+34 dev.jstech.computers.program.cli.CliSpan  static CliSpan pad(int)
+34 dev.jstech.computers.program.cli.CliSpan  static CliSpan plain(String)
+34 dev.jstech.computers.program.cli.CliSpan  static CliSpan plain(Text)
+34 dev.jstech.computers.program.cli.CliSpan.Fill  type record(int column, boolean closing, boolean blank)
+34 dev.jstech.computers.program.cli.CliSpan.Fill  String render(int, int)
+34 dev.jstech.computers.program.cli.CliStyle  type enum implements IStableId
+34 dev.jstech.computers.program.cli.CliStyle  ACCENT
+34 dev.jstech.computers.program.cli.CliStyle  BLUE
+34 dev.jstech.computers.program.cli.CliStyle  BRIGHT
+34 dev.jstech.computers.program.cli.CliStyle  CYAN
+34 dev.jstech.computers.program.cli.CliStyle  DIM
+34 dev.jstech.computers.program.cli.CliStyle  ERROR
+34 dev.jstech.computers.program.cli.CliStyle  GREEN
+34 dev.jstech.computers.program.cli.CliStyle  HEADER
+34 dev.jstech.computers.program.cli.CliStyle  INFO
+34 dev.jstech.computers.program.cli.CliStyle  MAGENTA
+34 dev.jstech.computers.program.cli.CliStyle  OK
+34 dev.jstech.computers.program.cli.CliStyle  ORANGE
+34 dev.jstech.computers.program.cli.CliStyle  PLAIN
+34 dev.jstech.computers.program.cli.CliStyle  PROMPT
+34 dev.jstech.computers.program.cli.CliStyle  PURPLE
+34 dev.jstech.computers.program.cli.CliStyle  RED
+34 dev.jstech.computers.program.cli.CliStyle  WARN
+34 dev.jstech.computers.program.cli.CliStyle  YELLOW
+34 dev.jstech.computers.program.cli.CliStyle  int id()
+34 dev.jstech.computers.program.cli.CliStyle  static CliStyle byId(int)
+34 dev.jstech.computers.program.cli.CommandGroup  type enum
+34 dev.jstech.computers.program.cli.CommandGroup  FILES
+34 dev.jstech.computers.program.cli.CommandGroup  HELP
+34 dev.jstech.computers.program.cli.CommandGroup  MACHINE
+34 dev.jstech.computers.program.cli.CommandGroup  NETWORK
+34 dev.jstech.computers.program.cli.CommandGroup  PROGRAMMING
+34 dev.jstech.computers.program.cli.CommandGroup  SOFTWARE
+34 dev.jstech.computers.program.cli.CommandGroup  TEXT
+34 dev.jstech.computers.program.cli.CommandGroup  TextKey title()
+34 dev.jstech.computers.program.cli.CommandScope  type record(Set<Platform> platforms, int minOsRank, HostScope hostScope, Set<Need> needs, PackageManagerKind manager, String packageId)
+34 dev.jstech.computers.program.cli.CommandScope  CommandScope forManager(PackageManagerKind)
+34 dev.jstech.computers.program.cli.CommandScope  CommandScope fromEdition(int)
+34 dev.jstech.computers.program.cli.CommandScope  CommandScope fromPackage(String)
+34 dev.jstech.computers.program.cli.CommandScope  CommandScope needing(Need...)
+34 dev.jstech.computers.program.cli.CommandScope  CommandScope onHost(HostScope)
+34 dev.jstech.computers.program.cli.CommandScope  boolean fromAPackage()
+34 dev.jstech.computers.program.cli.CommandScope  boolean needs(Need)
+34 dev.jstech.computers.program.cli.CommandScope  boolean onSystem(Platform, int)
+34 dev.jstech.computers.program.cli.CommandScope  static CommandScope everywhere()
+34 dev.jstech.computers.program.cli.CommandScope  static CommandScope on(Platform...)
+34 dev.jstech.computers.program.cli.CommandScope  static CommandScope on(Set<Platform>)
+34 dev.jstech.computers.program.cli.CommandScope  static final CommandScope NOWHERE
+34 dev.jstech.computers.program.cli.CommandScope  static final Set<Platform> DOS_SYSTEMS
+34 dev.jstech.computers.program.cli.CommandScope  static final Set<Platform> EVERY_SYSTEM
+34 dev.jstech.computers.program.cli.CommandScope  static final Set<Platform> NET_SYSTEMS
+34 dev.jstech.computers.program.cli.CommandScope  static final Set<Platform> UNIX_SYSTEMS
+34 dev.jstech.computers.program.cli.CommandScope.Need  type enum
+34 dev.jstech.computers.program.cli.CommandScope.Need  COMPILER
+34 dev.jstech.computers.program.cli.CommandScope.Need  FILES
+34 dev.jstech.computers.program.cli.CommandScope.Need  MANUAL
+34 dev.jstech.computers.program.cli.CommandScope.Need  NETWORK
+34 dev.jstech.computers.program.cli.CommandScope.Need  PORTS
+34 dev.jstech.computers.program.tty.ITtyProcess  type interface
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract TtyQuestion asking()
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract boolean over()
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract void advance(long, ITtySink)
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract void answer(String, long, ITtySink)
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract void begin(long)
+34 dev.jstech.computers.program.tty.ITtyProcess  abstract void interrupt(long, ITtySink)
+34 dev.jstech.computers.program.tty.ITtySink  type interface
+34 dev.jstech.computers.program.tty.ITtySink  abstract void line(CliLine)
+34 dev.jstech.computers.program.tty.ITtySink  abstract void redraw(CliLine)
+34 dev.jstech.computers.program.tty.TtyQuestion  type record(CliLine text, boolean masked, boolean key)
+34 dev.jstech.computers.program.tty.TtyQuestion  new(CliLine, boolean)
 8 dev.jstech.computers.rack.RackChassis  type record(ComputerDef computer, int heightU, RackType rackType, Look look)
 8 dev.jstech.computers.rack.RackChassis  Era era()
 32 dev.jstech.computers.rack.RackChassis  boolean isAiServer()
@@ -735,3 +1618,51 @@ stable 23
 25 dev.jstech.computers.rack.RackChassis.RackType  FLOOR
 8 dev.jstech.computers.rack.RackChassis.RackType  SERVER
 8 dev.jstech.computers.rack.RackChassis.RackType  SUPERCOMPUTER
+34 dev.jstech.computers.storage.StorageKey  type final class
+34 dev.jstech.computers.storage.StorageKey  Component displayName()
+34 dev.jstech.computers.storage.StorageKey  FluidStack fluidPrototype()
+34 dev.jstech.computers.storage.StorageKey  FluidStack fluidStack(int)
+34 dev.jstech.computers.storage.StorageKey  Item item()
+34 dev.jstech.computers.storage.StorageKey  ItemStack prototype()
+34 dev.jstech.computers.storage.StorageKey  ItemStack stack(int)
+34 dev.jstech.computers.storage.StorageKey  Kind kind()
+34 dev.jstech.computers.storage.StorageKey  Optional<Material> material()
+34 dev.jstech.computers.storage.StorageKey  ResourceLocation chemicalId()
+34 dev.jstech.computers.storage.StorageKey  ResourceLocation registryId()
+34 dev.jstech.computers.storage.StorageKey  String fullId()
+34 dev.jstech.computers.storage.StorageKey  String id()
+34 dev.jstech.computers.storage.StorageKey  String toString()
+34 dev.jstech.computers.storage.StorageKey  boolean equals(Object)
+34 dev.jstech.computers.storage.StorageKey  boolean isChemical()
+34 dev.jstech.computers.storage.StorageKey  boolean isFluid()
+34 dev.jstech.computers.storage.StorageKey  boolean isItem()
+34 dev.jstech.computers.storage.StorageKey  boolean isMatter()
+34 dev.jstech.computers.storage.StorageKey  boolean isResource()
+34 dev.jstech.computers.storage.StorageKey  int batch()
+34 dev.jstech.computers.storage.StorageKey  int hashCode()
+34 dev.jstech.computers.storage.StorageKey  long weight(long)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey byId(String)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey byName(String)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey chemical(ResourceLocation)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey matter(MatterState, Material)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey of(FluidStack)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey of(Item)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey of(ItemStack)
+34 dev.jstech.computers.storage.StorageKey  static StorageKey resource(ResourceLocation)
+34 dev.jstech.computers.storage.StorageKey  static final Codec<StorageKey> CODEC
+34 dev.jstech.computers.storage.StorageKey  static final StreamCodec<RegistryFriendlyByteBuf, StorageKey> STREAM_CODEC
+34 dev.jstech.computers.storage.StorageKey  static final long MB_EQ_PER_ITEM
+34 dev.jstech.computers.storage.StorageKey.Kind  type enum
+34 dev.jstech.computers.storage.StorageKey.Kind  CHEMICAL
+34 dev.jstech.computers.storage.StorageKey.Kind  EXOTIC
+34 dev.jstech.computers.storage.StorageKey.Kind  FLUID
+34 dev.jstech.computers.storage.StorageKey.Kind  GAS
+34 dev.jstech.computers.storage.StorageKey.Kind  ITEM
+34 dev.jstech.computers.storage.StorageKey.Kind  Optional<MatterState> matter()
+34 dev.jstech.computers.storage.StorageKey.Kind  PLASMA
+34 dev.jstech.computers.storage.StorageKey.Kind  RESOURCE
+34 dev.jstech.computers.storage.StorageKey.Kind  SLURRY
+34 dev.jstech.computers.storage.StorageKey.Kind  SUPERCRITICAL
+34 dev.jstech.computers.storage.StorageKey.Kind  String serializedName()
+34 dev.jstech.computers.storage.StorageKey.Kind  static Optional<Kind> byName(String)
+34 dev.jstech.computers.storage.StorageKey.Kind  static Optional<Kind> of(MatterState)

@@ -8,9 +8,12 @@
 package dev.jstech.computers.ai;
 
 import dev.jstech.core.id.IStableName;
-import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,20 +26,11 @@ import org.jetbrains.annotations.Nullable;
  * generated, so each era's architectures reach that era's items and no further. The forecasting ones look days ahead
  * instead.
  *
- * <p>Pure: no part of the game.
+ * <p>A set another mod adds to while the game loads, under names of its own ({@code mymod:perceiver}); this mod's own
+ * are the constants here. Pure: no part of the game.
  */
-public enum Architecture implements IStableName {
-    MLP("mlp", HardwareEra.VINTAGE, Role.GENERATES, 1_000, 8_000, 4_096L, 0L, 2_000L, 0),
-    RNN("rnn", HardwareEra.VINTAGE, Role.FORECASTS, 0, 0, 0L, 0L, 1L, 7),
-    CNN("cnn", HardwareEra.VINTAGE, Role.GENERATES, 1_200, 9_000, 16_384L, 1_048_576L, 50_000L, 0),
-    LSTM("lstm", HardwareEra.VINTAGE, Role.FORECASTS, 0, 0, 0L, 0L, 1L, 30),
-    DBN("dbn", HardwareEra.TRANSITION, Role.GENERATES, 1_000, 9_200, 262_144L, 1_048_576L, 500_000L, 0),
-    VAE("vae", HardwareEra.STANDARD, Role.GENERATES, 1_500, 9_000, 1_048_576L, 131_072L, 5_000_000L, 0),
-    GAN("gan", HardwareEra.STANDARD, Role.GENERATES, 3_000, 9_500, 2_097_152L, 131_072L, 5_000_000L, 0),
-    TRANSFORMER("transformer", HardwareEra.ADVANCED, Role.BOTH, 1_000, 9_900, 33_554_432L, 16_384L, 100_000_000L, 30),
-    MOE("moe", HardwareEra.ADVANCED, Role.GENERATES, 2_000, 9_700, 8_388_608L, 131_072L, 20_000_000L, 0),
-    DIFFUSION("diffusion", HardwareEra.ADVANCED, Role.GENERATES, 250, 9_950, 67_108_864L, 16_384L, 200_000_000L, 0),
-    SSM("ssm", HardwareEra.ADVANCED, Role.BOTH, 1_500, 9_700, 16_777_216L, 1_048_576L, 50_000_000L, 30);
+@ApiStatus.Experimental
+public final class Architecture implements IStableName {
 
     private final String name;
     private final Era era;
@@ -51,19 +45,44 @@ public enum Architecture implements IStableName {
     /** A GAN's accuracy swings this many basis points either way from batch to batch. */
     public static final int GAN_SWING_BP = 1_500;
 
-    private static final StableNames<Architecture> NAMES = StableNames.of(Architecture.class);
+    /* Every one, by the name it is saved under, in the order declared; before the constants, which join it. */
+    private static final Map<String, Architecture> BY_NAME = new LinkedHashMap<>();
+
+    public static final Architecture MLP = declare(new Architecture("mlp", HardwareEra.VINTAGE, Role.GENERATES,
+            1_000, 8_000, 4_096L, 0L, 2_000L, 0));
+    public static final Architecture RNN = declare(new Architecture("rnn", HardwareEra.VINTAGE, Role.FORECASTS,
+            0, 0, 0L, 0L, 1L, 7));
+    public static final Architecture CNN = declare(new Architecture("cnn", HardwareEra.VINTAGE, Role.GENERATES,
+            1_200, 9_000, 16_384L, 1_048_576L, 50_000L, 0));
+    public static final Architecture LSTM = declare(new Architecture("lstm", HardwareEra.VINTAGE, Role.FORECASTS,
+            0, 0, 0L, 0L, 1L, 30));
+    public static final Architecture DBN = declare(new Architecture("dbn", HardwareEra.TRANSITION, Role.GENERATES,
+            1_000, 9_200, 262_144L, 1_048_576L, 500_000L, 0));
+    public static final Architecture VAE = declare(new Architecture("vae", HardwareEra.STANDARD, Role.GENERATES,
+            1_500, 9_000, 1_048_576L, 131_072L, 5_000_000L, 0));
+    public static final Architecture GAN = declare(new Architecture("gan", HardwareEra.STANDARD, Role.GENERATES,
+            3_000, 9_500, 2_097_152L, 131_072L, 5_000_000L, 0));
+    public static final Architecture TRANSFORMER = declare(new Architecture("transformer", HardwareEra.ADVANCED,
+            Role.BOTH, 1_000, 9_900, 33_554_432L, 16_384L, 100_000_000L, 30));
+    public static final Architecture MOE = declare(new Architecture("moe", HardwareEra.ADVANCED, Role.GENERATES,
+            2_000, 9_700, 8_388_608L, 131_072L, 20_000_000L, 0));
+    public static final Architecture DIFFUSION = declare(new Architecture("diffusion", HardwareEra.ADVANCED,
+            Role.GENERATES, 250, 9_950, 67_108_864L, 16_384L, 200_000_000L, 0));
+    public static final Architecture SSM = declare(new Architecture("ssm", HardwareEra.ADVANCED, Role.BOTH,
+            1_500, 9_700, 16_777_216L, 1_048_576L, 50_000_000L, 30));
 
     /**
-     * @param factorMilli   its factor on items per tick, in thousandths
+     * @param name          the name it is saved under and typed by: {@code transformer}, {@code mymod:perceiver}
+     * @param factorMilli  its factor on items per tick, in thousandths
      * @param ceilingBp     the highest accuracy it reaches on an item, in basis points
      * @param largestWindow the largest context window it can be given, in tokens
      * @param windowDivisor the parameters a byte of video memory per window token stands for (0: the window is free)
      * @param paramsPerItem the parameters it spends on each item it learns, its capacity's unit
      * @param forecastDays  how far ahead it forecasts, in days, or 0 for one that does not
      */
-    Architecture(final String name, final Era era, final Role role, final int factorMilli, final int ceilingBp,
-                 final long largestWindow, final long windowDivisor, final long paramsPerItem,
-                 final int forecastDays) {
+    public Architecture(final String name, final Era era, final Role role, final int factorMilli,
+                        final int ceilingBp, final long largestWindow, final long windowDivisor,
+                        final long paramsPerItem, final int forecastDays) {
         this.name = name;
         this.era = era;
         this.role = role;
@@ -78,7 +97,24 @@ public enum Architecture implements IStableName {
     /** The architecture saved under {@code name}, or null for any other text. */
     @Nullable
     public static Architecture named(@Nullable final String name) {
-        return NAMES.find(name);
+        return name == null ? null : BY_NAME.get(name);
+    }
+
+    /** Every architecture, this mod's own first, by date. */
+    public static List<Architecture> all() {
+        return List.copyOf(BY_NAME.values());
+    }
+
+    /**
+     * Declares one, while the game loads.
+     *
+     * @throws IllegalStateException when one of the same name is declared already
+     */
+    public static Architecture declare(final Architecture architecture) {
+        if (BY_NAME.putIfAbsent(architecture.name, architecture) != null) {
+            throw new IllegalStateException("the architecture " + architecture.name + " is declared twice");
+        }
+        return architecture;
     }
 
     @Override

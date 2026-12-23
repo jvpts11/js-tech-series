@@ -43,6 +43,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,7 +73,9 @@ public final class NeuralWork {
             if (event.getServer().getTickCount() % EVERY == 0) {
                 tick(event.getServer());
             }
+            TokenLeases.tick(event.getServer());
         });
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> TokenLeases.clear());
     }
 
     /**
@@ -141,6 +144,9 @@ public final class NeuralWork {
         }
         if (!model.get().model().made()) {
             return Outcome.refused(NeuralTexts.NOT_MADE.with(modelName, model.get().model().writtenPermille() / 10));
+        }
+        if (model.get().model().speaks()) {
+            return Outcome.refused(NeuralTexts.COMES_TRAINED.with(modelName));
         }
         final Optional<NeuralState.DatasetEntry> dataset = readDataset(level, network, via, datasetPath);
         if (dataset.isEmpty()) {

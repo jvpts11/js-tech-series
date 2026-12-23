@@ -14,6 +14,7 @@ import dev.jstech.core.text.TextKey;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * One system's installer, as data: the pages it shows, in its order and its words.
@@ -33,6 +34,7 @@ import java.util.List;
  * translate, so it is read in that person's language; the names of systems and files stay as they are.
  */
 @TextHolder
+@ApiStatus.Experimental
 public enum InstallerStyle implements IStableName {
 
     /** Anything guided that has not been given a look of its own yet. */

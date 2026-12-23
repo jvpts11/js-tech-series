@@ -329,6 +329,24 @@ final class PanelTray {
                 && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
+    /**
+     * A left click at a desktop-local point of the panel whose band starts at {@code panelY}: handed to the program's
+     * picture it is on, whose answer says whether it took it.
+     */
+    boolean clickedProgram(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
+        if (my < panelY || my >= panelY + DesktopScreen.TASKBAR_H) {
+            return false;
+        }
+        final int groupX = speakerX(sw, topBar) - speakerOffset();
+        for (final ITrayIcon icon : icons) {
+            final int x = groupX + offsetOf(icon);
+            if (icon.shown(desktop) && mx >= x - 1 && mx < x + icon.width(desktop) + 1 && icon.clicked(desktop)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The figures behind the tray, shown while the cursor rests on it: the link, the memory and the UPS. */
     void drawTip(final GuiGraphics g, final int panelY, final int sw) {
         if (!desktop.hoverBeyond(left(sw), panelY)) {

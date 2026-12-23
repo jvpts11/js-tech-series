@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.api.machine.FileKindDef;
 import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.os.ExplorerMarks.FolderMark;
 import dev.jstech.computers.gui.layout.FilesLayout;
@@ -40,6 +41,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.fs.Archive;
+import dev.jstech.computers.os.fs.BroughtFileKinds;
 import dev.jstech.computers.os.fs.FileOpeners;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -1450,7 +1452,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
          * A language names its own files. Whatever is registered gets this for nothing, and the
          * explorer stops needing to know which language the machines happen to speak.
          */
-        return name != null ? GameText.resolve(name.text()) : languageLabel(f.ext());
+        if (name != null) {
+            return GameText.resolve(name.text());
+        }
+        final FileKindDef brought = BroughtFileKinds.of(f.ext());
+        return brought != null ? GameText.resolve(brought.name().text()) : languageLabel(f.ext());
     }
 
     private static String sizeLabel(final DiskFilesPayload.WireFile f) {

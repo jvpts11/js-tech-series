@@ -141,9 +141,9 @@ computers, servers and Mainframe as well ([Quince](quince.md)).
 ## Notifications
 
 The network sends **alerts** to the players' portable devices: an item below a threshold, an Operation that failed, a
-degraded power supply ([Power](power.md)), a UPS running on battery, a network conflict. Each player turns the five
-kinds on or off in the Alerts app, and watches the items they choose, with a level for each, on their own device; a
-watched item warns once until it is back above its level. Alerts only reach a device on the network, within an access
+degraded power supply ([Power](power.md)), a UPS running on battery, a network conflict, and what another mod's system
+has to say ([The API](api.md)). Each player turns the six kinds on or off in the Alerts app, and watches the items they
+choose, with a level for each, on their own device; a watched item warns once until it is back above its level. Alerts only reach a device on the network, within an access
 point's reach. A rule for the whole network belongs to the automation. By default alerts only reach the device; a
 setting of each player (`jscomputers-client.toml`, `notifications_on_hud`) shows them on the HUD too, as J's Core
 notifications at the attention level, naming the device they came from. Who can see which alerts is decided with

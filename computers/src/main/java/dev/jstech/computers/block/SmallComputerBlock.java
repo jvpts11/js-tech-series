@@ -10,10 +10,12 @@ package dev.jstech.computers.block;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.api.machine.OwnComputer;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.SmallComputerBlockEntity;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.menu.PersonalComputerMenu;
+import dev.jstech.computers.os.HostScope;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
 import dev.jstech.core.id.StableCodecs;
@@ -47,6 +49,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SmallComputerBlock extends AbstractSmallComputerBlock<SmallComputerBlockEntity> {
 
+    private final OwnComputer own;
+
     public static final MapCodec<SmallComputerBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
             EraCodecs.CODEC.fieldOf("era").forGetter(SmallComputerBlock::era),
@@ -54,11 +58,27 @@ public class SmallComputerBlock extends AbstractSmallComputerBlock<SmallComputer
     ).apply(i, SmallComputerBlock::new));
 
     public SmallComputerBlock(final Properties properties, final Era era, final CaseStyle caseStyle) {
+        this(properties, new OwnComputer(era, caseStyle, HostScope.PERSONAL_COMPUTER, null, null));
+    }
+
+    /** The block of that computer of another mod's, in its own model and with its own behaviour where it has them. */
+    public SmallComputerBlock(final Properties properties, final OwnComputer own) {
+        this(properties, own, own.era(), own.caseStyle());
+    }
+
+    private SmallComputerBlock(final Properties properties, final OwnComputer own, final Era era,
+                               final CaseStyle caseStyle) {
         super(properties, era, caseStyle,
                 FacePorts.builder().port(FaceRule.BACK, DataLines.upTo(era, DataLine.ACCESS))
                         .port(FaceRule.EVERY, PeripheralLine.of(era)).build(),
                 SmallComputerBlockEntity.class, ComputingModule.SMALL_COMPUTER_BE::get,
                 PersonalComputerBlockEntity::serverTick);
+        this.own = own;
+    }
+
+    /** What the mod it is of says it is. */
+    public OwnComputer own() {
+        return own;
     }
 
     /**
@@ -71,10 +91,15 @@ public class SmallComputerBlock extends AbstractSmallComputerBlock<SmallComputer
         event.modify(ComputingModule.SMALL_COMPUTER_BE.get(), computers);
     }
 
-    /** Its case is the Personal Computer's, which the models name it by. */
+    /** Its case is the Personal Computer's, which the models name it by, unless its mod drew one of its own. */
     @Override
     public String machineName() {
-        return "personal_computer";
+        return own.model() == null ? "personal_computer" : own.model().getPath();
+    }
+
+    @Override
+    public String modelsOf() {
+        return own.model() == null ? super.modelsOf() : own.model().getNamespace();
     }
 
     @Override
@@ -86,12 +111,13 @@ public class SmallComputerBlock extends AbstractSmallComputerBlock<SmallComputer
     @Override
     @Nullable
     public BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
-        return new SmallComputerBlockEntity(pos, state);
+        return SmallComputerBlockEntity.of(pos, state);
     }
 
+    /** One with a model or a behaviour of its own is written as the block it is, since neither can be read back. */
     @Override
     protected MapCodec<? extends SmallComputerBlock> codec() {
-        return CODEC;
+        return own.model() == null && own.behaviour() == null ? CODEC : MapCodec.unit(this);
     }
 
     @Override

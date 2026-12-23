@@ -38,10 +38,12 @@ import org.jetbrains.annotations.Nullable;
  * @param parent           the file of the generation it was trained from, or empty
  * @param writtenPermille  how much of its weights is written, a thousand once it is made
  * @param seen             the datasets it learned, each with how much of it
+ * @param language         the language model it is, by the id another mod declared it under, or empty for a model
+ *                         trained on the network: one that speaks comes trained, learns no dataset and makes no item
  */
 public record ModelFile(UUID id, String name, String icon, String tile, Architecture architecture, long parameters,
                         long window, List<Known> known, long learnedSamples, long learnedSynthetic, String parent,
-                        int writtenPermille, List<Seen> seen) {
+                        int writtenPermille, List<Seen> seen, String language) {
 
     /** The extension a model is written with. */
     public static final String EXTENSION = "mdl";
@@ -58,6 +60,23 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         known = List.copyOf(known);
         seen = List.copyOf(seen);
         writtenPermille = Math.max(0, Math.min(WRITTEN, writtenPermille));
+        language = language == null ? "" : language;
+    }
+
+    /** A model of the network's own, which learns and generates items and is no language model. */
+    public ModelFile(final UUID id, final String name, final String icon, final String tile,
+                     final Architecture architecture, final long parameters, final long window,
+                     final List<Known> known, final long learnedSamples, final long learnedSynthetic,
+                     final String parent, final int writtenPermille, final List<Seen> seen) {
+        this(id, name, icon, tile, architecture, parameters, window, known, learnedSamples, learnedSynthetic, parent,
+                writtenPermille, seen, "");
+    }
+
+    /** The language model {@code language}, made and whole, with a context window of {@code window} tokens. */
+    public static ModelFile speaking(final UUID id, final String name, final String icon, final String tile,
+                                     final long parameters, final long window, final String language) {
+        return new ModelFile(id, name, icon, tile, Architecture.TRANSFORMER, parameters, Math.max(1L, window),
+                List.of(), 0L, 0L, "", WRITTEN, List.of(), language);
     }
 
     /** A new, untrained model whose weights are still to be written. */
@@ -134,13 +153,18 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
     /** The same model with {@code permille} of its weights written. */
     public ModelFile writing(final int permille) {
         return new ModelFile(id, name, icon, tile, architecture, parameters, window, known, learnedSamples,
-                learnedSynthetic, parent, permille, seen);
+                learnedSynthetic, parent, permille, seen, language);
+    }
+
+    /** Whether it is a language model, which comes trained and makes no item. */
+    public boolean speaks() {
+        return !language.isEmpty();
     }
 
     /** The same model named {@code newName}, its icon {@code newIcon} on tile {@code newTile}; its file unchanged. */
     public ModelFile renamed(final String newName, final String newIcon, final String newTile) {
         return new ModelFile(id, newName, newIcon, newTile, architecture, parameters, window, known, learnedSamples,
-                learnedSynthetic, parent, writtenPermille, seen);
+                learnedSynthetic, parent, writtenPermille, seen, language);
     }
 
     /**
@@ -197,6 +221,9 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 .append(window).append("\nlearned=").append(learnedSamples).append("\nsynthetic=")
                 .append(learnedSynthetic).append("\nparent=").append(parent).append("\nwritten=")
                 .append(writtenPermille).append('\n');
+        if (speaks()) {
+            out.append("language=").append(language).append('\n');
+        }
         for (final Known k : known) {
             out.append("knows=").append(k.item()).append(',').append(k.accuracyBp()).append(',').append(k.samples())
                     .append(',').append(k.use().serializedName()).append('\n');
@@ -226,7 +253,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 return null;
             }
             return new ModelFile(f.id, f.name, f.icon, f.tile, f.architecture, Math.max(1L, f.parameters), f.window,
-                    f.known, f.learned, Math.min(f.learned, f.synthetic), f.parent, f.written, f.seen);
+                    f.known, f.learned, Math.min(f.learned, f.synthetic), f.parent, f.written, f.seen, f.language);
         } catch (final IllegalArgumentException unreadable) {
             return null;
         }
@@ -326,6 +353,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
         private long synthetic;
         private String parent = "";
         private int written = WRITTEN;
+        private String language = "";
 
         private void take(final String key, final String value) {
             switch (key) {
@@ -340,6 +368,7 @@ public record ModelFile(UUID id, String name, String icon, String tile, Architec
                 case "synthetic" -> synthetic = Math.max(0L, Long.parseLong(value));
                 case "parent" -> parent = value;
                 case "written" -> written = Integer.parseInt(value);
+                case "language" -> language = value;
                 case "knows" -> {
                     // A model written before knowledge had its use learned only to make what it knows.
                     final String[] parts = value.split(",");

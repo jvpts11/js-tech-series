@@ -8,8 +8,10 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.client.BootSplashes;
 import dev.jstech.computers.client.os.PlayerPages;
 import dev.jstech.computers.client.os.SceneHandoff;
+import dev.jstech.computers.client.splash.BroughtSplashes;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.player.PlayerBoot;
 import dev.jstech.computers.gui.MonitorGlass;
@@ -218,6 +220,10 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         if (desktopSplashUp()) {
             return DesktopSplashArt.ground(this.who, era);
         }
+        final BroughtSplashes.Drawn brought = BroughtSplashes.of(this.who.splash());
+        if (brought != null) {
+            return brought.ground();
+        }
         return BootSplashArt.paintsItsOwnGround(this.splash) ? BootSplashArt.ground(this.splash, era)
                 : PALETTE.get().ground();
     }
@@ -259,6 +265,14 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
             return;
         }
 
+        // Another mod's system comes up behind the picture its mod draws.
+        final BroughtSplashes.Drawn brought = BroughtSplashes.of(this.who.splash());
+        if (brought != null) {
+            brought.splash().draw(g, font, new BootSplashes.Moment(x, y, W, H, systemTicks(), systemTotal(),
+                    MotionClock.loopTicks(), this.who.desktopId(), GameText.resolve(this.sequence.title()),
+                    GameText.resolve(this.sequence.subtitle()), this.who.systemName(), this.who.hostName(), era));
+            return;
+        }
         /*
          * A system with a picture of its own comes up behind it and says nothing else. That is what those
          * screens were: no list of what the machine was finding, just the thing itself for as long as it took.

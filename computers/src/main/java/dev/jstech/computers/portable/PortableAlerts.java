@@ -53,6 +53,7 @@ public final class PortableAlerts {
     static final TextKey POWER = TextKey.of("jsc.portable.alert.power", "Degraded supply");
     static final TextKey UPS = TextKey.of("jsc.portable.alert.ups", "UPS on battery");
     static final TextKey CONFLICT = TextKey.of("jsc.portable.alert.conflict", "Network conflict");
+    static final TextKey OTHER_SYSTEM = TextKey.of("jsc.portable.alert.other_system", "A system of the network");
     /* The machine, then what the network's log says of it. */
     static final TextKey FROM_MACHINE = TextKey.of("jsc.portable.alert.from_machine", "%s: %s");
     static final TextKey NOTICE_NAME = TextKey.of("jsc.notification.kind.portable_alert", "Portable device alerts");
@@ -87,6 +88,7 @@ public final class PortableAlerts {
             case CONFLICT -> CONFLICT;
             case ITEMS -> ITEM_LOW;
             case OPERATIONS -> OPERATION_FAILED;
+            case SYSTEMS -> OTHER_SYSTEM;
         };
         raise(level, network, kind, title.text(),
                 machineName.isEmpty() ? message : FROM_MACHINE.with(machineName, message));

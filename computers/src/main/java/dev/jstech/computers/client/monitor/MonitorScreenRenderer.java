@@ -224,26 +224,26 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     private static void frame(final GuiGraphics g, final int width, final int height, final MonitorKind kind) {
         final Bezels bezels = BEZELS.get();
         // Quince's displays are aluminium round their glass; the Standard's is black glass to its rim over aluminium.
-        final int bezel = switch (kind) {
+        final int bezel = switch (kind.rim()) {
+            case STANDARD -> bezels.standard();
             case TRANSITION -> bezels.transition();
-            case COLOR, TOUCH_ADVANCED -> bezels.color();
-            case QUINCE_TRANSITION, QUINCE_ADVANCED -> bezels.quince();
-            case QUINCE_STANDARD -> bezels.quinceGlass();
-            case EXA, TOUCH_EXA -> bezels.exa();
-            default -> bezels.standard();
+            case ADVANCED -> bezels.color();
+            case ALUMINIUM -> bezels.quince();
+            case BLACK_GLASS -> bezels.quinceGlass();
+            case EXA -> bezels.exa();
         };
-        final int chin = switch (kind) {
+        final int chin = switch (kind.rim()) {
+            case STANDARD -> bezels.standardChin();
             case TRANSITION -> bezels.transitionStrip();
-            case COLOR, TOUCH_ADVANCED -> bezels.colorChin();
-            case QUINCE_TRANSITION, QUINCE_STANDARD, QUINCE_ADVANCED -> bezels.quince();
-            case EXA, TOUCH_EXA -> bezels.exa();
-            default -> bezels.standardChin();
+            case ADVANCED -> bezels.colorChin();
+            case ALUMINIUM, BLACK_GLASS -> bezels.quince();
+            case EXA -> bezels.exa();
         };
         final int glassBottom = height - ((int) FRONT - kind.glass(3));
         g.fill(0, 0, width, height, bezel);
         g.fill(0, glassBottom + 1, width, height, chin);
         g.fill(kind.glass(0), kind.glass(1), width - ((int) FRONT - kind.glass(2)), glassBottom, bezels.glass());
-        if (kind == MonitorKind.EXA || kind == MonitorKind.TOUCH_EXA) {
+        if (kind.rim() == MonitorKind.Rim.EXA) {
             // The Exa's titanium chin carries its cyan light line under the whole glass.
             g.fill(kind.glass(0), glassBottom + 2, width - ((int) FRONT - kind.glass(2)), glassBottom + 3,
                     bezels.exaLine());

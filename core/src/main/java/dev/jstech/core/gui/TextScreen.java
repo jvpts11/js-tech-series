@@ -8,6 +8,7 @@
 package dev.jstech.core.gui;
 
 import java.util.Arrays;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A text-mode screen: a grid of cells, each a character with a colour of its own and a colour behind it, the way a
@@ -18,6 +19,7 @@ import java.util.Arrays;
  * gives the adapter's sixteen in their own order. Writing past an edge is cut at the edge rather than refused, as the
  * adapter's memory simply ended there.
  */
+@ApiStatus.Experimental
 public final class TextScreen {
 
     private final int columns;

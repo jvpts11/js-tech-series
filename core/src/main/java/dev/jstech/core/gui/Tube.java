@@ -11,6 +11,7 @@ import dev.jstech.core.JsCore;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a monitor's picture tube can show: every colour, one phosphor lit brighter or dimmer, or the sixteen colours of
@@ -25,6 +26,7 @@ import dev.jstech.core.palette.Palettes;
  * test can check it here.
  */
 @PaletteHolder
+@ApiStatus.Experimental
 public enum Tube {
 
     /** A colour monitor: the picture as it was drawn. */

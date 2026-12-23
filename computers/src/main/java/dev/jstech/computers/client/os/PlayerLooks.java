@@ -59,25 +59,30 @@ final class PlayerLooks {
         if (made != null && made.facts().equals(desktop.facts())) {
             return made.look();
         }
-        final Colours colours = colours(desktop.facts());
-        final IFormChrome base = chromeOf(desktop.facts().frames(), colours.window());
-        final OsSkin skin = OsSkin.player(new PlayerChrome(base, colours), () -> skinColours(colours));
-        final DesktopColours theme = desktopColours(colours);
         // Its wall is its own picture, or its desktop colour until that is read: the built-in style is never hung.
-        final DesktopLook look = new DesktopLook(skin, null, new DesktopTheme(() -> theme, false),
-                WallpaperStyle.TEAL);
+        final DesktopLook look = lookOf(desktop.facts().frames(), colours(desktop.facts()), WallpaperStyle.TEAL);
         MADE.put(desktop.id(), new Made(desktop.facts(), look));
         return look;
     }
 
+    /** The look windows framed the way {@code frames} names have in {@code colours}, hanging {@code wallpaper}. */
+    static DesktopLook lookOf(final String frames, final Colours colours, final IWallpaper wallpaper) {
+        final IFormChrome base = chromeOf(frames, colours.window());
+        final OsSkin skin = OsSkin.player(new PlayerChrome(base, colours), () -> skinColours(colours));
+        final DesktopColours theme = desktopColours(colours);
+        return new DesktopLook(skin, null, new DesktopTheme(() -> theme, false), wallpaper);
+    }
+
     /** The colours of that desktop, as it declared them and as they are worked out from what it declared. */
     static Colours colours(final DesktopFacts facts) {
-        final int desktop = declared(facts, "DesktopColour");
-        final int panel = declared(facts, "PanelColour");
-        final int text = declared(facts, "TextColour");
-        final int accent = declared(facts, "AccentColour");
-        final int window = declared(facts, "WindowColour");
-        final int title = declared(facts, "TitleColour");
+        return colours(declared(facts, "DesktopColour"), declared(facts, "PanelColour"),
+                declared(facts, "TextColour"), declared(facts, "AccentColour"), declared(facts, "WindowColour"),
+                declared(facts, "TitleColour"));
+    }
+
+    /** The colours of a desktop that declares those six, each opaque, with the shades worked out of them. */
+    static Colours colours(final int desktop, final int panel, final int text, final int accent, final int window,
+                           final int title) {
         final int lit = shade(panel, text, LIT_SHADE);
         final int ink = light(window) ? panel : text;
         return new Colours(desktop, panel, text, accent, window, title, shade(panel, text, MENU_SHADE), lit,

@@ -9,15 +9,22 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
+import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.menu.ScannerMenu;
 import dev.jstech.computers.scan.ScannerModel;
 import dev.jstech.computers.scan.Scans;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
+import dev.jstech.core.content.BlockBuilder;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.DeviceBlock;
+import dev.jstech.core.content.IBlockLook;
+import dev.jstech.core.content.IBlockModel;
+import dev.jstech.core.content.IItemLook;
+import dev.jstech.core.content.ModContent;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -35,7 +42,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -49,6 +58,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class ScannerBlock extends DeviceBlock implements IFaceConnector, IEraChassisBlock {
 
     private final Era era;
+    private final ScannerModel model;
+    private final String drawnAs;
     private final Map<Direction, VoxelShape> shapes;
 
     public static final MapCodec<ScannerBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -68,15 +79,47 @@ public class ScannerBlock extends DeviceBlock implements IFaceConnector, IEraCha
     private static final double FRONT = 1;
     private static final double BACK = 12;
 
+    /* How a scanner's item sits in its slot. */
+    private static final CabinetBlockItem.Fit FIT = new CabinetBlockItem.Fit(16.0F, 0.0F, -0.5F, 0.0F);
+
+    /** This mod's scanner of {@code era}. */
     public ScannerBlock(final Properties properties, final Era era) {
+        this(properties, ScannerModel.of(era), ComputingLooks.scanner(era), era);
+    }
+
+    private ScannerBlock(final Properties properties, final ScannerModel model, final String drawnAs, final Era era) {
         super(properties, DEVICE);
         this.era = era;
+        this.model = model;
+        this.drawnAs = drawnAs;
         this.shapes = FacingShapes.of(new double[] {LEFT, 0, FRONT, RIGHT, height(era), BACK});
+    }
+
+    /**
+     * Starts the block {@code id} of the scanner {@code model} in {@code content}, drawn from the model
+     * {@code drawnAs}; its mod names it and shelves it.
+     */
+    public static BlockBuilder<ScannerBlock> declared(final ModContent content, final String id,
+                                                      final ScannerModel model, final String drawnAs) {
+        return content.block(id, properties -> new ScannerBlock(properties, model, drawnAs, model.era()))
+                .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(1.0F)
+                        .sound(SoundType.METAL).noOcclusion())
+                .look(IBlockLook.fixed(new IBlockModel.ParticleOnly(id + "_body",
+                        ComputingLooks.particleOf(drawnAs, "scanner/"))))
+                .geo(ComputingLooks.SCANNER)
+                .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.SCANNER, drawnAs,
+                        FIT, ComputingLooks.SCANNER_AT_REST))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY);
     }
 
     /** The scanner this block is. */
     public ScannerModel model() {
-        return ScannerModel.of(era);
+        return model;
+    }
+
+    /** The model it is drawn from, by its name among the scanners'. */
+    public String drawnAs() {
+        return drawnAs;
     }
 
     public Era era() {
@@ -94,9 +137,10 @@ public class ScannerBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return PeripheralSockets.back();
     }
 
+    /** Another mod's is written as the block it is, since its model cannot be read back. */
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
+        return model.equals(ScannerModel.of(era)) ? CODEC : MapCodec.unit(this);
     }
 
     /** The scanner is one model drawn by the block entity; the block itself paints nothing over it. */

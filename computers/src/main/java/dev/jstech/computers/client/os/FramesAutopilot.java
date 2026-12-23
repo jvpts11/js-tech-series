@@ -8,11 +8,14 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.client.AutopilotAnswerers;
+import dev.jstech.computers.api.client.IAutopilotAnswerer;
 import dev.jstech.computers.client.TextWall;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.AskAutopilotPayload;
 import dev.jstech.computers.operation.payload.desktop.AutopilotReplyPayload;
 import dev.jstech.computers.os.autopilot.Autopilot;
+import dev.jstech.computers.os.autopilot.AutopilotIntents;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -25,8 +28,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -71,6 +77,7 @@ public final class FramesAutopilot {
     private static final TextKey DO_IT = TextKey.of("jsc.autopilot.pane.do_it", "Move them");
     private static final TextKey SHOW_FIRST = TextKey.of("jsc.autopilot.pane.show_first", "Show first");
     private static final TextKey ON_NPU = TextKey.of("jsc.autopilot.pane.on_npu", "On this PC's NPU, %s TOPS");
+    private static final TextKey ANSWERS = TextKey.of("jsc.autopilot.pane.answers", "Also answering: %s");
 
     /* Each machine's Autopilot as this client has it: whether it runs there, the conversation, and the box typed in. */
     private static final Map<IHostAddress, Pane> PANES = new HashMap<>();
@@ -196,7 +203,11 @@ public final class FramesAutopilot {
             y = card(g, font, c, pane, desktop, x0 + PAD + 12, x1 - PAD, y);
         }
         input(g, font, c, pane, desktop, x0, x1, inputTop, blink);
-        TextWall.draw(g, font, GameText.resolve(ON_NPU.with(pane.tops)), x0 + PAD, y1 - 9, c.dim());
+        // Beside its own model on the NPU, what another mod answers with, when it can answer here.
+        final String foot = AutopilotAnswerers.readyOn(desktop.host())
+                .map(answerer -> GameText.resolve(ANSWERS.with(answerer.name().getString())))
+                .orElseGet(() -> GameText.resolve(ON_NPU.with(pane.tops)));
+        TextWall.draw(g, font, TextWall.clip(font, foot, PANE_W - 2 * PAD), x0 + PAD, y1 - 9, c.dim());
     }
 
     /** A click while the pane is open: on what it shows, or anywhere else, which leaves it open but takes nothing. */
@@ -256,7 +267,14 @@ public final class FramesAutopilot {
         pane.plan = List.of();
         pane.asks = false;
         pane.waiting = true;
-        PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), request, false));
+        // What asks for nothing the small model does goes to whatever another mod answers questions with, if anything.
+        final IAutopilotAnswerer answerer = AutopilotIntents.asksNothingKnown(request)
+                ? AutopilotAnswerers.readyOn(desktop.host()).orElse(null) : null;
+        if (answerer == null) {
+            PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), request, false));
+        } else {
+            answerer.answer(desktop.host(), request, new Reply(pane, new AtomicBoolean()));
+        }
     }
 
     /* The player's yes to what it planned: the same request again, confirmed. */
@@ -425,6 +443,45 @@ public final class FramesAutopilot {
             while (this.messages.size() > MOST_MESSAGES) {
                 this.messages.removeFirst();
             }
+        }
+    }
+
+    /**
+     * An answer another mod writes into the pane, from whatever thread it works on: the last message, put again as it
+     * grows.
+     *
+     * @param begun whether anything was shown of it yet, so the first piece adds a message and the rest replace it
+     */
+    private record Reply(Pane pane, AtomicBoolean begun) implements IAutopilotAnswerer.IReply {
+
+        @Override
+        public void soFar(final String text) {
+            show(text, false);
+        }
+
+        @Override
+        public void done(final String text) {
+            show(text, true);
+        }
+
+        @Override
+        public void failed(final Component why) {
+            show(why.getString(), true);
+        }
+
+        private void show(final String text, final boolean over) {
+            Minecraft.getInstance().execute(() -> {
+                if (!pane.waiting) {
+                    return;
+                }
+                final Message message = new Message(false, Text.literal(text));
+                if (begun.getAndSet(true) && !pane.messages.isEmpty()) {
+                    pane.messages.set(pane.messages.size() - 1, message);
+                } else {
+                    pane.add(message);
+                }
+                pane.waiting = !over;
+            });
         }
     }
 

@@ -10,6 +10,7 @@ package dev.jstech.computers.mainframe;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.MainframeModules;
+import dev.jstech.computers.api.machine.OwnMainframeModule;
 import dev.jstech.core.bigblock.AbstractBigBlock;
 import dev.jstech.core.bigblock.IBigBlockGeometry;
 import dev.jstech.core.id.StableCodecs;
@@ -44,6 +45,8 @@ public class MainframeModuleBlock extends AbstractBigBlock {
 
     private final MainframeStyle style;
     private final MainframeModuleKind kind;
+    @Nullable
+    private final OwnMainframeModule own;
 
     public static final MapCodec<MainframeModuleBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
@@ -53,10 +56,27 @@ public class MainframeModuleBlock extends AbstractBigBlock {
 
     public MainframeModuleBlock(final Properties properties, final MainframeStyle style,
                                 final MainframeModuleKind kind) {
+        this(properties, style, kind, null);
+    }
+
+    /** The block of that module of another mod's. */
+    public MainframeModuleBlock(final Properties properties, final OwnMainframeModule own) {
+        this(properties, own.style(), MainframeModuleKind.BROUGHT, own);
+    }
+
+    private MainframeModuleBlock(final Properties properties, final MainframeStyle style,
+                                 final MainframeModuleKind kind, @Nullable final OwnMainframeModule own) {
         super(properties);
         this.style = style;
         this.kind = kind;
+        this.own = own;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    /** What the mod it is of says it is; null for one of this mod's own. */
+    @Nullable
+    public OwnMainframeModule own() {
+        return own;
     }
 
     /** The Mainframe style it is drawn in, whose Mainframe it docks on. */
@@ -131,9 +151,10 @@ public class MainframeModuleBlock extends AbstractBigBlock {
         return level.isClientSide() ? null : MainframeModules.ticker(kind, type);
     }
 
+    /** Another mod's is written as the block it is, since what its mod says of it cannot be read back. */
     @Override
     protected MapCodec<? extends MainframeModuleBlock> codec() {
-        return CODEC;
+        return own == null ? CODEC : MapCodec.unit(this);
     }
 
     @Override

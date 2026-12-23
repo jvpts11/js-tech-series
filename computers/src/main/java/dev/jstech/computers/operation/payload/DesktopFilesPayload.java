@@ -160,7 +160,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         // Cut to what the packet carries rather than refused: this packet is what puts a desktop in front of somebody.
         DiskFilesPayload.WireFile.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILES))
                 .encode(buf, payload.files.size() > MAX_FILES ? payload.files.subList(0, MAX_FILES) : payload.files);
-        buf.writeUtf(TextBounds.clip(payload.wallpaper, 48), 48);
+        // A picture of the player's own hangs by its whole path, the longest a disk holds, with its prefix.
+        buf.writeUtf(TextBounds.clip(payload.wallpaper, PayloadCodecs.MOST_PATH), PayloadCodecs.MOST_PATH);
         buf.writeUtf(TextBounds.clip(payload.cdeStyle, CdeStyle.MOST_LETTERS), CdeStyle.MOST_LETTERS);
         /*
          * A name as long as a name may be. Written at that length, and cut to it rather than refused: this
@@ -217,7 +218,7 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
     private static DesktopFilesPayload decode(final RegistryFriendlyByteBuf buf) {
         final List<DiskFilesPayload.WireFile> files =
                 DiskFilesPayload.WireFile.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILES)).decode(buf);
-        final String wallpaper = buf.readUtf(48);
+        final String wallpaper = buf.readUtf(PayloadCodecs.MOST_PATH);
         final String cdeStyle = buf.readUtf(CdeStyle.MOST_LETTERS);
         final String computerName = buf.readUtf(InstallerFlow.MOST_NAME_LETTERS);
         final List<String> programs =

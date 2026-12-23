@@ -10,7 +10,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### API
-- (Core) Versions: J's Core's API is at version 124. The entries below say what versions 116 to 124 brought.
+- (Core) Versions: J's Core's API is at version 125. The entries below say what versions 116 to 125 brought.
+- (Core) Screens (version 125): `TextScreen`, the grid of characters a text program draws on, and `Tube`, what a
+  monitor's glass shows of the colours, are promised. Experimental.
 - (Core) Materials (version 124): `Forms.SPONGE`, a metal won without melting it, porous as it was left, and
   `SeriesChemicals.TITANIUM_TETRACHLORIDE`, the liquid titanium is won from. Experimental.
 - (Core) Network members (version 123): `INetworkMember.reachedBy(own)` says which blocks a data cable may reach a
@@ -65,7 +67,33 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core, Computers) Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- (Computers) Versions: J's Computers' API is at version 33. The entries below say what versions 24 to 33 brought.
+- (Computers) Versions: J's Computers' API is at version 34. The entries below say what versions 24 to 34 brought.
+- (Computers) Computers in the world (version 34): `Computers.at` opens a computer that stands somewhere as an
+  `IComputer`: its system, its programs (which it can install and remove), its memory, its cards, its files, the players
+  at it, and `IPrompt`, a window of its prompt a program types in. `ComputerEvent` says when one goes on or off, its
+  system comes up, a program is installed, removed, opened or closed, and a file changes. `ComputerMessages` registers a
+  payload only a player at the computer's screen may send. Experimental.
+- (Computers) Programs (version 34): `ComputersRegisterEvent.work` ticks a program on the server and says what it holds
+  of the memory, `site` answers at its computer's address, `shellCommand` adds a command with its manual, and
+  `fileKind` a kind of file. On the client, `TerminalPrograms` draws a program that takes the whole terminal,
+  `TrayPrograms` an icon by the clock, `DesktopNotifications` a notice, `DesktopLooks` a desktop's frames, colours and
+  wallpaper, `BootSplashes` what a system comes up behind, `DesktopPictures` a picture of the desktop, and
+  `AutopilotAnswerers` what Frames Autopilot answers when it has no command for what it is asked. Experimental.
+- (Computers) Networks (version 34): `Networks.of` opens a network as an `INetwork`: what it stores, Operations that
+  take, put and craft, statements in its engine's language, its event log and the alerts of the phones. `resource` adds
+  something a network stores that is no item and no fluid, `table` gives the rows of a table of the network's language,
+  `mirrorRepository` a system's own repository, and `engine(def, planner)` an engine that plans its own way.
+  Experimental.
+- (Computers) Computers and devices (version 34): `OwnComputers.block` declares a whole computer in one call, with a
+  `ComputerBehaviour` of what it does besides, and `OwnDevices` a printer, a scanner, a monitor, a rack unit and a
+  Mainframe module. `MonitorKind`, `PrinterModel` and `Architecture` are open classes rather than enums, and a program
+  whose id has the path of another mod's, or one longer than 32 letters, is refused as the game loads. Experimental.
+- (Computers) Models and phones (version 34): `languageModel` adds a language model, loaded and counted as the
+  network's own models are, whose conversations hold their tokens through `LanguageModels.hold`; `architecture` an
+  architecture to train; and `phoneApp` an app in the phones' stores, drawn through `PhoneApps`. Experimental.
+- (Computers) What the definitions are made of (version 34): `Platform`, `ShellKind`, `PackageManagerKind`,
+  `ProgramKind`, `SoftwareHouse`, `InstallerStyle` and the rest of the types a system's or a program's definition
+  names are promised, so the API no longer names anything it does not promise. Experimental.
 - (Computers) Memory (version 33): `RamForm.E3_S`, a drive of memory, the form of the modules a CXL Memory Pool's trays
   take. Experimental.
 - (Computers) AI (version 32): `IDatasetType` and `IModelType` let another mod add a kind of dataset (what SAMPLE reads
@@ -939,6 +967,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ### Fixed
 - (Computers) The LGA 7529 socket, the Quince Q socket and Sun's SPARC M socket could not be made: each asked for more
   copper foil in one tray than a stack holds.
+- (Computers) A picture kept deep in a computer's folders, its path past 48 letters, was lost as the wallpaper once the
+  desktop was opened again.
 - (Computers) The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one
   another.
 - (Core) A model with glass, as a ship with its canopy, could show the ground beyond it in place of its inside when it

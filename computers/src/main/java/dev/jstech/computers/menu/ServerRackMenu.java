@@ -161,6 +161,9 @@ public class ServerRackMenu extends CoreMenu {
             if (build != null && bayPowerOn(row)) {
                 watts += build.powerDraw();
             }
+            if (serverInBay(row).getItem() instanceof RackUnitItem unit && bayPowerOn(row)) {
+                watts += unit.watts();
+            }
         }
         return watts;
     }
@@ -264,6 +267,9 @@ public class ServerRackMenu extends CoreMenu {
         double drawn = 0.0;
         for (int row = 0; row < RACK_SLOTS; row++) {
             drawn += ServerRackBlockEntity.bayWatts(ServerItem.build(serverInBay(row)), bayPowerOn(row));
+            if (serverInBay(row).getItem() instanceof RackUnitItem unit && bayPowerOn(row)) {
+                drawn += unit.watts();
+            }
         }
         return (int) Math.ceil(drawn);
     }

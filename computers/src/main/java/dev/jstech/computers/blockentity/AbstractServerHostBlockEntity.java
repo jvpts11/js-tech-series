@@ -47,10 +47,13 @@ import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.internet.HostIdentities;
 import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.item.BroughtRackUnitItem;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.TapeItem;
+import dev.jstech.computers.machine.BroughtWork;
+import dev.jstech.computers.machine.ComputerEvents;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.ServiceRunner;
@@ -383,7 +386,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         // Each kind in its era's version, the Exa's its own.
         final Era era = unit.era();
-        return switch (unit.kind()) {
+        return switch (unit.face()) {
+            case BROUGHT -> UNIT_NONE;
             case KVM_SWITCH -> exaOr(era, UNIT_KVM_SWITCH_EXA, eraUnit(UNIT_KVM_SWITCH, UNIT_KVM_SWITCH_VINTAGE, era));
             case RACK_UPS -> exaOr(era, UNIT_RACK_UPS_EXA, eraUnit(UNIT_RACK_UPS, UNIT_RACK_UPS_VINTAGE, era));
             case COOLING_UNIT -> exaOr(era, UNIT_COOLING_UNIT_EXA,
@@ -777,6 +781,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             final UnitState state = new UnitState(new ProgramHost(this));
             // A hostname, guest or zone changed is the cabinet's network's to know, for the index of its computers.
             state.console.watchIdentity(() -> HostIdentities.changed(networkUuid()));
+            state.console.watchPrograms((program, installed) -> ComputerEvents.program(unitHost(s), program,
+                    installed));
             final ItemStack stack = servers.getStackInSlot(s);
             final CompoundTag saved = ServerConsoles.of(stack);
             if (saved != null) {
@@ -1985,7 +1991,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * hard it worked its last tick.
      */
     public double drawnWatts() {
-        double drawn = waferWatts();
+        double drawn = waferWatts() + unitWatts();
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final ComputerBuild build = buildAt(slot);
             if (bayWatts(build, bayPowerOn(slot)) > 0.0) {
@@ -2038,6 +2044,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (tapeJobs > 0) {
             tickTapeWork(level);
         }
+        tickBroughtUnits(level);
 
         final Set<UUID> present = new HashSet<>();
         int anchorReach = -1;
@@ -2086,6 +2093,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             SetupRunner.tick(unit, level, hostAddress());
             DefragRunner.tick(unit, level);
             ServiceRunner.tick(unit, state.phases, level);
+            BroughtWork.tick(unit);
             MinerRunner.tick(unit, level, worldPosition, false);
             LightkeepRunner.tick(unit, level, worldPosition);
             OsInstallRunner.tick(unit, level, hostAddress());
@@ -2271,7 +2279,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
 
     /** What every machine switched on in this rack draws now, in watts, each by how hard it worked its last tick. */
     public int thermalLoadWatts() {
-        double watts = waferWatts();
+        double watts = waferWatts() + unitWatts();
         for (int i = 0; i < CAPACITY_U; i++) {
             final ComputerBuild build = buildAt(i);
             if (build != null && bayPowerOn(i)) {
@@ -2372,6 +2380,27 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return waferWorked ? unitsHeld(RackUnitItem.Kind.CEREBRUM_CS3) * WaferScale.WATTS : 0;
     }
 
+    /* What the units other mods bring draw in the bays that are on, in watts. */
+    private int unitWatts() {
+        int watts = 0;
+        for (int row = 0; row < CAPACITY_U; row++) {
+            if (servers.getStackInSlot(row).getItem() instanceof RackUnitItem unit && bayPowerOn(row)) {
+                watts += unit.watts();
+            }
+        }
+        return watts;
+    }
+
+    /* Works the units other mods bring, each as its mod says. */
+    private void tickBroughtUnits(final ServerLevel level) {
+        for (int row = 0; row < CAPACITY_U; row++) {
+            final ItemStack stack = servers.getStackInSlot(row);
+            if (stack.getItem() instanceof BroughtRackUnitItem unit) {
+                unit.work(level, this, row, stack);
+            }
+        }
+    }
+
     /** Whether the server seated at {@code row} is an AI Server, whose baseboard pools its cards. */
     public boolean aiServerAt(final int row) {
         final RackChassis chassis = row >= 0 && row < CAPACITY_U
@@ -2452,7 +2481,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (stack.getItem() instanceof RackUnitItem unit) {
             // An AI Rack takes only AI Servers and their units, with its vents, power and CXL; no other rack those.
             final boolean ai = rackType() == RackChassis.RackType.AI;
-            if (ai ? !unit.kind().fitsAiRack() : unit.kind().aiOnly()) {
+            if (ai ? !unit.fitsAiRack() : unit.kind().aiOnly()) {
                 return false;
             }
             return unit.fitsRackOf(hostEra()) && (unit.kind() != RackUnitItem.Kind.FIBRE_INTERFACE
@@ -2965,6 +2994,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             return;
         }
         final UnitState state = unitState(slot);
+        final List<OpenWindow> before = List.copyOf(state.openWindows);
         state.openWindows.clear();
         for (final OpenWindow window : windows) {
             if (state.openWindows.size() >= OpenWindow.MAX) {
@@ -2974,6 +3004,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         flushConsole(slot);
         setChanged();
+        ComputerEvents.windows(unitHost(slot), before, List.copyOf(state.openWindows));
     }
 
     @Override
@@ -4338,6 +4369,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final NodeUuid machine = new NodeUuid(node);
         NetworkEvents.switched(server, networkUuid(), machine, NetworkEvents.machineName(ServerItem.customName(stack),
                 chassis == null ? HostScope.SERVER : chassis.computer().machine(), machine), bayPowerOn(slot));
+        ComputerEvents.switched(unitHost(slot), bayPowerOn(slot));
     }
 
     /**

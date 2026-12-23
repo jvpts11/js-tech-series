@@ -29,6 +29,7 @@ import dev.jstech.core.guide.GuideProse;
 import dev.jstech.core.guide.IGuideText;
 import dev.jstech.core.guide.TextSize;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.testkit.TestManuals;
 import dev.jstech.tests.testkit.computers.TestFetchCommand;
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ public final class CoverageGameTests {
     /** How many missing pages a failure names. */
     private static final int NAMED = 12;
     /** The commands this test mod adds to every shell, which no player's book has a page for. */
-    private static final Set<String> TEST_COMMANDS = Set.of(TestFetchCommand.NAME);
+    private static final Set<String> TEST_COMMANDS = Set.of(TestFetchCommand.NAME, TestAddon.COMMAND);
     /** What separates the words of a piece of text. */
     private static final Pattern GAP = Pattern.compile("[^A-Za-z0-9_.#-]+");
     /** The points that end a word, as a sentence's last word ends. */

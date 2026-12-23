@@ -1,0 +1,3 @@
+{
+  "parent": "jstests:block/monitor/lab_monitor"
+}

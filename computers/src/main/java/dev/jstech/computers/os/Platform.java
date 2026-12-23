@@ -10,6 +10,7 @@ package dev.jstech.computers.os;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>A program that runs on several lists them all, which is most of them: what a desktop program needs is a
  * desktop, and every family that has one can hold it.
  */
+@ApiStatus.Experimental
 public enum Platform implements IStableName {
 
     /** The MC-DOS command-line platform. */

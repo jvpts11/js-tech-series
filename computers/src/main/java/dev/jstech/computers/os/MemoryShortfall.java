@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.os;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * What a family of systems does when a program asks for more memory than is free
  * (computers/docs/design/operating-systems.md, Memory and crashes).
  */
+@ApiStatus.Experimental
 public enum MemoryShortfall {
 
     /** Frames stops at its crash page: the machine is down until it restarts. */

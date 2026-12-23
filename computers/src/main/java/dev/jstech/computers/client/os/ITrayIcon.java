@@ -33,4 +33,9 @@ interface ITrayIcon {
     default List<String> tip(final DesktopState desktop) {
         return List.of();
     }
+
+    /** It was clicked with the left button: whether it did something, as a picture another mod brought does. */
+    default boolean clicked(final DesktopState desktop) {
+        return false;
+    }
 }

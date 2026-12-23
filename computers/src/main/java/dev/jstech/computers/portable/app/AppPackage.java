@@ -47,6 +47,9 @@ public record AppPackage(MobileFamily family, AppFacts facts, String listing, Ma
     private static final int MEMORY = 16;
     /* The longest a package's name runs, its family's mark after it. */
     private static final int MOST_NAME = 32;
+    /* What stands where the program would in the package of another mod's app, and the most such a package weighs. */
+    private static final String BROUGHT = "brought ";
+    private static final int MOST_BROUGHT = MOST_CHARS / 2;
 
     public AppPackage {
         final Map<String, String> kept = new LinkedHashMap<>();
@@ -76,8 +79,32 @@ public record AppPackage(MobileFamily family, AppFacts facts, String listing, Ma
                 .madeBy(packed.manifest().house()), listing, pictures));
     }
 
-    /** What the package goes by on a Mirror and on a device: the app's name and its family's mark. */
+    /**
+     * The package of an app another mod brings, which names the app where a player's holds its program, and weighs
+     * {@code chars} on a device.
+     */
+    static AppPackage brought(final MobileFamily family, final AppFacts facts, final String id, final int chars) {
+        final String named = BROUGHT + id + "\n";
+        return new AppPackage(family, facts, named + ".".repeat(Math.max(0, Math.min(MOST_BROUGHT, chars)
+                - named.length())), Map.of());
+    }
+
+    /** The app of another mod's it is, by its id, or empty for one a player made. */
+    public Optional<String> brought() {
+        return listing.startsWith(BROUGHT) ? Optional.of(listing.substring(BROUGHT.length()).lines().findFirst()
+                .orElse("")) : Optional.empty();
+    }
+
+    /**
+     * What the package goes by on a Mirror and on a device: the app's name and its family's mark; another mod's app
+     * goes by its id.
+     */
     public String id() {
+        return brought().orElseGet(this::fileId);
+    }
+
+    /* The name its manifest gives, whose end says its family. */
+    private String fileId() {
         final String mark = "-" + family.packageExtension();
         final String name = facts.plainName();
         return name.substring(0, Math.min(name.length(), MOST_NAME - mark.length())).replaceAll("-+$", "") + mark;
@@ -106,7 +133,7 @@ public record AppPackage(MobileFamily family, AppFacts facts, String listing, Ma
         files.putAll(pictures);
         final String version = facts.version().chars().filter(c -> c == '.').count() < 2 ? facts.version() + ".0"
                 : facts.version();
-        return new Packed(new Manifest(id(), version, facts.maker(), PROGRAM, Manifest.DEFAULT_ICON, MEMORY,
+        return new Packed(new Manifest(fileId(), version, facts.maker(), PROGRAM, Manifest.DEFAULT_ICON, MEMORY,
                 List.copyOf(files.keySet()), facts.title(), KIND), files).write();
     }
 

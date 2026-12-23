@@ -415,11 +415,12 @@ public final class FileService {
     }
 
     /** What a write or an addition answers, and what it keeps when it went through. */
-    private static ICliComputer.FsResult written(final DiskFilesystem.WriteResult result, final DriveTable.Drive drive,
-                                                 final String path, final FileType type) {
+    private ICliComputer.FsResult written(final DiskFilesystem.WriteResult result, final DriveTable.Drive drive,
+                                          final String path, final FileType type) {
         return switch (result) {
             case OK -> {
                 drive.commit().run();
+                ComputerEvents.file(this.osHost(), path, false);
                 yield ICliComputer.FsResult.ok(WROTE.with(path));
             }
             case INVALID_PATH, DISK_FULL, TOO_LARGE, READ_ONLY ->
@@ -472,6 +473,7 @@ public final class FileService {
         }
         // The delete changed what the drive's stack carries; the owner keeps it.
         drive.commit().run();
+        ComputerEvents.file(host, path, true);
         return ICliComputer.FsResult.ok(DELETED.with(path));
     }
 
@@ -573,6 +575,7 @@ public final class FileService {
             if (DiskFilesystem.copy(s.drive().disk(), s.path(), realDest,
                     DriveTable.freeWeightOf(d.drive().disk()), s.drive().kind())) {
                 s.drive().commit().run();
+                ComputerEvents.file(this.osHost(), dest, false);
                 return ICliComputer.FsResult.ok(COPIED.text());
             }
             return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
@@ -592,6 +595,7 @@ public final class FileService {
         return switch (wr) {
             case OK -> {
                 d.drive().commit().run();
+                ComputerEvents.file(this.osHost(), dest, false);
                 yield ICliComputer.FsResult.ok(COPIED.text());
             }
             case INVALID_PATH, DISK_FULL, TOO_LARGE, READ_ONLY ->
@@ -662,6 +666,7 @@ public final class FileService {
         if (s.letter() == d.letter()) {
             if (DiskFilesystem.move(s.drive().disk(), s.path(), d.path(), s.drive().kind())) {
                 s.drive().commit().run();
+                this.moved(src, FsPaths.join(destDir, FsPaths.fileName(s.path())));
                 return ICliComputer.FsResult.ok(MOVED.text());
             }
             return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
@@ -688,6 +693,7 @@ public final class FileService {
         }
         s.drive().commit().run();
         d.drive().commit().run();
+        this.moved(src, FsPaths.join(destDir, FsPaths.fileName(s.path())));
         return ICliComputer.FsResult.ok(MOVED.text());
     }
 
@@ -724,6 +730,7 @@ public final class FileService {
         this.heard(s);
         if (DiskFilesystem.rename(s.drive().disk(), s.path(), d.path(), s.drive().kind())) {
             s.drive().commit().run();
+            this.moved(src, dest);
             return ICliComputer.FsResult.ok(MOVED.text());
         }
         return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
@@ -743,6 +750,7 @@ public final class FileService {
         final String dest = FsPaths.join(FsPaths.parentDir(s.path()), newName);
         if (DiskFilesystem.rename(drive.disk(), s.path(), dest, drive.kind())) {
             drive.commit().run();
+            this.moved(src, FsPaths.join(FsPaths.parentDir(src.replace('\\', '/')), newName));
             return ICliComputer.FsResult.ok("");
         }
         return ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text());
@@ -1024,6 +1032,12 @@ public final class FileService {
             }
         }
         return names;
+    }
+
+    /* Told as two changes, the one gone and the one there now, so whoever keeps count of files needs only the two. */
+    private void moved(final String from, final String to) {
+        ComputerEvents.file(this.osHost(), from, true);
+        ComputerEvents.file(this.osHost(), to, false);
     }
 
     /** The lowercase extension of a file path (after the last dot), or {@code ""} when it has none. */

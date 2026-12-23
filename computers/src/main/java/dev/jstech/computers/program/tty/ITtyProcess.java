@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.tty;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * looking. What it prints goes to whoever is; with nobody there it is told there is nowhere to print and does
  * the rest of its work without the cost of making lines no one will read.
  */
+@ApiStatus.Experimental
 public interface ITtyProcess {
 
     /**

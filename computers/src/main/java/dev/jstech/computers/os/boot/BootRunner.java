@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.ComputerEvents;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -462,6 +463,7 @@ public final class BootRunner {
         ServiceRunner.cameUp(machine);
         // A player's system starts what it registered, and the desktop it chose.
         PlayerSystemBoot.cameUp(machine);
+        ComputerEvents.started(machine);
         machine.systemSound(level, SystemSound.STARTUP);
         final boolean balloon = greet(machine);
         if (machine.onScreen()) {

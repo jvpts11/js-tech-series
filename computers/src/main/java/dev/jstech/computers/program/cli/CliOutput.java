@@ -12,11 +12,13 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The buffer a command writes its result into. Style helpers keep command code terse and consistent ({@code out.ok(...)}, {@code out.error(...)}), and {@link #row} formats a two-column line so listings line up in the monospace console.
  */
+@ApiStatus.Experimental
 public final class CliOutput {
 
     private final List<CliLine> lines = new ArrayList<>();

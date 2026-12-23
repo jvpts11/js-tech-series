@@ -9,10 +9,12 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The visual weight of a console line. The shell and commands tag every line with one of these; the client maps them to the terminal palette, so the pure-logic side never mentions a colour value. A line travels with its style's id.
  */
+@ApiStatus.Experimental
 public enum CliStyle implements IStableId {
     PLAIN(0),
     PROMPT(1),

@@ -13,6 +13,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import java.util.EnumSet;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Where a command exists: which systems answer to it, and what the machine must have for it to be there at all.
@@ -31,6 +32,7 @@ import java.util.Set;
  * @param manager    the package manager this command IS, or null when it is no package manager's
  * @param packageId  the package that brings it, as {@code namespace:path}, or empty when the system brings it
  */
+@ApiStatus.Experimental
 public record CommandScope(Set<Platform> platforms, int minOsRank, HostScope hostScope, Set<Need> needs,
                            PackageManagerKind manager, String packageId) {
 

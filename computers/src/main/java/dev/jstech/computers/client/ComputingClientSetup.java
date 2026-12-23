@@ -71,6 +71,7 @@ import dev.jstech.computers.client.bus.CraftingRouterScreen;
 import dev.jstech.computers.client.bus.ReceivingBusScreen;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.ContinuityHandoff;
+import dev.jstech.computers.client.os.DesktopPhoto;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
@@ -121,6 +122,8 @@ public final class ComputingClientSetup {
         // The portables' cameras take the world as it is drawn, before the hand and the HUD.
         CameraShots.listen();
         CameraAim.listen(modBus);
+        // A program asked to look at the desktop takes its picture once the frame is drawn.
+        DesktopPhoto.listen();
         // The chain's machines: what each gives off while it works, and letting it go.
         ChainEmitters.listen(modBus);
         ChainRigs.listen(modBus);
@@ -315,6 +318,7 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(MainframeModules.IO_BE.get(), MainframeModuleRenderer::create);
         event.registerBlockEntityRenderer(MainframeModules.CONSOLE_BE.get(), MainframeModuleRenderer::create);
         event.registerBlockEntityRenderer(MainframeModules.COOLING_BE.get(), MainframeModuleRenderer::create);
+        event.registerBlockEntityRenderer(MainframeModules.BROUGHT_BE.get(), MainframeModuleRenderer::create);
         // And the WAN Gateway Computer, a block wider, with its line modules.
         event.registerBlockEntityRenderer(ComputingModule.WAN_GATEWAY_BE.get(), WanGatewayRenderer::create);
         // The CDU, a rack's cabinet with pumps in its bay, drawn whole from its origin too.

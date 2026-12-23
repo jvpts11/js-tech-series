@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.api.client.PhoneApp;
 import dev.jstech.computers.client.portable.IAppKit.Tone;
 import dev.jstech.computers.client.portable.MobileArt.IconStyle;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
@@ -55,13 +56,19 @@ final class OwnAppView implements IMobileAppView {
     @Nullable
     public PortableActionPayload ask(final UUID device, final MobileAppState state) {
         final OpenApp open = PortableViews.session(device).opened();
-        return open == null || !open.byPlayer() || OwnAppViews.of(device, open.own()) != null ? null
+        return open == null || !open.byPlayer() || OwnAppViews.of(device, open.own()) != null
+                || BroughtAppView.on(device, open.own()) != null ? null
                 : PortableActionPayload.named(device, Action.OWN_OPEN, open.own());
     }
 
     @Override
     public void paint(final AppPage page) {
         final String id = page.frame().own();
+        final PhoneApp brought = BroughtAppView.on(page.device(), id);
+        if (brought != null) {
+            BroughtAppView.paint(page, brought);
+            return;
+        }
         final PortableAppPayload told = OwnAppViews.of(page.device(), id);
         final AppCard card = OwnAppViews.card(id);
         final String name = card == null ? MobileParts.name(MobileApp.PLAYER) : card.title();

@@ -179,7 +179,7 @@ final class BusDraw {
             return;
         }
         JsTechTheme.slot(g, x + 1, y + 1);
-        if (key.isMatter()) {
+        if (key.isMatter() || key.isResource()) {
             MatterSprite.draw(g, key, x + 1, y + 1);
         } else if (key.isChemical()) {
             ChemicalSprite.draw(g, key, x + 1, y + 1);

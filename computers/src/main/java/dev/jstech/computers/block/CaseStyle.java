@@ -11,6 +11,7 @@ import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Which case a small computer (a Personal Computer, a Crafting Computer, a Cluster Management Computer) comes in. The
@@ -18,6 +19,7 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
  * a block each, that differ in look and in how much they cool (computers/docs/design/temperature.md): what the case
  * takes away on its own and how many fan seats it has. Its coolers and fans are the player's, as everything else in it.
  */
+@ApiStatus.Experimental
 public enum CaseStyle implements IStableName {
 
     /** The one case of an age that had only one. */

@@ -9,11 +9,13 @@ package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How an operating system gets onto a disk when its medium is booted from the firmware. A definition names it by
  * its {@link #serializedName()}; the firmware state carries its {@link #id()}.
  */
+@ApiStatus.Experimental
 public enum InstallMode implements IStableId, IStableName {
 
     /** A guided installer: pick the disk, confirm, done (MC-DOS, the Frames editions, most distributions). */

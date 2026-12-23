@@ -1782,7 +1782,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     void drawDataIcon(final GuiGraphics g, final StorageKey key, final long count,
                               final int x, final int y) {
         if (!key.isItem()) {
-            if (key.isMatter()) {
+            if (key.isMatter() || key.isResource()) {
                 MatterSprite.draw(g, key, x, y);
             } else if (key.isChemical()) {
                 ChemicalSprite.draw(g, key, x, y);

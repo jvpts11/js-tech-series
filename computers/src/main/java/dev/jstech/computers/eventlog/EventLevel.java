@@ -12,12 +12,14 @@ import dev.jstech.core.id.StableIds;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How much an event of the network's log matters: something that happened, something to look at, something that
  * went wrong. Saved and sent by its id.
  */
 @TextHolder
+@ApiStatus.Experimental
 public enum EventLevel implements IStableId {
 
     INFO(0, TextKey.of("jsc.event_log.level.info", "INFO")),

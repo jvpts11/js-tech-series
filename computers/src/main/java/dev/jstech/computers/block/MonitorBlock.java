@@ -57,10 +57,15 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.content.BlockBuilder;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.content.DeviceBlock;
+import dev.jstech.core.content.IBlockLook;
+import dev.jstech.core.content.IBlockModel;
+import dev.jstech.core.content.IItemLook;
+import dev.jstech.core.content.ModContent;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -89,8 +94,10 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -133,6 +140,28 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         super(properties, DEVICE);
         this.kind = kind;
         registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(BUTTON, true).setValue(ON, true));
+    }
+
+    /**
+     * Starts the block {@code id} of the monitor {@code kind} in {@code content}, its front toward the player who
+     * placed it, drawn from the models by hand {@code monitor/<drawnAs>} of the mod the content is of: with the power
+     * button standing out of the bezel, lit while it shows its computer, and left off on the monitors of a big screen
+     * past its corner. Switched on with no picture, a monitor from the Legacy on sleeps with its lamp amber, and a
+     * Vintage one keeps it lit. Its mod names it and shelves it.
+     */
+    public static BlockBuilder<MonitorBlock> declared(final ModContent content, final String id,
+                                                      final MonitorKind kind, final String drawnAs) {
+        final String model = "monitor/" + drawnAs;
+        return content.block(id, properties -> new MonitorBlock(properties, kind))
+                .properties(properties -> properties.mapColor(MapColor.COLOR_BLACK).strength(1.0F)
+                        .sound(SoundType.METAL).noOcclusion())
+                .look(IBlockLook.facingByState(state -> new IBlockModel.Handmade(
+                        kind.flat() && !state.getValue(BUTTON) ? model + "_bare"
+                                : state.getValue(LIT) ? model + "_on"
+                                : !state.getValue(ON) ? model
+                                : kind.sleeps() ? model + "_sleep" : model + "_on"))
+                        .frontAgainstFacing())
+                .item().itemLook(IItemLook.parent("block/" + model));
     }
 
     @Override

@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.PrinterBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
@@ -181,8 +182,10 @@ public final class FilmPrintingGameTests {
             ways.add(new Way(recipe.getIngredients().stream().filter(input -> !input.isEmpty()).toList(), gives,
                     false));
         }
+        // The mod's own: the test add-on's plotter is made of nothing, as no thing of the test mod is.
         final Ingredient printers = Ingredient.of(BuiltInRegistries.ITEM.stream()
-                .filter(item -> item instanceof BlockItem placed && placed.getBlock() instanceof PrinterBlock)
+                .filter(item -> item instanceof BlockItem placed && placed.getBlock() instanceof PrinterBlock
+                        && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(JsComputers.MODID))
                 .map(ItemStack::new));
         for (final FilmPrinting.Offer offer : FilmPrinting.offers()) {
             ways.add(new Way(List.of(Ingredient.of(ChainChips.BLANK_FILM.get()), printers), Set.of(offer.film()),

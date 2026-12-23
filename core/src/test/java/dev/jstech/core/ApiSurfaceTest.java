@@ -55,35 +55,33 @@ class ApiSurfaceTest {
             "RamForm",
             // the computers: what one is, the machine it is, how its case cools, and the chassis of a server
             "ComputerDef", "CaseParts", "CaseCooling", "HostScope", "RackChassis",
+            "CaseStyle",
             // where a machine is found: the block it stands in, or the notebook it is, wherever that is carried
-            "IHostAddress", "NotebookId");
+            "IHostAddress", "NotebookId",
+            // what the definitions of systems, kernels, desktops and programs are made of
+            "Platform", "MemoryShortfall", "OsCapability", "ShellKind", "ShellFamily", "PackageManagerKind",
+            "InstallMode", "SchedulerKind", "FilesystemKind", "ProgramKind", "ProgramRequirement", "SoftwareHouse",
+            "PanelStyle", "InstallerStyle", "InstallerPage", "InstallerChrome",
+            // what a command of the prompt says, and where it exists
+            "CommandScope", "CommandGroup", "CliOutput", "CliLine", "CliSpan", "CliStyle", "CliRun", "ITtyProcess",
+            "ITtySink", "TtyQuestion",
+            // what a network stores and writes down
+            "StorageKey", "EventLevel",
+            // what another mod's devices are made of, and the Mainframe a module of its own docks on
+            "PrinterModel", "MonitorKind", "MainframeStyle",
+            // what a model is built on
+            "Architecture",
+            // the Core's: a text-mode screen a terminal's program draws on, and the tube of a monitor
+            "TextScreen", "Tube");
 
     /**
      * What the promise reached before it was followed to its end, each line a promised type and a type of the series
      * it names without promising: the debts of the promise as it stood, written down so no new one joins them.
      *
-     * <p>Those left are J's Computers' own: the kinds its definitions of systems and programs name, which go to its
-     * API with them. A line goes when its type is promised or leaves the signature, and the test fails while a line
-     * outlives its leak.
+     * <p>None is left. A line would go when its type is promised or leaves the signature, and the test fails while a
+     * line outlives its leak.
      */
-    private static final Set<String> KNOWN_LEAKS = Set.of(
-            "dev.jstech.computers.os.DesktopEnvironmentDef > dev.jstech.computers.os.PanelStyle",
-            "dev.jstech.computers.os.DesktopEnvironmentDef > dev.jstech.computers.os.SoftwareHouse",
-            "dev.jstech.computers.os.KernelDef > dev.jstech.computers.os.SchedulerKind",
-            "dev.jstech.computers.os.KernelDef > dev.jstech.computers.os.FilesystemKind",
-            "dev.jstech.computers.os.KernelDef > dev.jstech.computers.os.ShellFamily",
-            "dev.jstech.computers.os.OperatingSpaceDef > dev.jstech.computers.os.SoftwareHouse",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.OsCapability",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.Platform",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.ShellKind",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.PackageManagerKind",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.InstallMode",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.SoftwareHouse",
-            "dev.jstech.computers.os.OsDef > dev.jstech.computers.os.install.InstallerStyle",
-            "dev.jstech.computers.os.ProgramSpec > dev.jstech.computers.os.Platform",
-            "dev.jstech.computers.os.ProgramSpec > dev.jstech.computers.os.ProgramKind",
-            "dev.jstech.computers.os.ProgramSpec > dev.jstech.computers.os.SoftwareHouse",
-            "dev.jstech.computers.os.ProgramSpec > dev.jstech.computers.os.ProgramRequirement");
+    private static final Set<String> KNOWN_LEAKS = Set.of();
 
     /* Every mod of the series, its photos beside the Core's tests; run from the Core's folder. */
     private static final ApiSurface SURFACE = ApiSurface.builder()

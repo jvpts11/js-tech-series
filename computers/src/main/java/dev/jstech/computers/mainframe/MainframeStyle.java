@@ -10,6 +10,7 @@ package dev.jstech.computers.mainframe;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
  * makers' four. Each style has its own modules, on a cabinet whose front is that Mainframe's bezel, and its modules
  * dock only on a Mainframe of the same style.
  */
+@ApiStatus.Experimental
 public enum MainframeStyle implements IStableName {
 
     VINTAGE("vintage", "Vintage", HardwareEra.VINTAGE, "vintage_mainframe"),

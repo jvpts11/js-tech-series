@@ -44,7 +44,7 @@ class ArchitectureTest {
 
     @Test
     void named_readsBackEveryArchitectureAndNothingElse() {
-        for (final Architecture a : Architecture.values()) {
+        for (final Architecture a : Architecture.all()) {
             assertEquals(a, Architecture.named(a.serializedName()));
         }
         assertNull(Architecture.named("perceptron"));

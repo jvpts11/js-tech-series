@@ -14,6 +14,8 @@ import dev.jstech.computers.operation.payload.CopyFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.api.machine.FileKindDef;
+import dev.jstech.computers.os.fs.BroughtFileKinds;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.client.gui.component.Draw;
@@ -299,8 +301,10 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
         if (file.directory()) {
             return GameText.resolve(FOLDER);
         }
-        final FileType type = FileType.of(file.ext());
-        return type.typeName() == null ? file.ext().toUpperCase(Locale.ROOT) : GameText.resolve(type.typeName());
+        final TextKey name = FileType.of(file.ext()).typeName();
+        final FileKindDef brought = BroughtFileKinds.of(file.ext());
+        return name != null ? GameText.resolve(name) : brought != null ? GameText.resolve(brought.name())
+                : file.ext().toUpperCase(Locale.ROOT);
     }
 
     /** One of the two folders: where it is, what it holds, and the row chosen. */

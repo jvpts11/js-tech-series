@@ -116,6 +116,9 @@ public final class ItemCategories {
             case CHEMICAL -> {
                 return "Chemicals";
             }
+            case RESOURCE -> {
+                return OTHER;
+            }
             default -> {
                 // An item, sorted by what it is below.
             }

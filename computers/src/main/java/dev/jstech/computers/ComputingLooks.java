@@ -10,6 +10,8 @@ package dev.jstech.computers;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.MainframeBlock;
+import dev.jstech.computers.block.PrinterBlock;
+import dev.jstech.computers.block.ScannerBlock;
 import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.AsicBlockEntity;
@@ -38,6 +40,7 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.mainframe.IMainframeModule;
+import dev.jstech.computers.mainframe.MainframeModuleBlock;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
 import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.computers.mainframe.MainframeStyle;
@@ -53,6 +56,7 @@ import dev.jstech.core.jstechseries.tier.EraTable;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -116,7 +120,8 @@ public final class ComputingLooks {
             "pattern_encoder", "pattern_encoder", encoder -> patternEncoder(encoder.era()));
     /** The printers, one model each era; they share one animation file, a clip of the page coming out for each. */
     public static final GeoLook<PrinterBlockEntity> PRINTER = GeoLook.of(JsComputers.MODID, "printer", "printer",
-            printer -> printer(printer.model().era()));
+            printer -> printer.getBlockState().getBlock() instanceof PrinterBlock block ? block.drawnAs()
+                    : printer(printer.model().era()));
     /** A printer's lamps: its power, lit while linked, and its busy lamp; and the sheet coming out. */
     public static final String PRINTER_POWER_LAMP = "lamp_power";
     public static final String PRINTER_BUSY_LAMP = "lamp_busy";
@@ -126,7 +131,8 @@ public final class ComputingLooks {
      * a page is read, standing open with the light bar running under the glass, a clip of each for each era.
      */
     public static final GeoLook<ScannerBlockEntity> SCANNER = GeoLook.of(JsComputers.MODID, "scanner", "scanner",
-            scanner -> scanner(scanner.model().era()));
+            scanner -> scanner.getBlockState().getBlock() instanceof ScannerBlock block ? block.drawnAs()
+                    : scanner(scanner.model().era()));
     /** A scanner's light bar, lit while it reads, its busy lamp, and the stand-in for what lies on the glass. */
     public static final String SCANNER_BAR_LAMP = "lamp_bar";
     public static final String SCANNER_BUSY_LAMP = "lamp_busy";
@@ -373,6 +379,9 @@ public final class ComputingLooks {
         if (!(drawn instanceof IMainframeModule module)) {
             return MainframeModuleKind.STORAGE.id(MainframeStyle.STANDARD);
         }
+        if (drawn.getBlockState().getBlock() instanceof MainframeModuleBlock block && block.own() != null) {
+            return block.own().model().toString();
+        }
         final String model = module.kind().id(module.style());
         return module.kind() == MainframeModuleKind.CARD_EXPANSION && module.row() == MainframeSide.LEFT
                 ? model + "_left" : model;
@@ -401,6 +410,16 @@ public final class ComputingLooks {
     /** The model of a Pattern Encoder body of {@code era}. */
     public static String patternEncoder(final Era era) {
         return PATTERN_ENCODERS.get(era);
+    }
+
+    /**
+     * What a break of the device drawn from {@code model} scatters: the texture of that model's particles, in the
+     * folder {@code in} of the blocks' textures of the mod the model is of.
+     */
+    public static String particleOf(final String model, final String in) {
+        final int colon = model.indexOf(ResourceLocation.NAMESPACE_SEPARATOR);
+        final String mod = colon < 0 ? JsComputers.MODID : model.substring(0, colon);
+        return mod + ":block/" + in + model.substring(colon + 1) + "_particle";
     }
 
     /** The model of the printer of {@code era}: the Standard one has no era in its name, as its block has none. */

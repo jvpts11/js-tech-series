@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.files;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.client.os.CodeFileReplies;
+import dev.jstech.computers.machine.ComputerEvents;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.machine.MachineListing;
@@ -153,6 +154,7 @@ public final class FileEditPayloads {
                         } else {
                             computer.setChanged();
                         }
+                        ComputerEvents.file(computer, path, false);
                         ok = true;
                         msg = FileSavedPayload.SAVED.with(shownPath(level, computer, path, vol, real));
                     }
@@ -205,6 +207,7 @@ public final class FileEditPayloads {
             } else {
                 computer.setChanged();
             }
+            ComputerEvents.file(computer, path, true);
         }
     }
 

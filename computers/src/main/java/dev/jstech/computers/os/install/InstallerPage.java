@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.install;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * One page of an installer: a question it asks, or a beat it shows.
  *
@@ -14,6 +16,7 @@ package dev.jstech.computers.os.install;
  * disk and the name on a single settings page; the newest asks them one at a time; one of them gathers every
  * answer in a list and lets the player pick which to give first.
  */
+@ApiStatus.Experimental
 public enum InstallerPage {
 
     /** What is about to happen, and what the installer found before it starts. */

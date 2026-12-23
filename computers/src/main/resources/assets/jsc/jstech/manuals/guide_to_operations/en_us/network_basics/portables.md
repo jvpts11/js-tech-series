@@ -41,11 +41,11 @@ Its apps come from its store, the Frames Marketplace, the Quince Store or the Dr
 
 The network app is a smaller Network Interactor. Stock lists the network's items; pick one and Request puts it into your portable's own storage, never straight into your inventory. Device shows what that storage holds: Take brings it to your inventory, Return gives it back, and Deposit lists your inventory row by row. Craft makes what the network can make, plans it first if you like, and shows the jobs running. A portable holds what its storage holds over the item size of its era's disk, less its system: 4 items on the Hightide Pocket, 112 items on the Standard's qPhone, about a thousand items on the qPad Pro.
 
-The Alerts app chooses which of the network's five kinds of alert reach your portable, and the items it watches, each with the level below which it tells you. Turn on Alerts on the HUD in your client settings to see them on your screen too.
+The Alerts app chooses which of the network's six kinds of alert reach your portable, and the items it watches, each with the level below which it tells you. Turn on Alerts on the HUD in your client settings to see them on your screen too.
 
-{{table}} shows the five kinds of alert.
+{{table}} shows the six kinds of alert.
 
-Table: The five kinds of alert
+Table: The six kinds of alert
 
 | Kind | What it tells you |
 | --- | --- |
@@ -54,6 +54,7 @@ Table: The five kinds of alert
 | Degraded supply | The network's power supply is degraded. |
 | UPS on battery | A UPS on the network is running on its battery. |
 | Network conflicts | The network has a conflict. |
+| Other systems | What a system of another mod on the network has to say, such as a reactor whose coolant is low. |
 
 Each kind can be switched on or off. The app watches up to 12 items, each with its own level. A watched item is announced once when it falls below its level, and not again until it has come back up.
 

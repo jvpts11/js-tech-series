@@ -166,7 +166,7 @@ public final class PrinterClientTests {
      */
     @ClientTest(timeoutTicks = 1500)
     public static void printedPictures_showEachPrintersHandAndItsColor(final ClientTestContext ctx) {
-        for (final PrinterModel model : PrinterModel.values()) {
+        for (final PrinterModel model : PrinterModel.own()) {
             final ItemStack sheet = sheet(picture().printedBy(model));
             ctx.thenServer(SETTLE, level -> ctx.hold(sheet.copy()))
                     .then(SETTLE, () -> use(ctx))

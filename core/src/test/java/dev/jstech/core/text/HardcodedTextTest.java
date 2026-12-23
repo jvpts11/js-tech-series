@@ -524,6 +524,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "machine/BlazarSites.java", 3, HTTP_WORDS),
             data(COMPUTERS + "internet/HttpReasons.java", 12, HTTP_WORDS + ": the reason phrases of its status codes"),
             data(COMPUTERS + "client/os/PostieApp.java", 2, HTTP_WORDS + ": the headers a request is sent with"),
+            data(COMPUTERS + "api/web/WebAnswer.java", 4, HTTP_WORDS + ": an answer's header and its 404 page"),
             data(COMPUTERS + "client/os/web/BrowserEngine.java", 1, HTTP_WORDS + ": the header a form is sent with"),
             data(COMPUTERS + "client/os/MirrorServerApp.java", 1, HTTP_WORDS + ": the scheme of a mirror's address"),
             data(COMPUTERS + "operation/payload/network/BrowsePayloads.java", 2,

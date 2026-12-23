@@ -68,6 +68,7 @@ public final class DataChannels {
                         .<IDataChannel>map(port -> new ChemicalChannel(port, kind)).orElse(null);
             }));
         }
+        RESOLVERS.put(StorageKey.Kind.RESOURCE, BroughtResources::channel);
         for (final StorageKey.Kind kind : StorageKey.Kind.values()) {
             if (!RESOLVERS.containsKey(kind)) {
                 throw new IllegalStateException("no data channel resolver for " + kind + ": every kind of data must be transferable");

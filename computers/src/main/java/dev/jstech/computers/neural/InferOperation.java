@@ -12,7 +12,7 @@ import dev.jstech.computers.ai.ContextWindow;
 import dev.jstech.computers.ai.HitCounter;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
-import dev.jstech.computers.ai.TokensPerTick;
+import dev.jstech.computers.ai.TokenShares;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -25,8 +25,6 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.math.BigInteger;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -76,11 +74,8 @@ public final class InferOperation implements IMachineWork {
 
     /* How often it looks again for the machines that can serve it. */
     private static final int LOOK_EVERY = 20;
-    /* A whole machine's tokens, as a share. */
-    private static final long SHARE_WHOLE = 1_000L;
-    /* The INFERs each machine serves this tick, by the weight of their priority. */
-    private static final Map<NodeUuid, Map<InferOperation, Long>> SHARES = new HashMap<>();
-    private static long sharesTick = Long.MIN_VALUE;
+    /* The INFERs each machine serves, sharing its tokens by the weight of their priority. */
+    private static final TokenShares<NodeUuid> SHARES = new TokenShares<>();
 
     public InferOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key, final long demand,
                           final long tokensPerItem, @Nullable final NodeUuid into, final String intoName,
@@ -141,19 +136,22 @@ public final class InferOperation implements IMachineWork {
             return;
         }
         final long now = level.getGameTime();
-        claimShares(now);
+        for (final Serving each : serving.values()) {
+            SHARES.ask(each.found.machine().node(), this, priority.id(), now);
+        }
         final NeuralState state = NeuralState.of(level.getServer());
         long tokensUsed = 0L;
         for (final Serving each : serving.values()) {
             if (made >= demand) {
                 break;
             }
-            final long share = shareOf(each.found.machine().node(), now);
-            final long full = each.onCard ? Hx1Cards.tokens()
-                    : TokensPerTick.forModel(each.found.machine().inferTokens(each.model.model().bytes()),
-                    each.model.offload().memoryBp());
+            final long share = SHARES.shareOf(each.found.machine().node(), this, now);
+            // The conversations with its language models hold theirs first, and the INFERs share what is left.
+            final long full = each.onCard ? Hx1Cards.tokens() : Math.max(0L, each.found.machine().tokensFor(
+                    each.model.model().bytes(), each.model.offload().memoryBp())
+                    - TokenLeases.heldOn(each.found.machine().node()));
             final long tokens = share <= 0L ? 0L : BigInteger.valueOf(full).multiply(BigInteger.valueOf(share))
-                    .divide(BigInteger.valueOf(SHARE_WHOLE)).longValue();
+                    .divide(BigInteger.valueOf(TokenShares.WHOLE)).longValue();
             if (tokens <= 0L) {
                 continue;
             }
@@ -287,7 +285,7 @@ public final class InferOperation implements IMachineWork {
                     .map(model -> new NeuralState.Loaded(network, found.machine().node(), "", model, Offload.NONE))
                     .filter(model -> refusal(model, item, tokensPerItem) == null).orElse(null);
             final boolean onCard = cast != null && (best == null
-                    || Hx1Cards.tokens() > TokensPerTick.forModel(found.machine().inferTokens(best.model().bytes()),
+                    || Hx1Cards.tokens() > found.machine().tokensFor(best.model().bytes(),
                     best.offload().memoryBp()));
             if (onCard) {
                 best = cast;
@@ -317,8 +315,7 @@ public final class InferOperation implements IMachineWork {
 
     /* The good items a machine makes a tick with a model: its tokens, the factor, the item's tokens, the accuracy. */
     private long goodPerTick(final NeuralMachines.Found found, final NeuralState.Loaded loaded) {
-        final long tokens = TokensPerTick.forModel(found.machine().inferTokens(loaded.model().bytes()),
-                loaded.offload().memoryBp());
+        final long tokens = found.machine().tokensFor(loaded.model().bytes(), loaded.offload().memoryBp());
         final Architecture architecture = loaded.model().architecture();
         return BigInteger.valueOf(tokens).multiply(BigInteger.valueOf(architecture.factorMilli()))
                 .multiply(BigInteger.valueOf(loaded.model().accuracyBp(item, ModelFile.Use.GENERATES)))
@@ -378,35 +375,6 @@ public final class InferOperation implements IMachineWork {
         cause = why;
         done = true;
         waiting = false;
-    }
-
-    /* Says, for this tick, which machines this INFER asks tokens of, at the weight of its priority. */
-    private void claimShares(final long now) {
-        if (now != sharesTick) {
-            SHARES.clear();
-            sharesTick = now;
-        }
-        for (final Serving each : serving.values()) {
-            SHARES.computeIfAbsent(each.found.machine().node(), any -> new IdentityHashMap<>())
-                    .put(this, (long) priority.id());
-        }
-    }
-
-    /*
-     * This INFER's share of a machine's tokens this tick, out of SHARE_WHOLE. The INFERs that tick later in the same
-     * tick claim theirs as they go, so the first sees itself alone: the shares settle from the next tick on, when
-     * every INFER of the machine has claimed.
-     */
-    private long shareOf(final NodeUuid machine, final long now) {
-        final Map<InferOperation, Long> claims = now == sharesTick ? SHARES.get(machine) : null;
-        if (claims == null || !claims.containsKey(this)) {
-            return SHARE_WHOLE;
-        }
-        long total = 0L;
-        for (final long weight : claims.values()) {
-            total += weight;
-        }
-        return total <= 0L ? SHARE_WHOLE : claims.get(this) * SHARE_WHOLE / total;
     }
 
     private static long saturated(final long a, final long b) {

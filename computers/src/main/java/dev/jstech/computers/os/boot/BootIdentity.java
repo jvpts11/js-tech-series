@@ -17,13 +17,21 @@ package dev.jstech.computers.os.boot;
  * @param systemName the system by the name a person reads
  * @param hostName   the name the machine answers to at a prompt
  * @param look       the look the desktop keeps, as it keeps it, which only that desktop reads; empty for none
+ * @param splash     the picture another mod's system comes up behind, by the id its mod draws it under; empty for a
+ *                   system that wears one of this mod's
  */
-public record BootIdentity(String desktopId, String systemName, String hostName, String look) {
+public record BootIdentity(String desktopId, String systemName, String hostName, String look, String splash) {
 
     /** A machine nothing is known of. */
     public static final BootIdentity NONE = new BootIdentity("", "", "", "");
 
+    /** One whose system wears a picture of this mod's. */
+    public BootIdentity(final String desktopId, final String systemName, final String hostName, final String look) {
+        this(desktopId, systemName, hostName, look, "");
+    }
+
     public BootIdentity {
+        splash = splash == null ? "" : splash;
         desktopId = desktopId == null ? "" : desktopId;
         systemName = systemName == null ? "" : systemName;
         hostName = hostName == null ? "" : hostName;
@@ -32,6 +40,6 @@ public record BootIdentity(String desktopId, String systemName, String hostName,
 
     /** The same machine on its way down: it names its system and its host, and no desktop is coming. */
     public BootIdentity goingDown() {
-        return new BootIdentity("", this.systemName, this.hostName, "");
+        return new BootIdentity("", this.systemName, this.hostName, "", this.splash);
     }
 }

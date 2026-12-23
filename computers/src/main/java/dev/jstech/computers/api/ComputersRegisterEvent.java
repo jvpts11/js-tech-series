@@ -7,15 +7,30 @@
  */
 package dev.jstech.computers.api;
 
+import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.api.language.LanguageRegistry;
 import dev.jstech.computers.api.ai.IDatasetType;
 import dev.jstech.computers.api.ai.IModelType;
+import dev.jstech.computers.api.ai.LanguageModelDef;
+import dev.jstech.computers.api.machine.FileKindDef;
+import dev.jstech.computers.api.machine.IProgramWork;
+import dev.jstech.computers.api.machine.OwnComputers;
+import dev.jstech.computers.api.machine.SystemMoment;
+import dev.jstech.computers.api.network.INetworkTable;
+import dev.jstech.computers.api.network.NetworkResourceDef;
+import dev.jstech.computers.api.network.Networks;
 import dev.jstech.computers.api.planner.IExplainNode;
 import dev.jstech.computers.api.planner.IPlannerOperator;
 import dev.jstech.computers.api.planner.IPlannerRule;
 import dev.jstech.computers.api.planner.IPlannerStatistic;
+import dev.jstech.computers.api.portable.PhoneAppDef;
+import dev.jstech.computers.api.shell.IShellCommand;
+import dev.jstech.computers.api.web.IProgramSite;
+import dev.jstech.computers.audio.BroughtSounds;
 import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.engine.EngineDef;
+import dev.jstech.computers.engine.NetworkEngines;
+import dev.jstech.computers.engine.nextgre.RuledEngine;
 import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.CoolerSpec;
@@ -34,15 +49,27 @@ import dev.jstech.computers.hardware.QpuSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.machine.BroughtWork;
+import dev.jstech.computers.machine.IqlStateTables;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.neural.SpokenModels;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OperatingSpaceDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.BroughtFileKinds;
 import dev.jstech.computers.os.media.EraMedia;
+import dev.jstech.computers.portable.app.BroughtPhoneApps;
+import dev.jstech.computers.program.cli.AddonShellCommand;
+import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.storage.BroughtResources;
+import dev.jstech.core.audio.SoundCue;
+import dev.jstech.core.jstechseries.network.StateTable;
 import dev.jstech.core.jstechseries.tier.Era;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -102,7 +129,10 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
         JsComputersApi.registerOperatingSystem(os);
     }
 
-    /** Adds a program, which can then be installed on an operating system that runs it. */
+    /**
+     * Adds a program, which can then be installed on an operating system that runs it. A desktop knows a program by the
+     * path of its id alone, so that path is one no other program has, and at most 32 letters long.
+     */
     public void program(final ProgramSpec program) {
         JsComputersApi.registerProgram(program);
     }
@@ -153,6 +183,16 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
         JsComputersApi.registerEngine(engine);
     }
 
+    /**
+     * Adds an engine that plans its network's crafts its own way: the plans a craft could run on are made and timed
+     * for it, and {@code planner} says what each costs by its lights, or sets it aside; the cheapest left runs. The
+     * planner's plans show wherever a craft is previewed.
+     */
+    @ApiStatus.Experimental
+    public void engine(final EngineDef engine, final IPlannerRule planner) {
+        NetworkEngines.register(new RuledEngine(engine, planner));
+    }
+
     /** Adds a rule to the planner of the engines that take extensions. */
     public void plannerRule(final IPlannerRule rule) {
         JsComputersApi.registerPlannerRule(rule);
@@ -178,6 +218,12 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     @ApiStatus.Experimental
     public void modelType(final IModelType type) {
         JsComputersApi.registerModelType(type);
+    }
+
+    /** Adds a language model, which a machine of the network loads and conversations are held with. */
+    @ApiStatus.Experimental
+    public void languageModel(final LanguageModelDef model) {
+        SpokenModels.declare(model);
     }
 
     /** Adds notes the planners of the engines that take extensions show under a plan's steps. */
@@ -293,10 +339,24 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     /**
      * Makes {@code block} a computer of that entry: a block of your mod's is a computer because this says so, and
      * reads from the entry the boards its case takes, the machine it is and the parts it counts. A small computer of
-     * yours is a {@link SmallComputerBlock}, in one of the cases this mod ships, of the entry's era.
+     * yours in one of the cases this mod ships is started with {@link OwnComputers#block}, and {@link #ownComputer}
+     * says all of this for it.
      */
     public void computer(final Block block, final ComputerDef computer) {
         JsComputersApi.registerComputer(block, computer);
+    }
+
+    /**
+     * Makes {@code block}, one started with {@link OwnComputers#block}, the computer it was started as.
+     *
+     * @throws IllegalArgumentException when it is a block made some other way
+     */
+    @ApiStatus.Experimental
+    public void ownComputer(final Block block) {
+        if (!(block instanceof SmallComputerBlock own)) {
+            throw new IllegalArgumentException("not a computer started with OwnComputers.block: " + block);
+        }
+        JsComputersApi.registerComputer(block, OwnComputers.definition(own.own()));
     }
 
     /** Makes {@code item}, a {@link ServerItem} of your mod's, a server built in that chassis. */
@@ -307,5 +367,74 @@ public final class ComputersRegisterEvent extends Event implements IModBusEvent 
     /** Adds a machine, which your computers are and your programs are made for. */
     public void machine(final HostScope machine) {
         JsComputersApi.registerMachine(machine);
+    }
+
+    /** Adds a command to the prompts of the computers its scope names. */
+    @ApiStatus.Experimental
+    public void shellCommand(final IShellCommand command) {
+        CliCommands.register(new AddonShellCommand(command));
+    }
+
+    /**
+     * Says what the program registered under {@code program} does on every computer that has it, its window open or not.
+     */
+    @ApiStatus.Experimental
+    public void work(final ResourceLocation program, final IProgramWork work) {
+        BroughtWork.work(program, work);
+    }
+
+    /** Says what website the program registered under {@code program} keeps on every computer that has it. */
+    @ApiStatus.Experimental
+    public void site(final ResourceLocation program, final IProgramSite site) {
+        BroughtWork.site(program, site);
+    }
+
+    /** Adds a kind of file, known by its extension, with its name, its icon and the programs that open it. */
+    @ApiStatus.Experimental
+    public void fileKind(final FileKindDef kind) {
+        BroughtFileKinds.declare(kind);
+    }
+
+    /** Adds something a network can store and move that is neither an item nor a fluid. */
+    @ApiStatus.Experimental
+    public void resource(final NetworkResourceDef resource) {
+        BroughtResources.declare(resource);
+    }
+
+    /** Adds an architecture models are built on, under a name with your mod's id in it: {@code mymod:perceiver}. */
+    @ApiStatus.Experimental
+    public void architecture(final Architecture architecture) {
+        Architecture.declare(architecture);
+    }
+
+    /** Adds an app to the stores of the phones, the tablets and the pocket computers. */
+    @ApiStatus.Experimental
+    public void phoneApp(final PhoneAppDef app) {
+        BroughtPhoneApps.declare(app);
+    }
+
+    /**
+     * Has your system, or your desktop, play {@code cue} at {@code moment}; a desktop's comes before its system's, and
+     * one that says nothing plays what the systems of this mod play.
+     */
+    @ApiStatus.Experimental
+    public void systemSound(final ResourceLocation of, final SystemMoment moment, final SoundCue cue) {
+        BroughtSounds.declare(of, moment.sound(), cue);
+    }
+
+    /**
+     * Gives your system a repository of its own on the network's mirrors, in the folder {@code folder} and called
+     * {@code name}, rather than the one of the package manager it uses.
+     */
+    @ApiStatus.Experimental
+    public void mirrorRepository(final ResourceLocation system, final String folder, final String name) {
+        MirrorRepositories.declare(system, folder, name);
+    }
+
+    /** Has the rows of {@code table}, declared with J's Core's {@code StateTables}, come from {@code rows}. */
+    @ApiStatus.Experimental
+    public void table(final StateTable table, final INetworkTable rows) {
+        IqlStateTables.rowsFrom(table, (level, network) -> Networks.of(level, network).map(rows::rows)
+                .orElse(List.of()));
     }
 }

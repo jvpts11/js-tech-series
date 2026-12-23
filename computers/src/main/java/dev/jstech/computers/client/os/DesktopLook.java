@@ -24,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
  * machines of an earlier age if it wore another, the colours of its chrome, and the wallpaper it ships with.
  *
  * <p>What a desktop does, where its panel sits and how its launcher opens, is its panel style, which the desktop
- * declares with everything else it is. This is the part that is only seen, so it lives on the client, and a
- * desktop an add-on brings says how it looks by registering one of these under its id.
+ * declares with everything else it is. This is the part that is only seen, so it lives on the client. A desktop
+ * another mod brings says how it looks in a few colours, from which {@link BroughtLooks} makes one of these.
  *
  * @param skin           the skin its windows are drawn in
  * @param periodSkin     the skin it wore on Legacy-era hardware, or null when it looked the same or never ran there
@@ -39,8 +39,8 @@ import org.jetbrains.annotations.Nullable;
  *                         there and a picture with it (Quince OS X's Pulp), or null when the picture never changed
  */
 public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable OsSkin transitionSkin,
-                          DesktopTheme theme, WallpaperStyle wallpaper, @Nullable WallpaperStyle freeBsdWallpaper,
-                          @Nullable WallpaperStyle earlyWallpaper) {
+                          DesktopTheme theme, IWallpaper wallpaper, @Nullable IWallpaper freeBsdWallpaper,
+                          @Nullable IWallpaper earlyWallpaper) {
 
     /** What a desktop nobody registered a look for is drawn as: the first Frames edition, the plainest. */
     private static final DesktopLook FALLBACK =
@@ -103,7 +103,7 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
 
     /** The same look, with no FreeBSD wallpaper of its own and no Transition face (a Frames edition, or CDE). */
     public DesktopLook(final OsSkin skin, @Nullable final OsSkin periodSkin, final DesktopTheme theme,
-                       final WallpaperStyle wallpaper) {
+                       final IWallpaper wallpaper) {
         this(skin, periodSkin, null, theme, wallpaper, null, null);
     }
 
@@ -113,14 +113,13 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
         if (registered != null) {
             return registered;
         }
+        final DesktopLook brought = desktopId == null ? null : BroughtLooks.of(desktopId);
+        if (brought != null) {
+            return brought;
+        }
         // A player's desktop is made while the game runs, so its look is made from what it declared.
         final PlayerDesktop player = PlayerSystems.knownDesktop(desktopId);
         return player == null ? FALLBACK : PlayerLooks.of(player);
-    }
-
-    /** Says how the desktop under that id looks, replacing whatever was said for it before. */
-    public static void register(final ResourceLocation desktopId, final DesktopLook look) {
-        BY_DESKTOP.put(desktopId, look);
     }
 
     /**
@@ -142,7 +141,7 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
      * The wallpaper this desktop ships with on {@code platform}: its FreeBSD one there when it has one, its
      * usual one everywhere else. The wallpaper comes with the system, not with the desktop alone.
      */
-    public WallpaperStyle wallpaperOn(final Platform platform) {
+    public IWallpaper wallpaperOn(final Platform platform) {
         return wallpaperOn(platform, null);
     }
 
@@ -151,7 +150,7 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
      * that hangs a picture at all (computers/docs/design/operating-systems.md), the earlier picture where this desktop
      * shipped one up to that era, else its FreeBSD one there and its usual one everywhere else.
      */
-    public WallpaperStyle wallpaperOn(final Platform platform, @Nullable final Era era) {
+    public IWallpaper wallpaperOn(final Platform platform, @Nullable final Era era) {
         final Function<Era, WallpaperStyle> family = FAMILY_PICTURES.get(platform);
         if (family != null && this.wallpaper != WallpaperStyle.MOTIF && this.wallpaper != WallpaperStyle.OPEN_LOOK) {
             return family.apply(era);
@@ -163,6 +162,6 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
     }
 
     private static void register(final String path, final DesktopLook look) {
-        register(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path), look);
+        BY_DESKTOP.put(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path), look);
     }
 }

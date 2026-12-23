@@ -8,11 +8,15 @@
 package dev.jstech.computers.printer;
 
 import dev.jstech.core.id.IStableName;
-import dev.jstech.core.id.StableNames;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -21,29 +25,12 @@ import org.jetbrains.annotations.Nullable;
  * it turns out (the fanfold with its tractor holes, or a plain sheet), and how long a page takes, which is the length
  * of the sound it makes while one comes out.
  *
- * <p>Pure enum (no Minecraft imports), so what each printer does can be tested without the game.
+ * <p>One another mod brings stands beside this mod's own, which are the constants here, under a name with its mod's id.
+ * Pure (no Minecraft imports), so what each printer does can be tested without the game.
  */
 @TextHolder
-public enum PrinterModel implements IStableName {
-
-    /** The dot matrix of the eighties, on its stand, the fanfold paper on the shelf under it. */
-    EPSILON_FX_80("epsilon_fx_80", HardwareEra.VINTAGE, Sheet.FANFOLD, Ink.DOT_MATRIX, 144, "epsilon",
-            "printer_dotmatrix"),
-    /** The colour inkjet of the turn of the century. */
-    PAKARD_DESKJOT_940("pakard_deskjot_940", HardwareEra.LEGACY, Sheet.PLAIN, Ink.INKJET_COARSE, 120, "deskjot",
-            "printer_inkjet"),
-    /** The all-in-one of the late two-thousands: a finer inkjet under a scanner lid. */
-    PAKARD_FOTOSMART_C4280("pakard_fotosmart_c4280", HardwareEra.TRANSITION, Sheet.PLAIN, Ink.INKJET_FINE, 100,
-            "fotosmart", "printer_aio"),
-    /** The small mono laser of the twenty-tens. */
-    PAKARD_LASERJOT_1102("pakard_laserjot_1102", HardwareEra.STANDARD, Sheet.PLAIN, Ink.LASER, 70, "laserjot",
-            "printer_laser"),
-    /** The ink tank printer of today, its four inks in windows at its side. */
-    EPSILON_ECOTONK_ET_2720("epsilon_ecotonk_et_2720", HardwareEra.ADVANCED, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk",
-            "printer_inktank"),
-    /** The office's ink tank printer that the Exa still buys, the same inks behind a darker front. */
-    EPSILON_ECOTONK_ET_5880("epsilon_ecotonk_et_5880", HardwareEra.EXA, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk5880",
-            "printer_inktank");
+@ApiStatus.Experimental
+public final class PrinterModel implements IStableName {
 
     private final String serializedName;
     private final Era era;
@@ -52,8 +39,12 @@ public enum PrinterModel implements IStableName {
     private final int pageTicks;
     private final String queueName;
     private final String icon;
+    private final TextKey displayName;
 
-    private static final StableNames<PrinterModel> NAMES = StableNames.of(PrinterModel.class);
+    /* Every one, by the name documents and queues keep it under; before the constants, which join it. */
+    private static final Map<String, PrinterModel> BY_NAME = new LinkedHashMap<>();
+    /* This mod's own, by era, which its printer blocks are. */
+    private static final List<PrinterModel> OWN = new ArrayList<>();
 
     private static final TextKey FX_80 = TextKey.of("jsc.printer.model.epsilon_fx_80", "Epsilon FX-80");
     private static final TextKey DESKJOT = TextKey.of("jsc.printer.model.pakard_deskjot_940", "Pakard DeskJot 940");
@@ -65,6 +56,26 @@ public enum PrinterModel implements IStableName {
             "Epsilon EcoTonk ET-2720");
     private static final TextKey ECOTONK_5880 = TextKey.of("jsc.printer.model.epsilon_ecotonk_et_5880",
             "Epsilon EcoTonk ET-5880");
+
+    /** The dot matrix of the eighties, on its stand, the fanfold paper on the shelf under it. */
+    public static final PrinterModel EPSILON_FX_80 = own(new PrinterModel("epsilon_fx_80", HardwareEra.VINTAGE,
+            Sheet.FANFOLD, Ink.DOT_MATRIX, 144, "epsilon", "printer_dotmatrix", FX_80));
+    /** The colour inkjet of the turn of the century. */
+    public static final PrinterModel PAKARD_DESKJOT_940 = own(new PrinterModel("pakard_deskjot_940",
+            HardwareEra.LEGACY, Sheet.PLAIN, Ink.INKJET_COARSE, 120, "deskjot", "printer_inkjet", DESKJOT));
+    /** The all-in-one of the late two-thousands: a finer inkjet under a scanner lid. */
+    public static final PrinterModel PAKARD_FOTOSMART_C4280 = own(new PrinterModel("pakard_fotosmart_c4280",
+            HardwareEra.TRANSITION, Sheet.PLAIN, Ink.INKJET_FINE, 100, "fotosmart", "printer_aio", FOTOSMART));
+    /** The small mono laser of the twenty-tens. */
+    public static final PrinterModel PAKARD_LASERJOT_1102 = own(new PrinterModel("pakard_laserjot_1102",
+            HardwareEra.STANDARD, Sheet.PLAIN, Ink.LASER, 70, "laserjot", "printer_laser", LASERJOT));
+    /** The ink tank printer of today, its four inks in windows at its side. */
+    public static final PrinterModel EPSILON_ECOTONK_ET_2720 = own(new PrinterModel("epsilon_ecotonk_et_2720",
+            HardwareEra.ADVANCED, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk", "printer_inktank", ECOTONK));
+    /** The office's ink tank printer that the Exa still buys, the same inks behind a darker front. */
+    public static final PrinterModel EPSILON_ECOTONK_ET_5880 = own(new PrinterModel("epsilon_ecotonk_et_5880",
+            HardwareEra.EXA, Sheet.PLAIN, Ink.CLEAN, 110, "ecotonk5880", "printer_inktank", ECOTONK_5880));
+
     private static final TextKey A_LINE = TextKey.of("jsc.printer.pace.line", "a line at a time");
     private static final TextKey A_BAND = TextKey.of("jsc.printer.pace.band", "a band at a time");
     private static final TextKey A_PAGE = TextKey.of("jsc.printer.pace.page", "a page at a time");
@@ -73,8 +84,10 @@ public enum PrinterModel implements IStableName {
     private static final TextKey PRINTS_MONO = TextKey.of("jsc.printer.prints_mono", "Prints in black and white");
     private static final TextKey PRINTS_COLOR = TextKey.of("jsc.printer.prints_color", "Prints in color");
 
-    PrinterModel(final String serializedName, final Era era, final Sheet sheet, final Ink ink,
-                 final int pageTicks, final String queueName, final String icon) {
+    private PrinterModel(final String serializedName, final Era era, final Sheet sheet, final Ink ink,
+                         final int pageTicks, final String queueName, final String icon,
+                         final TextKey displayName) {
+        this.displayName = displayName;
         this.serializedName = serializedName;
         this.era = era;
         this.sheet = sheet;
@@ -87,7 +100,7 @@ public enum PrinterModel implements IStableName {
     /** The printer of {@code era}; an era after the Exa has the Exa's until it has its own. */
     public static PrinterModel of(final Era era) {
         PrinterModel found = EPSILON_FX_80;
-        for (final PrinterModel model : values()) {
+        for (final PrinterModel model : OWN) {
             if (model.era.isAtMost(era)) {
                 found = model;
             }
@@ -98,7 +111,23 @@ public enum PrinterModel implements IStableName {
     /** The printer a name stands for, or null for a name no printer declares. */
     @Nullable
     public static PrinterModel find(@Nullable final String name) {
-        return NAMES.find(name);
+        return name == null ? null : BY_NAME.get(name);
+    }
+
+    /** This mod's own printers, the oldest first. */
+    public static List<PrinterModel> own() {
+        return List.copyOf(OWN);
+    }
+
+    /**
+     * A printer another mod brings, declared as its block is made.
+     *
+     * @throws IllegalStateException when one of the same name is declared already
+     */
+    public static PrinterModel brought(final String name, final Era era, final Sheet sheet, final Ink ink,
+                                       final int pageTicks, final String queueName, final TextKey displayName) {
+        return declare(new PrinterModel(name, era, sheet, ink, Math.max(1, pageTicks), queueName, of(era).icon,
+                displayName));
     }
 
     @Override
@@ -137,14 +166,7 @@ public enum PrinterModel implements IStableName {
 
     /** The name it was sold under. */
     public TextKey displayName() {
-        return switch (this) {
-            case EPSILON_FX_80 -> FX_80;
-            case PAKARD_DESKJOT_940 -> DESKJOT;
-            case PAKARD_FOTOSMART_C4280 -> FOTOSMART;
-            case PAKARD_LASERJOT_1102 -> LASERJOT;
-            case EPSILON_ECOTONK_ET_2720 -> ECOTONK;
-            case EPSILON_ECOTONK_ET_5880 -> ECOTONK_5880;
-        };
+        return displayName;
     }
 
     /** Whether it prints in color: the inkjets and the ink tank do; the dot matrix and the laser print in black. */
@@ -169,6 +191,18 @@ public enum PrinterModel implements IStableName {
             case LASER -> A_PAGE;
             case INKJET_COARSE, INKJET_FINE, CLEAN -> A_BAND;
         };
+    }
+
+    private static PrinterModel own(final PrinterModel model) {
+        OWN.add(model);
+        return declare(model);
+    }
+
+    private static PrinterModel declare(final PrinterModel model) {
+        if (BY_NAME.putIfAbsent(model.serializedName, model) != null) {
+            throw new IllegalStateException("the printer " + model.serializedName + " is declared twice");
+        }
+        return model;
     }
 
     /** The paper a printer turns out. */

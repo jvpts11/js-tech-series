@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Classification of a program by how it runs.
@@ -17,6 +18,7 @@ import dev.jstech.core.id.IStableName;
  * {@link OsGating}). Typically an {@link #APP} lists only desktop platforms while a {@link #SERVICE}
  * lists every platform, but that is the declaration's job, not this enum's.
  */
+@ApiStatus.Experimental
 public enum ProgramKind implements IStableName {
     /** Foreground graphical application that opens windows (normally declared for desktop platforms). */
     APP("app"),

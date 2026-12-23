@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The filesystem model provided by a kernel.
@@ -15,6 +16,7 @@ import dev.jstech.core.id.IStableName;
  * <p>This enum is pure and carries no Minecraft dependency, so it can be used freely in JUnit tests
  * and in kernel definitions without pulling in the binding layer.
  */
+@ApiStatus.Experimental
 public enum FilesystemKind implements IStableName {
     /** No filesystem support, so data lives in memory only. */
     NONE("none"),

@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.tty;
 
 import dev.jstech.computers.program.cli.CliLine;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a tool has stopped to ask: the words it asks in, whether the answer is to be kept off the glass, and whether
@@ -18,6 +19,7 @@ import dev.jstech.computers.program.cli.CliLine;
  * like "Press Q to stop": each key goes to the tool the moment it is pressed, no line is typed and nothing is shown,
  * as a program that reads the raw keyboard has it.
  */
+@ApiStatus.Experimental
 public record TtyQuestion(CliLine text, boolean masked, boolean key) {
 
     /** A question answered with a line, shown as it is typed or, when {@code masked}, kept off the glass. */

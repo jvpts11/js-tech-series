@@ -4006,6 +4006,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             case SLURRY -> NetworkInteractorTexts.SLURRY;
             case EXOTIC -> NetworkInteractorTexts.EXOTIC;
             case CHEMICAL -> CHEMICAL;
+            case RESOURCE -> NetworkInteractorTexts.RESOURCE;
         };
     }
 

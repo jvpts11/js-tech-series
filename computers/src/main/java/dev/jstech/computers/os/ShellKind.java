@@ -8,6 +8,7 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The interactive shell a system ships.
@@ -17,6 +18,7 @@ import dev.jstech.core.id.IStableName;
  * against its dollar sign, and System V's sh leaves a space before the dollar. The shape is said here, with the
  * shell, so a system that ships a new one brings its prompt along instead of falling to somebody else's.
  */
+@ApiStatus.Experimental
 public enum ShellKind implements IStableName {
 
     /**

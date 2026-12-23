@@ -8,12 +8,14 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.core.id.IStableName;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The package manager an operating system ships with: the command the player uses to install programs
  * and desktop environments from the network's mirror. {@link #NONE} means the OS installs programs from
  * physical install media instead (MC-DOS, the Frames editions).
  */
+@ApiStatus.Experimental
 public enum PackageManagerKind implements IStableName {
 
     /** No package manager: programs come from install media in a linked drive. */

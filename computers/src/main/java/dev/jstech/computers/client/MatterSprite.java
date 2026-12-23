@@ -8,7 +8,10 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.network.NetworkResourceDef;
+import dev.jstech.computers.storage.BroughtResources;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -32,6 +35,8 @@ public final class MatterSprite {
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/matter_sprite",
             new Colours(0xFF202020, 0x40FFFFFF, 0xFFFFFFFF, 0xFF808080));
 
+    /* A cell's side, which the picture of another mod's resource is drawn to. */
+    private static final int SIDE = 16;
     /* The cloud a gas is drawn as, a row of the cell to a string: '#' its body, '+' its lighter puffs. */
     private static final String[] CLOUD = {
             "                ",
@@ -62,6 +67,13 @@ public final class MatterSprite {
 
     public static void draw(final GuiGraphics g, final StorageKey key, final int x, final int y) {
         final Colours c = PALETTE.get();
+        final NetworkResourceDef resource = key.isResource() ? BroughtResources.of(key.registryId()).orElse(null)
+                : null;
+        if (resource != null) {
+            // Another mod's resource wears the picture its mod drew for it.
+            Draw.blended(() -> g.blit(resource.picture(), x, y, 0.0F, 0.0F, SIDE, SIDE, SIDE, SIDE));
+            return;
+        }
         final int colour = key.material().map(Material::colour).map(FastColor.ARGB32::opaque).orElse(c.unknown());
         switch (key.kind()) {
             case GAS -> cloud(g, x, y, colour);

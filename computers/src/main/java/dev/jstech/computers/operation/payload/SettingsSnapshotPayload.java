@@ -290,7 +290,7 @@ public record SettingsSnapshotPayload(
      */
     private static void encode(final RegistryFriendlyByteBuf buf, final SettingsSnapshotPayload p) {
         IHostAddress.write(buf, p.hostPos);
-        buf.writeUtf(TextBounds.clip(p.wallpaper, LABEL_MAX), LABEL_MAX);
+        buf.writeUtf(TextBounds.clip(p.wallpaper, PayloadCodecs.MOST_PATH), PayloadCodecs.MOST_PATH);
         buf.writeUtf(TextBounds.clip(p.computerName, InstallerFlow.MOST_NAME_LETTERS), InstallerFlow.MOST_NAME_LETTERS);
         buf.writeInt(p.accent);
         buf.writeBoolean(p.clock12h);
@@ -381,7 +381,7 @@ public record SettingsSnapshotPayload(
 
     private static SettingsSnapshotPayload decode(final RegistryFriendlyByteBuf buf) {
         final IHostAddress pos = IHostAddress.read(buf);
-        final String wallpaper = buf.readUtf(48);
+        final String wallpaper = buf.readUtf(PayloadCodecs.MOST_PATH);
         final String computerName = buf.readUtf(InstallerFlow.MOST_NAME_LETTERS);
         final int accent = buf.readInt();
         final boolean clock12h = buf.readBoolean();

@@ -15,9 +15,15 @@ import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -44,9 +50,13 @@ public final class MirrorRepositories {
             MirrorRepository.Kind.STORE);
     public static final MirrorRepository BOOT = new MirrorRepository("boot", "Boot images",
             MirrorRepository.Kind.BOOT_IMAGES);
+    /* Those above, then the ones other mods' systems have, added while the game loads. */
+    private static final List<MirrorRepository> KNOWN = new CopyOnWriteArrayList<>(List.of(DEBIAN, MINT, FEDORA,
+            ARCH, GENTOO, NIXOS, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, MIDSOFT, QUINCE, BOOT));
     /** Every one, in the order the lists show them. */
-    public static final List<MirrorRepository> ALL = List.of(DEBIAN, MINT, FEDORA, ARCH, GENTOO, NIXOS, FREEBSD,
-            OPENBSD, NETBSD, SOLARIX, PK_UX, MIDSOFT, QUINCE, BOOT);
+    public static final List<MirrorRepository> ALL = Collections.unmodifiableList(KNOWN);
+    /* The repositories of other mods' systems, by the system each is of. */
+    private static final Map<ResourceLocation, MirrorRepository> BROUGHT = new ConcurrentHashMap<>();
     /** The section the desktops are filed in, which come on a system's disc and on none of their own. */
     public static final String DESKTOPS = "x11";
     /* Words in a program's id that file it in a section. */
@@ -63,6 +73,20 @@ public final class MirrorRepositories {
     private static final String PLAYER_SUFFIX = " (Sigma#)";
 
     private MirrorRepositories() {
+    }
+
+    /**
+     * Gives the system {@code system} of another mod's a repository of its own, in the folder {@code id} of every
+     * mirror and called {@code name}, while the game loads.
+     *
+     * @throws IllegalStateException when a repository of that name is there already
+     */
+    public static void declare(final ResourceLocation system, final String id, final String name) {
+        final MirrorRepository repository = packages(id, name);
+        if (byId(repository.id()).isPresent() || BROUGHT.putIfAbsent(system, repository) != null) {
+            throw new IllegalStateException("the repository " + id + " of " + system + " is there already");
+        }
+        KNOWN.add(repository);
     }
 
     /** The repository named {@code id}, if it is one of these or a player's ({@code ppa/<name>}). */
@@ -90,6 +114,10 @@ public final class MirrorRepositories {
     public static MirrorRepository forSystem(@Nullable final OsDef system) {
         if (system == null) {
             return null;
+        }
+        final MirrorRepository brought = BROUGHT.get(system.id());
+        if (brought != null) {
+            return brought;
         }
         if (system.platform() == Platform.FRAMES) {
             return MIDSOFT;
@@ -183,7 +211,9 @@ public final class MirrorRepositories {
             case "pkux" -> Platform.PK_UX;
             case "midsoft" -> Platform.FRAMES;
             case "quince" -> Platform.QUINCE;
-            default -> null;
+            default -> BROUGHT.entrySet().stream().filter(each -> each.getValue().equals(repository))
+                    .map(each -> OsRegistry.getOs(each.getKey())).filter(Objects::nonNull).map(OsDef::platform)
+                    .findFirst().orElse(null);
         };
     }
 }

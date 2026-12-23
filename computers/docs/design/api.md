@@ -1,15 +1,30 @@
 # The API
 
-The public API lets other mods add to J's Computers without touching its code. Its full explanation, from zero and with
-code, is in the public API guides ([J's Computers](../API.md) and the series' one, `docs/API.md`); this page keeps the
-design behind it.
+The public API lets other mods add to J's Computers, and work with the computers a player built, without touching its
+code. Its full explanation, from zero and with code, is in the public API guides ([J's Computers](../API.md) and the
+series' one, `docs/API.md`); this page keeps the design behind it.
 
 ## What it is made of
 
-Packages and nothing else: `dev.jstech.computers.api` (with `.client` for what is drawn in the player's game and
-`.planner` for the engines' planners), plus the types an add-on has to hold to add something (`IsaSpec`, `KernelDef`,
-`OsDef`, `ProgramSpec`, `DesktopEnvironmentDef`, `OperatingSpaceDef`, `EngineDef`). Everything else is internal and
+Packages and nothing else: `dev.jstech.computers.api` and those under it, one for each side of a computer an add-on
+works with, plus the types an add-on has to hold to add something (`IsaSpec`, `KernelDef`, `OsDef`, `ProgramSpec`,
+`DesktopEnvironmentDef`, `OperatingSpaceDef`, `EngineDef` and what those are made of). Everything else is internal and
 changes without warning.
+
+| Package | What it is for |
+| --- | --- |
+| `.machine` | the computers that stand in the world, their files and their prompt; the computers and the devices an add-on brings |
+| `.event` | what happens to a computer: on, off, its system up, a program installed or opened, a file changed |
+| `.network` | a network: what it stores, the Operations an add-on asks of it, its tables, its log, resources of an add-on's own |
+| `.shell`, `.web` | a command of the prompt, and the site a program keeps |
+| `.ai` | dataset and model types, language models and their tokens |
+| `.portable` | the apps of the phones, the tablets and the pocket computers |
+| `.planner` | what the engines' planners take, and an engine's own |
+| `.client` | what is drawn in the player's game: windows, terminal programs, looks, the tray, notices, phone screens |
+
+**An add-on does what a player could do.** It writes a file where there is room and the system lets it, types at the
+prompt what a player types, and asks the network for things as Operations, which take their time and show in the log
+under its name. Nothing of the API goes around the rules of the game.
 
 An add-on is an ordinary NeoForge mod that declares its dependency on J's Core and J's Computers in its
 `neoforge.mods.toml`.
@@ -21,7 +36,10 @@ Each mod opens its registries once, during loading, by firing an event on the mo
 - **`CoreRegisterEvent`** (J's Core): programming languages and Operation types.
 - **`ComputersRegisterEvent`** (J's Computers): instruction sets, kernels, operating systems, programs, desktops,
   operating spaces, network engines, component types for programs' windows, and what the engines that take extensions
-  (NextgreIQL) add to their planner: rules, hints, statistics and notes under a plan's steps.
+  (NextgreIQL) add to their planner: rules, hints, statistics and notes under a plan's steps. Also an engine that plans
+  its own way, the work and the site of a program, commands, computers of an add-on's own, kinds of file, resources the
+  networks store, tables of the network's language, dataset types, model types, language models, architectures, apps for
+  the phones, the sounds of a system or a desktop, and a system's own repository on the mirrors.
 
 After loading, every registry closes and refuses changes: what a world knows how to do doesn't change under it. A
 repeated id is refused (the one exception is a language, which replaces the one before with the same id, with a line in
@@ -35,7 +53,17 @@ the one that always runs.
 - a **program with its own window** written in Java (`DesktopApps`): it runs on the client of whoever opened it; other
   players and the monitor's face in the world see a placeholder, unless the program says what it draws is safe to show;
 - a **surface** (`SurfaceRenderer`): an array of colours or a render target of the size asked for, which spends the
-  machine's video memory.
+  machine's video memory;
+- a **program that takes the whole terminal**, drawn as a grid of characters;
+- a desktop's **frames, colours and wallpaper**, a system's **boot picture**, an icon in the **tray**, the notices of a
+  window, a **phone app's** screen, and who answers what Autopilot has no command for;
+- a **picture of the desktop** in front of the player, for a program the player asked to look at it.
+
+**Blocks and items of an add-on's own** are declared with J's Core's content kit, starting from one call that already
+says all it has as what it is: a computer, a printer, a scanner, a monitor, a rack unit or a Mainframe module. Each
+works as J's Computers' own do and carries what the add-on has it do besides. J's Industrial's Industrial Controller
+Computer is made this way, with the public API alone, and a test of its build keeps it so: it is the proof that the API
+is enough for a computer with a job of its own.
 
 A power supply can be declared self-sizing (it never refuses, and its rating is only a label); none of the mod's own is.
 
@@ -46,6 +74,10 @@ A power supply can be declared self-sizing (it never refuses, and its rating is 
 - **Sockets need no registry:** an id `namespace:path` is enough.
 - **The hardware formulas** (the processor's 40, the 256 items per GB) belong to the mod.
 - **The behaviour of existing Operations doesn't change;** an add-on adds new types.
+- **The families of systems, the shells, the package managers, the installers and the kinds of file system** are the
+  mod's: a system of an add-on's chooses one of those there are. A package manager of its own is a command that installs
+  through the computer it runs on.
+- **Teracoin's rules and the Wi-Fi's** are the mod's.
 
 ## Versions and stability
 
@@ -112,8 +144,6 @@ recipes) build on these registries.
 
 ## To build
 
-- The **dataset and model types** for the AI ([Artificial intelligence](ai.md)), so J's Robotics can train robots
-  without J's Computers knowing what a robot is, come with the AI (Nitrogen).
 - Teracoin's API for J's Economy, designed with J's Economy ([Teracoin](teracoin.md)).
 - **The new instruction sets** (SPARC, IA-64, 32 and 64-bit ARM) registered through the hardware registry, as any mod's
   may be, with their translators (Champollion 2, Refract) on the instruction set translator's base

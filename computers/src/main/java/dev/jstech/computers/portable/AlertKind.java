@@ -11,9 +11,9 @@ import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
 
 /**
- * The five kinds of alert a network sends its players' portables (computers/docs/design/wireless.md): an item below
+ * The six kinds of alert a network sends its players' portables (computers/docs/design/wireless.md): an item below
  * the level a player watches it at, an Operation that failed, a degraded power supply, a UPS on its battery, a
- * network conflict.
+ * network conflict, and what the systems other mods put on the network have to say.
  *
  * <p>Pure: no part of the game.
  */
@@ -23,7 +23,8 @@ public enum AlertKind implements IStableName {
     OPERATIONS("operations"),
     POWER("power"),
     UPS("ups"),
-    CONFLICT("conflict");
+    CONFLICT("conflict"),
+    SYSTEMS("systems");
 
     private final String serializedName;
 

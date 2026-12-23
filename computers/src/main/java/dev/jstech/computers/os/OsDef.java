@@ -285,6 +285,23 @@ public record OsDef(
                 packages, picture.serializedName());
     }
 
+    /**
+     * The same system, coming up behind a picture its mod draws, registered on the client under {@code picture} with
+     * {@code BootSplashes}.
+     */
+    @ApiStatus.Experimental
+    public OsDef withSplash(final ResourceLocation picture) {
+        return new OsDef(id, capability, minEra, kernelId, footprintMb, installMediaId, platform, displayName,
+                shell, packageManager, installMode, bundledDesktop, house, ramMb, installerStyle, familyRank, isas,
+                packages, picture.toString());
+    }
+
+    /** The id of the picture its mod draws for it, or empty for a system that wears one of this mod's. */
+    @ApiStatus.Internal
+    public String ownSplash() {
+        return this.splash.indexOf(ResourceLocation.NAMESPACE_SEPARATOR) < 0 ? "" : this.splash;
+    }
+
     /** The picture this system comes up behind: its own when it has one, else its family's. */
     @ApiStatus.Internal
     public BootSplash bootSplash() {

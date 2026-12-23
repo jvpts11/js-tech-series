@@ -78,6 +78,7 @@ public final class AppTexts {
     public static final TextKey KIND_POWER = TextKey.of("jsc.mobile.app.kind_power", "Degraded supply");
     public static final TextKey KIND_UPS = TextKey.of("jsc.mobile.app.kind_ups", "UPS on battery");
     public static final TextKey KIND_CONFLICT = TextKey.of("jsc.mobile.app.kind_conflict", "Network conflicts");
+    public static final TextKey KIND_SYSTEMS = TextKey.of("jsc.mobile.app.kind_systems", "Other systems");
     public static final TextKey WATCHED_ITEMS = TextKey.of("jsc.mobile.app.watched_items", "WATCHED ITEMS");
     public static final TextKey WATCH_AN_ITEM = TextKey.of("jsc.mobile.app.watch_an_item", "+ Watch an item");
     public static final TextKey UNDER = TextKey.of("jsc.mobile.app.under", "< %s");

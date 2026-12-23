@@ -9,6 +9,7 @@ package dev.jstech.computers.os;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Who wrote a piece of software: the name a banner, a tooltip or a disc's README prints, and the legal form
@@ -22,6 +23,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * @param name      the short name, as printed beside a system or a program
  * @param legalName the form a copyright line prints, with the company suffix where the house has one
  */
+@ApiStatus.Experimental
 public record SoftwareHouse(String name, String legalName) {
 
     public static final Codec<SoftwareHouse> CODEC = RecordCodecBuilder.create(inst -> inst.group(

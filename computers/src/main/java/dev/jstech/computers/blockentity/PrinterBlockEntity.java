@@ -38,6 +38,7 @@ import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -98,6 +99,14 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     /** What a Create schematic is printed on, by id, so the printer names Create's item without needing Create. */
     public static final ResourceLocation EMPTY_SCHEMATIC = ResourceLocation.fromNamespaceAndPath("create",
             "empty_schematic");
+    /* The sound of a page coming out of each of this mod's; another mod's makes that of its era's. */
+    private static final Map<PrinterModel, SoundKey> SOUNDS = Map.of(
+            PrinterModel.EPSILON_FX_80, ComputingSounds.PRINTER_EPSILON_FX_80,
+            PrinterModel.PAKARD_DESKJOT_940, ComputingSounds.PRINTER_PAKARD_DESKJOT_940,
+            PrinterModel.PAKARD_FOTOSMART_C4280, ComputingSounds.PRINTER_PAKARD_FOTOSMART_C4280,
+            PrinterModel.PAKARD_LASERJOT_1102, ComputingSounds.PRINTER_PAKARD_LASERJOT_1102,
+            PrinterModel.EPSILON_ECOTONK_ET_2720, ComputingSounds.PRINTER_EPSILON_ECOTONK_ET_2720,
+            PrinterModel.EPSILON_ECOTONK_ET_5880, ComputingSounds.PRINTER_EPSILON_ECOTONK_ET_2720);
 
     public PrinterBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.PRINTER_BE.get(), pos, state);
@@ -318,13 +327,8 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
 
     /** The sound a printer makes while a page comes out. */
     public static SoundKey sound(final PrinterModel model) {
-        return switch (model) {
-            case EPSILON_FX_80 -> ComputingSounds.PRINTER_EPSILON_FX_80;
-            case PAKARD_DESKJOT_940 -> ComputingSounds.PRINTER_PAKARD_DESKJOT_940;
-            case PAKARD_FOTOSMART_C4280 -> ComputingSounds.PRINTER_PAKARD_FOTOSMART_C4280;
-            case PAKARD_LASERJOT_1102 -> ComputingSounds.PRINTER_PAKARD_LASERJOT_1102;
-            case EPSILON_ECOTONK_ET_2720, EPSILON_ECOTONK_ET_5880 -> ComputingSounds.PRINTER_EPSILON_ECOTONK_ET_2720;
-        };
+        final SoundKey own = SOUNDS.get(model);
+        return own != null ? own : SOUNDS.get(PrinterModel.of(model.era()));
     }
 
     /** The animation of a printer's page coming out. */

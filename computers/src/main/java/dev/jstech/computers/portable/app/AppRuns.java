@@ -81,7 +81,8 @@ public final class AppRuns {
     public static void open(final ServerPlayer player, final ServerLevel level, final UUID device,
                             final PortableState state, final String id) {
         final OwnApp own = state.own().find(id);
-        if (own == null) {
+        // Another mod's app is drawn by its mod on the player's game: there is no program of it to run here.
+        if (own == null || own.installed().brought().isPresent()) {
             return;
         }
         final Running on = DEVICES.computeIfAbsent(device, any -> new Running(level));

@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.testkit.client.ClientTests;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.clienttest.computers.AddonApiClientTests;
 import dev.jstech.tests.clienttest.computers.AdvancementTabsClientTests;
 import dev.jstech.tests.clienttest.computers.AnchorCardClientTests;
 import dev.jstech.tests.clienttest.computers.AssemblyScreensClientTests;
@@ -622,6 +623,7 @@ public final class ClientTestSuite {
             PortableSettingsClientTests.class,
             PortableCameraClientTests.class,
             PhoneAppClientTests.class,
+            AddonApiClientTests.class,
             GlassesClientTests.class,
             BusWindowClientTests.class,
             BusModelClientTests.class,

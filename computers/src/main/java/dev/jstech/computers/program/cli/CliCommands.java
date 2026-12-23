@@ -12,7 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The open registry of shell commands. The mod's built-ins are present by default; an add-on adds its own verbs by calling {@link #register} from its setup (or by listening for the registration event the mod fires during common setup). Minecraft-free, so the registry and a shell built from it run in plain unit tests.
+ * The open registry of shell commands. The mod's built-ins are present by default; an add-on adds its own through the
+ * register event, as an {@code IShellCommand}. Minecraft-free, so the registry and a shell built from it run in plain
+ * unit tests.
  */
 public final class CliCommands {
 
@@ -22,9 +24,8 @@ public final class CliCommands {
     }
 
     /**
-     * Adds a command to the Command Prompt. Safe to call from any mod's setup; later registrations
-     * appear after the built-ins. A name or alias that collides with an existing command shadows it
-     * only on lookup ties by registration order, so add-ons should namespace unusual verbs.
+     * Adds a command to every prompt whose machine its scope admits, while the game loads. A name one of the mod's
+     * own commands answers to stays that command's wherever both are.
      */
     public static synchronized void register(final ICliCommand command) {
         EXTRA.add(command);

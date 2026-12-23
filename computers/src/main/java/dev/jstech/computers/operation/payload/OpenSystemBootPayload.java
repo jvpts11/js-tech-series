@@ -90,6 +90,7 @@ public record OpenSystemBootPayload(IHostAddress hostPos, IHostAddress monitorPo
         buf.writeUtf(clip(p.who().systemName()), MAX_TEXT);
         buf.writeUtf(clip(p.who().hostName()), MAX_TEXT);
         buf.writeUtf(clip(p.who().look()), MAX_TEXT);
+        buf.writeUtf(clip(p.who().splash()), MAX_TEXT);
         buf.writeUtf(p.check().look().serializedName(), MAX_TEXT);
         buf.writeUtf(p.check().type().serializedName(), MAX_TEXT);
         buf.writeVarLong(p.check().usedMb());
@@ -114,7 +115,7 @@ public record OpenSystemBootPayload(IHostAddress hostPos, IHostAddress monitorPo
         }
         final boolean endsDark = buf.readBoolean();
         final BootIdentity who = new BootIdentity(buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT),
-                buf.readUtf(MAX_TEXT));
+                buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT));
         final DiskCheck check = new DiskCheck(DiskCheck.Look.byName(buf.readUtf(MAX_TEXT)),
                 FileSystemType.byName(buf.readUtf(MAX_TEXT)), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(),
                 buf.readVarInt());

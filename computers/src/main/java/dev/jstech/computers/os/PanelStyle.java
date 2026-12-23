@@ -7,11 +7,14 @@
  */
 package dev.jstech.computers.os;
 
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * The chrome family a desktop environment draws with: where its panel sits, what its launcher menu looks
  * like, and how its windows behave. The desktop screen renders one of these; an add-on desktop environment
  * picks the closest style and brings its own skin, names and icons.
  */
+@ApiStatus.Experimental
 public enum PanelStyle {
 
     /** Bottom grey bevelled taskbar, classic side-band Start list (Frames 95). */

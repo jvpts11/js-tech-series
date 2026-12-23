@@ -143,6 +143,14 @@ public final class TtyEditor {
         default TtyEditor inner(final TtyEditor editor) {
             return null;
         }
+
+        /**
+         * The wheel turned over a program's own screen, up above zero. One that says nothing gets the ordinary answer:
+         * the wheel is the arrow keys, which is what such a program scrolled its lists with.
+         */
+        default boolean wheeled(final TtyEditor editor, final double delta) {
+            return key(editor, delta > 0 ? GLFW.GLFW_KEY_UP : GLFW.GLFW_KEY_DOWN, 0);
+        }
     }
 
     /** What an editor asked the terminal to do for it. */
@@ -734,7 +742,7 @@ public final class TtyEditor {
 
     /**
      * Moves the view without moving the caret, which is what a wheel does: the page's when one is up. On a program's
-     * own screen the wheel is the arrow keys, which is what such a program scrolled its lists with.
+     * own screen the wheel is that program's.
      */
     public boolean scrolled(final double delta) {
         final TtyEditor inner = this.keys.inner(this);
@@ -742,7 +750,7 @@ public final class TtyEditor {
             return inner.scrolled(delta);
         }
         if (this.drewScreen) {
-            return this.keys.key(this, delta > 0 ? GLFW.GLFW_KEY_UP : GLFW.GLFW_KEY_DOWN, 0);
+            return this.keys.wheeled(this, delta);
         }
         final int by = (int) Math.signum(delta) * 3;
         if (!this.keys.look(this).page().isEmpty()) {

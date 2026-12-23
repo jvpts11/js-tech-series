@@ -12,6 +12,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * One line of console output: the coloured runs it is made of, in order. Immutable, so a command's output can
@@ -24,6 +25,7 @@ import java.util.List;
  * with the player's own, and {@link #text()} is what it says in English, the language the machine keeps it in when
  * it is piped on or written down.
  */
+@ApiStatus.Experimental
 public record CliLine(List<CliSpan> spans) {
 
     public CliLine {

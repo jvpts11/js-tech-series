@@ -124,7 +124,13 @@ public final class FileOpeners {
         if (type == null) {
             return List.of();
         }
-        return type == FileType.OTHER ? List.copyOf(ANY_FILE) : BY_TYPE.getOrDefault(type, List.of());
+        if (type != FileType.OTHER) {
+            return BY_TYPE.getOrDefault(type, List.of());
+        }
+        // A kind another mod brought opens in the programs it names first, then in whatever opens any file.
+        final List<String> out = new ArrayList<>(BroughtFileKinds.openersOf(extensionOf(path)));
+        ANY_FILE.stream().filter(program -> !out.contains(program)).forEach(out::add);
+        return List.copyOf(out);
     }
 
     /**
@@ -213,7 +219,7 @@ public final class FileOpeners {
 
     /** Whether {@code path} is a file of a kind the machines do not know, which a double-click asks about. */
     public static boolean isUnknownKind(final String path) {
-        return typeOf(path) == FileType.OTHER;
+        return typeOf(path) == FileType.OTHER && BroughtFileKinds.openersOf(extensionOf(path)).isEmpty();
     }
 
     /** The extension of a path's file name, in lower case and without the dot; empty when it has none. */

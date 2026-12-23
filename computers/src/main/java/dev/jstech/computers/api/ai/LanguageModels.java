@@ -1,0 +1,98 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.api.ai;
+
+import dev.jstech.computers.api.machine.IComputer;
+import dev.jstech.computers.api.network.INetwork;
+import dev.jstech.computers.neural.SpokenModels;
+import dev.jstech.core.text.Text;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * The language models of other mods on the machines of a network (computers/docs/design/ai.md), on the server.
+ *
+ * <p>A model is a file on a disk, as any model is: write {@link #file} to a path ending in {@code .mdl}. The Neural
+ * Manager then lists it, and it is loaded there by hand, or here, on a machine that runs an inference service, into
+ * its video memory and, past that, its system memory. Once loaded it is found by every computer of the network, and
+ * each conversation with it holds its tokens while it answers.
+ */
+@ApiStatus.Experimental
+public final class LanguageModels {
+
+    private LanguageModels() {
+    }
+
+    /** What asking a machine to load a model, or let one go, came to: whether it was taken on, and what it says. */
+    public record Answer(boolean ok, Text said) {
+    }
+
+    /** The language model of that id, or empty when no mod brought it. */
+    public static Optional<LanguageModelDef> get(final ResourceLocation id) {
+        return SpokenModels.get(id);
+    }
+
+    /** Every language model there is, in the order they were declared. */
+    public static List<LanguageModelDef> all() {
+        return SpokenModels.all();
+    }
+
+    /**
+     * What the file of {@code model} holds, for a copy of it with a context window of {@code window} tokens, held to
+     * the longest it takes.
+     */
+    public static String file(final LanguageModelDef model, final long window) {
+        return SpokenModels.file(model, window);
+    }
+
+    /** How much memory {@code model} takes loaded with a window of {@code window} tokens, in megabytes. */
+    public static long memoryMb(final LanguageModelDef model, final long window) {
+        return SpokenModels.memoryMb(model, window);
+    }
+
+    /**
+     * The longest window {@code model} can be loaded with on {@code computer} beside what is loaded there now; 0 when
+     * its weights alone do not fit, or the computer runs no inference service.
+     */
+    public static long windowOn(final IComputer computer, final LanguageModelDef model) {
+        return SpokenModels.windowOn(computer, model);
+    }
+
+    /**
+     * Loads the model whose file {@code file} names, by its name or its file's, on {@code computer}, as LOAD does: an
+     * Operation that takes the time its disk takes to read it.
+     *
+     * @param askedBy who asks, as the Operations log names them
+     */
+    public static Answer load(final INetwork network, final String file, final IComputer computer,
+                              final String askedBy) {
+        return SpokenModels.load(network, file, computer, askedBy);
+    }
+
+    /** Lets the model go from {@code computer}, at once; the conversations with it end. */
+    public static Answer unload(final INetwork network, final String file, final IComputer computer) {
+        return SpokenModels.unload(network, file, computer);
+    }
+
+    /** Every language model loaded on the network's machines now. */
+    public static List<LoadedLanguageModel> loaded(final INetwork network) {
+        return SpokenModels.loaded(network);
+    }
+
+    /**
+     * Holds the tokens of one conversation with {@code loaded}; empty when the machine has no room for one more, or
+     * the model is not there any more.
+     *
+     * @param holder who holds them, as the machine lists them
+     */
+    public static Optional<ITokenLease> hold(final LoadedLanguageModel loaded, final String holder) {
+        return SpokenModels.hold(loaded, holder);
+    }
+}

@@ -7,15 +7,21 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.ProgramSpec;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws a program's icon from its texture. Each program ships a real 16x16 pixel-art sprite per Frames edition
  * at {@code textures/gui/program/<program>/<os>.png}, genuinely different artwork per era, not a recolour:
  * Frames 95 is chunky outlined pixel art, Frames XP is glossy Luna pixel art, Frames 11 is flat two-tone pixel
- * art. The blit is keyed by the program id, so an add-on that ships a sprite at this convention path is drawn
- * with no code change here.
+ * art. The path is in the namespace of the program's id, so a mod that brings a program ships its icon among its own
+ * files and it is drawn with no code.
  *
  * <p>Every sprite is drawn at its native 16 pixels, 1:1, centered in the requested box, never resampled.
  * The only scaling is the game's own uniform GUI scale, which keeps the pixels crisp exactly like item icons.
@@ -30,6 +36,11 @@ public final class ProgramIcons {
     /** Marks an icon set drawn for a desktop as it looked on Legacy-era hardware. */
     public static final String PERIOD_SUFFIX = SkinSprites.PERIOD_SUFFIX;
 
+    private static final String SET = "program";
+
+    @Nullable
+    private static Map<String, ResourceLocation> brought;
+
     private ProgramIcons() {
     }
 
@@ -41,7 +52,35 @@ public final class ProgramIcons {
      */
     public static void draw(final GuiGraphics g, final int x, final int y, final int w, final int h,
                             final ResourceLocation programId, final String os) {
-        final String program = programId == null ? "generic" : programId.getPath();
-        SkinSprites.draw(g, SkinSprites.find("program", program, "generic", os), x, y, w, h, SIZE);
+        SkinSprites.draw(g, SkinSprites.find(SET, pictureOf(programId, os), "generic", os), x, y, w, h, SIZE);
+    }
+
+    /*
+     * The name the picture is found under: another mod's program has its own in that mod's namespace, or, when it
+     * ships none there, in this mod's set under the path of its id. A caller that only had the path of the id named
+     * the program as if it were this mod's, so one of another mod's is looked for under that path.
+     */
+    private static String pictureOf(@Nullable final ResourceLocation programId, final String os) {
+        if (programId == null) {
+            return "generic";
+        }
+        final ResourceLocation id = JsComputers.MODID.equals(programId.getNamespace())
+                ? brought().getOrDefault(programId.getPath(), programId) : programId;
+        return !JsComputers.MODID.equals(id.getNamespace()) && SkinSprites.has(SET, id.toString(), os) ? id.toString()
+                : id.getPath();
+    }
+
+    /* The programs of other mods, by the path of their ids; read once, since the registry closes as the game loads. */
+    private static Map<String, ResourceLocation> brought() {
+        if (brought == null || !OsRegistry.isFrozen()) {
+            final Map<String, ResourceLocation> found = new HashMap<>();
+            for (final ProgramSpec program : OsRegistry.programs()) {
+                if (!JsComputers.MODID.equals(program.id().getNamespace())) {
+                    found.put(program.id().getPath(), program.id());
+                }
+            }
+            brought = Map.copyOf(found);
+        }
+        return brought;
     }
 }

@@ -39,7 +39,10 @@ public enum MainframeModuleKind implements IStableName {
             EnumSet.of(MainframeStyle.ADVANCED, MainframeStyle.EXA)),
     /** Four drawers of memory, four banks each. */
     MEMORY_EXPANSION("memory_expansion", TextKey.of("jsc.mainframe_module.kind.memory_expansion", "Memory Expansion"),
-            16);
+            16),
+    /** One another mod brings, made in the one style its mod says; none of this mod's own blocks is of it. */
+    BROUGHT("brought", TextKey.of("jsc.mainframe_module.kind.brought", "Another mod's"), 0,
+            EnumSet.noneOf(MainframeStyle.class));
 
     private final String path;
     private final TextKey label;
