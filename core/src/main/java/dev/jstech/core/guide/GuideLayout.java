@@ -1267,8 +1267,11 @@ public final class GuideLayout {
         final int whole = frame + rows.size() * CODE_PITCH;
         // Moved on whole it may leave half the column empty: then it parts too, three rows at least on either side.
         final int fitsHere = (this.bottom() - this.y - frame) / CODE_PITCH;
+        // Fewer than three left over take the rest of their three from the rows that would fit here.
+        final int staysHere = fitsHere - Math.max(0, MIN_PART_ROWS - (rows.size() - fitsHere));
         final boolean partsHere = fitsHere >= MIN_PART_ROWS && (this.underLoneHeading()
-                || rows.size() - fitsHere >= MIN_PART_ROWS && this.bottom() - this.y >= (this.bottom() - this.top) / 2);
+                || rows.size() > fitsHere && staysHere >= MIN_PART_ROWS
+                && this.bottom() - this.y >= (this.bottom() - this.top) / 2);
         if (whole <= this.bottom() - this.top) {
             if (!partsHere) {
                 this.ensure(whole);

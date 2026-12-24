@@ -940,6 +940,30 @@ class GuideLayoutTest {
         assertEquals(40, numbers.size(), "every line is numbered once");
     }
 
+    /** A listing a row or two too long for the half page left starts there, and takes three rows at least with it. */
+    @Test
+    void lay_startsAListingThatHardlyMissesTheRoomLeftInHalfAPage() {
+        final int bottom = STYLE.pageHeight() - GuideLayout.FOOTER_ROOM;
+        for (int rows = 8; rows <= 24; rows++) {
+            final List<String> lines = new ArrayList<>();
+            for (int i = 0; i < rows; i++) {
+                lines.add("line " + i + ";");
+            }
+            final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                    new GuideBlock.Listing("First.sgs", "", List.of("a;", "b;", "c;", "d;")),
+                    new GuideBlock.Listing("Second.sgs", "", lines))))));
+            final GuideBook.Page page = book.pages().get(book.pageOf("alpha:t").orElseThrow());
+            final List<GuidePiece.Listing> here = page.pieces().stream()
+                    .filter(piece -> piece instanceof GuidePiece.Listing).map(piece -> (GuidePiece.Listing) piece)
+                    .toList();
+            final GuidePiece.Listing first = here.getFirst();
+            assertTrue(bottom - first.y() - first.height() > (bottom - GuideLayout.top(STYLE)) / 2,
+                    "the first leaves half the page for the second");
+            final int length = rows;
+            assertEquals(2, here.size(), () -> length + " rows leave more than half the page empty");
+        }
+    }
+
     @Test
     void lay_runsALongSessionOnWithNoPartOverThePagesFoot() {
         final List<GuideBlock.SessionLine> session = new ArrayList<>();
