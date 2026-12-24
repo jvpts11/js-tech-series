@@ -155,6 +155,45 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   own era's. `ComputerDef` is experimental for the change.
 - (Computers) Racks (version 28): the Exa's server chassis, `RackChassis.EXA_SERVER`, `EXA_STORAGE_SERVER`,
   `EXA_COMPUTE_SERVER` and `EXA_SUPERCOMPUTER_NODE`, experimental.
+- (Core) Protection (version 125): `Protection.mayChangeTheWorld(player)` says whether a player may change the world
+  with their own hands at all, nobody in spectator or adventure mode, for work done as a click is heard;
+  `mayPlace(player, level, pos)` asks it of a place other than the block they clicked; and `placeInto(player, level,
+  pos, face, put, takeBack)` puts something into a block that already stands and lets other mods refuse it.
+  Experimental.
+- (Core) Drops (version 125): `BlockDrops.drop(level, pos, stack)` lets what a block held fall whatever the rule on
+  blocks' own drops says, in stacks the world can save. Experimental.
+- (Core) Multiblocks (version 125): `IFacePart.unloaded(level)` and `SpaceParts.unloaded(level)` say that a part's
+  chunk is going rather than the part. Experimental.
+- (Core) Sound (version 125): `Audio.chord` plays the voices of a chord as one sound on each speaker,
+  `ChordSoundPayload` carries it and `MixSource` mixes several `IPcmSource`s into one; `MediaSessions.follow` moves a
+  recording that plays with whoever carries it. Experimental.
+- (Core) Block entities (version 125): `FieldItemHandler.toClient(shown)` keeps what an item holds from the players'
+  games, `BlockEntityFields.goesWhole()` says whether an update carries every field, and `ContentData.staysPut()`
+  names the blocks no machine of another mod may carry off. Experimental.
+- (Core) Networks' identity (version 125): `IdentityLedger.blocksHolding(kind)`, `NetworkRegistry.isRun(server,
+  network)` and `NetworkNames.tellApart(server)`, for a network that belongs to one machine and a name that belongs to
+  one network. Experimental.
+- (Core) Deposits (version 125): `Deposits.drawLater(id, layout)` has a vein added in a later version drawn apart from
+  those a world has, so the ground already drawn keeps its veins. Experimental.
+- (Computers) Graphics cards (version 34): `GpuSpec.withOutputs()` gives a card for computing alone the video outputs
+  its board carries. Experimental.
+- (Core) Small buttons in every look (version 125): `ISkin.buttonText(primary)` is the colour of the words on a push
+  button, the primary text unless a look says otherwise, and `Button` writes its small labels in it.
+- (Computers) ChromoOS (version 34): `PanelStyle.CHROMO`, `InstallerStyle.CHROMO` with `triesFirst()`, for an
+  installer that offers to try its system first, and `InstallerChrome.SPLIT_PAGE`, a page in two halves.
+- (Core) Supercomputer nodes (version 125): `NetworkSystem` keeps the nodes of a network's supercomputers, as
+  `ClusterNode`, apart from its servers: `registerClusterNode`, `unregisterClusterNode`, `clusterNodesOf` and
+  `clusterNode`. `ProcessingMachineBlockEntity.tankName` lets a machine name each of its tanks after the port it fills
+  or empties. Experimental.
+- (Computers) Tab at the prompt (version 34): another mod's command offers what its usage says to Tab, and names of
+  its own with `IShellCommand.choices(IShellTyping)`. Experimental.
+- (Core) The line being typed (version 125): `CommandLine.put` replaces it and places the caret. Experimental.
+- (Core) Copies of a manual (version 125): `ManualCopies` tells one book of a manual from another, and
+  `GuideHooks.openCopy` opens a book where it was put down. Experimental.
+- (Computers) What a compiler warns of (version 34): `IProgrammingLanguage.report` gives a `CompileReport`, what came of
+  a build with what its compiler only warns about and whether it gave up counting, as `lines()` prints them, and
+  `Complaint.warning()` reads a complaint as a warning. A language that does not override it reports what it compiles,
+  as before. Experimental.
 
 ### Added
 - (Computers) Addresses: every network has a private IPv4 range of its own (10.x.0.0/16), with the gateway at .1, the
@@ -402,7 +441,7 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   its server's assembly, the server switched off. The generic ones take the rack servers' boards, Sun's and Pakard's
   their maker's own: the Gigaplane, the zx1 and the zx2. Broken, it is given back whole, its server and its drives
   inside, and placed again it is the same server. Each one's own server, which no rack seats, is shown beside it.
-- (Computers) Notebooks: 87 portable computers, each after a real one, from the Kompakt Portable of 1983 to the
+- (Computers) Notebooks: 95 portable computers, each after a real one, from the Kompakt Portable of 1983 to the
   Formwork and the Exa's, an item and a block at once. Used in the hand, the lid opens and it is held up, its desktop
   at a monitor's size; sneaking, the lid closes and it sleeps, every window kept, off its network until it wakes. Set
   on a desk, sneaking or not, it stands with its lid open, its screen live in the world as a monitor's, and runs on in
@@ -841,6 +880,94 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   chests may hold a mirror's copy on a backup tape, which a Tape Library restores, and a TeamPeeker commercial licence
   on a USB stick; and the websites ready to publish turn up in software houses, startups, game studios, libraries and
   hacker's dens.
+- (Computers) Overclocking: the firmware of a computer a player builds runs its processors faster or slower than they
+  were sold, by the clock and by the voltage. A faster clock does more and makes more heat, more voltage holds a
+  faster clock for far more heat, and the colder the processor the more it holds. A little past what it holds the
+  system crashes sooner or later; far past it the machine goes dark and the board goes back to the processor's own
+  settings, which the next self-test says. Integra locks its processors from the Standard on but for the K and the X;
+  Velocion locks none.
+- (Computers) Liquid nitrogen: the Nitrogen Pot goes over a processor in the place of its cooler, and the Nitrogen
+  Dewar, filled at an Air Separation Unit, pours into it with the computer's side off. While it holds any the
+  processor is far under zero, and it boils dry in minutes.
+- (Computers) Processors: the Celer line is whole, eleven processors from the Legacy to the last of 2022, with the
+  Processor 300 after them; the bottom of a maker's line is the same die as the top, and overclocks like it.
+- (Computers) Graphics cards: Integra's Arco, twenty cards of the Advanced and the Exa: for the desk, for the
+  workstation (the Pro cards), with no fan of their own, and the Exa's.
+- (Computers) UPSes: a PowerGuard has a window, with its charge, how long it carries what it feeds, what that is, its
+  alarm and a test of its battery, and shows its charge on its own front: a needle on the Vintage's, lights on the
+  next, figures on the last.
+- (Computers) The Prebuilder shows a server being put together: its chassis open on the table, each part carried to
+  its place by the arms, with the board of its own form.
+- (Computers) ChromoOS, Doodle's light system for small notebooks and, as ChromoOS Flex, for any x86-64 or ARM64
+  computer from the Standard on: a shelf, a launcher that searches its apps and quick settings, with a look of its own
+  in each era, and Chromo built in.
+- (Computers) ChromoOS Flex's installer is one page: install it, try it from its medium first, or recover a ChromoOS
+  already on the disk and keep its files.
+- (Computers) Verified Boot: ChromoOS puts its own missing files back at the next start, and stops at a page of its
+  own when its kernel is gone. Powerwash, in its Settings, takes everything off and starts it as new.
+- (Computers) Eight Chromobooks among the notebooks: Doodle's Chromobook Pixel, Pakard's Chromobook 11 and Tokiba's
+  Chromobook 2 in the Standard, Doodle's Pixelbook, Dwell's Chromobook 3100 and Legendo's Flex 5 in the Advanced, and
+  Doodle's Pixelbook Exa and Pakard's Chromobook Exa 14 in the Exa, with Integra's Celer processors for notebooks and,
+  in the Exa, its Arco graphics on the processor's die.
+- (Computers) The advancement Light as a Browser, for starting ChromoOS; it counts towards Professional Larper and The
+  Gigalarper.
+- (Computers) `LOAD MODEL 'x' ON y WINDOW n` loads a model with a shorter context window, and a model too big for a
+  machine with its whole window loads with the one its items need.
+- (Computers) The loot function `jsc:pretrained_model` takes an `era`, for a model whose window the hardware of that
+  era holds.
+- (Computers) A Supercomputer Node whose fabric reaches an HBW Interface on a network is a computer of that network,
+  with an address, a hostname, ssh, Remote Control, shares and the network tools.
+- (Computers) The Network Manager lists supercomputer nodes, and its Map draws them under their supercomputer.
+- (Computers) The rack's window says why a supercomputer node is not online.
+- (Computers) A bucket of water used on a CDU fills the racks' loop, then the plant's; one used on a Supercomputer
+  Rack, an AI Rack, an immersion tank or a Mainframe's Cooling Module fills its inlet.
+- (Computers) The CDU says in one line what it is waiting for, or how much water and heat it moves.
+- (Computers) The CDU, the racks cooled with water and the Cooling Module tell which of their ports is which.
+- (Computers) A rack hotter than its air can cool, with no water coming, says NO WATER and how to bring it.
+- (Core) A machine that says why it waits shows the whole line on its LCD, running along it when it is long, and in
+  the LCD's tooltip.
+- (Computers) Tab finishes the word being typed at every prompt of every system: commands, folders, files, switches,
+  packages, services, hosts, disks, processes and items.
+- (Computers) When several names fit, Tab goes round them, Shift+Tab goes back and Escape puts back what was typed.
+  Linux, UNIX, the BSDs, Quince and MC-NET show the names under the line meanwhile.
+- (Computers) Tab works in the terminal windows, in the terminal panels of Virtual Studio, VS Code and Exposure, and
+  in the MC-DOS Shell's command prompts; in an ssh session, a zone or a virtual machine it offers that machine's own
+  files and commands.
+- (Computers) AutodeckCAD's command line has SELECT: the blocks between two corners, every block, or none. On MC-DOS,
+  where nothing could be picked, MOVE, COPY, MIRROR and ROTATE now work, and Edit on the screen menu starts by
+  picking.
+- (Computers) A package manager installs a package from its file: `pckmgr install bin\hello-1.0.0.cpk`, as `sgpack
+  build` says to.
+- (Computers) A program is started by the path of its file too: `/usr/bin/nmap`, or `C:\LITHO\LITHO.EXE`.
+- (Computers) The Users page of Settings shows who is signed in, the computer's accounts, and who may use its screen
+  from another computer or is on it now. It only said that it was coming.
+- (Computers) A Frames sets its network address in Settings, on the Address page the other systems have; Network
+  Connections of the Win+X menu opens it.
+- (Computers) A remote session is a process of the computer it reaches, about 4% of one of its cores, and ending it
+  ends the session.
+- (Computers) A PC Elsewhere number typed for a host dials it, and reaches the computer whose modem answered.
+- (Computers) A Frames program's setup installs on a Linux computer with Framer, and Framer runs what is installed
+  there.
+- (Computers) `sbatch weather` takes how many days ahead to look.
+- (Core) Using a Signal Probe on a sensor while sneaking chooses which of its readings its signal tells.
+- (Computers) IQL takes a bus's conditions off with `WHEN ALWAYS`, and its tags with `FILTER TAG NONE`.
+- (Computers) `scanf` and `fscanf` work in Σ, the variable handed with `&`, as in C.
+- (Computers) IQL's Midsoft server and NextgreIQL have versions for the Exa, 2025 and 18: an IMB Exa Mainframe came
+  with no engine and took neither.
+- (Computers) IQL: `COUNT` with an item says how many of it the network holds, by id or by the name the game shows,
+  with a WHERE for some of its variants only.
+- (Computers) IQL: an UPDATE writes the columns a table of items has of its own, by their types and rules, and a
+  transaction takes it back.
+- (Computers) IQL: MOVE from one bus to another, and MOVE from one server to a bus, which takes from that server
+  alone.
+- (Computers) IQL: a job may hold several statements between braces, or a file of them, and wait halfway with WAIT;
+  one that stops says at which statement, and why, in the network's event log.
+- (Computers) Gentoo has OpenRC's own commands: `rc-service` starts, stops and asks after a service, `rc-update` sets
+  which ones start with the system, and a script in /etc/init.d makes a service of a program.
+- (Computers) The shell of the Arch Linux and Gentoo discs takes several commands on a line, joined with && or a
+  semicolon, and goes on with the rest after the world is loaded again.
+- (Computers) fdisk on those discs shows the partitions a disk already has, and warns before it replaces a table or a
+  file system and when the disk is in use; `umount` unmounts, with -R and -l.
 
 ### Changed
 - (Core) Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
@@ -944,8 +1071,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   over its power button.
 - (Computers) Sun's and Pakard's workstation boards are each their machine's own and go in no other case; Sun's
   MBus, UPA and Fireplane modules are drawn at the size their machines hold them.
-- (Computers) Chip classes: with the SBus cards in the Vintage's VGA and Rendition families, the Wonder VGA takes the
-  VGA chip's class D, the VGA-256 its class E and the 3D Blaster the Rendition chip's class B.
+- (Computers) Chip classes: a card keeps the class of chip it was made from in earlier versions, so the chips a player
+  stored and the patterns that ask for them still make it: with the SBus cards in the Vintage's VGA and Rendition
+  families, the new cards take the classes left free, and the 3D Blaster takes the Rendition chip's class B or a plain
+  one.
 - (Computers) The two-socket EATX boards' jig is a Vintage tool, the first board that needs it being the Vintage's.
 - (Computers) Sun's Gigaplane board and Pakard's zx2 are their machines' own, as their workstations' boards are: the
   Gigaplane goes only in the Enterprise 450, the zx2 only in the Integrum rx3600, and Pakard's zx1 in the zx6000 and
@@ -971,6 +1100,68 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The Air Separation Unit gives helium too, a millibucket a step, out of the outlet its krypton leaves by.
 - (Computers) NextgreIQL runs, of two plans as quick as each other, the one that takes less out of storage.
 - (Computers) The escrow of a new OpenSouk site signs with ML-DSA.
+- (Computers) Firmware: every age's setup is its own, after the real ones of its years: the Vintage's menu of capitals
+  on the tube, the Legacy's blue and yellow with an item's help, the Transition's grey with tabs, the Standard's EZ
+  Mode with the whole machine on one panel and its Advanced Mode, the Advanced's black and red with dials and an OC
+  Explorer, and the Exa's, which asks what to start and draws the processor's curve of clock against voltage. All of
+  them start, order, install, format, set a server's array and the processor's clock, and say how warm the machine is.
+  Everything on them answers a click, a number picks a device, and on the graphic ones a disk is dragged to the front
+  to start first.
+- (Computers) The inside of the small computers' cases: every part says what it is, the watts on a supply, the name on
+  a graphics card, how much a disk holds, a board with its tracks and its words, and the cables run from the supply
+  and the board to the parts that are in, flat and combed, as they go in. The cases have pressed steel, screws, brass
+  posts and the supply's cover in the later ones.
+- (Computers) Disks and drives have homes of their own in those cases: a cage with a tray for each disk, behind a window
+  of the supply's cover from the Advanced on, each disk's size on its front, and a frame round the bays where an optical
+  drive or the hot-swap bay shows its body and its cables.
+- (Computers) The blocks the multiblock machines are built of are drawn again, each with its machine's colour and its
+  part's shape on it.
+- (Computers) The Prebuilder keeps the memory a board has no slot for, for the next machine, rather than refuse the
+  whole order, and a case put in with Shift goes to the case's own slot.
+- (Computers) Recipes: the Chiller Compressor takes copper beside its casing, the Dry Cooler Fan aluminium plates and
+  the Hybrid Bonder's Plasma Chamber aluminium plates in place of glass, as each was laid out as another machine's
+  block was and only one of the two could be made.
+- (Computers) Server drives work at the speed of the real ones, a hard disk far slower than an NVMe drive. A server
+  that already had a settings file keeps the pace it had, and `disk_speed_scale` in it sets the pace of any other.
+- (Computers) A token of a model's context window costs 4 MB of video memory at most, and the models found in the
+  world come with a window the hardware of their era holds, so the largest can be used.
+- (Computers) `run`, `start` and `open` in a terminal window take a program's name in quotes.
+- (Computers) The Portuguese of the game says crafting, craftar and crafting table, as players do, in the names of the
+  crafting blocks, items, programs and windows.
+- (Core) The manuals lay their pages out anew. Tables stand whole under their caption, or part between two rows and
+  never one line in; one that would leave much of a page empty parts early. Wide tables become lists of their rows
+  with the words of each head in full, 3D scenes are drawn whole and centred with their numbers clear of the picture,
+  every picture has a frame, and a recipe names all it takes.
+- (Core, Computers, Industrial, Space) Every page of every manual was read again beside the game and rewritten where
+  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
+  and what to do when it does not.
+- (Core, Computers, Industrial, Space) The Portuguese of the manuals and of the game was written again, in Brazilian
+  Portuguese as a player speaks it.
+- (Core) Each copy of a manual keeps its own page, bookmarks and notes. A manual opened in a new world came up at the
+  page last read in another, and two copies of one book shared their place.
+- (Computers) A remote session's picture follows the worst line between the two computers: fibre 60 frames a second,
+  Ethernet 30, the WAN 15 in fewer colours, a telephone line 2 in grey. It followed how many networks stood in
+  between.
+- (Computers) A build prints what its sources only warn about, and says so when it stopped counting errors at a
+  hundred.
+- (Computers) The Mainframe's `interac` screen, and the tips of parts, speak the player's language.
+- (Computers) New Desktop App projects in Virtual Studio stay open: the program they start from opened its window and
+  ended at once.
+- (Computers) Storage Insights' search looks at every type the network holds, not at the sixteen biggest.
+- (Space) The lander's ascent stage carries a tenth more than the trip home from the Moon needs. Two minutes of
+  boil-off left it unable to come back.
+- (Computers) The Sun Ray takes its data cable at its back, where its socket is.
+- (Computers) IQL is read by one rule wherever it is typed: a semicolon ends a statement, and in a text with none each
+  line is one. `run` and a program's RunFile take a file the studio saved as it is, reads and table statements
+  included, and look the whole of it over before any of it runs.
+- (Computers) IQL: a WHERE, an ORDER BY and a LIMIT after a view's name work on the rows the view gives. They were
+  ignored.
+- (Computers) IQL: INSERT and MOVE refuse the name of a bus no bus has. INSERT took from the computer instead.
+- (Computers) IQL: a statement in a studio may be 8,192 characters long, from 512.
+- (Computers) `iql QUERY operations` starts each line with the Operation's id, which CANCEL and the others take.
+- (Computers) Gentoo no longer answers systemctl, which it never had; services made there with a unit file go on
+  working.
+- (Computers) Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
 - (Computers) An IQL request for 0 of an item took one of it, or all of it: `SEND 0` sent one and `DELETE 0` deleted the
@@ -1069,6 +1260,852 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) AutodeckCAD Assist: "no" and "without" in an ask are read first, and battlements sit on the top course.
 - (Computers) Browsers: an item's picture on a web page was drawn over every window in front of the browser; it stays
   in the browser's window.
+- (Computers) A server copied with the middle button in creative, a computer cloned with its parts, and any other
+  machine that came with another's identity get one of their own as they are placed, so every one of them joins the
+  network. A world with servers that already share one parts them as it loads: the first keeps it, and each other gets
+  its own.
+- (Computers) Firmware: Enter on the page that lists the hardware started or installed the first device of a list that
+  was not on the screen. It does nothing there.
+- (Computers) A long query you had not saved in the IQL Server Management Studio comes back whole and marked as
+  unsaved after the game was closed, instead of being lost.
+- (Computers) Modify on a procedure in the IQL studio no longer drops it first, so a mistake in the new text leaves
+  the old procedure as it was.
+- (Computers) The IQL studio, Exceed and AutodeckCAD keep a document marked as changed when you go on editing while it
+  is being saved.
+- (Computers) Close All Documents in the IQL studio asks about every query with changes, one after the other.
+- (Computers) The database shown in the IQL studio changes only once the network accepts it.
+- (Computers) New File on a name that is already taken opens that file instead of an empty page that would have
+  written over it.
+- (Computers) Save As in the code editors keeps the tab marked as unsaved when the disk refuses the file.
+- (Computers) The Problems list no longer blames a program for a class written in the file beside it.
+- (Computers) Opening a sheet in Exceed and clicking another cell or saving no longer erases its first cell, and Open
+  asks before losing a formula still being typed.
+- (Computers) File managers, the Trash and This PC go on updating after you look up a recipe over the desktop or close
+  a remote session.
+- (Computers) AutodeckCAD on MC-DOS says why a drawing could not be saved, and warns you before you leave without it.
+- (Computers) An AutodeckCAD drawing the disk refused stays marked as unsaved.
+- (Computers) Assist's previews in AutodeckCAD show the drafts of your last question.
+- (Computers) Moving several recipes at once in the Crafting Manager moves the ones you ticked.
+- (Computers) Dial-Up Networking goes on working on a computer after you opened it on another, and the Dial-Up Server
+  dialog waits for the computer's settings before it opens.
+- (Computers) Integrity VM Manager scrolls through all of a server's virtual machines, and the graph tells every guest
+  apart.
+- (Computers) A save made while a studio was building is no longer answered with the build's result.
+- (Computers) A file opened while another program was reading one is no longer lost.
+- (Computers) Group and server names in the Cluster Manager no longer take the | character, which cut them short, and
+  an admin password may hold one.
+- (Computers) The Cluster Manager's refused message goes away when you try something else.
+- (Computers) Files swept with the mouse can be deleted, copied, cut and renamed from the keyboard and the toolbar.
+- (Computers) The Network place no longer offers New and Paste where nothing can be made.
+- (Computers) Delete, rename and drag keep to the file you picked when the folder changes meanwhile.
+- (Computers) HyperDeck keeps your script and notes on the computer's disk.
+- (Computers) HyperDeck tells you when the network refused a craft, and its counts follow the network's stock.
+- (Computers) A path typed in a file window's name box starts at the folder you are in, and a typed folder that does
+  not exist is said so.
+- (Computers) GlancePlus, the Helmsman dashboard, Harborer Desktop and Integrity VM Manager draw the right graphs with
+  two windows open.
+- (Computers) GlancePlus's Thread List button no longer takes you back to the graphs.
+- (Computers) Editing a backup job whose tape library or disk is gone says so, and no longer sends the job to another
+  one.
+- (Computers) CachyOS Hello shows whether it really comes up at the next start.
+- (Computers) A note handed over from a phone waits when TextPad has no room for another page.
+- (Computers) Two Craft Planners, or Crypto Wallets on two computers, each get their own answers.
+- (Computers) QuartzPress asks before New, Open or Close throws away a publication that is not saved.
+- (Computers) QuartzPress no longer drops you from a server when you print a document with a very long name.
+- (Computers) QuartzPress says when a publication is too long to print instead of printing a book without its last
+  pages.
+- (Computers) Page Setup... in QuartzPress's print sheet opens the Setup tab instead of quietly changing the paper.
+- (Computers) StellarOffice Writer asks before New, Open or Close throws away words that are not saved, and shows a
+  star in its title while there are any.
+- (Computers) StellarOffice Writer's Print, Cut, Copy and Paste buttons work, the Delete key too, and its Edit menu
+  has commands of its own.
+- (Computers) nano, vi, vim, emacs and ee say a file is written only once it is on the disk, and stay open with the
+  reason when it could not be saved.
+- (Computers) Save in the question about closing a changed file in Virtual Studio and Virtual Studio Code keeps the
+  file open when it cannot be saved.
+- (Computers) New Project in Virtual Studio no longer writes over source files already in the folder.
+- (Computers) In the Network Interactor the keyboard stays on the item it was on when the list changes order.
+- (Computers) The Network Interactor's list of where an item is kept, and the sources of an advanced request, follow
+  the network while the window is open.
+- (Computers) An advanced request with no source ticked is no longer sent, and Enter sends the advanced request as it
+  is set up.
+- (Computers) The list of sources in an advanced request scrolls when there are more than four.
+- (Computers) Items sorted by name in the Network Interactor follow the alphabet of the game's language, accents
+  included.
+- (Computers) TO INVENTORY is greyed out for a liquid or a gas in the Network Interactor.
+- (Computers) Two windows of the same program on a monitor seen in the world each show their own contents.
+- (Computers) After dismissing an error or pressing Stop, a browser's links go on from the page shown and not from the
+  address that failed.
+- (Computers) A browser no longer shows a slow page over the one you asked for after it.
+- (Computers) Start in Virtual Studio no longer runs an old build when the new one could not be written.
+- (Computers) Pressing Build or Start twice in Virtual Studio no longer mixes two builds.
+- (Computers) Paint takes a picture's new name only once it is saved, so the wallpaper never points at a file that is
+  not there.
+- (Computers) A file opened in a program that is already running opens in the new window instead of taking the place
+  of what was open.
+- (Computers) A Remote Desktop session no longer goes missing after another viewer's connection was refused.
+- (Computers) Closing an old remote session's window no longer hides the bar of the session you are in.
+- (Computers) The Task Manager keeps the program you picked selected when others open or close, so End Task ends the
+  right one.
+- (Computers) Shut Down, Cancel, Switch To and New Task work in the Task Managers of Frames 95 and Frames XP.
+- (Computers) The Update window uses the name you are typing, and names the item you opened it on.
+- (Computers) A name typed at the Workshop's anvil is used when you click Take it, and no longer lands on the next
+  item.
+- (Computers) What is left in the Workshop's furnace can be taken out after its card is removed.
+- (Computers) A Seismic Map of the largest square no longer disconnects players near the printer, and is no longer
+  blank after the world is saved.
+- (Computers) The key of a Vaultis Coldkey and the Wi-Fi passwords a phone, tablet or watch remembers are no longer
+  sent to the games of players who see the item in a hand, in an item frame or on the ground.
+- (Computers) Editing a train's schedule from the Station Monitor keeps the changes again, however long the editor
+  stays open, and the schedule item it lends can no longer be kept.
+- (Computers) A craft asked of Refined Storage or AE2 ends with a reason when its interface is broken or unloaded,
+  instead of waiting for ever.
+- (Computers) Two networks that share one Refined Storage network no longer see each other's items as Refined
+  Storage's own.
+- (Computers) A Refined Computational Interface no longer forgets enchanted results it owes when the world is saved.
+- (Computers) Lithography Stations and every other chain machine take in only the liquids and gases their recipes use,
+  and a station that helium had blocked works again.
+- (Computers) Machines that work wafers of the Legacy and later eras run at full speed when the line gives enough
+  power.
+- (Computers) Every machine of the chip chain takes the time its screen and the recipe viewer show: a boule takes 120
+  seconds to pull, a coil 4 seconds to wind.
+- (Computers) A mask or a mould takes the place of the blank it was made on even when the slot held a stack of blanks,
+  which come out of the outlet, and a Tallas mask set always keeps its model.
+- (Computers) The Preinstaller gives every disk files of its own; disks prepared in a line no longer share one set.
+- (Computers) The Preinstaller writes a system onto the disk the computer starts from, refuses a program the disk's
+  system is too old for, and says how servers and notebooks are prepared.
+- (Computers) The Prebuilder seats the widest cards first, so a kit that fits is no longer refused for the order its
+  parts arrived in.
+- (Computers) A contraption no longer tears apart a Mainframe, Mining Computer or WAN Gateway that is installing or
+  copying, and leaves a Server Rack where it is while one of its servers does.
+- (Computers) A Crypto Shop Terminal and an Extended CD Drive ride a contraption whole and are no longer lost when it
+  sets them down.
+- (Computers) Radiance cards that link with no bridge give a Mainframe one queue each again, and its queue's tooltip
+  counts them so.
+- (Computers) Game studios, mining farms and hardware boxes of the Advanced era no longer hold graphics cards of the
+  Exa.
+- (Computers) Workshop cards and PCI Crafting Cards no longer go in a Sun board's SBus slots.
+- (Computers) A program that beeps or plays tunes in a loop no longer floods the game with sounds.
+- (Computers) A recording a program plays follows the system's volume, mute and outputs, and stops when the speaker it
+  plays on is removed.
+- (Computers) Deleting a picture from the gallery's album asks first, as it already did with the picture open.
+- (Computers) A video in the gallery cannot be cut before it has loaded; the Save button says Loading until then.
+- (Computers) A wall of more than sixteen Seismic Maps no longer slows the game or shows maps with a missing picture.
+- (Computers) The Seismic Survey Station's window marks the supercomputer the survey really goes to.
+- (Computers) The Alerts app and the Wi-Fi page of phones and tablets scroll, so every watched item and every network
+  in reach can be opened.
+- (Computers) Linux Mint's "Something else" partition table scrolls, so later partitions, free space and a second disk
+  can be reached.
+- (Computers) Escape in Linux Mint's installer closes the partition form or the question on screen instead of leaving
+  the monitor.
+- (Computers) NetBSD's installer says when a menu entry is not on its medium, and Reboot and Exit leave the installer.
+- (Computers) The Mainframe's queue tooltip lists only graphics cards, and cards joined by a bridge as a single queue.
+- (Computers) The Network tab's panel keeps up with the network: the total and the servers follow what is stored, and
+  an item that runs out is no longer shown.
+- (Computers) The Mod filter of the terminal no longer carries over between the Network and Storage tabs.
+- (Computers) Going to another dimension beside a working fabrication machine no longer keeps the old dimension in
+  memory.
+- (Computers) The touch marks of a phone's developer options go away when Developer options are turned off.
+- (Computers) Safaro's Share and Tabs buttons are greyed out instead of reloading or leaving the page.
+- (Computers) A device's name being typed is kept when the game window changes size.
+- (Computers) A notebook aboard a moving structure shows its screen.
+- (Computers) A damaged Prebuilder, and any other damaged chain machine, shows and sounds its work again.
+- (Computers) Coming back to a Prebuilder at work no longer plays all its sounds at once.
+- (Computers) A bus's window says why a tag or an AFTER condition was not added, and keeps what was typed.
+- (Computers) The Logistics Uplink's stock grid no longer shows empty rows after Create's stock runs down.
+- (Computers) A note emptied and closed on a phone or tablet is deleted instead of coming back.
+- (Computers) A phone's camera left for the home screen no longer brings the app that opened it back later.
+- (Computers) Phones and tablets in charging docks far away are redrawn less often, so nearby screens stay smooth.
+- (Computers) A phone's store no longer offers an older version of an app as an update.
+- (Computers) A phone's Crypto Wallet keeps the address and amount when a send does not go, and says why.
+- (Computers) Autocrafting gives back what a recipe leaves in the grid, such as a cake's empty buckets, and takes a
+  tool or mould that stays unchanged only once.
+- (Computers) Pausing or switching off a Crafting Interface no longer loses its job the items its machine is still
+  making.
+- (Computers) A machine recipe that gives its product by chance no longer fills the machine with ingredients for one
+  item.
+- (Computers) A craft interrupted by two restarts in a row, or whose result's mod was removed, no longer loses the
+  items it was holding.
+- (Computers) Cancelling a machine job and asking for the same item again no longer hands the new job's products to
+  the cancelled one.
+- (Computers) After a restart, a machine job goes back to the interface it was using, even beside a copied crafting
+  line.
+- (Computers) The private part of a Personal Computer's disk can no longer be drained by selecting its public part
+  again and again.
+- (Computers) What the network's disks hold is saved every few seconds, so a crash no longer loses or doubles minutes
+  of transfers.
+- (Computers) ROLLBACK now brings back a table emptied or dropped inside its transaction, and what it could not undo
+  is refused there.
+- (Computers) Leaving the game with a transaction open undoes it instead of blocking your item statements until the
+  server restarts.
+- (Computers) A job that ends with a transaction open has it undone, so its next run can move items again.
+- (Computers) Blockchain tables can no longer be wiped with TRUNCATE DATABASE, DROP DATABASE or RESTORE DATABASE.
+- (Computers) ALTER TABLE ADD COLUMN is refused when the rows already there would break NOT NULL, UNIQUE or PRIMARY
+  KEY, and PRIMARY KEY on a new column now works.
+- (Computers) Adding a file to a shared database no longer frees the items its tables hold.
+- (Computers) Databases stay with their network while its Mainframe is off or far away.
+- (Computers) The Prophet Database backs up databases of any ordinary size, writing a large one into several files.
+- (Computers) CREATE OR REPLACE PROCEDURE keeps the old procedure when the new one is refused.
+- (Computers) A long message put on a Prophet Database queue no longer crashes the server.
+- (Computers) Cancelling a supercomputer's last job frees its nodes at once.
+- (Computers) Breaking an HBW Interface fails the jobs that were waiting for it.
+- (Computers) Installs from the Cluster Manager's Images tab skip machines that are off, unsuitable or already done,
+  and the network's event log says why a machine was skipped.
+- (Computers) Models and datasets deleted from a disk disappear from the Neural Manager and can no longer be loaded,
+  trained or fine-tuned.
+- (Computers) AI models built on an add-on's architecture come back when the add-on is installed again.
+- (Computers) The world no longer keeps every backup ever made: besides those your tapes and drives hold, it keeps
+  each job's newest 30, or 256 for a job that writes to tapes, so tapes put away in a chest still restore.
+- (Computers) A tape backup cut short gives its room back, and a tape restore says which part is missing and reports
+  in the event log how it ended.
+- (Computers) A notebook copied in creative is a notebook of its own with everything the other had, and losing one
+  copy no longer resets the other.
+- (Computers) A phone or tablet copied in creative is a device of its own; the stored items and the wallet stay with
+  the original, and a copy destroyed no longer takes them.
+- (Computers) A notebook's song stops when the notebook is put away.
+- (Computers) A song on a phone no longer cuts out twice a second, and it goes on when its carrier goes through a
+  portal.
+- (Computers) A modem card copied with its number is given a number of its own, so calls reach the right computer.
+- (Computers) Remote Desktop, VNC, TeamPeeker and the AR glasses refuse a computer in another dimension instead of
+  showing whatever stands at the same coordinates in this one.
+- (Computers) Turning a rack to another of its servers ends the remote sessions to the one it showed before.
+- (Computers) A monitor locked by a remote session is freed when its user connects to another computer.
+- (Computers) After three wrong TeamPeeker codes, each further one makes you wait longer before the next.
+- (Computers) TeamPeeker says so when a licence could not be kept on the computer.
+- (Computers) A computer appears once among the recent connections of a remote desktop program.
+- (Computers) A link between dimensions stays with the network it was made to: no other network can take it by adding
+  the same domain, nor cut it by dialling the same port.
+- (Computers) A network with several gateways between dimensions is reached through any of them that is loaded.
+- (Computers) A network can no longer add the .com domain that belongs to another network by its name.
+- (Computers) Two federated networks stay two while a Mainframe is switched off or a standby takes its place; the
+  neighbour no longer gets the other's servers.
+- (Computers) A certificate authority that is full lets its oldest revoked or expired certificate go to make room for
+  a new one.
+- (Computers) A web page with a very wide and very long table no longer freezes the game.
+- (Computers) Web pages keep text with a < in it, tables inside tables, line breaks in preformatted text, non-breaking
+  spaces and every numbered character.
+- (Computers) A server keeps its address however long nobody asks for it, and a new computer is never given it.
+- (Computers) The fixed address of a computer that was broken or picked up can be set again on another.
+- (Computers) A virtual machine's or a zone's own firewall is now applied to what reaches it and to what it sends.
+- (Computers) An OpenSouk item order in dispute is still delivered when the seller is found right, and its items go
+  back to the seller when the buyer is refunded.
+- (Computers) A program you built can be copied, moved and replaced between drives and archived like any other file,
+  and stays the program it is.
+- (Computers) A copy or a move that does not go through now says why.
+- (Computers) Pasting a folder into itself is refused instead of filling the disk with copies of it.
+- (Computers) Choosing Replace for a folder moved onto one of its name now replaces it, and a replacing move that
+  fails leaves everything as it was.
+- (Computers) Compressing something beside an archive of the same name makes a second archive instead of writing over
+  the first.
+- (Computers) Files, This PC and Settings open on a computer with dozens of docked drives or more than sixty-four
+  programs, instead of dropping the player from the game.
+- (Computers) A pin, a Start tile or a star made of a very long word no longer throws off the server whoever opens
+  that desktop or comes near its monitor.
+- (Computers) An item's page, the Cluster Manager and Knot open even when a database, a computer or a commit message
+  has a very long name or text.
+- (Computers) AutodeckCAD's Assist says when a building is too large for a file instead of dropping the player.
+- (Computers) Printing a drawing as a schematic with no printer, or with a full queue, leaves no file behind on the
+  server.
+- (Computers) A reboot typed over ssh restarts the computer at the other end, not yours, and closes the session.
+- (Computers) A remote session in a window ends when its player is no longer allowed in or the two computers lose
+  their connection.
+- (Computers) A computer's windows can be read from afar only by a player in sight of a lit screen that shows them.
+- (Computers) Asking the Network Interactor for items out of a database table no longer lets go of the table's hold
+  when nothing is moved.
+- (Computers) Items sent to the network from a computer that is broken or fills up meanwhile are kept by the network
+  instead of being lost.
+- (Computers) Every copy of a crypto wallet, a backup made before it was switched to Ethera too, comes to the same
+  Ethera address.
+- (Computers) Backspace works when typing to a program that a player's own system gave the keyboard to.
+- (Computers) The listings on a Crypto Shop Terminal follow it when it is renamed.
+- (Computers) Knot says how many files a commit saved, and says when the KnotHub is full.
+- (Computers) A listing of items on OpenSouk stays up while the site cannot send its items home, instead of keeping
+  them.
+- (Computers) A website's Setup on a server that is on no network says so instead of waiting for ever.
+- (Computers) The Seismic Viewer shows the outside of surveys taken on high ground.
+- (Computers) A rack with no server to show no longer drops the players whose desktop was open on it.
+- (Computers) Turning a KVM Switch to another server closes the desktops open on the one it showed, so nothing done
+  there lands on the wrong server.
+- (Computers) A website that redirects after a login keeps you logged in.
+- (Computers) A computer set to config remote off now also refuses ssh, Remote Control and Courier, and closes a
+  session already open on it.
+- (Computers) A command typed into an ssh session whose far computer has gone off or out of reach is no longer run on
+  the computer you are sitting at.
+- (Computers) The firewall now stops ssh (port 22) and shared folders (port 445 on Frames, 2049 on Unix systems).
+- (Computers) A shared folder no longer gives away the rest of the disk through .. in a path.
+- (Computers) Renaming a file or removing a folder on another computer's share now does it there instead of on your
+  own disk.
+- (Computers) Every server in a rack can be reached by ssh, share folders, be a Helmsman or Serviceward node and be
+  counted by Beacon, whichever server the monitor shows.
+- (Computers) Programs on every server in a rack hear channels, finished Operations and network events, whichever
+  server the monitor shows.
+- (Computers) Pulling or losing one disk of an mdadm mirror moves its items to the other disk instead of losing them.
+- (Computers) A different disk put in the bay of an mdadm mirror's member leaves the array degraded until it is added
+  with mdadm.
+- (Computers) Taking out or swapping the disk a system is being installed on ends the installation instead of writing
+  the system to another disk.
+- (Computers) Installing a second system on a disk no longer brings back files you deleted from the first one.
+- (Computers) Choosing the other system of a dual-boot disk once lasts for that start only.
+- (Computers) A ZFS repair no longer overwrites a file you have written again since the old one was damaged.
+- (Computers) Another player can no longer build over your operating system or desktop by using the same author, name
+  and version.
+- (Computers) QUERY now counts, sums, filters and sorts every row of a network's tables, not only the first ones.
+- (Computers) Items held by an Operation of several steps no longer stay locked after a restart, a chunk reload or a
+  failed fetch.
+- (Computers) End task and renice act on the window you picked, and each window's program has a number of its own.
+- (Computers) Two players' terminal windows on one computer no longer share or change each other's folder.
+- (Computers) Exceed keeps the rows and columns of a CSV file that do not fit on the sheet when it saves, and a
+  crafted file no longer crashes the game.
+- (Computers) Exceed no longer treats the words Infinity and NaN as numbers.
+- (Computers) A half-written HyperDeck script line stops the script instead of crashing the game.
+- (Computers) DIR with many stars no longer freezes the server.
+- (Computers) Backup and database files written by hand take the disk space their text needs.
+- (Computers) Folders can no longer be renamed or moved so that the files inside end up with paths too long to save.
+- (Computers) Harborer Desktop can run an image again after a container is removed, and itemindex runs without a
+  memory limit set by hand.
+- (Computers) Installing a site again restarts it with the new version, and the installer says so when a server has no
+  room for another service.
+- (Computers) Helmsman says a deployment is ready again only when it had been short, and no longer lets you remove the
+  control plane from its own cluster.
+- (Core) A server now holds each player to the upload speed its owner set, however fast their game sends.
+- (Core) A recording that could not be put to use after it was sent no longer stays on the server or counts against
+  your share of its storage.
+- (Core) Playing a song the server has kept from an earlier start no longer makes it read the whole file first.
+- (Core) Bringing a large recording to the server no longer freezes your game while the file is being named.
+- (Core) Machine sounds and songs come back after you reload resource packs or change your audio device.
+- (Core) The sound mixer keeps a channel's volume as soon as you let go of its slider, and shows the key you chose
+  when you come back from the controls.
+- (Core) A setting too large to send to the server is no longer lost: the settings screen stays open and says so.
+- (Core) Undo, Redo, Export and Import work on every settings file of another mod, not only on its first.
+- (Core) An empty list in another mod's settings can no longer be filled with the wrong kind of value.
+- (Core) Scorch marks of great explosions no longer freeze or slow the game.
+- (Core) A row of closeable tabs that does not fit scrolls instead of running off its end.
+- (Core) Text fields of screens made from files show the value they are bound to as it changes.
+- (Core) A hidden slot of a screen made from a file can no longer be seen or clicked.
+- (Core) The lists of the style chooser scroll when they hold more than fits.
+- (Core) Bookmarks and notes in the manuals are no longer lost when their file cannot be read or a note ends in half
+  an emoji.
+- (Core) A manual says when a page is marked already or every bookmark is in use.
+- (Core) A manual's scenes are drawn again after resource packs are reloaded, and a block that fails to draw no longer
+  closes the game.
+- (Core) Torn sheets of the same manual in item frames share one laid out book, so many of them no longer fill the
+  memory.
+- (Core) A machine's screen no longer opens with the meter range and page of the last machine you looked at.
+- (Core) A machine first seen from far away no longer shows all of its moving parts at once.
+- (Core) Skies with stars of their own drawn over each other no longer slow the game.
+- (Core) The first step in a new world no longer carries the speed of the deck you walked on in the last one.
+- (Core) A video's picture rate goes back up after a hitch, and a video that could not be written leaves no file
+  behind and says that it failed.
+- (Core) When an agent stops playing for you, the keys you are holding stay held, and its search for a way no longer
+  freezes the game.
+- (Core) Enter inside a line's indentation keeps the text where it was, and undo no longer takes back an outdent that
+  did nothing.
+- (Core) The new screen tool asks before writing over a screen that has a file already.
+- (Core) The effects editor keeps values past the ends of its sliders.
+- (Core) The studio forgets the structure you caught when you leave its world, and its cost and payload pages show the
+  machine and the tick you chose.
+- (Core) Blockbench models with two groups of the same name keep both, each with its own animation.
+- (Core) STEP assemblies that mix exact parts and triangulated parts show all of them.
+- (Core) USD models keep materials that stand outside the part they reference, and their skeletons move smoothly
+  between keyframes.
+- (Core) The HUD editor's grid no longer slows the game on large windows.
+- (Core) Breaking a machine or a rack with the doTileDrops game rule off no longer deletes what it held.
+- (Core) A machine whose slots hold more than a stack drops everything in normal stacks, so nothing is lost when the
+  world is saved.
+- (Core) A broken Lead-Acid Battery Bank keeps its charge in its item, and holds it again when placed.
+- (Core) Items in a slot a machine no longer has, or from a mod taken out of the game, are kept in the save instead of
+  deleted.
+- (Core) A machine laying a planned build no longer loses everything it holds when one of its blocks comes from a mod
+  that was removed.
+- (Core) A dragged run of cable now stops where a claim or another mod refuses it, and says so when it reaches land
+  that is not loaded.
+- (Core) Cables, buses, microblocks and torches can no longer be put into a claimed block from the block beside it.
+- (Core) Players in adventure or spectator mode can no longer take parts off, build with the building tools or lay
+  cable runs.
+- (Core) The physics tool only moves structures that nobody made, that you made or that your team made, and none on
+  land claimed by others.
+- (Core) A filter for gas, plasma and other matter set from a held cylinder now matches, so the machine moves that
+  material.
+- (Core) Turning a machine's rate wheel down from 000 sets the least rate instead of jumping up to 900.
+- (Core) A new cable no longer shows the flow of the cable that was taken from its lane.
+- (Core) A machine wired on several faces is still powered through the open ones when one face is closed.
+- (Core) Changing a machine's Sides lets go of or takes up the cables beside it at once.
+- (Core) Large cabled structures move and break without freezing the server.
+- (Core) The Signal Probe shows up to 256 frequencies and always says how many it hears.
+- (Core) The Network Probe counts every block of a line, however many kinds it has.
+- (Core) The clamp meter and the probes no longer show a reading held in another world.
+- (Core) The body temperature display goes back to normal in creative and spectator mode.
+- (Core) The gas cylinder screen no longer marks a gas that the search has hidden, and a cylinder no longer blocks a
+  machine's screen when there is no gas to move.
+- (Core) Two machines can no longer be built sharing one port: the second says which block belongs to the other.
+- (Core) A copied redstone port no longer controls the machine it was copied from.
+- (Core) Damaged machines side by side each show their own cracks.
+- (Core) The Structure Projector's screen and ghosts run smoothly with large multiblocks.
+- (Core) Machines added by data packs take their new recipes at once after a reload, and their new shape within a
+  minute.
+- (Core) A map or list setting with one wrong entry keeps its other entries.
+- (Core) A world event stopped or put off by another mod as it is announced no longer starts anyway.
+- (Core) Pollution and similar values added just before a server stops are saved.
+- (Core) Importing a large structure file no longer freezes the server while it is prepared, and exporting asks for
+  the land to be loaded.
+- (Computers) nano, vi and the other editors opened over ssh read and saved the file of the computer you sit at; they
+  work on the machine at the other end now, and a program that draws its own screen says ssh does not carry it.
+- (Computers) The hours a bus and a Crafting Interface write beside what they did stay right after a night slept
+  through.
+- (Computers) A system being installed on a computer that a moving structure carries goes on from the drive it reads.
+- (Computers) A chord a program plays sounds whole on every speaker, instead of losing notes.
+- (Computers) A song on a phone goes with whoever carries it without starting over.
+- (Core) A machine with two inlets kept for two different liquids or gases no longer fills both with the same one.
+- (Computers) SAMPLE and TRAIN write their files as the kind they are when no kind is typed, so what they made can
+  always be read again.
+- (Computers) `taskmgr`, `explorer`, `calc`, `notepad`, `control` and the consoles of Frames open their programs from
+  its prompt: it said there was no such command, since a program that comes with the system counted as not installed.
+- (Computers) Solarix, NetBSD and PK-UX show their disk check after a sudden shutdown, where the screen stayed black.
+- (Core) The small words on a highlighted button are in the button's own colour, white on blue where the look asks for
+  it, and not in the dark of the window's text.
+- (Core) The Physics Tool's beam goes out at once when a claim or a structure's owner refuses the grab.
+- (Computers) An OpenSouk order cut short while the buyer's network was writing it counts what arrived, sends only the
+  rest, and is never sent or paid for twice, across a restart too.
+- (Computers) The items of a refunded OpenSouk order, or of a listing taken down, are sent home until they are there,
+  instead of staying at the site when the seller's network had no room.
+- (Computers) A model collapses by the share of synthetic samples it learned to make items from: learning stock or
+  plans no longer dilutes it.
+- (Computers) The stock of an item the network never held can no longer be sampled or learned.
+- (Computers) A SAMPLE that cannot write its dataset no longer loses the items that find no room: they go back as soon
+  as there is some.
+- (Computers) The eight cards of an AI Server's baseboard all run at full memory whatever slots its board has, and an
+  Exa AI Server no longer refuses a fifth card.
+- (Computers) Closing a window with unsaved work in the Editor, Paint, Exceed, the programming studios, the IQL studio
+  or Autodeck now asks before the work is lost.
+- (Computers) The Text Editor can select, copy, cut, paste, undo and redo, and Replace All can be undone.
+- (Computers) Nothing typed at a Linux login screen or at a computer locked by a remote session reaches the windows
+  behind it any more.
+- (Computers) A second window of Firewall, Services, Neural Manager, Knot, Gateway Manager, Server Admin, Software
+  Manager, Staking Panel, About This Computer or System Preferences no longer stops the first one from updating, and
+  each Knot and Gateway Manager window keeps to its own folder or Gateway.
+- (Computers) KDE's Partition Manager applies its pending operations one by one, stops at the first one the machine
+  refuses, says why, and keeps the rest in the list.
+- (Computers) Erase Disk and Set Startup on the classic Quince systems check that the volume is still the one you
+  picked before touching it.
+- (Computers) Editing or removing a port forwarding rule always changes the rule you picked, even if somebody else
+  changed the list meanwhile.
+- (Computers) 'Only these users' on the Remote tab now needs at least one name, instead of letting anyone in.
+- (Computers) Restart Unit in Sun Ray Administration now really restarts the unit, and says so when the unit does not
+  answer.
+- (Computers) Safaro's Show Details shows what is wrong with a site's certificate instead of going straight to the
+  site.
+- (Computers) A browser's error page buttons no longer work while the next page is loading.
+- (Computers) KDE, GNOME, Cinnamon and Droidix no longer turn into Frames 11 when the dark theme is chosen; the choice
+  now shows only on the Frames that have one.
+- (Computers) ZFS Administration says a snapshot was taken only when it was, tells you why when it was not, and no
+  longer gets stuck on a name already in use.
+- (Computers) The Vinyl page and the Vinyl plate scroll through every recording.
+- (Computers) The Autopilot pane takes questions again when an answer never comes.
+- (Computers) The IQL studio shows the whole of a statement that cannot be undone before running it.
+- (Computers) Exposure's outline stays filled while the code does not yet compile, and New Project works at the root
+  of the disk.
+- (Computers) Clicking a breakpoint, a stop or an error in a file that is not open now lands on the right line once it
+  opens.
+- (Computers) Virtual Studio keeps its list of recent solutions after the game is restarted.
+- (Computers) The Media Player no longer plays the last pictures or video over your song when its window comes back.
+- (Computers) Two computers with a picture under the same path each show their own.
+- (Computers) Files' recent, frequent and starred items no longer carry over from one world to another.
+- (Computers) The Frames 10 Start menu shows the results of a search from the top after the list was scrolled.
+- (Computers) Cancel on Frames 7's Ease of Access page no longer switches every visual effect back on.
+- (Computers) The Cluster Manager follows the cluster you pick again after its computer was away for a while.
+- (Computers) Cut with nothing selected in the code editors takes the whole line away, not only a copy of it.
+- (Computers) Shrinking a volume in Disk Management asks for the very size the dialog shows.
+- (Computers) ee's ^L brings back a deleted blank line too.
+- (Computers) Framer's configuration no longer picks a program that is not on its list's screen.
+- (Computers) The Object Explorer Details show when a player's own table last changed, and no longer give a time to a
+  table that has not changed.
+- (Computers) A manual page read with man stays where you were when its window changes size.
+- (Computers) The Network Manager's machine filter no longer shuts by itself while its list is open.
+- (Computers) qTunes marks the song it imported even when the library changes while it goes on.
+- (Computers) A click under the last program of Quince's Force Quit window no longer picks that program.
+- (Computers) The Quince Store's Updates tab lists the programs the Mirror has newer, each with an UPDATE button.
+- (Computers) Remote Control keeps the machine you picked when its list changes.
+- (Computers) Serviceward no longer says a package halted on no node at all when it starts again.
+- (Computers) A program's long drop-down list no longer scrolls past its last entry.
+- (Computers) A program's slider with a very wide range gives the right value.
+- (Computers) Snake keeps your best score when you start again or change the walls in the middle of a game.
+- (Computers) Storage Insights no longer lights a fluid's or a chemical's row as if it opened a detail.
+- (Computers) With many programs open, a taskbar shows them as icons, so more of them stay within reach.
+- (Computers) The Update window no longer takes the name of the item it was opened on before.
+- (Computers) Chromo's Details button shows what may be behind an error, and the start pages' search boxes and
+  Fireferret's Search button work.
+- (Computers) A machine that takes no items by hand, as a hangar's or a shipyard's terminal, no longer shows an empty
+  inventory under it.
+- (Computers) Notifications of one world no longer show in the next.
+- (Computers) More than eight windows open on a desktop no longer show through one another.
+- (Computers) A click towards the horizon of a 3D drawing no longer places a block far away.
+- (Computers) Manuals with a long glossary open faster.
+- (Computers) A manual on a lectern in protected land can no longer be taken by a player who may not use it.
+- (Computers) Models read from FBX move their faces rightly when the file turns or sizes their mesh.
+- (Computers) A Crafting Interface you break or take off its cable now keeps its patterns, name and settings in the
+  item and goes on with them where you mount it next.
+- (Computers) A Crypto Shop Terminal's basket keeps the items you picked at the price you saw: if the shop removes or
+  reprices one before you pay, nothing is sold and the window asks you to check the basket and pay again.
+- (Computers) Breaking a computer now pays out the experience its Furnace Card earned for the network, as a furnace
+  does.
+- (Computers) A Floor Server's assembly window now closes when anyone switches the server on.
+- (Computers) A scanner turned off in the computer's Device Manager no longer scans, and its window says so.
+- (Computers) Breaking a Vinyl RW Drive while it records now stops the song.
+- (Computers) A notebook stays plugged into its charger when both are moved together on a train or a contraption.
+- (Computers) Searches for wallet keys no longer keep a network's planners out of its quantum computer.
+- (Computers) Networked Villages no longer appear where a mod pack or the server's settings removed the game's own
+  villages.
+- (Computers) In creative, putting a smart card in a Sun Ray unit now takes it out of your hand, and taking out one of
+  two copies no longer ends the session shown on the other unit.
+- (Computers) A notebook dock that takes several eras now names them all when it refuses a notebook.
+- (Computers) The Prebuilder now names a part that has no place in a server instead of talking about graphics cards.
+- (Computers) The recipe page of the Advanced masks now shows how much faster an Exa computer writes them.
+- (Computers) The lithography program now calls the Exa station's light EUV.
+- (Computers) A two-slot motherboard declared by a mod pack with an older bus now keeps a slot of its own bus.
+- (Computers) Running more than 64 different programs no longer stops new ones from counting for the Works on My
+  Machine advancement.
+- (Computers) Soundfoundry now asks again for album covers a busy server could not make at once.
+- (Computers) A Seismic Map with impossible data no longer crashes the game when it is drawn.
+- (Computers) A rack with a Neverstop pair running many programs now puts less load on the server.
+- (Computers) The land around a hacker's den is no longer dug away down to its basement.
+- (Computers) Abandoned buildings no longer start inside a Hyperscale Datacenter or a Networked Village.
+- (Computers) Two External Storage Buses on one inventory, or on the two halves of a double chest, no longer count
+  what is in it twice.
+- (Computers) An External Storage Bus on a very large inventory costs the server less time.
+- (Computers) Backups and restores waiting for a tape go on after the area unloads or the server restarts, instead of
+  being lost.
+- (Computers) Breaking a Floor Server keeps what its system did since the world was last saved.
+- (Computers) A Floor Server's name taken off in its assembly no longer comes back.
+- (Computers) The network's storage total follows the Data Compressor as it starts and stops.
+- (Computers) On Quince OS X and quinceOS, the question of what to force quit is shown to whoever opens the machine,
+  not only to those watching when it was asked.
+- (Computers) A craft that asked a quantum computer first no longer fails for want of one kind of an item when the
+  network has others that will do.
+- (Computers) A Network Gateway no longer drops its link, nor fills its log, when its computer's chunk unloads.
+- (Computers) A notebook just set on a desk shows its own state at once, instead of nothing or what it was in the
+  hand.
+- (Computers) Hoppers and pipes no longer pull the QPU out of a quantum computer.
+- (Computers) The quantum computer's console says when it is damaged, on the wrong voltage, out of a fuse or held by
+  redstone, instead of always saying it has no power.
+- (Computers) A seismic survey keeps what it has found when the area unloads or the server restarts, and waits for
+  ground that is not loaded instead of showing it as empty.
+- (Computers) A drive can no longer vanish when the server in your hand is swapped while its assembly is open; the
+  window closes.
+- (Computers) A server higher in an Exa rack no longer takes CXL memory or cards that a lower one is still using.
+- (Computers) Crafting, smelting and enchanting at the Workshop count for quests, advancements and progression, and
+  the Workshop follows the game rule that limits crafting to known recipes.
+- (Computers) Combining two enchanted books at the Workshop is no longer free.
+- (Computers) A named item left on the Workshop's anvil keeps its name.
+- (Computers) A computer with a Network Anchor Card that is moved by a contraption or a moving structure no longer
+  leaves its old chunks loaded for ever.
+- (Computers) Import, Export and External Storage buses no longer reach into a block on somebody else's claim, and
+  their activity list says so.
+- (Computers) Export Buses that send everything but a list, or by tag, no longer slow the server down in front of a
+  full chest.
+- (Computers) The loose match of an Export Bus now works with an 'only these' filter: a worn or enchanted item goes
+  out too.
+- (Computers) Removing one of two equal memory sticks from a running cabinet no longer crashes it.
+- (Computers) A reboot typed at the terminal no longer happens after the computer was switched off or lost power.
+- (Computers) Installs and other long tools now finish when run in the background, from crontab or AT, and from a
+  batch file; in a pipe or a redirect they say they need the whole terminal.
+- (Computers) ASIC miners no longer send and save their uptime every tick.
+- (Computers) A cluster install stops when the Cluster Management Computer is switched off.
+- (Computers) The Cluster Management Computer's window no longer searches the datacenter's cables every tick.
+- (Computers) Computers, racks, miners and chargers are no longer burnt by a medium-voltage line, and those burnt
+  before work again.
+- (Computers) The Extended CD Drive copies the disc it started with, and its trays stay shut while it works.
+- (Computers) A virtual machine or zone keeps its name, settings and programs when it is stopped or its host restarts.
+- (Computers) A running craft keeps its supercomputer slots counted after its chunk is loaded again.
+- (Computers) Several HBW Interfaces on the same racks no longer multiply the supercomputer: one runs the nodes, and
+  the network's log warns about the others.
+- (Computers) New supercomputers no longer take the number of one that is out of loaded chunks.
+- (Computers) A crafting pipeline no longer runs a bench stage twice after the world is loaded again.
+- (Computers) Access points, HBW Interfaces, network bridges and other network machines copied with their data now
+  each work on the network.
+- (Computers) A carried notebook no longer joins a network by being walked over a cable.
+- (Computers) Cancelling or breaking a 3D printer no longer loses an item that was already paid for.
+- (Computers) A 3D printer shows the right progress after its chunk was unloaded.
+- (Computers) A 3D printer moved together with its computer keeps printing the jobs already queued.
+- (Computers) Pulling a drive from a full mirror no longer takes part of the array's items away when the Data
+  Compressor is used.
+- (Computers) The firmware now says that changing an array keeps what it holds.
+- (Computers) A Server Router now leaves the racks past its budget unmanaged, and picks the nearest ones first.
+- (Computers) A UPS now feeds the running computers first, so one computer filling its store no longer makes the other
+  lose power in an outage.
+- (Computers) The Mainframe Cooling Module stops cooling when it is off, dry or without power.
+- (Computers) A signed book can no longer be printed in another player's name by editing its file.
+- (Computers) RAID 0 is now faster while every drive is in, and an array being rebuilt is slower until it finishes.
+- (Computers) Sending a survey to imaging again keeps what was already imaged.
+- (Computers) IT Technicians now pay less for an old part than any technician sells it for.
+- (Computers) The two disks of an mdadm mirror now count as one disk as large as the smaller of the two, so everything
+  a mirror holds fits on whichever disk is left.
+- (Computers) Making a mirror with mdadm brings what both disks hold together, and mdadm refuses with a reason when it
+  does not fit.
+- (Computers) Erasing a backup tape no longer destroys the same backup on another tape.
+- (Computers) Backup jobs find their Tape Library again after its rack or Mainframe was moved.
+- (Computers) Backups and jobs still find a server that was given a new identity because it had been copied, and that
+  server keeps its admin password.
+- (Computers) Turning off every alert in the Cluster Manager now keeps them all off.
+- (Computers) A craft that needs a chance output keeps running its machine until the output appears, even when another
+  step uses the same machine.
+- (Computers) Very deep crafts that lack materials no longer freeze the server while they are planned.
+- (Computers) A Receiving Bus tied by hand to a Crafting Interface that was taken down ties itself to its machine
+  again.
+- (Computers) A failed job takes its leftover liquid back out of the machine.
+- (Computers) Long texts in a database are no longer lost when the world is saved.
+- (Computers) In NextgreIQL, a craft with hints that comes up short is now shown as partial, and plans end when their
+  work does, after a reload too.
+- (Computers) Closing one of two Prophet catalogues that keep the same item no longer stops the other from keeping it.
+- (Computers) An INFER or a LOAD under way continues after the world is reloaded.
+- (Computers) A machine never loads more AI models than its memory holds, and its trainings and generations share its
+  speed.
+- (Computers) Calling a model by its name now uses its newest generation.
+- (Computers) A model whose weights its disk refuses is dropped with a warning instead of being made forever, and
+  deleting a model while it is being made cancels it.
+- (Computers) A finished training waits for its model's computer instead of being thrown away, and a paused training
+  stays paused after a reload.
+- (Computers) Several INSERTs at once no longer plan on the same free space.
+- (Computers) A request that has to wait no longer lets go of the hold it was told to use.
+- (Computers) Asking for ALL of an item ends as completed when all of it was moved, and a full destination is given as
+  the reason when it was not.
+- (Computers) An UPDATE never leaves its item in between when the world closes, and it no longer waits on a blocked
+  Workshop furnace.
+- (Computers) An enchantment asked for from the network is refused if the offers changed before it was done.
+- (Computers) A LINPACK run uses the nodes that are up when it starts, so a missing node no longer blocks the queue.
+- (Computers) External Storage Buses can now store gases and chemicals in Mekanism tanks.
+- (Computers) A timed backup changed or deleted while the Mainframe is out of reach now reaches its Automation Engine
+  once the Mainframe is loaded again.
+- (Computers) A craft still being planned when the world closes, as while a quantum computer searches for it, is
+  planned again when you come back instead of being forgotten.
+- (Computers) A database refuses a number too large for an INT column instead of keeping the largest one it can hold.
+- (Computers) Prophet's autonomous tuning no longer looks as often as it can while an item merely sits above its band.
+- (Computers) The event log of a network that shows old events being let go now refreshes in the windows open on it.
+- (Computers) Choosing a Predictive Cache forecast model that cannot be loaded keeps the one you had and says why.
+- (Computers) A SAMPLE into a file that holds another item's samples, or anything else, is refused before it reads any
+  item.
+- (Computers) A connection string takes an IPv6 address, as [fe80::1]:1433 or fe80::1,1433.
+- (Computers) Jobs and statements naming a bus or server called create, ae2, rs or network work again without quotes.
+- (Computers) Two federated networks that gave themselves the same domain are both told of it in their event logs.
+- (Computers) netsh and the Frames Firewall say so when a firewall is full instead of dropping the new rule.
+- (Computers) The portables' and Teracoin's saved files from the version before are kept beside the new ones the first
+  time a world is opened.
+- (Computers) Cutting a video on a device with a full gallery or no room is refused before the cut is made.
+- (Computers) The achievement for installing a player's app comes only when the app was really installed.
+- (Computers) A package file that pretends to be another mod's phone app is no longer installed.
+- (Computers) A phone or tablet locked with a code no longer passes touches to the app running behind its lock.
+- (Computers) Turning quantum attacks off in the server's settings stops the searches already under way.
+- (Computers) Notebooks with Integra's built-in graphics now call them Integra Arco, as the desktop cards are called.
+- (Computers) The manuals explain what an IQL transaction takes back and what it does not, and what ALTER DATABASE ...
+  ADD FILE does to a database that shares the network's disks.
+- (Computers) The manuals say how many backups a job keeps, and that a long RMAN backup or an unplugged catalogue is
+  written in several files that have to stay together.
+- (Computers) The manuals explain that config remote off shuts out ssh, Remote Control, Courier and the remote
+  desktops at once, and which firewall ports ssh and shared folders come in by.
+- (Computers) The manual says that a RAID 1 array on Linux copies items and never files, and what happens to each when
+  a disk is pulled out.
+- (Computers) The manual says that a system or a desktop a player builds is that player's, and what others may do with
+  it.
+- (Computers) The BorderLink guide says that a network whose Mainframe is switched off stays federated, and that what
+  is asked of it waits.
+- (Computers) The manual names the files the IQL studio and HyperDeck keep on the disk, isms_recovery_1.iql and
+  hyperdeck.cfg, which can be opened and copied.
+- (Computers) An empty bucket held to a liquid inlet of a chip chain machine takes the liquid back out, unless work in
+  progress has claimed it, so a wrong liquid no longer leaves the machine stuck.
+- (Computers) RECEIVE ALL from a Create network orders everything its logistics hold of the item.
+- (Computers) Several Network Interfaces between the same two networks no longer count what AE2 or Refined Storage
+  holds more than once.
+- (Computers) Hydrogen, oxygen and other gases that are also Mekanism chemicals now cross to AE2 and Refined Storage.
+- (Computers) A CC: Tweaked computer that starts or stops while the Network Gateway sends events no longer upsets the
+  Gateway.
+- (Computers) A craft waiting for a Create package goes on after the Logistics Uplink's chunk unloads and loads, and
+  fails with a reason when the uplink is broken or the package never comes.
+- (Computers) A train paused by a Station Monitor is let go when the monitor is broken or carried off.
+- (Computers) A Create package opened into a Logistics Uplink is taken only when the network has room for all of it,
+  so nothing in it is lost.
+- (Computers) A firewall rule for one single address is refused by nft and reported as not read by pf, instead of
+  opening or closing the port for everybody.
+- (Computers) A pf rule with a source port, or for icmp alone, is no longer taken as the policy for all traffic.
+- (Computers) A telephone or tablet in a Charging Dock can be used aboard a moving structure.
+- (Computers) A phone app that opened the camera stops counting as open once you leave the camera for something else.
+- (Computers) An app by another maker with the same name as one on the device is refused instead of replacing it and
+  taking over its permissions.
+- (Computers) A wallet key found by a quantum computer is no longer lost to a full disk or a computer out of reach:
+  the search keeps it and saves it as soon as it can, on a USB stick too.
+- (Computers) Closing a full-screen remote desktop with Esc ends the session and frees the far monitor.
+- (Computers) The Network Manager's log for the last hour, day or week drops events as they get older, on a quiet
+  network too.
+- (Computers) Deleting an AI model unloads it from every machine that had it loaded.
+- (Computers) The AI manager counts the real copies of an item on every server beside its synthetic ones.
+- (Computers) A program started over ssh shows its output and takes its input in the terminal you started it from, and
+  Ctrl+C stops it.
+- (Computers) OpenSouk takes no payment for items that are no longer in the site's storage.
+- (Computers) Seismic surveys tell apart more than 31 kinds of ore, and the map has letters for up to 62.
+- (Computers) Update no longer uses up a repair material on an item that is not damaged.
+- (Computers) A server with more expansion cards than its board has slots for runs again with the ones that fit, and
+  its assembly window names the cards that do nothing.
+- (Computers) A Floor Server's assembly window no longer counts parts lying in the first slots of your inventory as
+  parts of the server.
+- (Computers) A Blazar site keeps to its session limit even when many browsers ask at once.
+- (Computers) Easy Disc Creator keeps the recording when you copy the same music disc twice in a row.
+- (Computers) Rolling back, formatting or erasing a disk is seen by the network's storage at once.
+- (Computers) File copies paused by a player who leaves the game go on by themselves, and only a player with a copy on
+  that computer can pause them.
+- (Computers) A service of your own can no longer take the name of one of Frames' own services.
+- (Computers) The Frames Services window no longer offers a Stop and a Restart that do nothing for the Print Spooler.
+- (Computers) UPDATE ... SET COMBINE works with two different copies of the same tool.
+- (Computers) COMBINE WITH enchanted_book asks which book when the network holds several kinds, and takes the kind in
+  quotes after it.
+- (Computers) A player's desktop can no longer take the place of GNOME, Cinnamon or another desktop of the mod.
+- (Computers) A program is told when the computer it is connected to is unloaded, instead of sending to nobody.
+- (Computers) Rack and Floor Servers open their active partition, roll back to the chosen snapshot and repair ZFS
+  mirrors when they start.
+- (Computers) A virtual machine or a zone keeps to the memory it was given, and one that runs out refuses a program
+  instead of taking the server down.
+- (Computers) Stopping OpenBSD's display manager closes its windows and puts whoever was at the desktop back at the
+  console.
+- (Computers) A player's system with a kernel of its own shows the right folders and file system on multiplayer
+  servers.
+- (Computers) Autopilot says when a program is not installed instead of saying it opens it.
+- (Computers) Autopilot understands "switch from light mode to dark mode" and no longer cuts the names of folders.
+- (Computers) Restarting a computer takes every player at it to the self-test, not only the one who asked.
+- (Computers) Arch and Gentoo started over the network on an empty computer open their installation shell.
+- (Computers) Courier keeps the end of its output, where the recap is.
+- (Computers) Playbooks with plays that have no name run every play on its own machines.
+- (Computers) A Defrag keeps its result when another partition is opened, and never writes an empty file over a system
+  file.
+- (Computers) Virtual Studio's filter can show the Web projects, and the Σ desktop project says that it runs at a
+  terminal.
+- (Computers) A copied disc, floppy or USB stick is a medium of its own, with files of its own.
+- (Computers) JumpStart finds clients whose names were typed with capitals.
+- (Computers) An installation waits when its drive's chunk is unloaded instead of stopping.
+- (Computers) The terminal of a player's own kernel goes on showing output after the program has written a lot, and
+  keeps its colours when the world is loaded again.
+- (Computers) Two processes no longer share a number, so End task ends the one you picked.
+- (Computers) A service's memory limit can be written as a percentage or in bytes with a B.
+- (Computers) Formatting the system disk also clears its hostname, firewall, services and shares.
+- (Computers) Knot takes in a whole folder, however many files it has.
+- (Computers) A shell inside a virtual machine or a zone no longer sees or changes the server's own disks.
+- (Computers) A command brought by an add-on no longer replaces one of the mod's own with the same name.
+- (Computers) megashell -File and -Command typed inside Megashell leave you in Megashell.
+- (Computers) The iql command runs database statements and shows the columns of a full query.
+- (Computers) Package managers told only to preview, such as apt install -s, no longer install anything.
+- (Computers) Package managers find the package to remove when options come before its name.
+- (Computers) killall sends the signal you give it.
+- (Computers) The Sigma commands and sgdb understand ~ and drives under /media on Unix systems.
+- (Computers) Virtual machine commands refuse a size they cannot read instead of using the smallest one.
+- (Computers) service netif status and other words no longer drop the Wi-Fi connection.
+- (Computers) Free in interac's Locked tab lets go of the right item when two items share a name.
+- (Computers) Formatting a second partition during a manual Arch or Gentoo installation no longer breaks the
+  installation.
+- (Computers) The craft dialog offers up to 16 recipes for a thing, where it stopped at 8.
+- (Computers) OverView maps a network of up to 128 machines and says how many of them fit on the map; an alarm is
+  never the one left out.
+- (Computers) The Solarix Management Console's Mounts page lists the shares of up to 128 machines and says how many do
+  not fit.
+- (Computers) Storage Insights no longer stays on loading on a computer that is off the network.
+- (Computers) The Network Manager's Addressing tab lists up to 512 computers and says when the network has more.
+- (Computers) Pause Printing and Purge Print Documents in the Printers folder work on a Large Scale Printer, whose
+  paused state now shows there.
+- (Computers) PRINT, lp and AutodeckCAD print on the printer set as the default.
+- (Computers) Knot keeps files with nothing in them: they are cloned and pulled, and deleting one is a change to
+  commit.
+- (Computers) knot pull no longer writes over a file whose changes were not pushed.
+- (Computers) Commits made with knot at the prompt are dated by the day, as those made in Knot's window are.
+- (Computers) The Mining Panel opens every mining pool of the network, not only the first eight.
+- (Computers) Items on their way from a broken computer whose owner left the game go to the network instead of
+  vanishing.
+- (Computers) Closing the Workshop gives a player back only what they put in it; another player's items, and what an
+  UPDATE left on a card, stay there.
+- (Computers) A printer, drive or monitor beside a computer with no free port links to the next one its cable reaches.
+- (Computers) AutodeckCAD's Assist reads the size out of sentences with words such as box and next in them.
+- (Computers) FILL, ERASE and WALL with far coordinates no longer freeze AutodeckCAD: they stop at the edge of the
+  drawing.
+- (Computers) The assembly screen of a SPARKstation 20 shows both sockets of its first row before a board is in.
+- (Computers) Uninstalling a player's package takes its whole folder off the disk.
+- (Computers) RECEIVE into a server whose rack is not loaded says so at once.
+- (Computers) Operations.Update, Sample and Infer take an item by its name as the game shows it, spaces and all.
+- (Computers) The network boot screen shows the address the network really gives the computer, and no two Sun Ray
+  units of a server show the same address.
+- (Computers) A dead disk stays dead however it is partitioned or formatted.
+- (Computers) A snapshot with no name is refused.
+- (Computers) Opening a small archive that hides a huge text no longer costs the server.
+- (Computers) Ejecting a drive whose tray is out, or whose disc is being read, tells the player why nothing happened.
+- (Computers) Virtual machines and zones can no longer be made inside a virtual machine or a zone, where they never
+  ran.
+- (Computers) rm_install_client says when the name is not one of its clients.
+- (Computers) taskkill /IM and Megashell's Stop-Process -Name stop a program by its name.
+- (Computers) A Megashell script that runs past its 512 lines says that it stopped.
+- (Computers) doas and sudo run a line exactly as it was typed, quotes and spaces included.
+- (Computers) nmcli radio wifi takes ON and OFF in any case and refuses any other word.
+- (Computers) interac lock --as keeps the name as it was typed.
+- (Computers) On an installation medium, a folder cannot be made over a file nor a file written under one, pacstrap is
+  not found inside the new system, pipes are refused with a message, and a session keeps 1,024 files and folders.
+- (Computers) Virtual Studio's completion no longer offers the variables of a block that has closed.
+- (Computers) In Sigma written as C, lock and dispose are names like any other.
+- (Computers) A CDU, a Chiller or a Cooling Module filled with plain water no longer stops for good once its own cold
+  water comes back.
+- (Computers) A Virtual Studio left open on its solution comes back on it after the game is closed and opened: a
+  request made by the picture of the desktop on the monitor took the answer meant for the window.
+- (Computers) The Book of Sigma's table of what Σ has, and what Σ# adds, tells Σ as it is written now, the way of C.
+- (Core) Each book of a manual keeps its own page, bookmarks and notes: a second copy no longer opens where the first
+  was left, and a book in a new world opens at its cover. Bookmarks and notes made before go to the first book of that
+  manual you open.
+- (Computers) `base.Name()` in an override called the override again, until the program stopped for calling too deep.
+- (Computers) A property with `private set` was written from anywhere, and one with a `get` alone could not be given
+  its value in the constructor.
+- (Computers) An event of a delegate with values, such as `event Action<int>`, did not compile.
+- (Computers) Each place of an array of structs starts as an empty struct. They started as nothing, and reading one
+  stopped the program.
+- (Computers) A project's memory setting in Virtual Studio did nothing.
+- (Computers) The files of a C program with both `main` and `on_tick` are refused, where the second never ran.
+- (Computers) `sbatch`, `squeue` and `scancel` always answered that the computer was on no network.
+- (Computers) A supercomputer's job belongs to whoever sent it.
+- (Computers) Monitoring in the Cluster Manager reads each rack server's own processor and memory. It showed zeros.
+- (Computers) Beacon counts the servers in racks.
+- (Computers) Copying a file onto a name in use, or onto a full disk, says that. It said the file was not found.
+- (Computers) Frames XP's format page takes the line it opens on when Enter is pressed at once. It kept the old file
+  system.
+- (Computers) On Ubuntu's disk page, E erases the disk of the line picked. With more than one way to install listed it
+  could ask about another disk.
+- (Computers) In a Frames desktop's prompt, `run file.iql` and `start` with a command reach the prompt. The window
+  took them for programs.
+- (Computers) F6 on a Sigma file in PACE runs it.
+- (Computers) The seats of a machine with no board say that the board comes first.
+- (Computers) `cmmakepkg` refuses a word that is no program.
+- (Computers) The notice that a save could not bring the running programs back is in the player's language.
+- (Computers) TeamPeeker, Chromo and Postie turned up in the abandoned buildings of eras before their own.
+- (Computers) The Saved column of 67ark showed the kind of the file.
+- (Computers) Autopilot opens a program by the name the Start menu gives it, such as File Explorer, and reads `in` as
+  well as `to` before a folder.
+- (Computers) Solitaire, Snake and Kubiki stand under Games in CDE's Application Manager.
+- (Computers) Frames 12 looks for a graphics card before it draws its effects.
+- (Computers) A Craft Planner on no network said that it was loading, for ever.
+- (Computers) A craft given up because the Mainframe went off said that no Crafting Computer was free.
+- (Computers) Every rack server takes a Network Anchor Card, and an immersion tank takes the backbone's fibre.
+- (Core) A flow meter's wrench reads only pipes and item lines. It said that nothing flowed in every other cable.
+- (Core) The About page of a manual goes on to a second page when it needs one.
+- (Space) The rocket's design window counts a lander's stages as the flight computer does. It could say there was
+  speed to spare for a flight that the launch then refused.
+- (Computers) IQL: an UPDATE of an item, such as `UPDATE iron_pickaxe SET REPAIR`, and one of Create's trains or
+  schedules were taken for a change to a table of rows and refused.
+- (Computers) IQL: MOVE from a bus ignored its WHERE, ORDER BY and LIMIT.
+- (Computers) IQL: `@last` named nothing outside a procedure; it is now the last Operation you started on the network.
+- (Computers) An engine its Mainframe had stopped for want of memory could not be started again without turning the
+  machine off.
+- (Computers) The Nextgre Planner Studio runs CREATE EXTENSION and draws the plan of a QUERY, and the Prophet IQL
+  Developer takes a whole procedure.
+- (Computers) IQL: an EXEC on Prophet with brackets inside a quoted value never came back.
+- (Computers) A path typed at a Unix prompt means the same file to every command: vim, emacs, less, lp, pipes, arrows,
+  ark, courier, knot and programs run by their path read ~, /media and $HOME as cd and cat do.
+- (Computers) A command left running with & stays in `jobs` until it ends, `kill %1` stops it, and two with the same
+  line both run.
+- (Computers) An install by hand on an empty disk, left halfway, comes back with the world.
+- (Computers) Gentoo's `make` alone builds the kernel without installing it, as the real one does, and Arch's list of
+  steps no longer names a step of Gentoo's.
+- (Computers) A crafting router follows its tags, its loose match and "all but" when it sends a craft on.
+- (Computers) Σ: a name of a library not brought in is told in Σ's own words, and `File.Changed` answers when a file
+  was last written, to the tick.
+- (Core) A development run waited a minute to read its data again after a single data file was deleted.
 
 ## [0.6.9a] - 2026-12-23
 

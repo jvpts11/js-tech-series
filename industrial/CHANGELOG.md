@@ -10,6 +10,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Textures: the atlases of the computers, cabinets, racks, printers, drives and parts are kept
   out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
   block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
+- Every page of every manual was read again beside the game and rewritten where
+  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
+  and what to do when it does not.
+- The Portuguese of the manuals and of the game was written again, in Brazilian
+  Portuguese as a player speaks it.
 
 ### Fixed
 - An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.

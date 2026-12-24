@@ -64,6 +64,35 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
+- Protection (version 125): `Protection.mayChangeTheWorld(player)` says whether a player may change the world
+  with their own hands at all, nobody in spectator or adventure mode, for work done as a click is heard;
+  `mayPlace(player, level, pos)` asks it of a place other than the block they clicked; and `placeInto(player, level,
+  pos, face, put, takeBack)` puts something into a block that already stands and lets other mods refuse it.
+  Experimental.
+- Drops (version 125): `BlockDrops.drop(level, pos, stack)` lets what a block held fall whatever the rule on
+  blocks' own drops says, in stacks the world can save. Experimental.
+- Multiblocks (version 125): `IFacePart.unloaded(level)` and `SpaceParts.unloaded(level)` say that a part's
+  chunk is going rather than the part. Experimental.
+- Sound (version 125): `Audio.chord` plays the voices of a chord as one sound on each speaker,
+  `ChordSoundPayload` carries it and `MixSource` mixes several `IPcmSource`s into one; `MediaSessions.follow` moves a
+  recording that plays with whoever carries it. Experimental.
+- Block entities (version 125): `FieldItemHandler.toClient(shown)` keeps what an item holds from the players'
+  games, `BlockEntityFields.goesWhole()` says whether an update carries every field, and `ContentData.staysPut()`
+  names the blocks no machine of another mod may carry off. Experimental.
+- Networks' identity (version 125): `IdentityLedger.blocksHolding(kind)`, `NetworkRegistry.isRun(server,
+  network)` and `NetworkNames.tellApart(server)`, for a network that belongs to one machine and a name that belongs to
+  one network. Experimental.
+- Deposits (version 125): `Deposits.drawLater(id, layout)` has a vein added in a later version drawn apart from
+  those a world has, so the ground already drawn keeps its veins. Experimental.
+- Small buttons in every look (version 125): `ISkin.buttonText(primary)` is the colour of the words on a push
+  button, the primary text unless a look says otherwise, and `Button` writes its small labels in it.
+- Supercomputer nodes (version 125): `NetworkSystem` keeps the nodes of a network's supercomputers, as
+  `ClusterNode`, apart from its servers: `registerClusterNode`, `unregisterClusterNode`, `clusterNodesOf` and
+  `clusterNode`. `ProcessingMachineBlockEntity.tankName` lets a machine name each of its tanks after the port it fills
+  or empties. Experimental.
+- The line being typed (version 125): `CommandLine.put` replaces it and places the caret. Experimental.
+- Copies of a manual (version 125): `ManualCopies` tells one book of a manual from another, and
+  `GuideHooks.openCopy` opens a book where it was put down. Experimental.
 
 ### Added
 - Dimension types can be tagged `jscore:no_interdimensional_link`, marking a dimension against links between
@@ -93,6 +122,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   into titanium tetrachloride, its iron leaving beside it as the Board Etcher's ferric chloride, then left as a sponge
   by magnesium under argon, and melted in the Induction Furnace. The Chemical Reactor gives two liquids from two
   outlets.
+- A machine that says why it waits shows the whole line on its LCD, running along it when it is long, and in
+  the LCD's tooltip.
+- Using a Signal Probe on a sensor while sneaking chooses which of its readings its signal tells.
 
 ### Changed
 - Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
@@ -102,6 +134,17 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   given is unchanged.
 - Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
   cut a long name of code in two.
+- The manuals lay their pages out anew. Tables stand whole under their caption, or part between two rows and
+  never one line in; one that would leave much of a page empty parts early. Wide tables become lists of their rows
+  with the words of each head in full, 3D scenes are drawn whole and centred with their numbers clear of the picture,
+  every picture has a frame, and a recipe names all it takes.
+- Every page of every manual was read again beside the game and rewritten where
+  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
+  and what to do when it does not.
+- The Portuguese of the manuals and of the game was written again, in Brazilian
+  Portuguese as a player speaks it.
+- Each copy of a manual keeps its own page, bookmarks and notes. A manual opened in a new world came up at the
+  page last read in another, and two copies of one book shared their place.
 
 ### Fixed
 - The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration
@@ -122,6 +165,97 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player
   stepping away from a screen). Keeping the cursor in place between two windows now answers only the window that
   really comes up.
+- A server now holds each player to the upload speed its owner set, however fast their game sends.
+- A recording that could not be put to use after it was sent no longer stays on the server or counts against
+  your share of its storage.
+- Playing a song the server has kept from an earlier start no longer makes it read the whole file first.
+- Bringing a large recording to the server no longer freezes your game while the file is being named.
+- Machine sounds and songs come back after you reload resource packs or change your audio device.
+- The sound mixer keeps a channel's volume as soon as you let go of its slider, and shows the key you chose
+  when you come back from the controls.
+- A setting too large to send to the server is no longer lost: the settings screen stays open and says so.
+- Undo, Redo, Export and Import work on every settings file of another mod, not only on its first.
+- An empty list in another mod's settings can no longer be filled with the wrong kind of value.
+- Scorch marks of great explosions no longer freeze or slow the game.
+- A row of closeable tabs that does not fit scrolls instead of running off its end.
+- Text fields of screens made from files show the value they are bound to as it changes.
+- A hidden slot of a screen made from a file can no longer be seen or clicked.
+- The lists of the style chooser scroll when they hold more than fits.
+- Bookmarks and notes in the manuals are no longer lost when their file cannot be read or a note ends in half
+  an emoji.
+- A manual says when a page is marked already or every bookmark is in use.
+- A manual's scenes are drawn again after resource packs are reloaded, and a block that fails to draw no longer
+  closes the game.
+- Torn sheets of the same manual in item frames share one laid out book, so many of them no longer fill the
+  memory.
+- A machine's screen no longer opens with the meter range and page of the last machine you looked at.
+- A machine first seen from far away no longer shows all of its moving parts at once.
+- Skies with stars of their own drawn over each other no longer slow the game.
+- The first step in a new world no longer carries the speed of the deck you walked on in the last one.
+- A video's picture rate goes back up after a hitch, and a video that could not be written leaves no file
+  behind and says that it failed.
+- When an agent stops playing for you, the keys you are holding stay held, and its search for a way no longer
+  freezes the game.
+- Enter inside a line's indentation keeps the text where it was, and undo no longer takes back an outdent that
+  did nothing.
+- The new screen tool asks before writing over a screen that has a file already.
+- The effects editor keeps values past the ends of its sliders.
+- The studio forgets the structure you caught when you leave its world, and its cost and payload pages show the
+  machine and the tick you chose.
+- Blockbench models with two groups of the same name keep both, each with its own animation.
+- STEP assemblies that mix exact parts and triangulated parts show all of them.
+- USD models keep materials that stand outside the part they reference, and their skeletons move smoothly
+  between keyframes.
+- The HUD editor's grid no longer slows the game on large windows.
+- Breaking a machine or a rack with the doTileDrops game rule off no longer deletes what it held.
+- A machine whose slots hold more than a stack drops everything in normal stacks, so nothing is lost when the
+  world is saved.
+- A broken Lead-Acid Battery Bank keeps its charge in its item, and holds it again when placed.
+- Items in a slot a machine no longer has, or from a mod taken out of the game, are kept in the save instead of
+  deleted.
+- A machine laying a planned build no longer loses everything it holds when one of its blocks comes from a mod
+  that was removed.
+- A dragged run of cable now stops where a claim or another mod refuses it, and says so when it reaches land
+  that is not loaded.
+- Cables, buses, microblocks and torches can no longer be put into a claimed block from the block beside it.
+- Players in adventure or spectator mode can no longer take parts off, build with the building tools or lay
+  cable runs.
+- The physics tool only moves structures that nobody made, that you made or that your team made, and none on
+  land claimed by others.
+- A filter for gas, plasma and other matter set from a held cylinder now matches, so the machine moves that
+  material.
+- Turning a machine's rate wheel down from 000 sets the least rate instead of jumping up to 900.
+- A new cable no longer shows the flow of the cable that was taken from its lane.
+- A machine wired on several faces is still powered through the open ones when one face is closed.
+- Changing a machine's Sides lets go of or takes up the cables beside it at once.
+- Large cabled structures move and break without freezing the server.
+- The Signal Probe shows up to 256 frequencies and always says how many it hears.
+- The Network Probe counts every block of a line, however many kinds it has.
+- The clamp meter and the probes no longer show a reading held in another world.
+- The body temperature display goes back to normal in creative and spectator mode.
+- The gas cylinder screen no longer marks a gas that the search has hidden, and a cylinder no longer blocks a
+  machine's screen when there is no gas to move.
+- Two machines can no longer be built sharing one port: the second says which block belongs to the other.
+- A copied redstone port no longer controls the machine it was copied from.
+- Damaged machines side by side each show their own cracks.
+- The Structure Projector's screen and ghosts run smoothly with large multiblocks.
+- Machines added by data packs take their new recipes at once after a reload, and their new shape within a
+  minute.
+- A map or list setting with one wrong entry keeps its other entries.
+- A world event stopped or put off by another mod as it is announced no longer starts anyway.
+- Pollution and similar values added just before a server stops are saved.
+- Importing a large structure file no longer freezes the server while it is prepared, and exporting asks for
+  the land to be loaded.
+- A machine with two inlets kept for two different liquids or gases no longer fills both with the same one.
+- The small words on a highlighted button are in the button's own colour, white on blue where the look asks for
+  it, and not in the dark of the window's text.
+- The Physics Tool's beam goes out at once when a claim or a structure's owner refuses the grab.
+- Each book of a manual keeps its own page, bookmarks and notes: a second copy no longer opens where the first
+  was left, and a book in a new world opens at its cover. Bookmarks and notes made before go to the first book of that
+  manual you open.
+- A flow meter's wrench reads only pipes and item lines. It said that nothing flowed in every other cable.
+- The About page of a manual goes on to a second page when it needs one.
+- A development run waited a minute to read its data again after a single data file was deleted.
 
 ## [0.6.9a] - 2026-12-23
 

@@ -6,9 +6,20 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Changed
+- Every page of every manual was read again beside the game and rewritten where
+  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
+  and what to do when it does not.
+- The Portuguese of the manuals and of the game was written again, in Brazilian
+  Portuguese as a player speaks it.
+- The lander's ascent stage carries a tenth more than the trip home from the Moon needs. Two minutes of
+  boil-off left it unable to come back.
+
 ### Fixed
 - Shipyards: a dock whose shape broke for an instant while a ship sat in it could leave its doors open; they
   close as soon as the dock stands whole again.
+- The rocket's design window counts a lander's stages as the flight computer does. It could say there was
+  speed to spare for a flight that the launch then refused.
 
 ## [0.6.9a] - 2026-12-23
 
