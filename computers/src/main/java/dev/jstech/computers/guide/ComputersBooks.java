@@ -35,6 +35,8 @@ public final class ComputersBooks {
     /** A closed book's board, in the screen's pixels: as tall as the open book, its spine at the left edge. */
     private static final int BOARD_WIDTH = 180;
     private static final int BOARD_HEIGHT = 218;
+    /** A sticker on a cover, tall enough for two small lines. */
+    private static final int STICKER_HEIGHT = 20;
     private static final String WHITE = "#FFFFFFFF";
     private static final String GOLD = "#FFD8B35A";
     /* J's Industrial's id: a survival world with it follows its chain and its manuals, not the survival guide. */
@@ -74,6 +76,12 @@ public final class ComputersBooks {
     /** The quantum computer's coffee-table book, as costly to keep cold as its subject. */
     public static final ItemEntry<ManualItem> SPOOKY_ACTION_AT_A_PREMIUM = book("spooky_action_at_a_premium",
             ComputersGuide.SPOOKY_ACTION_AT_A_PREMIUM).named("Spooky Action at a Premium").register();
+    /** The book of virtual machines and containers, whose author's own machine is in every copy. */
+    public static final ItemEntry<ManualItem> IT_WORKS_ON_MY_MACHINE = book("it_works_on_my_machine",
+            ComputersGuide.IT_WORKS_ON_MY_MACHINE).named("It Works on My Machine").register();
+    /** The book of building sites with Blazar, at the hour nobody should. */
+    public static final ItemEntry<ManualItem> SHIP_IT_ON_FRIDAY = book("ship_it_on_friday",
+            ComputersGuide.SHIP_IT_ON_FRIDAY).named("Ship It on Friday").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -92,7 +100,8 @@ public final class ComputersBooks {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
                 WIRELESS_HANDBOOK, BORDERLINK_GUIDE, EMBARRASSINGLY_PARALLEL, TEACH_YOUR_GRAPHICS_CARD,
-                PAYING_MORE_FOR_LESS, DOOMSCROLLING_FOR_BEGINNERS, SPOOKY_ACTION_AT_A_PREMIUM));
+                PAYING_MORE_FOR_LESS, DOOMSCROLLING_FOR_BEGINNERS, SPOOKY_ACTION_AT_A_PREMIUM, IT_WORKS_ON_MY_MACHINE,
+                SHIP_IT_ON_FRIDAY));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -128,6 +137,75 @@ public final class ComputersBooks {
         payingMoreForLess(guide);
         doomscrollingForBeginners(guide);
         spookyActionAtAPremium(guide);
+        itWorksOnMyMachine(guide);
+        shipItOnFriday(guide);
+    }
+
+    /*
+     * The book of virtual machines and containers: on a navy board, a quay where a crane lowers one more container on
+     * a ship, its side open on the very computer the program works on; the title in white and orange, what it covers,
+     * and a yellow sticker with how far it was tested.
+     */
+    private static void itWorksOnMyMachine(final ModGuide guide) {
+        final String orange = "#FFF08A24";
+        final String pale = "#FFC5D9E6";
+        final String ink = "#FF2A1E00";
+        final List<CoverPart> parts = board("#FF0A2F4A", "#FF12496F", "#FF06202F");
+        parts.add(CoverPart.image(6, 8, 160, 122, "jsc:gui/guide/harbour_mark"));
+        parts.add(CoverPart.words(PartKind.BOLD, 8, 137, 166, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 8, 152, 166, 2, 1.5F, orange));
+        parts.add(CoverPart.fill(8, 169, 156, 1, orange));
+        parts.add(CoverPart.words(PartKind.SMALL, 8, 174, 160, 3, 1, pale));
+        parts.add(CoverPart.words(PartKind.SMALL, 8, 182, 160, 4, 1, pale));
+        sticker(parts, 92, 191, 74, "#FF04141F", "#FFF2C230", "#FFFBE68A");
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 97, 194, 76, 5, 1, ink));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 97, 202, 76, 6, 1, ink));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 8, 199, 84, 7, 1, "#FF8FB0C6"));
+        guide.style("it_works_on_my_machine", style("jsc:guide/it_works_on_my_machine",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
+    }
+
+    /*
+     * The book of sites: on a purple board, a wall calendar on a Friday at one minute to five, the red button pushed,
+     * the rack at the end of its wire on fire, and what the site says by then; the title in white and yellow, what it
+     * covers, and a yellow sticker with what is not included.
+     */
+    private static void shipItOnFriday(final ModGuide guide) {
+        final String yellow = "#FFFFD24A";
+        final String lilac = "#FFD9CCF5";
+        final String night = "#FF1D1730";
+        final String dim = "#FF6D6585";
+        final String ink = "#FF2A1E00";
+        final List<CoverPart> parts = board("#FF4A2696", "#FF6F45C8", "#FF2B1460");
+        for (int y = 6; y < 210; y += 6) {
+            parts.add(CoverPart.fill(4, y, 166, 1, "#FF502B9F"));
+        }
+        parts.add(CoverPart.image(14, 8, 152, 132, "jsc:gui/guide/friday_mark"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 14, 18, 92, 4, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.CENTRED, 14, 41, 92, 5, 2, night));
+        parts.add(CoverPart.words(PartKind.SMALL, 24, 68, 80, 6, 1, dim));
+        parts.add(CoverPart.words(PartKind.SMALL, 24, 76, 80, 7, 1, dim));
+        parts.add(CoverPart.words(PartKind.CENTRED, 122, 43, 36, 8, 0.75F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 20, 111, 76, 9, 1.5F, "#FFD8322C"));
+        parts.add(CoverPart.words(PartKind.SMALL, 20, 126, 76, 10, 1, dim));
+        parts.add(CoverPart.words(PartKind.BOLD, 14, 147, 160, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 14, 162, 160, 2, 1.5F, yellow));
+        parts.add(CoverPart.fill(14, 178, 150, 1, yellow));
+        parts.add(CoverPart.words(PartKind.SMALL, 14, 183, 160, 3, 1, lilac));
+        sticker(parts, 94, 192, 76, "#FF2B1460", yellow, "#FFFFF0B8");
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 98, 195, 76, 11, 1, ink));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 98, 203, 76, 12, 1, ink));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 14, 199, 80, 13, 1, "#FFAC95E0"));
+        guide.style("ship_it_on_friday", style("jsc:guide/ship_it_on_friday",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
+    }
+
+    /** A sticker of two lines stuck on a cover, with the shadow it throws on the board. */
+    private static void sticker(final List<CoverPart> parts, final int x, final int y, final int width,
+                                final String shadow, final String fill, final String light) {
+        parts.add(CoverPart.fill(x + 2, y + 2, width, STICKER_HEIGHT, shadow));
+        parts.add(CoverPart.fill(x, y, width, STICKER_HEIGHT, fill));
+        parts.add(CoverPart.fill(x, y, width, 2, light));
     }
 
     /*

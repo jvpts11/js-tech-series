@@ -968,6 +968,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   semicolon, and goes on with the rest after the world is loaded again.
 - (Computers) fdisk on those discs shows the partitions a disk already has, and warns before it replaces a table or a
   file system and when the disk is in use; `umount` unmounts, with -R and -l.
+- (Computers) Two books: It Works on My Machine, of virtual machines, zones, containers and Helmsman, and Ship It on
+  Friday, which builds a site with Blazar a page at a time and says what breaks. Both are printed from a computer's
+  help and turn up in abandoned libraries, university labs and software offices.
 
 ### Changed
 - (Core) Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
@@ -1162,6 +1165,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Gentoo no longer answers systemctl, which it never had; services made there with a unit file go on
   working.
 - (Computers) Deleting a partition in fdisk leaves the others their numbers.
+- (Core) A listing in a manual that hardly misses the room left in half a page starts there, in place of leaving it
+  empty.
 
 ### Fixed
 - (Computers) An IQL request for 0 of an item took one of it, or all of it: `SEND 0` sent one and `DELETE 0` deleted the

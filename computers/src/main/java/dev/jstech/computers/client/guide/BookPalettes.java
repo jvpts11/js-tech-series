@@ -199,6 +199,31 @@ public final class BookPalettes {
                     0xFFF4F3FA, 0xFFE4E1F1, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF66687C, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFB07A18));
 
+    /**
+     * It Works on My Machine's, the book of virtual machines and containers: the deep sea's navy on the board, white
+     * pages, its headings and links in the harbour's blue, and thumb tabs in that blue and a container's rust by
+     * turns.
+     */
+    public static final Palette<GuidePalettes.Binder> IT_WORKS_ON_MY_MACHINE = Palettes.declare(
+            JsComputers.MODID, "guide/it_works_on_my_machine", new GuidePalettes.Binder(
+                    0xFF0A2F4A, 0xFF1D5C88, 0xFFFBFDFE, 0xFFE5EDF3, 0xFF15202A, 0xFF5F7080, 0xFF1A6596, 0xFF1A6596,
+                    0xFFBCCDDA, 0xFFDFECF5, 0xFFECF4F9, 0xFFC8C8C8, 0xFFFBFDFE, 0xFF15202A, 0xFF1A6596, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF1A6596, 0xFF15202A, 0xFFB5560F, 0xFFE6EEF4, 0xFF06202F, 0xFF06202F,
+                    0xFFF2F7FA, 0xFFDFE9F1, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF5F7080, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFB5560F));
+
+    /**
+     * Ship It on Friday's, the book of sites: Blazar's purple on the board, white pages, its headings and links in a
+     * lighter purple, and thumb tabs in that purple and the red of the button by turns.
+     */
+    public static final Palette<GuidePalettes.Binder> SHIP_IT_ON_FRIDAY = Palettes.declare(
+            JsComputers.MODID, "guide/ship_it_on_friday", new GuidePalettes.Binder(
+                    0xFF2B1460, 0xFF4A2696, 0xFFFDFCFF, 0xFFECE7F7, 0xFF1D1730, 0xFF6D6585, 0xFF5A2FB8, 0xFF5A2FB8,
+                    0xFFCBC0E4, 0xFFEBE3FA, 0xFFF3EEFC, 0xFFC8C8C8, 0xFFFDFCFF, 0xFF1D1730, 0xFF5A2FB8, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF5A2FB8, 0xFF1D1730, 0xFFC92A24, 0xFFEEE9F8, 0xFF180A38, 0xFF180A38,
+                    0xFFF6F3FC, 0xFFE6DFF5, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6D6585, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFC92A24));
+
     private BookPalettes() {
     }
 }

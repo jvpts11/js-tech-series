@@ -94,6 +94,41 @@ public final class BookPagesClientTests {
         photographed(ctx, ComputersGuide.TECH_LARPER_MANUAL);
     }
 
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void embarrassinglyParallel_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.EMBARRASSINGLY_PARALLEL);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void teachYourGraphicsCard_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.TEACH_YOUR_GRAPHICS_CARD);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void payingMoreForLess_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.PAYING_MORE_FOR_LESS);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void doomscrollingForBeginners_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.DOOMSCROLLING_FOR_BEGINNERS);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void spookyActionAtAPremium_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.SPOOKY_ACTION_AT_A_PREMIUM);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void itWorksOnMyMachine_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.IT_WORKS_ON_MY_MACHINE);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void shipItOnFriday_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.SHIP_IT_ON_FRIDAY);
+    }
+
     /* Opens the book at its cover, chooses the spreads worth a picture, and walks them, a picture each. */
     private static void photographed(final ClientTestContext ctx, final String book) {
         final String name = book.substring(book.indexOf(':') + 1);

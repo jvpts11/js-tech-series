@@ -145,6 +145,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   Portuguese as a player speaks it.
 - Each copy of a manual keeps its own page, bookmarks and notes. A manual opened in a new world came up at the
   page last read in another, and two copies of one book shared their place.
+- A listing in a manual that hardly misses the room left in half a page starts there, in place of leaving it
+  empty.
 
 ### Fixed
 - The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration

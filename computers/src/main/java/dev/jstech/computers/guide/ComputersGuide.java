@@ -57,6 +57,10 @@ public final class ComputersGuide {
     public static final String DOOMSCROLLING_FOR_BEGINNERS = "jsc:doomscrolling_for_beginners";
     /** The quantum computer's book: building one, its cold, what a network asks of it, Quizkit, and the wallets. */
     public static final String SPOOKY_ACTION_AT_A_PREMIUM = "jsc:spooky_action_at_a_premium";
+    /** The book of machines inside machines: the hypervisors, zones, Harborer's containers and Helmsman's clusters. */
+    public static final String IT_WORKS_ON_MY_MACHINE = "jsc:it_works_on_my_machine";
+    /** The book of sites: a first page in Blazar, pages that answer, the server, the padlock and what breaks. */
+    public static final String SHIP_IT_ON_FRIDAY = "jsc:ship_it_on_friday";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

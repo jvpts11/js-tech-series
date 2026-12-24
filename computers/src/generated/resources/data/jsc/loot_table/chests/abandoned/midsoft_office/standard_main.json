@@ -358,6 +358,14 @@
         {
           "type": "minecraft:item",
           "name": "jsc:spooky_action_at_a_premium"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:it_works_on_my_machine"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:ship_it_on_friday"
         }
       ],
       "rolls": {

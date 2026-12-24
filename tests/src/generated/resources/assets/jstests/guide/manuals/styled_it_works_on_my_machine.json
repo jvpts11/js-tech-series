@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_it_works_on_my_machine.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_it_works_on_my_machine",
+  "priority": -3,
+  "style": "jsc:it_works_on_my_machine",
+  "title": "jstests.guide.manual.styled_it_works_on_my_machine.title"
+}

@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_ship_it_on_friday.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_ship_it_on_friday",
+  "priority": -3,
+  "style": "jsc:ship_it_on_friday",
+  "title": "jstests.guide.manual.styled_ship_it_on_friday.title"
+}

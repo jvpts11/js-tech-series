@@ -862,6 +862,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   semicolon, and goes on with the rest after the world is loaded again.
 - fdisk on those discs shows the partitions a disk already has, and warns before it replaces a table or a
   file system and when the disk is in use; `umount` unmounts, with -R and -l.
+- Two books: It Works on My Machine, of virtual machines, zones, containers and Helmsman, and Ship It on
+  Friday, which builds a site with Blazar a page at a time and says what breaks. Both are printed from a computer's
+  help and turn up in abandoned libraries, university labs and software offices.
 
 ### Changed
 - A bench part that takes more of a thing than a stack asks for it in two trays.

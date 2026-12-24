@@ -17,7 +17,11 @@ The books of the systems and the languages stand beside them, each with the look
 The telephones and the AR glasses have **Doomscrolling for Beginners: The Phone and Glasses Handbook**, whose cover is a
 telephone at a quarter to four in the morning with one per cent of battery left. The quantum computer has **Spooky
 Action at a Premium: Quantum Computing on J's Computers**, whose cover is the machine's glass case at night, its gold
-chandelier down to the violet module, under a price sticker that says the helium is not included.
+chandelier down to the violet module, under a price sticker that says the helium is not included. Machines inside
+machines have **It Works on My Machine: Virtual Machines and Containers with Harborer and Helmsman**, whose cover is a
+quay where a crane lowers on a ship the container with the author's own computer in it; and the network's sites have
+**Ship It on Friday: Building Sites with Blazar**, whose cover is a wall calendar at one minute to five and a rack on
+fire at the end of the red button's wire (*added 2026-12-24*).
 
 The Programmer's Survival Guide exists only in a game with J's Computers and without J's Industrial: its item is
 registered, given with the Technical Reference on a player's first join, and listed in a computer's help only there.

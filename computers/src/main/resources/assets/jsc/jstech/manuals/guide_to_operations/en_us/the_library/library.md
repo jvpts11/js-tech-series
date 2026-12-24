@@ -5,14 +5,14 @@ icon: jsc:guide_to_operations
 ---
 # The library
 
-J's Computers has sixteen books: this Guide to Operations and fifteen more beside it. A book is an item you hold, and it opens its own manual when you use it. Each one is written for one subject: a family of systems, the Wi-Fi, the gateways, a language, mining, the supercomputers, the AI, the telephones, the quantum computers or one maker's computers.
+J's Computers has eighteen books: this Guide to Operations and seventeen more beside it. A book is an item you hold, and it opens its own manual when you use it. Each one is written for one subject: a family of systems, the Wi-Fi, the gateways, a language, mining, the supercomputers, the AI, the telephones, the quantum computers or one maker's computers.
 
 > [!DEFINE] Manual
 > A book of the series, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
 
 {{table}} shows what each book is for.
 
-Table: The sixteen books
+Table: The eighteen books
 
 | Book | What it covers |
 | --- | --- |
@@ -32,6 +32,8 @@ Table: The sixteen books
 | Paying More for Less | Quince's computers, their insides, their systems and their portables. |
 | Doomscrolling for Beginners | The telephones, the tablets and the PDAs, making apps for them, and the AR glasses. |
 | Spooky Action at a Premium | The quantum computer: its cold, what a network asks of it, Quizkit, and wallets. |
+| It Works on My Machine | Virtual machines, zones, containers and Helmsman's clusters. |
+| Ship It on Friday | Building a site with Blazar, putting it on a server, and what breaks. |
 
 In a game without J's Industrial there is one more, the Programmer's Survival Guide: a field guide that takes a survival world from the first ore to the first computer, in order. Every player is handed it on their first join, with the Technical Reference.
 
@@ -72,4 +74,4 @@ Table: The first book of each system
 > [!PROBLEM] The help says only the books of the systems and the languages are printed.
 > You asked for this Guide or for the manual of another mod. Make this Guide at the Crafting Table instead.
 
-> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_wireless_handbook, jsc:book_borderlink_guide, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:book_embarrassingly_parallel, jsc:book_teach_your_graphics_card, jsc:book_paying_more_for_less, jsc:book_doomscrolling_for_beginners, jsc:book_spooky_action_at_a_premium, jsc:help_on_a_computer
+> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_wireless_handbook, jsc:book_borderlink_guide, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:book_embarrassingly_parallel, jsc:book_teach_your_graphics_card, jsc:book_paying_more_for_less, jsc:book_doomscrolling_for_beginners, jsc:book_spooky_action_at_a_premium, jsc:book_it_works_on_my_machine, jsc:book_ship_it_on_friday, jsc:help_on_a_computer

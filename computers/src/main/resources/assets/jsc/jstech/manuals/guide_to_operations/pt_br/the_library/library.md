@@ -5,14 +5,14 @@ icon: jsc:guide_to_operations
 ---
 # A biblioteca
 
-O J's Computers tem dezesseis livros: este Guia de Operações e mais quinze. Um livro é um item que você segura na mão, e quando você usa ele, o manual dele abre. Cada um trata de um assunto: uma família de sistemas, o Wi-Fi, os gateways, uma linguagem, a mineração, os supercomputadores, a IA, os celulares, os computadores quânticos ou os computadores de um fabricante.
+O J's Computers tem dezoito livros: este Guia de Operações e mais dezessete. Um livro é um item que você segura na mão, e quando você usa ele, o manual dele abre. Cada um trata de um assunto: uma família de sistemas, o Wi-Fi, os gateways, uma linguagem, a mineração, os supercomputadores, a IA, os celulares, os computadores quânticos ou os computadores de um fabricante.
 
 > [!DEFINE] Manual
 > Um livro da série, que você lê em páginas dentro do jogo. Virar as páginas e achar os capítulos funciona do mesmo jeito que neste Guia.
 
 A {{table}} mostra para que serve cada livro.
 
-Table: Os dezesseis livros
+Table: Os dezoito livros
 
 | Livro | Do que ele trata |
 | --- | --- |
@@ -32,6 +32,8 @@ Table: Os dezesseis livros
 | Pagando Mais por Menos | Os computadores da Quince: o que tem dentro deles, os sistemas e os portáteis. |
 | Doomscrolling para Iniciantes | Os celulares, os tablets e os PDAs, como fazer apps para eles, e os óculos AR. |
 | Ação Fantasmagórica a Preço de Ouro | O computador quântico: o frio de que ele precisa, o que a rede pede a ele, o Quizkit e as carteiras. |
+| Na Minha Máquina Funciona | Máquinas virtuais, zonas, contêineres e os clusters do Helmsman. |
+| Sobe na Sexta-Feira | Como fazer um site com o Blazar, colocar ele em um servidor, e o que quebra. |
 
 Num jogo sem o J's Industrial existe mais um, o Guia de Sobrevivência do Programador: um guia de campo que leva um mundo survival do primeiro minério até o primeiro computador, na ordem certa. Todo jogador ganha esse livro na primeira vez que entra no mundo, junto com a Referência Técnica.
 
@@ -72,4 +74,4 @@ Table: O primeiro livro de cada sistema
 > [!PROBLEM] A ajuda diz que só os livros dos sistemas e das linguagens são impressos.
 > Você pediu este Guia, ou o manual de outro mod. Este Guia você crafta na crafting table.
 
-> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_wireless_handbook, jsc:book_borderlink_guide, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:book_embarrassingly_parallel, jsc:book_teach_your_graphics_card, jsc:book_paying_more_for_less, jsc:book_doomscrolling_for_beginners, jsc:book_spooky_action_at_a_premium, jsc:help_on_a_computer
+> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_wireless_handbook, jsc:book_borderlink_guide, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:book_embarrassingly_parallel, jsc:book_teach_your_graphics_card, jsc:book_paying_more_for_less, jsc:book_doomscrolling_for_beginners, jsc:book_spooky_action_at_a_premium, jsc:book_it_works_on_my_machine, jsc:book_ship_it_on_friday, jsc:help_on_a_computer

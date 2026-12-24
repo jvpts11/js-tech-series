@@ -21826,6 +21826,8 @@
   "block.jsc.quantum_computer.module_taken": "O candelabro já tem um processador: agache-se de mão vazia para tirá-lo",
   "block.jsc.quantum_computer.switch_off_first": "Desligue-o antes de abrir o criostato",
   "item.jsc.spooky_action_at_a_premium": "Ação Fantasmagórica a Preço de Ouro",
+  "item.jsc.it_works_on_my_machine": "Na Minha Máquina Funciona",
+  "item.jsc.ship_it_on_friday": "Sobe na Sexta-Feira",
   "jsc.configuration.teracoin.quantum_attacks": "Ataques quânticos",
   "jsc.configuration.teracoin.quantum_attacks.tooltip": "Se um computador quântico com qubits lógicos suficientes acha a chave de uma carteira que já gastou, a não ser que ela assine com ML-DSA. Desligado, toda carteira está segura deles.",
   "jsc.crypto_wallet.column.key": "Chave",

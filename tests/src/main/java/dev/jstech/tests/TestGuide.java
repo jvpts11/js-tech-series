@@ -83,7 +83,8 @@ public final class TestGuide {
             "linux_by_hand", "daemon_handbook", "secure_by_default", "wireless_handbook", "borderlink_guide",
             "learning_iql", "book_of_sigma", "tech_larper_manual", "programmers_survival_guide",
             "embarrassingly_parallel", "teach_your_graphics_card", "paying_more_for_less",
-            "doomscrolling_for_beginners", "spooky_action_at_a_premium");
+            "doomscrolling_for_beginners", "spooky_action_at_a_premium", "it_works_on_my_machine",
+            "ship_it_on_friday");
 
     private static final ModGuide GUIDE = TestSounds.CONTENT.guide();
 

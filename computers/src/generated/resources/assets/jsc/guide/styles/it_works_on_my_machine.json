@@ -1,0 +1,153 @@
+{
+  "code_font": "jscore:fixed_5x8",
+  "cover": {
+    "kind": "book",
+    "label": false,
+    "parts": [
+      {
+        "colour": "#FF0A2F4A",
+        "height": 218,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF12496F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF12496F",
+        "height": 218,
+        "kind": "fill",
+        "width": 1
+      },
+      {
+        "colour": "#FF06202F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 217
+      },
+      {
+        "colour": "#FF06202F",
+        "height": 218,
+        "kind": "fill",
+        "width": 1,
+        "x": 179
+      },
+      {
+        "height": 122,
+        "image": "jsc:gui/guide/harbour_mark",
+        "kind": "image",
+        "width": 160,
+        "x": 6,
+        "y": 8
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "bold",
+        "line": 1,
+        "scale": 1.5,
+        "width": 166,
+        "x": 8,
+        "y": 137
+      },
+      {
+        "colour": "#FFF08A24",
+        "kind": "bold",
+        "line": 2,
+        "scale": 1.5,
+        "width": 166,
+        "x": 8,
+        "y": 152
+      },
+      {
+        "colour": "#FFF08A24",
+        "height": 1,
+        "kind": "fill",
+        "width": 156,
+        "x": 8,
+        "y": 169
+      },
+      {
+        "colour": "#FFC5D9E6",
+        "kind": "small",
+        "line": 3,
+        "width": 160,
+        "x": 8,
+        "y": 174
+      },
+      {
+        "colour": "#FFC5D9E6",
+        "kind": "small",
+        "line": 4,
+        "width": 160,
+        "x": 8,
+        "y": 182
+      },
+      {
+        "colour": "#FF04141F",
+        "height": 20,
+        "kind": "fill",
+        "width": 74,
+        "x": 94,
+        "y": 193
+      },
+      {
+        "colour": "#FFF2C230",
+        "height": 20,
+        "kind": "fill",
+        "width": 74,
+        "x": 92,
+        "y": 191
+      },
+      {
+        "colour": "#FFFBE68A",
+        "height": 2,
+        "kind": "fill",
+        "width": 74,
+        "x": 92,
+        "y": 191
+      },
+      {
+        "colour": "#FF2A1E00",
+        "kind": "small_bold",
+        "line": 5,
+        "width": 76,
+        "x": 97,
+        "y": 194
+      },
+      {
+        "colour": "#FF2A1E00",
+        "kind": "small_bold",
+        "line": 6,
+        "width": 76,
+        "x": 97,
+        "y": 202
+      },
+      {
+        "colour": "#FF8FB0C6",
+        "kind": "small_bold",
+        "line": 7,
+        "width": 84,
+        "x": 8,
+        "y": 199
+      }
+    ]
+  },
+  "hold_bar": "blocks",
+  "make": {
+    "binding": "glued",
+    "colours": [
+      "heading",
+      "band"
+    ],
+    "marks": "thumb"
+  },
+  "pages": {
+    "height": 201,
+    "width": 166
+  },
+  "palette": "jsc:guide/it_works_on_my_machine"
+}

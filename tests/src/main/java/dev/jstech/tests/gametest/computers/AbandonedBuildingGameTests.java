@@ -166,7 +166,7 @@ public final class AbandonedBuildingGameTests {
     private static final int CDU_WATER = 400;
     private static final int CENTRE_PLANT_TICKS = 1200;
     /** How many books of the systems and the languages turn up in a library. */
-    private static final int BOOKS = 14;
+    private static final int BOOKS = 16;
 
     private AbandonedBuildingGameTests() {
     }
