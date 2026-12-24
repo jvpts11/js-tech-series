@@ -47,11 +47,6 @@ public enum TrashKind {
         return unix ? FREEDESKTOP : RECYCLER;
     }
 
-    /** What the desktops of this habit call the place, in English: the name its window is known by. */
-    public String title() {
-        return this.title.english();
-    }
-
     /** What the desktops of this habit call the place, as the player reads it. */
     public Text titleText() {
         return this.title.text();

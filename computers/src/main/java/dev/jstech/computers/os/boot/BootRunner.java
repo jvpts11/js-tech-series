@@ -12,6 +12,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.gui.layout.WelcomeLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.ComputerEvents;
 import dev.jstech.computers.machine.PlayerSystemBoot;
@@ -559,7 +560,8 @@ public final class BootRunner {
                 return false;
             }
         }
-        windows.add(new OpenWindow(key, 40, 30, 250, 136, false, false));
+        final WelcomeLayout room = system == null ? WelcomeLayout.SMALL : WelcomeLayout.of(system.familyRank());
+        windows.add(new OpenWindow(key, 40, 30, room.width(), room.height(), false, false));
         machine.setOpenWindows(windows);
         return false;
     }

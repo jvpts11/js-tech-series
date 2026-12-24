@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.gui.layout.WelcomeLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomePayload;
@@ -19,6 +20,8 @@ import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -53,6 +56,8 @@ public final class WelcomeApp implements IDesktopApp {
     /** Frames 10's band in the accent across the top, and one of its rows: a tile of the program beside its line. */
     private static final int BAND_H = 28;
     private static final int TILE_ROW_H = 17;
+    /** A line of the small words a card says of this computer: three of them stand under its name. */
+    private static final int SMALL_LINE_H = 8;
     /** The look the white glyphs of Frames 10's tiles are drawn from. */
     private static final String TILE_LOOK = "frames_10_tile";
 
@@ -111,14 +116,15 @@ public final class WelcomeApp implements IDesktopApp {
         return ICON;
     }
 
+    /* The newest shape's cards hold a program's whole name and three lines under it, in a longer language too. */
     @Override
     public int defaultWidth() {
-        return 250;
+        return this.room().width();
     }
 
     @Override
     public int defaultHeight() {
-        return 136;
+        return this.room().height();
     }
 
     @Override
@@ -196,6 +202,11 @@ public final class WelcomeApp implements IDesktopApp {
         }
     }
 
+    /** How big this edition's window opens. */
+    private WelcomeLayout room() {
+        return this.skin.flatForm() ? WelcomeLayout.WIDE : WelcomeLayout.SMALL;
+    }
+
     /** The one thing a welcome remembers, told to the machine that keeps it. */
     private void setShowAtStartup(final boolean show) {
         this.facts = new WelcomePayload(this.facts.hostPos(), this.facts.machineName(), this.facts.cpuName(),
@@ -208,8 +219,8 @@ public final class WelcomeApp implements IDesktopApp {
     private void renderTips(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                             final int h) {
         final int right = x + w - PAD - DOOR_COLUMN;
-        Draw.text(g, font, GameText.resolve(WelcomeTexts.WELCOME_TO.with(this.facts.systemName())), x + PAD, y + PAD,
-                this.skin.text());
+        Draw.text(g, font, clip(font, GameText.resolve(WelcomeTexts.WELCOME_TO.with(this.facts.systemName())),
+                right - x - PAD * 2), x + PAD, y + PAD, this.skin.text());
 
         final int boxY = y + PAD + 14;
         final int boxW = right - x - PAD * 2;
@@ -249,17 +260,18 @@ public final class WelcomeApp implements IDesktopApp {
         this.door(g, font, x + 4, by, paneW - 8, "settings");
 
         final int fx = x + paneW + PAD;
-        Draw.text(g, font, GameText.resolve(WelcomeTexts.IS_READY.with(this.facts.machineName())), fx, y + PAD,
-                this.skin.accent());
+        Draw.text(g, font, clip(font, GameText.resolve(WelcomeTexts.IS_READY.with(this.facts.machineName())),
+                x + w - fx - PAD), fx, y + PAD, this.skin.accent());
         this.machineFacts(g, font, fx, y + PAD + 16, x + w - fx - PAD);
     }
 
     /** The newest shape: one card per door, each saying what is true of this computer. */
     private void renderCards(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                              final int h) {
-        Draw.text(g, font, GameText.resolve(WelcomeTexts.IS_READY.with(this.facts.machineName())), x + PAD, y + PAD,
-                this.skin.text());
-        Draw.text(g, font, GameText.resolve(WelcomeTexts.WHAT_IT_HAS), x + PAD, y + PAD + 11, this.skin.dim());
+        Draw.text(g, font, clip(font, GameText.resolve(WelcomeTexts.IS_READY.with(this.facts.machineName())),
+                w - PAD * 2), x + PAD, y + PAD, this.skin.text());
+        Texts.small(g, font, clip(font, GameText.resolve(WelcomeTexts.WHAT_IT_HAS), Texts.smallFits(w - PAD * 2)),
+                x + PAD, y + PAD + 12, this.skin.dim());
         final int cardW = (w - PAD * 2 - 4) / 2;
         final int cardH = Math.max(24, (h - PAD * 2 - 30 - ROW) / 2);
         final int top = y + PAD + 26;
@@ -330,15 +342,14 @@ public final class WelcomeApp implements IDesktopApp {
     private void card(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                       final String program, final String body) {
         this.skin.panel(g, x, y, w, h);
-        final String name = label(program);
-        Draw.text(g, font, name, x + 4, y + 3, this.skin.text());
+        Draw.text(g, font, clip(font, label(program), w - 8), x + 4, y + 3, this.skin.text());
         int ty = y + 13;
-        for (final FormattedCharSequence line : font.split(Component.literal(body), w - 8)) {
-            if (ty > y + h - 8) {
+        for (final FormattedText line : font.getSplitter().splitLines(body, Texts.smallFits(w - 8), Style.EMPTY)) {
+            if (ty + SMALL_LINE_H > y + h) {
                 break;
             }
-            Draw.text(g, font, line, x + 4, ty, this.skin.dim());
-            ty += 9;
+            Texts.small(g, font, line.getString(), x + 4, ty, this.skin.dim());
+            ty += SMALL_LINE_H;
         }
         this.doors.add(new Door(program, new int[]{x, y, w, h}));
     }

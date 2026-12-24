@@ -2106,6 +2106,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Σ: a name of a library not brought in is told in Σ's own words, and `File.Changed` answers when a file
   was last written, to the tick.
 - (Core) A development run waited a minute to read its data again after a single data file was deleted.
+- (Computers) The Get started window of Frames 10, 11 and 12 opens with room for what it says in any language: names
+  and sentences were cut in Portuguese.
+- (Computers) The Recycle Bin and the Trash are named in the player's language on the desktop and on their windows.
 
 ## [0.6.9a] - 2026-12-23
 

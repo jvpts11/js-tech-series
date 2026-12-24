@@ -1871,6 +1871,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A crafting router follows its tags, its loose match and "all but" when it sends a craft on.
 - Σ: a name of a library not brought in is told in Σ's own words, and `File.Changed` answers when a file
   was last written, to the tick.
+- The Get started window of Frames 10, 11 and 12 opens with room for what it says in any language: names
+  and sentences were cut in Portuguese.
+- The Recycle Bin and the Trash are named in the player's language on the desktop and on their windows.
 
 ## [0.6.9a] - 2026-12-23
 

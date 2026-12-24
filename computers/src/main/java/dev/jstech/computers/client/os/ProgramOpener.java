@@ -227,7 +227,10 @@ final class ProgramOpener {
     @Nullable
     IDesktopApp factoryFor(final String key) {
         if (WelcomeApp.KEY.equals(key)) {
-            return new WelcomeApp(host);
+            // Its look says which shape it takes, and so how much room it opens with.
+            final WelcomeApp welcome = new WelcomeApp(host);
+            welcome.applySkin(desktop.prefs().skin());
+            return welcome;
         }
         if (desktop.panelStyle() == PanelStyle.CDE && ApplicationManagerApp.owns(key)) {
             return new ApplicationManagerApp(ApplicationManagerApp.groupOf(key));

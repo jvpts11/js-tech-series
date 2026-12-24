@@ -123,9 +123,12 @@ final class DeskTrash {
         return this.full;
     }
 
-    /** What this desktop calls its trash; its window goes by {@link WindowKeys#TRASH} on every desktop. */
+    /**
+     * What this desktop calls its trash, in the player's language; its window goes by {@link WindowKeys#TRASH} on
+     * every desktop.
+     */
     String title() {
-        return TrashApp.kindOf(this.desktop.panelStyle()).title();
+        return GameText.resolve(TrashApp.kindOf(this.desktop.panelStyle()).titleText());
     }
 
     /**
